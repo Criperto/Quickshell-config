@@ -120,7 +120,14 @@ Singleton {
         }
     }
 
-    // Reload cuando cambie el archivo de config (lua o conf), o al iniciar.
+    // Reload cuando cambie el archivo de config (local/*.local.lua, lua o conf), o al iniciar.
+    FileView {
+        id: hyprWorkspacesLocalLuaFile
+        path: (Quickshell.env("HOME") ?? "") + "/.config/hypr/local/workspaces.local.lua"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: { reload(); wsRulesRefresh.running = true }
+    }
     FileView {
         id: hyprWorkspacesLuaFile
         path: (Quickshell.env("HOME") ?? "") + "/.config/hypr/workspaces.lua"

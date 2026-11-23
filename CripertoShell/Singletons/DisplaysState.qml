@@ -46,8 +46,9 @@ Singleton {
 
     // Paths
     readonly property string hyprDir: Quickshell.env("HOME") + "/.config/hypr"
-    readonly property string monitorsLuaPath: hyprDir + "/monitors.lua"
-    readonly property string workspacesLuaPath: hyprDir + "/workspaces.lua"
+    readonly property string hyprLocalDir: hyprDir + "/local"
+    readonly property string monitorsLuaPath: hyprLocalDir + "/monitors.local.lua"
+    readonly property string workspacesLuaPath: hyprLocalDir + "/workspaces.local.lua"
     property bool monitorsLuaExists: true
     property bool workspacesLuaExists: true
     readonly property bool luaFilesMissing: !monitorsLuaExists || !workspacesLuaExists
@@ -895,6 +896,10 @@ Singleton {
         return lines.join("\n") + "\n";
     }
 
+    function _ensureLocalDir() {
+        Quickshell.execDetached(["mkdir", "-p", root.hyprLocalDir]);
+    }
+
     // Lee snapshot actual (para backup antes de escribir).
     function readMonitorsLua() {
         return monitorsLuaFile.text();
@@ -909,10 +914,12 @@ Singleton {
     }
 
     function writeMonitorsLua() {
+        _ensureLocalDir();
         monitorsLuaFile.setText(buildMonitorsLua());
     }
 
     function writeWorkspacesLua() {
+        _ensureLocalDir();
         workspacesLuaFile.setText(buildWorkspacesLua());
     }
 
@@ -921,10 +928,12 @@ Singleton {
     }
 
     function writeRawMonitorsLua(text) {
+        _ensureLocalDir();
         monitorsLuaFile.setText(text);
     }
 
     function writeRawWorkspacesLua(text) {
+        _ensureLocalDir();
         workspacesLuaFile.setText(text);
     }
 
@@ -1200,6 +1209,7 @@ Singleton {
         }
     }
     Component.onCompleted: {
+        root._ensureLocalDir();
         checkLuaFilesExist();
         refresh();
     }
@@ -1236,7 +1246,14 @@ Singleton {
 
         property string buf: ""
 
-        command: ["/bin/sh", "-c", "cat " + root.monitorsLuaPath + " 2>/dev/null || true"]
+        command: [
+            "/bin/sh",
+            "-c",
+            "cat \"$1\" 2>/dev/null || cat \"$2\" 2>/dev/null || true",
+            "sh",
+            root.monitorsLuaPath,
+            root.hyprDir + "/monitors.lua"
+        ]
         running: false
         onRunningChanged: {
             if (!running) {
@@ -1266,7 +1283,14 @@ Singleton {
 
         property string buf: ""
 
-        command: ["/bin/sh", "-c", "cat " + root.workspacesLuaPath + " 2>/dev/null || true"]
+        command: [
+            "/bin/sh",
+            "-c",
+            "cat \"$1\" 2>/dev/null || cat \"$2\" 2>/dev/null || true",
+            "sh",
+            root.workspacesLuaPath,
+            root.hyprDir + "/workspaces.lua"
+        ]
         running: false
         onRunningChanged: {
             if (!running) {
@@ -1398,10 +1422,12 @@ Singleton {
         command: [
             "/bin/sh",
             "-c",
-            "m=0; w=0; [ -s \"$1\" ] && m=1; [ -s \"$2\" ] && w=1; echo \"$m $w\"",
+            "m=0; w=0; { [ -s \"$1\" ] || [ -s \"$3\" ]; } && m=1; { [ -s \"$2\" ] || [ -s \"$4\" ]; } && w=1; echo \"$m $w\"",
             "sh",
             root.monitorsLuaPath,
-            root.workspacesLuaPath
+            root.workspacesLuaPath,
+            root.hyprDir + "/monitors.lua",
+            root.hyprDir + "/workspaces.lua"
         ]
         running: false
         onRunningChanged: {

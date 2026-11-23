@@ -260,18 +260,60 @@ struct ShortcutItem {
     command: String,
 }
 
+fn local_keybind_path(hypr_dir: &PathBuf) -> PathBuf {
+    hypr_dir.join("local").join("keybinduser.local.lua")
+}
+
+fn ensure_local_user_shortcut_file(hypr_dir: &PathBuf) -> Option<PathBuf> {
+    let local_dir = hypr_dir.join("local");
+    if fs::create_dir_all(&local_dir).is_err() {
+        return None;
+    }
+    let local_file = local_keybind_path(hypr_dir);
+    if !local_file.exists() {
+        let base_file = hypr_dir.join("keybinduser.lua");
+        let base_content = fs::read_to_string(&base_file).unwrap_or_else(|_| {
+            "local mainMod = \"SUPER\"\n\n--Title: common.categories.apps\n".to_string()
+        });
+        if crate::utils::atomic_write(&local_file, &base_content).is_err() {
+            return None;
+        }
+    }
+    Some(local_file)
+}
+
 fn resolve_user_shortcut_file(shortcut_id: &str) -> Option<PathBuf> {
     let hypr_dir = get_hypr_dir()?;
-    let local_file = hypr_dir.join("keybinduser.local.lua");
-    if local_file.exists() {
-        if let Ok(content) = fs::read_to_string(&local_file) {
-            let needle = format!("--Name: \"{}\"", shortcut_id);
-            if content.contains(&needle) {
-                return Some(local_file);
+    let local_file = ensure_local_user_shortcut_file(&hypr_dir)?;
+    let needle = format!("--Name: \"{}\"", shortcut_id);
+    if let Ok(local_content) = fs::read_to_string(&local_file) {
+        if local_content.contains(&needle) {
+            return Some(local_file);
+        }
+        // Si local_file existía de forma parcial (sin esa entrada base), copiarla desde keybinduser.lua
+        // para que toda modificación recaiga exclusivamente en hypr/local/keybinduser.local.lua.
+        let base_file = hypr_dir.join("keybinduser.lua");
+        if let Ok(base_content) = fs::read_to_string(&base_file) {
+            let lines: Vec<&str> = base_content.lines().collect();
+            for (idx, line) in lines.iter().enumerate() {
+                if line.contains(&needle) {
+                    if let Some(bind_line) = lines.get(idx + 1).filter(|l| l.contains("hl.bind(")) {
+                        let mut updated = local_content.clone();
+                        if !updated.ends_with('\n') && !updated.is_empty() {
+                            updated.push('\n');
+                        }
+                        updated.push_str(line);
+                        updated.push('\n');
+                        updated.push_str(bind_line);
+                        updated.push('\n');
+                        let _ = crate::utils::atomic_write(&local_file, &updated);
+                    }
+                    break;
+                }
             }
         }
     }
-    Some(hypr_dir.join("keybinduser.lua"))
+    Some(local_file)
 }
 
 fn write_lines_atomic(path: &PathBuf, lines: &[&str]) -> bool {
@@ -294,7 +336,7 @@ fn load_all_shortcuts() -> Vec<ShortcutItem> {
     };
     let sys_file = hypr_dir.join("keybindsys.lua");
     let user_file = hypr_dir.join("keybinduser.lua");
-    let local_file = hypr_dir.join("keybinduser.local.lua");
+    let local_file = local_keybind_path(&hypr_dir);
 
     let system_programs = parse_system_programs(&sys_file);
     let mut shortcuts: Vec<ShortcutItem> = Vec::new();
@@ -532,14 +574,7 @@ fn add_custom_app(app_name: &str, cmd_str: &str, keys_list: &[String]) -> serde_
 
     let shortcut_id = format!("config.shortcuts.{}", varname);
     if let Some(hypr_dir) = get_hypr_dir() {
-        let local_file = hypr_dir.join("keybinduser.local.lua");
-        let user_file = if local_file.exists() {
-            local_file
-        } else {
-            hypr_dir.join("keybinduser.lua")
-        };
-
-        if user_file.exists() {
+        if let Some(user_file) = ensure_local_user_shortcut_file(&hypr_dir) {
             let keys_lua = if !keys_list.is_empty() {
                 keys_to_lua_expr(keys_list)
             } else {

@@ -760,7 +760,10 @@ Singleton {
             themeStyleProc.command = ["/bin/sh", "-c",
                 "s=\"$1\"; " +
                 "hyprctl eval \"hl.animation({ leaf = \\\"workspaces\\\", enabled = true, speed = 7, bezier = \\\"menu_decel\\\", style = \\\"$s\\\" })\" >/dev/null 2>&1 || true; " +
-                "p=\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/user_settings.lua\"; " +
+                "h=\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr\"; " +
+                "p=\"$h/local/theme.local.lua\"; " +
+                "mkdir -p \"$h/local\"; " +
+                "if [ ! -f \"$p\" ] && [ -f \"$h/theme.lua\" ]; then cp -f \"$h/theme.lua\" \"$p\"; fi; " +
                 "if [ -f \"$p\" ]; then " +
                 "  line=\"hl.animation({ leaf = \\\"workspaces\\\", enabled = true, speed = 7, bezier = \\\"menu_decel\\\", style = \\\"$s\\\" })\"; " +
                 "  tmp=\"${p}.tmp.$$\"; " +

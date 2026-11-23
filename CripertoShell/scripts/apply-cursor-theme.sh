@@ -12,15 +12,19 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/ini-helper.sh"
 
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
-ENVFILE="$XDG_CFG/hypr/env.lua"
+HYPR_DIR="$XDG_CFG/hypr"
+ENV_BASE="$HYPR_DIR/env.lua"
+ENVFILE="$HYPR_DIR/local/env.local.lua"
 HAS_ENV_LUA=0
 
 # Escape para sed (cubre /,&,|)
 T=$(_esc_sed "$THEME")
 S=$(_esc_sed "$SIZE")
 
-if [ -f "$ENVFILE" ]; then
+if [ -f "$ENVFILE" ] || [ -f "$ENV_BASE" ]; then
     HAS_ENV_LUA=1
+    mkdir -p "$HYPR_DIR/local"
+    [ -f "$ENVFILE" ] || cp -f "$ENV_BASE" "$ENVFILE"
     # Patrón: (hl.env("KEY",<ws>")<viejo>(")) → preserva whitespace original.
     sed -i -E "s|(hl\.env\(\"XCURSOR_THEME\",[[:space:]]*\")[^\"]*(\"\))|\1$T\2|"    "$ENVFILE"
     sed -i -E "s|(hl\.env\(\"XCURSOR_SIZE\",[[:space:]]*\")[^\"]*(\"\))|\1$S\2|"      "$ENVFILE"

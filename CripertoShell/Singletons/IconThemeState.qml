@@ -64,6 +64,7 @@ Singleton {
     readonly property string applyIconScript:   shellRoot + "/scripts/apply-icon-theme.sh"
     readonly property string applyCursorScript: shellRoot + "/scripts/apply-cursor-theme.sh"
     readonly property string envLuaPath: (Quickshell.env("HOME") ?? "") + "/.config/hypr/env.lua"
+    readonly property string envLocalLuaPath: (Quickshell.env("HOME") ?? "") + "/.config/hypr/local/env.local.lua"
 
     ConfigBinder { target: root; configName: "icontheme" }
 
@@ -169,18 +170,36 @@ Singleton {
         preload: true
         watchChanges: true
         printErrors: false
-        onLoaded: root._parseEnvLua(text())
+        onLoaded: root._syncEnvLua()
         onFileChanged: reload()
     }
 
-    function _parseEnvLua(src) {
+    FileView {
+        id: envLocalLuaView
+        path: root.envLocalLuaPath
+        preload: true
+        watchChanges: true
+        printErrors: false
+        onLoaded: root._syncEnvLua()
+        onLoadFailed: root._syncEnvLua()
+        onFileChanged: reload()
+    }
+
+    function _syncEnvLua() {
+        var localTxt = envLocalLuaView.text() || ""
+        var baseTxt = envLuaView.text() || ""
+        var src = localTxt.trim() !== "" ? localTxt : baseTxt
+        if (src) _parseEnvLua(src, localTxt.trim() !== "")
+    }
+
+    function _parseEnvLua(src, isLocal) {
         if (!src) return
         var mT = src.match(/hl\.env\("XCURSOR_THEME"\s*,\s*"([^"]*)"\)/)
         var mS = src.match(/hl\.env\("XCURSOR_SIZE"\s*,\s*"([^"]*)"\)/)
-        if (mT && root.cursorTheme === "")    root.cursorTheme = mT[1]
+        if (mT && (isLocal || root.cursorTheme === "")) root.cursorTheme = mT[1]
         if (mS) {
             var n = parseInt(mS[1], 10)
-            if (!isNaN(n) && root.cursorSize === 24) root.cursorSize = n
+            if (!isNaN(n) && (isLocal || root.cursorSize === 24)) root.cursorSize = n
         }
     }
 

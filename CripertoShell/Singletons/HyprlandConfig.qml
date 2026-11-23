@@ -2,8 +2,10 @@
 //
 // Se encarga de:
 //   1. Exponer la configuración del compositor bajo el esquema declarativo.
-//   2. Leer y parsear archivos .lua (~/.config/hypr/theme.lua, input.lua, windows.lua, keybinduser.lua).
-//   3. Actualizar estos archivos en base a cambios reactivos desde la interfaz.
+//   2. Leer defaults desde los .lua base (~/.config/hypr/{theme,input,windows,keybinduser}.lua)
+//      y superponer overrides locales desde ~/.config/hypr/local/*.local.lua.
+//   3. Persistir cambios directamente sobre ~/.config/hypr/local/*.local.lua (Copy-on-Write)
+//      dejando intactos los archivos originales.
 //   4. Invocar 'hyprctl reload' con un timer de rebote (debounce).
 
 pragma Singleton
@@ -17,6 +19,10 @@ Singleton {
     id: root
 
     readonly property string homeDir: Quickshell.env("HOME") ?? ""
+    readonly property string xdgConfigHome: Quickshell.env("XDG_CONFIG_HOME") || (homeDir + "/.config")
+    readonly property string hyprDir: xdgConfigHome + "/hypr"
+    readonly property string hyprLocalDir: hyprDir + "/local"
+    property var _baseDefaults: ({})
 
     // Secciones modulares para la categoría Hyprland en ConfigRegistry/SchemaForm
     readonly property var _sectionHeaders: ({
@@ -1221,10 +1227,10 @@ Singleton {
     function _writeLuaField(src, path, key, valStr) { return LuaParser.writeLuaField(src, path, key, valStr) }
     function _writeLuaFieldIfModified(src, path, key, valStr, defValStr) { return LuaParser.writeLuaFieldIfModified(src, path, key, valStr, defValStr) }
 
-    // Vistas de Archivo de Configuración
+    // Vistas de Archivo Base (solo lectura, fuente de defaults)
     FileView {
         id: themeFile
-        path: root.homeDir + "/.config/hypr/theme.lua"
+        path: root.hyprDir + "/theme.lua"
         watchChanges: true
         preload: true
         onLoaded: root._reparseAll()
@@ -1233,7 +1239,7 @@ Singleton {
 
     FileView {
         id: inputFile
-        path: root.homeDir + "/.config/hypr/input.lua"
+        path: root.hyprDir + "/input.lua"
         watchChanges: true
         preload: true
         onLoaded: root._reparseAll()
@@ -1242,16 +1248,39 @@ Singleton {
 
     FileView {
         id: windowsFile
-        path: root.homeDir + "/.config/hypr/windows.lua"
+        path: root.hyprDir + "/windows.lua"
         watchChanges: true
         preload: true
         onLoaded: root._reparseAll()
         onFileChanged: reload()
     }
 
+    // Vistas de Archivo Locales (~/.config/hypr/local/*.local.lua, lectura/escritura)
     FileView {
-        id: userSettingsFile
-        path: root.homeDir + "/.config/hypr/user_settings.lua"
+        id: themeLocalFile
+        path: root.hyprLocalDir + "/theme.local.lua"
+        watchChanges: true
+        preload: true
+        printErrors: false
+        onLoaded: root._reparseAll()
+        onLoadFailed: root._reparseAll()
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: inputLocalFile
+        path: root.hyprLocalDir + "/input.local.lua"
+        watchChanges: true
+        preload: true
+        printErrors: false
+        onLoaded: root._reparseAll()
+        onLoadFailed: root._reparseAll()
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: windowsLocalFile
+        path: root.hyprLocalDir + "/windows.local.lua"
         watchChanges: true
         preload: true
         printErrors: false
@@ -1263,18 +1292,20 @@ Singleton {
     function _reparseAll() {
         root._loading = true
         try {
+            root._baseDefaults = ({})
             var t = themeFile.text()
             if (t) root.parseTheme(t, false)
             var i = inputFile.text()
             if (i) root.parseInput(i, false)
             var w = windowsFile.text()
             if (w) root.parseWindows(w, false)
-            var u = userSettingsFile.text()
-            if (u) {
-                root.parseTheme(u, true)
-                root.parseInput(u, true)
-                root.parseWindows(u, true)
-            }
+
+            var tl = themeLocalFile.text()
+            if (tl) root.parseTheme(tl, true)
+            var il = inputLocalFile.text()
+            if (il) root.parseInput(il, true)
+            var wl = windowsLocalFile.text()
+            if (wl) root.parseWindows(wl, true)
         } finally {
             root._loading = false
         }
@@ -1287,6 +1318,9 @@ Singleton {
             raw = defVal
         }
         var finalVal = transformFn ? transformFn(raw) : raw
+        if (!isOverlay) {
+            _baseDefaults[propName] = finalVal
+        }
         _assignIfChanged(propName, finalVal)
     }
 
@@ -1294,10 +1328,35 @@ Singleton {
         var raw = _readLuaField(content, path, key, undefined)
         if (raw === undefined) {
             if (isOverlay) return
+            _baseDefaults[propName] = defHex
             _assignIfChanged(propName, defHex)
             return
         }
-        _assignIfChanged(propName, _hyprColorToQtHex(raw, defHex))
+        var hexVal = _hyprColorToQtHex(raw, defHex)
+        if (!isOverlay) {
+            _baseDefaults[propName] = hexVal
+        }
+        _assignIfChanged(propName, hexVal)
+    }
+
+    function getBaseDefault(propName, fallbackVal) {
+        if (propName in _baseDefaults && _baseDefaults[propName] !== undefined)
+            return _baseDefaults[propName]
+        return fallbackVal
+    }
+
+    function resetSection(moduleId) {
+        var secKey = moduleId.indexOf("hyprland_") === 0 ? moduleId.slice(9) : moduleId
+        var schema = sectionSchemas[secKey]
+        if (!schema) return
+        for (var i = 0; i < schema.length; i++) {
+            var s = schema[i]
+            if (!s.key) continue
+            var defVal = getBaseDefault(s.key, s.default)
+            if (defVal !== undefined && s.key in root) {
+                root[s.key] = defVal
+            }
+        }
     }
 
     property string _keybindUserText: ""
@@ -1305,7 +1364,7 @@ Singleton {
 
     FileView {
         id: keybindUserFile
-        path: root.homeDir + "/.config/hypr/keybinduser.lua"
+        path: root.hyprDir + "/keybinduser.lua"
         watchChanges: true
         preload: true
         onLoaded: {
@@ -1321,16 +1380,21 @@ Singleton {
 
     FileView {
         id: keybindLocalFile
-        path: root.homeDir + "/.config/hypr/keybinduser.local.lua"
+        path: root.hyprLocalDir + "/keybinduser.local.lua"
         watchChanges: true
         preload: true
+        printErrors: false
         onLoaded: {
             root._keybindLocalText = text()
             try {
                 root.parseKeybindUsers()
             } catch (e) {
-                console.error("Failed to parse keybinduser.local.lua:", e)
+                console.error("Failed to parse local/keybinduser.local.lua:", e)
             }
+        }
+        onLoadFailed: {
+            root._keybindLocalText = ""
+            root.parseKeybindUsers()
         }
         onFileChanged: reload()
     }
@@ -1580,7 +1644,9 @@ Singleton {
 
         var mGestureCall = content.match(/^\s*(--)?\s*hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace"/m)
         if (mGestureCall) {
-            _assignIfChanged("workspaceSwipe", !mGestureCall[1])
+            var swipeVal = !mGestureCall[1]
+            if (!ov) _baseDefaults["workspaceSwipe"] = swipeVal
+            _assignIfChanged("workspaceSwipe", swipeVal)
         }
     }
 
@@ -1668,401 +1734,437 @@ Singleton {
         }
     }
 
-    // Timer unificado de debounce para escritura atómica en user_settings.lua
-    property Timer writeUserSettingsTimer: Timer {
+    // Flags de suciedad para Copy-on-Write selectivo hacia local/{theme,input,windows}.local.lua
+    property bool _dirtyTheme: false
+    property bool _dirtyInput: false
+    property bool _dirtyWindows: false
+
+    // Timer unificado de debounce para escritura atómica en ~/.config/hypr/local/*.local.lua
+    property Timer writeLocalTimer: Timer {
         interval: 180
         repeat: false
-        onTriggered: root._performWriteUserSettings()
+        onTriggered: root._performWriteLocal()
     }
 
-    property Timer reenableUserSettingsWatcherTimer: Timer {
+    property Timer reenableThemeLocalWatcherTimer: Timer {
         interval: 250
         repeat: false
-        onTriggered: userSettingsFile.watchChanges = true
+        onTriggered: themeLocalFile.watchChanges = true
     }
 
-    property Timer reenableInputWatcherTimer: Timer {
+    property Timer reenableInputLocalWatcherTimer: Timer {
         interval: 250
         repeat: false
-        onTriggered: inputFile.watchChanges = true
+        onTriggered: inputLocalFile.watchChanges = true
+    }
+
+    property Timer reenableWindowsLocalWatcherTimer: Timer {
+        interval: 250
+        repeat: false
+        onTriggered: windowsLocalFile.watchChanges = true
     }
 
     function flushAllWrites() {
-        if (writeUserSettingsTimer.running) {
-            writeUserSettingsTimer.stop()
-            _performWriteUserSettings()
+        if (writeLocalTimer.running) {
+            writeLocalTimer.stop()
+            _performWriteLocal()
         }
     }
 
-    // Métodos de Escritura (coalescidos hacia user_settings.lua)
+    // Métodos de Escritura (Copy-on-Write hacia local/*.local.lua)
     function writeTheme() {
         if (root._loading) return
-        writeUserSettingsTimer.restart()
+        root._dirtyTheme = true
+        writeLocalTimer.restart()
     }
 
     function writeInput() {
         if (root._loading) return
-        writeUserSettingsTimer.restart()
+        root._dirtyInput = true
+        writeLocalTimer.restart()
     }
 
     function writeWindows() {
         if (root._loading) return
-        writeUserSettingsTimer.restart()
+        root._dirtyWindows = true
+        writeLocalTimer.restart()
     }
 
-    function _writeOverride(userSrc, baseSrc, path, key, valStr, currentVal, fallbackVal, kind) {
-        var existingInUser = _readLuaField(userSrc, path, key, undefined)
-        if (existingInUser !== undefined) {
-            return _writeLuaField(userSrc, path, key, valStr)
-        }
-        var baseRaw = _readLuaField(baseSrc, path, key, undefined)
-        var differs = false
+    function _valsEqual(rawOrTyped, currentVal, kind, fallbackVal) {
         if (kind === "color") {
-            var baseHex = _hyprColorToQtHex(baseRaw, fallbackVal).toLowerCase()
-            differs = (String(currentVal).toLowerCase() !== baseHex)
+            return _hyprColorToQtHex(rawOrTyped, fallbackVal).toLowerCase() === String(currentVal).toLowerCase()
         } else if (kind === "number") {
-            var baseNum = Number(baseRaw !== undefined ? baseRaw : fallbackVal)
-            differs = Math.abs(Number(currentVal) - baseNum) > 1e-5
+            var numA = typeof rawOrTyped === "boolean" ? (rawOrTyped ? 1 : 0) : Number(rawOrTyped)
+            return Math.abs(numA - Number(currentVal)) <= 1e-5
         } else if (kind === "bool") {
-            var baseBool = Boolean(baseRaw !== undefined ? baseRaw : fallbackVal)
-            differs = (Boolean(currentVal) !== baseBool)
-        } else {
-            var baseStr = String(baseRaw !== undefined ? baseRaw : fallbackVal)
-            differs = (String(currentVal) !== baseStr)
+            return Boolean(rawOrTyped) === Boolean(currentVal)
         }
-        if (differs) {
-            return _writeLuaField(userSrc, path, key, valStr)
-        }
-        return userSrc
+        return String(rawOrTyped) === String(currentVal)
     }
 
-    function _performWriteUserSettings() {
+    function _writeLocalField(dstSrc, propName, path, key, valStr, currentVal, fallbackVal, kind) {
+        var existing = _readLuaField(dstSrc, path, key, undefined)
+        var baseDef = getBaseDefault(propName, fallbackVal)
+        if (existing !== undefined) {
+            if (_valsEqual(existing, currentVal, kind, baseDef)) return dstSrc
+            return _writeLuaField(dstSrc, path, key, valStr)
+        }
+        if (!_valsEqual(baseDef, currentVal, kind, fallbackVal)) {
+            return _writeLuaField(dstSrc, path, key, valStr)
+        }
+        return dstSrc
+    }
+
+    function _performWriteLocal() {
         if (root._loading) return
 
-        var originalUser = userSettingsFile.text() || ""
-        var content = originalUser.trim() !== ""
-            ? originalUser
-            : "-- =============================================================================\n"
-              + "-- CONFIGURACIÓN Y OVERRIDES DEL USUARIO\n"
-              + "-- =============================================================================\n"
-              + "-- Este archivo es generado y actualizado por Quickshell al modificar sliders y\n"
-              + "-- preferencias en la interfaz (Centro de Control).\n"
-              + "-- Está ignorado por Git para mantener el repositorio limpio y portable.\n\n"
-              + "hl.config({\n})\n"
+        var writeThemeNow = root._dirtyTheme
+        var writeInputNow = root._dirtyInput
+        var writeWindowsNow = root._dirtyWindows
+        root._dirtyTheme = false
+        root._dirtyInput = false
+        root._dirtyWindows = false
 
-        var themeBase = themeFile.text() || ""
-        var inputBase = inputFile.text() || ""
-        var windowsBase = windowsFile.text() || ""
+        if (!writeThemeNow && !writeInputNow && !writeWindowsNow) return
+
+        root._ensureLocalDir()
         var didWrite = false
 
-        // General
-        content = _writeOverride(content, themeBase, ["hl.config", "general"], "border_size", borderSize, borderSize, 0, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "general"], "gaps_in", gapsIn, gapsIn, 3, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "general"], "gaps_out", gapsOut, gapsOut, 10, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "general"], "gaps_workspaces", gapsWorkspaces, gapsWorkspaces, 50, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "general"], "resize_on_border", resizeOnBorder, resizeOnBorder, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "general"], "extend_border_grab_area", extendBorderGrabArea, extendBorderGrabArea, 15, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "general"], "hover_icon_on_border", hoverIconOnBorder, hoverIconOnBorder, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "general"], "allow_tearing", allowTearing, allowTearing, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "general"], "no_focus_fallback", noFocusFallback, noFocusFallback, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "general"], "layout", "\"" + layout + "\"", layout, "dwindle", "string")
+        if (writeThemeNow) {
+            var origThemeLocal = themeLocalFile.text() || ""
+            var themeContent = origThemeLocal.trim() !== ""
+                ? origThemeLocal
+                : ((themeFile.text() || "").trim() !== "" ? themeFile.text() : "hl.config({\n})\n")
 
-        // Snap
-        content = _writeOverride(content, themeBase, ["hl.config", "general", "snap"], "enabled", snapEnabled, snapEnabled, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "general", "snap"], "window_gap", snapWindowGap, snapWindowGap, 10, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "general", "snap"], "monitor_gap", snapMonitorGap, snapMonitorGap, 10, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "general", "snap"], "border_overlap", snapBorderOverlap, snapBorderOverlap, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "general", "snap"], "respect_gaps", snapRespectGaps, snapRespectGaps, false, "bool")
+            // General
+            themeContent = _writeLocalField(themeContent, "borderSize", ["hl.config", "general"], "border_size", borderSize, borderSize, 0, "number")
+            themeContent = _writeLocalField(themeContent, "gapsIn", ["hl.config", "general"], "gaps_in", gapsIn, gapsIn, 3, "number")
+            themeContent = _writeLocalField(themeContent, "gapsOut", ["hl.config", "general"], "gaps_out", gapsOut, gapsOut, 10, "number")
+            themeContent = _writeLocalField(themeContent, "gapsWorkspaces", ["hl.config", "general"], "gaps_workspaces", gapsWorkspaces, gapsWorkspaces, 50, "number")
+            themeContent = _writeLocalField(themeContent, "resizeOnBorder", ["hl.config", "general"], "resize_on_border", resizeOnBorder, resizeOnBorder, true, "bool")
+            themeContent = _writeLocalField(themeContent, "extendBorderGrabArea", ["hl.config", "general"], "extend_border_grab_area", extendBorderGrabArea, extendBorderGrabArea, 15, "number")
+            themeContent = _writeLocalField(themeContent, "hoverIconOnBorder", ["hl.config", "general"], "hover_icon_on_border", hoverIconOnBorder, hoverIconOnBorder, false, "bool")
+            themeContent = _writeLocalField(themeContent, "allowTearing", ["hl.config", "general"], "allow_tearing", allowTearing, allowTearing, true, "bool")
+            themeContent = _writeLocalField(themeContent, "noFocusFallback", ["hl.config", "general"], "no_focus_fallback", noFocusFallback, noFocusFallback, false, "bool")
+            themeContent = _writeLocalField(themeContent, "layout", ["hl.config", "general"], "layout", "\"" + layout + "\"", layout, "dwindle", "string")
 
-        // Decoration
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "rounding", rounding, rounding, 20, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "rounding_power", roundingPower.toFixed(2), roundingPower, 2.0, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "active_opacity", activeOpacity.toFixed(2), activeOpacity, 1.0, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "inactive_opacity", inactiveOpacity.toFixed(2), inactiveOpacity, 1.0, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "fullscreen_opacity", fullscreenOpacity.toFixed(2), fullscreenOpacity, 1.0, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "dim_inactive", dimInactive, dimInactive, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "dim_strength", dimStrength.toFixed(2), dimStrength, 0.5, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "dim_special", dimSpecial.toFixed(2), dimSpecial, 0.2, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "dim_around", dimAround.toFixed(2), dimAround, 0.4, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "dim_modal", dimModal, dimModal, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "border_part_of_window", borderPartOfWindow, borderPartOfWindow, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration"], "screen_shader", "\"" + screenShader + "\"", screenShader, "", "string")
+            // Snap
+            themeContent = _writeLocalField(themeContent, "snapEnabled", ["hl.config", "general", "snap"], "enabled", snapEnabled, snapEnabled, false, "bool")
+            themeContent = _writeLocalField(themeContent, "snapWindowGap", ["hl.config", "general", "snap"], "window_gap", snapWindowGap, snapWindowGap, 10, "number")
+            themeContent = _writeLocalField(themeContent, "snapMonitorGap", ["hl.config", "general", "snap"], "monitor_gap", snapMonitorGap, snapMonitorGap, 10, "number")
+            themeContent = _writeLocalField(themeContent, "snapBorderOverlap", ["hl.config", "general", "snap"], "border_overlap", snapBorderOverlap, snapBorderOverlap, false, "bool")
+            themeContent = _writeLocalField(themeContent, "snapRespectGaps", ["hl.config", "general", "snap"], "respect_gaps", snapRespectGaps, snapRespectGaps, false, "bool")
 
-        // Shadows
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "enabled", shadowEnabled, shadowEnabled, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "range", shadowRange, shadowRange, 4, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "render_power", shadowRenderPower, shadowRenderPower, 3, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "scale", shadowScale.toFixed(2), shadowScale, 1.0, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "sharp", shadowSharp, shadowSharp, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "shadow"], "color", "\"" + _qtHexToHyprRgba(shadowColor) + "\"", shadowColor, "#ee1a1a1a", "color")
+            // Decoration
+            themeContent = _writeLocalField(themeContent, "rounding", ["hl.config", "decoration"], "rounding", rounding, rounding, 20, "number")
+            themeContent = _writeLocalField(themeContent, "roundingPower", ["hl.config", "decoration"], "rounding_power", roundingPower.toFixed(2), roundingPower, 2.0, "number")
+            themeContent = _writeLocalField(themeContent, "activeOpacity", ["hl.config", "decoration"], "active_opacity", activeOpacity.toFixed(2), activeOpacity, 1.0, "number")
+            themeContent = _writeLocalField(themeContent, "inactiveOpacity", ["hl.config", "decoration"], "inactive_opacity", inactiveOpacity.toFixed(2), inactiveOpacity, 1.0, "number")
+            themeContent = _writeLocalField(themeContent, "fullscreenOpacity", ["hl.config", "decoration"], "fullscreen_opacity", fullscreenOpacity.toFixed(2), fullscreenOpacity, 1.0, "number")
+            themeContent = _writeLocalField(themeContent, "dimInactive", ["hl.config", "decoration"], "dim_inactive", dimInactive, dimInactive, false, "bool")
+            themeContent = _writeLocalField(themeContent, "dimStrength", ["hl.config", "decoration"], "dim_strength", dimStrength.toFixed(2), dimStrength, 0.5, "number")
+            themeContent = _writeLocalField(themeContent, "dimSpecial", ["hl.config", "decoration"], "dim_special", dimSpecial.toFixed(2), dimSpecial, 0.2, "number")
+            themeContent = _writeLocalField(themeContent, "dimAround", ["hl.config", "decoration"], "dim_around", dimAround.toFixed(2), dimAround, 0.4, "number")
+            themeContent = _writeLocalField(themeContent, "dimModal", ["hl.config", "decoration"], "dim_modal", dimModal, dimModal, true, "bool")
+            themeContent = _writeLocalField(themeContent, "borderPartOfWindow", ["hl.config", "decoration"], "border_part_of_window", borderPartOfWindow, borderPartOfWindow, true, "bool")
+            themeContent = _writeLocalField(themeContent, "screenShader", ["hl.config", "decoration"], "screen_shader", "\"" + screenShader + "\"", screenShader, "", "string")
 
-        // Blur Base
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "enabled", blurEnabled, blurEnabled, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "variant", "\"" + blurVariant + "\"", blurVariant, "kawase", "string")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "proportional", blurProportional, blurProportional, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "size", blurSize, blurSize, 3, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "passes", blurPasses, blurPasses, 3, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "ignore_opacity", blurIgnoreOpacity, blurIgnoreOpacity, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "new_optimizations", blurNewOptimizations, blurNewOptimizations, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "xray", blurXray, blurXray, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "noise", blurNoise.toFixed(5), blurNoise, 0.01157, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "contrast", blurContrast.toFixed(3), blurContrast, 0.947, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "brightness", blurBrightness.toFixed(3), blurBrightness, 0.899, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "vibrancy", blurVibrancy.toFixed(3), blurVibrancy, 0.296, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "vibrancy_darkness", blurVibrancyDarkness.toFixed(1), blurVibrancyDarkness, 0.1, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "special", blurSpecial, blurSpecial, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "popups", blurPopups, blurPopups, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "popups_ignorealpha", blurPopupsIgnorealpha.toFixed(1), blurPopupsIgnorealpha, 0.2, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "input_methods", blurInputMethods, blurInputMethods, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur"], "input_methods_ignorealpha", blurInputMethodsIgnorealpha.toFixed(1), blurInputMethodsIgnorealpha, 0.2, "number")
+            // Shadows
+            themeContent = _writeLocalField(themeContent, "shadowEnabled", ["hl.config", "decoration", "shadow"], "enabled", shadowEnabled, shadowEnabled, false, "bool")
+            themeContent = _writeLocalField(themeContent, "shadowRange", ["hl.config", "decoration", "shadow"], "range", shadowRange, shadowRange, 4, "number")
+            themeContent = _writeLocalField(themeContent, "shadowRenderPower", ["hl.config", "decoration", "shadow"], "render_power", shadowRenderPower, shadowRenderPower, 3, "number")
+            themeContent = _writeLocalField(themeContent, "shadowScale", ["hl.config", "decoration", "shadow"], "scale", shadowScale.toFixed(2), shadowScale, 1.0, "number")
+            themeContent = _writeLocalField(themeContent, "shadowSharp", ["hl.config", "decoration", "shadow"], "sharp", shadowSharp, shadowSharp, false, "bool")
+            themeContent = _writeLocalField(themeContent, "shadowColor", ["hl.config", "decoration", "shadow"], "color", "\"" + _qtHexToHyprRgba(shadowColor) + "\"", shadowColor, "#ee1a1a1a", "color")
 
-        // Blur Glass (Frost, Prism, Drops, Heat Shimmer, Aurora)
-        var usesGlass = ["frost", "prism", "drops", "heat_shimmer", "aurora"].indexOf(blurVariant) !== -1
-        if (usesGlass || _readLuaField(content, ["hl.config", "decoration", "blur", "glass"], "size", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "glass"], "size", blurGlassSize, blurGlassSize, 40, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "glass"], "refraction", blurGlassRefraction.toFixed(1), blurGlassRefraction, 20.0, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "glass"], "roughness", blurGlassRoughness.toFixed(2), blurGlassRoughness, 1.0, "number")
-        }
-        if (blurVariant === "drops" || _readLuaField(content, ["hl.config", "decoration", "blur", "drops"], "speed", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "drops"], "speed", blurDropsSpeed.toFixed(1), blurDropsSpeed, 3.0, "number")
-        }
-        if (blurVariant === "heat_shimmer" || _readLuaField(content, ["hl.config", "decoration", "blur", "heat_shimmer"], "speed", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "heat_shimmer"], "speed", blurHeatShimmerSpeed.toFixed(1), blurHeatShimmerSpeed, 1.0, "number")
-        }
+            // Blur Base
+            themeContent = _writeLocalField(themeContent, "blurEnabled", ["hl.config", "decoration", "blur"], "enabled", blurEnabled, blurEnabled, true, "bool")
+            themeContent = _writeLocalField(themeContent, "blurVariant", ["hl.config", "decoration", "blur"], "variant", "\"" + blurVariant + "\"", blurVariant, "kawase", "string")
+            themeContent = _writeLocalField(themeContent, "blurProportional", ["hl.config", "decoration", "blur"], "proportional", blurProportional, blurProportional, false, "bool")
+            themeContent = _writeLocalField(themeContent, "blurSize", ["hl.config", "decoration", "blur"], "size", blurSize, blurSize, 3, "number")
+            themeContent = _writeLocalField(themeContent, "blurPasses", ["hl.config", "decoration", "blur"], "passes", blurPasses, blurPasses, 3, "number")
+            themeContent = _writeLocalField(themeContent, "blurIgnoreOpacity", ["hl.config", "decoration", "blur"], "ignore_opacity", blurIgnoreOpacity, blurIgnoreOpacity, true, "bool")
+            themeContent = _writeLocalField(themeContent, "blurNewOptimizations", ["hl.config", "decoration", "blur"], "new_optimizations", blurNewOptimizations, blurNewOptimizations, true, "bool")
+            themeContent = _writeLocalField(themeContent, "blurXray", ["hl.config", "decoration", "blur"], "xray", blurXray, blurXray, false, "bool")
+            themeContent = _writeLocalField(themeContent, "blurNoise", ["hl.config", "decoration", "blur"], "noise", blurNoise.toFixed(5), blurNoise, 0.01157, "number")
+            themeContent = _writeLocalField(themeContent, "blurContrast", ["hl.config", "decoration", "blur"], "contrast", blurContrast.toFixed(3), blurContrast, 0.947, "number")
+            themeContent = _writeLocalField(themeContent, "blurBrightness", ["hl.config", "decoration", "blur"], "brightness", blurBrightness.toFixed(3), blurBrightness, 0.899, "number")
+            themeContent = _writeLocalField(themeContent, "blurVibrancy", ["hl.config", "decoration", "blur"], "vibrancy", blurVibrancy.toFixed(3), blurVibrancy, 0.296, "number")
+            themeContent = _writeLocalField(themeContent, "blurVibrancyDarkness", ["hl.config", "decoration", "blur"], "vibrancy_darkness", blurVibrancyDarkness.toFixed(1), blurVibrancyDarkness, 0.1, "number")
+            themeContent = _writeLocalField(themeContent, "blurSpecial", ["hl.config", "decoration", "blur"], "special", blurSpecial, blurSpecial, true, "bool")
+            themeContent = _writeLocalField(themeContent, "blurPopups", ["hl.config", "decoration", "blur"], "popups", blurPopups, blurPopups, true, "bool")
+            themeContent = _writeLocalField(themeContent, "blurPopupsIgnorealpha", ["hl.config", "decoration", "blur"], "popups_ignorealpha", blurPopupsIgnorealpha.toFixed(1), blurPopupsIgnorealpha, 0.2, "number")
+            themeContent = _writeLocalField(themeContent, "blurInputMethods", ["hl.config", "decoration", "blur"], "input_methods", blurInputMethods, blurInputMethods, false, "bool")
+            themeContent = _writeLocalField(themeContent, "blurInputMethodsIgnorealpha", ["hl.config", "decoration", "blur"], "input_methods_ignorealpha", blurInputMethodsIgnorealpha.toFixed(1), blurInputMethodsIgnorealpha, 0.2, "number")
 
-        // Blur Acrylic
-        if (blurVariant === "acrylic" || _readLuaField(content, ["hl.config", "decoration", "blur", "acrylic"], "refraction", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "acrylic"], "refraction", blurAcrylicRefraction.toFixed(1), blurAcrylicRefraction, 24.0, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "acrylic"], "bulb", blurAcrylicBulb, blurAcrylicBulb, 48, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "acrylic"], "clarity", blurAcrylicClarity.toFixed(2), blurAcrylicClarity, 0.82, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "acrylic"], "aberration", blurAcrylicAberration.toFixed(3), blurAcrylicAberration, 0.025, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "acrylic"], "tint", "\"" + _qtHexToHyprRgba(blurAcrylicTint) + "\"", blurAcrylicTint, "#14eef5ff", "color")
-        }
+            // Blur Glass (Frost, Prism, Drops, Heat Shimmer, Aurora)
+            var usesGlass = ["frost", "prism", "drops", "heat_shimmer", "aurora"].indexOf(blurVariant) !== -1
+            if (usesGlass || _readLuaField(themeContent, ["hl.config", "decoration", "blur", "glass"], "size", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "blurGlassSize", ["hl.config", "decoration", "blur", "glass"], "size", blurGlassSize, blurGlassSize, 40, "number")
+                themeContent = _writeLocalField(themeContent, "blurGlassRefraction", ["hl.config", "decoration", "blur", "glass"], "refraction", blurGlassRefraction.toFixed(1), blurGlassRefraction, 20.0, "number")
+                themeContent = _writeLocalField(themeContent, "blurGlassRoughness", ["hl.config", "decoration", "blur", "glass"], "roughness", blurGlassRoughness.toFixed(2), blurGlassRoughness, 1.0, "number")
+            }
+            if (blurVariant === "drops" || _readLuaField(themeContent, ["hl.config", "decoration", "blur", "drops"], "speed", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "blurDropsSpeed", ["hl.config", "decoration", "blur", "drops"], "speed", blurDropsSpeed.toFixed(1), blurDropsSpeed, 3.0, "number")
+            }
+            if (blurVariant === "heat_shimmer" || _readLuaField(themeContent, ["hl.config", "decoration", "blur", "heat_shimmer"], "speed", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "blurHeatShimmerSpeed", ["hl.config", "decoration", "blur", "heat_shimmer"], "speed", blurHeatShimmerSpeed.toFixed(1), blurHeatShimmerSpeed, 1.0, "number")
+            }
 
-        // Blur Aurora
-        if (blurVariant === "aurora" || _readLuaField(content, ["hl.config", "decoration", "blur", "aurora"], "speed", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "aurora"], "speed", blurAuroraSpeed.toFixed(1), blurAuroraSpeed, 1.0, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "aurora"], "intensity", blurAuroraIntensity.toFixed(2), blurAuroraIntensity, 0.35, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "aurora"], "color1", "\"" + _qtHexToHyprRgba(blurAuroraColor1) + "\"", blurAuroraColor1, "#29f0a0ff", "color")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "aurora"], "color2", "\"" + _qtHexToHyprRgba(blurAuroraColor2) + "\"", blurAuroraColor2, "#7a4dffff", "color")
-        }
+            // Blur Acrylic
+            if (blurVariant === "acrylic" || _readLuaField(themeContent, ["hl.config", "decoration", "blur", "acrylic"], "refraction", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "blurAcrylicRefraction", ["hl.config", "decoration", "blur", "acrylic"], "refraction", blurAcrylicRefraction.toFixed(1), blurAcrylicRefraction, 24.0, "number")
+                themeContent = _writeLocalField(themeContent, "blurAcrylicBulb", ["hl.config", "decoration", "blur", "acrylic"], "bulb", blurAcrylicBulb, blurAcrylicBulb, 48, "number")
+                themeContent = _writeLocalField(themeContent, "blurAcrylicClarity", ["hl.config", "decoration", "blur", "acrylic"], "clarity", blurAcrylicClarity.toFixed(2), blurAcrylicClarity, 0.82, "number")
+                themeContent = _writeLocalField(themeContent, "blurAcrylicAberration", ["hl.config", "decoration", "blur", "acrylic"], "aberration", blurAcrylicAberration.toFixed(3), blurAcrylicAberration, 0.025, "number")
+                themeContent = _writeLocalField(themeContent, "blurAcrylicTint", ["hl.config", "decoration", "blur", "acrylic"], "tint", "\"" + _qtHexToHyprRgba(blurAcrylicTint) + "\"", blurAcrylicTint, "#14eef5ff", "color")
+            }
 
-        // Blur Haze
-        if (blurVariant === "haze" || _readLuaField(content, ["hl.config", "decoration", "blur", "haze"], "intensity", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "haze"], "intensity", blurHazeIntensity.toFixed(2), blurHazeIntensity, 0.35, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "haze"], "iridescence", blurHazeIridescence.toFixed(2), blurHazeIridescence, 0.70, "number")
-        }
+            // Blur Aurora
+            if (blurVariant === "aurora" || _readLuaField(themeContent, ["hl.config", "decoration", "blur", "aurora"], "speed", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "blurAuroraSpeed", ["hl.config", "decoration", "blur", "aurora"], "speed", blurAuroraSpeed.toFixed(1), blurAuroraSpeed, 1.0, "number")
+                themeContent = _writeLocalField(themeContent, "blurAuroraIntensity", ["hl.config", "decoration", "blur", "aurora"], "intensity", blurAuroraIntensity.toFixed(2), blurAuroraIntensity, 0.35, "number")
+                themeContent = _writeLocalField(themeContent, "blurAuroraColor1", ["hl.config", "decoration", "blur", "aurora"], "color1", "\"" + _qtHexToHyprRgba(blurAuroraColor1) + "\"", blurAuroraColor1, "#29f0a0ff", "color")
+                themeContent = _writeLocalField(themeContent, "blurAuroraColor2", ["hl.config", "decoration", "blur", "aurora"], "color2", "\"" + _qtHexToHyprRgba(blurAuroraColor2) + "\"", blurAuroraColor2, "#7a4dffff", "color")
+            }
 
-        // Blur Ripple
-        if (blurVariant === "ripple" || _readLuaField(content, ["hl.config", "decoration", "blur", "ripple"], "strength", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "ripple"], "strength", blurRippleStrength.toFixed(1), blurRippleStrength, 30.0, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "ripple"], "radius", blurRippleRadius, blurRippleRadius, 400, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "ripple"], "width", blurRippleWidth, blurRippleWidth, 32, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "ripple"], "duration", blurRippleDuration.toFixed(2), blurRippleDuration, 0.45, "number")
-        }
+            // Blur Haze
+            if (blurVariant === "haze" || _readLuaField(themeContent, ["hl.config", "decoration", "blur", "haze"], "intensity", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "blurHazeIntensity", ["hl.config", "decoration", "blur", "haze"], "intensity", blurHazeIntensity.toFixed(2), blurHazeIntensity, 0.35, "number")
+                themeContent = _writeLocalField(themeContent, "blurHazeIridescence", ["hl.config", "decoration", "blur", "haze"], "iridescence", blurHazeIridescence.toFixed(2), blurHazeIridescence, 0.70, "number")
+            }
 
-        // Blur Water
-        if (blurVariant === "water" || _readLuaField(content, ["hl.config", "decoration", "blur", "water"], "strength", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "water"], "strength", blurWaterStrength.toFixed(1), blurWaterStrength, 32.0, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "water"], "radius", blurWaterRadius, blurWaterRadius, 20, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "water"], "speed", blurWaterSpeed.toFixed(2), blurWaterSpeed, 0.76, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "water"], "damping", blurWaterDamping.toFixed(2), blurWaterDamping, 0.95, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "water"], "duration", blurWaterDuration.toFixed(1), blurWaterDuration, 12.0, "number")
-        }
+            // Blur Ripple
+            if (blurVariant === "ripple" || _readLuaField(themeContent, ["hl.config", "decoration", "blur", "ripple"], "strength", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "blurRippleStrength", ["hl.config", "decoration", "blur", "ripple"], "strength", blurRippleStrength.toFixed(1), blurRippleStrength, 30.0, "number")
+                themeContent = _writeLocalField(themeContent, "blurRippleRadius", ["hl.config", "decoration", "blur", "ripple"], "radius", blurRippleRadius, blurRippleRadius, 400, "number")
+                themeContent = _writeLocalField(themeContent, "blurRippleWidth", ["hl.config", "decoration", "blur", "ripple"], "width", blurRippleWidth, blurRippleWidth, 32, "number")
+                themeContent = _writeLocalField(themeContent, "blurRippleDuration", ["hl.config", "decoration", "blur", "ripple"], "duration", blurRippleDuration.toFixed(2), blurRippleDuration, 0.45, "number")
+            }
 
-        // Blur Fluid Jar
-        if (blurVariant === "fluid_jar" || _readLuaField(content, ["hl.config", "decoration", "blur", "fluid_jar"], "speed", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "color", "\"" + _qtHexToHyprRgba(blurFluidJarColor) + "\"", blurFluidJarColor, "#cc3399ff", "color")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "speed", blurFluidJarSpeed.toFixed(1), blurFluidJarSpeed, 3.7, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "fill_amount", blurFluidJarFillAmount.toFixed(2), blurFluidJarFillAmount, 0.5, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "mass", blurFluidJarMass.toFixed(1), blurFluidJarMass, 1.4, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "precision", blurFluidJarPrecision.toFixed(1), blurFluidJarPrecision, 2.0, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "turbulence", blurFluidJarTurbulence.toFixed(1), blurFluidJarTurbulence, 1.2, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "blur", "fluid_jar"], "distortion", blurFluidJarDistortion.toFixed(1), blurFluidJarDistortion, 8.0, "number")
-        }
+            // Blur Water
+            if (blurVariant === "water" || _readLuaField(themeContent, ["hl.config", "decoration", "blur", "water"], "strength", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "blurWaterStrength", ["hl.config", "decoration", "blur", "water"], "strength", blurWaterStrength.toFixed(1), blurWaterStrength, 32.0, "number")
+                themeContent = _writeLocalField(themeContent, "blurWaterRadius", ["hl.config", "decoration", "blur", "water"], "radius", blurWaterRadius, blurWaterRadius, 20, "number")
+                themeContent = _writeLocalField(themeContent, "blurWaterSpeed", ["hl.config", "decoration", "blur", "water"], "speed", blurWaterSpeed.toFixed(2), blurWaterSpeed, 0.76, "number")
+                themeContent = _writeLocalField(themeContent, "blurWaterDamping", ["hl.config", "decoration", "blur", "water"], "damping", blurWaterDamping.toFixed(2), blurWaterDamping, 0.95, "number")
+                themeContent = _writeLocalField(themeContent, "blurWaterDuration", ["hl.config", "decoration", "blur", "water"], "duration", blurWaterDuration.toFixed(1), blurWaterDuration, 12.0, "number")
+            }
 
-        // Effects 0.57: Wobble
-        if (wobbleEnabled || _readLuaField(content, ["hl.config", "decoration", "wobble"], "enabled", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "enabled", wobbleEnabled, wobbleEnabled, false, "bool")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "mesh", wobbleMesh, wobbleMesh, 12, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "stiffness", wobbleStiffness, wobbleStiffness, 200, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "damping", wobbleDamping, wobbleDamping, 12, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "mass", wobbleMass.toFixed(1), wobbleMass, 1.0, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "wobble"], "intensity", wobbleIntensity.toFixed(2), wobbleIntensity, 0.2, "number")
-        }
+            // Blur Fluid Jar
+            if (blurVariant === "fluid_jar" || _readLuaField(themeContent, ["hl.config", "decoration", "blur", "fluid_jar"], "speed", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "blurFluidJarColor", ["hl.config", "decoration", "blur", "fluid_jar"], "color", "\"" + _qtHexToHyprRgba(blurFluidJarColor) + "\"", blurFluidJarColor, "#cc3399ff", "color")
+                themeContent = _writeLocalField(themeContent, "blurFluidJarSpeed", ["hl.config", "decoration", "blur", "fluid_jar"], "speed", blurFluidJarSpeed.toFixed(1), blurFluidJarSpeed, 3.7, "number")
+                themeContent = _writeLocalField(themeContent, "blurFluidJarFillAmount", ["hl.config", "decoration", "blur", "fluid_jar"], "fill_amount", blurFluidJarFillAmount.toFixed(2), blurFluidJarFillAmount, 0.5, "number")
+                themeContent = _writeLocalField(themeContent, "blurFluidJarMass", ["hl.config", "decoration", "blur", "fluid_jar"], "mass", blurFluidJarMass.toFixed(1), blurFluidJarMass, 1.4, "number")
+                themeContent = _writeLocalField(themeContent, "blurFluidJarPrecision", ["hl.config", "decoration", "blur", "fluid_jar"], "precision", blurFluidJarPrecision.toFixed(1), blurFluidJarPrecision, 2.0, "number")
+                themeContent = _writeLocalField(themeContent, "blurFluidJarTurbulence", ["hl.config", "decoration", "blur", "fluid_jar"], "turbulence", blurFluidJarTurbulence.toFixed(1), blurFluidJarTurbulence, 1.2, "number")
+                themeContent = _writeLocalField(themeContent, "blurFluidJarDistortion", ["hl.config", "decoration", "blur", "fluid_jar"], "distortion", blurFluidJarDistortion.toFixed(1), blurFluidJarDistortion, 8.0, "number")
+            }
 
-        // Effects 0.57: Glow
-        if (glowEnabled || _readLuaField(content, ["hl.config", "decoration", "glow"], "enabled", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "glow"], "enabled", glowEnabled, glowEnabled, false, "bool")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "glow"], "range", glowRange, glowRange, 10, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "glow"], "render_power", glowRenderPower, glowRenderPower, 3, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "glow"], "color", "\"" + _qtHexToHyprRgba(glowColor) + "\"", glowColor, "#ee33ccff", "color")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "glow"], "color_inactive", "\"" + _qtHexToHyprRgba(glowColorInactive) + "\"", glowColorInactive, "#ffffffff", "color")
-        }
+            // Effects 0.57: Wobble
+            if (wobbleEnabled || _readLuaField(themeContent, ["hl.config", "decoration", "wobble"], "enabled", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "wobbleEnabled", ["hl.config", "decoration", "wobble"], "enabled", wobbleEnabled, wobbleEnabled, false, "bool")
+                themeContent = _writeLocalField(themeContent, "wobbleMesh", ["hl.config", "decoration", "wobble"], "mesh", wobbleMesh, wobbleMesh, 12, "number")
+                themeContent = _writeLocalField(themeContent, "wobbleStiffness", ["hl.config", "decoration", "wobble"], "stiffness", wobbleStiffness, wobbleStiffness, 200, "number")
+                themeContent = _writeLocalField(themeContent, "wobbleDamping", ["hl.config", "decoration", "wobble"], "damping", wobbleDamping, wobbleDamping, 12, "number")
+                themeContent = _writeLocalField(themeContent, "wobbleMass", ["hl.config", "decoration", "wobble"], "mass", wobbleMass.toFixed(1), wobbleMass, 1.0, "number")
+                themeContent = _writeLocalField(themeContent, "wobbleIntensity", ["hl.config", "decoration", "wobble"], "intensity", wobbleIntensity.toFixed(2), wobbleIntensity, 0.2, "number")
+            }
 
-        // Effects 0.57: Motion Blur
-        if (motionBlurEnabled || _readLuaField(content, ["hl.config", "decoration", "motion_blur"], "enabled", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "motion_blur"], "enabled", motionBlurEnabled, motionBlurEnabled, false, "bool")
-            content = _writeOverride(content, themeBase, ["hl.config", "decoration", "motion_blur"], "samples", motionBlurSamples, motionBlurSamples, 7, "number")
-        }
+            // Effects 0.57: Glow
+            if (glowEnabled || _readLuaField(themeContent, ["hl.config", "decoration", "glow"], "enabled", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "glowEnabled", ["hl.config", "decoration", "glow"], "enabled", glowEnabled, glowEnabled, false, "bool")
+                themeContent = _writeLocalField(themeContent, "glowRange", ["hl.config", "decoration", "glow"], "range", glowRange, glowRange, 10, "number")
+                themeContent = _writeLocalField(themeContent, "glowRenderPower", ["hl.config", "decoration", "glow"], "render_power", glowRenderPower, glowRenderPower, 3, "number")
+                themeContent = _writeLocalField(themeContent, "glowColor", ["hl.config", "decoration", "glow"], "color", "\"" + _qtHexToHyprRgba(glowColor) + "\"", glowColor, "#ee33ccff", "color")
+                themeContent = _writeLocalField(themeContent, "glowColorInactive", ["hl.config", "decoration", "glow"], "color_inactive", "\"" + _qtHexToHyprRgba(glowColorInactive) + "\"", glowColorInactive, "#ffffffff", "color")
+            }
 
-        // Animations
-        content = _writeOverride(content, themeBase, ["hl.config", "animations"], "enabled", animationsEnabled, animationsEnabled, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "animations"], "workspace_wraparound", animationsWorkspaceWraparound, animationsWorkspaceWraparound, false, "bool")
+            // Effects 0.57: Motion Blur
+            if (motionBlurEnabled || _readLuaField(themeContent, ["hl.config", "decoration", "motion_blur"], "enabled", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "motionBlurEnabled", ["hl.config", "decoration", "motion_blur"], "enabled", motionBlurEnabled, motionBlurEnabled, false, "bool")
+                themeContent = _writeLocalField(themeContent, "motionBlurSamples", ["hl.config", "decoration", "motion_blur"], "samples", motionBlurSamples, motionBlurSamples, 7, "number")
+            }
 
-        // Dwindle
-        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "preserve_split", preserveSplit, preserveSplit, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "smart_split", smartSplit, smartSplit, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "force_split", dwindleForceSplit, dwindleForceSplit, 0, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "default_split_ratio", dwindleDefaultSplitRatio.toFixed(2), dwindleDefaultSplitRatio, 1.0, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "smart_resizing", dwindleSmartResizing, dwindleSmartResizing, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "dwindle"], "precise_mouse_move", dwindlePreciseMouseMove, dwindlePreciseMouseMove, false, "bool")
+            // Animations
+            themeContent = _writeLocalField(themeContent, "animationsEnabled", ["hl.config", "animations"], "enabled", animationsEnabled, animationsEnabled, true, "bool")
+            themeContent = _writeLocalField(themeContent, "animationsWorkspaceWraparound", ["hl.config", "animations"], "workspace_wraparound", animationsWorkspaceWraparound, animationsWorkspaceWraparound, false, "bool")
 
-        // Master
-        content = _writeOverride(content, themeBase, ["hl.config", "master"], "orientation", "\"" + masterOrientation + "\"", masterOrientation, "left", "string")
-        content = _writeOverride(content, themeBase, ["hl.config", "master"], "mfact", masterMfact.toFixed(2), masterMfact, 0.55, "number")
-        content = _writeOverride(content, themeBase, ["hl.config", "master"], "new_status", "\"" + masterNewStatus + "\"", masterNewStatus, "master", "string")
-        content = _writeOverride(content, themeBase, ["hl.config", "master"], "new_on_top", masterNewOnTop, masterNewOnTop, false, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "master"], "smart_resizing", masterSmartResizing, masterSmartResizing, true, "bool")
-        content = _writeOverride(content, themeBase, ["hl.config", "master"], "drop_at_cursor", masterDropAtCursor, masterDropAtCursor, true, "bool")
+            // Dwindle
+            themeContent = _writeLocalField(themeContent, "preserveSplit", ["hl.config", "dwindle"], "preserve_split", preserveSplit, preserveSplit, true, "bool")
+            themeContent = _writeLocalField(themeContent, "smartSplit", ["hl.config", "dwindle"], "smart_split", smartSplit, smartSplit, false, "bool")
+            themeContent = _writeLocalField(themeContent, "dwindleForceSplit", ["hl.config", "dwindle"], "force_split", dwindleForceSplit, dwindleForceSplit, 0, "number")
+            themeContent = _writeLocalField(themeContent, "dwindleDefaultSplitRatio", ["hl.config", "dwindle"], "default_split_ratio", dwindleDefaultSplitRatio.toFixed(2), dwindleDefaultSplitRatio, 1.0, "number")
+            themeContent = _writeLocalField(themeContent, "dwindleSmartResizing", ["hl.config", "dwindle"], "smart_resizing", dwindleSmartResizing, dwindleSmartResizing, true, "bool")
+            themeContent = _writeLocalField(themeContent, "dwindlePreciseMouseMove", ["hl.config", "dwindle"], "precise_mouse_move", dwindlePreciseMouseMove, dwindlePreciseMouseMove, false, "bool")
 
-        // Scrolling
-        if (layout === "scrolling" || _readLuaField(content, ["hl.config", "scrolling"], "column_width", undefined) !== undefined) {
-            content = _writeOverride(content, themeBase, ["hl.config", "scrolling"], "column_width", scrollingColumnWidth.toFixed(2), scrollingColumnWidth, 0.5, "number")
-            content = _writeOverride(content, themeBase, ["hl.config", "scrolling"], "direction", "\"" + scrollingDirection + "\"", scrollingDirection, "right", "string")
-            content = _writeOverride(content, themeBase, ["hl.config", "scrolling"], "focus_fit_method", "\"" + scrollingFocusFitMethod + "\"", scrollingFocusFitMethod, "center", "string")
-            content = _writeOverride(content, themeBase, ["hl.config", "scrolling"], "follow_focus", scrollingFollowFocus, scrollingFollowFocus, true, "bool")
-            content = _writeOverride(content, themeBase, ["hl.config", "scrolling"], "wrap_focus", scrollingWrapFocus, scrollingWrapFocus, true, "bool")
-        }
+            // Master
+            themeContent = _writeLocalField(themeContent, "masterOrientation", ["hl.config", "master"], "orientation", "\"" + masterOrientation + "\"", masterOrientation, "left", "string")
+            themeContent = _writeLocalField(themeContent, "masterMfact", ["hl.config", "master"], "mfact", masterMfact.toFixed(2), masterMfact, 0.55, "number")
+            themeContent = _writeLocalField(themeContent, "masterNewStatus", ["hl.config", "master"], "new_status", "\"" + masterNewStatus + "\"", masterNewStatus, "master", "string")
+            themeContent = _writeLocalField(themeContent, "masterNewOnTop", ["hl.config", "master"], "new_on_top", masterNewOnTop, masterNewOnTop, false, "bool")
+            themeContent = _writeLocalField(themeContent, "masterSmartResizing", ["hl.config", "master"], "smart_resizing", masterSmartResizing, masterSmartResizing, true, "bool")
+            themeContent = _writeLocalField(themeContent, "masterDropAtCursor", ["hl.config", "master"], "drop_at_cursor", masterDropAtCursor, masterDropAtCursor, true, "bool")
 
-        // Misc in theme.lua
-        content = _writeOverride(content, themeBase, ["hl.config", "misc"], "disable_hyprland_logo", disableHyprlandLogo, disableHyprlandLogo, true, "bool")
+            // Scrolling
+            if (layout === "scrolling" || _readLuaField(themeContent, ["hl.config", "scrolling"], "column_width", undefined) !== undefined) {
+                themeContent = _writeLocalField(themeContent, "scrollingColumnWidth", ["hl.config", "scrolling"], "column_width", scrollingColumnWidth.toFixed(2), scrollingColumnWidth, 0.5, "number")
+                themeContent = _writeLocalField(themeContent, "scrollingDirection", ["hl.config", "scrolling"], "direction", "\"" + scrollingDirection + "\"", scrollingDirection, "right", "string")
+                themeContent = _writeLocalField(themeContent, "scrollingFocusFitMethod", ["hl.config", "scrolling"], "focus_fit_method", "\"" + scrollingFocusFitMethod + "\"", scrollingFocusFitMethod, "center", "string")
+                themeContent = _writeLocalField(themeContent, "scrollingFollowFocus", ["hl.config", "scrolling"], "follow_focus", scrollingFollowFocus, scrollingFollowFocus, true, "bool")
+                themeContent = _writeLocalField(themeContent, "scrollingWrapFocus", ["hl.config", "scrolling"], "wrap_focus", scrollingWrapFocus, scrollingWrapFocus, true, "bool")
+            }
 
-        // Input
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "kb_layout", "\"" + kbLayout + "\"", kbLayout, "us,es", "string")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "kb_options", "\"" + kbOptions + "\"", kbOptions, "grp:win_space_toggle", "string")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "follow_mouse", followMouse, followMouse, 1, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "follow_mouse_shrink", followMouseShrink, followMouseShrink, 0, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "sensitivity", sensitivity.toFixed(2), sensitivity, 0.0, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "accel_profile", "\"" + accelProfile + "\"", accelProfile, "flat", "string")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "force_no_accel", forceNoAccel, forceNoAccel, true, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "scroll_factor", scrollFactor.toFixed(2), scrollFactor, 1.0, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "left_handed", leftHanded, leftHanded, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "mouse_refocus", mouseRefocus, mouseRefocus, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "numlock_by_default", numlockByDefault, numlockByDefault, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "repeat_rate", repeatRate, repeatRate, 25, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "repeat_delay", repeatDelay, repeatDelay, 600, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "swallow_focus_click", swallowFocusClick, swallowFocusClick, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "focus_on_close", focusOnClose, focusOnClose, 0, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "input"], "special_fallthrough", specialFallthrough, specialFallthrough, false, "bool")
+            // Misc in theme.lua
+            themeContent = _writeLocalField(themeContent, "disableHyprlandLogo", ["hl.config", "misc"], "disable_hyprland_logo", disableHyprlandLogo, disableHyprlandLogo, true, "bool")
 
-        // Touchpad
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "natural_scroll", naturalScroll, naturalScroll, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "tap_to_click", tapToClick, tapToClick, true, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "disable_while_typing", disableWhileTyping, disableWhileTyping, true, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "clickfinger_behavior", touchpadClickfinger, touchpadClickfinger, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "tap_and_drag", touchpadTapAndDrag, touchpadTapAndDrag, true, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "middle_button_emulation", touchpadMiddleButtonEmulation, touchpadMiddleButtonEmulation, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "drag_3fg", touchpadDrag3fg, touchpadDrag3fg, 0, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "drag_lock", touchpadDragLock, touchpadDragLock, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchpad"], "scroll_factor", touchpadScrollFactor.toFixed(2), touchpadScrollFactor, 1.0, "number")
-
-        // Tablet & Touchdevice
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "tablet"], "enabled", tabletEnabled, tabletEnabled, true, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "tablet"], "relative_input", tabletRelativeInput, tabletRelativeInput, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "tablet"], "left_handed", tabletLeftHanded, tabletLeftHanded, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "input", "touchdevice"], "enabled", touchdeviceEnabled, touchdeviceEnabled, true, "bool")
-
-        // Cursor
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "no_hardware_cursors", cursorNoHardwareCursors, cursorNoHardwareCursors, 1, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "enable_hyprcursor", cursorEnableHyprcursor, cursorEnableHyprcursor, true, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "sync_gsettings_theme", cursorSyncGsettingsTheme, cursorSyncGsettingsTheme, true, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "inactive_timeout", cursorInactiveTimeout, cursorInactiveTimeout, 0, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "hide_on_key_press", cursorHideOnKeyPress, cursorHideOnKeyPress, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "hide_on_touch", cursorHideOnTouch, cursorHideOnTouch, true, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "hide_on_tablet", cursorHideOnTablet, cursorHideOnTablet, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "no_warps", cursorNoWarps, cursorNoWarps, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "warp_on_monitor_change", cursorWarpOnMonitorChange, cursorWarpOnMonitorChange, -1, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "warp_on_change_workspace", cursorWarpOnChangeWorkspace, cursorWarpOnChangeWorkspace, 0, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "warp_on_toggle_special", cursorWarpOnToggleSpecial, cursorWarpOnToggleSpecial, 0, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "persistent_warps", cursorPersistentWarps, cursorPersistentWarps, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "warp_back_after_non_mouse_input", cursorWarpBackAfterNonMouse, cursorWarpBackAfterNonMouse, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "zoom_factor", cursorZoomFactor.toFixed(1), cursorZoomFactor, 1.0, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "cursor"], "zoom_rigid", cursorZoomRigid, cursorZoomRigid, false, "bool")
-
-        // Gestures
-        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_forever", workspaceSwipeForever, workspaceSwipeForever, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_cancel_ratio", workspaceSwipeCancelRatio.toFixed(2), workspaceSwipeCancelRatio, 0.5, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_min_speed_to_force", workspaceSwipeMinSpeed, workspaceSwipeMinSpeed, 20, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_direction_lock", workspaceSwipeDirectionLock, workspaceSwipeDirectionLock, true, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_use_r", workspaceSwipeUseR, workspaceSwipeUseR, false, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_distance", workspaceSwipeDistance, workspaceSwipeDistance, 300, "number")
-        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_invert", workspaceSwipeInvert, workspaceSwipeInvert, true, "bool")
-        content = _writeOverride(content, inputBase, ["hl.config", "gestures"], "workspace_swipe_create_new", workspaceSwipeCreateNew, workspaceSwipeCreateNew, true, "bool")
-
-        if (inputBase) {
-            var mGesture = inputBase.match(/^\s*(--)?\s*hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace"/m)
-            if (mGesture && (!mGesture[1]) !== workspaceSwipe) {
-                var newInput = inputBase.replace(/^(\s*)-{0,2}\s*(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m,
-                    workspaceSwipe ? "$1$2" : "$1--$2")
-                if (newInput !== inputBase) {
-                    inputFile.watchChanges = false
-                    inputFile.setText(newInput)
-                    reenableInputWatcherTimer.restart()
-                    didWrite = true
-                }
+            if (themeContent !== origThemeLocal) {
+                themeLocalFile.watchChanges = false
+                themeLocalFile.setText(themeContent)
+                reenableThemeLocalWatcherTimer.restart()
+                didWrite = true
             }
         }
 
-        // Ecosystem
-        content = _writeOverride(content, windowsBase, ["hl.config", "ecosystem"], "no_update_news", noUpdateNews, noUpdateNews, true, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "ecosystem"], "no_donation_nag", noDonationNag, noDonationNag, true, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "ecosystem"], "enforce_permissions", enforcePermissions, enforcePermissions, false, "bool")
+        if (writeInputNow) {
+            var origInputLocal = inputLocalFile.text() || ""
+            var inputContent = origInputLocal.trim() !== ""
+                ? origInputLocal
+                : ((inputFile.text() || "").trim() !== "" ? inputFile.text() : "hl.config({\n    input = {},\n})\n")
 
-        // XWayland
-        content = _writeOverride(content, windowsBase, ["hl.config", "xwayland"], "enabled", xwaylandEnabled, xwaylandEnabled, true, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "xwayland"], "force_zero_scaling", xwaylandZeroScaling, xwaylandZeroScaling, true, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "xwayland"], "use_nearest_neighbor", xwaylandUseNearestNeighbor, xwaylandUseNearestNeighbor, true, "bool")
+            // Input
+            inputContent = _writeLocalField(inputContent, "kbLayout", ["hl.config", "input"], "kb_layout", "\"" + kbLayout + "\"", kbLayout, "us,es", "string")
+            inputContent = _writeLocalField(inputContent, "kbOptions", ["hl.config", "input"], "kb_options", "\"" + kbOptions + "\"", kbOptions, "grp:win_space_toggle", "string")
+            inputContent = _writeLocalField(inputContent, "followMouse", ["hl.config", "input"], "follow_mouse", followMouse, followMouse, 1, "number")
+            inputContent = _writeLocalField(inputContent, "followMouseShrink", ["hl.config", "input"], "follow_mouse_shrink", followMouseShrink, followMouseShrink, 0, "number")
+            inputContent = _writeLocalField(inputContent, "sensitivity", ["hl.config", "input"], "sensitivity", sensitivity.toFixed(2), sensitivity, 0.0, "number")
+            inputContent = _writeLocalField(inputContent, "accelProfile", ["hl.config", "input"], "accel_profile", "\"" + accelProfile + "\"", accelProfile, "flat", "string")
+            inputContent = _writeLocalField(inputContent, "forceNoAccel", ["hl.config", "input"], "force_no_accel", forceNoAccel, forceNoAccel, true, "bool")
+            inputContent = _writeLocalField(inputContent, "scrollFactor", ["hl.config", "input"], "scroll_factor", scrollFactor.toFixed(2), scrollFactor, 1.0, "number")
+            inputContent = _writeLocalField(inputContent, "leftHanded", ["hl.config", "input"], "left_handed", leftHanded, leftHanded, false, "bool")
+            inputContent = _writeLocalField(inputContent, "mouseRefocus", ["hl.config", "input"], "mouse_refocus", mouseRefocus, mouseRefocus, false, "bool")
+            inputContent = _writeLocalField(inputContent, "numlockByDefault", ["hl.config", "input"], "numlock_by_default", numlockByDefault, numlockByDefault, false, "bool")
+            inputContent = _writeLocalField(inputContent, "repeatRate", ["hl.config", "input"], "repeat_rate", repeatRate, repeatRate, 25, "number")
+            inputContent = _writeLocalField(inputContent, "repeatDelay", ["hl.config", "input"], "repeat_delay", repeatDelay, repeatDelay, 600, "number")
+            inputContent = _writeLocalField(inputContent, "swallowFocusClick", ["hl.config", "input"], "swallow_focus_click", swallowFocusClick, swallowFocusClick, false, "bool")
+            inputContent = _writeLocalField(inputContent, "focusOnClose", ["hl.config", "input"], "focus_on_close", focusOnClose, focusOnClose, 0, "number")
+            inputContent = _writeLocalField(inputContent, "specialFallthrough", ["hl.config", "input"], "special_fallthrough", specialFallthrough, specialFallthrough, false, "bool")
 
-        // Layers 0.57
-        content = _writeOverride(content, windowsBase, ["hl.config", "layers"], "layers_hog_keyboard_focus", layersHogKeyboardFocus, layersHogKeyboardFocus, true, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "layers"], "allow_new_top_layers_over_existing_fullscreen", allowNewTopLayersOverFullscreen, allowNewTopLayersOverFullscreen, true, "bool")
+            // Touchpad
+            inputContent = _writeLocalField(inputContent, "naturalScroll", ["hl.config", "input", "touchpad"], "natural_scroll", naturalScroll, naturalScroll, false, "bool")
+            inputContent = _writeLocalField(inputContent, "tapToClick", ["hl.config", "input", "touchpad"], "tap_to_click", tapToClick, tapToClick, true, "bool")
+            inputContent = _writeLocalField(inputContent, "disableWhileTyping", ["hl.config", "input", "touchpad"], "disable_while_typing", disableWhileTyping, disableWhileTyping, true, "bool")
+            inputContent = _writeLocalField(inputContent, "touchpadClickfinger", ["hl.config", "input", "touchpad"], "clickfinger_behavior", touchpadClickfinger, touchpadClickfinger, false, "bool")
+            inputContent = _writeLocalField(inputContent, "touchpadTapAndDrag", ["hl.config", "input", "touchpad"], "tap_and_drag", touchpadTapAndDrag, touchpadTapAndDrag, true, "bool")
+            inputContent = _writeLocalField(inputContent, "touchpadMiddleButtonEmulation", ["hl.config", "input", "touchpad"], "middle_button_emulation", touchpadMiddleButtonEmulation, touchpadMiddleButtonEmulation, false, "bool")
+            inputContent = _writeLocalField(inputContent, "touchpadDrag3fg", ["hl.config", "input", "touchpad"], "drag_3fg", touchpadDrag3fg, touchpadDrag3fg, 0, "number")
+            inputContent = _writeLocalField(inputContent, "touchpadDragLock", ["hl.config", "input", "touchpad"], "drag_lock", touchpadDragLock, touchpadDragLock, false, "bool")
+            inputContent = _writeLocalField(inputContent, "touchpadScrollFactor", ["hl.config", "input", "touchpad"], "scroll_factor", touchpadScrollFactor.toFixed(2), touchpadScrollFactor, 1.0, "number")
 
-        // Render 0.57
-        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "use_fp16", renderUseFp16, renderUseFp16, 2, "number")
-        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "use_shader_blur_blend", renderUseShaderBlurBlend, renderUseShaderBlurBlend, false, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "direct_scanout", renderDirectScanout, renderDirectScanout, 0, "number")
-        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "new_render_scheduling", renderNewRenderScheduling, renderNewRenderScheduling, false, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "cm_enabled", renderCmEnabled, renderCmEnabled, true, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "render"], "cm_auto_hdr", renderCmAutoHdr, renderCmAutoHdr, 0, "number")
+            // Tablet & Touchdevice
+            inputContent = _writeLocalField(inputContent, "tabletEnabled", ["hl.config", "input", "tablet"], "enabled", tabletEnabled, tabletEnabled, true, "bool")
+            inputContent = _writeLocalField(inputContent, "tabletRelativeInput", ["hl.config", "input", "tablet"], "relative_input", tabletRelativeInput, tabletRelativeInput, false, "bool")
+            inputContent = _writeLocalField(inputContent, "tabletLeftHanded", ["hl.config", "input", "tablet"], "left_handed", tabletLeftHanded, tabletLeftHanded, false, "bool")
+            inputContent = _writeLocalField(inputContent, "touchdeviceEnabled", ["hl.config", "input", "touchdevice"], "enabled", touchdeviceEnabled, touchdeviceEnabled, true, "bool")
 
-        // Debug VFR
-        content = _writeOverride(content, windowsBase, ["hl.config", "debug"], "vfr", debugVfr, debugVfr, true, "bool")
+            // Cursor
+            inputContent = _writeLocalField(inputContent, "cursorNoHardwareCursors", ["hl.config", "cursor"], "no_hardware_cursors", cursorNoHardwareCursors, cursorNoHardwareCursors, 1, "number")
+            inputContent = _writeLocalField(inputContent, "cursorEnableHyprcursor", ["hl.config", "cursor"], "enable_hyprcursor", cursorEnableHyprcursor, cursorEnableHyprcursor, true, "bool")
+            inputContent = _writeLocalField(inputContent, "cursorSyncGsettingsTheme", ["hl.config", "cursor"], "sync_gsettings_theme", cursorSyncGsettingsTheme, cursorSyncGsettingsTheme, true, "bool")
+            inputContent = _writeLocalField(inputContent, "cursorInactiveTimeout", ["hl.config", "cursor"], "inactive_timeout", cursorInactiveTimeout, cursorInactiveTimeout, 0, "number")
+            inputContent = _writeLocalField(inputContent, "cursorHideOnKeyPress", ["hl.config", "cursor"], "hide_on_key_press", cursorHideOnKeyPress, cursorHideOnKeyPress, false, "bool")
+            inputContent = _writeLocalField(inputContent, "cursorHideOnTouch", ["hl.config", "cursor"], "hide_on_touch", cursorHideOnTouch, cursorHideOnTouch, true, "bool")
+            inputContent = _writeLocalField(inputContent, "cursorHideOnTablet", ["hl.config", "cursor"], "hide_on_tablet", cursorHideOnTablet, cursorHideOnTablet, false, "bool")
+            inputContent = _writeLocalField(inputContent, "cursorNoWarps", ["hl.config", "cursor"], "no_warps", cursorNoWarps, cursorNoWarps, false, "bool")
+            inputContent = _writeLocalField(inputContent, "cursorWarpOnMonitorChange", ["hl.config", "cursor"], "warp_on_monitor_change", cursorWarpOnMonitorChange, cursorWarpOnMonitorChange, -1, "number")
+            inputContent = _writeLocalField(inputContent, "cursorWarpOnChangeWorkspace", ["hl.config", "cursor"], "warp_on_change_workspace", cursorWarpOnChangeWorkspace, cursorWarpOnChangeWorkspace, 0, "number")
+            inputContent = _writeLocalField(inputContent, "cursorWarpOnToggleSpecial", ["hl.config", "cursor"], "warp_on_toggle_special", cursorWarpOnToggleSpecial, cursorWarpOnToggleSpecial, 0, "number")
+            inputContent = _writeLocalField(inputContent, "cursorPersistentWarps", ["hl.config", "cursor"], "persistent_warps", cursorPersistentWarps, cursorPersistentWarps, false, "bool")
+            inputContent = _writeLocalField(inputContent, "cursorWarpBackAfterNonMouse", ["hl.config", "cursor"], "warp_back_after_non_mouse_input", cursorWarpBackAfterNonMouse, cursorWarpBackAfterNonMouse, false, "bool")
+            inputContent = _writeLocalField(inputContent, "cursorZoomFactor", ["hl.config", "cursor"], "zoom_factor", cursorZoomFactor.toFixed(1), cursorZoomFactor, 1.0, "number")
+            inputContent = _writeLocalField(inputContent, "cursorZoomRigid", ["hl.config", "cursor"], "zoom_rigid", cursorZoomRigid, cursorZoomRigid, false, "bool")
 
-        // Binds
-        content = _writeOverride(content, windowsBase, ["hl.config", "binds"], "workspace_back_and_forth", bindsWorkspaceBackAndForth, bindsWorkspaceBackAndForth, 0, "number")
-        content = _writeOverride(content, windowsBase, ["hl.config", "binds"], "allow_workspace_cycles", bindsAllowWorkspaceCycles, bindsAllowWorkspaceCycles, false, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "binds"], "hide_special_on_workspace_change", bindsHideSpecialOnWorkspaceChange, bindsHideSpecialOnWorkspaceChange, false, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "binds"], "movefocus_cycles_fullscreen", bindsMovefocusCyclesFullscreen, bindsMovefocusCyclesFullscreen, false, "bool")
+            // Gestures
+            inputContent = _writeLocalField(inputContent, "workspaceSwipeForever", ["hl.config", "gestures"], "workspace_swipe_forever", workspaceSwipeForever, workspaceSwipeForever, false, "bool")
+            inputContent = _writeLocalField(inputContent, "workspaceSwipeCancelRatio", ["hl.config", "gestures"], "workspace_swipe_cancel_ratio", workspaceSwipeCancelRatio.toFixed(2), workspaceSwipeCancelRatio, 0.5, "number")
+            inputContent = _writeLocalField(inputContent, "workspaceSwipeMinSpeed", ["hl.config", "gestures"], "workspace_swipe_min_speed_to_force", workspaceSwipeMinSpeed, workspaceSwipeMinSpeed, 20, "number")
+            inputContent = _writeLocalField(inputContent, "workspaceSwipeDirectionLock", ["hl.config", "gestures"], "workspace_swipe_direction_lock", workspaceSwipeDirectionLock, workspaceSwipeDirectionLock, true, "bool")
+            inputContent = _writeLocalField(inputContent, "workspaceSwipeUseR", ["hl.config", "gestures"], "workspace_swipe_use_r", workspaceSwipeUseR, workspaceSwipeUseR, false, "bool")
+            inputContent = _writeLocalField(inputContent, "workspaceSwipeDistance", ["hl.config", "gestures"], "workspace_swipe_distance", workspaceSwipeDistance, workspaceSwipeDistance, 300, "number")
+            inputContent = _writeLocalField(inputContent, "workspaceSwipeInvert", ["hl.config", "gestures"], "workspace_swipe_invert", workspaceSwipeInvert, workspaceSwipeInvert, true, "bool")
+            inputContent = _writeLocalField(inputContent, "workspaceSwipeCreateNew", ["hl.config", "gestures"], "workspace_swipe_create_new", workspaceSwipeCreateNew, workspaceSwipeCreateNew, true, "bool")
 
-        // Misc
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "enable_anr_dialog", enableAnrDialog, enableAnrDialog, false, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "anr_missed_pings", anrMissedPings, anrMissedPings, 3, "number")
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "enable_swallow", enableSwallow, enableSwallow, true, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "middle_click_paste", middleClickPaste, middleClickPaste, true, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "close_special_on_empty", closeSpecialOnEmpty, closeSpecialOnEmpty, true, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "mouse_move_focuses_monitor", mouseMoveFocusesMonitor, mouseMoveFocusesMonitor, true, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "session_lock_xray", sessionLockXray, sessionLockXray, false, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "focus_on_activate", focusOnActivate, focusOnActivate, false, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "animate_manual_resizes", animateManualResizes, animateManualResizes, false, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "animate_mouse_windowdragging", animateMouseWindowdragging, animateMouseWindowdragging, false, "bool")
-        content = _writeOverride(content, windowsBase, ["hl.config", "misc"], "disable_splash_rendering", disableSplash, disableSplash, true, "bool")
+            var mGesture = inputContent.match(/^\s*(--)?\s*hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace"/m)
+            if (mGesture && (!mGesture[1]) !== workspaceSwipe) {
+                inputContent = inputContent.replace(/^(\s*)-{0,2}\s*(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m,
+                    workspaceSwipe ? "$1$2" : "$1--$2")
+            }
 
-        if (content !== originalUser) {
-            userSettingsFile.watchChanges = false
-            userSettingsFile.setText(content)
-            reenableUserSettingsWatcherTimer.restart()
-            didWrite = true
+            if (inputContent !== origInputLocal) {
+                inputLocalFile.watchChanges = false
+                inputLocalFile.setText(inputContent)
+                reenableInputLocalWatcherTimer.restart()
+                didWrite = true
+            }
+        }
+
+        if (writeWindowsNow) {
+            var origWindowsLocal = windowsLocalFile.text() || ""
+            var windowsContent = origWindowsLocal.trim() !== ""
+                ? origWindowsLocal
+                : ((windowsFile.text() || "").trim() !== "" ? windowsFile.text() : "hl.config({\n})\n")
+
+            // Ecosystem
+            windowsContent = _writeLocalField(windowsContent, "noUpdateNews", ["hl.config", "ecosystem"], "no_update_news", noUpdateNews, noUpdateNews, true, "bool")
+            windowsContent = _writeLocalField(windowsContent, "noDonationNag", ["hl.config", "ecosystem"], "no_donation_nag", noDonationNag, noDonationNag, true, "bool")
+            windowsContent = _writeLocalField(windowsContent, "enforcePermissions", ["hl.config", "ecosystem"], "enforce_permissions", enforcePermissions, enforcePermissions, false, "bool")
+
+            // XWayland
+            windowsContent = _writeLocalField(windowsContent, "xwaylandEnabled", ["hl.config", "xwayland"], "enabled", xwaylandEnabled, xwaylandEnabled, true, "bool")
+            windowsContent = _writeLocalField(windowsContent, "xwaylandZeroScaling", ["hl.config", "xwayland"], "force_zero_scaling", xwaylandZeroScaling, xwaylandZeroScaling, true, "bool")
+            windowsContent = _writeLocalField(windowsContent, "xwaylandUseNearestNeighbor", ["hl.config", "xwayland"], "use_nearest_neighbor", xwaylandUseNearestNeighbor, xwaylandUseNearestNeighbor, true, "bool")
+
+            // Layers 0.57
+            windowsContent = _writeLocalField(windowsContent, "layersHogKeyboardFocus", ["hl.config", "layers"], "layers_hog_keyboard_focus", layersHogKeyboardFocus, layersHogKeyboardFocus, true, "bool")
+            windowsContent = _writeLocalField(windowsContent, "allowNewTopLayersOverFullscreen", ["hl.config", "layers"], "allow_new_top_layers_over_existing_fullscreen", allowNewTopLayersOverFullscreen, allowNewTopLayersOverFullscreen, true, "bool")
+
+            // Render 0.57
+            windowsContent = _writeLocalField(windowsContent, "renderUseFp16", ["hl.config", "render"], "use_fp16", renderUseFp16, renderUseFp16, 2, "number")
+            windowsContent = _writeLocalField(windowsContent, "renderUseShaderBlurBlend", ["hl.config", "render"], "use_shader_blur_blend", renderUseShaderBlurBlend, renderUseShaderBlurBlend, false, "bool")
+            windowsContent = _writeLocalField(windowsContent, "renderDirectScanout", ["hl.config", "render"], "direct_scanout", renderDirectScanout, renderDirectScanout, 0, "number")
+            windowsContent = _writeLocalField(windowsContent, "renderNewRenderScheduling", ["hl.config", "render"], "new_render_scheduling", renderNewRenderScheduling, renderNewRenderScheduling, false, "bool")
+            windowsContent = _writeLocalField(windowsContent, "renderCmEnabled", ["hl.config", "render"], "cm_enabled", renderCmEnabled, renderCmEnabled, true, "bool")
+            windowsContent = _writeLocalField(windowsContent, "renderCmAutoHdr", ["hl.config", "render"], "cm_auto_hdr", renderCmAutoHdr, renderCmAutoHdr, 0, "number")
+
+            // Debug VFR
+            windowsContent = _writeLocalField(windowsContent, "debugVfr", ["hl.config", "debug"], "vfr", debugVfr, debugVfr, true, "bool")
+
+            // Binds
+            windowsContent = _writeLocalField(windowsContent, "bindsWorkspaceBackAndForth", ["hl.config", "binds"], "workspace_back_and_forth", bindsWorkspaceBackAndForth, bindsWorkspaceBackAndForth, 0, "number")
+            windowsContent = _writeLocalField(windowsContent, "bindsAllowWorkspaceCycles", ["hl.config", "binds"], "allow_workspace_cycles", bindsAllowWorkspaceCycles, bindsAllowWorkspaceCycles, false, "bool")
+            windowsContent = _writeLocalField(windowsContent, "bindsHideSpecialOnWorkspaceChange", ["hl.config", "binds"], "hide_special_on_workspace_change", bindsHideSpecialOnWorkspaceChange, bindsHideSpecialOnWorkspaceChange, false, "bool")
+            windowsContent = _writeLocalField(windowsContent, "bindsMovefocusCyclesFullscreen", ["hl.config", "binds"], "movefocus_cycles_fullscreen", bindsMovefocusCyclesFullscreen, bindsMovefocusCyclesFullscreen, false, "bool")
+
+            // Misc
+            windowsContent = _writeLocalField(windowsContent, "enableAnrDialog", ["hl.config", "misc"], "enable_anr_dialog", enableAnrDialog, enableAnrDialog, false, "bool")
+            windowsContent = _writeLocalField(windowsContent, "anrMissedPings", ["hl.config", "misc"], "anr_missed_pings", anrMissedPings, anrMissedPings, 3, "number")
+            windowsContent = _writeLocalField(windowsContent, "enableSwallow", ["hl.config", "misc"], "enable_swallow", enableSwallow, enableSwallow, true, "bool")
+            windowsContent = _writeLocalField(windowsContent, "middleClickPaste", ["hl.config", "misc"], "middle_click_paste", middleClickPaste, middleClickPaste, true, "bool")
+            windowsContent = _writeLocalField(windowsContent, "closeSpecialOnEmpty", ["hl.config", "misc"], "close_special_on_empty", closeSpecialOnEmpty, closeSpecialOnEmpty, true, "bool")
+            windowsContent = _writeLocalField(windowsContent, "mouseMoveFocusesMonitor", ["hl.config", "misc"], "mouse_move_focuses_monitor", mouseMoveFocusesMonitor, mouseMoveFocusesMonitor, true, "bool")
+            windowsContent = _writeLocalField(windowsContent, "sessionLockXray", ["hl.config", "misc"], "session_lock_xray", sessionLockXray, sessionLockXray, false, "bool")
+            windowsContent = _writeLocalField(windowsContent, "focusOnActivate", ["hl.config", "misc"], "focus_on_activate", focusOnActivate, focusOnActivate, false, "bool")
+            windowsContent = _writeLocalField(windowsContent, "animateManualResizes", ["hl.config", "misc"], "animate_manual_resizes", animateManualResizes, animateManualResizes, false, "bool")
+            windowsContent = _writeLocalField(windowsContent, "animateMouseWindowdragging", ["hl.config", "misc"], "animate_mouse_windowdragging", animateMouseWindowdragging, animateMouseWindowdragging, false, "bool")
+            windowsContent = _writeLocalField(windowsContent, "disableSplash", ["hl.config", "misc"], "disable_splash_rendering", disableSplash, disableSplash, true, "bool")
+
+            if (windowsContent !== origWindowsLocal) {
+                windowsLocalFile.watchChanges = false
+                windowsLocalFile.setText(windowsContent)
+                reenableWindowsLocalWatcherTimer.restart()
+                didWrite = true
+            }
         }
 
         if (didWrite) {
@@ -2139,7 +2241,12 @@ Singleton {
         }
     }
 
+    function _ensureLocalDir() {
+        Quickshell.execDetached(["mkdir", "-p", root.hyprLocalDir])
+    }
+
     Component.onCompleted: {
+        _ensureLocalDir()
         _connectPropList(_themeProps, writeTheme)
         _connectPropList(_inputProps, writeInput)
         _connectPropList(_windowsProps, writeWindows)

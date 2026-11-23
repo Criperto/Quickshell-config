@@ -761,8 +761,13 @@ show_config_hyprland() {
 }
 
 list_config_hyprland() {
-    find "$HOME/.config/hypr/" -maxdepth 1 \( -name "*.lua" -o -name "*.conf" \) -printf "%f\n" | sed -E 's/\.(lua|conf)$//' | sort | while read -r name; do
-        echo "settings.svg|||${name}|||${name}"
+    local hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+    {
+        find "$hypr_dir" -maxdepth 1 \( -name "*.lua" -o -name "*.conf" \) ! -name "hyprland.lua" ! -name "*.local.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.(lua|conf)$//'
+        [ -d "$hypr_dir/local" ] && find "$hypr_dir/local" -maxdepth 1 -name "*.local.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.local\.lua$//'
+        [ -f "$hypr_dir/hyprland.lua" ] && echo "hyprland"
+    } | sort -u | while read -r name; do
+        [ -n "$name" ] && echo "settings.svg|||${name}|||${name}"
     done
     echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
 }
@@ -778,11 +783,18 @@ exec_config_hyprland() {
             ;;
         *)
             rm -f "$LOCKFILE"
+            local hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
             local cfg_target=""
-            if [ -f "$HOME/.config/hypr/${sel}.lua" ]; then
-                cfg_target="$HOME/.config/hypr/${sel}.lua"
-            elif [ -f "$HOME/.config/hypr/${sel}.conf" ]; then
-                cfg_target="$HOME/.config/hypr/${sel}.conf"
+            if [ "$sel" = "hyprland" ] && [ -f "$hypr_dir/hyprland.lua" ]; then
+                cfg_target="$hypr_dir/hyprland.lua"
+            elif [ -f "$hypr_dir/local/${sel}.local.lua" ]; then
+                cfg_target="$hypr_dir/local/${sel}.local.lua"
+            elif [ -f "$hypr_dir/${sel}.lua" ]; then
+                mkdir -p "$hypr_dir/local"
+                cp -f "$hypr_dir/${sel}.lua" "$hypr_dir/local/${sel}.local.lua"
+                cfg_target="$hypr_dir/local/${sel}.local.lua"
+            elif [ -f "$hypr_dir/${sel}.conf" ]; then
+                cfg_target="$hypr_dir/${sel}.conf"
             fi
             [ -n "$cfg_target" ] && nohup setsid xdg-open "$cfg_target" &>/dev/null &
             ;;

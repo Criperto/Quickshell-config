@@ -350,6 +350,11 @@ QtObject {
         if (!m || !m.singleton)
             return ;
 
+        if (typeof m.singleton.resetSection === "function") {
+            m.singleton.resetSection(moduleId);
+            return ;
+        }
+
         var schema = m.schema || m.singleton.schema;
         if (!schema)
             return ;
