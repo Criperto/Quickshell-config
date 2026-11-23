@@ -965,7 +965,8 @@
         "scheme_fruit_salad": "フルーツサラダ (Fruit Salad)",
         "scheme_rainbow": "レインボー (Rainbow)",
         "scheme_neutral": "ニュートラル (Neutral)",
-        "scheme_monochrome": "モノクローム (Monochrome)"
+        "scheme_monochrome": "モノクローム (Monochrome)",
+        "scheme_smart_dynamic": "スマート (%1)"
     },
     "hyprland": {
         "title": "Hyprland",

@@ -965,7 +965,8 @@
         "scheme_fruit_salad": "Frutal (Fruit Salad)",
         "scheme_rainbow": "Arco-íris (Rainbow)",
         "scheme_neutral": "Neutro (Neutral)",
-        "scheme_monochrome": "Monocromático (Monochrome)"
+        "scheme_monochrome": "Monocromático (Monochrome)",
+        "scheme_smart_dynamic": "Inteligente (%1)"
     },
     "hyprland": {
         "title": "Hyprland",

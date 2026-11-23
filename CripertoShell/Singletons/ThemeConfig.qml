@@ -66,7 +66,7 @@ Singleton {
             "showIf": "useWallpaperColor",
             "values": ["smart", "tonal-spot", "vibrant", "expressive", "content", "fidelity", "fruit-salad", "rainbow", "neutral", "monochrome"],
             "labels": [
-                I18n.t("config.theme.scheme_smart", "Inteligente (Auto)"),
+                root._smartSchemeLabel(),
                 I18n.t("config.theme.scheme_tonal_spot", "Normal (Tonal Spot)"),
                 I18n.t("config.theme.scheme_vibrant", "Vívido (Vibrant)"),
                 I18n.t("config.theme.scheme_expressive", "Expresivo (Expressive)"),
@@ -81,6 +81,19 @@ Singleton {
             "comment": I18n.t("config.theme.matugen_scheme_comment", "Elegí cómo Matugen genera la paleta a partir del fondo de pantalla.")
         }
     ]
+
+    function _smartSchemeLabel() {
+        var resolved = Theme.resolvedScheme;
+        if (!resolved || resolved === "" || resolved === "smart" || resolved === "auto") {
+            return I18n.t("config.theme.scheme_smart", "Inteligente (Auto)");
+        }
+        var key = "scheme_" + resolved.replace(/-/g, "_");
+        var rawMode = I18n.t("config.theme." + key, "");
+        if (!rawMode) rawMode = resolved;
+        var shortMode = rawMode.replace(/\s*\([^)]*\)\s*$/, "").trim();
+        if (!shortMode) shortMode = rawMode;
+        return I18n.t("config.theme.scheme_smart_dynamic", "Inteligente (%1)").replace("%1", shortMode);
+    }
 
     property bool useWallpaperColor: true
     property string customThemeName: "amarillo"

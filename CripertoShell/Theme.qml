@@ -64,6 +64,7 @@ Singleton {
 
     // Detecta si el tema cargado es oscuro o claro
     readonly property bool isDark: relLuminance(background) < 0.5
+    readonly property string resolvedScheme: (pywal && pywal.resolved_scheme) ? String(pywal.resolved_scheme) : ""
 
     // Aliases semánticos
     // Usá estos en los componentes en vez de color1/color2/etc. directamente.

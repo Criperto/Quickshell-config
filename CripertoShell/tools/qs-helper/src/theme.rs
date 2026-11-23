@@ -22,6 +22,8 @@ struct WalColorsJson {
     wallpaper: String,
     #[serde(default = "default_alpha")]
     alpha: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    resolved_scheme: String,
     special: SpecialColors,
     colors: HashMap<String, String>,
 }
@@ -58,13 +60,37 @@ fn format_hex_rgb(r: u8, g: u8, b: u8) -> String {
     format!("#{:02x}{:02x}{:02x}", r, g, b)
 }
 
+fn channel_spread(hex: &str) -> Option<u8> {
+    let (r, g, b) = parse_hex_rgb(hex)?;
+    Some(r.max(g).max(b) - r.min(g).min(b))
+}
+
+fn rgb_lightness(hex: &str) -> Option<f64> {
+    let (r, g, b) = parse_hex_rgb(hex)?;
+    let max_c = r.max(g).max(b) as f64;
+    let min_c = r.min(g).min(b) as f64;
+    Some((max_c + min_c) / 510.0)
+}
+
+fn is_achromatic_tol(hex: &str, tol: u8) -> bool {
+    channel_spread(hex).map(|d| d <= tol).unwrap_or(false)
+}
+
 fn is_achromatic(hex: &str) -> bool {
-    if let Some((r, g, b)) = parse_hex_rgb(hex) {
-        let max_c = r.max(g).max(b);
-        let min_c = r.min(g).min(b);
-        return (max_c - min_c) <= 3;
+    is_achromatic_tol(hex, 3)
+}
+
+fn to_pure_grey(hex: &str) -> String {
+    let Some((r, g, b)) = parse_hex_rgb(hex) else {
+        return hex.to_string();
+    };
+    if r == g && g == b {
+        return hex.to_string();
     }
-    false
+    let y = (0.2126 * r as f64 + 0.7152 * g as f64 + 0.0722 * b as f64)
+        .round()
+        .clamp(0.0, 255.0) as u8;
+    format_hex_rgb(y, y, y)
 }
 
 fn at_lightness(hex: &str, target_l: f64) -> String {
@@ -159,10 +185,17 @@ fn color_val(root: &Value, key: &str, mode: &str, fallback: &str) -> String {
         .unwrap_or_else(|| fallback.to_string())
 }
 
-fn build_16_from_matugen(matugen_json: &Value, mode: &str, scheme: &str, source_label: &str) -> WalColorsJson {
+fn build_16_from_matugen(
+    matugen_json: &Value,
+    mode: &str,
+    scheme: &str,
+    resolved_scheme: &str,
+    source_label: &str,
+) -> WalColorsJson {
     let primary_scheme_color = color_val(matugen_json, "primary", mode, "#ffffff");
     let secondary_scheme_color = color_val(matugen_json, "secondary", mode, "#c6c6c6");
     let mono = scheme == "scheme-monochrome"
+        || resolved_scheme == "monochrome"
         || (is_achromatic(&primary_scheme_color) && is_achromatic(&secondary_scheme_color));
 
     let mut cols: Vec<String> = Vec::with_capacity(16);
@@ -202,6 +235,9 @@ fn build_16_from_matugen(matugen_json: &Value, mode: &str, scheme: &str, source_
             cols.push(pal_tone(matugen_json, "neutral", "70", "#ababab")); // 13
             cols.push(pal_tone(matugen_json, "neutral", "50", "#767676")); // 14
             cols.push(pal_tone(matugen_json, "neutral", "95", "#f2f2f2")); // 15
+        }
+        for c in cols.iter_mut() {
+            *c = to_pure_grey(c);
         }
     } else if mode == "light" {
         let accent = pal_tone(matugen_json, "primary", "60", "#6890df");
@@ -253,10 +289,19 @@ fn build_16_from_matugen(matugen_json: &Value, mode: &str, scheme: &str, source_
         map.insert(format!("color{}", i), c.clone());
     }
 
+    let effective_resolved = if mono {
+        "monochrome".to_string()
+    } else if !resolved_scheme.is_empty() {
+        resolved_scheme.to_string()
+    } else {
+        strip_scheme_prefix(scheme)
+    };
+
     WalColorsJson {
         checksum: "matugen".to_string(),
         wallpaper: source_label.to_string(),
         alpha: "100".to_string(),
+        resolved_scheme: effective_resolved,
         special: SpecialColors {
             background: cols[0].clone(),
             foreground: cols[7].clone(),
@@ -330,7 +375,103 @@ fn write_and_render(
     Ok(())
 }
 
-fn run_matugen_dry(subcmd: &[&str], mode: &str, scheme: &str) -> Result<Value, String> {
+struct MatugenDryOutput {
+    json: Value,
+    resolved_variant: String,
+    ranked_colors: Vec<String>,
+}
+
+fn variant_to_slug(variant: &str) -> String {
+    match variant.trim() {
+        "SchemeTonalSpot" => "tonal-spot".to_string(),
+        "SchemeVibrant" => "vibrant".to_string(),
+        "SchemeExpressive" => "expressive".to_string(),
+        "SchemeContent" => "content".to_string(),
+        "SchemeFidelity" => "fidelity".to_string(),
+        "SchemeFruitSalad" => "fruit-salad".to_string(),
+        "SchemeRainbow" => "rainbow".to_string(),
+        "SchemeNeutral" => "neutral".to_string(),
+        "SchemeMonochrome" => "monochrome".to_string(),
+        other => strip_scheme_prefix(other),
+    }
+}
+
+fn strip_scheme_prefix(s: &str) -> String {
+    let lower = s.trim().to_lowercase();
+    if let Some(rest) = lower.strip_prefix("scheme-") {
+        return rest.to_string();
+    }
+    if lower.is_empty() || lower == "smart" || lower == "auto" {
+        return "tonal-spot".to_string();
+    }
+    lower
+}
+
+fn parse_matugen_stderr(stderr: &str) -> (String, Vec<String>) {
+    let mut resolved_variant = String::new();
+    let mut ranked_colors: Vec<String> = Vec::new();
+    for line in stderr.lines() {
+        if let Some(pos) = line.find("variant=") {
+            let v: String = line[pos + "variant=".len()..]
+                .trim_start()
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '-')
+                .collect();
+            let slug = variant_to_slug(&v);
+            if !slug.is_empty() {
+                resolved_variant = slug;
+            }
+        }
+        if line.contains("matugen::color::color") && line.contains('#') {
+            if let Some(hash_pos) = line.rfind('#') {
+                let token: String = line[hash_pos..].chars().take(7).collect();
+                if token.len() == 7 && parse_hex_rgb(&token).is_some() {
+                    ranked_colors.push(token.to_lowercase());
+                }
+            }
+        }
+    }
+    (resolved_variant, ranked_colors)
+}
+
+fn should_force_monochrome_for_smart(
+    ranked: &[String],
+    matugen_json: &Value,
+    mode: &str,
+    resolved_variant: &str,
+) -> bool {
+    if resolved_variant == "monochrome" {
+        return true;
+    }
+    let prim = color_val(matugen_json, "primary", mode, "#ffffff");
+    let sec = color_val(matugen_json, "secondary", mode, "#c6c6c6");
+    if is_achromatic_tol(&prim, 8) && is_achromatic_tol(&sec, 8) {
+        return true;
+    }
+    if resolved_variant == "neutral" && is_achromatic_tol(&prim, 22) {
+        return true;
+    }
+    if ranked.is_empty() {
+        return false;
+    }
+    let spreads: Vec<u8> = ranked.iter().filter_map(|c| channel_spread(c)).collect();
+    if spreads.is_empty() {
+        return false;
+    }
+    let max_spread = *spreads.iter().max().unwrap_or(&0);
+    if max_spread <= 22 {
+        return true;
+    }
+    // White / near-white dominant background (e.g., white-grey 3D checkerboards with faint shadows)
+    let first_spread = spreads[0];
+    let first_lightness = rgb_lightness(&ranked[0]).unwrap_or(0.0);
+    if first_spread <= 20 && first_lightness >= 0.65 && max_spread <= 32 {
+        return true;
+    }
+    false
+}
+
+fn run_matugen_dry_meta(subcmd: &[&str], mode: &str, scheme: &str) -> Result<MatugenDryOutput, String> {
     let mut cmd = Command::new("matugen");
     for arg in subcmd {
         cmd.arg(arg);
@@ -340,6 +481,7 @@ fn run_matugen_dry(subcmd: &[&str], mode: &str, scheme: &str) -> Result<Value, S
         .arg("--fallback-color")
         .arg("#808080")
         .arg("--dry-run")
+        .arg("-d")
         .arg("-j")
         .arg("hex")
         .arg("-m")
@@ -352,7 +494,19 @@ fn run_matugen_dry(subcmd: &[&str], mode: &str, scheme: &str) -> Result<Value, S
         let err = String::from_utf8_lossy(&out.stderr);
         return Err(format!("matugen failed: {}", err.trim()));
     }
-    serde_json::from_slice(&out.stdout).map_err(|e| format!("parse matugen json: {}", e))
+    let json: Value =
+        serde_json::from_slice(&out.stdout).map_err(|e| format!("parse matugen json: {}", e))?;
+    let stderr_str = String::from_utf8_lossy(&out.stderr);
+    let (resolved_variant, ranked_colors) = parse_matugen_stderr(&stderr_str);
+    Ok(MatugenDryOutput {
+        json,
+        resolved_variant,
+        ranked_colors,
+    })
+}
+
+fn run_matugen_dry(subcmd: &[&str], mode: &str, scheme: &str) -> Result<Value, String> {
+    run_matugen_dry_meta(subcmd, mode, scheme).map(|m| m.json)
 }
 
 fn normalize_scheme(raw: &str) -> String {
@@ -522,15 +676,51 @@ pub fn run_theme(args: &[String]) {
             let abs = fs::canonicalize(&target)
                 .map(|p| p.to_string_lossy().to_string())
                 .unwrap_or_else(|_| target.clone());
-            run_matugen_dry(&["image", &target], &mode, &scheme)
-                .map(|v| build_16_from_matugen(&v, &mode, &scheme, &abs))
+            run_matugen_dry_meta(&["image", &target], &mode, &scheme).and_then(|meta| {
+                let mut resolved = if meta.resolved_variant.is_empty() {
+                    strip_scheme_prefix(&scheme)
+                } else {
+                    meta.resolved_variant.clone()
+                };
+                if scheme == "scheme-smart"
+                    && should_force_monochrome_for_smart(
+                        &meta.ranked_colors,
+                        &meta.json,
+                        &mode,
+                        &resolved,
+                    )
+                {
+                    resolved = "monochrome".to_string();
+                    let mono_json = if meta.resolved_variant == "monochrome" {
+                        meta.json
+                    } else {
+                        run_matugen_dry(&["image", &target], &mode, "scheme-monochrome")?
+                    };
+                    Ok(build_16_from_matugen(
+                        &mono_json,
+                        &mode,
+                        "scheme-monochrome",
+                        &resolved,
+                        &abs,
+                    ))
+                } else {
+                    Ok(build_16_from_matugen(
+                        &meta.json,
+                        &mode,
+                        &scheme,
+                        &resolved,
+                        &abs,
+                    ))
+                }
+            })
         }
         "color" => {
             if scheme == "scheme-smart" {
                 scheme = "scheme-vibrant".to_string();
             }
+            let resolved = strip_scheme_prefix(&scheme);
             run_matugen_dry(&["color", "hex", &target], &mode, &scheme)
-                .map(|v| build_16_from_matugen(&v, &mode, &scheme, "custom"))
+                .map(|v| build_16_from_matugen(&v, &mode, &scheme, &resolved, "custom"))
         }
         "json" => fs::read_to_string(&target)
             .map_err(|e| format!("read {}: {}", target, e))
@@ -881,9 +1071,37 @@ mod tests {
                 }
             }
         });
-        let wal = build_16_from_matugen(&sample, "dark", "scheme-smart", "/tmp/gray.png");
+        let wal = build_16_from_matugen(&sample, "dark", "scheme-smart", "monochrome", "/tmp/gray.png");
+        assert_eq!(wal.resolved_scheme, "monochrome");
         assert_eq!(wal.colors.get("color0").unwrap(), "#242424");
         assert!(is_achromatic(wal.colors.get("color1").unwrap()));
         assert!(is_achromatic(wal.colors.get("color9").unwrap()));
+    }
+
+    #[test]
+    fn test_parse_matugen_stderr_and_white_smart_detection() {
+        let stderr = "[INFO] Scheme: mode=dark, variant=\x1b[1mSchemeTonalSpot\x1b[0m\n\
+                      [DEBUG matugen::color::color] 0: \x1b[32m#f2f4f2\x1b[0m\n\
+                      [DEBUG matugen::color::color] 1: #cfd4cf";
+        let (variant, ranked) = parse_matugen_stderr(stderr);
+        assert_eq!(variant, "tonal-spot");
+        assert_eq!(ranked, vec!["#f2f4f2", "#cfd4cf"]);
+
+        let sample = serde_json::json!({
+            "colors": {
+                "primary": { "dark": { "color": "#b8ccb9" } },
+                "secondary": { "dark": { "color": "#c0c8c1" } }
+            }
+        });
+        assert!(should_force_monochrome_for_smart(&ranked, &sample, "dark", &variant));
+
+        let colorful = vec!["#362aa9".to_string(), "#8b439e".to_string()];
+        let colorful_json = serde_json::json!({
+            "colors": {
+                "primary": { "dark": { "color": "#c4c0ff" } },
+                "secondary": { "dark": { "color": "#c7c4dc" } }
+            }
+        });
+        assert!(!should_force_monochrome_for_smart(&colorful, &colorful_json, "dark", "tonal-spot"));
     }
 }

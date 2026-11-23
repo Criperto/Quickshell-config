@@ -965,7 +965,8 @@
         "scheme_fruit_salad": "水果沙拉 (Fruit Salad)",
         "scheme_rainbow": "彩虹 (Rainbow)",
         "scheme_neutral": "中性 (Neutral)",
-        "scheme_monochrome": "单色 (Monochrome)"
+        "scheme_monochrome": "单色 (Monochrome)",
+        "scheme_smart_dynamic": "智能 (%1)"
     },
     "hyprland": {
         "title": "Hyprland",

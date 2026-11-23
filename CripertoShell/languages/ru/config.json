@@ -965,7 +965,8 @@
         "scheme_fruit_salad": "Фруктовый (Fruit Salad)",
         "scheme_rainbow": "Радуга (Rainbow)",
         "scheme_neutral": "Нейтральный (Neutral)",
-        "scheme_monochrome": "Монохром (Monochrome)"
+        "scheme_monochrome": "Монохром (Monochrome)",
+        "scheme_smart_dynamic": "Умный (%1)"
     },
     "hyprland": {
         "title": "Hyprland",
