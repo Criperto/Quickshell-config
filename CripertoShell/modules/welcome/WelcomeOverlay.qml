@@ -31,9 +31,9 @@ PanelWindow {
     Behavior on animatedGap {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         SpringAnimation {
-            spring: 8.2
-            damping: 0.89
-            mass: 0.48
+            spring: 10.0
+            damping: 0.85
+            mass: 1.0
             epsilon: 0.30
         }
     }
@@ -109,9 +109,9 @@ PanelWindow {
         Behavior on radius {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             SpringAnimation {
-                spring: 8.2
-                damping: 0.89
-                mass: 0.48
+                spring: 10.0
+                damping: 0.85
+                mass: 1.0
                 epsilon: 0.30
             }
         }
@@ -185,10 +185,10 @@ PanelWindow {
                 Behavior on x {
                     enabled: win.visible && footerBar._ready && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 8.2
-                        damping: 0.89
-                        mass: 0.48
-                        epsilon: 0.30
+                        spring: 10.0
+                        damping: 0.85
+                        mass: 1.0
+                        epsilon: 0.50
                     }
                 }
             }
@@ -218,10 +218,10 @@ PanelWindow {
                 Behavior on revealScale {
                     enabled: win.visible && footerBar._ready && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 8.2
-                        damping: 0.88
-                        mass: 0.45
-                        epsilon: 0.01
+                        spring: 10.0
+                        damping: 0.85
+                        mass: 1.0
+                        epsilon: 0.005
                     }
                 }
 

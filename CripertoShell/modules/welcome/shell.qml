@@ -106,7 +106,6 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         WelcomeOverlay {
-            property var modelData
             targetScreenName: root.targetScreenName
             showWindow: root.showWindow
             closing: root.closing
