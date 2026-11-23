@@ -88,6 +88,8 @@ Singleton {
     property bool hideWorkspaceLabels: false
     property bool showWorkspaceLabelsOnSuper: false
     property bool superPressed: false
+    // Runtime-only: oculta temporalmente la barra vía IPC (no persistido; vuelve a false al reiniciar/recargar).
+    property bool forceHidden: false
 
     // Registro de visibilidad real de la barra por monitor (para OSDs)
     property var barVisibleByScreen: ({})

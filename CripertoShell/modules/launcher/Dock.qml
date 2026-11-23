@@ -1218,7 +1218,7 @@ Scope {
             }
 
             // Slide & Visibility
-            readonly property bool _shouldShow: root._isReady && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
+            readonly property bool _shouldShow: root._isReady && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting && !DockConfig.forceHidden && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
 
             Connections {
                 target: WallpaperConfig
@@ -1295,6 +1295,18 @@ Scope {
                 function onPinnedAppsChanged() {
                     if (screenScope.dragActive && !dropCommitTimer.running) {
                         screenScope._resetDragState()
+                    }
+                }
+                function onForceHiddenChanged() {
+                    if (DockConfig.forceHidden) {
+                        edgeDwellTimer.stop()
+                        hideDebounce.stop()
+                        revealGuard.stop()
+                        screenScope._hovered = false
+                        screenScope.isEdgeSensorHovered = false
+                        screenScope.isDockHovered = false
+                        screenScope._isHoveringDock = false
+                        if (previewMenu.active) previewMenu.active = false
                     }
                 }
             }
@@ -1448,7 +1460,7 @@ Scope {
                     PanelWindow {
                         id: edgeSensor
                         screen: screenScope.modelData
-                        visible: root._isReady && !WallpaperConfig.selectorActive && DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
+                        visible: root._isReady && !WallpaperConfig.selectorActive && !DockConfig.forceHidden && DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
                         color: "transparent"
                         WlrLayershell.namespace: "qs-dock-edge"
                         WlrLayershell.exclusiveZone: 0
@@ -1514,7 +1526,7 @@ Scope {
                         WlrLayershell.exclusiveZone: {
                             if (surfaceRoot._exiting) return 0
                             if (DockConfig.autoHide) return 0
-                            if (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting) return 0
+                            if (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || DockConfig.forceHidden) return 0
                             return screenScope._baseThick + DockConfig.effectiveEdgeGap
                         }
                         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None

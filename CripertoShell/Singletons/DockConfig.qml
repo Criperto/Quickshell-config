@@ -188,6 +188,8 @@ Singleton {
     ]
 
     property bool enabled: true
+    // Runtime-only: oculta temporalmente el dock vía IPC (no persistido; vuelve a false al reiniciar/recargar).
+    property bool forceHidden: false
     property string position: BarStyleConfig.barPosition === "bottom" ? "top" : "bottom"
     property bool autoHide: true
     property int multiMonitorDebounce: 120
