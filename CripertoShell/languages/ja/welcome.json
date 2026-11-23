@@ -12,5 +12,9 @@
     "continue": "続へ",
     "back": "戻る",
     "finish": "完了"
+  },
+  "shell": {
+    "title": "Shell の設定",
+    "subtitle": "Quickshell の設定"
   }
 }

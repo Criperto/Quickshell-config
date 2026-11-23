@@ -12,5 +12,9 @@
     "continue": "继续",
     "back": "返回",
     "finish": "完成"
+  },
+  "shell": {
+    "title": "配置 Shell",
+    "subtitle": "Quickshell 设置"
   }
 }
