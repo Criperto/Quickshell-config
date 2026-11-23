@@ -58,6 +58,7 @@ singleton SpellService          1.0 Singletons/SpellService.qml
 singleton EnergyConfig          1.0 Singletons/EnergyConfig.qml
 singleton PowerManagementService 1.0 Singletons/PowerManagementService.qml
 singleton DesktopHideService    1.0 Singletons/DesktopHideService.qml
+singleton WelcomeConfig         1.0 Singletons/WelcomeConfig.qml
 
 
 

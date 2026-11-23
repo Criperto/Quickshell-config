@@ -30,5 +30,10 @@
     "install_error": "无法安装 %1",
     "test_mode": "测试模式（不实际安装）",
     "cat_file_managers": "文件管理器"
+  },
+  "config": {
+    "header": "欢迎",
+    "show_on_boot": "启动时显示欢迎向导",
+    "show_on_boot_comment": "为 true 时在 Shell 启动时打开向导，完成后自动设为 false"
   }
 }
