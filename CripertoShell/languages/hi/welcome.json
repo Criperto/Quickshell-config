@@ -11,10 +11,23 @@
     "later": "बाद में करें",
     "continue": "आगे बढ़ें",
     "back": "पीछे",
-    "finish": "समाप्त"
+    "finish": "समाप्त",
+    "install": "इंस्टॉल करें",
+    "installing": "इंस्टॉल हो रहा है..."
   },
   "shell": {
     "title": "Shell कॉन्फ़िगर करें",
     "subtitle": "Quickshell सेटिंग्स"
+  },
+  "apps": {
+    "title": "एप्लिकेशन कॉन्फ़िगर करें",
+    "subtitle": "अपने मुख्य एप्लिकेशन चुनें",
+    "cat_browsers": "ब्राउज़र",
+    "badge_installed": "इंस्टॉल है",
+    "badge_default": "डिफ़ॉल्ट",
+    "badge_pending": "इंस्टॉल होगा",
+    "badge_installing": "इंस्टॉल हो रहा है...",
+    "install_error": "%1 इंस्टॉल नहीं हो सका",
+    "test_mode": "टेस्ट मोड (बिना इंस्टॉल)"
   }
 }

@@ -11,10 +11,23 @@
     "later": "稍后设置",
     "continue": "继续",
     "back": "返回",
-    "finish": "完成"
+    "finish": "完成",
+    "install": "安装",
+    "installing": "正在安装..."
   },
   "shell": {
     "title": "配置 Shell",
     "subtitle": "Quickshell 设置"
+  },
+  "apps": {
+    "title": "配置应用程序",
+    "subtitle": "选择你的常用应用程序",
+    "cat_browsers": "浏览器",
+    "badge_installed": "已安装",
+    "badge_default": "默认",
+    "badge_pending": "将安装",
+    "badge_installing": "正在安装...",
+    "install_error": "无法安装 %1",
+    "test_mode": "测试模式（不实际安装）"
   }
 }

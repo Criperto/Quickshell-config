@@ -11,10 +11,23 @@
     "later": "Später einrichten",
     "continue": "Weiter",
     "back": "Zurück",
-    "finish": "Fertig"
+    "finish": "Fertig",
+    "install": "Installieren",
+    "installing": "Installiere..."
   },
   "shell": {
     "title": "Shell konfigurieren",
     "subtitle": "Quickshell-Einstellungen"
+  },
+  "apps": {
+    "title": "Anwendungen konfigurieren",
+    "subtitle": "Wähle deine wichtigsten Anwendungen",
+    "cat_browsers": "Webbrowser",
+    "badge_installed": "Installiert",
+    "badge_default": "Standard",
+    "badge_pending": "Wird installiert",
+    "badge_installing": "Installiere...",
+    "install_error": "%1 konnte nicht installiert werden",
+    "test_mode": "Testmodus (ohne Installation)"
   }
 }

@@ -3,6 +3,7 @@ mod cursors;
 mod desktop;
 mod file_picker;
 mod icons;
+mod pkg_catalog;
 mod shortcuts;
 mod spell;
 mod theme;
@@ -22,6 +23,7 @@ fn main() {
         "desktop" => desktop::run(&args[2..]),
         "file-picker" | "portal-filepicker" => file_picker::run(&args[2..]),
         "icons" => icons::run(&args[2..]),
+        "pkg-catalog" => pkg_catalog::run(&args[2..]),
         "cursors" => cursors::run(&args[2..]),
         "shortcuts" => shortcuts::run(&args[2..]),
         "spell" => spell::run(&args[2..]),
@@ -35,6 +37,7 @@ fn main() {
             println!("  desktop        Escanear y parsear archivos .desktop (XDG)");
             println!("  file-picker    Abrir selector de archivos vía XDG Desktop Portal");
             println!("  icons          Indexar temas de iconos del sistema");
+            println!("  pkg-catalog    Consultar catálogo AppStream/pacman/AUR e iconos");
             println!("  cursors        Extraer vistas previas de cursores X11");
             println!("  shortcuts      Administrador de atajos para Hyprland");
             println!("  spell          Gestor de diccionarios Hunspell");

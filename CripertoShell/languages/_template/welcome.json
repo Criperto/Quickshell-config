@@ -11,10 +11,23 @@
     "later": "",
     "continue": "",
     "back": "",
-    "finish": ""
+    "finish": "",
+    "install": "",
+    "installing": ""
   },
   "shell": {
     "title": "",
     "subtitle": ""
+  },
+  "apps": {
+    "title": "",
+    "subtitle": "",
+    "cat_browsers": "",
+    "badge_installed": "",
+    "badge_default": "",
+    "badge_pending": "",
+    "badge_installing": "",
+    "install_error": "",
+    "test_mode": ""
   }
 }

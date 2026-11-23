@@ -11,10 +11,23 @@
     "later": "Настроить позже",
     "continue": "Продолжить",
     "back": "Назад",
-    "finish": "Готово"
+    "finish": "Готово",
+    "install": "Установить",
+    "installing": "Установка..."
   },
   "shell": {
     "title": "Настройка Shell",
     "subtitle": "Настройки Quickshell"
+  },
+  "apps": {
+    "title": "Настройка приложений",
+    "subtitle": "Выберите основные приложения",
+    "cat_browsers": "Браузеры",
+    "badge_installed": "Установлен",
+    "badge_default": "По умолчанию",
+    "badge_pending": "Будет установлен",
+    "badge_installing": "Установка...",
+    "install_error": "Не удалось установить %1",
+    "test_mode": "Тестовый режим (без установки)"
   }
 }
