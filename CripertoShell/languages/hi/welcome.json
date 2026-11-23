@@ -1,0 +1,16 @@
+{
+  "hero": {
+    "title": "CripertoShell में आपका स्वागत है",
+    "subtitle": "आइए इसे अपने अनुसार ढालने के लिए कुछ चीज़ें सेट करें"
+  },
+  "hyprland": {
+    "title": "Hyprland कॉन्फ़िगर करें",
+    "subtitle": "बुनियादी Hyprland सेटिंग्स"
+  },
+  "actions": {
+    "later": "बाद में करें",
+    "continue": "आगे बढ़ें",
+    "back": "पीछे",
+    "finish": "समाप्त"
+  }
+}
