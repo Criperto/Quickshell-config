@@ -28,6 +28,7 @@
     "badge_pending": "इंस्टॉल होगा",
     "badge_installing": "इंस्टॉल हो रहा है...",
     "install_error": "%1 इंस्टॉल नहीं हो सका",
-    "test_mode": "टेस्ट मोड (बिना इंस्टॉल)"
+    "test_mode": "टेस्ट मोड (बिना इंस्टॉल)",
+    "cat_file_managers": "फ़ाइल प्रबंधक"
   }
 }

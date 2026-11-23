@@ -250,6 +250,16 @@ ShellRoot {
             return DockConfig.pin(cleanId);
         }
 
+        // Reemplaza en el dock cualquiera de los IDs previos (CSV) por el nuevo ID, o lo fija si no estaba.
+        // Uso: qs -c CripertoShell ipc call shell replaceOrPinDockApp "org.gnome.Nautilus,thunar" "org.kde.dolphin"
+        function replaceOrPinDockApp(oldIdsCsv: string, newAppId: string): bool {
+            if (!newAppId || newAppId.trim() === "") return false;
+            var oldIds = (oldIdsCsv && oldIdsCsv.trim() !== "")
+                ? oldIdsCsv.split(",").map(function(s) { return s.trim(); }).filter(function(s) { return s !== ""; })
+                : [];
+            return DockConfig.replaceOrPin(oldIds, newAppId.trim());
+        }
+
         function getBarAndDockHidden(): bool {
             return BarStyleConfig.forceHidden && DockConfig.forceHidden;
         }

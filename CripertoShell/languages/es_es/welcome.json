@@ -28,6 +28,7 @@
     "badge_pending": "Se instalará",
     "badge_installing": "Instalando...",
     "install_error": "No se pudo instalar %1",
-    "test_mode": "Modo test (sin instalar)"
+    "test_mode": "Modo test (sin instalar)",
+    "cat_file_managers": "Exploradores de archivos"
   }
 }

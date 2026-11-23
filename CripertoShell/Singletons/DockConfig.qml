@@ -392,6 +392,44 @@ Singleton {
         pinnedApps = arr
     }
 
+    function replaceOrPin(oldIds, newId) {
+        if (!newId) return false
+        var cleanNew = String(newId).trim().replace(/\.desktop$/i, "")
+        if (!cleanNew) return false
+
+        var oldMap = {}
+        if (oldIds && oldIds.length) {
+            for (var k = 0; k < oldIds.length; k++) {
+                var c = String(oldIds[k] || "").trim().replace(/\.desktop$/i, "")
+                if (c) oldMap[c] = true
+            }
+        }
+        oldMap[cleanNew] = true
+
+        var cur = pinnedApps ? pinnedApps.slice() : []
+        var replaced = false
+        var out = []
+        for (var i = 0; i < cur.length; i++) {
+            var item = cur[i]
+            if (oldMap[item]) {
+                if (!replaced) {
+                    out.push(cleanNew)
+                    replaced = true
+                }
+            } else {
+                out.push(item)
+            }
+        }
+
+        if (replaced) {
+            if (JSON.stringify(pinnedApps) !== JSON.stringify(out)) {
+                pinnedApps = out
+            }
+            return true
+        }
+        return pin(cleanNew)
+    }
+
     // Reactividad: si bar cambia y colisiona, expulsar a opuesta
     Connections {
         target: BarStyleConfig

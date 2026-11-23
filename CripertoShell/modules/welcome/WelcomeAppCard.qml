@@ -11,6 +11,7 @@ Rectangle {
     property string name: ""
     property string description: ""
     property string iconUrl: ""
+    property string fallbackIconName: "travel-explore.svg"
     property bool installed: false
     property bool isDefault: false
     property bool selected: false
@@ -96,7 +97,7 @@ Rectangle {
                 width: 28
                 height: 28
                 sourceSize: Qt.size(28, 28)
-                source: Theme.iconsPath + "travel-explore.svg"
+                source: Theme.iconsPath + card.fallbackIconName
                 smooth: true
                 visible: !card.installing && !iconImg.visible
                 layer.enabled: visible && !GamemodeService.gamemodeActive

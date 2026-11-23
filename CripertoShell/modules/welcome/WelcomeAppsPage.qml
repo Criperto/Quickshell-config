@@ -6,17 +6,25 @@ import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
 
-// WelcomeAppsPage.qml — Paso 4: selección e instalación de aplicaciones por categoría (iniciando por Navegadores).
+// WelcomeAppsPage.qml — Paso 4: selección e instalación de aplicaciones por categoría (Navegadores y Exploradores de archivos).
 Item {
     id: page
 
     property bool testMode: false
-    property string selectedPkg: ""
+    property string selectedBrowserPkg: ""
+    property string selectedFileManagerPkg: ""
+    property bool fileManagerUserSelected: false
     property string installingPkg: ""
-    property string defaultDesktopId: ""
+    property string defaultBrowserDesktop: ""
+    property string defaultFileManagerDesktop: ""
     property string errorText: ""
     property var browsersList: []
+    property var fileManagersList: []
+    property var _pkgMetaMap: ({})
+    property var _initialInstalledMap: ({})
     property bool _catalogLoaded: false
+    property var _installBatches: []
+    property var _pendingRefreshPkgs: []
 
     readonly property var browserPackages: [
         "firefox",
@@ -31,38 +39,159 @@ Item {
         "firefox-pure"
     ]
 
+    readonly property var fileManagerPackages: [
+        "nautilus",
+        "dolphin",
+        "thunar",
+        "pcmanfm",
+        "pcmanfm-qt",
+        "nemo",
+        "yazi",
+        "lf",
+        "ranger"
+    ]
+
+    readonly property var companionPackages: [
+        "gvfs",
+        "tumbler",
+        "xdg-desktop-portal-gtk",
+        "xdg-desktop-portal-kde",
+        "xdg-desktop-portal-termfilechooser"
+    ]
+
+    readonly property var fileManagerMeta: ({
+        "nautilus":   { companions: ["xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "org.gnome.Nautilus.desktop", terminal: false },
+        "dolphin":    { companions: ["xdg-desktop-portal-kde"], portal: "kde", desktopId: "org.kde.dolphin.desktop", terminal: false },
+        "thunar":     { companions: ["gvfs", "tumbler", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "thunar.desktop", terminal: false },
+        "pcmanfm":    { companions: ["gvfs", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "pcmanfm.desktop", terminal: false },
+        "pcmanfm-qt": { companions: ["gvfs", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "pcmanfm-qt.desktop", terminal: false },
+        "nemo":       { companions: ["gvfs", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "nemo.desktop", terminal: false },
+        "yazi":       { companions: ["xdg-desktop-portal-termfilechooser"], portal: "termfilechooser", desktopId: "yazi.desktop", terminal: true },
+        "lf":         { companions: ["xdg-desktop-portal-termfilechooser"], portal: "termfilechooser", desktopId: "lf.desktop", terminal: true },
+        "ranger":     { companions: ["xdg-desktop-portal-termfilechooser"], portal: "termfilechooser", desktopId: "ranger.desktop", terminal: true }
+    })
+
     readonly property bool isInstalling: installingPkg !== ""
-    readonly property var selectedItem: {
-        if (!selectedPkg) return null
-        for (var i = 0; i < browsersList.length; i++) {
-            if (browsersList[i] && browsersList[i].pkg === selectedPkg) return browsersList[i]
-        }
-        return null
-    }
-    readonly property bool hasPendingInstall: !!(selectedItem && !selectedItem.installed)
+    readonly property var selectedBrowserItem: _findInList(browsersList, selectedBrowserPkg)
+    readonly property var selectedFileManagerItem: _findInList(fileManagersList, selectedFileManagerPkg)
+    readonly property bool hasPendingInstall: _collectMissingPackages().length > 0
 
     signal completed()
 
-    function _applyInitialSelection() {
-        if (page.selectedPkg !== "") return
-        var firstInstalled = ""
-        var defNorm = (page.defaultDesktopId || "").toLowerCase()
-        for (var i = 0; i < page.browsersList.length; i++) {
-            var it = page.browsersList[i]
-            if (!it || !it.installed) continue
-            if (firstInstalled === "") firstInstalled = it.pkg
-            if (defNorm !== "" && it.desktopId && it.desktopId.toLowerCase() === defNorm) {
-                page.selectedPkg = it.pkg
-                return
+    function _findInList(list, pkgName) {
+        if (!pkgName || !list) return null
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].pkg === pkgName) return list[i]
+        }
+        return null
+    }
+
+    function _displayNameFor(entry, isFileManager) {
+        if (!entry) return ""
+        var raw = entry.name || entry.pkg || ""
+        if (isFileManager) {
+            if (entry.pkg === "nautilus" && (raw === "Archivos" || raw === "Files")) return "Nautilus"
+            if (entry.pkg === "nemo" && (raw === "Archivos" || raw === "Files")) return "Nemo"
+        }
+        return raw
+    }
+
+    function _applyInitialSelections() {
+        // 1. Navegador inicial
+        if (page.selectedBrowserPkg === "") {
+            var firstBrowser = ""
+            var defB = (page.defaultBrowserDesktop || "").toLowerCase()
+            for (var i = 0; i < page.browsersList.length; i++) {
+                var b = page.browsersList[i]
+                if (!b || !b.installed) continue
+                if (firstBrowser === "") firstBrowser = b.pkg
+                if (defB !== "" && b.desktopId && b.desktopId.toLowerCase() === defB) {
+                    page.selectedBrowserPkg = b.pkg
+                    break
+                }
+            }
+            if (page.selectedBrowserPkg === "" && firstBrowser !== "") {
+                page.selectedBrowserPkg = firstBrowser
             }
         }
-        if (firstInstalled !== "") {
-            page.selectedPkg = firstInstalled
+
+        // 2. Explorador de archivos inicial (respeta xdg inode/directory, fallback Nautilus si está instalado)
+        if (page.selectedFileManagerPkg === "") {
+            var defF = (page.defaultFileManagerDesktop || "").toLowerCase()
+            var nautilusInstalled = false
+            var firstFm = ""
+            for (var j = 0; j < page.fileManagersList.length; j++) {
+                var f = page.fileManagersList[j]
+                if (!f || !f.installed) continue
+                if (firstFm === "") firstFm = f.pkg
+                if (f.pkg === "nautilus") nautilusInstalled = true
+                var fDesk = (f.desktopId || (page.fileManagerMeta[f.pkg] ? page.fileManagerMeta[f.pkg].desktopId : "")).toLowerCase()
+                if (defF !== "" && fDesk === defF) {
+                    page.selectedFileManagerPkg = f.pkg
+                    break
+                }
+            }
+            if (page.selectedFileManagerPkg === "") {
+                if (nautilusInstalled) page.selectedFileManagerPkg = "nautilus"
+                else if (firstFm !== "") page.selectedFileManagerPkg = firstFm
+            }
         }
     }
 
-    function _applyBrowserDefaults(item) {
-        if (!item) return
+    function _shouldApplyFileManager() {
+        var fm = page.selectedFileManagerItem
+        if (!fm) return false
+        var nautilusWasInstalled = !!page._initialInstalledMap["nautilus"]
+        if (fm.pkg === "nautilus" && nautilusWasInstalled) {
+            if (!page.fileManagerUserSelected || page.defaultFileManagerDesktop === "org.gnome.Nautilus.desktop" || page.defaultFileManagerDesktop === "") {
+                return false
+            }
+            return true
+        }
+        if (page.fileManagerUserSelected) return true
+        var fmDesk = (fm.desktopId || (page.fileManagerMeta[fm.pkg] ? page.fileManagerMeta[fm.pkg].desktopId : "")).toLowerCase()
+        if (page.defaultFileManagerDesktop !== "" && fmDesk === page.defaultFileManagerDesktop.toLowerCase()) {
+            return true
+        }
+        if (!nautilusWasInstalled && fm.installed) return true
+        return false
+    }
+
+    function _collectMissingPackages() {
+        var out = []
+        var seen = {}
+        function pushPkg(pkgName, ownerPkg) {
+            if (!pkgName || seen[pkgName]) return
+            var meta = page._pkgMetaMap[pkgName]
+            if (meta && meta.installed) return
+            seen[pkgName] = true
+            out.push({
+                pkg: pkgName,
+                repoType: (meta && meta.repoType) ? meta.repoType : "pacman",
+                ownerPkg: ownerPkg || pkgName
+            })
+        }
+
+        var b = page.selectedBrowserItem
+        if (b && !b.installed) {
+            pushPkg(b.pkg, b.pkg)
+        }
+
+        var fm = page.selectedFileManagerItem
+        if (fm && (!fm.installed || page._shouldApplyFileManager())) {
+            if (!fm.installed) pushPkg(fm.pkg, fm.pkg)
+            var fmSpec = page.fileManagerMeta[fm.pkg]
+            if (fmSpec && fmSpec.companions) {
+                for (var i = 0; i < fmSpec.companions.length; i++) {
+                    pushPkg(fmSpec.companions[i], fm.pkg)
+                }
+            }
+        }
+        return out
+    }
+
+    function _resolveBrowserDesktop(item) {
+        if (!item) return ""
         var desk = (item.desktopId || "").trim()
         if (desk === "") {
             var base = item.pkg.replace(/-bin$/, "").replace(/-pure$/, "")
@@ -70,88 +199,207 @@ Item {
         } else if (!desk.endsWith(".desktop")) {
             desk = desk + ".desktop"
         }
-        var appId = desk.replace(/\.desktop$/i, "")
+        return desk
+    }
 
-        if (page.testMode) {
-            console.log("[Welcome TEST] Simulando MIME por defecto ->", desk, "y pinDockApp ->", appId)
+    function _resolveFileManagerDesktop(item) {
+        if (!item) return ""
+        var spec = page.fileManagerMeta[item.pkg]
+        var desk = (item.desktopId || (spec ? spec.desktopId : "") || (item.pkg + ".desktop")).trim()
+        if (!desk.endsWith(".desktop")) desk += ".desktop"
+        return desk
+    }
+
+    function _applyAllDefaults() {
+        var b = page.selectedBrowserItem
+        if (b) {
+            var bDesk = page._resolveBrowserDesktop(b)
+            var bAppId = bDesk.replace(/\.desktop$/i, "")
+            if (page.testMode) {
+                console.log("[Welcome TEST] Browser MIME ->", bDesk, "| pinDockApp ->", bAppId)
+            } else {
+                Quickshell.execDetached([
+                    "/bin/sh", "-c",
+                    "D=\"$1\"; A=\"$2\"; " +
+                    "xdg-settings set default-web-browser \"$D\" >/dev/null 2>&1 || true; " +
+                    "xdg-mime default \"$D\" x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml >/dev/null 2>&1 || true; " +
+                    "qs -c CripertoShell ipc call shell pinDockApp \"$A\" >/dev/null 2>&1 || true",
+                    "_", bDesk, bAppId
+                ])
+            }
+        }
+
+        var fm = page.selectedFileManagerItem
+        if (fm && page._shouldApplyFileManager()) {
+            var fmSpec = page.fileManagerMeta[fm.pkg] || {}
+            var fmDesk = page._resolveFileManagerDesktop(fm)
+            var fmAppId = fmDesk.replace(/\.desktop$/i, "")
+            var portalBackend = fmSpec.portal || "gtk"
+            var isTerm = !!fmSpec.terminal
+            var replaceIds = []
+            for (var k in page.fileManagerMeta) {
+                var d = page.fileManagerMeta[k].desktopId || (k + ".desktop")
+                replaceIds.push(d.replace(/\.desktop$/i, ""))
+            }
+            var replaceCsv = replaceIds.join(",")
+
+            if (page.testMode) {
+                console.log("[Welcome TEST] FileManager MIME ->", fmDesk, "| portal ->", portalBackend, "| replaceOrPinDockApp:", replaceCsv, "->", fmAppId)
+            } else {
+                var termExec = fm.pkg
+                var termName = page._displayNameFor(fm, true)
+                Quickshell.execDetached([
+                    "/bin/sh", "-c",
+                    "D=\"$1\"; A=\"$2\"; P=\"$3\"; CSV=\"$4\"; TERM_APP=\"$5\"; PKG=\"$6\"; TNAME=\"$7\"; " +
+                    "if [ \"$TERM_APP\" = \"1\" ] && [ ! -f \"/usr/share/applications/$D\" ]; then " +
+                    "  mkdir -p \"$HOME/.local/share/applications\"; " +
+                    "  printf '[Desktop Entry]\\nType=Application\\nName=%s\\nExec=kitty -e %s %%u\\nIcon=system-file-manager\\nTerminal=false\\nMimeType=inode/directory;\\nCategories=System;FileManager;\\n' \"$TNAME\" \"$PKG\" > \"$HOME/.local/share/applications/$D\"; " +
+                    "fi; " +
+                    "xdg-mime default \"$D\" inode/directory >/dev/null 2>&1 || true; " +
+                    "PDIR=\"${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal\"; " +
+                    "mkdir -p \"$PDIR\"; " +
+                    "for PF in \"$PDIR/portals.conf\" \"$PDIR/hyprland-portals.conf\"; do " +
+                    "  if [ \"$PF\" = \"$PDIR/portals.conf\" ] || [ -f \"$PF\" ]; then " +
+                    "    if [ ! -f \"$PF\" ]; then printf '[preferred]\\ndefault=hyprland;gtk\\n' > \"$PF\"; fi; " +
+                    "    if grep -q '^org\\.freedesktop\\.impl\\.portal\\.FileChooser=' \"$PF\"; then " +
+                    "      sed -i \"s/^org\\.freedesktop\\.impl\\.portal\\.FileChooser=.*/org.freedesktop.impl.portal.FileChooser=$P/\" \"$PF\"; " +
+                    "    else " +
+                    "      printf 'org.freedesktop.impl.portal.FileChooser=%s\\n' \"$P\" >> \"$PF\"; " +
+                    "    fi; " +
+                    "  fi; " +
+                    "done; " +
+                    "systemctl --user try-restart xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-kde xdg-desktop-portal-termfilechooser >/dev/null 2>&1 || true; " +
+                    "qs -c CripertoShell ipc call shell replaceOrPinDockApp \"$CSV\" \"$A\" >/dev/null 2>&1 || true",
+                    "_", fmDesk, fmAppId, portalBackend, replaceCsv, isTerm ? "1" : "0", termExec, termName
+                ])
+            }
+        }
+    }
+
+    function _updateCatalogFromEntries(entries) {
+        var metaMap = Object.assign({}, page._pkgMetaMap)
+        var bSet = {}
+        var fSet = {}
+        for (var i = 0; i < page.browserPackages.length; i++) bSet[page.browserPackages[i]] = true
+        for (var j = 0; j < page.fileManagerPackages.length; j++) fSet[page.fileManagerPackages[j]] = true
+
+        var bList = []
+        var fList = []
+        for (var k = 0; k < entries.length; k++) {
+            var e = entries[k]
+            if (!e || !e.pkg) continue
+            metaMap[e.pkg] = e
+            if (bSet[e.pkg]) bList.push(e)
+            else if (fSet[e.pkg]) fList.push(e)
+        }
+        page._pkgMetaMap = metaMap
+        if (bList.length > 0) page.browsersList = bList
+        if (fList.length > 0) page.fileManagersList = fList
+    }
+
+    function _markPkgsInstalledInModel(pkgsSet) {
+        var metaMap = Object.assign({}, page._pkgMetaMap)
+        for (var p in pkgsSet) {
+            if (metaMap[p]) {
+                metaMap[p] = Object.assign({}, metaMap[p], { installed: true })
+            }
+        }
+        page._pkgMetaMap = metaMap
+
+        var bOut = []
+        for (var i = 0; i < page.browsersList.length; i++) {
+            var b = page.browsersList[i]
+            bOut.push(pkgsSet[b.pkg] ? Object.assign({}, b, { installed: true }) : b)
+        }
+        page.browsersList = bOut
+
+        var fOut = []
+        for (var j = 0; j < page.fileManagersList.length; j++) {
+            var f = page.fileManagersList[j]
+            fOut.push(pkgsSet[f.pkg] ? Object.assign({}, f, { installed: true }) : f)
+        }
+        page.fileManagersList = fOut
+    }
+
+    function _runNextInstallBatch() {
+        if (page._installBatches.length === 0) {
+            if (page._pendingRefreshPkgs.length > 0) {
+                postInstallProc.command = [ConfigIO.qsHelperBin, "pkg-catalog"].concat(page._pendingRefreshPkgs)
+                postInstallProc.running = true
+            } else {
+                page.installingPkg = ""
+                page._applyAllDefaults()
+                page.completed()
+            }
             return
         }
 
-        Quickshell.execDetached([
-            "/bin/sh", "-c",
-            "D=\"$1\"; A=\"$2\"; " +
-            "xdg-settings set default-web-browser \"$D\" >/dev/null 2>&1 || true; " +
-            "xdg-mime default \"$D\" x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml >/dev/null 2>&1 || true; " +
-            "qs -c CripertoShell ipc call shell pinDockApp \"$A\" >/dev/null 2>&1 || true",
-            "_", desk, appId
-        ])
-    }
+        var batch = page._installBatches.shift()
+        page.installingPkg = batch.ownerPkg
+        installProc.stderrTail = ""
+        var askpass = ConfigIO.shellDir + "/modules/polkit/asksudo"
 
-    function _markInstalledInModel(pkgName, newInfo) {
-        var copy = []
-        var updated = null
-        for (var i = 0; i < page.browsersList.length; i++) {
-            var it = page.browsersList[i]
-            if (it && it.pkg === pkgName) {
-                var merged = Object.assign({}, it, {
-                    installed: true,
-                    desktopId: (newInfo && newInfo.desktopId) ? newInfo.desktopId : it.desktopId,
-                    iconUrl: (newInfo && newInfo.iconUrl) ? newInfo.iconUrl : it.iconUrl,
-                    name: (newInfo && newInfo.name) ? newInfo.name : it.name,
-                    description: (newInfo && newInfo.description) ? newInfo.description : it.description
-                })
-                updated = merged
-                copy.push(merged)
-            } else {
-                copy.push(it)
-            }
+        if (batch.repoType === "pacman") {
+            installProc.command = [
+                "env", "SUDO_ASKPASS=" + askpass,
+                "sudo", "-A", "pacman", "-S", "--needed", "--noconfirm"
+            ].concat(batch.pkgs)
+        } else {
+            installProc.command = [
+                "/bin/sh", "-c",
+                "H=$(command -v paru || command -v yay || true); " +
+                "if [ -z \"$H\" ]; then echo 'No se encontró helper AUR (paru/yay)' >&2; exit 127; fi; " +
+                "AP=\"$1\"; shift; " +
+                "env SUDO_ASKPASS=\"$AP\" \"$H\" -S --needed --noconfirm --sudo sudo --sudoflags -A \"$@\"",
+                "_", askpass
+            ].concat(batch.pkgs)
         }
-        page.browsersList = copy
-        return updated
+        installProc.running = true
     }
 
     function commitAndProceed() {
         if (page.isInstalling) return
         page.errorText = ""
 
-        var item = page.selectedItem
-        if (!item) {
+        var missing = page._collectMissingPackages()
+        if (missing.length === 0) {
+            page._applyAllDefaults()
             page.completed()
             return
         }
 
-        if (item.installed) {
-            page._applyBrowserDefaults(item)
-            page.completed()
-            return
+        var refreshPkgs = []
+        var pacmanPkgs = []
+        var aurPkgs = []
+        var pacmanOwner = ""
+        var aurOwner = ""
+        for (var i = 0; i < missing.length; i++) {
+            var m = missing[i]
+            refreshPkgs.push(m.pkg)
+            if (m.repoType === "pacman") {
+                pacmanPkgs.push(m.pkg)
+                if (pacmanOwner === "") pacmanOwner = m.ownerPkg
+            } else {
+                aurPkgs.push(m.pkg)
+                if (aurOwner === "") aurOwner = m.ownerPkg
+            }
         }
 
-        // Modo test: simula instalación sin ejecutar sudo/pacman ni alterar MIME/dock
         if (page.testMode) {
-            page.installingPkg = item.pkg
-            console.log("[Welcome TEST] Simulando instalación --noconfirm de", item.pkg, "(repoType=" + item.repoType + ")")
+            page.installingPkg = pacmanOwner || aurOwner
+            page._pendingRefreshPkgs = refreshPkgs
+            console.log("[Welcome TEST] Simulando instalación --noconfirm:", JSON.stringify({ pacman: pacmanPkgs, aur: aurPkgs }))
             testInstallTimer.restart()
             return
         }
 
-        page.installingPkg = item.pkg
-        installProc.stderrTail = ""
-        var askpass = ConfigIO.shellDir + "/modules/polkit/asksudo"
-        if (item.repoType === "pacman") {
-            installProc.command = [
-                "env", "SUDO_ASKPASS=" + askpass,
-                "sudo", "-A", "pacman", "-S", "--needed", "--noconfirm", item.pkg
-            ]
-        } else {
-            installProc.command = [
-                "/bin/sh", "-c",
-                "H=$(command -v paru || command -v yay || true); " +
-                "if [ -z \"$H\" ]; then echo 'No se encontró helper AUR (paru/yay)' >&2; exit 127; fi; " +
-                "env SUDO_ASKPASS=\"$1\" \"$H\" -S --needed --noconfirm --sudo sudo --sudoflags -A \"$2\"",
-                "_", askpass, item.pkg
-            ]
-        }
-        installProc.running = true
+        var batches = []
+        if (pacmanPkgs.length > 0) batches.push({ repoType: "pacman", pkgs: pacmanPkgs, ownerPkg: pacmanOwner })
+        if (aurPkgs.length > 0) batches.push({ repoType: "aur", pkgs: aurPkgs, ownerPkg: aurOwner })
+
+        page._pendingRefreshPkgs = refreshPkgs
+        page._installBatches = batches
+        page._runNextInstallBatch()
     }
 
     Timer {
@@ -159,24 +407,33 @@ Item {
         interval: 900
         repeat: false
         onTriggered: {
-            var pkg = page.installingPkg
-            if (!pkg) return
-            var updated = page._markInstalledInModel(pkg, null)
-            page.defaultDesktopId = (updated && updated.desktopId) ? updated.desktopId : ""
-            page._applyBrowserDefaults(updated)
+            var pkgSet = {}
+            for (var i = 0; i < page._pendingRefreshPkgs.length; i++) {
+                pkgSet[page._pendingRefreshPkgs[i]] = true
+            }
+            page._markPkgsInstalledInModel(pkgSet)
+            page._pendingRefreshPkgs = []
             page.installingPkg = ""
+            page._applyAllDefaults()
             page.completed()
         }
     }
 
     Process {
-        id: defaultBrowserProc
+        id: defaultAppsProc
         running: true
-        command: ["xdg-settings", "get", "default-web-browser"]
+        command: [
+            "/bin/sh", "-c",
+            "printf 'B=%s\\nF=%s\\n' \"$(xdg-settings get default-web-browser 2>/dev/null || true)\" \"$(xdg-mime query default inode/directory 2>/dev/null || true)\""
+        ]
         stdout: StdioCollector {
             onStreamFinished: {
-                page.defaultDesktopId = (text || "").trim()
-                if (page._catalogLoaded) page._applyInitialSelection()
+                var lines = (text || "").split("\n")
+                for (var i = 0; i < lines.length; i++) {
+                    if (lines[i].indexOf("B=") === 0) page.defaultBrowserDesktop = lines[i].substring(2).trim()
+                    else if (lines[i].indexOf("F=") === 0) page.defaultFileManagerDesktop = lines[i].substring(2).trim()
+                }
+                if (page._catalogLoaded) page._applyInitialSelections()
             }
         }
     }
@@ -184,15 +441,23 @@ Item {
     Process {
         id: catalogProc
         running: true
-        command: [ConfigIO.qsHelperBin, "pkg-catalog"].concat(page.browserPackages)
+        command: [ConfigIO.qsHelperBin, "pkg-catalog"]
+            .concat(page.browserPackages)
+            .concat(page.fileManagerPackages)
+            .concat(page.companionPackages)
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     var parsed = JSON.parse((text || "[]").trim())
                     if (Array.isArray(parsed)) {
-                        page.browsersList = parsed
+                        var initMap = {}
+                        for (var i = 0; i < parsed.length; i++) {
+                            if (parsed[i] && parsed[i].installed) initMap[parsed[i].pkg] = true
+                        }
+                        page._initialInstalledMap = initMap
+                        page._updateCatalogFromEntries(parsed)
                         page._catalogLoaded = true
-                        page._applyInitialSelection()
+                        page._applyInitialSelections()
                     }
                 } catch (e) {
                     console.warn("[WelcomeAppsPage] Error parsing pkg-catalog:", e)
@@ -213,14 +478,14 @@ Item {
             }
         }
         onExited: (code, status) => {
-            var pkg = page.installingPkg
+            var failedPkg = page.installingPkg
             if (code === 0) {
-                postInstallProc.targetPkg = pkg
-                postInstallProc.command = [ConfigIO.qsHelperBin, "pkg-catalog", pkg]
-                postInstallProc.running = true
+                page._runNextInstallBatch()
             } else {
+                page._installBatches = []
+                page._pendingRefreshPkgs = []
                 page.installingPkg = ""
-                var msg = I18n.t("welcome.apps.install_error", "No se pudo instalar %1").replace("%1", pkg)
+                var msg = I18n.t("welcome.apps.install_error", "No se pudo instalar %1").replace("%1", failedPkg)
                 if (installProc.stderrTail !== "") msg += " — " + installProc.stderrTail
                 page.errorText = msg
             }
@@ -229,29 +494,60 @@ Item {
 
     Process {
         id: postInstallProc
-        property string targetPkg: ""
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                var info = null
                 try {
                     var arr = JSON.parse((text || "[]").trim())
-                    if (Array.isArray(arr) && arr.length > 0) info = arr[0]
+                    if (Array.isArray(arr) && arr.length > 0) {
+                        var metaMap = Object.assign({}, page._pkgMetaMap)
+                        var pkgSet = {}
+                        for (var i = 0; i < arr.length; i++) {
+                            if (arr[i] && arr[i].pkg) {
+                                metaMap[arr[i].pkg] = arr[i]
+                                if (arr[i].installed) pkgSet[arr[i].pkg] = true
+                            }
+                        }
+                        page._pkgMetaMap = metaMap
+                        page._markPkgsInstalledInModel(pkgSet)
+
+                        var b = page.selectedBrowserItem
+                        if (b && b.installed) {
+                            for (var j = 0; j < arr.length; j++) {
+                                if (arr[j].pkg === b.pkg) {
+                                    var bCopy = page.browsersList.slice()
+                                    for (var bi = 0; bi < bCopy.length; bi++) {
+                                        if (bCopy[bi].pkg === b.pkg) bCopy[bi] = arr[j]
+                                    }
+                                    page.browsersList = bCopy
+                                }
+                            }
+                        }
+                        var fm = page.selectedFileManagerItem
+                        if (fm && fm.installed) {
+                            for (var k = 0; k < arr.length; k++) {
+                                if (arr[k].pkg === fm.pkg) {
+                                    var fCopy = page.fileManagersList.slice()
+                                    for (var fi = 0; fi < fCopy.length; fi++) {
+                                        if (fCopy[fi].pkg === fm.pkg) fCopy[fi] = arr[k]
+                                    }
+                                    page.fileManagersList = fCopy
+                                }
+                            }
+                        }
+                    }
                 } catch (e) {}
-                var updated = page._markInstalledInModel(postInstallProc.targetPkg, info)
-                if (updated && updated.desktopId) {
-                    page.defaultDesktopId = updated.desktopId
-                }
-                page._applyBrowserDefaults(updated)
+                page._pendingRefreshPkgs = []
                 page.installingPkg = ""
+                page._applyAllDefaults()
                 page.completed()
             }
         }
         onExited: (code, status) => {
             if (code !== 0 && page.installingPkg !== "") {
-                var updated = page._markInstalledInModel(postInstallProc.targetPkg, null)
-                page._applyBrowserDefaults(updated)
+                page._pendingRefreshPkgs = []
                 page.installingPkg = ""
+                page._applyAllDefaults()
                 page.completed()
             }
         }
@@ -259,7 +555,7 @@ Item {
 
     Component.onDestruction: {
         testInstallTimer.stop()
-        if (defaultBrowserProc.running) defaultBrowserProc.running = false
+        if (defaultAppsProc.running) defaultAppsProc.running = false
         if (catalogProc.running) catalogProc.running = false
         if (installProc.running) installProc.running = false
         if (postInstallProc.running) postInstallProc.running = false
@@ -358,7 +654,7 @@ Item {
             id: scroll
             Layout.fillWidth: true
             Layout.fillHeight: true
-            contentHeight: contentCol.implicitHeight + 8
+            contentHeight: contentCol.implicitHeight + 12
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: CustomScrollBar { id: vbar }
@@ -389,17 +685,57 @@ Item {
                             Layout.preferredWidth: Math.floor((browsersGrid.width - (browsersGrid.columns - 1) * browsersGrid.columnSpacing) / browsersGrid.columns)
 
                             pkg: modelData.pkg || ""
-                            name: modelData.name || modelData.pkg || ""
+                            name: page._displayNameFor(modelData, false)
                             description: modelData.description || ""
                             iconUrl: modelData.iconUrl || ""
+                            fallbackIconName: "travel-explore.svg"
                             installed: !!modelData.installed
-                            isDefault: !!modelData.installed && page.defaultDesktopId !== "" && modelData.desktopId === page.defaultDesktopId
-                            selected: page.selectedPkg === modelData.pkg
+                            isDefault: !!modelData.installed && page.defaultBrowserDesktop !== "" && modelData.desktopId === page.defaultBrowserDesktop
+                            selected: page.selectedBrowserPkg === modelData.pkg
                             installing: page.installingPkg === modelData.pkg
                             interactionBlocked: page.isInstalling
                             onClicked: {
                                 page.errorText = ""
-                                page.selectedPkg = modelData.pkg
+                                page.selectedBrowserPkg = modelData.pkg
+                            }
+                        }
+                    }
+                }
+
+                SettingsHeader {
+                    title: I18n.t("welcome.apps.cat_file_managers", "Exploradores de archivos")
+                    topSpacing: 18
+                    bottomSpacing: 2
+                }
+
+                GridLayout {
+                    id: fileManagersGrid
+                    Layout.fillWidth: true
+                    columns: Math.max(1, Math.min(4, Math.floor((contentCol.width + 12) / 260)))
+                    columnSpacing: 12
+                    rowSpacing: 12
+
+                    Repeater {
+                        model: page.fileManagersList
+                        delegate: WelcomeAppCard {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: Math.floor((fileManagersGrid.width - (fileManagersGrid.columns - 1) * fileManagersGrid.columnSpacing) / fileManagersGrid.columns)
+
+                            pkg: modelData.pkg || ""
+                            name: page._displayNameFor(modelData, true)
+                            description: modelData.description || ""
+                            iconUrl: modelData.iconUrl || ""
+                            fallbackIconName: "folder.svg"
+                            installed: !!modelData.installed
+                            isDefault: !!modelData.installed && page.defaultFileManagerDesktop !== "" && modelData.desktopId === page.defaultFileManagerDesktop
+                            selected: page.selectedFileManagerPkg === modelData.pkg
+                            installing: page.installingPkg === modelData.pkg
+                            interactionBlocked: page.isInstalling
+                            onClicked: {
+                                page.errorText = ""
+                                page.selectedFileManagerPkg = modelData.pkg
+                                page.fileManagerUserSelected = true
                             }
                         }
                     }

@@ -28,6 +28,7 @@
     "badge_pending": "インストール予定",
     "badge_installing": "インストール中...",
     "install_error": "%1 をインストールできませんでした",
-    "test_mode": "テストモード (インストールなし)"
+    "test_mode": "テストモード (インストールなし)",
+    "cat_file_managers": "ファイルマネージャー"
   }
 }

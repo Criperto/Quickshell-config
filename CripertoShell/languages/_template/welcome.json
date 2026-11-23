@@ -28,6 +28,7 @@
     "badge_pending": "",
     "badge_installing": "",
     "install_error": "",
-    "test_mode": ""
+    "test_mode": "",
+    "cat_file_managers": ""
   }
 }
