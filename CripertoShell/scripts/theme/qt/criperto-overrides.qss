@@ -10,3 +10,23 @@ QPushButton:!flat:disabled {
     border-radius: 10px;
     padding: 12px 14px;
 }
+
+/* Dolphin: paneles laterales (Lugares, Carpetas, Información, Terminal)
+ * transparentes para mantener paridad con el visor principal translúcido.
+ */
+DolphinMainWindow QDockWidget,
+DolphinMainWindow QDockWidget > QWidget,
+DolphinMainWindow QDockWidget QAbstractScrollArea,
+DolphinMainWindow QDockWidget QAbstractScrollArea > QWidget#qt_scrollarea_viewport,
+PlacesPanel,
+PlacesPanel > QWidget#qt_scrollarea_viewport,
+KFilePlacesView,
+KFilePlacesView > QWidget#qt_scrollarea_viewport {
+    background: transparent;
+    background-color: transparent;
+    border: none;
+}
+
+DolphinMainWindow QDockWidget#placesDock {
+    border-right: 1px solid rgba(255, 255, 255, 20);
+}
