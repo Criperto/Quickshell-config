@@ -255,7 +255,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
     step 60 "Generando / verificando máscara de recorte de profundidad (rembg)"
     REMBG_SCRIPT="$SCRIPT_DIR/rembg/rembg_runner.py"
     ABS_MASK_PATH=""
-    if [[ -f "$REMBG_SCRIPT" ]]; then
+    if [[ -f "$REMBG_SCRIPT" && ! -f "$CACHE_DIR/rembg.disabled" ]]; then
         REMBG_MODEL=""
         REMBG_CHOKE="1.5"
         ACTIVE_PRESET="$SHELL_ROOT/presets/lockscreens/active.json"
