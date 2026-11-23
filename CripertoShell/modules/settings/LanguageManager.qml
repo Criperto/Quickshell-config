@@ -268,9 +268,10 @@ Item {
 
     FileView {
         id: inputLuaFile
-        path: Quickshell.env("HOME") + "/.config/hypr/input.lua"
+        path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr/input.lua"
         preload: true
         watchChanges: true
+        printErrors: false
         onLoaded: parseKbdLayouts()
         onFileChanged: {
             reload()
@@ -278,8 +279,24 @@ Item {
         }
     }
 
+    FileView {
+        id: inputLocalLuaFile
+        path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr/local/input.local.lua"
+        preload: true
+        watchChanges: true
+        printErrors: false
+        onLoaded: parseKbdLayouts()
+        onLoadFailed: parseKbdLayouts()
+        onFileChanged: {
+            reload()
+            parseKbdLayouts()
+        }
+    }
+
     function parseKbdLayouts() {
-        var content = inputLuaFile.text()
+        var localTxt = inputLocalLuaFile.text() || ""
+        var baseTxt = inputLuaFile.text() || ""
+        var content = localTxt.trim() !== "" ? localTxt : baseTxt
         
         // 1. Layouts
         var matchLayout = content.match(/kb_layout\s*=\s*\"([^\"]*)\"/)
@@ -350,11 +367,17 @@ Item {
         var newLayoutsStr = layouts.join(",")
         var newVariantsStr = variants.slice(0, layouts.length).join(",")
         var newModelStr = model
-        var cmd = "sed -i -E "
+        var hyprDir = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr"
+        var localDir = hyprDir + "/local"
+        var baseInput = hyprDir + "/input.lua"
+        var targetInput = localDir + "/input.local.lua"
+        var cmd = "mkdir -p \"" + localDir + "\" && "
+                + "( [ -f \"" + targetInput + "\" ] || cp -f \"" + baseInput + "\" \"" + targetInput + "\" ) && "
+                + "sed -i -E "
                 + "-e 's/(kb_layout\\s*=\\s*\")[^\"]*(\")/\\1" + newLayoutsStr + "\\2/' "
                 + "-e 's/(kb_variant\\s*=\\s*\")[^\"]*(\")/\\1" + newVariantsStr + "\\2/' "
                 + "-e 's/(kb_model\\s*=\\s*\")[^\"]*(\")/\\1" + newModelStr + "\\2/' "
-                + "\"" + Quickshell.env("HOME") + "/.config/hypr/input.lua\""
+                + "\"" + targetInput + "\""
         kbdLayoutApplyProcess.command = ["sh", "-c", cmd]
         kbdLayoutApplyProcess.running = true
     }
