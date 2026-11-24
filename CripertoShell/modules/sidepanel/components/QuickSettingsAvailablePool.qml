@@ -123,7 +123,7 @@ Rectangle {
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: CustomScrollBar {
                 id: poolSb
-                visible: !poolRoot.expandFull
+                suppressed: true
             }
 
             ColumnLayout {
