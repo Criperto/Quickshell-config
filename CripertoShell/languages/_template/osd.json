@@ -8,6 +8,11 @@
     "connected": "",
     "disconnected": ""
   },
+  "usb": {
+    "connected": "",
+    "disconnected": "",
+    "generic_device": ""
+  },
   "kblayout": {
     "spanish": "",
     "english_us": "",

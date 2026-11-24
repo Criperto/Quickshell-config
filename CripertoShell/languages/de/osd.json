@@ -8,6 +8,11 @@
     "connected": "Verbunden",
     "disconnected": "Getrennt"
   },
+  "usb": {
+    "connected": "Verbunden",
+    "disconnected": "Getrennt",
+    "generic_device": "USB-Gerät"
+  },
   "kblayout": {
     "spanish": "Spanisch",
     "english_us": "Englisch (US)",

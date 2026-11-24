@@ -279,4 +279,65 @@ Singleton {
         // Fallback genérico a bluetooth.svg
         return iconsPath + "bluetooth.svg"
     }
+
+    // Helper estándar USB-IF para íconos de dispositivos USB (sin hardcodear marcas/modelos)
+    function getUsbDeviceIcon(props) {
+        if (!props) return iconsPath + "cable.svg"
+
+        var ifaces = (props.interfaces || "").toLowerCase()
+        var devType = (props.type || "").toLowerCase()
+
+        // 1. HID Boot Keyboard (03/01/01)
+        if (ifaces.indexOf(":030101:") !== -1) {
+            return iconsPath + "keyboard.svg"
+        }
+
+        // 2. HID Boot Mouse (03/01/02)
+        if (ifaces.indexOf(":030102:") !== -1) {
+            return iconsPath + "mouse.svg"
+        }
+
+        // 3. Joystick / Gamepad reportado por udev
+        if (props.isJoystick) {
+            return iconsPath + "toy.svg"
+        }
+
+        // 4. Wireless Controller / Adaptador Bluetooth (e0/01/01 == 224/1/1)
+        if (devType.indexOf("224/1/1") === 0 || ifaces.indexOf(":e00101:") !== -1) {
+            return iconsPath + "bluetooth.svg"
+        }
+
+        // 5. USB Video Class (UVC = 0e) o dispositivo V4L2
+        if (props.isVideo || ifaces.indexOf(":0e") !== -1) {
+            return iconsPath + "videocam.svg"
+        }
+
+        // 6. USB Audio Class (01)
+        if (ifaces.indexOf(":01") !== -1) {
+            return iconsPath + "headphones.svg"
+        }
+
+        // 7. USB Mass Storage Class (08 - pendrives, discos externos, lectores)
+        if (ifaces.indexOf(":08") !== -1) {
+            return iconsPath + "usb.svg"
+        }
+
+        // 8. USB Printer Class (07)
+        if (ifaces.indexOf(":07") !== -1) {
+            return iconsPath + "print.svg"
+        }
+
+        // 9. PTP/MTP/ADB (teléfonos, cámaras digitales: 06/01/01, ff/42/01)
+        if (props.isMtp || ifaces.indexOf(":060101:") !== -1 || ifaces.indexOf(":ff4201:") !== -1) {
+            return iconsPath + "phone.svg"
+        }
+
+        // 10. USB CDC / RNDIS Ethernet (02, 0a, e0/01/03)
+        if (ifaces.indexOf(":02") !== -1 || ifaces.indexOf(":0a") !== -1 || ifaces.indexOf(":e00103:") !== -1) {
+            return iconsPath + "ethernet.svg"
+        }
+
+        // Fallback genérico estándar (hubs, adaptadores vendor-specific, cables/serial)
+        return iconsPath + "cable.svg"
+    }
 }

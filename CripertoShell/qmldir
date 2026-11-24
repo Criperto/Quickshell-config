@@ -117,6 +117,7 @@ UnifiedOsd       1.0 modules/osd/UnifiedOsd.qml
 # Servicios + widgets reutilizables
 WifiMonitor          1.0 Services/WifiMonitor.qml
 BluetoothMonitor     1.0 Services/BluetoothMonitor.qml
+UsbMonitor           1.0 Services/UsbMonitor.qml
 AppIcon              1.0 Services/AppIcon.qml
 WaveProgressBar      1.0 Services/WaveProgressBar.qml
 ScreencopyScheduler  1.0 Services/ScreencopyScheduler.qml

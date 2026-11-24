@@ -96,6 +96,7 @@ Scope {
                     if (act === "capslock")   return capsRow.implicitWidth
                     if (act === "kblayout")   return kbRow.implicitWidth
                     if (act === "bluetooth")  return btRow ? btRow.implicitWidth : 200
+                    if (act === "usb")        return usbRow ? usbRow.implicitWidth : 200
                     return 200
                 }
 
@@ -326,6 +327,40 @@ Scope {
 
                         Text {
                             text:              OsdManager.btText
+                            color:             Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 15; bold: true }
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+
+                    // 6. USB (Icono estándar USB-IF + Texto, sin icono derecho)
+                    RowLayout {
+                        id: usbRow
+                        anchors.centerIn: parent
+                        height: parent.height
+                        spacing: 10
+
+                        opacity: OsdManager.active === "usb" ? 1.0 : 0.0
+                        visible: opacity > 0.001
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
+
+                        Image {
+                            width:      26
+                            height:     26
+                            source:     OsdManager.usbDeviceIcon
+                            sourceSize: Qt.size(26, 26)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization:      1.0
+                                colorizationColor: OsdManager.usbConnected ? Theme.accent : Theme.muted
+                            }
+                        }
+
+                        Text {
+                            text:              OsdManager.usbText
                             color:             Theme.text
                             font { family: Theme.fontFamily; pixelSize: 15; bold: true }
                             verticalAlignment: Text.AlignVCenter
