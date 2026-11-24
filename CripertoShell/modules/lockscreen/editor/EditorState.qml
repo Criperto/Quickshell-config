@@ -6,6 +6,9 @@ import ".."
 import "EditorFieldMap.js" as EditorFieldMap
 import "GroupAndHierarchyOps.js" as GroupAndHierarchyOps
 import "TransformAndAlignOps.js" as TransformAndAlignOps
+import "ObjectFactory.js" as ObjectFactory
+import "SelectionAndClipboardOps.js" as SelectionAndClipboardOps
+import "MaskAndDepthOps.js" as MaskAndDepthOps
 
 Item {
     id: root
@@ -427,209 +430,29 @@ Item {
     }
 
     function getDefaultNameForType(type) {
-        var count = 0
-        for (var i = 0; i < objects.length; i++) {
-            if (objects[i].type === type) count++
-        }
-        var num = count + 1
-        var suffix = count > 0 ? (" " + num) : ""
-        if (type === "clock") return "Reloj " + num
-        if (type === "date") return "Fecha " + num
-        if (type === "custom_text") return "Texto " + num
-        if (type === "auth_feedback") return "Mensaje de Autenticación" + suffix
-        if (type === "shape") return "Forma " + num
-        if (type === "group") return "Grupo " + num
-        if (type === "battery") return "Batería " + num
-        if (type === "media") return "Reproductor " + num
-        if (type === "wallpaper_mask") return "Recorte de Fondo" + suffix
-        if (type === "password_input") return "Campo Contraseña" + suffix
-        if (type === "password_submit") return "Botón Enviar" + suffix
-        if (type === "power_shutdown") return "Botón Apagar" + suffix
-        if (type === "power_reboot") return "Botón Reiniciar" + suffix
-        if (type === "power_suspend") return "Botón Suspender" + suffix
-        if (type === "power_logout") return "Botón Cerrar Sesión" + suffix
-        if (type === "power_button") return "Botón de Energía " + num
-        if (type === "media_art") return "Portada de Música" + suffix
-        if (type === "media_title") return "Título de Canción" + suffix
-        if (type === "media_artist") return "Artista de Canción" + suffix
-        if (type === "media_position") return "Tiempo Actual" + suffix
-        if (type === "media_duration") return "Duración Total" + suffix
-        if (type === "media_prev") return "Pista Anterior" + suffix
-        if (type === "media_play_pause") return "Reproducir / Pausar" + suffix
-        if (type === "media_next") return "Pista Siguiente" + suffix
-        if (type === "media_shuffle") return "Modo Aleatorio" + suffix
-        if (type === "media_loop") return "Modo Repetir" + suffix
-        if (type === "weather_temp") return "Temperatura " + num
-        if (type === "weather_icon") return "Icono de Clima " + num
-        return "Elemento " + num
+        return ObjectFactory.getDefaultNameForType(objects, type)
     }
 
     function getViewportCenterRatio() {
-        var sW = (typeof screenWidth === "number" && !isNaN(screenWidth) && screenWidth > 0) ? screenWidth : (activeScreen ? activeScreen.width : 1920)
-        var sH = (typeof screenHeight === "number" && !isNaN(screenHeight) && screenHeight > 0) ? screenHeight : (activeScreen ? activeScreen.height : 1080)
-        var zoom = (typeof canvasZoom === "number" && !isNaN(canvasZoom) && canvasZoom > 0.05) ? canvasZoom : 1.0
-        var panX = (typeof canvasPanX === "number" && !isNaN(canvasPanX)) ? canvasPanX : 0.0
-        var panY = (typeof canvasPanY === "number" && !isNaN(canvasPanY)) ? canvasPanY : 0.0
-
-        var canvasCenterX = (sW / 2.0 - panX) / zoom
-        var canvasCenterY = (sH / 2.0 - panY) / zoom
-
-        var rx = Number((canvasCenterX / sW).toFixed(4))
-        var ry = Number((canvasCenterY / sH).toFixed(4))
-
-        return {
-            x: rx,
-            y: ry
-        }
+        return ObjectFactory.getViewportCenterRatio(screenWidth, screenHeight, activeScreen, canvasZoom, canvasPanX, canvasPanY)
     }
 
     function createObjectByType(type, id, name, zIdx) {
-        var t = type || "clock"
-        var center = getViewportCenterRatio()
-        return {
-            id: id || (t + "_" + Date.now()),
-            type: t,
-            name: name || getDefaultNameForType(t),
-            zIndex: zIdx !== undefined ? zIdx : (objects.length + 1),
-            visible: true,
-            locked: false,
-            groupId: null,
-            collapsed: false,
-            childrenIds: [],
-            isMaskGroup: false,
-            isMask: t === "wallpaper_mask" ? true : false,
-            depthCutoutMode: "normal",
-            depthCutoutThreshold: 50,
-            maskModelName: "birefnet-general",
-            invertMask: false,
-            maskChoke: 1.5,
-            maskFeather: 0.0,
-            maskTargetId: null,
-            maskTargetIds: [],
-            maskCollapsed: false,
-            targetScreen: root.activeScreen ? (root.activeScreen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null) ? "primary" : (root.activeScreen.name || "primary")) : "primary",
-            focusMode: "always",
-            responsiveScale: true,
-            posX_ratio: center.x,
-            posY_ratio: (t === "password_input" || t === "password_submit") ? 0.60 : (t === "auth_feedback" ? 0.66 : (WidgetRegistry.isPowerButton(t) ? 0.90 : (t === "wallpaper_mask" ? 0.50 : center.y))),
-            baseWidth: WidgetRegistry.getDefaultDimensions(t).width,
-            baseHeight: WidgetRegistry.getDefaultDimensions(t).height,
-            scaleX: 1.0,
-            scaleY: 1.0,
-            uniformScale: 1.0,
-            rotation: 0.0,
-            pivotX: 0.5,
-            pivotY: 0.5,
-            perspectiveX: 0.0,
-            perspectiveY: 0.0,
-            perspectiveDistance: 800.0,
-            elementOpacity: 1.0,
-            shapeType: "rectangle",
-            radiusUniform: 16.0,
-            radiusIndependent: false,
-            radiusTopLeft: 16.0,
-            radiusTopRight: 16.0,
-            radiusBottomRight: 16.0,
-            radiusBottomLeft: 16.0,
-            fillAlpha: 1.0,
-            polygonSides: 3,
-            polygonRadius: 0.0,
-            circleStart: 0.0,
-            circleSweep: 360.0,
-            circleRatio: 0.0,
-            starPoints: 5,
-            starRatio: 0.382,
-            starRadius: 0.0,
-            glyphOffsetY: 0.0,
-            glyphOffsetX: 0.0,
-            parallaxFollow: false,
-            parallaxFactor: 1.0,
-            fontChoice: 0,
-            useSystemFont: false,
-            customFontFamily: "",
-            fontWeight: (t === "date" || t === "weather_temp" || t === "auth_feedback" || t === "media_artist") ? Font.Medium : ((t === "password_input" || t === "media_position" || t === "media_duration") ? Font.Normal : Font.Bold),
-            fontItalic: false,
-            baseFontSize: t === "password_input" ? 20 : ((t === "date" || t === "weather_temp") ? 32 : (t === "custom_text" ? 24 : (t === "auth_feedback" ? 16 : (t === "media_title" ? 20 : (t === "media_artist" ? 16 : (t === "media_position" || t === "media_duration" ? 14 : 110)))))),
-            timeFormat: 0,
-            dateFormat: 0,
-            customContent: "Quickshell Lockscreen",
-            letterSpacing: t === "password_input" ? 3.0 : (t === "auth_feedback" ? 0.5 : 0.0),
-            textAlign: "center",
-            wrongPasswordColor: Theme.danger ?? "#ff5555",
-            capsLockColor: Theme.warning ?? "#f5a97f",
-            actionRequiredColor: Theme.warning ?? "#fab387",
-            shakeOnFail: true,
-            previewState: "fail",
-            wrongPasswordText: "",
-            capsLockText: "",
-            actionRequiredText: "",
-            hideWhenNoCover: false,
-            hideWhenNoMedia: false,
-            visibleCondition: "",
-            coverPlaceholderColor: Theme.surface ?? "#2a2a2a",
-            isCustomCoverColor: false,
-            mediaAction: (t === "media_prev") ? "prev" : ((t === "media_next") ? "next" : ((t === "media_shuffle") ? "shuffle" : ((t === "media_loop") ? "loop" : (t === "media_play_pause" ? "play_pause" : "play_pause")))),
-            textColorChoice: (t === "shape" || t === "media_art") ? "surface" : ((t === "password_submit" || WidgetRegistry.isPowerButton(t) || WidgetRegistry.isMediaButton(t)) ? "accent" : "text"),
-            powerAction: (t === "power_shutdown") ? "shutdown" : ((t === "power_reboot") ? "reboot" : ((t === "power_suspend") ? "suspend" : ((t === "power_logout") ? "logout" : "shutdown"))),
-            iconName: (t === "power_shutdown") ? "shutdown.svg" : ((t === "power_reboot") ? "reboot.svg" : ((t === "power_suspend") ? "suspend.svg" : ((t === "power_logout") ? "logout.svg" : ((t === "media_prev") ? "skip-back.svg" : ((t === "media_play_pause") ? "play.svg" : ((t === "media_next") ? "skip-forward.svg" : ((t === "media_shuffle") ? "shuffle.svg" : ((t === "media_loop") ? "repeat.svg" : ((t === "media_art") ? "music-note.svg" : "send.svg"))))))))),
-            hoverPressEffects: true,
-            isCustomColor: false,
-            customHex: "#ffffff",
-            customHue: 0.0,
-            customSat: 0.0,
-            customVal: 1.0,
-            strokeEnabled: false,
-            strokeWidth: t === "shape" ? 1.5 : 2.0,
-            strokeColorChoice: t === "shape" ? "accent" : "black",
-            isCustomStrokeColor: false,
-            customStrokeHex: "#000000",
-            customStrokeHue: 0.0,
-            customStrokeSat: 0.0,
-            customStrokeVal: 0.0,
-            gradient: LockGradientUtils.createDefaultGradient("accent", "color4", false, "linear"),
-            strokeGradient: LockGradientUtils.createDefaultGradient("accent", "text", false, "linear"),
-            shadowEnabled: false,
-            shadowOffsetX: 4.0,
-            shadowOffsetY: 6.0,
-            shadowBlur: 0.5,
-            shadowColorChoice: "black",
-            isCustomShadowColor: false,
-            customShadowHex: "#000000",
-            customShadowHue: 0.0,
-            customShadowSat: 0.0,
-            customShadowVal: 0.0,
-            customShadowAlpha: 0.85,
-            blurEnabled: false,
-            blurAmount: 0.85,
-            blurMax: 48.0,
-            glassTintOpacity: 0.35,
-            liquidGlassEnabled: false,
-            liquidBezel: 18.0,
-            liquidThickness: 24.0,
-            liquidIor: 1.5,
-            liquidDispersion: 0.06,
-            liquidFrost: 1.5,
-            liquidSaturation: 1.25,
-            liquidRim: 0.75,
-            liquidLightAngle: 315.0,
-            liquidTintAmount: 0.12,
-            isPasswordShapesGroup: false,
-            passwordInputId: "",
-            useCustomShapes: false,
-            glyphGroupId: "",
-            glyphDistribution: "cycle",
-            glyphSize: 14,
-            glyphSpacing: 10,
-            expressions: {},
-            alias: "",
-            state: {},
-            hitbox: {},
-            actions: {},
-            motion: {},
-            fadeInMs: 150,
-            fadeOutMs: 150,
-            fadeDelayMs: 0
-        }
+        var primaryScr = (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
+        return ObjectFactory.createObjectByType({
+            type: type,
+            id: id,
+            name: name,
+            zIdx: zIdx,
+            objects: objects,
+            center: getViewportCenterRatio(),
+            activeScreen: root.activeScreen,
+            primaryScreen: primaryScr,
+            WidgetRegistry: WidgetRegistry,
+            Theme: Theme,
+            LockGradientUtils: LockGradientUtils,
+            fontWeights: { medium: Font.Medium, normal: Font.Normal, bold: Font.Bold }
+        })
     }
 
     function addNewObject(type) {
@@ -946,134 +769,31 @@ Item {
     }
 
     function copySelectedObjects() {
-        var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
-        if (targets.length === 0) return
-
-        var toCopy = []
-        for (var i = 0; i < objects.length; i++) {
-            var o = objects[i]
-            if (targets.indexOf(o.id) !== -1) {
-                toCopy.push(JSON.parse(JSON.stringify(o)))
-                if (o.type === "group") {
-                    for (var j = 0; j < objects.length; j++) {
-                        if (isAncestorGroup(o.id, objects[j].id) && targets.indexOf(objects[j].id) === -1) {
-                            toCopy.push(JSON.parse(JSON.stringify(objects[j])))
-                        }
-                    }
-                }
-            }
-        }
+        var toCopy = SelectionAndClipboardOps.buildClipboardPayload(objects, selectedObjectId, selectedObjectIds, isAncestorGroup)
+        if (toCopy.length === 0) return
         clipboardObjects = toCopy
-
-        if (toCopy.length > 0) {
-            console.log("[Editor] Copied " + toCopy.length + " objects to clipboard. Targets: " + JSON.stringify(targets))
-            saveFeedback = true
-            saveMsg = toCopy.length === 1 ? ("Copiado: " + (toCopy[0].name || toCopy[0].type)) : (toCopy.length + " elementos copiados")
-            feedbackTimer.restart()
-        }
+        var msg = toCopy.length === 1 ? ("Copiado: " + (toCopy[0].name || toCopy[0].type)) : (toCopy.length + " elementos copiados")
+        notify(msg, "info")
     }
 
     function pasteObjects() {
-        if (!clipboardObjects || clipboardObjects.length === 0) return
+        var plan = SelectionAndClipboardOps.computePastePlan(clipboardObjects, objects, canAddObjectType, LockGradientUtils.isArrayLike)
+        if (!plan || plan.addedCount === 0) return
 
-        var idMap = {}
-        var now = Date.now()
-        for (var i = 0; i < clipboardObjects.length; i++) {
-            var oldItem = clipboardObjects[i]
-            var newId = oldItem.type + "_" + now + "_" + i
-            idMap[oldItem.id] = newId
+        objects = plan.newObjects
+        for (var i = 0; i < plan.touchedGroupIds.length; i++) {
+            recalculateGroupBounds(plan.touchedGroupIds[i])
         }
 
-        var newObjects = objects.slice()
-        var newSelectedIds = []
-        var primarySelectedId = ""
-        var addedCount = 0
-
-        for (var k = 0; k < clipboardObjects.length; k++) {
-            var item = JSON.parse(JSON.stringify(clipboardObjects[k]))
-            if (!canAddObjectType(item.type)) continue
-            var oldId = item.id
-            item.id = idMap[oldId]
-            item.name = (item.name || item.type) + " (Copia)"
-            item.zIndex = newObjects.length + 1
-
-            if (item.groupId && idMap[item.groupId]) {
-                item.groupId = idMap[item.groupId]
-            } else if (item.groupId) {
-                item.groupOffsetX = (item.groupOffsetX ?? 0) + 30
-                item.groupOffsetY = (item.groupOffsetY ?? 0) + 30
-                for (var gIdx = 0; gIdx < newObjects.length; gIdx++) {
-                    if (newObjects[gIdx].id === item.groupId) {
-                        newObjects[gIdx] = Object.assign({}, newObjects[gIdx])
-                        var cIds = newObjects[gIdx].childrenIds ? newObjects[gIdx].childrenIds.slice() : []
-                        cIds.push(item.id)
-                        newObjects[gIdx].childrenIds = cIds
-                        break
-                    }
-                }
-            } else {
-                item.posX_ratio = Math.min(0.95, (item.posX_ratio ?? 0.5) + 0.03)
-                item.posY_ratio = Math.min(0.95, (item.posY_ratio ?? 0.5) + 0.03)
-            }
-
-            if (item.type === "group" && item.childrenIds) {
-                item.childrenIds = item.childrenIds.map(function(cid) {
-                    return idMap[cid] || cid
-                })
-            }
-
-            if (item.isMask) {
-                if (item.maskTargetIds && LockGradientUtils.isArrayLike(item.maskTargetIds)) {
-                    item.maskTargetIds = item.maskTargetIds.map(function(tid) {
-                        return idMap[tid] ? idMap[tid] : tid
-                    })
-                    item.maskTargetId = item.maskTargetIds.length > 0 ? item.maskTargetIds[0] : null
-                } else if (item.maskTargetId && idMap[item.maskTargetId]) {
-                    item.maskTargetId = idMap[item.maskTargetId]
-                    item.maskTargetIds = [item.maskTargetId]
-                }
-            }
-
-            newObjects.push(item)
-            addedCount++
-
-            if (!item.groupId || !idMap[item.groupId]) {
-                newSelectedIds.push(item.id)
-                if (primarySelectedId === "") primarySelectedId = item.id
-            }
-        }
-
-        if (addedCount === 0) return
-
-        for (var z = 0; z < newObjects.length; z++) {
-            newObjects[z] = Object.assign({}, newObjects[z])
-            newObjects[z].zIndex = z + 1
-        }
-
-        objects = newObjects
-
-        for (var n = 0; n < clipboardObjects.length; n++) {
-            var orig = clipboardObjects[n]
-            if (orig.groupId && !idMap[orig.groupId]) {
-                recalculateGroupBounds(orig.groupId)
-            } else if (orig.type === "group" && idMap[orig.id]) {
-                recalculateGroupBounds(idMap[orig.id])
-            }
-        }
-
-        if (primarySelectedId !== "") {
-            selectedObjectId = primarySelectedId
-            selectedObjectIds = newSelectedIds
+        if (plan.primarySelectedId !== "") {
+            selectedObjectId = plan.primarySelectedId
+            selectedObjectIds = plan.newSelectedIds
             syncFromSelectedObject()
         }
         commitObjectsNow()
-        commitAction(addedCount === 1 ? "Pegar Elemento" : "Pegar " + addedCount + " Elementos")
+        commitAction(plan.addedCount === 1 ? "Pegar Elemento" : "Pegar " + plan.addedCount + " Elementos")
         requestEditorFocus()
-
-        saveFeedback = true
-        saveMsg = addedCount === 1 ? "Elemento pegado" : (addedCount + " elementos pegados")
-        feedbackTimer.restart()
-        console.log("[Editor] Pasted " + addedCount + " objects. Primary: " + primarySelectedId + " Total: " + objects.length)
+        notify(plan.addedCount === 1 ? "Elemento pegado" : (plan.addedCount + " elementos pegados"), "info")
     }
 
     function moveObjectToGroup(childId, targetGroupId) {
@@ -1129,25 +849,11 @@ Item {
     }
 
     function getAvailableMaskTargets(maskObjId) {
-        var res = []
-        for (var i = 0; i < objects.length; i++) {
-            var o = objects[i]
-            if (o.id !== maskObjId && !o.isMask) {
-                if (o.type === "group" && isAncestorGroup(o.id, maskObjId)) {
-                    continue
-                }
-                res.push(o)
-            }
-        }
-        return res
+        return MaskAndDepthOps.getAvailableMaskTargets(objects, maskObjId, isAncestorGroup)
     }
 
     function getAvailableMasks() {
-        var masks = []
-        for (var i = 0; i < objects.length; i++) {
-            if (objects[i].isMask) masks.push(objects[i])
-        }
-        return masks
+        return MaskAndDepthOps.getAvailableMasks(objects)
     }
 
     function maskSelectedWithTop() {
@@ -1232,193 +938,25 @@ Item {
     }
 
     function setObjectMask(objId, enabled) {
-        var newArr = objects.slice()
-        var idx = -1
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === objId) { idx = i; break }
-        }
-        if (idx === -1) return
-
-        var obj = Object.assign({}, newArr[idx])
-        obj.isMask = enabled
-        if (enabled) {
-            var currentTargets = obj.maskTargetIds ? obj.maskTargetIds.slice() : (obj.maskTargetId ? [obj.maskTargetId] : [])
-            if (currentTargets.length === 0) {
-                var candidates = []
-                for (var j = 0; j < newArr.length; j++) {
-                    if (j !== idx && !newArr[j].isMask) {
-                        if (newArr[j].type === "group" && isAncestorGroup(newArr[j].id, objId)) {
-                            continue
-                        }
-                        candidates.push({
-                            id: newArr[j].id,
-                            index: j,
-                            z: (newArr[j].zIndex !== undefined && newArr[j].zIndex !== null) ? newArr[j].zIndex : (j + 1)
-                        })
-                    }
-                }
-                var objEffectiveZ = (obj.zIndex !== undefined && obj.zIndex !== null) ? obj.zIndex : (idx + 1)
-                var belowCandidates = candidates.filter(function(c) {
-                    return c.z < objEffectiveZ || (c.z === objEffectiveZ && c.index < idx)
-                })
-                var selectedTargetId = null
-                if (belowCandidates.length > 0) {
-                    belowCandidates.sort(function(a, b) {
-                        if (b.z !== a.z) return b.z - a.z
-                        return b.index - a.index
-                    })
-                    selectedTargetId = belowCandidates[0].id
-                } else if (candidates.length > 0) {
-                    candidates.sort(function(a, b) {
-                        if (a.z !== b.z) return a.z - b.z
-                        return a.index - b.index
-                    })
-                    selectedTargetId = candidates[0].id
-                }
-                if (selectedTargetId) {
-                    currentTargets = [selectedTargetId]
-                }
-            }
-            obj.maskTargetIds = currentTargets
-            obj.maskTargetId = currentTargets.length > 0 ? currentTargets[0] : null
-            obj.maskMode = obj.maskMode || "cutout"
-
-            var maxTargetZ = 0
-            for (var t = 0; t < currentTargets.length; t++) {
-                var target = getObjectById(currentTargets[t])
-                if (target) {
-                    var tZ = target.zIndex ?? 1
-                    if (tZ > maxTargetZ) maxTargetZ = tZ
-                }
-            }
-            var oZ = obj.zIndex ?? (idx + 1)
-            if (maxTargetZ > 0 && oZ <= maxTargetZ) {
-                obj.zIndex = maxTargetZ + 1
-            }
-        } else {
-            obj.maskTargetIds = []
-            obj.maskTargetId = null
-        }
-        newArr[idx] = obj
-        objects = newArr
+        var next = MaskAndDepthOps.computeObjectMask(objects, objId, enabled, isAncestorGroup, getObjectById)
+        if (!next) return
+        objects = next
         syncFromSelectedObject()
     }
 
     function makeClippingMask(objId) {
-        if (!objId && !selectedObjectId) return
-        var primaryId = objId || selectedObjectId
-        var selIds = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : [primaryId]
-
-        var newArr = objects.slice()
-
-        if (selIds.length >= 2) {
-            var selObjs = []
-            for (var i = 0; i < selIds.length; i++) {
-                var o = getObjectById(selIds[i])
-                if (o && o.type !== "group") selObjs.push(o)
-            }
-            if (selObjs.length < 2) return
-
-            selObjs.sort(function(a, b) {
-                var za = (a.zIndex !== undefined && a.zIndex !== null) ? a.zIndex : 0
-                var zb = (b.zIndex !== undefined && b.zIndex !== null) ? b.zIndex : 0
-                return zb - za
-            })
-
-            var maskObj = selObjs[0]
-            var targetIds = []
-            for (var j = 1; j < selObjs.length; j++) {
-                targetIds.push(selObjs[j].id)
-            }
-
-            var maskIdx = -1
-            for (var m = 0; m < newArr.length; m++) {
-                if (newArr[m].id === maskObj.id) { maskIdx = m; break }
-            }
-            if (maskIdx === -1) return
-
-            var updatedMask = Object.assign({}, newArr[maskIdx])
-            updatedMask.isMask = true
-            updatedMask.maskMode = updatedMask.maskMode || "cutout"
-            updatedMask.maskTargetIds = targetIds
-            updatedMask.maskTargetId = targetIds[0]
-            newArr[maskIdx] = updatedMask
-        } else {
-            var idx = -1
-            for (var k = 0; k < newArr.length; k++) {
-                if (newArr[k].id === primaryId) { idx = k; break }
-            }
-            if (idx === -1) return
-            var curObj = newArr[idx]
-            if (curObj.type === "group") return
-
-            var candidates = []
-            for (var c = 0; c < newArr.length; c++) {
-                var cand = newArr[c]
-                if (cand.id !== primaryId && !cand.isMask && cand.type !== "group") {
-                    if (curObj.groupId) {
-                        if (cand.groupId === curObj.groupId) {
-                            candidates.push({ id: cand.id, index: c, z: cand.zIndex ?? (c + 1), inSameGroup: true })
-                        }
-                    } else if (!cand.groupId) {
-                        candidates.push({ id: cand.id, index: c, z: cand.zIndex ?? (c + 1), inSameGroup: false })
-                    }
-                }
-            }
-
-            var objEffectiveZ = curObj.zIndex ?? (idx + 1)
-            var belowCandidates = candidates.filter(function(cand) {
-                return cand.z < objEffectiveZ || (cand.z === objEffectiveZ && cand.index < idx)
-            })
-
-            var targetId = null
-            if (belowCandidates.length > 0) {
-                belowCandidates.sort(function(a, b) {
-                    if (a.inSameGroup !== b.inSameGroup) return a.inSameGroup ? -1 : 1
-                    if (b.z !== a.z) return b.z - a.z
-                    return b.index - a.index
-                })
-                targetId = belowCandidates[0].id
-            } else if (candidates.length > 0) {
-                candidates.sort(function(a, b) {
-                    if (a.inSameGroup !== b.inSameGroup) return a.inSameGroup ? -1 : 1
-                    return b.z - a.z
-                })
-                targetId = candidates[0].id
-            }
-
-            var updatedObj = Object.assign({}, curObj)
-            updatedObj.isMask = true
-            updatedObj.maskMode = updatedObj.maskMode || "cutout"
-            updatedObj.maskTargetIds = targetId ? [targetId] : []
-            updatedObj.maskTargetId = targetId || null
-            newArr[idx] = updatedObj
-        }
-
-        objects = newArr
+        var next = MaskAndDepthOps.computeClippingMask(objects, selectedObjectIds, objId || selectedObjectId, getObjectById)
+        if (!next) return
+        objects = next
         syncFromSelectedObject()
         commitObjectsNow()
         commitAction("Hacer Máscara de Recorte")
     }
 
     function releaseClippingMask(objId) {
-        var id = objId || selectedObjectId
-        if (!id) return
-        var newArr = objects.slice()
-        var idx = -1
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === id) { idx = i; break }
-        }
-        if (idx === -1) return
-
-        var obj = Object.assign({}, newArr[idx])
-        obj.isMask = false
-        obj.maskMode = "cutout"
-        obj.maskTargetIds = []
-        obj.maskTargetId = null
-        newArr[idx] = obj
-
-        objects = newArr
+        var next = MaskAndDepthOps.computeReleaseClippingMask(objects, objId || selectedObjectId)
+        if (!next) return
+        objects = next
         syncFromSelectedObject()
         commitObjectsNow()
         commitAction("Soltar Máscara de Recorte")
@@ -1426,19 +964,9 @@ Item {
 
     function setMaskMode(objId, mode) {
         var id = objId || selectedObjectId
-        if (!id || (mode !== "clipping" && mode !== "cutout")) return
-        var newArr = objects.slice()
-        var idx = -1
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === id) { idx = i; break }
-        }
-        if (idx === -1) return
-
-        var obj = Object.assign({}, newArr[idx])
-        obj.maskMode = mode
-        newArr[idx] = obj
-
-        objects = newArr
+        var next = MaskAndDepthOps.computeMaskMode(objects, id, mode)
+        if (!next) return
+        objects = next
         if (selectedObjectId === id) {
             maskMode = mode
         }
@@ -1448,73 +976,23 @@ Item {
     }
 
     function setMaskTarget(objId, targetId) {
-        var newArr = objects.slice()
-        var idx = -1
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === objId) { idx = i; break }
-        }
-        if (idx === -1) return
-
-        var obj = Object.assign({}, newArr[idx])
-        obj.maskTargetIds = targetId ? [targetId] : []
-        obj.maskTargetId = targetId || null
-        if (targetId) {
-            var target = getObjectById(targetId)
-            if (target) {
-                var tZ = target.zIndex ?? 1
-                var oZ = obj.zIndex ?? (idx + 1)
-                if (oZ <= tZ) {
-                    obj.zIndex = tZ + 1
-                }
-            }
-        }
-        newArr[idx] = obj
-        objects = newArr
+        var next = MaskAndDepthOps.computeSetMaskTarget(objects, objId, targetId, getObjectById)
+        if (!next) return
+        objects = next
         syncFromSelectedObject()
     }
 
     function addMaskTarget(maskId, targetId) {
-        var newArr = objects.slice()
-        var idx = -1
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === maskId) { idx = i; break }
-        }
-        if (idx === -1) return
-
-        var obj = Object.assign({}, newArr[idx])
-        var targets = obj.maskTargetIds ? obj.maskTargetIds.slice() : (obj.maskTargetId ? [obj.maskTargetId] : [])
-        if (targets.indexOf(targetId) === -1) {
-            targets.push(targetId)
-            obj.maskTargetIds = targets
-            obj.maskTargetId = targets[0]
-            var target = getObjectById(targetId)
-            if (target) {
-                var tZ = target.zIndex ?? 1
-                var oZ = obj.zIndex ?? (idx + 1)
-                if (oZ <= tZ) {
-                    obj.zIndex = tZ + 1
-                }
-            }
-        }
-        newArr[idx] = obj
-        objects = newArr
+        var next = MaskAndDepthOps.computeAddMaskTarget(objects, maskId, targetId, getObjectById)
+        if (!next) return
+        objects = next
         syncFromSelectedObject()
     }
 
     function removeMaskTarget(maskId, targetId) {
-        var newArr = objects.slice()
-        var idx = -1
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === maskId) { idx = i; break }
-        }
-        if (idx === -1) return
-
-        var obj = Object.assign({}, newArr[idx])
-        var targets = obj.maskTargetIds ? obj.maskTargetIds.filter(function(tid) { return tid !== targetId }) : []
-        obj.maskTargetIds = targets
-        obj.maskTargetId = targets.length > 0 ? targets[0] : null
-        newArr[idx] = obj
-        objects = newArr
+        var next = MaskAndDepthOps.computeRemoveMaskTarget(objects, maskId, targetId)
+        if (!next) return
+        objects = next
         syncFromSelectedObject()
     }
 
@@ -1662,132 +1140,24 @@ Item {
     }
 
     function setDepthCutoutMode(objId, mode) {
-        var newArr = objects.slice()
-        var isGrp = false
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === objId) {
-                var o = Object.assign({}, newArr[i])
-                o.depthCutoutMode = mode
-                newArr[i] = o
-                isGrp = (o.type === "group")
-                break
-            }
-        }
-        if (isGrp) {
-            for (var j = 0; j < newArr.length; j++) {
-                if (newArr[j].groupId === objId) {
-                    var child = Object.assign({}, newArr[j])
-                    child.depthCutoutMode = mode
-                    newArr[j] = child
-                }
-            }
-        }
-        objects = newArr
-        if (selectedObjectId === objId) {
-            depthCutoutMode = mode
-        }
+        objects = MaskAndDepthOps.computeDepthCutoutProp(objects, objId, "depthCutoutMode", mode)
+        if (selectedObjectId === objId) depthCutoutMode = mode
         commitObjectsNow()
         pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.depth_cutout_mode") || "Modo de Recorte de Profundidad")
     }
 
     function setDepthCutoutThreshold(objId, threshold) {
         var val = Math.max(1, Math.min(100, Math.round(threshold)))
-        var newArr = objects.slice()
-        var isGrp = false
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === objId) {
-                var o = Object.assign({}, newArr[i])
-                o.depthCutoutThreshold = val
-                newArr[i] = o
-                isGrp = (o.type === "group")
-                break
-            }
-        }
-        if (isGrp) {
-            for (var j = 0; j < newArr.length; j++) {
-                if (newArr[j].groupId === objId) {
-                    var child = Object.assign({}, newArr[j])
-                    child.depthCutoutThreshold = val
-                    newArr[j] = child
-                }
-            }
-        }
-        objects = newArr
-        if (selectedObjectId === objId) {
-            depthCutoutThreshold = val
-        }
+        objects = MaskAndDepthOps.computeDepthCutoutProp(objects, objId, "depthCutoutThreshold", val)
+        if (selectedObjectId === objId) depthCutoutThreshold = val
         commitObjectsNow()
         pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.depth_cutout_threshold") || "Umbral de Recorte de Profundidad")
     }
 
-    readonly property bool isSelectedObjectWallpaperMaskTarget: {
-        if (!selectedObjectId || !objects) return false
-        var myId = selectedObjectId
-        var cur = getObjectById(myId)
-        if (!cur || cur.type === "wallpaper_mask") return false
-
-        var ancestorIds = {}
-        var curGid = cur.groupId
-        var guardGid1 = 0
-        while (curGid && guardGid1++ < 64) {
-            ancestorIds[curGid] = true
-            var g = getObjectById(curGid)
-            curGid = g ? g.groupId : null
-        }
-        for (var i = 0; i < objects.length; i++) {
-            var o = objects[i]
-            if (o.type === "wallpaper_mask" && o.visible !== false) {
-                var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
-                if (targets.indexOf(myId) !== -1) return true
-                for (var t = 0; t < targets.length; t++) {
-                    if (ancestorIds[targets[t]]) return true
-                }
-            }
-        }
-        return false
-    }
+    readonly property bool isSelectedObjectWallpaperMaskTarget: MaskAndDepthOps.isWallpaperMaskTarget(objects, selectedObjectId, getObjectById)
 
     function getWallpaperMaskForObject(objId) {
-        if (!objId || !objects) return null
-        var cur = getObjectById(objId)
-        if (!cur) return null
-
-        var ancestorIds = {}
-        var curGid = cur.groupId
-        var guardGid2 = 0
-        while (curGid && guardGid2++ < 64) {
-            ancestorIds[curGid] = true
-            var g = getObjectById(curGid)
-            curGid = g ? g.groupId : null
-        }
-        var actName = root.activeScreen ? root.activeScreen.name : ""
-        var targetScreen = cur.targetScreen || actName
-        var candidateFallback = null
-
-        for (var i = 0; i < objects.length; i++) {
-            var o = objects[i]
-            if (o.type === "wallpaper_mask" && o.visible !== false) {
-                var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
-                var matched = (targets.indexOf(objId) !== -1)
-                if (!matched) {
-                    for (var t = 0; t < targets.length; t++) {
-                        if (ancestorIds[targets[t]]) {
-                            matched = true
-                            break
-                        }
-                    }
-                }
-                if (matched) {
-                    if (targetScreen && o.targetScreen === targetScreen) {
-                        return o
-                    }
-                    if (!candidateFallback) {
-                        candidateFallback = o
-                    }
-                }
-            }
-        }
-        return candidateFallback
+        return MaskAndDepthOps.getWallpaperMaskForObject(objects, objId, activeScreen ? activeScreen.name : "", getObjectById)
     }
 
     property string activeWallpaperPath: ""

@@ -164,7 +164,7 @@ Item {
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
         border.width: 1
 
-        layer.enabled: root.visible
+        layer.enabled: root.visible && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: "#C0000000"
@@ -222,8 +222,14 @@ Item {
                     bottomMargin: 2
                 }
 
-                Behavior on color { ColorAnimation { duration: 80 } }
-                Behavior on border.color { ColorAnimation { duration: 80 } }
+                Behavior on color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    ColorAnimation { duration: 80 }
+                }
+                Behavior on border.color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    ColorAnimation { duration: 80 }
+                }
             }
 
             RowLayout {
@@ -239,7 +245,7 @@ Item {
                     Layout.preferredHeight: 16
                     fillMode: Image.PreserveAspectFit
                     visible: itemRoot.iconSource !== ""
-                    layer.enabled: root.visible && itemRoot.iconSource !== ""
+                    layer.enabled: root.visible && itemRoot.iconSource !== "" && !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: itemMA.containsMouse && itemRoot.enabled 

@@ -42,7 +42,7 @@ ColumnLayout {
                         width: 14; height: 14
                         source: Theme.iconsPath + "alert.svg"
                         sourceSize: Qt.size(14, 14)
-                        layer.enabled: true
+                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
                     }
                     Text {

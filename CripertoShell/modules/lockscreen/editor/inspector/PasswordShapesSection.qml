@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import CripertoShell 1.0
 import "../controls"
 import "../.."
@@ -55,15 +56,21 @@ ColumnLayout {
             border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
             border.width: 1
 
-            Behavior on color { NumberAnimation { duration: 120 } }
+            Behavior on color {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 120 }
+            }
 
             RowLayout {
                 anchors.centerIn: parent
                 spacing: 8
 
-                Text {
-                    text: "🎨"
-                    font.pixelSize: 12
+                Image {
+                    width: 13; height: 13
+                    source: Theme.iconsPath + "crop.svg"
+                    sourceSize: Qt.size(13, 13)
+                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                 }
 
                 Text {
@@ -116,7 +123,10 @@ ColumnLayout {
                     border.color: isCur ? Theme.accent : "transparent"
                     border.width: 1
 
-                    Behavior on color { NumberAnimation { duration: 120 } }
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 120 }
+                    }
 
                     Text {
                         anchors.centerIn: parent

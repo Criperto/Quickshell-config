@@ -343,6 +343,7 @@ ColumnLayout {
                 clip: true
 
                 Behavior on border.color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     ColorAnimation { duration: 150 }
                 }
 

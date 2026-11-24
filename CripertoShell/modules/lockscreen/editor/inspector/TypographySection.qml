@@ -196,7 +196,7 @@ ColumnLayout {
                         width: 10; height: 10
                         source: Theme.iconsPath + "chevron-down.svg"
                         sourceSize: Qt.size(10, 10)
-                        layer.enabled: true
+                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                     }
                 }
@@ -302,7 +302,7 @@ ColumnLayout {
                             width: 10; height: 10
                             source: Theme.iconsPath + "close.svg"
                             sourceSize: Qt.size(10, 10)
-                            layer.enabled: true
+                            layer.enabled: root.visible && !GamemodeService.gamemodeActive
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                         }
                         MouseArea {
