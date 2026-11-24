@@ -122,22 +122,22 @@ Item {
             return
         }
 
-        // Auto-scroll del Flickable si se acerca a los extremos superior o inferior
-        if (layersFlickable) {
-            var flickPos = layersFlickable.mapFromItem(root, globalX, globalY)
-            if (flickPos.y < 40 && layersFlickable.contentY > 0) {
-                layersFlickable.contentY = Math.max(0, layersFlickable.contentY - 8)
-            } else if (flickPos.y > (layersFlickable.height - 40) && layersFlickable.contentY < (layersFlickable.contentHeight - layersFlickable.height)) {
-                layersFlickable.contentY = Math.min(layersFlickable.contentHeight - layersFlickable.height, layersFlickable.contentY + 8)
+        // Auto-scroll del ListView si se acerca a los extremos superior o inferior
+        if (layersListView) {
+            var flickPos = layersListView.mapFromItem(root, globalX, globalY)
+            if (flickPos.y < 40 && layersListView.contentY > 0) {
+                layersListView.contentY = Math.max(0, layersListView.contentY - 8)
+            } else if (flickPos.y > (layersListView.height - 40) && layersListView.contentY < (layersListView.contentHeight - layersListView.height)) {
+                layersListView.contentY = Math.min(layersListView.contentHeight - layersListView.height, layersListView.contentY + 8)
             }
         }
 
         var bestTargetId = ""
         var bestIntent = ""
 
-        if (layersRepeater) {
-            for (var i = 0; i < layersRepeater.count; i++) {
-                var item = layersRepeater.itemAt(i)
+        if (layersListView) {
+            for (var i = 0; i < layersListView.count; i++) {
+                var item = layersListView.itemAtIndex(i)
                 if (!item || !item.itemObj) continue
                 if (item.itemObj.id === root.draggedLayerId) continue
 
@@ -247,9 +247,10 @@ Item {
     readonly property real wallpaperW: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
     // Clave de firma estructural para evitar reconstruir el árbol visual cuando solo cambian coordenadas/sliders
     readonly property string _layerTreeSignature: {
+        var _mr = root.stateRef ? root.stateRef.metaRevision : 0
         var raw = (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
         var filter = root.stateRef ? (root.stateRef.layersFilterScreen ?? "all") : "all"
-        var sig = filter + ":" + raw.length
+        var sig = _mr + "|" + filter + ":" + raw.length
         for (var i = 0; i < raw.length; i++) {
             var o = raw[i]
             if (!o) continue
@@ -292,10 +293,11 @@ Item {
         })
     }
 
-    // 2. Contenedor principal del panel de capas
+    // 2. Fondo con sombra desacoplada para no re-rasterizar al hacer scroll/hover
     Rectangle {
-        id: panelCard
+        id: panelShadowBg
         anchors.fill: parent
+        z: -1
         radius: 14
         color: Qt.hsva(Theme.surface.hsvHue,
                        Math.min(1, Theme.surface.hsvSaturation),
@@ -311,6 +313,12 @@ Item {
             shadowBlur: 0.7
             shadowVerticalOffset: 8
         }
+    }
+
+    // Contenedor interactivo sin layer.enabled sobre el ListView
+    Item {
+        id: panelCard
+        anchors.fill: parent
 
         MouseArea {
             anchors.fill: parent
@@ -685,15 +693,16 @@ Item {
                     font { family: Theme.fontFamily; pixelSize: 10 }
                 }
 
-                Flickable {
-                    id: layersFlickable
+                ListView {
+                    id: layersListView
                     anchors.fill: parent
                     interactive: !root.isDraggingLayer
                     visible: root.filteredTreeList.length > 0
-                    contentWidth: width - layersVbar.reservedSpace
-                    contentHeight: layersListColumn.implicitHeight
+                    spacing: 4
+                    cacheBuffer: 144
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
+                    model: root.filteredTreeList
                     onFlickingChanged: if (flicking) {
                         root.openGroupMenuId = ""
                         root.openMaskMenuId = ""
@@ -702,22 +711,13 @@ Item {
 
                     CustomScrollBar {
                         id: layersVbar
-                        flickable: layersFlickable
+                        flickable: layersListView
                     }
 
-                    ColumnLayout {
-                        id: layersListColumn
-                        width: layersFlickable.contentWidth
-                        spacing: 4
-
-                        Repeater {
-                            id: layersRepeater
-                            model: root.filteredTreeList
-                            delegate: LayerRowDelegate {
-                                stateRef: root.stateRef
-                                layersRoot: root
-                            }
-                        }
+                    delegate: LayerRowDelegate {
+                        width: layersListView.width - layersVbar.reservedSpace
+                        stateRef: root.stateRef
+                        layersRoot: root
                     }
                 }
             }

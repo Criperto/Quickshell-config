@@ -4,6 +4,7 @@ import CripertoShell 1.0
 import ".."
 import "../LockGeometry.js" as LockGeometry
 import "SmartSnapEngine.js" as SmartSnapEngine
+import "GroupAndHierarchyOps.js" as GroupAndHierarchyOps
 
 Item {
     id: root
@@ -17,41 +18,43 @@ Item {
     property bool isPrimaryScreen: false
     readonly property bool isDragging: dragBody.pressed
     property Item canvasContainer: null
+    property int _memberVisualRev: 0
+    property var _snapCache: null
+    property real _snapCacheW: 0
+    property real _snapCacheH: 0
+
+    Connections {
+        target: root.stateRef
+        ignoreUnknownSignals: true
+        function onObjectUpdated(updatedIds) {
+            if (root.hasMultiSelection || root.isGroupSelected) {
+                root._memberVisualRev++
+            }
+        }
+    }
+
+    function invalidateSnapCache() {
+        root._snapCache = null
+        root._snapCacheW = 0
+        root._snapCacheH = 0
+    }
+
     function mapToCanvas(srcItem, mx, my) {
         return srcItem.mapToItem(canvasContainer ? canvasContainer : null, mx, my)
     }
 
     function findChildAt(canvasX, canvasY, groupId) {
-        if (!root.stateRef || !root.stateRef.objects || !groupId) return null
-        var screenX = canvasX
-        var screenY = canvasY
-        if (root.canvasContainer) {
-            var sp = root.canvasContainer.mapToItem(null, canvasX, canvasY)
-            screenX = sp.x
-            screenY = sp.y
-        }
-        for (var i = root.stateRef.objects.length - 1; i >= 0; i--) {
-            var obj = root.stateRef.objects[i]
-            if (obj.groupId !== groupId || obj.visible === false) continue
-            var objPos = LockGeometry.getObjectWorldPos(obj, root.screenWidth, root.screenHeight, root.stateRef, false)
-            var objW = (obj.width ?? 100) * (obj.scaleX ?? 1.0) * (obj.uniformScale ?? 1.0) * (objPos.scaleX ?? 1.0)
-            var objH = (obj.height ?? 100) * (obj.scaleY ?? 1.0) * (obj.uniformScale ?? 1.0) * (objPos.scaleY ?? 1.0)
-            var pad = (obj.hitboxPadding ?? 0)
-            var halfW = Math.max(12, (objW / 2) + pad)
-            var halfH = Math.max(12, (objH / 2) + pad)
-
-            var cPos = LockGeometry.anchorToVisualCenter(objPos.x, objPos.y, obj.pivotX ?? 0.5, obj.pivotY ?? 0.5, objW, objH, objPos.rot ?? 0.0)
-            var dx = screenX - cPos.x
-            var dy = screenY - cPos.y
-            var rotRad = -(objPos.rot ?? 0.0) * (Math.PI / 180.0)
-            var lx = dx * Math.cos(rotRad) - dy * Math.sin(rotRad)
-            var ly = dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
-
-            if (Math.abs(lx) <= halfW && Math.abs(ly) <= halfH) {
-                return obj
-            }
-        }
-        return null
+        return GroupAndHierarchyOps.findGroupChildAt(
+            root.stateRef ? root.stateRef.objects : [],
+            canvasX,
+            canvasY,
+            groupId,
+            root.screenWidth,
+            root.screenHeight,
+            root.stateRef,
+            LockGeometry,
+            root.effMonitorScale
+        )
     }
 
     readonly property real zoomLevel: (root.stateRef && root.stateRef.canvasZoom > 0.001) ? root.stateRef.canvasZoom : 1.0
@@ -449,10 +452,22 @@ Item {
         return SmartSnapEngine.getObjectBounds(obj, sW, sH, stateRef, LockGeometry)
     }
 
+    function _ensureSnapCache(sW, sH) {
+        if (!root._snapCache || root._snapCacheW !== sW || root._snapCacheH !== sH) {
+            var selIds = root.stateRef ? root.stateRef.selectedObjectIds : []
+            var objs = root.stateRef ? root.stateRef.objects : []
+            root._snapCache = SmartSnapEngine.buildSnapCache(objs, selIds, sW, sH, root.stateRef, LockGeometry)
+            root._snapCacheW = sW
+            root._snapCacheH = sH
+        }
+        return root._snapCache
+    }
+
     function checkSnapping(rawX, rawY, w, h) {
         var sW = w || root.screenWidth
         var sH = h || root.screenHeight
-        var res = SmartSnapEngine.checkSnapping(rawX, rawY, sW, sH, root.curW, root.curH, stateRef, LockGeometry)
+        var cache = root._ensureSnapCache(sW, sH)
+        var res = SmartSnapEngine.checkSnapping(rawX, rawY, sW, sH, root.curW, root.curH, stateRef, LockGeometry, cache)
         stateRef.snappedCenterX = res.flags.centerX
         stateRef.snappedCenterY = res.flags.centerY
         stateRef.snappedThirdLeft = res.flags.thirdLeft
@@ -465,7 +480,8 @@ Item {
     }
 
     function computeDragSpacing(cx, cy, myW, myH, selIds, sW, sH) {
-        stateRef.dragSpacingInfo = SmartSnapEngine.computeDragSpacing(cx, cy, myW, myH, selIds, sW, sH, stateRef, LockGeometry)
+        var cache = root._ensureSnapCache(sW, sH)
+        stateRef.dragSpacingInfo = SmartSnapEngine.computeDragSpacing(cx, cy, myW, myH, selIds, sW, sH, stateRef, LockGeometry, cache)
     }
 
     function clearSnapFlags() {
@@ -494,11 +510,14 @@ Item {
     Repeater {
         model: root.hasMultiSelection
             ? root.stateRef.selectedObjectIds
-            : (root.isGroupSelected ? (root.stateRef.objects ? root.stateRef.objects.filter(function(o) { return o.groupId === root.stateRef.selectedObject.id }).map(function(o) { return o.id }) : []) : [])
+            : (root.isGroupSelected ? (void (root.stateRef ? root.stateRef.metaRevision : 0), (root.stateRef.objects ? root.stateRef.objects.filter(function(o) { return o.groupId === root.stateRef.selectedObject.id }).map(function(o) { return o.id }) : [])) : [])
         delegate: Item {
             id: memberHighlight
             required property string modelData
-            readonly property var mObj: root.stateRef.getObjectById(modelData)
+            readonly property var mObj: {
+                var _vr = root._memberVisualRev
+                return root.stateRef ? root.stateRef.getObjectById(modelData) : null
+            }
             visible: mObj !== null
 
             readonly property real grpScaleX: root.isGroupSelected ? (root.stateRef.scaleX * root.stateRef.uniformScale) : 1.0
@@ -553,9 +572,11 @@ Item {
         property real startPosY: 0
         property var startPositions: ({})
         property bool hasDragged: false
+        property bool _suppressNextRelease: false
 
         onPressed: mouse => {
             hasDragged = false
+            _suppressNextRelease = false
             if (root.stateRef) root.stateRef.requestEditorFocus()
             if (mouse.button === Qt.MiddleButton || (root.stateRef && root.stateRef.spacePressed)) {
                 mouse.accepted = false
@@ -577,6 +598,24 @@ Item {
                 }
             }
             var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
+            // Doble clic consecutivo rápido iniciando sobre grupo no seleccionado aún
+            if (root.isGroupSelected && root.stateRef && root.stateRef.selectedObject && typeof root.stateRef.consumePendingGroupDoubleClick === "function") {
+                var pendingChildId = root.stateRef.consumePendingGroupDoubleClick(root.stateRef.selectedObject.id, gp.x, gp.y)
+                if (pendingChildId !== "") {
+                    var drillChild = root.findChildAt(gp.x, gp.y, root.stateRef.selectedObject.id)
+                    var pObj = !drillChild ? root.stateRef.getObjectById(pendingChildId) : null
+                    var chosenId = drillChild ? drillChild.id : ((pObj && pObj.groupId === root.stateRef.selectedObject.id) ? pendingChildId : "")
+                    if (chosenId !== "") {
+                        _suppressNextRelease = true
+                        root.invalidateSnapCache()
+                        root.stateRef.selectObject(chosenId, false)
+                        root.stateRef.requestEditorFocus()
+                        mouse.accepted = true
+                        return
+                    }
+                }
+            }
+            root.invalidateSnapCache()
             startMouseX = gp.x
             startMouseY = gp.y
             startPosX = root.localBasePosX
@@ -725,55 +764,76 @@ Item {
                 root.stateRef.posX = Math.round(newRatioX * root.stateRef.screenWidth)
                 root.stateRef.posY = Math.round(newRatioY * root.stateRef.screenHeight)
 
-                // Mover los demás objetos seleccionados proporcionalmente
+                // Mover los demás objetos seleccionados proporcionalmente sin reconstruir objects[]
                 if (root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1 && startPositions) {
                     var deltaRatioX = (newX - startPosX) / tWidth
                     var deltaRatioY = (newY - startPosY) / tHeight
                     var deltaPxX = dx
                     var deltaPxY = dy
-                    var newObjs = root.stateRef.objects.slice()
-                    for (var i = 0; i < newObjs.length; i++) {
-                        var oId = newObjs[i].id
-                        if (oId !== root.stateRef.selectedObjectId && newObjs[i].type !== "wallpaper_mask" && startPositions[oId]) {
-                            newObjs[i] = Object.assign({}, newObjs[i])
-                            var curTsMulti = newObjs[i].targetScreen ?? "all"
+                    var objsRef = root.stateRef.objects
+                    var dirtyMultiIds = []
+                    for (var i = 0; i < objsRef.length; i++) {
+                        var oItem = objsRef[i]
+                        var oId = oItem.id
+                        if (oId !== root.stateRef.selectedObjectId && oItem.type !== "wallpaper_mask" && startPositions[oId]) {
+                            var curTsMulti = oItem.targetScreen ?? "all"
                             if (curTsMulti !== "all" && curTsMulti !== targetScreenId) {
-                                newObjs[i].targetScreen = targetScreenId
+                                oItem.targetScreen = targetScreenId
                             }
-                            if (newObjs[i].groupId) {
-                                newObjs[i].groupOffsetX = Math.round(startPositions[oId].groupOffsetX + deltaPxX)
-                                newObjs[i].groupOffsetY = Math.round(startPositions[oId].groupOffsetY + deltaPxY)
+                            if (oItem.groupId) {
+                                oItem.groupOffsetX = Math.round(startPositions[oId].groupOffsetX + deltaPxX)
+                                oItem.groupOffsetY = Math.round(startPositions[oId].groupOffsetY + deltaPxY)
                             }
-                            newObjs[i].posX_ratio = Number((startPositions[oId].x + deltaRatioX).toFixed(4))
-                            newObjs[i].posY_ratio = Number((startPositions[oId].y + deltaRatioY).toFixed(4))
+                            oItem.posX_ratio = Number((startPositions[oId].x + deltaRatioX).toFixed(4))
+                            oItem.posY_ratio = Number((startPositions[oId].y + deltaRatioY).toFixed(4))
+                            dirtyMultiIds.push(oId)
                         }
                     }
-                    root.stateRef.objects = newObjs
+                    if (dirtyMultiIds.length > 0 && typeof root.stateRef.notifyObjectUpdated === "function") {
+                        root.stateRef.notifyObjectUpdated(dirtyMultiIds, false, true)
+                    }
                 }
             }
         }
 
-        onReleased: {
-            if (!hasDragged && root.isGroupSelected && root.stateRef && root.stateRef.selectedObject) {
-                var clickedChild = root.findChildAt(startMouseX, startMouseY, root.stateRef.selectedObject.id)
+        onDoubleClicked: mouse => {
+            if (_suppressNextRelease) {
+                mouse.accepted = true
+                return
+            }
+            if (mouse.button !== Qt.LeftButton) return
+            if (root.isGroupSelected && root.stateRef && root.stateRef.selectedObject) {
+                var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
+                var clickedChild = root.findChildAt(gp.x, gp.y, root.stateRef.selectedObject.id)
                 if (clickedChild) {
                     root.stateRef.isInteracting = false
                     root.stateRef.activeInteractionType = ""
                     root.clearSnapFlags()
                     root.stateRef.dragSpacingInfo = []
+                    root.invalidateSnapCache()
                     startPositions = {}
                     hasDragged = false
+                    _suppressNextRelease = true
                     root.stateRef.cancelTransaction()
                     root.stateRef.selectObject(clickedChild.id, false)
                     root.stateRef.requestEditorFocus()
-                    return
+                    mouse.accepted = true
                 }
+            }
+        }
+
+        onReleased: {
+            if (_suppressNextRelease) {
+                _suppressNextRelease = false
+                root.invalidateSnapCache()
+                return
             }
             hasDragged = false
             root.stateRef.isInteracting = false
             root.stateRef.activeInteractionType = ""
             root.clearSnapFlags()
             root.stateRef.dragSpacingInfo = []
+            root.invalidateSnapCache()
             startPositions = {}
             var affectedGids = {}
             if (root.stateRef.selectedObject && root.stateRef.selectedObject.groupId) {
@@ -788,11 +848,22 @@ Item {
             for (var gid in affectedGids) {
                 root.stateRef.recalculateGroupBounds(gid)
             }
+            if (root.isGroupSelected && root.stateRef.selectedObject && typeof root.stateRef.notifyObjectUpdated === "function") {
+                var movedChildren = []
+                for (var ci = 0; ci < root.stateRef.objects.length; ci++) {
+                    if (root.stateRef.objects[ci].groupId === root.stateRef.selectedObject.id) {
+                        movedChildren.push(root.stateRef.objects[ci].id)
+                    }
+                }
+                if (movedChildren.length > 0) root.stateRef.notifyObjectUpdated(movedChildren, false, true)
+            }
             root.stateRef.commitObjectsNow()
             root.stateRef.endTransaction()
             root.stateRef.requestEditorFocus()
         }
         onCanceled: {
+            _suppressNextRelease = false
+            root.invalidateSnapCache()
             root.stateRef.isInteracting = false
             root.stateRef.activeInteractionType = ""
             root.clearSnapFlags()

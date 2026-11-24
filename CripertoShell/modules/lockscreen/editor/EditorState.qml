@@ -178,7 +178,136 @@ Item {
 
     // Sistema de objetos y capas extensible (clases / tipos de widgets)
     property var objects: []
+    readonly property var _lookupCache: ({ idMap: {}, idxMap: {} })
+    property int metaRevision: 0
+    property int _selectedVisualRev: 0
+    property var _pendingDirtyIds: ({})
+    property var _pendingGroupAutoSelect: null
+    signal objectUpdated(var updatedIds)
+
+    ListModel {
+        id: objectsModel
+    }
+    readonly property alias objectsListModel: objectsModel
+
+    function _rebuildFastLookup() {
+        var arr = objects || []
+        var idMap = {}
+        var idxMap = {}
+        for (var i = 0; i < arr.length; i++) {
+            var o = arr[i]
+            if (o && o.id) {
+                idMap[o.id] = o
+                idxMap[o.id] = i
+            }
+        }
+        _lookupCache.idMap = idMap
+        _lookupCache.idxMap = idxMap
+    }
+
+    function _syncObjectsModel() {
+        var arr = objects || []
+        _rebuildFastLookup()
+
+        var sameStruct = (objectsModel.count === arr.length)
+        if (sameStruct) {
+            for (var k = 0; k < arr.length; k++) {
+                if (objectsModel.get(k).objId !== (arr[k] ? arr[k].id : "")) {
+                    sameStruct = false
+                    break
+                }
+            }
+        }
+        if (sameStruct) {
+            for (var u = 0; u < arr.length; u++) {
+                var curRev = objectsModel.get(u).rev || 1
+                objectsModel.setProperty(u, "rev", curRev + 1)
+            }
+            metaRevision++
+            return
+        }
+
+        if (arr.length === objectsModel.count + 1 && objectsModel.count > 0) {
+            var prefixMatches = true
+            for (var p = 0; p < objectsModel.count; p++) {
+                if (objectsModel.get(p).objId !== (arr[p] ? arr[p].id : "")) {
+                    prefixMatches = false
+                    break
+                }
+            }
+            if (prefixMatches) {
+                var appended = arr[arr.length - 1]
+                objectsModel.append({ objId: (appended && appended.id) ? String(appended.id) : "", rev: 1 })
+                metaRevision++
+                return
+            }
+        }
+
+        objectsModel.clear()
+        for (var j = 0; j < arr.length; j++) {
+            var oid = (arr[j] && arr[j].id) ? String(arr[j].id) : ""
+            objectsModel.append({ objId: oid, rev: 1 })
+        }
+        metaRevision++
+    }
+
+    function notifyObjectUpdated(idsOrId, isMetaChange, fastVisual) {
+        var ids = Array.isArray(idsOrId) ? idsOrId : (idsOrId ? [idsOrId] : [])
+        if (ids.length === 0) return
+
+        var updated = []
+        var touchedSel = false
+        for (var i = 0; i < ids.length; i++) {
+            var oid = ids[i]
+            if (!oid) continue
+            var idx = _lookupCache.idxMap[oid]
+            if (idx === undefined || idx < 0 || idx >= objects.length || !objects[idx] || objects[idx].id !== oid) {
+                _rebuildFastLookup()
+                idx = _lookupCache.idxMap[oid]
+            }
+            if (idx === undefined || idx < 0 || idx >= objects.length || !objects[idx]) continue
+
+            var cloned = fastVisual ? Object.assign({}, objects[idx]) : cloneObj(objects[idx])
+            objects[idx] = cloned
+            _lookupCache.idMap[oid] = cloned
+            delete _pendingDirtyIds[oid]
+            if (idx < objectsModel.count && objectsModel.get(idx).objId === oid) {
+                var curRev = objectsModel.get(idx).rev || 1
+                objectsModel.setProperty(idx, "rev", curRev + 1)
+            }
+            if (oid === selectedObjectId) touchedSel = true
+            updated.push(oid)
+        }
+        if (updated.length > 0) {
+            if (touchedSel) _selectedVisualRev++
+            if (isMetaChange) metaRevision++
+            objectUpdated(updated)
+        }
+    }
+
+    function noteGroupAutoSelect(groupId, canvasX, canvasY, childId) {
+        _pendingGroupAutoSelect = {
+            groupId: groupId || "",
+            canvasX: Number(canvasX) || 0,
+            canvasY: Number(canvasY) || 0,
+            childId: childId || "",
+            ts: Date.now()
+        }
+    }
+
+    function consumePendingGroupDoubleClick(groupId, canvasX, canvasY) {
+        var info = _pendingGroupAutoSelect
+        _pendingGroupAutoSelect = null
+        if (!info || !groupId || info.groupId !== groupId) return ""
+        if ((Date.now() - info.ts) > 420) return ""
+        var dx = canvasX - info.canvasX
+        var dy = canvasY - info.canvasY
+        if ((dx * dx + dy * dy) > 64) return ""
+        return info.childId || ""
+    }
+
     onObjectsChanged: {
+        _syncObjectsModel()
         LockAnimSlots.scanPreset(root.objects)
         LockEnv.scanForMediaProgress(root.objects)
     }
@@ -298,11 +427,10 @@ Item {
 
     // Objeto activo seleccionado actualmente
     readonly property var selectedObject: {
+        var _r = _selectedVisualRev
+        var _o = objects
         if (!selectedObjectId || selectedObjectId === "") return null
-        for (var i = 0; i < objects.length; i++) {
-            if (objects[i].id === selectedObjectId) return objects[i]
-        }
-        return null
+        return getObjectById(selectedObjectId)
     }
 
     function canAddObjectType(type) {
@@ -816,6 +944,7 @@ Item {
     }
 
     readonly property var _passwordGlyphsMap: {
+        var _m = metaRevision
         var map = {}
         if (!objects) return map
         for (var i = 0; i < objects.length; i++) {
@@ -834,7 +963,11 @@ Item {
 
     function getObjectById(id) {
         if (!id) return null
-        return _objectsByIdMap[id] ?? null
+        var idx = _lookupCache.idxMap[id]
+        if (idx !== undefined && objects && idx < objects.length && objects[idx] && objects[idx].id === id) {
+            return objects[idx]
+        }
+        return _objectsByIdMap[id] ?? _lookupCache.idMap[id] ?? null
     }
 
     function isAncestorGroup(ancestorId, objId) {
@@ -1015,15 +1148,10 @@ Item {
     }
 
     function toggleMaskCollapse(maskId) {
-        var newArr = objects.slice()
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === maskId) {
-                newArr[i] = Object.assign({}, newArr[i])
-                newArr[i].maskCollapsed = !newArr[i].maskCollapsed
-                break
-            }
-        }
-        objects = newArr
+        var obj = getObjectById(maskId)
+        if (!obj) return
+        obj.maskCollapsed = !obj.maskCollapsed
+        notifyObjectUpdated([maskId], true, true)
         syncFromSelectedObject()
     }
 
@@ -1046,16 +1174,11 @@ Item {
     }
 
     function setWallpaperMaskModel(objId, modelName) {
-        var newArr = objects.slice()
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === objId) {
-                var o = Object.assign({}, newArr[i])
-                o.maskModelName = modelName
-                newArr[i] = o
-                break
-            }
+        var obj = getObjectById(objId)
+        if (obj) {
+            obj.maskModelName = modelName
+            notifyObjectUpdated([objId], true, false)
         }
-        objects = newArr
         if (selectedObjectId === objId) {
             maskModelName = modelName
         }
@@ -1071,7 +1194,6 @@ Item {
             }
         }
 
-        commitObjectsNow()
         pushHistorySnapshotDebounced("Modelo de Máscara")
     }
 
@@ -1079,18 +1201,13 @@ Item {
         var scName = screenName || (activeScreen ? activeScreen.name : "")
         var wpPath = getWallpaperForScreen(scName)
 
-        var newArr = objects.slice()
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === objId) {
-                var o = Object.assign({}, newArr[i])
-                o.maskModelName = modelName
-                o.screenModels = {}
-                o.wallpaperModels = {}
-                newArr[i] = o
-                break
-            }
+        var obj = getObjectById(objId)
+        if (obj) {
+            obj.maskModelName = modelName
+            obj.screenModels = {}
+            obj.wallpaperModels = {}
+            notifyObjectUpdated([objId], true, false)
         }
-        objects = newArr
 
         if (wpPath && typeof WallpaperMaskService !== "undefined") {
             WallpaperMaskService.setWallpaperModel(wpPath, modelName)
@@ -1099,58 +1216,51 @@ Item {
             WallpaperMaskService.requestGeneration(wpPath, modelName, inv, true, cVal)
         }
 
-        commitObjectsNow()
         pushHistorySnapshotDebounced("Modelo de Máscara (" + (scName || "Pantalla") + ")")
     }
 
     function setWallpaperMaskInverted(objId, inverted) {
-        var newArr = objects.slice()
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === objId) {
-                var o = Object.assign({}, newArr[i])
-                o.invertMask = inverted
-                newArr[i] = o
-                break
-            }
+        var obj = getObjectById(objId)
+        if (obj) {
+            obj.invertMask = inverted
+            notifyObjectUpdated([objId], true, false)
         }
-        objects = newArr
         if (selectedObjectId === objId) {
             invertMask = inverted
         }
-        commitObjectsNow()
         pushHistorySnapshotDebounced("Invertir Máscara")
     }
 
     function setWallpaperMaskChoke(objId, chokeVal) {
-        var newArr = objects.slice()
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === objId) {
-                var o = Object.assign({}, newArr[i])
-                o.maskChoke = chokeVal
-                newArr[i] = o
-                break
-            }
+        var obj = getObjectById(objId)
+        if (obj) {
+            obj.maskChoke = chokeVal
+            notifyObjectUpdated([objId], true, false)
         }
-        objects = newArr
         if (selectedObjectId === objId) {
             maskChoke = chokeVal
         }
-        commitObjectsNow()
         pushHistorySnapshotDebounced("Ceñido de Máscara")
     }
 
     function setDepthCutoutMode(objId, mode) {
-        objects = MaskAndDepthOps.computeDepthCutoutProp(objects, objId, "depthCutoutMode", mode)
+        var obj = getObjectById(objId)
+        if (obj) {
+            obj.depthCutoutMode = mode
+            notifyObjectUpdated([objId], true, false)
+        }
         if (selectedObjectId === objId) depthCutoutMode = mode
-        commitObjectsNow()
         pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.depth_cutout_mode") || "Modo de Recorte de Profundidad")
     }
 
     function setDepthCutoutThreshold(objId, threshold) {
         var val = Math.max(1, Math.min(100, Math.round(threshold)))
-        objects = MaskAndDepthOps.computeDepthCutoutProp(objects, objId, "depthCutoutThreshold", val)
+        var obj = getObjectById(objId)
+        if (obj) {
+            obj.depthCutoutThreshold = val
+            notifyObjectUpdated([objId], false, true)
+        }
         if (selectedObjectId === objId) depthCutoutThreshold = val
-        commitObjectsNow()
         pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.depth_cutout_threshold") || "Umbral de Recorte de Profundidad")
     }
 
@@ -1919,14 +2029,10 @@ Item {
     function renameObject(id, newName) {
         if (!newName || !newName.trim()) return
         var trimmed = newName.trim()
-        var newArr = objects.slice()
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === id) {
-                newArr[i].name = trimmed
-                break
-            }
-        }
-        objects = newArr
+        var obj = getObjectById(id)
+        if (!obj) return
+        obj.name = trimmed
+        notifyObjectUpdated([id], true, true)
         if (selectedObjectId === id) {
             syncFromSelectedObject()
         }
@@ -2313,34 +2419,22 @@ Item {
     function toggleObjectVisibility(id) {
         var targetId = id || selectedObjectId
         if (!targetId) return
-        var newArr = objects.map(function(o) {
-            if (o.id === targetId) {
-                var copy = Object.assign({}, o)
-                copy.visible = !copy.visible
-                return copy
-            }
-            return o
-        })
-        objects = newArr
+        var obj = getObjectById(targetId)
+        if (!obj) return
+        obj.visible = !obj.visible
+        notifyObjectUpdated([targetId], true, true)
         syncFromSelectedObject()
-        commitObjectsNow()
         commitAction("Alternar Visibilidad")
     }
 
     function toggleObjectLock(id) {
         var targetId = id || selectedObjectId
         if (!targetId) return
-        var newArr = objects.map(function(o) {
-            if (o.id === targetId) {
-                var copy = Object.assign({}, o)
-                copy.locked = !copy.locked
-                return copy
-            }
-            return o
-        })
-        objects = newArr
+        var obj = getObjectById(targetId)
+        if (!obj) return
+        obj.locked = !obj.locked
+        notifyObjectUpdated([targetId], true, true)
         syncFromSelectedObject()
-        commitObjectsNow()
         commitAction("Alternar Bloqueo")
     }
 
@@ -2704,21 +2798,40 @@ Item {
 
     Timer {
         id: commitObjectsTimer
-        interval: 60
+        interval: 80
         repeat: false
         onTriggered: {
-            var newArr = root.objects.map(function(o) { return root.cloneObj(o) })
-            root.objects = newArr
-            root.pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Propiedad")
+            var dirty = Object.keys(root._pendingDirtyIds)
+            if (dirty.length > 0) {
+                root.notifyObjectUpdated(dirty, false, false)
+            }
+            if (!root.isInteracting) {
+                root.pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Propiedad")
+            }
         }
     }
 
-    function commitObjectsNow() {
+    function commitObjectsNow(forceStructuralRebuild) {
         if (commitObjectsTimer.running) {
             commitObjectsTimer.stop()
         }
-        var newArr = root.objects.map(function(o) { return root.cloneObj(o) })
-        root.objects = newArr
+        if (forceStructuralRebuild === true) {
+            _syncObjectsModel()
+            return
+        }
+        var dirty = Object.keys(root._pendingDirtyIds)
+        if (dirty.length === 0 && selectedObjectId && selectedObjectId !== "") {
+            dirty = [selectedObjectId]
+            var sel = getObjectById(selectedObjectId)
+            if (sel && sel.type === "group") {
+                for (var i = 0; i < objects.length; i++) {
+                    if (objects[i] && objects[i].groupId === selectedObjectId) dirty.push(objects[i].id)
+                }
+            }
+        }
+        if (dirty.length > 0) {
+            notifyObjectUpdated(dirty, false, false)
+        }
     }
 
     function syncToSelectedObject(immediate) {
@@ -2746,7 +2859,14 @@ Item {
             obj.posY_ratio = Number(posY_ratio.toFixed(4))
         }
 
-        EditorFieldMap.syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, LockGradientUtils)
+        var touchedIds = EditorFieldMap.syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, LockGradientUtils)
+        if (touchedIds && touchedIds.length > 0) {
+            for (var ti = 0; ti < touchedIds.length; ti++) {
+                _pendingDirtyIds[touchedIds[ti]] = true
+            }
+        } else {
+            _pendingDirtyIds[obj.id] = true
+        }
 
         if (immediate === true) {
             commitObjectsNow()
@@ -3318,12 +3438,11 @@ Item {
         if (targetObjs.length === 0) return
 
         var newPositions = TransformAndAlignOps.computeAlignment(targetObjs, groupMap, mode, sW, sH, LockGeometry)
-        var newArr = objects.slice()
+        var touchedIds = []
         var affectedGroups = {}
-        for (var k = 0; k < newArr.length; k++) {
-            var item = newArr[k]
+        for (var k = 0; k < objects.length; k++) {
+            var item = objects[k]
             if (newPositions[item.id]) {
-                item = Object.assign({}, item)
                 var pos = newPositions[item.id]
                 item.posX_ratio = Number((pos.x / sW).toFixed(4))
                 item.posY_ratio = Number((pos.y / sH).toFixed(4))
@@ -3334,13 +3453,15 @@ Item {
                     item.groupOffsetX = Math.round(pos.x - pGx)
                     item.groupOffsetY = Math.round(pos.y - pGy)
                 }
-                newArr[k] = item
+                touchedIds.push(item.id)
             }
         }
-        objects = newArr
-        for (var gid in affectedGroups) recalculateGroupBounds(gid)
+        for (var gid in affectedGroups) {
+            recalculateGroupBounds(gid)
+            touchedIds.push(gid)
+        }
+        notifyObjectUpdated(touchedIds, false, true)
         syncFromSelectedObject()
-        commitObjectsNow()
         commitAction("Alinear Objetos")
     }
 
@@ -3350,14 +3471,13 @@ Item {
         var sHeight = (sH && sH > 0) ? sH : (screenHeight > 0 ? screenHeight : 1080)
 
         var targetIds = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds : [selectedObjectId]
-        var newArr = objects.slice()
+        var touchedIds = []
         var affectedGroups = {}
 
-        for (var k = 0; k < newArr.length; k++) {
-            var item = newArr[k]
+        for (var k = 0; k < objects.length; k++) {
+            var item = objects[k]
             if (targetIds.indexOf(item.id) !== -1) {
                 if (item.locked || item.type === "wallpaper_mask") continue
-                item = Object.assign({}, item)
                 if (item.groupId) {
                     affectedGroups[item.groupId] = true
                     item.groupOffsetX = (item.groupOffsetX || 0) + deltaPxX
@@ -3370,71 +3490,80 @@ Item {
                     item.posX_ratio = Number((nextX / sWidth).toFixed(4))
                     item.posY_ratio = Number((nextY / sHeight).toFixed(4))
                 }
-                newArr[k] = item
+                touchedIds.push(item.id)
             }
         }
-        objects = newArr
         for (var gid in affectedGroups) {
             recalculateGroupBounds(gid)
+            touchedIds.push(gid)
         }
+        notifyObjectUpdated(touchedIds, false, true)
         syncFromSelectedObject()
-        commitObjectsNow()
         commitAction("Desplazar Objetos")
     }
 
     // Manipulación de Pantallas y Foco
     function setObjectTargetScreen(id, tScreen) {
+        var touched = []
         for (var i = 0; i < objects.length; i++) {
             if (objects[i].id === id) {
                 objects[i].targetScreen = tScreen
+                touched.push(id)
                 if (selectedObjectId === id) root.targetScreen = tScreen
                 if (objects[i].type === "group") {
                     for (var j = 0; j < objects.length; j++) {
                         if (objects[j].groupId === id) {
                             objects[j].targetScreen = tScreen
+                            touched.push(objects[j].id)
                         }
                     }
                 }
                 break
             }
         }
-        commitObjectsNow()
+        notifyObjectUpdated(touched, true, true)
     }
 
     function setObjectFocusMode(id, fMode) {
+        var touched = []
         for (var i = 0; i < objects.length; i++) {
             if (objects[i].id === id) {
                 objects[i].focusMode = fMode
+                touched.push(id)
                 if (selectedObjectId === id) root.focusMode = fMode
                 if (objects[i].type === "group") {
                     for (var j = 0; j < objects.length; j++) {
                         if (objects[j].groupId === id) {
                             objects[j].focusMode = fMode
+                            touched.push(objects[j].id)
                         }
                     }
                 }
                 break
             }
         }
-        commitObjectsNow()
+        notifyObjectUpdated(touched, true, true)
     }
 
     function setObjectResponsiveScale(id, resp) {
+        var touched = []
         for (var i = 0; i < objects.length; i++) {
             if (objects[i].id === id) {
                 objects[i].responsiveScale = resp
+                touched.push(id)
                 if (selectedObjectId === id) root.responsiveScale = resp
                 if (objects[i].type === "group") {
                     for (var j = 0; j < objects.length; j++) {
                         if (objects[j].groupId === id) {
                             objects[j].responsiveScale = resp
+                            touched.push(objects[j].id)
                         }
                     }
                 }
                 break
             }
         }
-        commitObjectsNow()
+        notifyObjectUpdated(touched, true, true)
     }
 
     function moveObjectToScreen(id, targetMon) {

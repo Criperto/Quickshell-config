@@ -50,6 +50,58 @@ Item {
 
     // Objetos y Capas
     property var objects: []
+    property var _fastIdMap: ({})
+    property int metaRevision: 0
+    signal objectUpdated(var updatedIds)
+
+    ListModel {
+        id: objectsModel
+    }
+    readonly property alias objectsListModel: objectsModel
+    property var _modelRowById: ({})
+
+    function _syncObjectsModel() {
+        var arr = objects || []
+        var idMap = {}
+        for (var i = 0; i < arr.length; i++) {
+            if (arr[i] && arr[i].id) idMap[arr[i].id] = arr[i]
+        }
+        _fastIdMap = idMap
+
+        var sameStruct = (objectsModel.count === arr.length)
+        if (sameStruct) {
+            for (var k = 0; k < arr.length; k++) {
+                if (objectsModel.get(k).objId !== (arr[k] ? arr[k].id : "")) {
+                    sameStruct = false
+                    break
+                }
+            }
+        }
+        if (sameStruct) {
+            for (var u = 0; u < arr.length; u++) {
+                var curRev = objectsModel.get(u).rev || 1
+                objectsModel.setProperty(u, "rev", curRev + 1)
+            }
+            return
+        }
+
+        objectsModel.clear()
+        var rowMap = {}
+        for (var j = 0; j < arr.length; j++) {
+            var oid = (arr[j] && arr[j].id) ? String(arr[j].id) : ""
+            objectsModel.append({ objId: oid, rev: 1 })
+            if (oid) rowMap[oid] = j
+        }
+        _modelRowById = rowMap
+        metaRevision++
+    }
+
+    onObjectsChanged: _syncObjectsModel()
+
+    function noteGroupAutoSelect(groupId, canvasX, canvasY, childId) {}
+    function consumePendingGroupDoubleClick(groupId, canvasX, canvasY) { return "" }
+    function notifyObjectUpdated(idsOrId, isMetaChange) {}
+
     property string selectedObjectId: ""
     property var selectedObjectIds: []
     readonly property var selectedObject: getObjectById(selectedObjectId)
@@ -235,7 +287,7 @@ Item {
 
     function getObjectById(id) {
         if (!id) return null
-        return _objectsByIdMap[id] ?? null
+        return _fastIdMap[id] ?? _objectsByIdMap[id] ?? null
     }
 
     function setPivotKeepVisualPosition(newPivotX, newPivotY) {

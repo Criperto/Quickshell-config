@@ -27,6 +27,7 @@ Item {
     anchors.fill: parent
 
     readonly property bool isCurrentActiveScreen: root.stateRef ? (root.screen === root.stateRef.activeScreen || (root.screenName !== "" && root.stateRef.activeScreen && root.screenName === root.stateRef.activeScreen.name)) : root.isPrimaryScreen
+    readonly property bool showHudPanels: root.isPrimaryScreen
 
     function isObjectVisibleOnThisScreen(obj) {
         if (!obj || obj.type === "wallpaper_mask") return false
@@ -197,12 +198,19 @@ Item {
             screenHeight: root.screenHeight
         }
 
-        // 1.2 Visualizador de Relaciones de Máscara de Profundidad
-        DepthMaskVisualizer {
-            id: depthMaskViz
-            stateRef: root.stateRef
-            screenWidth: root.screenWidth
-            screenHeight: root.screenHeight
+        // 1.2 Visualizador de Relaciones de Máscara de Profundidad (perezoso)
+        Loader {
+            id: depthMaskVizLoader
+            anchors.fill: parent
+            z: 50
+            active: !!(root.stateRef && root.stateRef.showMaskConnections && root.stateRef.hudVisible && root.stateRef.selectedObject)
+            sourceComponent: Component {
+                DepthMaskVisualizer {
+                    stateRef: root.stateRef
+                    screenWidth: root.screenWidth
+                    screenHeight: root.screenHeight
+                }
+            }
         }
 
         // 2. Transform Gizmo 2D (Manipulador del Objeto Seleccionado)
@@ -223,107 +231,168 @@ Item {
         }
     }
 
-    // 3. Panel Izquierdo: Capas y Elementos
-    LayersPanel {
-        id: layersPanel
-        stateRef: root.stateRef
-        underLayer: root.underLayer
-        wallpaperItem: root.wallpaperItem
-        wallpaperPath: root.wallpaperPath
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
-        screenName: root.screenName
-
+    // 3. Panel Izquierdo: Capas y Elementos (solo pantalla primaria)
+    Loader {
+        id: layersPanelLoader
+        active: root.showHudPanels
+        visible: active
+        width: item ? item.width : 0
+        height: item ? item.height : 0
         anchors {
             left: parent.left
             leftMargin: Math.max(10, Math.min(18, Math.round(root.screenWidth * 0.012)))
             top: parent.top
-            topMargin: Math.max(10, Math.round((root.screenHeight - (hintBar.height + 20) - height) / 2))
+            topMargin: Math.max(10, Math.round((root.screenHeight - ((hintBarLoader.item ? hintBarLoader.item.height : 56) + 20) - height) / 2))
+        }
+        sourceComponent: Component {
+            LayersPanel {
+                stateRef: root.stateRef
+                underLayer: root.underLayer
+                wallpaperItem: root.wallpaperItem
+                wallpaperPath: root.wallpaperPath
+                screenWidth: root.screenWidth
+                screenHeight: root.screenHeight
+                screenName: root.screenName
+            }
         }
     }
 
-    // 4. Panel Derecho: Inspector de Propiedades
-    InspectorPanel {
-        id: inspector
-        stateRef: root.stateRef
-        underLayer: root.underLayer
-        wallpaperItem: root.wallpaperItem
-        wallpaperPath: root.wallpaperPath
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
-        screenName: root.screenName
-        isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
-
+    // 4. Panel Derecho: Inspector de Propiedades (solo pantalla primaria)
+    Loader {
+        id: inspectorLoader
+        active: root.showHudPanels
+        visible: active
+        width: item ? item.width : 0
+        height: item ? item.height : 0
         anchors {
             right: parent.right
             rightMargin: Math.max(10, Math.min(18, Math.round(root.screenWidth * 0.012)))
             top: parent.top
-            topMargin: Math.max(10, Math.round((root.screenHeight - (hintBar.height + 20) - height) / 2))
+            topMargin: Math.max(10, Math.round((root.screenHeight - ((hintBarLoader.item ? hintBarLoader.item.height : 56) + 20) - height) / 2))
+        }
+        sourceComponent: Component {
+            InspectorPanel {
+                stateRef: root.stateRef
+                underLayer: root.underLayer
+                wallpaperItem: root.wallpaperItem
+                wallpaperPath: root.wallpaperPath
+                screenWidth: root.screenWidth
+                screenHeight: root.screenHeight
+                screenName: root.screenName
+                isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
+            }
         }
     }
 
-    // 5. Barra Inferior de Hints / Dock
-    BottomHintBar {
-        id: hintBar
-        stateRef: root.stateRef
-        underLayer: root.underLayer
-        wallpaperItem: root.wallpaperItem
-        wallpaperPath: root.wallpaperPath
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
-        isParallaxPreviewEnabled: (root.stateRef && root.stateRef.parallaxPreviewEnabled !== undefined) ? root.stateRef.parallaxPreviewEnabled : root.isParallaxPreviewEnabled
-
+    // 5. Barra Inferior de Hints / Dock (solo pantalla primaria)
+    Loader {
+        id: hintBarLoader
+        active: root.showHudPanels
+        visible: active
+        width: item ? item.width : 0
+        height: item ? item.height : 0
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
             bottomMargin: Math.max(8, Math.min(12, Math.round(root.screenHeight * 0.012)))
         }
+        sourceComponent: Component {
+            BottomHintBar {
+                stateRef: root.stateRef
+                underLayer: root.underLayer
+                wallpaperItem: root.wallpaperItem
+                wallpaperPath: root.wallpaperPath
+                screenWidth: root.screenWidth
+                screenHeight: root.screenHeight
+                isParallaxPreviewEnabled: (root.stateRef && root.stateRef.parallaxPreviewEnabled !== undefined) ? root.stateRef.parallaxPreviewEnabled : root.isParallaxPreviewEnabled
+            }
+        }
     }
 
-    // 5b. Popover Flotante: Añadir Widget
-    AddWidgetPopover {
-        id: addWidgetPopover
-        stateRef: root.stateRef
-        anchorPanel: layersPanel
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
+    // 5b. Popover Flotante: Añadir Widget (perezoso)
+    Loader {
+        id: addWidgetPopoverLoader
+        anchors.fill: parent
+        z: 9500
+        active: root.showHudPanels && !!(root.stateRef && root.stateRef.addWidgetPopoverOpen && root.stateRef.hudVisible)
+        visible: active
+        sourceComponent: Component {
+            AddWidgetPopover {
+                stateRef: root.stateRef
+                anchorPanel: layersPanelLoader.item
+                screenWidth: root.screenWidth
+                screenHeight: root.screenHeight
+            }
+        }
     }
 
-    // 5c. Studio Flotante de Expresiones [fx]
-    ExpressionBuilderPopover {
-        id: fxBuilderPopover
-        stateRef: root.stateRef
-        anchorPanel: inspector
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
+    // 5c. Studio Flotante de Expresiones [fx] (perezoso)
+    Loader {
+        id: fxBuilderLoader
+        anchors.fill: parent
+        z: 9600
+        active: root.showHudPanels && !!(root.stateRef && root.stateRef.fxBuilderOpen && root.stateRef.hudVisible)
+        visible: active
+        sourceComponent: Component {
+            ExpressionBuilderPopover {
+                stateRef: root.stateRef
+                anchorPanel: inspectorLoader.item
+                screenWidth: root.screenWidth
+                screenHeight: root.screenHeight
+            }
+        }
     }
 
-    // 5d. Modal de Atajos de Teclado (?)
-    ShortcutsOverlayModal {
-        id: shortcutsModal
-        stateRef: root.stateRef
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
+    // 5d. Modal de Atajos de Teclado (?) (perezoso)
+    Loader {
+        id: shortcutsModalLoader
+        anchors.fill: parent
+        z: 9800
+        active: root.showHudPanels && !!(root.stateRef && root.stateRef.shortcutsModalOpen && root.stateRef.hudVisible)
+        visible: active
+        sourceComponent: Component {
+            ShortcutsOverlayModal {
+                stateRef: root.stateRef
+                screenWidth: root.screenWidth
+                screenHeight: root.screenHeight
+            }
+        }
     }
 
-    // 6. Menú Contextual In-Canvas (Estilo Figma y Services/ContextMenu.qml)
-    CanvasContextMenu {
-        id: canvasContextMenu
-        stateRef: root.stateRef
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
+    // 6. Menú Contextual In-Canvas (solo pantalla primaria)
+    Loader {
+        id: canvasContextMenuLoader
+        anchors.fill: parent
+        z: 9999
+        active: root.showHudPanels
+        visible: active
+        sourceComponent: Component {
+            CanvasContextMenu {
+                stateRef: root.stateRef
+                screenWidth: root.screenWidth
+                screenHeight: root.screenHeight
+            }
+        }
     }
 
-    // 7. Lightbox de Previsualización de Máscara de Profundidad Ampliada
-    MaskLightboxModal {
-        id: maskLightboxModal
-        stateRef: root.stateRef
+    // 7. Lightbox de Previsualización de Máscara de Profundidad Ampliada (perezoso)
+    Loader {
+        id: maskLightboxModalLoader
+        anchors.fill: parent
+        z: 9900
+        active: root.showHudPanels && !!(root.stateRef && root.stateRef.maskLightboxVisible)
+        visible: active
+        sourceComponent: Component {
+            MaskLightboxModal {
+                stateRef: root.stateRef
+            }
+        }
     }
 
     // 8. Toast HUD Flotante de Notificaciones (Deshacer, Rehacer, Guardar, Avisos)
     Rectangle {
         id: toastHud
-        readonly property bool showToast: !!(root.stateRef && root.stateRef.saveFeedback && root.stateRef.saveMsg && root.isCurrentActiveScreen)
+        readonly property bool showToast: !!(root.showHudPanels && root.stateRef && root.stateRef.saveFeedback && root.stateRef.saveMsg)
         readonly property string msg: (root.stateRef && root.stateRef.saveMsg) ? root.stateRef.saveMsg : ""
         readonly property string feedbackType: (root.stateRef && root.stateRef.saveFeedbackType) ? root.stateRef.saveFeedbackType : "info"
         readonly property bool isUndo: feedbackType === "undo"
@@ -332,7 +401,7 @@ Item {
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: showToast ? 24 : 10
-        visible: opacity > 0.001
+        visible: root.showHudPanels && opacity > 0.001
         opacity: showToast ? 1.0 : 0.0
         implicitWidth: toastRow.implicitWidth + 28
         height: 32
@@ -342,7 +411,7 @@ Item {
         border.width: 1
         z: 9000
 
-        layer.enabled: true
+        layer.enabled: toastHud.visible && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: "#80000000"

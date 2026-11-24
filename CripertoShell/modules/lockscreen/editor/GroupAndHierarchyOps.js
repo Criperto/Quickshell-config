@@ -342,3 +342,82 @@ function ungroupObject(objects, groupId, sW, sH) {
     }
     return { objects: newArr, releasedIds: releasedIds, parentGroupId: parentGrpId }
 }
+
+/**
+ * Resuelve el hijo directo más alto (zIndex descendente) dentro de un grupo bajo coordenadas del lienzo.
+ * Opera 100% en espacio lógico del lienzo (independiente de zoom/pan de ventana).
+ */
+function findGroupChildAt(objects, canvasX, canvasY, groupId, screenW, screenH, stateRef, LockGeometry, monitorScaleFactor) {
+    if (!objects || !groupId || !LockGeometry) return null
+    var sW = (screenW && screenW > 0) ? screenW : 1920
+    var sH = (screenH && screenH > 0) ? screenH : 1080
+    var monScale = (monitorScaleFactor && monitorScaleFactor > 0) ? monitorScaleFactor : 1.0
+
+    var candidates = []
+    for (var i = 0; i < objects.length; i++) {
+        var o = objects[i]
+        if (o && o.groupId === groupId && o.visible !== false) {
+            candidates.push({ obj: o, idx: i, z: (o.zIndex !== undefined && o.zIndex !== null) ? Number(o.zIndex) : (i + 1) })
+        }
+    }
+    if (candidates.length === 0) return null
+
+    candidates.sort(function(a, b) {
+        if (b.z !== a.z) return b.z - a.z
+        return b.idx - a.idx
+    })
+
+    var pGrp = getObjectById(objects, groupId)
+    var grpResp = (pGrp && pGrp.responsiveScale !== undefined) ? Boolean(pGrp.responsiveScale) : false
+
+    for (var c = 0; c < candidates.length; c++) {
+        var obj = candidates[c].obj
+        var isSel = stateRef && stateRef.selectedObjectId === obj.id
+        var objPos = LockGeometry.getObjectWorldPos(obj, sW, sH, stateRef, false)
+
+        var sxLocal = isSel ? (stateRef.scaleX ?? 1.0) : (obj.scaleX ?? 1.0)
+        var syLocal = isSel ? (stateRef.scaleY ?? 1.0) : (obj.scaleY ?? 1.0)
+        var usLocal = isSel ? (stateRef.uniformScale ?? 1.0) : (obj.uniformScale ?? 1.0)
+        var respScale = grpResp ? monScale : 1.0
+
+        var baseW = 0
+        var baseH = 0
+        if (obj.type === "group") {
+            baseW = (obj.groupWidth > 0 ? obj.groupWidth : (obj.baseWidth || 120))
+            baseH = (obj.groupHeight > 0 ? obj.groupHeight : (obj.baseHeight || 80))
+        } else if (obj.type === "clock") {
+            var fs = (isSel ? (stateRef.baseFontSize ?? 110) : (obj.baseFontSize || 110))
+            var aw = isSel ? (stateRef.activeContentWidth ?? 0) : (obj.activeContentWidth ?? 0)
+            var ah = isSel ? (stateRef.activeContentHeight ?? 0) : (obj.activeContentHeight ?? 0)
+            baseW = aw > 0 ? aw : Math.round(fs * 2.8)
+            baseH = ah > 0 ? ah : Math.round(fs * 1.05)
+        } else {
+            var aw2 = isSel ? (stateRef.activeContentWidth ?? 0) : (obj.activeContentWidth ?? 0)
+            var ah2 = isSel ? (stateRef.activeContentHeight ?? 0) : (obj.activeContentHeight ?? 0)
+            var bw2 = isSel ? (stateRef.baseWidth ?? 200) : (obj.baseWidth ?? obj.width ?? 200)
+            var bh2 = isSel ? (stateRef.baseHeight ?? 100) : (obj.baseHeight ?? obj.height ?? 100)
+            baseW = aw2 > 0 ? aw2 : bw2
+            baseH = ah2 > 0 ? ah2 : bh2
+        }
+
+        var objW = baseW * sxLocal * usLocal * (objPos.scaleX ?? 1.0) * respScale
+        var objH = baseH * syLocal * usLocal * (objPos.scaleY ?? 1.0) * respScale
+        var pad = Number(obj.hitbox && obj.hitbox.padding !== undefined ? obj.hitbox.padding : (obj.hitboxPadding ?? 0)) || 0
+        var halfW = Math.max(10, (Math.abs(objW) / 2.0) + pad)
+        var halfH = Math.max(10, (Math.abs(objH) / 2.0) + pad)
+
+        var pivX = isSel ? (stateRef.pivotX ?? 0.5) : (obj.pivotX ?? 0.5)
+        var pivY = isSel ? (stateRef.pivotY ?? 0.5) : (obj.pivotY ?? 0.5)
+        var cPos = LockGeometry.anchorToVisualCenter(objPos.x, objPos.y, pivX, pivY, objW, objH, objPos.rot ?? 0.0)
+        var dx = canvasX - cPos.x
+        var dy = canvasY - cPos.y
+        var rotRad = -(objPos.rot ?? 0.0) * (Math.PI / 180.0)
+        var lx = dx * Math.cos(rotRad) - dy * Math.sin(rotRad)
+        var ly = dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+
+        if (Math.abs(lx) <= halfW && Math.abs(ly) <= halfH) {
+            return obj
+        }
+    }
+    return null
+}

@@ -19,7 +19,7 @@ Item {
 
     readonly property real zoom: (stateRef && stateRef.canvasZoom > 0) ? stateRef.canvasZoom : 1.0
     readonly property real lineThickness: Math.max(1, Math.round(1.0 / Math.max(0.1, zoom)))
-    readonly property real extMargin: 50000 / Math.max(0.1, zoom)
+    readonly property real extMargin: Math.min(8000, Math.round((Math.max(w, h) * 4) / Math.max(0.2, zoom)))
 
     // Coordenadas de composición calculadas
     readonly property real thirdX1: w / 3.0

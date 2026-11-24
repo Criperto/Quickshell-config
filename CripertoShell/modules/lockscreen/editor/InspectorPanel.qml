@@ -75,8 +75,9 @@ Item {
     }
 
     Rectangle {
-        id: inspectorCard
+        id: inspectorShadowBg
         anchors.fill: parent
+        z: -1
         radius: 14
         color: Qt.hsva(Theme.surface.hsvHue,
                        Math.min(1, Theme.surface.hsvSaturation),
@@ -92,6 +93,11 @@ Item {
             shadowBlur: 0.7
             shadowVerticalOffset: 8
         }
+    }
+
+    Item {
+        id: inspectorCard
+        anchors.fill: parent
 
         // Captura clics internos para no propagar al lienzo
         MouseArea {
@@ -403,48 +409,96 @@ Item {
                         width: inspFlick.contentWidth
                         spacing: 8
 
-                        // Utilidades Globales
-                        PresetsTab {
-                            visible: root.showingUtility && root.effectiveUtilityMode === "presets"
+                        // Utilidades Globales (carga perezosa por pestaña activa)
+                        Loader {
+                            id: presetsTabLoader
                             Layout.fillWidth: true
-                            stateRef: root.stateRef
+                            Layout.preferredHeight: item ? item.implicitHeight : 0
+                            active: root.visible && root.showingUtility && root.effectiveUtilityMode === "presets"
+                            visible: active
+                            sourceComponent: Component {
+                                PresetsTab {
+                                    width: presetsTabLoader.width
+                                    stateRef: root.stateRef
+                                }
+                            }
                         }
-                        StateSimTab {
-                            visible: root.showingUtility && root.effectiveUtilityMode === "simulator"
+                        Loader {
+                            id: stateSimTabLoader
                             Layout.fillWidth: true
-                            stateRef: root.stateRef
+                            Layout.preferredHeight: item ? item.implicitHeight : 0
+                            active: root.visible && root.showingUtility && root.effectiveUtilityMode === "simulator"
+                            visible: active
+                            sourceComponent: Component {
+                                StateSimTab {
+                                    width: stateSimTabLoader.width
+                                    stateRef: root.stateRef
+                                }
+                            }
                         }
-                        GuidesTab {
-                            visible: root.showingUtility && root.effectiveUtilityMode === "canvas"
+                        Loader {
+                            id: guidesTabLoader
                             Layout.fillWidth: true
-                            stateRef: root.stateRef
+                            Layout.preferredHeight: item ? item.implicitHeight : 0
+                            active: root.visible && root.showingUtility && root.effectiveUtilityMode === "canvas"
+                            visible: active
+                            sourceComponent: Component {
+                                GuidesTab {
+                                    width: guidesTabLoader.width
+                                    stateRef: root.stateRef
+                                }
+                            }
                         }
 
-                        // Pestañas de Objeto
-                        ObjectDesignTab {
-                            visible: !root.showingUtility && root.hasSelection && root.objTab === 0
+                        // Pestañas de Objeto (carga perezosa por pestaña activa)
+                        Loader {
+                            id: objectDesignTabLoader
                             Layout.fillWidth: true
-                            stateRef: root.stateRef
-                            screenWidth: root.screenWidth
-                            screenHeight: root.screenHeight
-                            isCurrentLocked: root.isCurrentLocked
-                            screenName: root.screenName
-                            wallpaperPath: root.wallpaperPath
+                            Layout.preferredHeight: item ? item.implicitHeight : 0
+                            active: root.visible && !root.showingUtility && root.hasSelection && root.objTab === 0
+                            visible: active
+                            sourceComponent: Component {
+                                ObjectDesignTab {
+                                    width: objectDesignTabLoader.width
+                                    stateRef: root.stateRef
+                                    screenWidth: root.screenWidth
+                                    screenHeight: root.screenHeight
+                                    isCurrentLocked: root.isCurrentLocked
+                                    screenName: root.screenName
+                                    wallpaperPath: root.wallpaperPath
+                                }
+                            }
                         }
-                        ObjectEffectsTab {
-                            visible: !root.showingUtility && root.hasSelection && root.objTab === 1
+                        Loader {
+                            id: objectEffectsTabLoader
                             Layout.fillWidth: true
-                            stateRef: root.stateRef
-                            screenWidth: root.screenWidth
-                            screenHeight: root.screenHeight
-                            isCurrentLocked: root.isCurrentLocked
-                            isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
+                            Layout.preferredHeight: item ? item.implicitHeight : 0
+                            active: root.visible && !root.showingUtility && root.hasSelection && root.objTab === 1
+                            visible: active
+                            sourceComponent: Component {
+                                ObjectEffectsTab {
+                                    width: objectEffectsTabLoader.width
+                                    stateRef: root.stateRef
+                                    screenWidth: root.screenWidth
+                                    screenHeight: root.screenHeight
+                                    isCurrentLocked: root.isCurrentLocked
+                                    isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
+                                }
+                            }
                         }
-                        ObjectDynamicTab {
-                            visible: !root.showingUtility && root.hasSelection && root.objTab === 2
+                        Loader {
+                            id: objectDynamicTabLoader
                             Layout.fillWidth: true
-                            stateRef: root.stateRef
-                            isCurrentLocked: root.isCurrentLocked
+                            Layout.preferredHeight: item ? item.implicitHeight : 0
+                            active: root.visible && !root.showingUtility && root.hasSelection && root.objTab === 2
+                            visible: active
+                            sourceComponent: Component {
+                                ObjectDynamicTab {
+                                    width: objectDynamicTabLoader.width
+                                    stateRef: root.stateRef
+                                    isCurrentLocked: root.isCurrentLocked
+                                }
+                            }
                         }
                     }
                 }
