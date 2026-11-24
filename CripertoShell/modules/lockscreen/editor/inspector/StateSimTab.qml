@@ -256,6 +256,101 @@ ColumnLayout {
             stepSize: 1,
             decimals: 0,
             suffix: " s"
+        },
+        {
+            key: "isMuted",
+            label: "Audio Silenciado (isMuted)",
+            type: "bool"
+        },
+        {
+            key: "isRecording",
+            label: "Grabación Activa (isRecording)",
+            type: "bool"
+        },
+        {
+            key: "isMicActive",
+            label: "Micrófono Activo (isMicActive)",
+            type: "bool"
+        },
+        {
+            key: "notifCount",
+            label: "Notificaciones (notifCount)",
+            type: "slider",
+            from: 0,
+            to: 20,
+            stepSize: 1,
+            decimals: 0,
+            suffix: ""
+        },
+        {
+            key: "isDnd",
+            label: "No Molestar (isDnd)",
+            type: "bool"
+        },
+        {
+            key: "isNight",
+            label: "Modo Nocturno (isNight)",
+            type: "bool"
+        },
+        {
+            key: "dayProgress",
+            label: "Progreso del Día (dayProgress)",
+            type: "slider",
+            from: 0.0,
+            to: 1.0,
+            stepSize: 0.01,
+            decimals: 2,
+            suffix: ""
+        },
+        {
+            key: "weatherTemp",
+            label: "Temperatura Clima (weatherTemp)",
+            type: "slider",
+            from: -20,
+            to: 45,
+            stepSize: 1,
+            decimals: 0,
+            suffix: "°"
+        },
+        {
+            key: "passwordLength",
+            label: "Longitud Contraseña (passwordLength)",
+            type: "slider",
+            from: 0,
+            to: 24,
+            stepSize: 1,
+            decimals: 0,
+            suffix: ""
+        },
+        {
+            key: "isTypingPassword",
+            label: "Escribiendo Clave (isTypingPassword)",
+            type: "bool"
+        },
+        {
+            key: "authState",
+            label: "Estado Autenticación (authState)",
+            type: "auth"
+        },
+        {
+            key: "cpuUsage",
+            label: "Uso de CPU (cpuUsage)",
+            type: "slider",
+            from: 0,
+            to: 100,
+            stepSize: 1,
+            decimals: 0,
+            suffix: "%"
+        },
+        {
+            key: "ramUsage",
+            label: "Uso de RAM (ramUsage)",
+            type: "slider",
+            from: 0,
+            to: 100,
+            stepSize: 1,
+            decimals: 0,
+            suffix: "%"
         }
     ]
 
@@ -531,6 +626,19 @@ ColumnLayout {
                 if (modelData.key === "hour") return LockEnv.hour
                 if (modelData.key === "minute") return LockEnv.minute
                 if (modelData.key === "second") return LockEnv.second
+                if (modelData.key === "isMuted") return LockEnv.isMuted
+                if (modelData.key === "isRecording") return LockEnv.isRecording
+                if (modelData.key === "isMicActive") return LockEnv.isMicActive
+                if (modelData.key === "notifCount") return LockEnv.notifCount
+                if (modelData.key === "isDnd") return LockEnv.isDnd
+                if (modelData.key === "isNight") return LockEnv.isNight
+                if (modelData.key === "dayProgress") return LockEnv.dayProgress
+                if (modelData.key === "weatherTemp") return LockEnv.weatherTemp
+                if (modelData.key === "passwordLength") return LockEnv.passwordLength
+                if (modelData.key === "isTypingPassword") return LockEnv.isTypingPassword
+                if (modelData.key === "authState") return LockEnv.authState
+                if (modelData.key === "cpuUsage") return LockEnv.cpuUsage
+                if (modelData.key === "ramUsage") return LockEnv.ramUsage
                 return false
             }
 
@@ -657,6 +765,40 @@ ColumnLayout {
                     LoopChip { loopVal: 0; label: "No Loop (0)" }
                     LoopChip { loopVal: 1; label: "Pista (1)" }
                     LoopChip { loopVal: 2; label: "Lista (2)" }
+                }
+
+                // Control según tipo: Auth State Selector
+                RowLayout {
+                    visible: modelData.type === "auth"
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Repeater {
+                        model: ["idle", "typing", "checking", "fail"]
+                        delegate: Rectangle {
+                            id: ac
+                            required property string modelData
+                            readonly property bool isCur: String(sysVarCard.currentVal) === modelData
+                            Layout.fillWidth: true
+                            height: 24
+                            radius: 4
+                            color: isCur ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                            border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            border.width: 1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: ac.modelData
+                                color: ac.isCur ? Theme.accent : Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 9; bold: ac.isCur }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: LockEnv.setSimOverride("authState", ac.modelData)
+                            }
+                        }
+                    }
                 }
 
                 // Control según tipo: Slider

@@ -31,9 +31,9 @@ WidgetWrapper {
     // Colores semánticos reactivos
     readonly property color statusColor: {
         if (isCharging) return Theme.accent
-        if (batteryPct <= 20) return Theme.error
-        if (batteryPct <= 40) return Theme.warning
-        return Theme.success
+        if (batteryPct <= 20) return Theme.danger ?? "#ef4444"
+        if (batteryPct <= 40) return Theme.warning ?? "#f5a97f"
+        return Theme.success ?? "#22c55e"
     }
 
     readonly property color cardBgColor: {

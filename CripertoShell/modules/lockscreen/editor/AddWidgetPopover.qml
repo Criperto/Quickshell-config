@@ -58,6 +58,10 @@ Item {
         { category: "info", name: "Texto / Quote", type: "custom_text", customContent: "Quickshell Lockscreen", fontItalic: true, previewText: "Aa", previewSub: "Texto Personalizado", previewFontBold: false },
         { category: "info", name: "Temperatura", type: "weather_temp", baseWidth: 80, baseHeight: 40, baseFontSize: 32, previewText: (typeof WeatherService !== "undefined" && WeatherService.currentTemp !== undefined && !isNaN(WeatherService.currentTemp)) ? Math.round(WeatherService.currentTemp) + "°" : "20°", previewSub: "Clima Actual", previewFontBold: true },
         { category: "info", name: "Icono de Clima", type: "weather_icon", baseWidth: 36, baseHeight: 36, previewIcon: "weather/sunny.svg", previewSub: "Condición", previewFontBold: true },
+        { category: "info", name: "Medidor / Progreso", type: "progress_widget", baseWidth: 220, baseHeight: 22, previewIcon: "chart-line.svg", previewSub: "Barra o Anillo", previewFontBold: true },
+        { category: "info", name: "Píldora de Estado", type: "status_pill", baseWidth: 136, baseHeight: 32, previewIcon: "activity.svg", previewSub: "Red / BT / Mic", previewFontBold: true },
+        { category: "info", name: "Avatar Usuario", type: "user_avatar", baseWidth: 88, baseHeight: 88, previewIcon: "smile.svg", previewSub: "Foto Circular", previewFontBold: true },
+        { category: "info", name: "Notificaciones", type: "notif_badge", baseWidth: 72, baseHeight: 34, previewIcon: "notifications.svg", previewSub: "Badge Contador", previewFontBold: true },
 
         // Formas y recorte
         { category: "shapes", name: "Rectángulo / Card", type: "shape", shapeType: "rectangle", baseWidth: 260, baseHeight: 140, radiusUniform: 16, vectorShapeKind: "rect", previewSub: "Forma 2D", previewFontBold: true },
@@ -81,6 +85,7 @@ Item {
         { category: "media", name: "Artista Canción", type: "media_artist", baseFontSize: 16, previewText: "Artista", previewSub: "MPRIS", previewFontBold: false },
         { category: "media", name: "Posición Audio", type: "media_position", baseFontSize: 16, previewText: "01:15", previewSub: "Progreso", previewFontBold: false },
         { category: "media", name: "Duración Audio", type: "media_duration", baseFontSize: 16, previewText: "03:32", previewSub: "Total", previewFontBold: false },
+        { category: "media", name: "Letra Canción", type: "media_lyrics", baseWidth: 320, baseHeight: 42, baseFontSize: 16, previewIcon: "library-music.svg", previewSub: "Letras en vivo", previewFontBold: false },
         { category: "media", name: "Play / Pausa", type: "media_play_pause", mediaAction: "play_pause", iconName: "play.svg", previewIcon: "play.svg", previewSub: "Control Audio", previewFontBold: true },
         { category: "media", name: "Anterior", type: "media_prev", mediaAction: "prev", iconName: "skip-back.svg", previewIcon: "skip-back.svg", previewSub: "Control Audio", previewFontBold: true },
         { category: "media", name: "Siguiente", type: "media_next", mediaAction: "next", iconName: "skip-forward.svg", previewIcon: "skip-forward.svg", previewSub: "Control Audio", previewFontBold: true },

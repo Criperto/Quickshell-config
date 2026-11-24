@@ -30,7 +30,13 @@ var NO_SELECTION_DEFAULTS = {
     selectedMotionProperty: "",
     fadeInMs: 150,
     fadeOutMs: 150,
-    fadeDelayMs: 0
+    fadeDelayMs: 0,
+    progressSource: "mediaProgress",
+    progressStyle: "bar",
+    progressThickness: 8.0,
+    progressShowLabel: true,
+    statusKind: "wifi",
+    hideWhenEmpty: false
 }
 
 var FIELD_SPECS = [
@@ -99,6 +105,12 @@ var FIELD_SPECS = [
     { prop: "letterSpacing", round: 1, batch: true, defFn: function(o) { return o.type === "password_input" ? 3.0 : 0.0 } },
     { prop: "textAlign", def: "center", batch: true },
     { prop: "iconName", def: "send.svg" },
+    { prop: "progressSource", def: "mediaProgress" },
+    { prop: "progressStyle", def: "bar" },
+    { prop: "progressThickness", round: 1, def: 8.0 },
+    { prop: "progressShowLabel", def: true },
+    { prop: "statusKind", def: "wifi" },
+    { prop: "hideWhenEmpty", def: false },
     { prop: "hoverPressEffects", def: true, batch: true },
     { prop: "powerAction", defFn: function(o) {
         return o.type === "power_reboot" ? "reboot" : (o.type === "power_suspend" ? "suspend" : (o.type === "power_logout" ? "logout" : "shutdown"))
@@ -189,6 +201,8 @@ var SYNC_WATCH_PROPS = [
     "fontChoice", "useSystemFont", "customFontFamily", "fontWeight", "fontItalic",
     "baseFontSize", "timeFormat", "dateFormat", "customContent", "letterSpacing", "textAlign",
     "iconName", "hoverPressEffects", "powerAction", "mediaAction",
+    "progressSource", "progressStyle", "progressThickness", "progressShowLabel",
+    "statusKind", "hideWhenEmpty",
     "hideWhenNoCover", "hideWhenNoMedia", "visibleCondition",
     "textColorChoice", "isCustomColor", "customHex", "customHue", "customSat", "customVal",
     "strokeEnabled", "strokeWidth", "strokeColorChoice", "isCustomStrokeColor",
@@ -242,6 +256,21 @@ function resolveActiveContentSize(obj) {
     }
     if (t === "weather_temp") {
         return { w: obj.baseWidth ?? 80, h: obj.baseHeight ?? 40 }
+    }
+    if (t === "progress_widget") {
+        return { w: obj.baseWidth ?? 220, h: obj.baseHeight ?? 22 }
+    }
+    if (t === "media_lyrics") {
+        return { w: obj.baseWidth ?? 320, h: obj.baseHeight ?? 42 }
+    }
+    if (t === "user_avatar") {
+        return { w: obj.baseWidth ?? 88, h: obj.baseHeight ?? 88 }
+    }
+    if (t === "notif_badge") {
+        return { w: obj.baseWidth ?? 72, h: obj.baseHeight ?? 34 }
+    }
+    if (t === "status_pill") {
+        return { w: obj.baseWidth ?? 136, h: obj.baseHeight ?? 32 }
     }
     return { w: 0, h: 0 }
 }

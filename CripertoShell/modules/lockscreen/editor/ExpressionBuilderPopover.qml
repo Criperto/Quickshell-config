@@ -151,6 +151,19 @@ Item {
             { name: "hour",           val: String(LockEnv.hour),                 desc: "Hora actual (0 - 23)" },
             { name: "minute",         val: String(LockEnv.minute),               desc: "Minuto actual (0 - 59)" },
             { name: "second",         val: String(LockEnv.second),               desc: "Segundo actual (0 - 59)" },
+            { name: "isMuted",        val: String(LockEnv.isMuted),              desc: "Audio maestro silenciado (0/1)" },
+            { name: "isRecording",    val: String(LockEnv.isRecording),          desc: "Grabación de pantalla activa (0/1)" },
+            { name: "isMicActive",    val: String(LockEnv.isMicActive),          desc: "Micrófono en uso (0/1)" },
+            { name: "notifCount",     val: String(LockEnv.notifCount),           desc: "Notificaciones sin leer" },
+            { name: "isDnd",          val: String(LockEnv.isDnd),                desc: "Modo No Molestar activo (0/1)" },
+            { name: "isNight",        val: String(LockEnv.isNight),              desc: "Noche / fase lunar (0/1)" },
+            { name: "dayProgress",    val: LockEnv.dayProgress.toFixed(2),       desc: "Progreso del día (0.0 - 1.0)" },
+            { name: "weatherTemp",    val: Math.round(LockEnv.weatherTemp) + "°", desc: "Temperatura actual del clima" },
+            { name: "passwordLength", val: String(LockEnv.passwordLength),       desc: "Longitud de contraseña actual" },
+            { name: "isTypingPassword", val: String(LockEnv.isTypingPassword),   desc: "Escribiendo contraseña (0/1)" },
+            { name: "authState",      val: LockEnv.authState,                    desc: "Estado Auth (idle|typing|checking|fail)" },
+            { name: "cpuUsage",       val: Math.round(LockEnv.cpuUsage) + "%",   desc: "Uso de CPU en vivo (0 - 100)" },
+            { name: "ramUsage",       val: Math.round(LockEnv.ramUsage) + "%",   desc: "Uso de RAM en vivo (0 - 100)" },
             { name: "pi",             val: "3.1416",                             desc: "Constante Pi" }
         ]
         // Variables locales de grupo / state
@@ -177,13 +190,17 @@ Item {
             { title: "Morfeo Suave en Hover", expr: "morph(isHovered, text, accent, 180)", desc: "Interpola color al pasar cursor" },
             { title: "Alerta Batería Baja", expr: "battery < 20 ? #ef4444 : accent", desc: "Rojo por debajo del 20%" },
             { title: "Batería Gradual", expr: "mix(#ef4444, accent, clamp(battery / 100, 0, 1))", desc: "Mezcla continua por carga" },
+            { title: "Acento de Portada", expr: "isPlaying ? mediaAccent : alpha(text, 0.55)", desc: "Color dominante del álbum activo" },
             { title: "Pulso Suave Acento", expr: "pulse(2200, accent, color3)", desc: "Latido armónico 2.2s" },
+            { title: "Alerta Grabación", expr: "isRecording ? #ef4444 : alpha(muted, 0.35)", desc: "Indicador reactivo de captura" },
             { title: "Error de Contraseña", expr: "when(isWrongPassword, #ff5555, accent, 150)", desc: "Destello instantáneo en fallo" }
         ]
         : [
             { title: "Oscilación Armónica", expr: "sin(time * 2) * 12", desc: "Flotación sinusoidal continua" },
             { title: "Respiración en Reproducción", expr: "isPlaying ? (1.0 + sin(time * 3) * 0.05) : 1.0", desc: "Pulso sutil solo con audio" },
             { title: "Barra Progreso Audio", expr: "mediaProgress * 304", desc: "Ancho dinámico por canción" },
+            { title: "Barra CPU Suavizada", expr: "remapClamp(cpuUsage, 0, 100, 8, 220)", desc: "Ancho continuo según uso de CPU" },
+            { title: "Onda Triangular Lenta", expr: "triangle(time, 4.0, 0.45, 1.0)", desc: "Brillo u opacidad lineal periódica" },
             { title: "Escala Hover Smooth", expr: "morph(isHovered, 1.0, 1.08, 160, OutBack)", desc: "Zoom suave al pasar cursor" },
             { title: "Entrada Única (Intro)", expr: "once(0.4, 1.0, 260, 0, OutBack)", desc: "Animación al aparecer lockscreen" },
             { title: "Manecilla Segundero", expr: "second * 6", desc: "Ángulo real del reloj analógico" },

@@ -33,7 +33,12 @@ QtObject {
         "power_logout": "power_button",
         "power_button": "power_button",
         "weather_temp": "clock",
-        "weather_icon": "weather_icon"
+        "weather_icon": "weather_icon",
+        "progress_widget": "progress_widget",
+        "media_lyrics": "media_lyrics",
+        "user_avatar": "user_avatar",
+        "notif_badge": "notif_badge",
+        "status_pill": "status_pill"
     })
 
     function getCategory(type) {
@@ -45,7 +50,7 @@ QtObject {
     }
 
     function isTextBased(type) {
-        return type === "clock" || type === "date" || type === "custom_text" || type === "password_input" || type === "auth_feedback" || type === "media_title" || type === "media_artist" || type === "media_position" || type === "media_duration" || type === "weather_temp"
+        return type === "clock" || type === "date" || type === "custom_text" || type === "password_input" || type === "auth_feedback" || type === "media_title" || type === "media_artist" || type === "media_position" || type === "media_duration" || type === "weather_temp" || type === "media_lyrics"
     }
 
     function isMediaArt(type) {
@@ -92,6 +97,26 @@ QtObject {
         return type === "weather_icon"
     }
 
+    function isProgressWidget(type) {
+        return type === "progress_widget"
+    }
+
+    function isMediaLyrics(type) {
+        return type === "media_lyrics"
+    }
+
+    function isUserAvatar(type) {
+        return type === "user_avatar"
+    }
+
+    function isNotifBadge(type) {
+        return type === "notif_badge"
+    }
+
+    function isStatusPill(type) {
+        return type === "status_pill"
+    }
+
     function getDefaultDimensions(type) {
         if (type === "date") return { width: 280, height: 40 }
         if (type === "custom_text") return { width: 280, height: 50 }
@@ -102,6 +127,11 @@ QtObject {
         if (type === "media_title") return { width: 260, height: 32 }
         if (type === "media_artist") return { width: 220, height: 26 }
         if (type === "media_position" || type === "media_duration") return { width: 60, height: 24 }
+        if (type === "media_lyrics") return { width: 320, height: 42 }
+        if (type === "progress_widget") return { width: 220, height: 22 }
+        if (type === "user_avatar") return { width: 88, height: 88 }
+        if (type === "notif_badge") return { width: 72, height: 34 }
+        if (type === "status_pill") return { width: 136, height: 32 }
         if (isMediaButton(type)) return { width: 44, height: 44 }
         if (type === "shape") return { width: 240, height: 160 }
         if (type === "battery") return { width: 190, height: 64 }

@@ -73,6 +73,7 @@ Item {
         var battery = null
         var isAudioPlaying = null
         var mix = null
+        var colorMod = null
         var parsedTokens = []
 
         for (var i = 0; i < rawTokens.length; i++) {
@@ -82,14 +83,15 @@ Item {
                 // Puede ser un color directo como "#ff0055" o "accent"
                 var directCol = tok.expr.trim()
                 if (directCol !== "") {
-                    parsedTokens.push({ fn: directCol, args: [], op: tok.op, isDirect: true })
+                    parsedTokens.push({ fn: directCol, args: [], op: tok.op, isDirect: true, rawExpr: tok.expr })
                 }
                 continue
             }
-            var item = { fn: p.fn, args: p.args, op: tok.op, isDirect: false }
+            var item = { fn: p.fn, args: p.args, op: tok.op, isDirect: false, rawExpr: tok.expr }
             parsedTokens.push(item)
 
             if (p.fn === "mix" && !mix) mix = item
+            else if ((p.fn === "alpha" || p.fn === "lighten" || p.fn === "darken") && !colorMod) colorMod = item
             else if (p.fn === "morph" && !morphToken) morphToken = item
             else if ((p.fn === "once" || p.fn === "intro") && !once) once = item
             else if (p.fn === "hover" && !hover) hover = item
@@ -106,6 +108,7 @@ Item {
             tokens: parsedTokens,
             isSingle: (parsedTokens.length === 1 && !hover && !press),
             mix: mix,
+            colorMod: colorMod,
             morph: morphToken,
             once: once,
             hover: hover,
@@ -132,10 +135,41 @@ Item {
         return (typeof val === "number" && isFinite(val)) ? val : fallback
     }
 
+    function resolveColorArg(str, depth) {
+        if (depth === undefined) depth = 0
+        if (str === undefined || str === null || depth > 8) return baseColor
+        if (typeof str === "object" && str.r !== undefined) return str
+        var s = String(str).trim()
+        if (s === "") return baseColor
+        if ((s.startsWith("\"") && s.endsWith("\"")) || (s.startsWith("'") && s.endsWith("'"))) {
+            s = s.slice(1, -1).trim()
+        }
+        var p = LockExpressionEngine.parse(s)
+        if (p) {
+            if (p.fn === "alpha" && p.args.length >= 2) {
+                return ColorUtils.withAlpha(resolveColorArg(p.args[0], depth + 1), num(p.args[1], 1.0))
+            }
+            if (p.fn === "lighten" && p.args.length >= 2) {
+                return ColorUtils.lightenColor(resolveColorArg(p.args[0], depth + 1), num(p.args[1], 0.2))
+            }
+            if (p.fn === "darken" && p.args.length >= 2) {
+                return ColorUtils.darkenColor(resolveColorArg(p.args[0], depth + 1), num(p.args[1], 0.2))
+            }
+            if (p.fn === "mix" && p.args.length >= 3) {
+                return ColorUtils.interpolateColor(
+                    resolveColorArg(p.args[0], depth + 1),
+                    resolveColorArg(p.args[1], depth + 1),
+                    num(p.args[2], 0.5)
+                )
+            }
+        }
+        return ColorUtils.parseAnyColor(s)
+    }
+
     // Token de Transición Única / Intro (Once)
     readonly property bool hasOnceToken: compiled !== null && compiled.once !== null
-    property color onceFromColor: hasOnceToken && compiled.once.args.length > 0 ? ColorUtils.parseAnyColor(compiled.once.args[0]) : baseColor
-    property color onceToColor: hasOnceToken && compiled.once.args.length > 1 ? ColorUtils.parseAnyColor(compiled.once.args[1]) : baseColor
+    property color onceFromColor: hasOnceToken && compiled.once.args.length > 0 ? resolveColorArg(compiled.once.args[0]) : baseColor
+    property color onceToColor: hasOnceToken && compiled.once.args.length > 1 ? resolveColorArg(compiled.once.args[1]) : baseColor
     property int onceDuration: hasOnceToken && compiled.once.args.length > 2 ? Math.round(num(compiled.once.args[2], 400)) : 400
     property int onceDelay: hasOnceToken && compiled.once.args.length > 3 ? Math.round(num(compiled.once.args[3], 0)) : 0
     readonly property var onceResolvedEasing: hasOnceToken && compiled.once.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.once.args[4]) : LockExpressionEngine.resolveEasing("OutCubic")
@@ -172,8 +206,8 @@ Item {
 
     // Tokens Interactivos: Hover y Press
     readonly property bool hasHoverToken: compiled !== null && compiled.hover !== null
-    property color hoverNormalColor: hasHoverToken && compiled.hover.args.length > 0 ? ColorUtils.parseAnyColor(compiled.hover.args[0]) : (hasOnceToken ? onceToColor : baseColor)
-    property color hoverTargetColor: hasHoverToken && compiled.hover.args.length > 1 ? ColorUtils.parseAnyColor(compiled.hover.args[1]) : LockEnv.accent
+    property color hoverNormalColor: hasHoverToken && compiled.hover.args.length > 0 ? resolveColorArg(compiled.hover.args[0]) : (hasOnceToken ? onceToColor : baseColor)
+    property color hoverTargetColor: hasHoverToken && compiled.hover.args.length > 1 ? resolveColorArg(compiled.hover.args[1]) : LockEnv.accent
     property int hoverDuration: hasHoverToken && compiled.hover.args.length > 2 ? Math.round(num(compiled.hover.args[2], 200)) : 200
     readonly property var hoverResolvedEasing: hasHoverToken && compiled.hover.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.hover.args[3]) : LockExpressionEngine.resolveEasing("OutCubic")
 
@@ -181,14 +215,14 @@ Item {
     property color pressNormalColor: {
         if (!hasPressToken) return hasOnceToken ? onceToColor : baseColor
         var args = compiled.press.args
-        if (args.length > 1) return ColorUtils.parseAnyColor(args[0])
+        if (args.length > 1) return resolveColorArg(args[0])
         return hasHoverToken ? hoverNormalColor : (hasOnceToken ? onceToColor : baseColor)
     }
     property color pressTargetColor: {
         if (!hasPressToken) return LockEnv.accent
         var args = compiled.press.args
-        if (args.length > 1) return ColorUtils.parseAnyColor(args[1])
-        return ColorUtils.parseAnyColor(args[0])
+        if (args.length > 1) return resolveColorArg(args[1])
+        return resolveColorArg(args[0])
     }
     property int pressDuration: hasPressToken && compiled.press.args.length > 2 ? Math.round(num(compiled.press.args[2], 80)) : 80
     readonly property var pressResolvedEasing: hasPressToken && compiled.press.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.press.args[3]) : LockExpressionEngine.resolveEasing("OutQuad")
@@ -229,12 +263,16 @@ Item {
         return (compiled && compiled.whenToken) ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver.evalContext) : false
     }
     property color whenColorTrue: {
-        if (hasTernaryColor && _ternaryParts) return ColorUtils.parseAnyColor(_ternaryParts.colTrue)
-        return (compiled && compiled.whenToken && compiled.whenToken.args.length > 1) ? ColorUtils.parseAnyColor(compiled.whenToken.args[1]) : LockEnv.accent
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        if (hasTernaryColor && _ternaryParts) return resolveColorArg(_ternaryParts.colTrue)
+        return (compiled && compiled.whenToken && compiled.whenToken.args.length > 1) ? resolveColorArg(compiled.whenToken.args[1]) : LockEnv.accent
     }
     property color whenColorFalse: {
-        if (hasTernaryColor && _ternaryParts) return ColorUtils.parseAnyColor(_ternaryParts.colFalse)
-        return (compiled && compiled.whenToken && compiled.whenToken.args.length > 2) ? ColorUtils.parseAnyColor(compiled.whenToken.args[2]) : baseColor
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        if (hasTernaryColor && _ternaryParts) return resolveColorArg(_ternaryParts.colFalse)
+        return (compiled && compiled.whenToken && compiled.whenToken.args.length > 2) ? resolveColorArg(compiled.whenToken.args[2]) : baseColor
     }
     property int whenDuration: (compiled && compiled.whenToken && compiled.whenToken.args.length > 3) ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
     readonly property var whenResolvedEasing: (compiled && compiled.whenToken && compiled.whenToken.args.length > 4) ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4]) : LockExpressionEngine.resolveEasing("InOutQuad")
@@ -257,8 +295,8 @@ Item {
     // Token interactivo Toggle: toggle(colA, colB, [duration], [easing])
     readonly property bool hasToggleToken: compiled !== null && compiled.toggle !== null
     readonly property bool toggleState: Boolean(LockStateStore.get(tgKey, "@"))
-    property color toggleColorA: hasToggleToken && compiled.toggle.args.length > 0 ? ColorUtils.parseAnyColor(compiled.toggle.args[0]) : baseColor
-    property color toggleColorB: hasToggleToken && compiled.toggle.args.length > 1 ? ColorUtils.parseAnyColor(compiled.toggle.args[1]) : LockEnv.accent
+    property color toggleColorA: hasToggleToken && compiled.toggle.args.length > 0 ? resolveColorArg(compiled.toggle.args[0]) : baseColor
+    property color toggleColorB: hasToggleToken && compiled.toggle.args.length > 1 ? resolveColorArg(compiled.toggle.args[1]) : LockEnv.accent
     property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? Math.round(num(compiled.toggle.args[2], 150)) : 150
     readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3]) : LockExpressionEngine.resolveEasing("InOutQuad")
     readonly property color toggleTargetColor: toggleState ? toggleColorB : toggleColorA
@@ -284,7 +322,7 @@ Item {
     readonly property color cycleTargetColor: {
         if (!hasCycleToken || compiled.cycle.args.length === 0) return baseColor
         var safeIdx = ((cycleIndex % cycleCount) + cycleCount) % cycleCount
-        return ColorUtils.parseAnyColor(compiled.cycle.args[safeIdx])
+        return resolveColorArg(compiled.cycle.args[safeIdx])
     }
     property color cycleAnimatedColor: cycleTargetColor
     Binding {
@@ -319,8 +357,8 @@ Item {
 
     // Pulse (Ping-Pong entre dos colores)
     readonly property bool hasPulseToken: compiled !== null && compiled.pulse !== null
-    property color pulseColorA: hasPulseToken && compiled.pulse.args.length > 0 ? ColorUtils.parseAnyColor(compiled.pulse.args[0]) : baseColor
-    property color pulseColorB: hasPulseToken && compiled.pulse.args.length > 1 ? ColorUtils.parseAnyColor(compiled.pulse.args[1]) : LockEnv.accent
+    property color pulseColorA: hasPulseToken && compiled.pulse.args.length > 0 ? resolveColorArg(compiled.pulse.args[0]) : baseColor
+    property color pulseColorB: hasPulseToken && compiled.pulse.args.length > 1 ? resolveColorArg(compiled.pulse.args[1]) : LockEnv.accent
     property real pulsePeriodSec: hasPulseToken && compiled.pulse.args.length > 2 ? num(compiled.pulse.args[2], 2.0) : 2.0
     readonly property string pulseEasingName: hasPulseToken && compiled.pulse.args.length > 3 ? String(compiled.pulse.args[3]).trim().replace(/^["']|["']$/g, "") : "InOutSine"
     readonly property real pulseProgress: {
@@ -337,8 +375,8 @@ Item {
 
     // Sensores de Hardware y Sistema: Batería y Reproductor
     readonly property bool hasBatteryToken: compiled !== null && compiled.battery !== null
-    property color batteryColorEmpty: hasBatteryToken && compiled.battery.args.length > 0 ? ColorUtils.parseAnyColor(compiled.battery.args[0]) : "#ff2222"
-    property color batteryColorFull: hasBatteryToken && compiled.battery.args.length > 1 ? ColorUtils.parseAnyColor(compiled.battery.args[1]) : "#22ff44"
+    property color batteryColorEmpty: hasBatteryToken && compiled.battery.args.length > 0 ? resolveColorArg(compiled.battery.args[0]) : "#ff2222"
+    property color batteryColorFull: hasBatteryToken && compiled.battery.args.length > 1 ? resolveColorArg(compiled.battery.args[1]) : "#22ff44"
     readonly property real batteryPct: LockEnv.batteryPercentage
     readonly property color batteryColorVal: ColorUtils.interpolateColor(batteryColorEmpty, batteryColorFull, Math.max(0, Math.min(100, batteryPct)) / 100.0)
 
@@ -347,15 +385,23 @@ Item {
     readonly property color audioPlayingColorVal: {
         if (!hasAudioPlayingToken) return baseColor
         var tok = compiled.isAudioPlaying
-        var pCol = tok.args.length > 0 ? ColorUtils.parseAnyColor(tok.args[0]) : LockEnv.accent
-        var sCol = tok.args.length > 1 ? ColorUtils.parseAnyColor(tok.args[1]) : baseColor
+        var pCol = tok.args.length > 0 ? resolveColorArg(tok.args[0]) : LockEnv.accent
+        var sCol = tok.args.length > 1 ? resolveColorArg(tok.args[1]) : baseColor
         return isAudioPlayingActive ? pCol : sCol
     }
 
     // Token de Mezcla Dinámica de Color: mix(colorA, colorB, t) y morph(cond, colA, colB, [motion], [delay])
     readonly property bool hasMixToken: compiled !== null && compiled.mix !== null
-    property color mixColorA: hasMixToken && compiled.mix.args.length > 0 ? ColorUtils.parseAnyColor(compiled.mix.args[0]) : baseColor
-    property color mixColorB: hasMixToken && compiled.mix.args.length > 1 ? ColorUtils.parseAnyColor(compiled.mix.args[1]) : baseColor
+    property color mixColorA: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        return hasMixToken && compiled.mix.args.length > 0 ? resolveColorArg(compiled.mix.args[0]) : baseColor
+    }
+    property color mixColorB: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        return hasMixToken && compiled.mix.args.length > 1 ? resolveColorArg(compiled.mix.args[1]) : baseColor
+    }
     readonly property real mixFactor: {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
@@ -363,9 +409,24 @@ Item {
     }
     readonly property color mixColorVal: hasMixToken ? ColorUtils.interpolateColor(mixColorA, mixColorB, mixFactor) : baseColor
 
+    readonly property bool hasColorModToken: compiled !== null && compiled.colorMod !== null
+    readonly property color colorModVal: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        return (hasColorModToken && compiled.colorMod && compiled.colorMod.rawExpr) ? resolveColorArg(compiled.colorMod.rawExpr) : baseColor
+    }
+
     readonly property bool hasMorphToken: compiled !== null && compiled.morph !== null
-    property color morphColorA: hasMorphToken && compiled.morph.args.length > 1 ? ColorUtils.parseAnyColor(compiled.morph.args[1]) : baseColor
-    property color morphColorB: hasMorphToken && compiled.morph.args.length > 2 ? ColorUtils.parseAnyColor(compiled.morph.args[2]) : LockEnv.accent
+    property color morphColorA: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        return hasMorphToken && compiled.morph.args.length > 1 ? resolveColorArg(compiled.morph.args[1]) : baseColor
+    }
+    property color morphColorB: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        return hasMorphToken && compiled.morph.args.length > 2 ? resolveColorArg(compiled.morph.args[2]) : LockEnv.accent
+    }
     readonly property real morphFactor: {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
@@ -387,7 +448,8 @@ Item {
         if (compiled.isSingle) {
             var tok0 = compiled.tokens[0]
             var fn0 = tok0.fn
-            if (tok0.isDirect) return ColorUtils.parseAnyColor(fn0)
+            if (tok0.isDirect) return resolveColorArg(fn0)
+            if (fn0 === "alpha" || fn0 === "lighten" || fn0 === "darken") return colorModVal
             if (fn0 === "mix") return mixColorVal
             if (fn0 === "morph") return morphColorVal
             if (fn0 === "once" || fn0 === "intro") return onceColorVal
@@ -400,6 +462,7 @@ Item {
         }
 
         if (hasMorphToken) return morphColorVal
+        if (hasColorModToken) return colorModVal
         if (hasMixToken) return mixColorVal
         if (hasHoverToken || hasPressToken) return interactiveAnimatedColor
         if (hasToggleToken) return toggleAnimatedColor

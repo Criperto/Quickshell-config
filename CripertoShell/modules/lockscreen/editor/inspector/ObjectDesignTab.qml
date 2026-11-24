@@ -25,6 +25,8 @@ ColumnLayout {
     readonly property bool hasTypography: !isGroup && !isWallpaperMask
         && objType !== "shape"
         && objType !== "password_submit"
+        && objType !== "user_avatar"
+        && objType !== "progress_widget"
         && !WidgetRegistry.isPowerButton(objType)
         && !WidgetRegistry.isMediaArt(objType)
         && !WidgetRegistry.isMediaButton(objType)
@@ -44,6 +46,9 @@ ColumnLayout {
         || objType === "password_submit"
         || WidgetRegistry.isPowerButton(objType)
         || WidgetRegistry.isMediaButton(objType)
+        || objType === "progress_widget"
+        || objType === "status_pill"
+        || objType === "notif_badge"
     )
 
     Layout.fillWidth: true
@@ -261,6 +266,9 @@ ColumnLayout {
             if (root.objType === "password_submit") return "Botón Enviar"
             if (WidgetRegistry.isPowerButton(root.objType)) return "Acción de Energía"
             if (WidgetRegistry.isMediaButton(root.objType)) return "Botón Multimedia"
+            if (root.objType === "progress_widget") return "Medidor y Progreso"
+            if (root.objType === "status_pill") return "Indicador de Estado"
+            if (root.objType === "notif_badge") return "Comportamiento Notificaciones"
             return "Ajustes de Widget"
         }
         iconName: root.objType === "shape" ? "crop.svg" : (root.isWallpaperMask ? "wallpaper.svg" : "settings.svg")
@@ -299,6 +307,22 @@ ColumnLayout {
         MediaButtonSection {
             visible: WidgetRegistry.isMediaButton(root.objType)
             stateRef: root.stateRef
+        }
+        ProgressWidgetSection {
+            visible: root.objType === "progress_widget"
+            stateRef: root.stateRef
+        }
+        StatusPillSection {
+            visible: root.objType === "status_pill"
+            stateRef: root.stateRef
+        }
+        SquishySwitch {
+            visible: root.objType === "notif_badge"
+            label: "Ocultar si no hay notificaciones"
+            checked: root.stateRef ? root.stateRef.hideWhenEmpty : false
+            onToggled: val => {
+                if (root.stateRef) root.stateRef.hideWhenEmpty = val
+            }
         }
     }
 

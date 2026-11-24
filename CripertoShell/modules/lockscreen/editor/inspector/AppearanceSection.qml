@@ -94,6 +94,7 @@ ColumnLayout {
             readonly property var themePalette: [
                 { key: "text", col: Theme.text },
                 { key: "accent", col: Theme.accent },
+                { key: "mediaAccent", col: LockEnv.mediaAccent },
                 { key: "color1", col: Theme.color1 },
                 { key: "color2", col: Theme.color2 },
                 { key: "color3", col: Theme.color3 },

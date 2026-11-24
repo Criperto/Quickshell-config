@@ -51,6 +51,41 @@ Item {
     readonly property int minute: LockEnv.minute
     readonly property real second: LockEnv.second
     readonly property real millisecond: LockEnv.millisecond
+    readonly property bool isMuted: LockEnv.isMuted
+    readonly property bool isRecording: LockEnv.isRecording
+    readonly property bool isMicActive: LockEnv.isMicActive
+    readonly property int notifCount: LockEnv.notifCount
+    readonly property bool isDnd: LockEnv.isDnd
+    readonly property bool isNight: LockEnv.isNight
+    readonly property real dayProgress: LockEnv.dayProgress
+    readonly property real weatherTemp: LockEnv.weatherTemp
+    readonly property int passwordLength: {
+        if (LockEnv.hasSimOverride("passwordLength")) return LockEnv.passwordLength
+        if (lockContext && lockContext.currentText !== undefined) return String(lockContext.currentText).length
+        return LockEnv.passwordLength
+    }
+    readonly property bool isTypingPassword: {
+        if (LockEnv.hasSimOverride("isTypingPassword")) return LockEnv.isTypingPassword
+        return passwordLength > 0
+    }
+    readonly property string authState: {
+        if (LockEnv.hasSimOverride("authState")) return LockEnv.authState
+        if (lockContext) {
+            if (lockContext.unlockInProgress) return "checking"
+            if (lockContext.showFailure) return "fail"
+            if (isTypingPassword) return "typing"
+        }
+        return LockEnv.authState
+    }
+    readonly property real cpuUsage: LockEnv.cpuUsage
+    readonly property real ramUsage: LockEnv.ramUsage
+
+    onLockContextChanged: {
+        if (LockEnv.lockContextRef !== lockContext) {
+            LockEnv.lockContextRef = lockContext
+        }
+        contextRevision++
+    }
 
     property int contextRevision: 0
     onHourChanged: contextRevision++
@@ -70,10 +105,27 @@ Item {
     onIsShuffleChanged: contextRevision++
     onIsLoopChanged: contextRevision++
     onMediaProgressChanged: contextRevision++
+    onIsMutedChanged: contextRevision++
+    onIsRecordingChanged: contextRevision++
+    onIsMicActiveChanged: contextRevision++
+    onNotifCountChanged: contextRevision++
+    onIsDndChanged: contextRevision++
+    onIsNightChanged: contextRevision++
+    onDayProgressChanged: contextRevision++
+    onWeatherTempChanged: contextRevision++
+    onPasswordLengthChanged: contextRevision++
+    onIsTypingPasswordChanged: contextRevision++
+    onAuthStateChanged: contextRevision++
+    onCpuUsageChanged: contextRevision++
+    onRamUsageChanged: contextRevision++
 
     Connections {
         target: LockEnv
         function onSimOverridesChanged() { engine.contextRevision++ }
+        function onMediaAccentChanged() { engine.contextRevision++ }
+        function onMediaAlbumChanged() { engine.contextRevision++ }
+        function onCurrentLyricChanged() { engine.contextRevision++ }
+        function onUptimeTextChanged() { engine.contextRevision++ }
     }
     // 1. resolución de identidad de sistema ($user, $host)
 
@@ -809,7 +861,7 @@ Item {
         if (fn === "wiggle") {
             return currentVal
         }
-        if (fn === "clamp" || fn === "map" || fn === "lerp" || fn === "min" || fn === "max" || fn === "abs" || fn === "round") {
+        if (fn === "clamp" || fn === "map" || fn === "lerp" || fn === "min" || fn === "max" || fn === "abs" || fn === "round" || fn === "remapclamp" || fn === "saw" || fn === "triangle" || fn === "pingpong" || fn === "stagger" || fn === "smooth" || fn === "smoothstep") {
             return evalNode(exprStr)
         }
         return currentVal
@@ -850,6 +902,49 @@ Item {
             var wt = LockEnv.currentTemperature ? (LockEnv.currentTemperature + "°") : "--°"
             out = out.split("$WEATHER_TEMP").join(wt)
         }
+        if (out.indexOf("$WEATHER_DESC") !== -1) {
+            var wdesc = (typeof WeatherService !== "undefined" && WeatherService.conditionText) ? String(WeatherService.conditionText) : ""
+            out = out.split("$WEATHER_DESC").join(wdesc)
+        }
+        if (out.indexOf("$TEMP_FEELS") !== -1) {
+            var wf = (typeof WeatherService !== "undefined" && WeatherService.feelsLike !== undefined && !isNaN(Number(WeatherService.feelsLike)))
+                ? (Math.round(Number(WeatherService.feelsLike)) + "°") : "--°"
+            out = out.split("$TEMP_FEELS").join(wf)
+        }
+        if (out.indexOf("$CITY") !== -1) {
+            var wcity = (typeof WeatherService !== "undefined" && WeatherService.cityName) ? String(WeatherService.cityName) : ""
+            out = out.split("$CITY").join(wcity)
+        }
+        if (out.indexOf("$ALBUM") !== -1) {
+            out = out.split("$ALBUM").join(LockEnv.mediaAlbum || "")
+        }
+        if (out.indexOf("$LYRIC") !== -1) {
+            out = out.split("$LYRIC").join(LockEnv.currentLyric || "")
+        }
+        if (out.indexOf("$UPTIME") !== -1) {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            out = out.split("$UPTIME").join(LockEnv.uptimeText || "0m")
+        }
+        if (out.indexOf("$DISTRO") !== -1) {
+            var dstr = (typeof DistroInfo !== "undefined" && (DistroInfo.prettyName || DistroInfo.name))
+                ? String(DistroInfo.prettyName || DistroInfo.name) : "Linux"
+            out = out.split("$DISTRO").join(dstr)
+        }
+        if (out.indexOf("$KERNEL") !== -1) {
+            var kern = (typeof DistroInfo !== "undefined" && DistroInfo.kernelVersion) ? String(DistroInfo.kernelVersion) : ""
+            out = out.split("$KERNEL").join(kern)
+        }
+        if (out.indexOf("$NOTIFS") !== -1) {
+            out = out.split("$NOTIFS").join(String(LockEnv.notifCount))
+        }
+        if (out.indexOf("$CPU") !== -1) {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            out = out.split("$CPU").join(Math.round(LockEnv.cpuUsage) + "%")
+        }
+        if (out.indexOf("$RAM") !== -1) {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            out = out.split("$RAM").join(Math.round(LockEnv.ramUsage) + "%")
+        }
         if (out.indexOf("$DATETIME") !== -1) {
             var dt = (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate : new Date()
             out = out.split("$DATETIME").join(dt.toLocaleString())
@@ -857,6 +952,18 @@ Item {
         if (out.indexOf("$DATE") !== -1) {
             var d = (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate : new Date()
             out = out.split("$DATE").join(d.toLocaleDateString())
+        }
+        if (out.indexOf("$DAY") !== -1) {
+            var dd = (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate : new Date()
+            out = out.split("$DAY").join(Qt.formatDate(dd, "dd"))
+        }
+        if (out.indexOf("$MONTH") !== -1) {
+            var dm = (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate : new Date()
+            out = out.split("$MONTH").join(Qt.formatDate(dm, "MM"))
+        }
+        if (out.indexOf("$YEAR") !== -1) {
+            var dy = (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate : new Date()
+            out = out.split("$YEAR").join(Qt.formatDate(dy, "yyyy"))
         }
 
         return out

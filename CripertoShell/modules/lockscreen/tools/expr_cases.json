@@ -551,5 +551,68 @@
     "expr": "baseValue + 10",
     "context": { "objectName": "MockItem", "baseValue": 15, "parent": 99 },
     "expected": 25
+  },
+  {
+    "id": "p4_remapclamp_clamped",
+    "type": "node",
+    "expr": "remapClamp(150, 0, 100, 10, 50)",
+    "context": {},
+    "expected": 50
+  },
+  {
+    "id": "p4_remapclamp_mid",
+    "type": "node",
+    "expr": "remapClamp(25, 0, 100, 0, 200)",
+    "context": {},
+    "expected": 50
+  },
+  {
+    "id": "p4_saw_phase",
+    "type": "node",
+    "expr": "saw(2.5, 2.0, 10, 30)",
+    "context": {},
+    "expected": 15
+  },
+  {
+    "id": "p4_triangle_peak_and_mid",
+    "type": "node",
+    "expr": "triangle(0.5, 2.0, 0, 100)",
+    "context": {},
+    "expected": 50
+  },
+  {
+    "id": "p4_pingpong_fold",
+    "type": "node",
+    "expr": "pingpong(1.5, 1.0)",
+    "context": {},
+    "expected": 0.5
+  },
+  {
+    "id": "p4_stagger_index2",
+    "type": "node",
+    "expr": "stagger(2, 0.1, 0.4, 0.4)",
+    "context": {},
+    "expected": 0.5
+  },
+  {
+    "id": "p4_smooth_mid",
+    "type": "node",
+    "expr": "smooth(0, 1, 0.5)",
+    "context": {},
+    "expected": 0.5
+  },
+  {
+    "id": "p4_authstate_eq",
+    "type": "condition",
+    "expr": "authState == \"fail\" && notifCount > 0",
+    "context": { "authState": "fail", "notifCount": 3 },
+    "expected": true
+  },
+  {
+    "id": "p4_sysvars_combo",
+    "type": "node",
+    "expr": "(isMuted + isRecording + isMicActive) * 10 + passwordLength",
+    "context": { "isMuted": 1, "isRecording": 0, "isMicActive": 1, "passwordLength": 4 },
+    "expected": 24
   }
 ]

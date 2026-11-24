@@ -2479,6 +2479,12 @@ Item {
     property real letterSpacing: 0.0
     property string textAlign: "center"
     property string iconName: "send.svg"
+    property string progressSource: "mediaProgress"
+    property string progressStyle: "bar"
+    property real progressThickness: 8.0
+    property bool progressShowLabel: true
+    property string statusKind: "wifi"
+    property bool hideWhenEmpty: false
     property bool hoverPressEffects: true
     property string powerAction: "shutdown"
     property string mediaAction: "play_pause"
