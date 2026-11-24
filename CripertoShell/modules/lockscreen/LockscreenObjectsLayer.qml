@@ -76,6 +76,11 @@ Item {
         "password_submit": { file: "EditablePasswordSubmit.qml", dataProp: "submitData",   hasContext: true,  isClock: false },
         "power_button":    { file: "EditablePowerButton.qml",    dataProp: "buttonData",   hasContext: true,  isClock: false },
         "weather_icon":    { file: "EditableWeatherIcon.qml",    dataProp: "iconData",     hasContext: false, isClock: false },
+        "progress_widget": { file: "EditableProgress.qml",       dataProp: "progressData", hasContext: false, isClock: false },
+        "media_lyrics":    { file: "EditableLyrics.qml",         dataProp: "lyricsData",   hasContext: false, isClock: false },
+        "user_avatar":     { file: "EditableAvatar.qml",         dataProp: "avatarData",   hasContext: false, isClock: false },
+        "notif_badge":     { file: "EditableNotifBadge.qml",     dataProp: "badgeData",    hasContext: false, isClock: false },
+        "status_pill":     { file: "EditableStatusPill.qml",     dataProp: "statusData",   hasContext: false, isClock: false },
         "clock":           { file: "EditableClock.qml",          dataProp: "clockData",    hasContext: true,  isClock: true  }
     })
 
@@ -90,6 +95,11 @@ Item {
         if (WidgetRegistry.isPasswordSubmit(type)) return _widgetSpecs.password_submit
         if (WidgetRegistry.isPowerButton(type)) return _widgetSpecs.power_button
         if (WidgetRegistry.isWeatherIcon(type)) return _widgetSpecs.weather_icon
+        if (WidgetRegistry.isProgressWidget(type)) return _widgetSpecs.progress_widget
+        if (WidgetRegistry.isMediaLyrics(type)) return _widgetSpecs.media_lyrics
+        if (WidgetRegistry.isUserAvatar(type)) return _widgetSpecs.user_avatar
+        if (WidgetRegistry.isNotifBadge(type)) return _widgetSpecs.notif_badge
+        if (WidgetRegistry.isStatusPill(type)) return _widgetSpecs.status_pill
         return _widgetSpecs.clock
     }
 
@@ -1078,6 +1088,11 @@ Item {
                     && !WidgetRegistry.isPasswordSubmit(t)
                     && !WidgetRegistry.isPowerButton(t)
                     && !WidgetRegistry.isWeatherIcon(t)
+                    && !WidgetRegistry.isProgressWidget(t)
+                    && !WidgetRegistry.isMediaLyrics(t)
+                    && !WidgetRegistry.isUserAvatar(t)
+                    && !WidgetRegistry.isNotifBadge(t)
+                    && !WidgetRegistry.isStatusPill(t)
             }
 
             readonly property string activeWpMaskPath: {

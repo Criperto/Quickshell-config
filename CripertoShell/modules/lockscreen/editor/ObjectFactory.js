@@ -35,6 +35,11 @@ function getDefaultNameForType(objects, type) {
     if (type === "media_loop") return "Modo Repetir" + suffix
     if (type === "weather_temp") return "Temperatura " + num
     if (type === "weather_icon") return "Icono de Clima " + num
+    if (type === "progress_widget") return "Medidor / Progreso " + num
+    if (type === "media_lyrics") return "Letra Canción" + suffix
+    if (type === "user_avatar") return "Avatar Usuario" + suffix
+    if (type === "notif_badge") return "Badge Notificaciones" + suffix
+    if (type === "status_pill") return "Píldora de Estado " + num
     return "Elemento " + num
 }
 
@@ -132,11 +137,11 @@ function createObjectByType(opts) {
         fontChoice: 0,
         useSystemFont: false,
         customFontFamily: "",
-        fontWeight: (t === "date" || t === "weather_temp" || t === "auth_feedback" || t === "media_artist")
+        fontWeight: (t === "date" || t === "weather_temp" || t === "auth_feedback" || t === "media_artist" || t === "media_lyrics" || t === "status_pill" || t === "notif_badge" || t === "progress_widget")
             ? fontWeights.medium
             : ((t === "password_input" || t === "media_position" || t === "media_duration") ? fontWeights.normal : fontWeights.bold),
         fontItalic: false,
-        baseFontSize: t === "password_input" ? 20 : ((t === "date" || t === "weather_temp") ? 32 : (t === "custom_text" ? 24 : (t === "auth_feedback" ? 16 : (t === "media_title" ? 20 : (t === "media_artist" ? 16 : (t === "media_position" || t === "media_duration" ? 14 : 110)))))),
+        baseFontSize: t === "password_input" ? 20 : ((t === "date" || t === "weather_temp") ? 32 : (t === "custom_text" ? 24 : (t === "auth_feedback" || t === "media_lyrics" ? 16 : (t === "media_title" ? 20 : (t === "media_artist" ? 16 : (t === "media_position" || t === "media_duration" ? 14 : (t === "status_pill" || t === "notif_badge" || t === "progress_widget" ? 12 : 110))))))),
         timeFormat: 0,
         dateFormat: 0,
         customContent: "Quickshell Lockscreen",
@@ -156,18 +161,24 @@ function createObjectByType(opts) {
         coverPlaceholderColor: Theme.surface ?? "#2a2a2a",
         isCustomCoverColor: false,
         mediaAction: (t === "media_prev") ? "prev" : ((t === "media_next") ? "next" : ((t === "media_shuffle") ? "shuffle" : ((t === "media_loop") ? "loop" : "play_pause"))),
-        textColorChoice: (t === "shape" || t === "media_art") ? "surface" : ((t === "password_submit" || WidgetRegistry.isPowerButton(t) || WidgetRegistry.isMediaButton(t)) ? "accent" : "text"),
+        textColorChoice: (t === "shape" || t === "media_art" || t === "notif_badge" || t === "status_pill") ? "surface" : ((t === "password_submit" || t === "progress_widget" || t === "user_avatar" || WidgetRegistry.isPowerButton(t) || WidgetRegistry.isMediaButton(t)) ? "accent" : "text"),
         powerAction: (t === "power_shutdown") ? "shutdown" : ((t === "power_reboot") ? "reboot" : ((t === "power_suspend") ? "suspend" : ((t === "power_logout") ? "logout" : "shutdown"))),
         iconName: (t === "power_shutdown") ? "shutdown.svg" : ((t === "power_reboot") ? "reboot.svg" : ((t === "power_suspend") ? "suspend.svg" : ((t === "power_logout") ? "logout.svg" : ((t === "media_prev") ? "skip-back.svg" : ((t === "media_play_pause") ? "play.svg" : ((t === "media_next") ? "skip-forward.svg" : ((t === "media_shuffle") ? "shuffle.svg" : ((t === "media_loop") ? "repeat.svg" : ((t === "media_art") ? "music-note.svg" : "send.svg"))))))))),
+        progressSource: "mediaProgress",
+        progressStyle: "bar",
+        progressThickness: 8.0,
+        progressShowLabel: true,
+        statusKind: "wifi",
+        hideWhenEmpty: false,
         hoverPressEffects: true,
         isCustomColor: false,
         customHex: "#ffffff",
         customHue: 0.0,
         customSat: 0.0,
         customVal: 1.0,
-        strokeEnabled: false,
+        strokeEnabled: (t === "user_avatar"),
         strokeWidth: t === "shape" ? 1.5 : 2.0,
-        strokeColorChoice: t === "shape" ? "accent" : "black",
+        strokeColorChoice: (t === "shape" || t === "user_avatar") ? "accent" : "black",
         isCustomStrokeColor: false,
         customStrokeHex: "#000000",
         customStrokeHue: 0.0,

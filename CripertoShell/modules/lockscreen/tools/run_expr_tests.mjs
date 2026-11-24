@@ -295,7 +295,7 @@ if (fs.existsSync(fnPath) && core) {
     const fnSandbox = { console, LockExprCore: core, Object, String, RegExp };
     vm.createContext(fnSandbox);
     vm.runInContext(fnCode, fnSandbox, { filename: fnPath });
-    for (const fnName of ["morph", "springsmooth", "when", "clamp", "mix"]) {
+    for (const fnName of ["morph", "springsmooth", "when", "clamp", "mix", "remapclamp", "saw", "triangle", "pingpong", "stagger", "smooth"]) {
         if (fnSandbox.has(fnName)) {
             passed++;
             console.log(`  ✓ [PASS] lockfunctions_has: ${fnName}`);

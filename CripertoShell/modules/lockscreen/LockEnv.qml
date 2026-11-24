@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import CripertoShell 1.0
 
@@ -45,6 +46,186 @@ Item {
     readonly property bool animationsEnabled: (typeof Theme !== "undefined" && Theme.animationsEnabled !== undefined) ? !!Theme.animationsEnabled : true
     readonly property bool animationsAllowed: animationsEnabled && !gamemodeActive
     readonly property color accent: (typeof Theme !== "undefined" && Theme.accent) ? Theme.accent : "#3b82f6"
+
+    // Context ref opcional (enlazado por LockExpressionEngine/LockContext para authState/typing)
+    property var lockContextRef: null
+
+    // Demanda reactiva de estadísticas del sistema (/proc) — Cero consumo si no se usan
+    property int sysStatsDemandCount: 0
+    property bool exprUsesSysStats: false
+    readonly property bool _pollSysStats: lockActive && (sysStatsDemandCount > 0 || exprUsesSysStats)
+
+    property real _rawCpuUsage: 0.0
+    property real _rawRamUsage: 0.0
+    property string _rawUptimeText: "0m"
+    property double _prevCpuTotal: 0.0
+    property double _prevCpuIdle: 0.0
+    property bool _cpuNeedsPrime: true
+
+    on_PollSysStatsChanged: {
+        if (_pollSysStats) {
+            _cpuNeedsPrime = (_prevCpuTotal === 0.0)
+            refreshSysStats()
+        }
+    }
+
+    function refreshSysStats() {
+        procStatFile.reload()
+        procMemFile.reload()
+        procUptimeFile.reload()
+    }
+
+    function ensureSysStatsPrimed() {
+        if (!exprUsesSysStats) {
+            exprUsesSysStats = true
+            _cpuNeedsPrime = (_prevCpuTotal === 0.0)
+            refreshSysStats()
+        }
+    }
+
+    Timer {
+        id: cpuPrimeTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (env._pollSysStats) procStatFile.reload()
+        }
+    }
+
+    Timer {
+        id: sysStatsTimer
+        interval: 2000
+        repeat: true
+        running: env._pollSysStats
+        triggeredOnStart: true
+        onTriggered: env.refreshSysStats()
+    }
+
+    FileView {
+        id: procStatFile
+        path: "/proc/stat"
+        preload: false
+        watchChanges: false
+        onLoaded: {
+            var txt = text()
+            if (!txt) return
+            var firstLine = txt.split("\n")[0] || ""
+            var parts = firstLine.trim().split(/\s+/)
+            if (parts.length < 5 || parts[0] !== "cpu") return
+            var total = 0
+            for (var i = 1; i < parts.length; i++) {
+                total += Number(parts[i]) || 0
+            }
+            var idle = (Number(parts[4]) || 0) + (parts.length > 5 ? (Number(parts[5]) || 0) : 0)
+            if (env._prevCpuTotal > 0 && total > env._prevCpuTotal) {
+                var dTotal = total - env._prevCpuTotal
+                var dIdle = Math.max(0, idle - env._prevCpuIdle)
+                var pct = ((dTotal - dIdle) / dTotal) * 100.0
+                env._rawCpuUsage = Math.max(0, Math.min(100, Math.round(pct * 10) / 10))
+                env._cpuNeedsPrime = false
+            } else if (env._prevCpuTotal === 0 && env._cpuNeedsPrime && env._pollSysStats) {
+                env._cpuNeedsPrime = false
+                cpuPrimeTimer.restart()
+            }
+            env._prevCpuTotal = total
+            env._prevCpuIdle = idle
+        }
+    }
+
+    FileView {
+        id: procMemFile
+        path: "/proc/meminfo"
+        preload: false
+        watchChanges: false
+        onLoaded: {
+            var txt = text()
+            if (!txt) return
+            var lines = txt.split("\n")
+            var memTotal = 0
+            var memAvail = -1
+            var memFree = 0
+            var buffers = 0
+            var cached = 0
+            for (var i = 0; i < lines.length; i++) {
+                var l = lines[i]
+                if (l.indexOf("MemTotal:") === 0) memTotal = parseInt(l.replace(/\D/g, ""), 10) || 0
+                else if (l.indexOf("MemAvailable:") === 0) memAvail = parseInt(l.replace(/\D/g, ""), 10) || 0
+                else if (l.indexOf("MemFree:") === 0) memFree = parseInt(l.replace(/\D/g, ""), 10) || 0
+                else if (l.indexOf("Buffers:") === 0) buffers = parseInt(l.replace(/\D/g, ""), 10) || 0
+                else if (l.indexOf("Cached:") === 0) cached = parseInt(l.replace(/\D/g, ""), 10) || 0
+            }
+            if (memTotal > 0) {
+                var avail = (memAvail >= 0) ? memAvail : (memFree + buffers + cached)
+                var used = Math.max(0, memTotal - avail)
+                env._rawRamUsage = Math.max(0, Math.min(100, Math.round((used / memTotal) * 1000) / 10))
+            }
+        }
+    }
+
+    FileView {
+        id: procUptimeFile
+        path: "/proc/uptime"
+        preload: false
+        watchChanges: false
+        onLoaded: {
+            var txt = text()
+            if (!txt) return
+            var secs = Math.floor(parseFloat(txt.trim().split(/\s+/)[0]) || 0)
+            var days = Math.floor(secs / 86400)
+            var hrs = Math.floor((secs % 86400) / 3600)
+            var mins = Math.floor((secs % 3600) / 60)
+            if (days > 0) env._rawUptimeText = days + "d " + hrs + "h"
+            else if (hrs > 0) env._rawUptimeText = hrs + "h " + mins + "m"
+            else env._rawUptimeText = mins + "m"
+        }
+    }
+
+    readonly property real cpuUsage: simOverrides.cpuUsage !== undefined ? Math.max(0, Math.min(100, Number(simOverrides.cpuUsage) || 0)) : _rawCpuUsage
+    readonly property real ramUsage: simOverrides.ramUsage !== undefined ? Math.max(0, Math.min(100, Number(simOverrides.ramUsage) || 0)) : _rawRamUsage
+    readonly property string uptimeText: simOverrides.uptimeText !== undefined ? String(simOverrides.uptimeText) : _rawUptimeText
+
+    // Sistema, privacidad, notificaciones, clima, media y autenticación
+    readonly property bool isMuted: simOverrides.isMuted !== undefined ? Boolean(simOverrides.isMuted) : ((typeof OsdManager !== "undefined") ? !!OsdManager.muted : false)
+    readonly property bool isRecording: simOverrides.isRecording !== undefined ? Boolean(simOverrides.isRecording) : ((typeof RecordingState !== "undefined") ? !!RecordingState.recording : false)
+    readonly property bool isMicActive: simOverrides.isMicActive !== undefined ? Boolean(simOverrides.isMicActive) : ((typeof PrivacyState !== "undefined") ? !!PrivacyState.micActive : false)
+    readonly property int notifCount: simOverrides.notifCount !== undefined ? Math.max(0, Math.round(Number(simOverrides.notifCount) || 0)) : ((typeof NotificationStore !== "undefined") ? Math.max(0, Number(NotificationStore.unreadCount) || 0) : 0)
+    readonly property bool isDnd: simOverrides.isDnd !== undefined ? Boolean(simOverrides.isDnd) : ((typeof NotificationStore !== "undefined") ? !!NotificationStore.doNotDisturb : false)
+    readonly property bool isNight: simOverrides.isNight !== undefined ? Boolean(simOverrides.isNight) : ((typeof WeatherService !== "undefined" && WeatherService.isDay !== undefined) ? !WeatherService.isDay : (hour < 6 || hour >= 20))
+    readonly property real dayProgress: simOverrides.dayProgress !== undefined ? Math.max(0.0, Math.min(1.0, Number(simOverrides.dayProgress) || 0.0)) : ((hour * 3600 + minute * 60 + second) / 86400.0)
+    readonly property real weatherTemp: simOverrides.weatherTemp !== undefined ? (Number(simOverrides.weatherTemp) || 0.0) : ((typeof WeatherService !== "undefined" && WeatherService.currentTemp !== undefined && !isNaN(Number(WeatherService.currentTemp))) ? Number(WeatherService.currentTemp) : 0.0)
+    readonly property int passwordLength: simOverrides.passwordLength !== undefined ? Math.max(0, Math.round(Number(simOverrides.passwordLength) || 0)) : ((lockContextRef && lockContextRef.currentText !== undefined) ? String(lockContextRef.currentText).length : 0)
+    readonly property bool isTypingPassword: simOverrides.isTypingPassword !== undefined ? Boolean(simOverrides.isTypingPassword) : (passwordLength > 0)
+    readonly property string authState: {
+        if (simOverrides.authState !== undefined) return String(simOverrides.authState)
+        if (lockContextRef) {
+            if (lockContextRef.unlockInProgress) return "checking"
+            if (lockContextRef.showFailure) return "fail"
+            if (isTypingPassword) return "typing"
+        }
+        return "idle"
+    }
+    readonly property color mediaAccent: (typeof MediaColors !== "undefined" && MediaColors.accentColor) ? MediaColors.accentColor : accent
+    readonly property string currentLyric: {
+        if (simOverrides.currentLyric !== undefined) return String(simOverrides.currentLyric)
+        if (typeof LyricsService === "undefined") return ""
+        var ls = LyricsService.lines
+        if (ls && ls.length > 0) {
+            var pos = Number(mediaPosition) || 0
+            var best = ""
+            for (var i = 0; i < ls.length; i++) {
+                var entry = ls[i]
+                if (entry && Number(entry.t) <= pos + 0.15) {
+                    best = String(entry.text || "")
+                } else if (entry && Number(entry.t) > pos + 0.15) {
+                    break
+                }
+            }
+            if (best !== "") return best
+            if (ls[0] && ls[0].text) return String(ls[0].text)
+        }
+        if (LyricsService.currentTitle) return "♪ " + String(LyricsService.currentTitle)
+        return ""
+    }
 
     // Battery
     readonly property bool hasBattery: simOverrides.hasBattery !== undefined ? Boolean(simOverrides.hasBattery) : ((typeof BatteryState !== "undefined" && !!BatteryState.hasBattery))

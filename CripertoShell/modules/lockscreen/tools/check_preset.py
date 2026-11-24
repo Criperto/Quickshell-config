@@ -34,6 +34,8 @@ VALID_EXPR_KEYS = {
     # Dimensiones y tipografía
     "width", "height", "baseWidth", "baseHeight",
     "fontSize", "baseFontSize", "letterSpacing",
+    # Progreso y datos reactivos
+    "progressValue",
     # Colores y estilo
     "fillColor", "strokeColor", "textColor", "fillAlpha", "strokeWidth",
     # Geometría de figuras
@@ -58,6 +60,9 @@ RECOGNIZED_BUILTINS = {
     "isCapsLock", "isWrongPassword", "battery", "t", "mediaProgress",
     "mediaPosition", "mediaLength", "isShuffle", "isLoop", "canNext", "canPrev",
     "screenW", "screenH", "volume", "hour", "minute", "second",
+    "isMuted", "isRecording", "isMicActive", "notifCount", "isDnd", "isNight", "dayProgress",
+    "passwordLength", "isTypingPassword", "authState", "cpuUsage", "ramUsage", "weatherTemp",
+    "mediaAccent", "pi", "e",
     "baseValue", "isHovered", "isPressed", "true", "false", "null", "undefined",
     "accent", "background", "text", "muted", "border",
     # Easing tokens

@@ -442,3 +442,25 @@ Gracias al sistema universal de pivote (`pivotX`, `pivotY`) y las funciones de t
 | `toggle`, `cycle`, `stepToggle` | No | **Sí** | Alternancia por clic directo |
 | `once(desde, hasta, ...)` | No | **Sí** | Transición de aparición inicial única |
 | `spin`, `pulse`, `osc`, `wiggle` | Sí | Sí | Calculadas a partir de `LockClock.t` |
+| `remapClamp`, `saw`, `triangle`, `pingpong`, `stagger`, `smooth` | Sí | Sí | Ondas periódicas, remapeo acotado y suavizado |
+| `alpha`, `lighten`, `darken`, `mediaAccent` | Sí (color) | Sí | Modificadores y acento dinámico de portada en color |
+
+---
+
+## 12. Referencia Rápida — Macros, Variables, Colores y Widgets Dinámicos (Fase 4)
+
+- **Macros Nativos Seguros (`$MACRO`, cero shell)**:
+  - Identidad y Sistema: `$USERNAME`, `$USER`, `$HOSTNAME`, `$HOST`, `$DISTRO`, `$KERNEL`, `$UPTIME`, `$CPU`, `$RAM`
+  - Fecha y Clima: `$DATETIME`, `$DATE`, `$DAY`, `$MONTH`, `$YEAR`, `$CITY`, `$WEATHER_TEMP`, `$TEMP_FEELS`, `$WEATHER_DESC`
+  - Multimedia y Estado: `$TRACK`, `$ARTIST`, `$ALBUM`, `$LYRIC`, `$BATTERY`, `$NOTIFS`
+- **Variables Reactivas del Entorno (`LockEnv` / Simulador F8)**:
+  - Audio / Privacidad / Estado: `isMuted`, `isRecording`, `isMicActive`, `notifCount`, `isDnd`
+  - Ambiente / Sistema: `isNight`, `dayProgress` (0..1), `weatherTemp`, `cpuUsage`, `ramUsage`
+  - Autenticación en Vivo: `passwordLength`, `isTypingPassword`, `authState` (`"idle" | "typing" | "checking" | "fail"`)
+  - Colores Semánticos en Expresiones: `mediaAccent` (extraído por `MediaColors`) + `alpha(col, a)`, `lighten(col, amt)`, `darken(col, amt)`
+- **Widgets Dinámicos Especializados**:
+  - `progress_widget`: Barra o anillo radial vinculado a `mediaProgress`, `battery`, `cpuUsage`, `ramUsage`, `dayProgress`, `volume` o fórmula personalizada (`expressions.progressValue`).
+  - `media_lyrics`: Letras sincronizadas de `LyricsService` con respaldo en título multimedia.
+  - `user_avatar`: Avatar circular recortado con fallback en inicial de `UserInfo`.
+  - `notif_badge`: Badge con conteo real `notifCount`, indicador `DND` y ocultamiento automático opcional.
+  - `status_pill`: Píldora reactiva para Wi-Fi/Ethernet, Bluetooth, Batería, Grabación, Micrófono o No Molestar.

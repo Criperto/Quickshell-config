@@ -14,6 +14,11 @@ EditablePowerButton 1.0 EditablePowerButton.qml
 EditableMediaArt 1.0 EditableMediaArt.qml
 EditableMediaButton 1.0 EditableMediaButton.qml
 EditableWeatherIcon 1.0 EditableWeatherIcon.qml
+EditableProgress 1.0 EditableProgress.qml
+EditableLyrics 1.0 EditableLyrics.qml
+EditableAvatar 1.0 EditableAvatar.qml
+EditableNotifBadge 1.0 EditableNotifBadge.qml
+EditableStatusPill 1.0 EditableStatusPill.qml
 MicroShapeRenderer 1.0 MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 CompositeGlyphRenderer.qml
 WidgetWrapper 1.0 WidgetWrapper.qml

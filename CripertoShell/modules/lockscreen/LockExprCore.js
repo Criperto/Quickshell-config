@@ -393,6 +393,19 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "hour") return engineRef.hour !== undefined ? engineRef.hour : 0;
                 if (name === "minute") return engineRef.minute !== undefined ? engineRef.minute : 0;
                 if (name === "second") return engineRef.second !== undefined ? engineRef.second : 0;
+                if (name === "isMuted") return engineRef.isMuted ? 1 : 0;
+                if (name === "isRecording") return engineRef.isRecording ? 1 : 0;
+                if (name === "isMicActive") return engineRef.isMicActive ? 1 : 0;
+                if (name === "notifCount") return engineRef.notifCount !== undefined ? engineRef.notifCount : 0;
+                if (name === "isDnd") return engineRef.isDnd ? 1 : 0;
+                if (name === "isNight") return engineRef.isNight ? 1 : 0;
+                if (name === "dayProgress") return engineRef.dayProgress !== undefined ? engineRef.dayProgress : 0.5;
+                if (name === "weatherTemp") return engineRef.weatherTemp !== undefined ? engineRef.weatherTemp : 0;
+                if (name === "passwordLength") return engineRef.passwordLength !== undefined ? engineRef.passwordLength : 0;
+                if (name === "isTypingPassword") return engineRef.isTypingPassword ? 1 : 0;
+                if (name === "authState") return engineRef.authState !== undefined ? engineRef.authState : "idle";
+                if (name === "cpuUsage") return engineRef.cpuUsage !== undefined ? engineRef.cpuUsage : 0;
+                if (name === "ramUsage") return engineRef.ramUsage !== undefined ? engineRef.ramUsage : 0;
 
                 if (engineRef.hasState && engineRef.hasState(name, scopeId)) {
                     return engineRef.getState(name, scopeId);
@@ -421,6 +434,25 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "hour") return LockEnv.hour;
                 if (name === "minute") return LockEnv.minute;
                 if (name === "second") return LockEnv.second;
+                if (name === "isMuted") return LockEnv.isMuted ? 1 : 0;
+                if (name === "isRecording") return LockEnv.isRecording ? 1 : 0;
+                if (name === "isMicActive") return LockEnv.isMicActive ? 1 : 0;
+                if (name === "notifCount") return LockEnv.notifCount;
+                if (name === "isDnd") return LockEnv.isDnd ? 1 : 0;
+                if (name === "isNight") return LockEnv.isNight ? 1 : 0;
+                if (name === "dayProgress") return LockEnv.dayProgress;
+                if (name === "weatherTemp") return LockEnv.weatherTemp;
+                if (name === "passwordLength") return LockEnv.passwordLength;
+                if (name === "isTypingPassword") return LockEnv.isTypingPassword ? 1 : 0;
+                if (name === "authState") return LockEnv.authState;
+                if (name === "cpuUsage") {
+                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
+                    return LockEnv.cpuUsage;
+                }
+                if (name === "ramUsage") {
+                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
+                    return LockEnv.ramUsage;
+                }
             }
             if (typeof LockClock !== "undefined" && name === "t") {
                 return LockClock.t;
@@ -736,12 +768,61 @@ function evalDefaultFunction(name, argNodes, ctx) {
         var x = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 0;
         return x < edge ? 0 : 1;
     }
-    if (fn === "smoothstep") {
+    if (fn === "smoothstep" || fn === "smooth") {
         var e0 = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
         var e1 = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 1;
         var x = argNodes.length > 2 ? evaluate(argNodes[2], ctx) : 0;
-        var t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0 || 1)));
+        if (e1 === e0) return x >= e0 ? 1 : 0;
+        var t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
         return t * t * (3 - 2 * t);
+    }
+    if (fn === "remapclamp") {
+        var rcVal = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+        var rcInMin = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 0;
+        var rcInMax = argNodes.length > 2 ? evaluate(argNodes[2], ctx) : 100;
+        var rcOutMin = argNodes.length > 3 ? evaluate(argNodes[3], ctx) : 0;
+        var rcOutMax = argNodes.length > 4 ? evaluate(argNodes[4], ctx) : 1;
+        if (rcInMax === rcInMin) return rcOutMin;
+        var rcRatio = Math.max(0, Math.min(1, (rcVal - rcInMin) / (rcInMax - rcInMin)));
+        return rcOutMin + (rcOutMax - rcOutMin) * rcRatio;
+    }
+    if (fn === "saw") {
+        var swT = argNodes.length > 0 ? Number(evaluate(argNodes[0], ctx)) || 0 : 0;
+        var swPer = argNodes.length > 1 ? Number(evaluate(argNodes[1], ctx)) : 1.0;
+        if (!(swPer > 0)) swPer = 1.0;
+        var swMin = argNodes.length > 2 ? Number(evaluate(argNodes[2], ctx)) || 0 : 0.0;
+        var swMax = argNodes.length > 3 ? Number(evaluate(argNodes[3], ctx)) : 1.0;
+        if (isNaN(swMax)) swMax = 1.0;
+        var swFrac = ((swT / swPer) % 1 + 1) % 1;
+        return swMin + (swMax - swMin) * swFrac;
+    }
+    if (fn === "triangle") {
+        var trT = argNodes.length > 0 ? Number(evaluate(argNodes[0], ctx)) || 0 : 0;
+        var trPer = argNodes.length > 1 ? Number(evaluate(argNodes[1], ctx)) : 1.0;
+        if (!(trPer > 0)) trPer = 1.0;
+        var trMin = argNodes.length > 2 ? Number(evaluate(argNodes[2], ctx)) || 0 : 0.0;
+        var trMax = argNodes.length > 3 ? Number(evaluate(argNodes[3], ctx)) : 1.0;
+        if (isNaN(trMax)) trMax = 1.0;
+        var trFrac = ((trT / trPer) % 1 + 1) % 1;
+        var trWave = trFrac < 0.5 ? (trFrac * 2.0) : (2.0 - trFrac * 2.0);
+        return trMin + (trMax - trMin) * trWave;
+    }
+    if (fn === "pingpong") {
+        var ppT = argNodes.length > 0 ? Number(evaluate(argNodes[0], ctx)) || 0 : 0;
+        var ppLen = argNodes.length > 1 ? Number(evaluate(argNodes[1], ctx)) : 1.0;
+        if (!(ppLen > 0)) return 0;
+        var ppDouble = ppLen * 2.0;
+        var ppMod = ((ppT % ppDouble) + ppDouble) % ppDouble;
+        return ppMod <= ppLen ? ppMod : (ppDouble - ppMod);
+    }
+    if (fn === "stagger") {
+        var stIdx = argNodes.length > 0 ? Number(evaluate(argNodes[0], ctx)) || 0 : 0;
+        var stDelay = argNodes.length > 1 ? Number(evaluate(argNodes[1], ctx)) || 0 : 0.1;
+        var stDur = argNodes.length > 2 ? Number(evaluate(argNodes[2], ctx)) : 0.3;
+        var stTotal = argNodes.length > 3 ? Number(evaluate(argNodes[3], ctx)) || 0 : 0;
+        var stStart = stIdx * stDelay;
+        if (!(stDur > 0)) return stTotal >= stStart ? 1.0 : 0.0;
+        return Math.max(0.0, Math.min(1.0, (stTotal - stStart) / stDur));
     }
     if (fn === "state") {
         var stateName = argNodes.length > 0 ? (argNodes[0].name || String(evaluate(argNodes[0], ctx))) : "";

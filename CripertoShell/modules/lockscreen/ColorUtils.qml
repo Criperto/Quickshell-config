@@ -16,6 +16,7 @@ QtObject {
      */
     function resolveColor(choice) {
         if (choice === "accent")     return Theme.accent
+        if (choice === "mediaAccent") return (typeof LockEnv !== "undefined" && LockEnv.mediaAccent) ? LockEnv.mediaAccent : Theme.accent
         if (choice === "text")       return Theme.text
         if (choice === "background") return Theme.background
         if (choice === "surface")    return Theme.surface
@@ -150,5 +151,33 @@ QtObject {
             cA.b + (cB.b - cA.b) * f,
             cA.a + (cB.a - cA.a) * f
         )
+    }
+
+    /**
+     * Devuelve el color con un canal alpha específico [0.0, 1.0].
+     */
+    function withAlpha(col, a) {
+        var c = parseAnyColor(col)
+        var numA = Number(a)
+        var na = (a !== undefined && !isNaN(numA)) ? Math.max(0.0, Math.min(1.0, numA)) : c.a
+        return Qt.rgba(c.r, c.g, c.b, na)
+    }
+
+    /**
+     * Aclara un color mezclándolo hacia blanco en proporción [0.0, 1.0].
+     */
+    function lightenColor(col, amount) {
+        var c = parseAnyColor(col)
+        var amt = Math.max(0.0, Math.min(1.0, Number(amount) || 0.0))
+        return interpolateColor(c, "#ffffff", amt)
+    }
+
+    /**
+     * Oscurece un color mezclándolo hacia negro en proporción [0.0, 1.0].
+     */
+    function darkenColor(col, amount) {
+        var c = parseAnyColor(col)
+        var amt = Math.max(0.0, Math.min(1.0, Number(amount) || 0.0))
+        return interpolateColor(c, "#000000", amt)
     }
 }

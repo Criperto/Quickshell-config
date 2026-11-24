@@ -15,7 +15,11 @@ Item {
         "isHovered": 1, "isPressed": 1, "baseValue": 1, "t": 1,
         "mediaProgress": 1, "mediaPosition": 1, "mediaLength": 1,
         "isShuffle": 1, "isLoop": 1, "canNext": 1, "canPrev": 1,
-        "screenW": 1, "screenH": 1, "volume": 1, "hour": 1, "minute": 1, "second": 1
+        "screenW": 1, "screenH": 1, "volume": 1, "hour": 1, "minute": 1, "second": 1,
+        "isMuted": 1, "isRecording": 1, "isMicActive": 1, "notifCount": 1,
+        "isDnd": 1, "isNight": 1, "dayProgress": 1,
+        "passwordLength": 1, "isTypingPassword": 1, "authState": 1,
+        "cpuUsage": 1, "ramUsage": 1, "weatherTemp": 1
     })
 
     function resolveKey(name, scopeId) {
