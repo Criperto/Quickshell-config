@@ -373,9 +373,10 @@ else
     info "Modo theme-only activo: omitiendo persistencia de wallpaper"
 fi
 
-# Recarga en vivo de Kitty y scripts Postrun
+# Recarga en vivo de Terminales y scripts Postrun
 if [[ "$PALETTE_UPDATED" -eq 1 ]]; then
     pkill -x -USR1 -u "${USER:-$(id -un)}" kitty 2>/dev/null || true
+    pkill -x -USR2 -u "${USER:-$(id -un)}" ghostty 2>/dev/null || true
 fi
 
 POSTRUN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/matugen/postrun"
