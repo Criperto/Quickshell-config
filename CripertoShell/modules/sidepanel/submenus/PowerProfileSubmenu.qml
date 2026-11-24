@@ -15,20 +15,19 @@ Item {
         : Theme.text
     readonly property color mutedContentColor: Qt.rgba(contentColor.r, contentColor.g, contentColor.b, 0.68)
     readonly property var currentModeObj: CpuPowerService.modeForKey(CpuPowerService.currentProfile)
+    readonly property real targetCardWidth: (morphingCard && morphingCard.expandedWidth > 0)
+        ? morphingCard.expandedWidth
+        : ((panelRoot && panelRoot.width > 0) ? Math.max(300, panelRoot.width - 32) : 388)
 
     implicitHeight: mainLayout.implicitHeight + 28
 
     ColumnLayout {
         id: mainLayout
         spacing: 10
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
-            topMargin: 14
-            leftMargin: 14
-            rightMargin: 14
-        }
+        x: 14
+        y: 14
+        width: Math.max(240, root.targetCardWidth - 28)
+        height: Math.max(implicitHeight, root.height - 28)
 
         SubmenuHeader {
             contentColor: root.contentColor
@@ -63,6 +62,7 @@ Item {
 
         ColumnLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: true
             spacing: 8
 
             Repeater {
@@ -79,7 +79,10 @@ Item {
                         : (modelData.label || modelData.key)
 
                     Layout.fillWidth: true
-                    height: 46
+                    Layout.minimumHeight: 46
+                    Layout.preferredHeight: 46
+                    Layout.maximumHeight: 64
+                    Layout.fillHeight: true
                     radius: 12
                     border.width: 0
                     color: isCurrent

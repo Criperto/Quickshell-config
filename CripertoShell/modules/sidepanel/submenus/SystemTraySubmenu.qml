@@ -51,6 +51,10 @@ Item {
         slideForward = true
     }
 
+    readonly property real targetCardWidth: (morphingCard && morphingCard.expandedWidth > 0)
+        ? morphingCard.expandedWidth
+        : ((panelRoot && panelRoot.width > 0) ? Math.max(300, panelRoot.width - 32) : 388)
+
     implicitHeight: mainLayout.implicitHeight + 28
 
     // Controladores DBus Menu Opener
@@ -85,16 +89,10 @@ Item {
     ColumnLayout {
         id: mainLayout
         spacing: 10
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-            topMargin: 14
-            bottomMargin: 14
-            leftMargin: 14
-            rightMargin: 14
-        }
+        x: 14
+        y: 14
+        width: Math.max(240, root.targetCardWidth - 28)
+        height: Math.max(mainLayout.implicitHeight, root.height - 28)
 
         // Encabezado
         SubmenuHeader {
@@ -137,11 +135,17 @@ Item {
         Item {
             id: contentContainer
             Layout.fillWidth: true
-            Layout.fillHeight: root.currentApp !== null
+            Layout.fillHeight: true
             readonly property int iconCount: SystemTray.items.values ? SystemTray.items.values.length : 0
             readonly property int emptyH: Math.max(52, emptyTrayText.implicitHeight + 18)
             readonly property int gridH: Math.max(iconGridView.tileSize + 18, Math.ceil(iconFlow.implicitHeight) + 8)
-            implicitHeight: root.currentApp !== null ? 320 : (iconCount === 0 ? emptyH : gridH)
+            readonly property int maxGridH: (root.panelRoot && root.panelRoot.height > 0)
+                ? Math.max(160, Math.floor(root.panelRoot.height * 0.42))
+                : 320
+            implicitHeight: root.currentApp !== null
+                ? 320
+                : (iconCount === 0 ? emptyH : Math.min(maxGridH, gridH))
+            Layout.minimumHeight: root.currentApp !== null ? 160 : implicitHeight
             clip: true
 
             // Vista 1: cuadrícula de íconos (izq a der, arriba a abajo)
@@ -165,17 +169,20 @@ Item {
 
                 readonly property int tileSize: SidePanelConfig.trayTileSize
 
-                Flow {
-                    id: iconFlow
-                    anchors {
-                        top: parent.top
-                        left: parent.left
-                        right: parent.right
-                        topMargin: 4
-                        leftMargin: 2
-                        rightMargin: 2
-                    }
-                    spacing: 8
+                Flickable {
+                    anchors.fill: parent
+                    contentWidth: width
+                    contentHeight: iconFlow.implicitHeight + 8
+                    interactive: contentHeight > height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    Flow {
+                        id: iconFlow
+                        x: 2
+                        y: Math.min(24, Math.max(4, Math.round((parent.height - implicitHeight) * 0.35)))
+                        width: Math.max(100, parent.width - 4)
+                        spacing: 8
 
                     Repeater {
                         model: SystemTray.items.values
@@ -228,6 +235,7 @@ Item {
                                 }
                             }
                         }
+                    }
                     }
                 }
 

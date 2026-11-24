@@ -256,17 +256,14 @@ Item {
                         }
                     }
 
-                    // Estado vacío
-                    Rectangle {
+                    // Estado vacío sin subfondo ni borde extra
+                    Item {
                         visible: (SidePanelConfig.customQuickButtons || []).length === 0
                         Layout.fillWidth: true
-                        implicitHeight: 110
-                        radius: 12
-                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.03, 0.3)
-                        border.width: 1
-                        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                        implicitHeight: Math.max(96, emptyCustomCol.implicitHeight + 36)
 
                         Column {
+                            id: emptyCustomCol
                             anchors.centerIn: parent
                             spacing: 4
                             Text {

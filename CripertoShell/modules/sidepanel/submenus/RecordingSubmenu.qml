@@ -15,6 +15,9 @@ Item {
     readonly property string elapsedFormatted: RecordingState.elapsedFormatted
     // Color de contenido (blanco si grabando en fondo rojo, o color de texto contrastado sobre wifiOffColor)
     readonly property color contentColor: recording ? "#ffffff" : ((panelRoot && panelRoot.wifiOffTextColor !== undefined) ? panelRoot.wifiOffTextColor : Theme.text)
+    readonly property real targetCardWidth: (morphingCard && morphingCard.expandedWidth > 0)
+        ? morphingCard.expandedWidth
+        : ((panelRoot && panelRoot.width > 0) ? Math.max(300, panelRoot.width - 32) : 388)
 
     implicitHeight: mainLayout.implicitHeight + 28
 
@@ -22,15 +25,10 @@ Item {
         id: mainLayout
 
         spacing: 12
-
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
-            topMargin: 14
-            leftMargin: 14
-            rightMargin: 14
-        }
+        x: 14
+        y: 14
+        width: Math.max(240, root.targetCardWidth - 28)
+        height: Math.max(implicitHeight, root.height - 28)
 
         // Encabezado
         SubmenuHeader {
@@ -63,14 +61,17 @@ Item {
         // Fila 1: botón iniciar/detener + pausa
         RowLayout {
             Layout.fillWidth: true
-            height: 48
+            Layout.minimumHeight: 48
+            Layout.preferredHeight: 48
+            Layout.maximumHeight: 68
+            Layout.fillHeight: true
             spacing: 8
 
             Rectangle {
                 id: recBtn
 
                 Layout.fillWidth: true
-                height: parent.height
+                Layout.fillHeight: true
                 radius: 12
                 color: root.recording ? (recMa.containsMouse ? Qt.rgba(0, 0, 0, 0.4) : Qt.rgba(0, 0, 0, 0.3)) : (recMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18))
                 border.color: root.recording ? Qt.rgba(1, 1, 1, 0.4) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4)
@@ -142,7 +143,7 @@ Item {
 
                 visible: root.recording
                 Layout.preferredWidth: 46
-                height: parent.height
+                Layout.fillHeight: true
                 radius: 12
                 color: root.paused ? (pauseMa.containsMouse ? Qt.rgba(1, 0.85, 0.3, 0.95) : Qt.rgba(1, 0.8, 0.2, 0.85)) : (pauseMa.containsMouse ? Qt.rgba(0, 0, 0, 0.4) : Qt.rgba(0, 0, 0, 0.3))
                 border.color: Qt.rgba(1, 1, 1, 0.4)
