@@ -8,12 +8,40 @@ Scope {
 
     // Caché en memoria de dispositivos físicos conocidos (clave: DEVPATH)
     // Necesario porque en eventos "remove" de udev el sysfs ya desapareció
-    // y algunas propiedades (nombre, interfaces) pueden omitirse.
+    // y algunas propiedades (nombre, interfaces, subsistemas) pueden omitirse.
     property var _knownDevices: ({})
     property var _recentEvents: ({})
+    property var _pendingAdds: []
+    property var _activeProbeItem: null
+    property string _probeCaps: ""
     property string _initRawBuffer: ""
     property string _liveRawBuffer: ""
     property bool _sleeping: false
+
+    // Script POSIX reutilizable para inspeccionar subsistemas reales en sysfs ($1 = dir del dispositivo USB)
+    readonly property string _sysfsCapsSnippet:
+        "caps=''; " +
+        "for iface in \"$1\"/*:*; do " +
+        "  [ -d \"$iface\" ] || continue; " +
+        "  [ -d \"$iface/video4linux\" ] && caps=\"${caps}video,\"; " +
+        "  [ -d \"$iface/bluetooth\" ] && caps=\"${caps}bluetooth,\"; " +
+        "  if [ -d \"$iface/net\" ]; then " +
+        "    caps=\"${caps}net,\"; " +
+        "    for nif in \"$iface\"/net/*; do " +
+        "      if [ -d \"$nif/wireless\" ] || [ -e \"$nif/phy80211\" ]; then caps=\"${caps}wifi,\"; fi; " +
+        "    done; " +
+        "  fi; " +
+        "  if [ -d \"$iface/sound\" ]; then " +
+        "    has_p=0; has_c=0; " +
+        "    for card in \"$iface\"/sound/card*; do " +
+        "      for pcm in \"$card\"/pcm*p; do [ -e \"$pcm\" ] && has_p=1; done; " +
+        "      for pcm in \"$card\"/pcm*c; do [ -e \"$pcm\" ] && has_c=1; done; " +
+        "    done; " +
+        "    if [ $has_c -eq 1 ] && [ $has_p -eq 0 ]; then caps=\"${caps}mic,\"; else caps=\"${caps}audio,\"; fi; " +
+        "  fi; " +
+        "  for lp in \"$iface\"/usbmisc/lp*; do [ -e \"$lp\" ] && caps=\"${caps}printer,\"; done; " +
+        "  for js in \"$iface\"/input/input*/js*; do [ -e \"$js\" ] && caps=\"${caps}joystick,\"; done; " +
+        "done"
 
     Timer {
         id: startupTimer
@@ -25,6 +53,13 @@ Scope {
         id: wakeSuppressTimer
         interval: 2500
         repeat: false
+    }
+
+    Timer {
+        id: probeTimer
+        interval: 150
+        repeat: false
+        onTriggered: monitor.processNextPendingAdd()
     }
 
     Connections {
@@ -86,6 +121,7 @@ Scope {
             icon: Theme.getUsbDeviceIcon({
                 interfaces: props.ID_USB_INTERFACES || "",
                 type: props.TYPE || "",
+                caps: props.QS_USB_CAPS || "",
                 isVideo: Boolean(props.ID_V4L_CAPABILITIES && props.ID_V4L_CAPABILITIES !== ""),
                 isJoystick: props.ID_INPUT_JOYSTICK === "1",
                 isMtp: props.ID_MTP_DEVICE === "1"
@@ -106,6 +142,46 @@ Scope {
         return false
     }
 
+    function cancelPendingAdd(devpath) {
+        if (!monitor._pendingAdds || monitor._pendingAdds.length === 0) return
+        monitor._pendingAdds = monitor._pendingAdds.filter(function(item) {
+            return item && item.devpath !== devpath
+        })
+        if (monitor._activeProbeItem && monitor._activeProbeItem.devpath === devpath) {
+            monitor._activeProbeItem.cancelled = true
+        }
+    }
+
+    function enqueueAddProbe(devpath, props) {
+        cancelPendingAdd(devpath)
+        var arr = monitor._pendingAdds.slice()
+        arr.push({ devpath: devpath, props: props, readyAt: Date.now() + 150, cancelled: false })
+        monitor._pendingAdds = arr
+        if (!probeProc.running && !probeTimer.running) {
+            probeTimer.interval = 150
+            probeTimer.restart()
+        }
+    }
+
+    function processNextPendingAdd() {
+        if (probeProc.running) return
+        if (!monitor._pendingAdds || monitor._pendingAdds.length === 0) return
+
+        var now = Date.now()
+        var head = monitor._pendingAdds[0]
+        if (head.readyAt > now) {
+            probeTimer.interval = Math.max(10, head.readyAt - now)
+            probeTimer.restart()
+            return
+        }
+
+        monitor._pendingAdds = monitor._pendingAdds.slice(1)
+        monitor._activeProbeItem = head
+        monitor._probeCaps = ""
+        probeProc.command = ["sh", "-c", monitor._sysfsCapsSnippet + "; echo \"$caps\"", "usb-probe", "/sys" + head.devpath]
+        probeProc.running = true
+    }
+
     function handleInitBlock(props) {
         if (!props || !props.DEVPATH) return
         if (props.DEVTYPE && props.DEVTYPE !== "usb_device") return
@@ -123,19 +199,20 @@ Scope {
         var devpath = props.DEVPATH
 
         if (action === "add") {
-            var info = extractDeviceInfo(props)
-            monitor._knownDevices[devpath] = info
+            var baseInfo = extractDeviceInfo(props)
+            monitor._knownDevices[devpath] = baseInfo
             if (!shouldSuppressEvent(devpath, action)) {
-                OsdManager.triggerUsbOsd(info.name, info.icon, true)
+                enqueueAddProbe(devpath, props)
             }
             return
         }
 
         // action === "remove"
+        cancelPendingAdd(devpath)
         var cached = monitor._knownDevices[devpath]
         var hasPropsName = Boolean(props.ID_MODEL_ENC || props.ID_MODEL_FROM_DATABASE || props.ID_MODEL)
         var remInfo = hasPropsName ? extractDeviceInfo(props) : (cached || extractDeviceInfo(props))
-        if (cached && (!props.ID_USB_INTERFACES && !props.TYPE)) {
+        if (cached && cached.icon) {
             remInfo = { name: remInfo.name, icon: cached.icon }
         }
         delete monitor._knownDevices[devpath]
@@ -188,10 +265,41 @@ Scope {
         }
     }
 
+    // Sonda sysfs post-asentamiento (~150ms) para leer subsistemas reales enlazados por el kernel (video4linux, net, sound, etc.)
+    Process {
+        id: probeProc
+        running: false
+
+        stdout: SplitParser {
+            splitMarker: ""
+            onRead: chunk => { monitor._probeCaps += chunk }
+        }
+
+        onRunningChanged: {
+            if (!running) {
+                var item = monitor._activeProbeItem
+                var caps = monitor._probeCaps.trim()
+                monitor._activeProbeItem = null
+                monitor._probeCaps = ""
+
+                if (item && !item.cancelled && monitor._knownDevices[item.devpath]) {
+                    item.props.QS_USB_CAPS = caps
+                    var finalInfo = monitor.extractDeviceInfo(item.props)
+                    monitor._knownDevices[item.devpath] = finalInfo
+                    OsdManager.triggerUsbOsd(finalInfo.name, finalInfo.icon, true)
+                }
+
+                if (monitor._pendingAdds.length > 0) {
+                    monitor.processNextPendingAdd()
+                }
+            }
+        }
+    }
+
     // Snapshot inicial de dispositivos USB físicos ya conectados
     Process {
         id: initScanProc
-        command: ["sh", "-c", "for d in /sys/bus/usb/devices/[0-9]*-[0-9]*; do if [ -e \"$d/devnum\" ]; then udevadm info -q property -p \"$d\"; echo \"\"; fi; done"]
+        command: ["sh", "-c", "probe_caps() { " + monitor._sysfsCapsSnippet + "; }; for d in /sys/bus/usb/devices/[0-9]*-[0-9]*; do if [ -e \"$d/devnum\" ]; then udevadm info -q property -p \"$d\"; probe_caps \"$d\"; echo \"QS_USB_CAPS=$caps\"; echo \"\"; fi; done"]
         running: true
 
         stdout: SplitParser {
@@ -221,6 +329,8 @@ Scope {
     Component.onDestruction: {
         startupTimer.stop()
         wakeSuppressTimer.stop()
+        probeTimer.stop()
+        if (probeProc.running)      probeProc.running      = false
         if (initScanProc.running)   initScanProc.running   = false
         if (udevUsbMonitor.running) udevUsbMonitor.running = false
     }

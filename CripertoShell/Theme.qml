@@ -280,12 +280,13 @@ Singleton {
         return iconsPath + "bluetooth.svg"
     }
 
-    // Helper estándar USB-IF para íconos de dispositivos USB (sin hardcodear marcas/modelos)
+    // Helper estándar USB-IF + subsistemas kernel sysfs para íconos USB (sin hardcodear marcas/modelos)
     function getUsbDeviceIcon(props) {
         if (!props) return iconsPath + "cable.svg"
 
         var ifaces = (props.interfaces || "").toLowerCase()
         var devType = (props.type || "").toLowerCase()
+        var caps = (props.caps || "").toLowerCase()
 
         // 1. HID Boot Keyboard (03/01/01)
         if (ifaces.indexOf(":030101:") !== -1) {
@@ -297,44 +298,54 @@ Singleton {
             return iconsPath + "mouse.svg"
         }
 
-        // 3. Joystick / Gamepad reportado por udev
-        if (props.isJoystick) {
+        // 3. Joystick / Gamepad reportado por sysfs/udev
+        if (caps.indexOf("joystick") !== -1 || props.isJoystick) {
             return iconsPath + "toy.svg"
         }
 
-        // 4. Wireless Controller / Adaptador Bluetooth (e0/01/01 == 224/1/1)
-        if (devType.indexOf("224/1/1") === 0 || ifaces.indexOf(":e00101:") !== -1) {
+        // 4. Wireless Controller / Adaptador Bluetooth (sysfs bluetooth o e0/01/01 == 224/1/1)
+        if (caps.indexOf("bluetooth") !== -1 || devType.indexOf("224/1/1") === 0 || ifaces.indexOf(":e00101:") !== -1) {
             return iconsPath + "bluetooth.svg"
         }
 
-        // 5. USB Video Class (UVC = 0e) o dispositivo V4L2
-        if (props.isVideo || ifaces.indexOf(":0e") !== -1) {
+        // 5. Video / Cámara (sysfs video4linux, V4L2 o USB Video Class 0e)
+        if (caps.indexOf("video") !== -1 || props.isVideo || ifaces.indexOf(":0e") !== -1) {
             return iconsPath + "videocam.svg"
         }
 
-        // 6. USB Audio Class (01)
-        if (ifaces.indexOf(":01") !== -1) {
-            return iconsPath + "headphones.svg"
+        // 6. Adaptador Wi-Fi (sysfs net/*/wireless o phy80211)
+        if (caps.indexOf("wifi") !== -1) {
+            return iconsPath + "wifi-3.svg"
         }
 
-        // 7. USB Mass Storage Class (08 - pendrives, discos externos, lectores)
+        // 7. Ethernet / CDC / RNDIS (sysfs net o clases 02, 0a, e0/01/03)
+        if (caps.indexOf("net") !== -1 || ifaces.indexOf(":02") !== -1 || ifaces.indexOf(":0a") !== -1 || ifaces.indexOf(":e00103:") !== -1) {
+            return iconsPath + "ethernet.svg"
+        }
+
+        // 8. Impresora (sysfs usbmisc/lp* o USB Printer Class 07)
+        if (caps.indexOf("printer") !== -1 || ifaces.indexOf(":07") !== -1) {
+            return iconsPath + "print.svg"
+        }
+
+        // 9. USB Mass Storage Class (08 - pendrives, discos externos, lectores)
         if (ifaces.indexOf(":08") !== -1) {
             return iconsPath + "usb.svg"
         }
 
-        // 8. USB Printer Class (07)
-        if (ifaces.indexOf(":07") !== -1) {
-            return iconsPath + "print.svg"
-        }
-
-        // 9. PTP/MTP/ADB (teléfonos, cámaras digitales: 06/01/01, ff/42/01)
+        // 10. PTP/MTP/ADB (teléfonos, cámaras digitales: 06/01/01, ff/42/01)
         if (props.isMtp || ifaces.indexOf(":060101:") !== -1 || ifaces.indexOf(":ff4201:") !== -1) {
             return iconsPath + "phone.svg"
         }
 
-        // 10. USB CDC / RNDIS Ethernet (02, 0a, e0/01/03)
-        if (ifaces.indexOf(":02") !== -1 || ifaces.indexOf(":0a") !== -1 || ifaces.indexOf(":e00103:") !== -1) {
-            return iconsPath + "ethernet.svg"
+        // 11. Micrófono dedicado (ALSA capture sin playback)
+        if (caps.indexOf("mic") !== -1) {
+            return iconsPath + "microphone.svg"
+        }
+
+        // 12. USB Audio Class (01 - auriculares, DACs, parlantes)
+        if (caps.indexOf("audio") !== -1 || ifaces.indexOf(":01") !== -1) {
+            return iconsPath + "headphones.svg"
         }
 
         // Fallback genérico estándar (hubs, adaptadores vendor-specific, cables/serial)
