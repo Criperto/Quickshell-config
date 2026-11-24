@@ -147,6 +147,7 @@ ColumnLayout {
     }
 
     readonly property bool isRecordingMuted: NotifOsdConfig.dndWhileRecording && RecordingState.recording
+    readonly property bool hasDndSwitch: !SidePanelConfig.hasDndTile
     readonly property bool hasClearBtn: !isRecordingMuted && NotificationStore.model.count > 0
 
     Timer {
@@ -202,49 +203,79 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 0
 
-            // Switch DND
-            Row {
-                id: dndRow
-                spacing: 5
+            // Switch DND (se oculta con la misma animación que Limpiar si el botón "dnd" ya está en la grilla)
+            Item {
+                id: dndContainer
                 anchors.verticalCenter: parent.verticalCenter
+                clip: true
+                height: 22
+                width: notifSection.hasDndSwitch ? dndRow.implicitWidth : 0
+                opacity: notifSection.hasDndSwitch ? 1.0 : 0.0
+                visible: opacity > 0.001 || width > 0.5
 
-                Text {
-                    text: I18n.t("applets.notifications.dnd")
-                    color: NotificationStore.doNotDisturb ? Theme.success : Theme.muted
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
-                    anchors.verticalCenter: parent.verticalCenter
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        ColorAnimation { duration: 200 }
+                Behavior on width {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        spring: 10.0
+                        damping: 0.65
+                        mass: 1.0
+                        epsilon: 0.25
                     }
                 }
 
-                Rectangle {
-                    width: 34; height: 18; radius: 9
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: NotificationStore.doNotDisturb
-                        ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
-                        : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        ColorAnimation { duration: 200 }
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation {
+                        duration: 140
+                        easing.type: Easing.OutCubic
                     }
+                }
 
-                    Rectangle {
-                        width: 12; height: 12; radius: 6
-                        color: NotificationStore.doNotDisturb ? Theme.textOn(Theme.success) : Theme.text
+                Row {
+                    id: dndRow
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 5
+
+                    Text {
+                        text: I18n.t("applets.notifications.dnd")
+                        color: NotificationStore.doNotDisturb ? Theme.success : Theme.muted
+                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
                         anchors.verticalCenter: parent.verticalCenter
-                        x: NotificationStore.doNotDisturb ? parent.width - width - 3 : 3
-                        Behavior on x {
+                        Behavior on color {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                            ColorAnimation { duration: 200 }
                         }
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: NotificationStore.doNotDisturb = !NotificationStore.doNotDisturb
+                    Rectangle {
+                        width: 34; height: 18; radius: 9
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: NotificationStore.doNotDisturb
+                            ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
+                            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 200 }
+                        }
+
+                        Rectangle {
+                            width: 12; height: 12; radius: 6
+                            color: NotificationStore.doNotDisturb ? Theme.textOn(Theme.success) : Theme.text
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: NotificationStore.doNotDisturb ? parent.width - width - 3 : 3
+                            Behavior on x {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: dndContainer.opacity > 0.5
+                            onClicked: NotificationStore.doNotDisturb = !NotificationStore.doNotDisturb
+                        }
                     }
                 }
             }
@@ -255,7 +286,7 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 clip: true
                 height: 22
-                width: notifSection.hasClearBtn ? (clearBtn.implicitWidth + 8) : 0
+                width: notifSection.hasClearBtn ? (clearBtn.implicitWidth + (notifSection.hasDndSwitch ? 8 : 0)) : 0
                 opacity: notifSection.hasClearBtn ? 1.0 : 0.0
                 visible: opacity > 0.001 || width > 0.5
 

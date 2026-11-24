@@ -261,6 +261,12 @@ function hasBrightnessRow(rows) {
     return hasSliderRow(rows, "brightness");
 }
 
+function hasTile(rows, tileId) {
+    var clean = tileId ? String(tileId).trim() : "";
+    if (!clean) return false;
+    return !!getUsedTileIdMap(rows)[clean];
+}
+
 function getUsedTileIdMap(rows) {
     var used = {};
     var list = asArray(rows);

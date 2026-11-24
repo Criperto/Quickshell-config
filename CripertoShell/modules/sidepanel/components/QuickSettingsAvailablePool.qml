@@ -13,6 +13,7 @@ Rectangle {
     property Item panelRoot: null
     property Item dragHost: null
     readonly property Item effectiveDragHost: dragHost ? dragHost : panelRoot
+    property bool expandFull: false
     required property var dragController
 
     readonly property color _offColor: (panelRoot && panelRoot.wifiOffColor !== undefined)
@@ -51,7 +52,9 @@ Rectangle {
     }
 
     Layout.fillWidth: true
-    Layout.fillHeight: true
+    Layout.fillHeight: !poolRoot.expandFull
+    implicitHeight: poolMainCol.implicitHeight + 24
+    Layout.preferredHeight: poolRoot.expandFull ? (poolMainCol.implicitHeight + 24) : -1
     radius: 18
     color: {
         if (isBlockedTarget) return Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.14);
@@ -75,8 +78,11 @@ Rectangle {
     }
 
     ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 12
+        id: poolMainCol
+        x: 12
+        y: 12
+        width: parent.width - 24
+        height: poolRoot.expandFull ? implicitHeight : (parent.height - 24)
         spacing: 10
 
         RowLayout {
@@ -108,13 +114,17 @@ Rectangle {
         Flickable {
             id: poolFlick
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.fillHeight: !poolRoot.expandFull
+            Layout.preferredHeight: poolRoot.expandFull ? poolCol.implicitHeight : -1
             contentWidth: width
             contentHeight: poolCol.implicitHeight
-            clip: true
-            interactive: (!poolRoot.dragController || !poolRoot.dragController.active) && contentHeight > height
+            clip: !poolRoot.expandFull
+            interactive: !poolRoot.expandFull && (!poolRoot.dragController || !poolRoot.dragController.active) && contentHeight > height
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: CustomScrollBar { id: poolSb }
+            ScrollBar.vertical: CustomScrollBar {
+                id: poolSb
+                visible: !poolRoot.expandFull
+            }
 
             ColumnLayout {
                 id: poolCol

@@ -174,6 +174,7 @@ Singleton {
     property var quickSettingsRows: QuickLogic.defaultRows()
     readonly property bool hasVolumeRow: QuickLogic.hasVolumeRow(quickSettingsRows)
     readonly property bool hasBrightnessRow: QuickLogic.hasBrightnessRow(quickSettingsRows)
+    readonly property bool hasDndTile: QuickLogic.hasTile(quickSettingsRows, "dnd")
     readonly property int activeItemsCount: QuickLogic.countActiveItems(quickSettingsRows)
 
     // Física SpringAnimation estable del sistema (sin divergencia en masa ni rebote excesivo)

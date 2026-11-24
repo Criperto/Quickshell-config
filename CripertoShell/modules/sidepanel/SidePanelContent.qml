@@ -107,7 +107,14 @@ ClippingRectangle {
     property bool powerprofileCompactMode: false
     readonly property bool morphingPowerCardElevated: morphingPowerCard.elevated
 
-    property bool wallpaperMenuOpen: false
+    readonly property bool wallpaperMenuOpen: morphingWallpaperCard.menuOpen
+    property var  wallpaperButtonGeom: ({ x: topCenterOriginX, y: 16, width: 45, height: 4 })
+    property bool wallpapersFromGrid: false
+    property bool wallpapersCompactMode: false
+    readonly property bool morphingWallpaperCardElevated: morphingWallpaperCard.elevated
+    readonly property color wallpaperTopBgColor: Theme.elevatedSurface(
+        Theme.surface, 0.05, -0.04,
+        (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled) ? 1.0 : 0.72)
     readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen || trayMenuOpen || powerprofileMenuOpen || wallpaperMenuOpen
     readonly property bool isNormalMenuVisible: visible && activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !powerprofileMenuOpen && !wallpaperMenuOpen && !(trayMenuOpen && trayDetailView && trayDetailView.currentApp !== null)
     onIsNormalMenuVisibleChanged: {
@@ -270,6 +277,15 @@ ClippingRectangle {
             } else {
                 panelRoot.powerprofileFromGrid = false;
             }
+        } else if (tileId === "wallpapers" && !morphingWallpaperCard.menuOpen && !morphingWallpaperCard.animating) {
+            var wpInfo = qs.getTileMountInfo("wallpapers");
+            if (wpInfo) {
+                panelRoot.wallpaperButtonGeom = { x: wpInfo.x, y: wpInfo.y, width: wpInfo.width, height: wpInfo.height };
+                panelRoot.wallpapersCompactMode = wpInfo.compact;
+                panelRoot.wallpapersFromGrid = true;
+            } else {
+                panelRoot.wallpapersFromGrid = false;
+            }
         }
     }
 
@@ -350,6 +366,17 @@ ClippingRectangle {
                 panelRoot.powerprofileCompactMode = false;
                 panelRoot.powerprofileFromGrid = false;
             }
+        } else if (cleanName === "wallpapers") {
+            var wp = qs ? qs.getTileMountInfo("wallpapers") : null;
+            if (wp) {
+                panelRoot.wallpaperButtonGeom = { x: wp.x, y: wp.y, width: wp.width, height: wp.height };
+                panelRoot.wallpapersCompactMode = wp.compact;
+                panelRoot.wallpapersFromGrid = true;
+            } else {
+                panelRoot.wallpaperButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
+                panelRoot.wallpapersCompactMode = false;
+                panelRoot.wallpapersFromGrid = false;
+            }
         } else if (cleanName === "privacy") {
             updatePrivacyGeom();
         }
@@ -389,7 +416,8 @@ ClippingRectangle {
             recording: morphingRecordCard,
             privacy: morphingPrivacyCard,
             tray: morphingTrayCard,
-            powerprofile: morphingPowerCard
+            powerprofile: morphingPowerCard,
+            wallpapers: morphingWallpaperCard
         }
     }
 
@@ -400,11 +428,14 @@ ClippingRectangle {
             if (clean !== key && cards[key].menuOpen)
                 cards[key].close()
         }
-        if (clean !== "wallpapers" && wallpaperMenuOpen) closeWallpaperMenu()
     }
 
     function openMorphMenu(name) {
         var clean = _normalizeMenuName(name)
+        if (clean === "wallpapers") {
+            openWallpaperMenu("");
+            return;
+        }
         var cards = _morphCardsMap()
         var card = cards[clean]
         if (!card || card.menuOpen) return
@@ -424,18 +455,18 @@ ClippingRectangle {
 
     function openWallpaperMenu(provider) {
         var prov = (provider !== undefined && provider !== null) ? provider.toString().trim() : "";
-        if (wallpaperMenuOpen) {
+        if (morphingWallpaperCard.menuOpen) {
             if (prov !== "") BooruService.openWithProvider(prov);
             if (wallpaperSubmenuLoader.item && typeof wallpaperSubmenuLoader.item.focusInput === "function") {
                 wallpaperSubmenuLoader.item.focusInput();
             }
             return;
         }
-        resetSubmenus();
-        wallpaperMenuOpen = true;
-        mainContentLayer.opacity = 0;
-        mainContentLayer.enabled = false;
+        closeAllMorphMenus("wallpapers");
+        snapFinishAllCloseAnims();
+        _syncMenuOrigin("wallpapers");
         BooruService.openWithProvider(prov);
+        morphingWallpaperCard.open();
         if (wallpaperSubmenuLoader.item && typeof wallpaperSubmenuLoader.item.focusInput === "function") {
             Qt.callLater(function() {
                 if (wallpaperSubmenuLoader.item && panelRoot.wallpaperMenuOpen) {
@@ -446,25 +477,21 @@ ClippingRectangle {
     }
 
     function closeWallpaperMenu() {
-        if (!wallpaperMenuOpen) return;
-        wallpaperMenuOpen = false;
-        if (qs) qs.editMode = false;
-        mainContentLayer.opacity = Qt.binding(function() { return panelRoot.mainContentTargetOpacity; });
-        mainContentLayer.enabled = true;
+        if (!morphingWallpaperCard.menuOpen) return;
+        morphingWallpaperCard.close();
     }
 
     function snapFinishAllCloseAnims() {
-        var cards = [morphingWifiCard, morphingBtCard, morphingVolCard, morphingPrivacyCard, morphingRecordCard, morphingTrayCard, morphingPowerCard]
+        var cards = [morphingWifiCard, morphingBtCard, morphingVolCard, morphingPrivacyCard, morphingRecordCard, morphingTrayCard, morphingPowerCard, morphingWallpaperCard]
         for (var i = 0; i < cards.length; i++)
             cards[i].snapFinishClose()
     }
 
     function resetSubmenus() {
-        var cards = [morphingWifiCard, morphingBtCard, morphingVolCard, morphingPrivacyCard, morphingRecordCard, morphingTrayCard, morphingPowerCard]
+        var cards = [morphingWifiCard, morphingBtCard, morphingVolCard, morphingPrivacyCard, morphingRecordCard, morphingTrayCard, morphingPowerCard, morphingWallpaperCard]
         for (var i = 0; i < cards.length; i++)
             cards[i].resetState()
 
-        wallpaperMenuOpen = false;
         if (qs) qs.editMode = false;
         mainContentLayer.opacity = Qt.binding(function() { return panelRoot.mainContentTargetOpacity; });
         mainContentLayer.enabled = true;
@@ -1003,19 +1030,58 @@ ClippingRectangle {
         Behavior on opacity { enabled: Theme.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
     }
 
-    // SUBMENÚ SECRETO: BUSCADOR DE WALLPAPERS (abierto solo por atajo / IPC)
+    // Morph del botón "Fondos" hacia la topbar flotante del buscador de wallpapers
+    MorphingMenuCard {
+        id: morphingWallpaperCard
+        panelRoot: panelRoot
+        mainContentLayer: mainContentLayer
+        z: elevated ? 24 : 5
+        collapsedX: (panelRoot.wallpapersFromGrid ? panelRoot.wallpaperButtonGeom.x : panelRoot.topCenterOriginX) + mainContentLayer.x
+        collapsedY: panelRoot.wallpapersFromGrid ? panelRoot.wallpaperButtonGeom.y : 16
+        collapsedWidth: panelRoot.wallpapersFromGrid ? panelRoot.wallpaperButtonGeom.width : 45
+        collapsedHeight: panelRoot.wallpapersFromGrid ? panelRoot.wallpaperButtonGeom.height : 4
+        collapsedRadius: panelRoot.wallpapersFromGrid ? 16 : SidePanelConfig.effectiveCornerRadius
+        expandedX: 12
+        expandedY: 12
+        expandedWidth: Math.max(240, panelRoot.width - 24)
+        expandedHeight: (wallpaperSubmenuLoader.item && wallpaperSubmenuLoader.item.topBarHeight > 0)
+            ? wallpaperSubmenuLoader.item.topBarHeight
+            : 136
+        expandedRadius: 16
+        color: (menuOpen || animating) ? panelRoot.wallpaperTopBgColor : panelRoot.wifiOffColor
+        contentTextColor: panelRoot.wifiOffTextColor
+        fadeFromZero: !panelRoot.wallpapersFromGrid
+        fadeOutToZeroOnClose: !panelRoot.wallpapersFromGrid
+        keepVisibleWhenClosed: panelRoot.wallpapersFromGrid
+        hasButtonContent: panelRoot.wallpapersFromGrid
+        dynamicHeightSpring: true
+        hideSurfaceWhenDetailReady: true
+        detailMargins: 0
+
+        buttonChildren: QuickSettingTile {
+            anchors.fill: parent
+            interactive: false
+            hideWhenElevated: false
+            animateColor: false
+            compactMode: panelRoot.wallpapersCompactMode
+            tileSpec: panelCatalog.getTileSpec("wallpapers")
+        }
+    }
+
+    // SUBMENÚ SECRETO: BUSCADOR DE WALLPAPERS (abierto solo por atajo / IPC / tile "Fondos")
     Item {
         id: wallpaperSubmenuLayer
         z: 25
         anchors.fill: parent
         clip: true
-        opacity: panelRoot.wallpaperMenuOpen ? 1 : 0
-        visible: opacity > 0
+        opacity: morphingWallpaperCard.detailViewItem.opacity
+        visible: (morphingWallpaperCard.elevated || morphingWallpaperCard.animating) && opacity > 0
         enabled: panelRoot.wallpaperMenuOpen
 
-        Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+        onVisibleChanged: {
+            if (visible && panelRoot.wallpaperMenuOpen && wallpaperSubmenuLoader.item && typeof wallpaperSubmenuLoader.item.focusInput === "function") {
+                wallpaperSubmenuLoader.item.focusInput();
+            }
         }
 
         // Absorbe clics para que no pasen a capas inferiores
@@ -1028,7 +1094,7 @@ ClippingRectangle {
         Loader {
             id: wallpaperSubmenuLoader
             anchors.fill: parent
-            active: panelRoot.wallpaperMenuOpen || wallpaperSubmenuLayer.opacity > 0
+            active: morphingWallpaperCard.menuOpen || morphingWallpaperCard.animating
             asynchronous: false
             sourceComponent: Component {
                 WallpaperSearcherContent {
@@ -1036,7 +1102,7 @@ ClippingRectangle {
                 }
             }
             onLoaded: {
-                if (item && typeof item.focusInput === "function") {
+                if (item && typeof item.focusInput === "function" && panelRoot.wallpaperMenuOpen) {
                     Qt.callLater(function() {
                         if (item && panelRoot.wallpaperMenuOpen) item.focusInput()
                     })
@@ -1086,7 +1152,7 @@ ClippingRectangle {
         anchors.bottomMargin: 12
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 8
-        visible: !panelRoot.anySubmenuOpen
+        visible: !panelRoot.anySubmenuOpen && !wallpaperSubmenuLayer.visible
 
         Rectangle {
             width: panelRoot.activePage === 0 ? 18 : 7

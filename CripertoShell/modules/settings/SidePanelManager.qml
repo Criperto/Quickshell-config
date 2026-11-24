@@ -133,84 +133,95 @@ Item {
                 showFooterButtons: true
             }
 
-            // ── TAB 1: Editor interactivo real de SidePanel (drag & drop + estilo idéntico) ──
-            ColumnLayout {
+            // ── TAB 1: Editor interactivo real de SidePanel expandido (scroll global) ──
+            Flickable {
+                id: gridTabFlick
                 anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-                anchors.bottomMargin: 6
-                spacing: 10
                 visible: root.activeTab === 1
+                contentWidth: width
+                contentHeight: gridTabCol.implicitHeight + 24
+                clip: true
+                interactive: !cfgDragController.active && contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: CustomScrollBar { id: gridTabVbar }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
+                ColumnLayout {
+                    id: gridTabCol
+                    x: 10
+                    width: gridTabFlick.width - 20 - gridTabVbar.reservedSpace
+                    spacing: 12
 
-                    Text {
-                        text: I18n.t("config.sidepanel.grid_info", "Las filas se ajustan solas a 1–4 botones (máx. 5 filas). Con 3 o 4 por fila se muestra solo el ícono.")
-                        color: Theme.muted
-                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
-                        wrapMode: Text.WordWrap
+                    RowLayout {
                         Layout.fillWidth: true
-                    }
+                        spacing: 8
 
-                    Rectangle {
-                        height: 26
-                        implicitWidth: countLbl.implicitWidth + 16
-                        radius: 8
-                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                         Text {
-                            id: countLbl
-                            anchors.centerIn: parent
-                            text: (SidePanelConfig.quickSettingsRows || []).length + " / " + SidePanelConfig.maxQuickRows
-                            color: Theme.accent
-                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                        }
-                    }
-
-                    SettingsActionButton {
-                        text: I18n.t("config.sidepanel.reset_grid", "Restaurar grilla")
-                        btnColor: Theme.warning
-                        implicitHeight: 30
-                        fontSize: Theme.fontSizeSmall
-                        onClicked: SidePanelConfig.resetQuickSettingsLayout()
-                    }
-                }
-
-                // Marco proporcional al SidePanel real con la grilla y el cajón inferior interactivos
-                Rectangle {
-                    id: previewPanelCard
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: Math.min(parent.width, 420)
-                    Layout.fillHeight: true
-                    radius: 20
-                    clip: true
-                    color: Theme.elevatedSurface(Theme.surface, 0.10, -0.04, 0.88)
-                    border.width: 1
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 16
-                        spacing: 14
-
-                        QuickSettingsGrid {
-                            id: cfgQsGrid
-                            panelRoot: null
-                            dragHost: root
-                            dragController: cfgDragController
-                            editMode: true
-                            showEditBar: false
-                            maxHeightOverride: Math.max(150, Math.floor(previewPanelCard.height * 0.50))
-                        }
-
-                        QuickSettingsAvailablePool {
-                            id: cfgAvailPool
-                            panelRoot: null
-                            dragHost: root
-                            dragController: cfgDragController
+                            text: I18n.t("config.sidepanel.grid_info", "Las filas se ajustan solas a 1–4 botones (máx. 5 filas). Con 3 o 4 por fila se muestra solo el ícono.")
+                            color: Theme.muted
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
+                            wrapMode: Text.WordWrap
                             Layout.fillWidth: true
-                            Layout.fillHeight: true
+                        }
+
+                        Rectangle {
+                            height: 32
+                            implicitWidth: countLbl.implicitWidth + 18
+                            radius: 8
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
+                            Text {
+                                id: countLbl
+                                anchors.centerIn: parent
+                                text: (SidePanelConfig.quickSettingsRows || []).length + " / " + SidePanelConfig.maxQuickRows
+                                color: Theme.accent
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
+                            }
+                        }
+
+                        SettingsActionButton {
+                            text: I18n.t("config.sidepanel.reset_grid", "Restaurar grilla")
+                            btnColor: Theme.warning
+                            implicitHeight: 32
+                            fontSize: Theme.fontSizeBody
+                            onClicked: SidePanelConfig.resetQuickSettingsLayout()
+                        }
+                    }
+
+                    // Marco proporcional al SidePanel real completamente expandido (sin scroll interno)
+                    Rectangle {
+                        id: previewPanelCard
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: Math.min(parent.width, 420)
+                        Layout.preferredHeight: previewCol.implicitHeight + 32
+                        radius: 20
+                        clip: true
+                        color: Theme.elevatedSurface(Theme.surface, 0.10, -0.04, 0.88)
+                        border.width: 1
+                        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+
+                        ColumnLayout {
+                            id: previewCol
+                            x: 16
+                            y: 16
+                            width: parent.width - 32
+                            spacing: 14
+
+                            QuickSettingsGrid {
+                                id: cfgQsGrid
+                                panelRoot: null
+                                dragHost: root
+                                dragController: cfgDragController
+                                editMode: true
+                                showEditBar: false
+                                expandFull: true
+                            }
+
+                            QuickSettingsAvailablePool {
+                                id: cfgAvailPool
+                                panelRoot: null
+                                dragHost: root
+                                dragController: cfgDragController
+                                expandFull: true
+                            }
                         }
                     }
                 }
@@ -249,8 +260,7 @@ Item {
                             id: newCustomBtn
                             text: "+ " + I18n.t("config.sidepanel.custom_new_btn", "Nuevo botón")
                             btnColor: Theme.accent
-                            implicitHeight: 34
-                            horizontalPadding: 16
+                            implicitHeight: 32
                             fontSize: Theme.fontSizeBody
                             onClicked: customBtnModal.openNew(newCustomBtn)
                         }

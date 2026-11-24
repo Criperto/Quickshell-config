@@ -38,6 +38,7 @@ Rectangle {
     property bool hasButtonContent: false
     property bool requirePageZeroForVisible: false
     property int activePage: 0
+    property bool hideSurfaceWhenDetailReady: false
 
     property color contentTextColor: Theme.text
     property alias detailViewItem: detailView
@@ -49,6 +50,7 @@ Rectangle {
     property var onAfterClose: null
 
     readonly property bool animating: openAnim.running || closeAnim.running
+    readonly property bool _hideForExternalDetail: hideSurfaceWhenDetailReady && menuOpen && !animating && detailView.opacity >= 0.99
 
     Item {
         id: dummyAnimTarget
@@ -62,7 +64,7 @@ Rectangle {
     width: menuOpen ? expandedWidth : collapsedWidth
     height: menuOpen ? expandedHeight : collapsedHeight
     radius: menuOpen ? expandedRadius : collapsedRadius
-    opacity: useOpacityForVisible ? ((elevated || animating) ? 1 : 0) : (elevated ? 1 : 0)
+    opacity: _hideForExternalDetail ? 0 : (useOpacityForVisible ? ((elevated || animating) ? 1 : 0) : (elevated ? 1 : 0))
     visible: (useOpacityForVisible ? (opacity > 0) : (elevated || animating)) && (!requirePageZeroForVisible || activePage === 0)
 
     Behavior on color {
@@ -88,8 +90,11 @@ Rectangle {
         cardRoot.width = Qt.binding(function() { return cardRoot.expandedWidth })
         cardRoot.height = Qt.binding(function() { return cardRoot.expandedHeight })
         cardRoot.radius = Qt.binding(function() { return cardRoot.expandedRadius })
-        if (cardRoot.fadeFromZero)
-            cardRoot.opacity = 1
+        cardRoot.opacity = Qt.binding(function() {
+            return cardRoot._hideForExternalDetail
+                ? 0
+                : (cardRoot.useOpacityForVisible ? ((cardRoot.elevated || cardRoot.animating) ? 1 : 0) : (cardRoot.elevated ? 1 : 0))
+        })
     }
 
     function _restoreCollapsedBindings() {
@@ -113,7 +118,11 @@ Rectangle {
         if (fadeFromZero)
             opacity = fadeOutToZeroOnClose ? 0 : 1
         else
-            opacity = Qt.binding(function() { return cardRoot.useOpacityForVisible ? ((cardRoot.elevated || cardRoot.animating) ? 1 : 0) : (cardRoot.elevated ? 1 : 0) })
+            opacity = Qt.binding(function() {
+                return cardRoot._hideForExternalDetail
+                    ? 0
+                    : (cardRoot.useOpacityForVisible ? ((cardRoot.elevated || cardRoot.animating) ? 1 : 0) : (cardRoot.elevated ? 1 : 0))
+            })
         if (disableMainLayerOnOpen)
             mainContentLayer.enabled = false
         visible = true
@@ -136,6 +145,9 @@ Rectangle {
         width = curW
         height = curH
         radius = curR
+        if (hideSurfaceWhenDetailReady) {
+            opacity = 1
+        }
         closeAnim.restart()
     }
 

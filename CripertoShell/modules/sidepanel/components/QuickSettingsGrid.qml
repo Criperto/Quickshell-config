@@ -21,6 +21,7 @@ ColumnLayout {
     property var dragController: null
     property bool editMode: false
     property bool showEditBar: true
+    property bool expandFull: false
     property real maxHeightOverride: 0
 
     readonly property color _offText: (panelRoot && panelRoot.wifiOffTextColor !== undefined) ? panelRoot.wifiOffTextColor : Theme.text
@@ -351,17 +352,20 @@ ColumnLayout {
         }
     }
 
-    // ── Área de filas con tope estricto <= 50% de altura vertical ──
+    // ── Área de filas con tope estricto <= 50% de altura vertical (o expandida en ConfigApp) ──
     Flickable {
         id: gridFlick
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(rowsCol.implicitHeight, qsGrid.maxViewportHeight)
+        Layout.preferredHeight: qsGrid.expandFull ? rowsCol.implicitHeight : Math.min(rowsCol.implicitHeight, qsGrid.maxViewportHeight)
         contentWidth: width
         contentHeight: rowsCol.implicitHeight
-        clip: true
-        interactive: (!qsGrid.dragController || !qsGrid.dragController.active) && contentHeight > height
+        clip: !qsGrid.expandFull
+        interactive: !qsGrid.expandFull && (!qsGrid.dragController || !qsGrid.dragController.active) && contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: CustomScrollBar { id: qsVbar }
+        ScrollBar.vertical: CustomScrollBar {
+            id: qsVbar
+            visible: !qsGrid.expandFull
+        }
 
         onContentYChanged: {
             for (var key in qsGrid._tileItemsById) {

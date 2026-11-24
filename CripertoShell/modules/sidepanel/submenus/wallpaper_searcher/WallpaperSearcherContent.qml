@@ -15,6 +15,7 @@ Item {
     signal closeRequested
 
     property bool isResizing: false
+    readonly property real topBarHeight: topFloatingPill.height
 
     function focusInput() {
         if (searchInput) searchInput.focusInput()

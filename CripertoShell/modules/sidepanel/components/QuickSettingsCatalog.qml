@@ -269,8 +269,8 @@ QtObject {
                 bgColor: catalog.offColor,
                 fgColor: catalog.offTextColor,
                 hasSubmenu: false,
-                submenuId: "",
-                isElevated: false,
+                submenuId: "wallpapers",
+                isElevated: p ? p.morphingWallpaperCardElevated : false,
                 isCustom: false,
                 hasSecondaryAction: false
             };
