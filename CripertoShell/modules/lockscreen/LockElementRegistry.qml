@@ -25,8 +25,21 @@ Item {
         return elementsByAlias[aliasOrId] || elementsById[aliasOrId] || null
     }
 
+    readonly property var _allowedProps: ({
+        "x": true, "y": true, "width": true, "height": true,
+        "contentWidth": true, "contentHeight": true,
+        "scale": true, "scaleX": true, "scaleY": true, "uniformScale": true,
+        "pivotX": true, "pivotY": true, "rotation": true,
+        "opacity": true, "elementOpacity": true,
+        "groupOffsetX": true, "groupOffsetY": true,
+        "blurAmount": true, "blurMax": true, "glassTintOpacity": true,
+        "liquidBezel": true, "liquidThickness": true, "liquidIor": true,
+        "liquidDispersion": true, "liquidFrost": true, "liquidSaturation": true,
+        "liquidRim": true, "liquidLightAngle": true, "liquidTintAmount": true
+    })
+
     function readProp(aliasOrId, propName) {
-        if (!aliasOrId || !propName) return 0
+        if (!aliasOrId || !propName || !_allowedProps[propName]) return 0
         var key = aliasOrId + "|" + propName
         if (_activeResolutions.has(key)) {
             if (!_warnedCycles.has(key)) {
@@ -50,6 +63,7 @@ Item {
         } finally {
             _activeResolutions.delete(key)
         }
-        return Number(result) || 0
+        var n = Number(result)
+        return isFinite(n) ? n : 0
     }
 }

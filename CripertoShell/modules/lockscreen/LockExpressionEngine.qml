@@ -21,22 +21,18 @@ Item {
     readonly property real batteryLevel: LockEnv.batteryPercentage
     property var lockContext: null
     readonly property bool isCapsLock: {
-        try {
-            if (lockContext && lockContext.capsLockActive !== undefined) {
-                return Boolean(lockContext.capsLockActive)
-            }
-        } catch(e) {}
+        if (lockContext && lockContext.capsLockActive !== undefined) {
+            return Boolean(lockContext.capsLockActive)
+        }
         return Boolean(LockEnv.capsLockActive)
     }
     readonly property bool isWrongPassword: {
         if (LockEnv.hasSimOverride("isWrongPassword")) {
             return Boolean(LockEnv.simOverrides.isWrongPassword)
         }
-        try {
-            if (lockContext && lockContext.showFailure !== undefined) {
-                return Boolean(lockContext.showFailure)
-            }
-        } catch(e) {}
+        if (lockContext && lockContext.showFailure !== undefined) {
+            return Boolean(lockContext.showFailure)
+        }
         return false
     }
 
@@ -178,26 +174,162 @@ Item {
     }
 
     readonly property var _knownFunctions: LockFunctions.getKnownMap()
+    readonly property var _knownColors: ({
+        "accent": true, "text": true, "background": true, "surface": true,
+        "muted": true, "border": true, "white": true, "black": true,
+        "warning": true, "danger": true, "success": true,
+        "color0": true, "color1": true, "color2": true, "color3": true,
+        "color4": true, "color5": true, "color6": true, "color7": true,
+        "color8": true, "color9": true, "color10": true, "color11": true,
+        "color12": true, "color13": true, "color14": true, "color15": true
+    })
+
+    function _astHasDynamicNode(node) {
+        if (!node || typeof node !== "object") return false
+        if (node.type === "call") return LockFunctions.has(node.name)
+        if (node.type === "ident") return true
+        if (node.type === "ternary") return true
+        if (node.type === "unary") return _astHasDynamicNode(node.expr)
+        if (node.type === "binary") return _astHasDynamicNode(node.left) || _astHasDynamicNode(node.right)
+        return false
+    }
+
+    function _validateAstFunctions(node) {
+        if (!node || typeof node !== "object") return ""
+        if (node.type === "call") {
+            var fnName = (node.name || "").toLowerCase()
+            if (!LockFunctions.has(fnName)) {
+                return "Función desconocida: '" + node.name + "'"
+            }
+            var meta = LockFunctions.get(fnName)
+            var argc = node.args ? node.args.length : 0
+            if (meta && argc < meta.minArgs) {
+                return fnName + "() requiere al menos " + meta.minArgs + " argumento(s)"
+            }
+            if (meta && meta.maxArgs > 0 && argc > meta.maxArgs) {
+                return fnName + "() acepta como máximo " + meta.maxArgs + " argumento(s)"
+            }
+            if (node.args) {
+                for (var i = 0; i < node.args.length; i++) {
+                    var err = _validateAstFunctions(node.args[i])
+                    if (err !== "") return err
+                }
+            }
+            return ""
+        }
+        if (node.type === "unary") return _validateAstFunctions(node.expr)
+        if (node.type === "binary") {
+            return _validateAstFunctions(node.left) || _validateAstFunctions(node.right)
+        }
+        if (node.type === "ternary") {
+            return _validateAstFunctions(node.cond) || _validateAstFunctions(node.consequent) || _validateAstFunctions(node.alternate)
+        }
+        return ""
+    }
 
     /**
      * Comprueba si una cadena es una invocación de función sintácticamente válida,
-     * compuesta, macro o comando de terminal.
+     * compuesta, ternaria, con variables de entorno, macro o comando de terminal.
      */
     function isExpression(str) {
         if (!str || typeof str !== "string") return false
         var s = str.trim()
+        if (s === "") return false
         if (s.startsWith("$")) return true
         if (/\{[^}]+\}/.test(s)) return true
+        if (/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(s)) return false
+        if (isMathExpr(s)) return false
 
         var tokens = splitChained(s)
-        if (tokens.length === 0) return false
         for (var i = 0; i < tokens.length; i++) {
             var m = tokens[i].expr.match(/^([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(.*\)$/)
             if (m && LockFunctions.has(m[1].toLowerCase())) {
                 return true
             }
         }
+
+        // Soporte completo para ternarios, comparaciones y fórmulas con variables (ej. 300 * mediaProgress)
+        var parsedRes = LockExprCore.parseWithError(s)
+        if (parsedRes && parsedRes.ast && _astHasDynamicNode(parsedRes.ast)) {
+            return true
+        }
         return false
+    }
+
+    /**
+     * Valida una expresión o valor sin descartar errores silenciosamente.
+     * Devuelve { valid: bool, error: string, isExpression: bool }.
+     */
+    function validateExpression(str, expectedKind) {
+        if (!str || typeof str !== "string") {
+            return { valid: false, error: "Entrada vacía", isExpression: false }
+        }
+        var s = str.trim()
+        if (s === "") {
+            return { valid: true, error: "", isExpression: false }
+        }
+
+        if (expectedKind === "color") {
+            if (s.startsWith("#") && (/^#[0-9a-fA-F]{3}$/.test(s) || /^#[0-9a-fA-F]{6}$/.test(s) || /^#[0-9a-fA-F]{8}$/.test(s))) {
+                return { valid: true, error: "", isExpression: false }
+            }
+            if (/^[0-9a-fA-F]{6}$/.test(s) || /^[0-9a-fA-F]{8}$/.test(s) || _knownColors[s.toLowerCase()]) {
+                return { valid: true, error: "", isExpression: false }
+            }
+            var colTokens = splitChained(s)
+            if (colTokens.length > 0) {
+                var firstParsed = parse(colTokens[0].expr)
+                if (firstParsed && LockFunctions.has(firstParsed.fn)) {
+                    var meta = LockFunctions.get(firstParsed.fn)
+                    if (meta && firstParsed.args.length < meta.minArgs) {
+                        return { valid: false, error: firstParsed.fn + "() requiere al menos " + meta.minArgs + " argumento(s)", isExpression: true }
+                    }
+                    return { valid: true, error: "", isExpression: true }
+                }
+            }
+            var qIdx = s.indexOf("?")
+            if (qIdx !== -1 && s.indexOf(":", qIdx) !== -1) {
+                var condPart = s.slice(0, qIdx).trim()
+                var condCheck = LockExprCore.parseWithError(condPart)
+                if (!condCheck.ast) {
+                    return { valid: false, error: condCheck.error || "Condición inválida en ternario", isExpression: true }
+                }
+                return { valid: true, error: "", isExpression: true }
+            }
+            return { valid: false, error: "Color o función inválida (usa #hex, clave de tema o función)", isExpression: false }
+        }
+
+        if (/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(s)) {
+            return { valid: true, error: "", isExpression: false }
+        }
+        if (isMathExpr(s)) {
+            return { valid: true, error: "", isExpression: false }
+        }
+
+        var parts = splitChained(s)
+        var allChainedFuncsValid = parts.length > 1
+        if (allChainedFuncsValid) {
+            for (var pIdx = 0; pIdx < parts.length; pIdx++) {
+                var pm = parts[pIdx].expr.match(/^([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(.*\)$/)
+                if (!pm || !LockFunctions.has(pm[1].toLowerCase())) {
+                    allChainedFuncsValid = false
+                    break
+                }
+            }
+            if (allChainedFuncsValid) {
+                return { valid: true, error: "", isExpression: true }
+            }
+        }
+
+        var res = LockExprCore.parseWithError(s)
+        if (!res.ast) {
+            return { valid: false, error: res.error || "Error de sintaxis", isExpression: false }
+        }
+        var fnErr = _validateAstFunctions(res.ast)
+        if (fnErr !== "") {
+            return { valid: false, error: fnErr, isExpression: false }
+        }
+        return { valid: true, error: "", isExpression: _astHasDynamicNode(res.ast) }
     }
 
     /**
@@ -207,7 +339,6 @@ Item {
     function isMathExpr(str) {
         if (!str || typeof str !== "string") return false
         var s = str.trim()
-        if (isExpression(s)) return false
         if (/^(\+=|-=|\*=|\/=|[-+*\/])\s*[\d.]+$/.test(s)) return true
         if (/^[-]?[\d.]+\s*[-+*\/]\s*[\d.]+$/.test(s)) return true
         return false
@@ -744,7 +875,8 @@ Item {
         if (activeSurfaces > 0) activeSurfaces--
     }
     property bool allowCommands: LockEnv.allowCommands
-    property var allowedCommandBinaries: ["date", "uptime", "cat", "uname", "whoami", "hostname", "echo", "printf", "cut", "head", "tail", "wc", "free", "df", "sensors", "playerctl"]
+    // S1: Whitelist endurecida (sin head/tail/cut/wc de lectura arbitraria de archivos)
+    property var allowedCommandBinaries: ["date", "uptime", "cat", "uname", "whoami", "hostname", "echo", "printf", "free", "df", "sensors", "playerctl"]
     readonly property var allowedCatPrefixes: [
         "/sys/class/power_supply/",
         "/sys/class/thermal/",
@@ -752,42 +884,78 @@ Item {
         "/proc/uptime",
         "/proc/meminfo"
     ]
+    readonly property var allowedPlayerctlSubcommands: ["status", "metadata", "position"]
+    readonly property int _maxCmdCacheEntries: 32
+    readonly property int _maxPendingCmds: 16
     property var cmdCache: ({})
     property var _usedCommands: ({})
     property var pendingCmds: []
     signal commandsUpdated()
 
+    function _isSafeCatPath(rawPath) {
+        if (!rawPath || typeof rawPath !== "string") return false
+        if (!/^[A-Za-z0-9_./-]+$/.test(rawPath)) return false
+        if (rawPath.indexOf("..") !== -1 || rawPath.indexOf("//") !== -1 || rawPath.charAt(0) === "~") return false
+        for (var j = 0; j < engine.allowedCatPrefixes.length; j++) {
+            var pref = engine.allowedCatPrefixes[j]
+            if (pref.endsWith("/")) {
+                if (rawPath.startsWith(pref) && rawPath.length > pref.length) return true
+            } else {
+                if (rawPath === pref) return true
+            }
+        }
+        return false
+    }
+
     /**
-     * Comprueba si el comando está en la lista blanca, no contiene metacaracteres de shell (S1)
-     * y las rutas de cat están dentro de los prefijos permitidos.
+     * Comprueba si el comando está en la lista blanca estricta, sin rutas explícitas de binario,
+     * sin traversal '..' ni metacaracteres de shell.
      */
     function isCommandAllowed(cmd) {
         if (!cmd || typeof cmd !== "string") return false
         var s = cmd.trim()
-        if (s === "") return false
+        if (s === "" || s.length > 160) return false
 
-        // S1: Rechazar metacaracteres peligrosos de shell o saltos de línea
-        if (/[\;&|<>\$`()\\{}\n\r]/.test(s)) return false
+        // S1: Rechazar metacaracteres peligrosos de shell, wildcards o saltos de línea
+        if (/[\;&|<>\$`()\\{}\n\r*?~\x00-\x1f]/.test(s)) return false
 
         var tokens = s.split(/\s+/)
         var firstToken = tokens[0]
-        var binary = firstToken.split("/").pop()
-        if (engine.allowedCommandBinaries.indexOf(binary) === -1) return false
+        // S1: Prohibir rutas explícitas (ej. /tmp/echo, ./echo) para evitar suplantación de binarios
+        if (firstToken.indexOf("/") !== -1) return false
+        if (engine.allowedCommandBinaries.indexOf(firstToken) === -1) return false
 
-        // S1: Restricción estricta de rutas permitidas para 'cat'
-        if (binary === "cat") {
-            if (tokens.length < 2) return false
+        // S1: Restricción estricta de rutas permitidas para 'cat' (sin traversal '..')
+        if (firstToken === "cat") {
+            if (tokens.length < 2 || tokens.length > 4) return false
+            var fileCount = 0
             for (var i = 1; i < tokens.length; i++) {
                 var p = tokens[i]
-                if (p.startsWith("-")) continue
-                var ok = false
-                for (var j = 0; j < engine.allowedCatPrefixes.length; j++) {
-                    if (p.startsWith(engine.allowedCatPrefixes[j])) {
-                        ok = true
-                        break
-                    }
+                if (p.startsWith("-")) {
+                    if (!/^-[nsbvET]+$/.test(p)) return false
+                    continue
                 }
-                if (!ok) return false
+                if (!_isSafeCatPath(p)) return false
+                fileCount++
+            }
+            if (fileCount === 0) return false
+        }
+
+        // S1: Restringir playerctl estrictamente a subcomandos de solo lectura
+        if (firstToken === "playerctl") {
+            if (tokens.length < 2) return false
+            var subIdx = 1
+            if (tokens[1] === "--all-players" || tokens[1] === "-a") subIdx = 2
+            if (subIdx >= tokens.length) return false
+            var subCmd = tokens[subIdx]
+            if (engine.allowedPlayerctlSubcommands.indexOf(subCmd) === -1) return false
+            for (var pi = subIdx + 1; pi < tokens.length; pi++) {
+                var arg = tokens[pi]
+                if (arg.startsWith("-")) {
+                    if (arg !== "--format" && arg !== "-f") return false
+                } else if (!/^[A-Za-z0-9_.:% -]+$/.test(arg)) {
+                    return false
+                }
             }
         }
 
@@ -816,12 +984,17 @@ Item {
         }
 
         onExited: (code, status) => {
+            if (!engine) return
             var res = cmdRunner.outBuffer.trim()
             var c = cmdRunner.activeCmd
             cmdRunner.outBuffer = ""
             cmdRunner.activeCmd = ""
 
             var newCache = Object.assign({}, engine.cmdCache)
+            var keys = Object.keys(newCache)
+            if (keys.length >= engine._maxCmdCacheEntries && newCache[c] === undefined) {
+                delete newCache[keys[0]]
+            }
             newCache[c] = (code === 0 || res !== "") ? res : "[sin salida]"
             engine.cmdCache = newCache
             engine.commandsUpdated()
@@ -850,6 +1023,7 @@ Item {
         if (cmdCache[cmd] !== undefined) return
         if (cmdRunner.activeCmd === cmd) return
         if (pendingCmds.indexOf(cmd) !== -1) return
+        if (pendingCmds.length >= engine._maxPendingCmds) return
 
         pendingCmds.push(cmd)
         processNextCmd()

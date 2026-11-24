@@ -1,9 +1,5 @@
 // CompositeGlyphRenderer — Renderizador recursivo para subgrupos compuestos
 // actuando como glifos únicos dentro del campo de contraseña.
-//
-// Calcula la caja delimitadora total (bounding box) de todos los hijos (incluyendo
-// rotaciones individuales) y los escala uniformemente en el slot del glifo,
-// preservando sus posiciones relativas (groupOffsetX, groupOffsetY).
 import QtQuick
 import ".."
 
@@ -15,6 +11,9 @@ Item {
 
     /** Referencia al EditorState para resolver los objetos hijos del grupo */
     property var stateRef: null
+
+    /** Scope heredado para expresiones dinámicas */
+    property string scopeId: "@"
 
     /** Ancho disponible del slot del glifo */
     property real glyphWidth: 16
@@ -28,13 +27,34 @@ Item {
     implicitWidth: glyphWidth
     implicitHeight: glyphHeight
 
-    readonly property real effRotation: groupData ? (groupData.rotation ?? 0.0) : 0.0
-    readonly property real effOpacity: groupData ? (groupData.elementOpacity ?? 1.0) : 1.0
+    readonly property bool isGroupSelected: Boolean(stateRef && groupData && stateRef.selectedObjectId === groupData.id)
+    readonly property real effRotation: isGroupSelected ? (stateRef.rotation ?? 0.0) : (groupData ? (groupData.rotation ?? 0.0) : 0.0)
+    readonly property real effOpacity: isGroupSelected ? (stateRef.elementOpacity ?? 1.0) : (groupData ? (groupData.elementOpacity ?? 1.0) : 1.0)
 
     rotation: effRotation
     opacity: effOpacity
 
-    readonly property var childObjects: (groupData && stateRef) ? stateRef.resolvePasswordGlyphs(groupData.id) : []
+    readonly property var rawChildObjects: (groupData && stateRef) ? stateRef.resolvePasswordGlyphs(groupData.id) : []
+    readonly property var childObjects: {
+        if (!rawChildObjects || rawChildObjects.length === 0) return []
+        var out = []
+        for (var i = 0; i < rawChildObjects.length; i++) {
+            var c = rawChildObjects[i]
+            if (!c) continue
+            var isSel = stateRef && stateRef.selectedObjectId === c.id
+            var vis = isSel ? (stateRef.visible !== false) : (c.visible !== false)
+            var isMask = isSel ? !!stateRef.isMask : (c.isMask === true)
+            if (vis && !isMask) out.push(c)
+        }
+        return out
+    }
+
+    function _childNum(c, key, defVal) {
+        if (stateRef && stateRef.selectedObjectId === c.id && stateRef[key] !== undefined) {
+            return stateRef[key]
+        }
+        return (c[key] !== undefined && c[key] !== null) ? c[key] : defVal
+    }
 
     readonly property var bounds: {
         if (!childObjects || childObjects.length === 0) {
@@ -43,15 +63,17 @@ Item {
         var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
         for (var i = 0; i < childObjects.length; i++) {
             var c = childObjects[i]
-            var cx = c.groupOffsetX || 0
-            var cy = c.groupOffsetY || 0
-            var cw = (c.baseWidth || 32) * (c.scaleX || 1.0) * (c.uniformScale || 1.0)
-            var ch = (c.baseHeight || 32) * (c.scaleY || 1.0) * (c.uniformScale || 1.0)
-            var cRot = (c.rotation || 0.0) * (Math.PI / 180.0)
+            var cx = _childNum(c, "groupOffsetX", 0)
+            var cy = _childNum(c, "groupOffsetY", 0)
+            var cw = _childNum(c, "baseWidth", 32) * _childNum(c, "scaleX", 1.0) * _childNum(c, "uniformScale", 1.0)
+            var ch = _childNum(c, "baseHeight", 32) * _childNum(c, "scaleY", 1.0) * _childNum(c, "uniformScale", 1.0)
+            var sType = _childNum(c, "shapeType", "rectangle")
+            var isRadial = (sType === "circle" || sType === "star" || sType === "triangle" || sType === "polygon")
+            var cRot = _childNum(c, "rotation", 0.0) * (Math.PI / 180.0)
             var cosA = Math.abs(Math.cos(cRot))
             var sinA = Math.abs(Math.sin(cRot))
-            var bboxW = cw * cosA + ch * sinA
-            var bboxH = cw * sinA + ch * cosA
+            var bboxW = isRadial ? Math.hypot(cw * cosA, ch * sinA) : (cw * cosA + ch * sinA)
+            var bboxH = isRadial ? Math.hypot(cw * sinA, ch * cosA) : (cw * sinA + ch * cosA)
             var left = cx - bboxW / 2
             var right = cx + bboxW / 2
             var top = cy - bboxH / 2
@@ -81,33 +103,35 @@ Item {
     )
 
     // Desplazamiento fino de Centrado en el Glifo para grupos compuestos
-    readonly property real rawOffsetY: groupData ? (groupData.glyphOffsetY ?? 0.0) : 0.0
-    readonly property real rawOffsetX: groupData ? (groupData.glyphOffsetX ?? 0.0) : 0.0
+    readonly property real rawOffsetY: isGroupSelected ? (stateRef.glyphOffsetY ?? 0.0) : (groupData ? (groupData.glyphOffsetY ?? 0.0) : 0.0)
+    readonly property real rawOffsetX: isGroupSelected ? (stateRef.glyphOffsetX ?? 0.0) : (groupData ? (groupData.glyphOffsetX ?? 0.0) : 0.0)
     readonly property real effOffsetY: Number((rawOffsetY * (glyphHeight / 16.0)).toFixed(2))
     readonly property real effOffsetX: Number((rawOffsetX * (glyphWidth / 16.0)).toFixed(2))
 
     Item {
         id: compositeContainer
-        width: Math.round(root.boundsWidth * root.fitScale)
-        height: Math.round(root.boundsHeight * root.fitScale)
-        anchors.centerIn: parent
-        anchors.horizontalCenterOffset: root.effOffsetX
-        anchors.verticalCenterOffset: root.effOffsetY
+        width: root.boundsWidth * root.fitScale
+        height: root.boundsHeight * root.fitScale
+        x: (root.width - width) / 2 + root.effOffsetX
+        y: (root.height - height) / 2 + root.effOffsetY
 
         Repeater {
             model: root.childObjects
             delegate: Item {
                 id: childItem
+                required property var modelData
                 readonly property var childData: modelData
-                readonly property real cw: (childData.baseWidth || 32) * (childData.scaleX || 1.0) * (childData.uniformScale || 1.0)
-                readonly property real ch: (childData.baseHeight || 32) * (childData.scaleY || 1.0) * (childData.uniformScale || 1.0)
-                readonly property real cRot: (childData.rotation || 0.0) * (Math.PI / 180.0)
+                readonly property real cw: root._childNum(childData, "baseWidth", 32) * root._childNum(childData, "scaleX", 1.0) * root._childNum(childData, "uniformScale", 1.0)
+                readonly property real ch: root._childNum(childData, "baseHeight", 32) * root._childNum(childData, "scaleY", 1.0) * root._childNum(childData, "uniformScale", 1.0)
+                readonly property string sType: root._childNum(childData, "shapeType", "rectangle")
+                readonly property bool isRadial: (sType === "circle" || sType === "star" || sType === "triangle" || sType === "polygon")
+                readonly property real cRot: root._childNum(childData, "rotation", 0.0) * (Math.PI / 180.0)
                 readonly property real cosA: Math.abs(Math.cos(cRot))
                 readonly property real sinA: Math.abs(Math.sin(cRot))
-                readonly property real rotBBoxW: cw * cosA + ch * sinA
-                readonly property real rotBBoxH: cw * sinA + ch * cosA
-                readonly property real cx: (childData.groupOffsetX || 0)
-                readonly property real cy: (childData.groupOffsetY || 0)
+                readonly property real rotBBoxW: isRadial ? Math.hypot(cw * cosA, ch * sinA) : (cw * cosA + ch * sinA)
+                readonly property real rotBBoxH: isRadial ? Math.hypot(cw * sinA, ch * cosA) : (cw * sinA + ch * cosA)
+                readonly property real cx: root._childNum(childData, "groupOffsetX", 0)
+                readonly property real cy: root._childNum(childData, "groupOffsetY", 0)
 
                 x: (cx - root.boundsCenterX + root.boundsWidth / 2 - rotBBoxW / 2) * root.fitScale
                 y: (cy - root.boundsCenterY + root.boundsHeight / 2 - rotBBoxH / 2) * root.fitScale
@@ -123,6 +147,7 @@ Item {
                         if (childData.type === "group" && item) {
                             item.groupData = childData
                             item.stateRef = root.stateRef
+                            item.scopeId = Qt.binding(function() { return root.scopeId })
                             item.glyphWidth = Qt.binding(function() { return childItem.width })
                             item.glyphHeight = Qt.binding(function() { return childItem.height })
                             item.fallbackColor = Qt.binding(function() { return root.fallbackColor })
@@ -135,6 +160,7 @@ Item {
                     MicroShapeRenderer {
                         shapeData: childData
                         stateRef: root.stateRef
+                        scopeId: root.scopeId
                         glyphWidth: childItem.width
                         glyphHeight: childItem.height
                         fallbackColor: root.fallbackColor

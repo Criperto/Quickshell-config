@@ -9,17 +9,67 @@
 var _astCache = new Map();
 var _MAX_CACHE_SIZE = 2000;
 var _warnedIdentifiers = new Set();
+var _warnedSyntax = new Set();
+
+var MAX_EXPR_LENGTH = 512;
+var MAX_TOKENS = 256;
+var MAX_AST_DEPTH = 32;
+
+var _BLOCKED_IDENTIFIERS = {
+    "__proto__": true,
+    "prototype": true,
+    "constructor": true,
+    "parent": true,
+    "children": true,
+    "data": true,
+    "resources": true,
+    "anchors": true,
+    "destroy": true,
+    "stateRef": true,
+    "hostItem": true,
+    "tapSource": true,
+    "driver": true,
+    "player": true,
+    "objectName": true
+};
+
+var _ALLOWED_QML_CTX_PROPS = {
+    "baseValue": true,
+    "isWidgetHovered": true,
+    "isHovered": true,
+    "isWidgetPressed": true,
+    "isPressed": true
+};
+
+var _ALLOWED_ELEM_PROPS = {
+    "x": true, "y": true, "width": true, "height": true,
+    "contentWidth": true, "contentHeight": true,
+    "scale": true, "scaleX": true, "scaleY": true, "uniformScale": true,
+    "pivotX": true, "pivotY": true, "rotation": true,
+    "opacity": true, "elementOpacity": true,
+    "groupOffsetX": true, "groupOffsetY": true,
+    "blurAmount": true, "blurMax": true, "glassTintOpacity": true,
+    "liquidBezel": true, "liquidThickness": true, "liquidIor": true,
+    "liquidDispersion": true, "liquidFrost": true, "liquidSaturation": true,
+    "liquidRim": true, "liquidLightAngle": true, "liquidTintAmount": true
+};
 
 /**
- * Tokenizador léxico
+ * Tokenizador léxico estricto con límites de seguridad y reporte de errores.
  */
 function tokenize(str) {
-    if (!str || typeof str !== "string") return [];
+    if (!str || typeof str !== "string") return [{ type: "eof", value: "" }];
+    if (str.length > MAX_EXPR_LENGTH) {
+        throw new Error("Expresión demasiado larga (máx " + MAX_EXPR_LENGTH + " caracteres)");
+    }
     var tokens = [];
     var len = str.length;
     var i = 0;
 
     while (i < len) {
+        if (tokens.length >= MAX_TOKENS) {
+            throw new Error("Demasiados tokens en la expresión (máx " + MAX_TOKENS + ")");
+        }
         var c = str[i];
 
         // Espacios en blanco
@@ -34,7 +84,13 @@ function tokenize(str) {
             var start = i;
             i++;
             var sVal = "";
-            while (i < len && str[i] !== quote) {
+            var closed = false;
+            while (i < len) {
+                if (str[i] === quote) {
+                    closed = true;
+                    i++;
+                    break;
+                }
                 if (str[i] === '\\' && i + 1 < len) {
                     i++;
                     sVal += str[i];
@@ -43,15 +99,14 @@ function tokenize(str) {
                 }
                 i++;
             }
-            if (i < len && str[i] === quote) {
-                i++; // consumir comilla de cierre
+            if (!closed) {
+                throw new Error("Cadena sin cerrar iniciada en posición " + start);
             }
             tokens.push({ type: "str", value: sVal, raw: str.slice(start, i) });
             continue;
         }
 
         // Números (enteros, decimales y notación científica ej. 1e-3, 2.5e+2)
-        // Solo considerarlo número si empieza por dígito, o por '.' seguido de dígito
         if ((c >= '0' && c <= '9') || (c === '.' && i + 1 < len && str[i + 1] >= '0' && str[i + 1] <= '9')) {
             var numStart = i;
             var hasDot = (c === '.');
@@ -78,7 +133,6 @@ function tokenize(str) {
                     i++;
                 }
                 if (i === digitStart) {
-                    // No había dígitos tras e/E; revertir
                     i = eIdx;
                 }
             }
@@ -87,7 +141,7 @@ function tokenize(str) {
             continue;
         }
 
-        // Identificadores y palabras clave ([A-Za-z_][A-Za-z0-9_.]*)
+        // Identificadores y palabras clave ([A-Za-z_$][A-Za-z0-9_.$]*)
         if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c === '_' || c === '$') {
             var idStart = i;
             i++;
@@ -127,8 +181,7 @@ function tokenize(str) {
             continue;
         }
 
-        // Carácter desconocido, saltar
-        i++;
+        throw new Error("Carácter inesperado '" + c + "' en posición " + i);
     }
 
     tokens.push({ type: "eof", value: "" });
@@ -157,134 +210,169 @@ var PRECEDENCE = {
 };
 
 /**
- * Parser Pratt que genera un Árbol de Sintaxis Abstracta (AST)
+ * Parser Pratt que devuelve { ast, error } con validación de profundidad y tokens sobrantes.
+ */
+function parseWithError(str) {
+    if (!str || typeof str !== "string") return { ast: null, error: "Expresión vacía" };
+    var trimmed = str.trim();
+    if (trimmed === "") return { ast: null, error: "Expresión vacía" };
+
+    var cached = _astCache.get(trimmed);
+    if (cached !== undefined) {
+        return { ast: cached, error: "" };
+    }
+
+    try {
+        var tokens = tokenize(trimmed);
+        var pos = 0;
+
+        function peek() {
+            return tokens[pos] || { type: "eof", value: "" };
+        }
+
+        function consume(expectedVal) {
+            var t = tokens[pos] || { type: "eof", value: "" };
+            if (expectedVal && t.value !== expectedVal) {
+                throw new Error("Se esperaba '" + expectedVal + "' y se encontró '" + (t.value || "fin de expresión") + "'");
+            }
+            pos++;
+            return t;
+        }
+
+        function parseExpression(precedence, depth) {
+            if (depth > MAX_AST_DEPTH) {
+                throw new Error("Profundidad máxima de expresión excedida (máx " + MAX_AST_DEPTH + ")");
+            }
+            var token = consume();
+            var left = null;
+
+            if (token.type === "num") {
+                left = { type: "num", value: token.value };
+            } else if (token.type === "str") {
+                left = { type: "str", value: token.value };
+            } else if (token.type === "bool") {
+                left = { type: "bool", value: token.value };
+            } else if (token.type === "ident") {
+                if (_BLOCKED_IDENTIFIERS[token.value]) {
+                    throw new Error("Identificador restringido: '" + token.value + "'");
+                }
+                if (peek().value === "(") {
+                    consume("(");
+                    var args = [];
+                    if (peek().value !== ")") {
+                        while (true) {
+                            args.push(parseExpression(0, depth + 1));
+                            if (peek().value === ",") {
+                                consume(",");
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+                    consume(")");
+                    left = { type: "call", name: token.value, args: args };
+                } else {
+                    left = { type: "ident", name: token.value };
+                }
+            } else if (token.type === "punct" && token.value === "(") {
+                left = parseExpression(0, depth + 1);
+                consume(")");
+            } else if (token.type === "op" && (token.value === "!" || token.value === "-" || token.value === "+")) {
+                var right = parseExpression(80, depth + 1);
+                left = { type: "unary", op: token.value, expr: right };
+            } else {
+                throw new Error("Token inesperado '" + (token.value || token.type) + "'");
+            }
+
+            while (pos < tokens.length) {
+                var nextToken = peek();
+                if (nextToken.type === "eof" || nextToken.value === ")" || nextToken.value === "," || nextToken.value === ":") {
+                    break;
+                }
+
+                var nextPrec = PRECEDENCE[nextToken.value] || 0;
+                if (nextPrec <= precedence) {
+                    break;
+                }
+
+                consume();
+
+                if (nextToken.value === "?") {
+                    var cons = parseExpression(0, depth + 1);
+                    consume(":");
+                    var alt = parseExpression(PRECEDENCE["?"] - 1, depth + 1);
+                    left = { type: "ternary", cond: left, consequent: cons, alternate: alt };
+                } else {
+                    var rightNode = parseExpression(nextPrec, depth + 1);
+                    left = { type: "binary", op: nextToken.value, left: left, right: rightNode };
+                }
+            }
+
+            return left;
+        }
+
+        var ast = parseExpression(0, 0);
+        var leftover = peek();
+        if (leftover && leftover.type !== "eof") {
+            throw new Error("Token inesperado tras fin de expresión: '" + (leftover.value || leftover.type) + "'");
+        }
+        if (_astCache.size >= _MAX_CACHE_SIZE) {
+            _astCache.delete(_astCache.keys().next().value);
+        }
+        _astCache.set(trimmed, ast);
+        return { ast: ast, error: "" };
+    } catch (e) {
+        return { ast: null, error: (e && e.message) ? e.message : "Error de sintaxis" };
+    }
+}
+
+/**
+ * Parser Pratt que genera un Árbol de Sintaxis Abstracta (AST) o null si es inválido.
  */
 function parse(str) {
     if (!str || typeof str !== "string") return null;
     var trimmed = str.trim();
     if (trimmed === "") return null;
 
-    var cached = _astCache.get(trimmed);
-    if (cached !== undefined) return cached;
-
-    var tokens = tokenize(trimmed);
-    var pos = 0;
-
-    function peek() {
-        return tokens[pos];
+    var res = parseWithError(trimmed);
+    if (!res.ast && res.error && !_warnedSyntax.has(trimmed)) {
+        _warnedSyntax.add(trimmed);
+        console.warn("[LockExprCore] Error de sintaxis en '" + trimmed + "':", res.error);
     }
-
-    function consume(expectedVal) {
-        var t = tokens[pos];
-        if (expectedVal && t.value !== expectedVal) {
-            throw new Error("Esperado '" + expectedVal + "' pero se encontró '" + t.value + "'");
-        }
-        pos++;
-        return t;
-    }
-
-    function parseExpression(precedence) {
-        var token = consume();
-        var left = null;
-
-        // Prefix
-        if (token.type === "num") {
-            left = { type: "num", value: token.value };
-        } else if (token.type === "str") {
-            left = { type: "str", value: token.value };
-        } else if (token.type === "bool") {
-            left = { type: "bool", value: token.value };
-        } else if (token.type === "ident") {
-            // Comprobar si es invocación de función ident(...)
-            if (peek().value === "(") {
-                consume("(");
-                var args = [];
-                if (peek().value !== ")") {
-                    while (true) {
-                        args.push(parseExpression(0));
-                        if (peek().value === ",") {
-                            consume(",");
-                        } else {
-                            break;
-                        }
-                    }
-                }
-                consume(")");
-                left = { type: "call", name: token.value, args: args };
-            } else {
-                left = { type: "ident", name: token.value };
-            }
-        } else if (token.type === "punct" && token.value === "(") {
-            left = parseExpression(0);
-            consume(")");
-        } else if (token.type === "op" && (token.value === "!" || token.value === "-" || token.value === "+")) {
-            var right = parseExpression(80); // Alta precedencia unaria
-            left = { type: "unary", op: token.value, expr: right };
-        } else {
-            throw new Error("Token inesperado al inicio de expresión: " + JSON.stringify(token));
-        }
-
-        // Infix / Postfix
-        while (pos < tokens.length) {
-            var nextToken = peek();
-            if (nextToken.type === "eof" || nextToken.value === ")" || nextToken.value === "," || nextToken.value === ":") {
-                break;
-            }
-
-            var nextPrec = PRECEDENCE[nextToken.value] || 0;
-            if (nextPrec <= precedence) {
-                break;
-            }
-
-            consume(); // Consumir operador infix
-
-            if (nextToken.value === "?") {
-                // Operador Ternario cond ? exprTrue : exprFalse
-                var cons = parseExpression(0);
-                consume(":");
-                var alt = parseExpression(PRECEDENCE["?"] - 1); // Asociativo por la derecha
-                left = { type: "ternary", cond: left, consequent: cons, alternate: alt };
-            } else {
-                // Operador binario estándar
-                var rightNode = parseExpression(nextPrec);
-                left = { type: "binary", op: nextToken.value, left: left, right: rightNode };
-            }
-        }
-
-        return left;
-    }
-
-    try {
-        var ast = parseExpression(0);
-        if (_astCache.size >= _MAX_CACHE_SIZE) {
-            _astCache.delete(_astCache.keys().next().value);
-        }
-        _astCache.set(trimmed, ast);
-        return ast;
-    } catch(e) {
-        return null;
-    }
+    return res.ast;
 }
 
 /**
- * Contexto por defecto seguro
+ * Contexto por defecto seguro (aísla objetos QML para evitar lectura de propiedades internas).
  */
 function makeContext(rawCtx, engineRef) {
     var c = rawCtx || {};
     var scopeId = c.scopeId || (c.wrapper ? c.wrapper.scopeId : "@");
+    var isQmlObj = Boolean(c && typeof c === "object" && (typeof c.destroy === "function" || typeof c.objectName === "string"));
+
     return {
         scopeId: scopeId,
         engineRef: engineRef || c.engineRef || null,
         rawCtx: c,
         get: function(name) {
-            if (c[name] !== undefined) return c[name];
+            if (!name || typeof name !== "string" || _BLOCKED_IDENTIFIERS[name]) {
+                return 0;
+            }
+            if (isQmlObj) {
+                if (_ALLOWED_QML_CTX_PROPS[name] && c[name] !== undefined) {
+                    return c[name];
+                }
+            } else if (c && typeof c === "object" && Object.prototype.hasOwnProperty.call(c, name)) {
+                return c[name];
+            }
+
             if (c.get && typeof c.get === "function") {
                 var v = c.get(name);
                 if (v !== undefined) return v;
             }
             if (engineRef) {
                 if (name === "battery") return engineRef.batteryLevel ?? 85;
-                if (name === "isPlaying") return engineRef.isAudioPlaying ? 1 : 0;
+                if (name === "isPlaying" || name === "isAudioPlaying") return engineRef.isAudioPlaying ? 1 : 0;
                 if (name === "hasMedia") return engineRef.hasMedia ? 1 : 0;
                 if (name === "hasCover") return engineRef.hasCover ? 1 : 0;
                 if (name === "isCharging") return engineRef.isCharging ? 1 : 0;
@@ -306,13 +394,20 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "minute") return engineRef.minute !== undefined ? engineRef.minute : 0;
                 if (name === "second") return engineRef.second !== undefined ? engineRef.second : 0;
 
-                // Resolución contra LockStateStore (T2.3)
                 if (engineRef.hasState && engineRef.hasState(name, scopeId)) {
                     return engineRef.getState(name, scopeId);
                 }
             }
             if (typeof LockEnv !== "undefined") {
                 if (name === "t") return LockEnv.t;
+                if (name === "isPlaying" || name === "isAudioPlaying") return LockEnv.isAudioPlaying ? 1 : 0;
+                if (name === "hasMedia") return LockEnv.hasMedia ? 1 : 0;
+                if (name === "hasCover") return LockEnv.hasCover ? 1 : 0;
+                if (name === "isCharging") return LockEnv.isCharging ? 1 : 0;
+                if (name === "hasBattery") return LockEnv.hasBattery ? 1 : 0;
+                if (name === "battery") return LockEnv.batteryPercentage;
+                if (name === "isCapsLock") return LockEnv.capsLockActive ? 1 : 0;
+                if (name === "isWrongPassword") return LockEnv.isWrongPassword ? 1 : 0;
                 if (name === "mediaProgress") return LockEnv.mediaProgress;
                 if (name === "mediaPosition") return LockEnv.mediaPosition;
                 if (name === "mediaLength") return LockEnv.mediaLength;
@@ -333,7 +428,7 @@ function makeContext(rawCtx, engineRef) {
             if (c.hasState && typeof c.hasState === "function" && c.hasState(name, scopeId)) {
                 return c.getState(name, scopeId);
             }
-            if (c.state && c.state[name] !== undefined) {
+            if (!isQmlObj && c.state && typeof c.state === "object" && Object.prototype.hasOwnProperty.call(c.state, name)) {
                 return c.state[name];
             }
             if (typeof LockStateStore !== "undefined" && LockStateStore.has && LockStateStore.has(name, scopeId)) {
@@ -681,6 +776,7 @@ function evalDefaultFunction(name, argNodes, ctx) {
         if (argNodes.length < 2) return 0;
         var pAlias = argNodes[0].name || String(argNodes[0].value || evaluate(argNodes[0], ctx));
         var pName = argNodes[1].name || String(argNodes[1].value || evaluate(argNodes[1], ctx));
+        if (_BLOCKED_IDENTIFIERS[pAlias] || _BLOCKED_IDENTIFIERS[pName]) return 0;
         if (ctx && ctx.engineRef && typeof ctx.engineRef.readElementProp === "function") {
             var liveProp = ctx.engineRef.readElementProp(pAlias, pName);
             if (liveProp !== undefined) return liveProp;
@@ -693,12 +789,16 @@ function evalDefaultFunction(name, argNodes, ctx) {
         }
         if (ctx && ctx.get && typeof ctx.get === "function") {
             var eObj = ctx.get(pAlias);
-            if (eObj && typeof eObj === "object" && eObj[pName] !== undefined) {
+            if (eObj && typeof eObj === "object" && Object.prototype.hasOwnProperty.call(eObj, pName)) {
                 return eObj[pName];
             }
         }
-        if (ctx && ctx[pAlias] && typeof ctx[pAlias] === "object" && ctx[pAlias][pName] !== undefined) {
-            return ctx[pAlias][pName];
+        var raw = ctx ? ctx.rawCtx : null;
+        if (raw && typeof raw === "object" && Object.prototype.hasOwnProperty.call(raw, pAlias)) {
+            var rObj = raw[pAlias];
+            if (rObj && typeof rObj === "object" && Object.prototype.hasOwnProperty.call(rObj, pName)) {
+                return rObj[pName];
+            }
         }
         return 0;
     }
@@ -706,6 +806,10 @@ function evalDefaultFunction(name, argNodes, ctx) {
     // Si la función no es pura de cálculo instantáneo (ej. anim, follow, spin, toggle, hover)
     // devolver 0 o el primer argumento
     return argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
+}
+
+function evaluateFnCall(name, argNodes, ctx) {
+    return evalDefaultFunction(name, argNodes, ctx);
 }
 
 function evaluateEase(easingName, t) {

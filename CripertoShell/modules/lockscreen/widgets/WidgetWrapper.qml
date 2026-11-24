@@ -740,7 +740,7 @@ Item {
         if (pName === "liquidRim") return driverLiquidRim ? driverLiquidRim.value : 0.75
         if (pName === "liquidLightAngle") return driverLiquidLightAngle ? driverLiquidLightAngle.value : 315.0
         if (pName === "liquidTintAmount") return driverLiquidTintAmount ? driverLiquidTintAmount.value : 0.12
-        return wrapper[pName] ?? 0
+        return 0
     }
 
     // HITBOX & ACCIONES (Fase 3)

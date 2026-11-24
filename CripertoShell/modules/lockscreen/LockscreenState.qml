@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
+import "PresetSanitizer.js" as PresetSanitizer
 
 // LockscreenState.qml — Estado Ultraligero para Modo Normal / Bloqueo Real
 // Carga sincrónica en 0ms del preset activo sin importar módulos pesados de edición,
@@ -227,31 +228,7 @@ Item {
     }
 
     function sanitizeObjects(list) {
-        if (!Array.isArray(list)) return []
-        var out = []
-        for (var i = 0; i < list.length; i++) {
-            var o = list[i]
-            if (o && typeof o === "object" && typeof o.id === "string" && o.id !== "") out.push(o)
-            else console.warn("[sanitize] objeto inválido descartado en índice", i)
-        }
-        var byId = {}
-        for (var a = 0; a < out.length; a++) byId[out[a].id] = out[a]
-        for (var j = 0; j < out.length; j++) {
-            var seen = {}
-            var cur = out[j]
-            seen[cur.id] = true
-            var hops = 0
-            while (cur.groupId && byId[cur.groupId] && hops++ < 256) {
-                if (seen[cur.groupId]) {          // ciclo: cortar el vínculo del objeto original
-                    console.warn("[sanitize] ciclo de grupos en", out[j].id, "-> groupId vaciado")
-                    out[j].groupId = ""
-                    break
-                }
-                seen[cur.groupId] = true
-                cur = byId[cur.groupId]
-            }
-        }
-        return out
+        return PresetSanitizer.sanitizeObjects(list)
     }
 
     function getObjectById(id) {
@@ -445,8 +422,8 @@ Item {
 
     // Carga Reactiva del Preset Activo (FileView)
     function loadPreset(name) {
-        var pName = name || (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset ? LockscreenConfig.activePreset : "default")
-        if (!pName || pName === "") pName = "default"
+        var rawName = name || (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset ? LockscreenConfig.activePreset : "default")
+        var pName = PresetSanitizer.isValidPresetName(rawName) ? rawName.trim() : "default"
         if (root.activePresetName !== pName) {
             root.activePresetName = pName
         }

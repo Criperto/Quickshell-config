@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
+import "../modules/lockscreen/PresetSanitizer.js" as PresetSanitizer
 
 Singleton {
     id: root
@@ -91,6 +92,10 @@ Singleton {
         configName: "lockscreen"
     }
 
+    function flush() {
+        binder.flushSave()
+    }
+
     // Gestión y Descubrimiento de Presets
     readonly property string shellRoot: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell"
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell"
@@ -104,18 +109,30 @@ Singleton {
         return builtinPresets.indexOf(name) !== -1
     }
 
+    property bool _seedRanOnce: false
+
     Process {
-        id: listPresetsProc
-        property var tempPresets: []
-        command: ["bash", "-c",
-            "mkdir -p \"$1\" && " +
-            "if [ -x \"$3\" ]; then \"$3\" \"$4\" \"$5\" >/dev/null 2>&1 || true; fi && " +
-            "find \"$1\" -maxdepth 1 -name \"*.json\" ! -name \"active.json\" ! -name \"default.json\" ! -name \"default_liquidglass.json\" -printf \"%f\\n\" 2>/dev/null | sed 's/\\.json$//' | sort -u",
-            "_", root.presetsDir, root.fallbackPresetsDir, root.seedScriptPath, root.shellRoot, root.configDir]
+        id: seedPresetsProc
+        command: ["bash", root.seedScriptPath, root.shellRoot, root.configDir]
         running: false
         onRunningChanged: {
             if (!running) {
-                var list = listPresetsProc.tempPresets.slice()
+                root._seedRanOnce = true
+                listPresetsProc.tempPresets = []
+                listPresetsProc.running = false
+                listPresetsProc.running = true
+            }
+        }
+    }
+
+    Process {
+        id: listPresetsProc
+        property var tempPresets: []
+        command: ["find", root.presetsDir, "-maxdepth", "1", "-name", "*.json", "!", "-name", "active.json", "!", "-name", "default.json", "!", "-name", "default_liquidglass.json", "-printf", "%f\n"]
+        running: false
+        onRunningChanged: {
+            if (!running) {
+                var list = listPresetsProc.tempPresets.slice().sort()
                 root.availablePresets = list
                 listPresetsProc.tempPresets = []
                 if (list.length > 0 && (!root.activePreset || root.isBuiltinPreset(root.activePreset) || list.indexOf(root.activePreset) === -1)) {
@@ -125,22 +142,34 @@ Singleton {
         }
         stdout: SplitParser {
             onRead: line => {
-                var p = line.trim()
-                if (p !== "" && p !== "active" && !root.isBuiltinPreset(p) && listPresetsProc.tempPresets.indexOf(p) === -1) {
+                var p = line.trim().replace(/\.json$/, "")
+                if (PresetSanitizer.isValidPresetName(p) && p !== "active" && !root.isBuiltinPreset(p) && listPresetsProc.tempPresets.indexOf(p) === -1) {
                     listPresetsProc.tempPresets.push(p)
                 }
             }
         }
     }
 
+    property string _pendingApplyPreset: ""
+
+    Process {
+        id: checkPresetExistsProc
+        property string presetToCheck: ""
+        command: ["test", "-f", root.presetsDir + "/" + presetToCheck + ".json"]
+        running: false
+        onExited: code => {
+            var pName = checkPresetExistsProc.presetToCheck
+            if (!PresetSanitizer.isValidPresetName(pName)) return
+            var target = (code === 0) ? (pName + ".json") : (root.fallbackPresetsDir + "/" + pName + ".json")
+            applyPresetProc.command = ["ln", "-sf", "--", target, root.presetsDir + "/active.json"]
+            applyPresetProc.running = false
+            applyPresetProc.running = true
+        }
+    }
+
     Process {
         id: applyPresetProc
-        property string presetToApply: ""
-        command: ["bash", "-c",
-            "mkdir -p \"$1\" && " +
-            "if [ -f \"$1/$2.json\" ]; then ln -sf \"$2.json\" \"$1/active.json\"; " +
-            "elif [ -f \"$3/$2.json\" ]; then ln -sf \"$3/$2.json\" \"$1/active.json\"; fi",
-            "_", root.presetsDir, presetToApply, root.fallbackPresetsDir]
+        command: ["ln", "-sf", "--", "default.json", root.presetsDir + "/active.json"]
         running: false
         onRunningChanged: {
             if (!running) root.refreshPresets()
@@ -150,7 +179,7 @@ Singleton {
     Process {
         id: deletePresetProc
         property string targetFile: ""
-        command: ["rm", "-f", targetFile]
+        command: ["rm", "-f", "--", targetFile]
         running: false
         onRunningChanged: {
             if (!running) root.refreshPresets()
@@ -158,23 +187,37 @@ Singleton {
     }
 
     function refreshPresets() {
+        Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
+        if (!root._seedRanOnce) {
+            seedPresetsProc.running = false
+            seedPresetsProc.running = true
+            return
+        }
         listPresetsProc.tempPresets = []
         listPresetsProc.running = false
         listPresetsProc.running = true
     }
 
     function applyPreset(name) {
-        if (!name || name === "") return
-        applyPresetProc.presetToApply = name
-        applyPresetProc.running = false
-        applyPresetProc.running = true
+        if (!PresetSanitizer.isValidPresetName(name) || name === "active") {
+            console.warn("[LockscreenConfig] Nombre de preset rechazado en applyPreset:", name)
+            return
+        }
+        Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
+        checkPresetExistsProc.presetToCheck = name
+        checkPresetExistsProc.running = false
+        checkPresetExistsProc.running = true
         if (root.activePreset !== name) {
             root.activePreset = name
+            root.flush()
         }
     }
 
     function deletePreset(name) {
-        if (!name || root.isBuiltinPreset(name)) return
+        if (!PresetSanitizer.isValidPresetName(name) || PresetSanitizer.isReservedPresetName(name) || root.isBuiltinPreset(name)) {
+            console.warn("[LockscreenConfig] Operación deletePreset rechazada para:", name)
+            return
+        }
         var rem = root.availablePresets.filter(function(p) { return p !== name && !root.isBuiltinPreset(p) })
         deletePresetProc.targetFile = root.presetsDir + "/" + name + ".json"
         deletePresetProc.running = false
@@ -193,7 +236,9 @@ Singleton {
     }
 
     Component.onDestruction: {
+        seedPresetsProc.running = false
         listPresetsProc.running = false
+        checkPresetExistsProc.running = false
         applyPresetProc.running = false
         deletePresetProc.running = false
     }

@@ -18,6 +18,8 @@ ColumnLayout {
 
     property bool editable: true
     property bool isEditing: false
+    property string inputError: ""
+    signal openFxBuilderRequested(string propertyKey)
 
     // Expresiones Dinámicas (LockExpressionEngine)
     property string propertyKey: ""
@@ -29,19 +31,35 @@ ColumnLayout {
         var raw = txt.trim()
         var clean = raw.replace(slRoot.suffix.trim(), "").trim()
 
-        if (LockExpressionEngine.isExpression(clean)) {
-            // Es una función / comando (ej. hover(1,2), spin(45), pulse(0.9,1.1,2), battery(0,360))
+        if (clean === "") {
+            if (slRoot.hasExpression && slRoot.stateRef && slRoot.propertyKey !== "" && typeof slRoot.stateRef.setPropertyExpression === "function") {
+                slRoot.stateRef.setPropertyExpression(slRoot.propertyKey, "")
+            }
+            slRoot.inputError = ""
+            slRoot.isEditing = false
+            return
+        }
+
+        var check = LockExpressionEngine.validateExpression(clean, "number")
+        if (!check.valid) {
+            slRoot.inputError = check.error || "Expresión inválida"
+            return
+        }
+        slRoot.inputError = ""
+
+        if (check.isExpression || LockExpressionEngine.isExpression(clean)) {
             if (slRoot.stateRef && slRoot.propertyKey !== "" && typeof slRoot.stateRef.setPropertyExpression === "function") {
                 slRoot.stateRef.setPropertyExpression(slRoot.propertyKey, clean)
             }
             var fallback = LockExpressionEngine.getDefaultFallback(clean, slRoot.value)
-            slRoot.valueModified(Number(fallback.toFixed(slRoot.effDecimals > 0 ? slRoot.effDecimals : 2)))
+            if (typeof fallback === "number" && isFinite(fallback)) {
+                slRoot.valueModified(Number(fallback.toFixed(slRoot.effDecimals > 0 ? slRoot.effDecimals : 2)))
+            }
             slRoot.isEditing = false
             return
         }
 
         if (LockExpressionEngine.isMathExpr(clean)) {
-            // Aritmética rápida CAD (ej. +10, -5, *1.5, /2, 50+20)
             if (slRoot.hasExpression && slRoot.stateRef && slRoot.propertyKey !== "" && typeof slRoot.stateRef.setPropertyExpression === "function") {
                 slRoot.stateRef.setPropertyExpression(slRoot.propertyKey, "")
             }
@@ -55,7 +73,6 @@ ColumnLayout {
             return
         }
 
-        // Valor numérico estático plano
         var n = parseFloat(clean)
         if (!isNaN(n) && isFinite(n)) {
             if (slRoot.hasExpression && slRoot.stateRef && slRoot.propertyKey !== "" && typeof slRoot.stateRef.setPropertyExpression === "function") {
@@ -133,10 +150,10 @@ ColumnLayout {
                 }
             }
 
-            // Tooltip flotante con la fórmula activa
+            // Tooltip flotante con la fórmula activa o error de sintaxis
             Rectangle {
                 id: fxTooltip
-                visible: (fxBadgeHover.hovered || (valHover.hovered && slRoot.hasExpression)) && !slRoot.isEditing
+                visible: (slRoot.inputError !== "" && slRoot.isEditing) || ((fxBadgeHover.hovered || (valHover.hovered && slRoot.hasExpression)) && !slRoot.isEditing)
                 z: 200
                 anchors.bottom: valDisplayRow.top
                 anchors.bottomMargin: 4
@@ -145,14 +162,14 @@ ColumnLayout {
                 implicitHeight: 20
                 radius: 4
                 color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue * 0.9, 0.96)
-                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                border.color: slRoot.inputError !== "" ? Theme.danger : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
                 border.width: 1
 
                 Text {
                     id: fxTooltipText
                     anchors.centerIn: parent
-                    text: "fx: " + slRoot.currentExpression
-                    color: Theme.accent
+                    text: slRoot.inputError !== "" ? slRoot.inputError : ("fx: " + slRoot.currentExpression)
+                    color: slRoot.inputError !== "" ? Theme.danger : Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 }
             }
@@ -173,7 +190,7 @@ ColumnLayout {
                 anchors.fill: parent
                 visible: slRoot.isEditing
                 color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.95)
-                border.color: Theme.accent
+                border.color: slRoot.inputError !== "" ? Theme.danger : Theme.accent
                 border.width: 1
                 radius: 4
 
@@ -190,14 +207,25 @@ ColumnLayout {
                     clip: true
                     CustomTextCursor {}
 
+                    onTextEdited: {
+                        if (slRoot.inputError !== "") slRoot.inputError = ""
+                    }
                     onAccepted: slRoot.commitDirectInput(text)
                     onActiveFocusChanged: {
                         if (!activeFocus && slRoot.isEditing) {
                             if (sliderContextMenuLoader.item && sliderContextMenuLoader.item.visible) return
-                            slRoot.commitDirectInput(text)
+                            if (slRoot.inputError !== "") {
+                                slRoot.inputError = ""
+                                slRoot.isEditing = false
+                            } else {
+                                slRoot.commitDirectInput(text)
+                            }
                         }
                     }
-                    Keys.onEscapePressed: slRoot.isEditing = false
+                    Keys.onEscapePressed: {
+                        slRoot.inputError = ""
+                        slRoot.isEditing = false
+                    }
 
                     MouseArea {
                         anchors.fill: parent

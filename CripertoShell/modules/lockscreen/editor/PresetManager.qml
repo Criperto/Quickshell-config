@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
 import ".."
+import "../PresetSanitizer.js" as PresetSanitizer
 
 // Gestión de presets JSON y config/lockscreen.conf. Requiere `editorState`.
 Item {
@@ -19,17 +20,31 @@ Item {
     readonly property var builtinNames: ["default", "default_liquidglass"]
     readonly property var reservedNames: ["default", "default_liquidglass", "active"]
 
-    // Listar Presets disponibles (solo usuario; defaults internos ocultos)
+    property bool _seedRanOnce: false
+
+    Process {
+        id: seedPresetsProc
+        command: ["bash", root.seedScriptPath, root.shellRoot, root.configDir]
+        running: false
+        onRunningChanged: {
+            if (!running) {
+                root._seedRanOnce = true
+                listPresetsProc.tempPresets = []
+                listPresetsProc.running = false
+                listPresetsProc.running = true
+            }
+        }
+    }
+
+    // Listar Presets disponibles sin subshell bash/pipes/sed
     Process {
         id: listPresetsProc
         property var tempPresets: []
-        command: ["bash", "-c",
-            'mkdir -p "$1" && if [ -x "$2" ]; then "$2" "$3" "$4" >/dev/null 2>&1 || true; fi && find "$1" -maxdepth 1 -name "*.json" ! -name "active.json" ! -name "default.json" ! -name "default_liquidglass.json" -printf "%f\\n" 2>/dev/null | sed "s/\\.json$//" | sort -u',
-            "_", root.presetsDir, root.seedScriptPath, root.shellRoot, root.configDir]
+        command: ["find", root.presetsDir, "-maxdepth", "1", "-name", "*.json", "!", "-name", "active.json", "!", "-name", "default.json", "!", "-name", "default_liquidglass.json", "-printf", "%f\n"]
         running: false
         onRunningChanged: {
             if (!running && root.editorState) {
-                var list = listPresetsProc.tempPresets.slice()
+                var list = listPresetsProc.tempPresets.slice().sort()
                 root.editorState.availablePresets = list
                 listPresetsProc.tempPresets = []
                 var cur = root.editorState.activePresetName
@@ -48,8 +63,8 @@ Item {
         }
         stdout: SplitParser {
             onRead: line => {
-                var p = line.trim()
-                if (p !== "" && p !== "active" && root.builtinNames.indexOf(p) === -1 && listPresetsProc.tempPresets.indexOf(p) === -1) {
+                var p = line.trim().replace(/\.json$/, "")
+                if (PresetSanitizer.isValidPresetName(p) && p !== "active" && root.builtinNames.indexOf(p) === -1 && listPresetsProc.tempPresets.indexOf(p) === -1) {
                     listPresetsProc.tempPresets.push(p)
                 }
             }
@@ -57,6 +72,14 @@ Item {
     }
 
     function refreshPresetsList() {
+        if (root.presetsDir !== "") {
+            Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
+        }
+        if (!root._seedRanOnce) {
+            seedPresetsProc.running = false
+            seedPresetsProc.running = true
+            return
+        }
         listPresetsProc.tempPresets = []
         listPresetsProc.running = false
         listPresetsProc.running = true
@@ -84,31 +107,7 @@ Item {
     }
 
     function sanitizeObjects(list) {
-        if (!Array.isArray(list)) return []
-        var out = []
-        for (var i = 0; i < list.length; i++) {
-            var o = list[i]
-            if (o && typeof o === "object" && typeof o.id === "string" && o.id !== "") out.push(o)
-            else console.warn("[sanitize] objeto inválido descartado en índice", i)
-        }
-        var byId = {}
-        for (var a = 0; a < out.length; a++) byId[out[a].id] = out[a]
-        for (var j = 0; j < out.length; j++) {
-            var seen = {}
-            var cur = out[j]
-            seen[cur.id] = true
-            var hops = 0
-            while (cur.groupId && byId[cur.groupId] && hops++ < 256) {
-                if (seen[cur.groupId]) {          // ciclo: cortar el vínculo del objeto original
-                    console.warn("[sanitize] ciclo de grupos en", out[j].id, "-> groupId vaciado")
-                    out[j].groupId = ""
-                    break
-                }
-                seen[cur.groupId] = true
-                cur = byId[cur.groupId]
-            }
-        }
-        return out
+        return PresetSanitizer.sanitizeObjects(list)
     }
 
     // Aplicar objeto JSON al EditorState
@@ -121,7 +120,7 @@ Item {
             LockEnv.scanForMediaProgress(obj.objects)
         }
         if (obj.objects && Array.isArray(obj.objects) && obj.objects.length > 0) {
-            es.objects = sanitizeObjects(obj.objects)
+            es.objects = PresetSanitizer.sanitizeObjects(obj.objects)
         } else {
             var single = es.createObjectByType("clock", "clock_1", "Reloj Principal", 1)
             var fields = ["posX_ratio","posY_ratio","baseWidth","baseHeight","scaleX","scaleY",
@@ -156,13 +155,14 @@ Item {
 
     function _buildLoadCandidates(pName) {
         var c = []
-        if (root.presetsDir && pName) c.push(root.presetsDir + "/" + pName + ".json")
-        if (root.fallbackPresetsDir && pName) c.push(root.fallbackPresetsDir + "/" + pName + ".json")
+        if (PresetSanitizer.isValidPresetName(pName)) {
+            if (root.presetsDir) c.push(root.presetsDir + "/" + pName + ".json")
+            if (root.fallbackPresetsDir) c.push(root.fallbackPresetsDir + "/" + pName + ".json")
+        }
         if (root.fallbackPresetsDir) c.push(root.fallbackPresetsDir + "/default.json")
         return c.filter(function(p, i) { return p !== "" && (i === 0 || p !== c[i - 1]) })
     }
 
-    // Cargar Preset desde archivo JSON con FileView (local o fallback)
     function _handlePresetLoadFailure() {
         root._loadIdx++
         if (root._loadIdx < root._loadCandidates.length) {
@@ -207,8 +207,11 @@ Item {
     }
 
     function loadPreset(name) {
-        var pName = name || (root.editorState && root.editorState.activePresetName ? root.editorState.activePresetName : "default")
-        if (!pName || pName === "") pName = "default"
+        var rawName = name || (root.editorState && root.editorState.activePresetName ? root.editorState.activePresetName : "default")
+        var pName = PresetSanitizer.isValidPresetName(rawName) ? rawName.trim() : "default"
+        if (rawName && pName === "default" && rawName !== "default") {
+            console.warn("[PresetManager] Nombre de preset inválido en loadPreset:", rawName)
+        }
         if (root.editorState && root.editorState.activePresetName !== pName) {
             root.editorState.activePresetName = pName
         }
@@ -223,32 +226,57 @@ Item {
         }
     }
 
-    // Aplicar preset como activo en config/lockscreen.conf
+    // Aplicar preset como activo mediante ConfigBinder + symlink directo (sin bash -c ni sed)
     Process {
-        id: applyPresetProc
-        property string presetToApply: ""
-        command: ["bash", "-c",
-            "mkdir -p \"$3\" \"$(dirname \"$2\")\" && (grep -q '^[[:space:]]*activePreset[[:space:]]*=' \"$2\" 2>/dev/null && sed -i \"s|^[[:space:]]*activePreset[[:space:]]*=.*|activePreset = $1|\" \"$2\" || printf 'activePreset = %s\\n' \"$1\" >> \"$2\") && if [ -f \"$3/$1.json\" ]; then ln -sf \"$1.json\" \"$3/active.json\"; elif [ -f \"$4/$1.json\" ]; then ln -sf \"$4/$1.json\" \"$3/active.json\"; fi",
-            "_", presetToApply, root.lockscreenConfPath, root.presetsDir, root.fallbackPresetsDir]
+        id: checkPresetExistsProc
+        property string presetToCheck: ""
+        command: ["test", "-f", root.presetsDir + "/" + presetToCheck + ".json"]
         running: false
-        onRunningChanged: { if (!running) root.refreshPresetsList() }
+        onExited: code => {
+            var pName = checkPresetExistsProc.presetToCheck
+            if (!PresetSanitizer.isValidPresetName(pName)) return
+            var target = (code === 0) ? (pName + ".json") : (root.fallbackPresetsDir + "/" + pName + ".json")
+            applySymlinkProc.command = ["ln", "-sf", "--", target, root.presetsDir + "/active.json"]
+            applySymlinkProc.running = false
+            applySymlinkProc.running = true
+        }
+    }
+
+    Process {
+        id: applySymlinkProc
+        command: ["ln", "-sf", "--", "default.json", root.presetsDir + "/active.json"]
+        running: false
+        onRunningChanged: {
+            if (!running) root.refreshPresetsList()
+        }
+    }
+
+    function _syncActiveConfigAndSymlink(pName) {
+        if (!PresetSanitizer.isValidPresetName(pName) || pName === "active") return
+        if (root.presetsDir !== "") {
+            Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
+        }
+        if (typeof LockscreenConfig !== "undefined") {
+            LockscreenConfig.activePreset = pName
+            if (typeof LockscreenConfig.flush === "function") {
+                LockscreenConfig.flush()
+            }
+        }
+        checkPresetExistsProc.presetToCheck = pName
+        checkPresetExistsProc.running = false
+        checkPresetExistsProc.running = true
     }
 
     function applyPresetAsActive(name) {
         if (!root.editorState) return
         var es = root.editorState
-        var pName = name || es.activePresetName
-        if (!pName || pName === "active") {
+        var pName = (name || es.activePresetName || "").trim()
+        if (!PresetSanitizer.isValidPresetName(pName) || pName === "active") {
             es.notify("'" + (pName || "") + "' no es un preset válido para activar", "warn")
             return
         }
-        applyPresetProc.presetToApply = pName
-        applyPresetProc.running = false
-        applyPresetProc.running = true
+        root._syncActiveConfigAndSymlink(pName)
         es.activePresetName = pName
-        if (typeof LockscreenConfig !== "undefined") {
-            LockscreenConfig.activePreset = pName
-        }
         root.loadPreset(pName)
         es.saveFeedback = true
         es.saveMsg = "¡Preset '" + pName + "' aplicado como activo!"
@@ -266,29 +294,14 @@ Item {
         onSaveFailed: (error) => root._onPresetWritten(false, error)
     }
 
-    Process {
-        id: savePostProc
-        property string presetName: ""
-        property string targetFile: ""
-        command: ["bash", "-c", "mkdir -p \"$4\" \"$(dirname \"$2\")\" && (grep -q '^[[:space:]]*activePreset[[:space:]]*=' \"$2\" 2>/dev/null && sed -i \"s|^[[:space:]]*activePreset[[:space:]]*=.*|activePreset = $1|\" \"$2\" || printf 'activePreset = %s\\n' \"$1\" >> \"$2\") && ln -sf \"$1.json\" \"$4/active.json\"", "_", presetName, root.lockscreenConfPath, targetFile, root.presetsDir]
-        running: false
-        onRunningChanged: { if (!running) root.refreshPresetsList() }
-    }
-
     function _onPresetWritten(success, error) {
         if (!root.editorState) return
         var es = root.editorState
         var pName = root._pendingSavePresetName
         root._lastSelfWriteMs = Date.now()
         if (success) {
-            savePostProc.presetName = pName
-            savePostProc.targetFile = root.presetsDir + "/" + pName + ".json"
-            savePostProc.running = false
-            savePostProc.running = true
+            root._syncActiveConfigAndSymlink(pName)
             es.activePresetName = pName
-            if (typeof LockscreenConfig !== "undefined") {
-                LockscreenConfig.activePreset = pName
-            }
             es.saveFeedback = true
             es.saveMsg = "¡Preset '" + pName + "' guardado!"
             feedbackTimer.restart()
@@ -301,18 +314,25 @@ Item {
     function saveCurrentPreset(name) {
         if (!root.editorState) return
         var es = root.editorState
-        var pName = name || es.activePresetName
-        if (!pName || root.reservedNames.indexOf(pName) !== -1) {
-            es.notify("No se puede guardar con el nombre reservado '" + (pName || "") + "'", "warn")
+        var pName = (name || es.activePresetName || "").trim()
+        if (!PresetSanitizer.isValidPresetName(pName)) {
+            es.notify("Nombre de preset inválido: '" + pName + "'", "warn")
+            return
+        }
+        if (PresetSanitizer.isReservedPresetName(pName)) {
+            es.notify("No se puede guardar con el nombre reservado '" + pName + "'", "warn")
             return
         }
 
-        // Validación de Elementos Duplicados
         if (es.hasDuplicateObjects) {
             var errors = es.duplicateValidationErrors || []
             var desc = errors.length > 0 ? errors.join(", ") : "elementos repetidos"
             es.notify("No se puede guardar: elementos duplicados (" + desc + ")", "warn")
             return
+        }
+
+        if (root.presetsDir !== "") {
+            Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
         }
 
         var data = serializeState(pName)
@@ -323,27 +343,37 @@ Item {
         presetWriter.setText(jsonStr)
     }
 
-    // Crear nuevo preset usando el preset actual en pantalla (o default.json) de base
-    Process {
-        id: createPresetProc
-        property string newPresetName: ""
-        command: ["bash", "-c",
-            'mkdir -p "$3" "$(dirname "$2")" && SRC="$4/default.json"; [ -f "$3/default.json" ] && SRC="$3/default.json"; cp -n "$SRC" "$3/$1.json" && (grep -q "^[[:space:]]*activePreset[[:space:]]*=" "$2" 2>/dev/null && sed -i "s|^[[:space:]]*activePreset[[:space:]]*=.*|activePreset = $1|" "$2" || printf "activePreset = %s\\n" "$1" >> "$2") && ln -sf "$1.json" "$3/active.json"',
-            "_", newPresetName, root.lockscreenConfPath, root.presetsDir, root.fallbackPresetsDir]
-        running: false
-        onRunningChanged: {
-            if (!running && root.editorState) {
-                var es = root.editorState
-                var p = createPresetProc.newPresetName
-                root.refreshPresetsList()
-                es.activePresetName = p
-                if (typeof LockscreenConfig !== "undefined") {
-                    LockscreenConfig.activePreset = p
+    // Crear nuevo preset desde plantilla default sin shell ni sed
+    property string _pendingCreateName: ""
+
+    FileView {
+        id: defaultSeedReader
+        path: ""
+        preload: false
+        printErrors: false
+        onLoaded: {
+            var pName = root._pendingCreateName
+            root._pendingCreateName = ""
+            if (!PresetSanitizer.isValidPresetName(pName) || !root.editorState) return
+            var txt = text()
+            if (txt && txt.trim() !== "") {
+                try {
+                    var parsed = JSON.parse(txt)
+                    parsed.name = pName
+                    root.applyJsonObject(parsed)
+                    root.saveCurrentPreset(pName)
+                    return
+                } catch (e) {
+                    console.warn("[PresetManager] Error leyendo plantilla default:", e)
                 }
-                root.loadPreset(p)
-                es.saveFeedback = true
-                es.saveMsg = "¡Preset '" + p + "' creado!"
-                feedbackTimer.restart()
+            }
+            root.saveCurrentPreset(pName)
+        }
+        onLoadFailed: {
+            var pName = root._pendingCreateName
+            root._pendingCreateName = ""
+            if (PresetSanitizer.isValidPresetName(pName)) {
+                root.saveCurrentPreset(pName)
             }
         }
     }
@@ -351,12 +381,12 @@ Item {
     function createNewPresetFromDefault(newName) {
         if (!root.editorState) return
         var es = root.editorState
-        var cleanName = (newName || "").trim().replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^_+|_+$/g, "")
+        var cleanName = PresetSanitizer.sanitizePresetName(newName || "")
         if (cleanName === "") {
-            es.notify("El nombre del preset no puede estar vacío", "warn")
+            es.notify("El nombre del preset no es válido (usa letras, números, '_' o '-')", "warn")
             return
         }
-        if (root.reservedNames.indexOf(cleanName) !== -1) {
+        if (PresetSanitizer.isReservedPresetName(cleanName)) {
             es.notify("El nombre '" + cleanName + "' está reservado", "warn")
             return
         }
@@ -368,30 +398,31 @@ Item {
             saveCurrentPreset(cleanName)
             return
         }
-        createPresetProc.newPresetName = cleanName
-        createPresetProc.running = false
-        createPresetProc.running = true
+        root._pendingCreateName = cleanName
+        defaultSeedReader.path = root.fallbackPresetsDir + "/default.json"
+        defaultSeedReader.reload()
     }
 
     // Eliminar preset personalizado
     Process {
         id: deletePresetProc
         property string targetFile: ""
-        command: ["rm", "-f", targetFile]
+        command: ["rm", "-f", "--", targetFile]
         running: false
         onRunningChanged: { if (!running) root.refreshPresetsList() }
     }
 
     function deletePreset(name) {
-        if (!name || root.reservedNames.indexOf(name) !== -1) {
-            if (root.editorState) root.editorState.notify("No se puede eliminar el preset reservado '" + (name || "") + "'", "warn")
+        var clean = (name || "").trim()
+        if (!PresetSanitizer.isValidPresetName(clean) || PresetSanitizer.isReservedPresetName(clean)) {
+            if (root.editorState) root.editorState.notify("No se puede eliminar el preset '" + clean + "'", "warn")
             return
         }
-        deletePresetProc.targetFile = root.presetsDir + "/" + name + ".json"
+        deletePresetProc.targetFile = root.presetsDir + "/" + clean + ".json"
         deletePresetProc.running = false
         deletePresetProc.running = true
-        if (root.editorState && root.editorState.activePresetName === name) {
-            var rem = root.editorState.availablePresets.filter(function(p) { return p !== name && root.reservedNames.indexOf(p) === -1 })
+        if (root.editorState && root.editorState.activePresetName === clean) {
+            var rem = root.editorState.availablePresets.filter(function(p) { return p !== clean && !PresetSanitizer.isReservedPresetName(p) })
             if (rem.length > 0) {
                 root.applyPresetAsActive(rem[0])
             } else {
@@ -410,10 +441,11 @@ Item {
     }
 
     Component.onDestruction: {
-        if (listPresetsProc.running)  listPresetsProc.running  = false
-        if (applyPresetProc.running)  applyPresetProc.running  = false
-        if (savePostProc.running)     savePostProc.running     = false
-        if (createPresetProc.running) createPresetProc.running = false
-        if (deletePresetProc.running) deletePresetProc.running = false
+        feedbackTimer.stop()
+        seedPresetsProc.running = false
+        listPresetsProc.running = false
+        checkPresetExistsProc.running = false
+        applySymlinkProc.running = false
+        deletePresetProc.running = false
     }
 }

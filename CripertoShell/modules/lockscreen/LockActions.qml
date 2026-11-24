@@ -8,6 +8,7 @@ Item {
     id: actionsRoot
 
     property var _delayTimers: ({})
+    readonly property int _maxDelayTimers: 32
 
     // Conjunto cerrado de acciones permitidas
     readonly property var _allowedActions: ({
@@ -145,17 +146,41 @@ Item {
     }
 
     function scheduleDelay(ms, actionStr, ctx) {
+        var currentDepth = (ctx && ctx.depth !== undefined) ? ctx.depth : 0
+        if (currentDepth >= 8) {
+            console.warn("[LockActions] Delay recursion limit reached (depth >= 8), dropping delayed action")
+            return
+        }
         var key = (ctx && ctx.elementId ? ctx.elementId : "") + "|" + (ctx && ctx.eventName ? ctx.eventName : "")
         var t = _delayTimers[key]
         if (!t) {
+            var activeKeys = Object.keys(_delayTimers)
+            if (activeKeys.length >= _maxDelayTimers) {
+                var evicted = false
+                for (var ek = 0; ek < activeKeys.length; ek++) {
+                    var oldT = _delayTimers[activeKeys[ek]]
+                    if (oldT && !oldT.running) {
+                        oldT.destroy()
+                        delete _delayTimers[activeKeys[ek]]
+                        evicted = true
+                        break
+                    }
+                }
+                if (!evicted) {
+                    console.warn("[LockActions] Max active delay timers reached (" + _maxDelayTimers + ")")
+                    return
+                }
+            }
             t = _createTimer(key)
+            if (!t) return
             _delayTimers[key] = t
         } else {
             t.stop()
         }
+        var minDelay = currentDepth > 0 ? 50 : 0
         t.actionToRun = actionStr
-        t.ctxToRun = Object.assign({}, ctx)
-        t.interval = Math.max(0, ms)
+        t.ctxToRun = Object.assign({}, ctx || {}, { depth: currentDepth + 1 })
+        t.interval = Math.max(minDelay, ms)
         t.start()
     }
 

@@ -22,12 +22,51 @@ Item {
     readonly property var rawTokens: (expression && expression.trim() !== "") ? LockExpressionEngine.splitChained(expression) : []
     readonly property bool hasTokens: rawTokens.length > 0
 
+    readonly property var _ternaryParts: {
+        if (!expression || typeof expression !== "string") return null
+        var s = expression.trim()
+        if (s === "" || s.indexOf("?") === -1 || s.indexOf(":") === -1) return null
+        var depth = 0
+        var inQuote = null
+        var qPos = -1
+        var cPos = -1
+        for (var i = 0; i < s.length; i++) {
+            var ch = s[i]
+            if (inQuote) {
+                if (ch === inQuote && s[i - 1] !== "\\") inQuote = null
+            } else if (ch === '"' || ch === "'") {
+                inQuote = ch
+            } else if (ch === "(") {
+                depth++
+            } else if (ch === ")") {
+                if (depth > 0) depth--
+            } else if (depth === 0) {
+                if (ch === "?" && qPos === -1) {
+                    qPos = i
+                } else if (ch === ":" && qPos !== -1) {
+                    cPos = i
+                    break
+                }
+            }
+        }
+        if (qPos > 0 && cPos > qPos + 1) {
+            return {
+                cond: s.slice(0, qPos).trim(),
+                colTrue: s.slice(qPos + 1, cPos).trim(),
+                colFalse: s.slice(cPos + 1).trim()
+            }
+        }
+        return null
+    }
+    readonly property bool hasTernaryColor: _ternaryParts !== null
+
     readonly property var compiled: {
-        if (!hasTokens) return null
+        if (!hasTokens || hasTernaryColor) return null
         var once = null
         var hover = null
         var press = null
         var whenToken = null
+        var morphToken = null
         var toggle = null
         var cycle = null
         var pulse = null
@@ -51,6 +90,7 @@ Item {
             parsedTokens.push(item)
 
             if (p.fn === "mix" && !mix) mix = item
+            else if (p.fn === "morph" && !morphToken) morphToken = item
             else if ((p.fn === "once" || p.fn === "intro") && !once) once = item
             else if (p.fn === "hover" && !hover) hover = item
             else if (p.fn === "press" && !press) press = item
@@ -66,6 +106,7 @@ Item {
             tokens: parsedTokens,
             isSingle: (parsedTokens.length === 1 && !hover && !press),
             mix: mix,
+            morph: morphToken,
             once: once,
             hover: hover,
             press: press,
@@ -78,9 +119,16 @@ Item {
         }
     }
 
+    readonly property var evalContext: ({
+        scopeId: driver.scopeId || "@",
+        isHovered: driver.isHovered,
+        isPressed: driver.isPressed,
+        baseValue: 0
+    })
+
     function num(arg, fallback) {
         if (arg === undefined || arg === null || arg === "") return fallback
-        var val = LockExpressionEngine.evalNode(arg, driver)
+        var val = LockExpressionEngine.evalNode(arg, driver.evalContext)
         return (typeof val === "number" && isFinite(val)) ? val : fallback
     }
 
@@ -170,16 +218,26 @@ Item {
 
     // Tokens Condicionales e Interactivos de Color
 
-    // Token Condicional Dinámico: when(cond, colA, colB, [duration], [easing]) / if(...)
-    readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
+    // Token Condicional Dinámico: when(cond, colA, colB, [duration], [easing]) / if(...) / ternario
+    readonly property bool hasWhenToken: (compiled !== null && compiled.whenToken !== null) || hasTernaryColor
     readonly property bool whenConditionSatisfied: {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
-        return hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        if (hasTernaryColor && _ternaryParts) {
+            return LockExpressionEngine.evalCondition(_ternaryParts.cond, driver.evalContext)
+        }
+        return (compiled && compiled.whenToken) ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver.evalContext) : false
     }
-    property color whenColorTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? ColorUtils.parseAnyColor(compiled.whenToken.args[1]) : LockEnv.accent
-    property color whenColorFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? ColorUtils.parseAnyColor(compiled.whenToken.args[2]) : baseColor
-    property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
-    readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4]) : LockExpressionEngine.resolveEasing("InOutQuad")
+    property color whenColorTrue: {
+        if (hasTernaryColor && _ternaryParts) return ColorUtils.parseAnyColor(_ternaryParts.colTrue)
+        return (compiled && compiled.whenToken && compiled.whenToken.args.length > 1) ? ColorUtils.parseAnyColor(compiled.whenToken.args[1]) : LockEnv.accent
+    }
+    property color whenColorFalse: {
+        if (hasTernaryColor && _ternaryParts) return ColorUtils.parseAnyColor(_ternaryParts.colFalse)
+        return (compiled && compiled.whenToken && compiled.whenToken.args.length > 2) ? ColorUtils.parseAnyColor(compiled.whenToken.args[2]) : baseColor
+    }
+    property int whenDuration: (compiled && compiled.whenToken && compiled.whenToken.args.length > 3) ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
+    readonly property var whenResolvedEasing: (compiled && compiled.whenToken && compiled.whenToken.args.length > 4) ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4]) : LockExpressionEngine.resolveEasing("InOutQuad")
     readonly property color whenTargetColor: whenConditionSatisfied ? whenColorTrue : whenColorFalse
     property color whenAnimatedColor: whenTargetColor
     Binding {
@@ -294,15 +352,36 @@ Item {
         return isAudioPlayingActive ? pCol : sCol
     }
 
-    // Token de Mezcla Dinámica de Color: mix(colorA, colorB, t)
+    // Token de Mezcla Dinámica de Color: mix(colorA, colorB, t) y morph(cond, colA, colB, [motion], [delay])
     readonly property bool hasMixToken: compiled !== null && compiled.mix !== null
     property color mixColorA: hasMixToken && compiled.mix.args.length > 0 ? ColorUtils.parseAnyColor(compiled.mix.args[0]) : baseColor
     property color mixColorB: hasMixToken && compiled.mix.args.length > 1 ? ColorUtils.parseAnyColor(compiled.mix.args[1]) : baseColor
-    readonly property real mixFactor: hasMixToken && compiled.mix.args.length > 2 ? num(compiled.mix.args[2], 0.0) : 0.0
+    readonly property real mixFactor: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        return (hasMixToken && compiled.mix.args.length > 2) ? num(compiled.mix.args[2], 0.0) : 0.0
+    }
     readonly property color mixColorVal: hasMixToken ? ColorUtils.interpolateColor(mixColorA, mixColorB, mixFactor) : baseColor
+
+    readonly property bool hasMorphToken: compiled !== null && compiled.morph !== null
+    property color morphColorA: hasMorphToken && compiled.morph.args.length > 1 ? ColorUtils.parseAnyColor(compiled.morph.args[1]) : baseColor
+    property color morphColorB: hasMorphToken && compiled.morph.args.length > 2 ? ColorUtils.parseAnyColor(compiled.morph.args[2]) : LockEnv.accent
+    readonly property real morphFactor: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        if (!hasMorphToken || compiled.morph.args.length < 1) return 0.0
+        var condStr = compiled.morph.args[0]
+        var motionStr = compiled.morph.args.length > 3 ? compiled.morph.args[3] : "spring"
+        var delayMs = compiled.morph.args.length > 4 ? Math.round(num(compiled.morph.args[4], 0)) : 0
+        var slotVal = LockExpressionEngine.getAnimSlotValue(driver.scopeId || "@", condStr, motionStr.replace(/\s+/g, ""), delayMs)
+        if (slotVal !== undefined) return Math.max(0.0, Math.min(1.0, slotVal))
+        return LockExpressionEngine.evalCondition(condStr, driver.evalContext) ? 1.0 : 0.0
+    }
+    readonly property color morphColorVal: hasMorphToken ? ColorUtils.interpolateColor(morphColorA, morphColorB, morphFactor) : baseColor
 
     // Resolución Final de Color
     readonly property color calculatedValue: {
+        if (hasTernaryColor) return whenAnimatedColor
         if (!compiled || compiled.tokens.length === 0) return baseColor
 
         if (compiled.isSingle) {
@@ -310,6 +389,7 @@ Item {
             var fn0 = tok0.fn
             if (tok0.isDirect) return ColorUtils.parseAnyColor(fn0)
             if (fn0 === "mix") return mixColorVal
+            if (fn0 === "morph") return morphColorVal
             if (fn0 === "once" || fn0 === "intro") return onceColorVal
             if (fn0 === "when" || fn0 === "if") return whenAnimatedColor
             if (fn0 === "toggle") return toggleAnimatedColor
@@ -319,6 +399,7 @@ Item {
             if (fn0 === "isaudioplaying") return audioPlayingColorVal
         }
 
+        if (hasMorphToken) return morphColorVal
         if (hasMixToken) return mixColorVal
         if (hasHoverToken || hasPressToken) return interactiveAnimatedColor
         if (hasToggleToken) return toggleAnimatedColor
@@ -332,6 +413,6 @@ Item {
         return baseColor
     }
 
-    readonly property bool hasExpression: compiled !== null && compiled.tokens.length > 0
+    readonly property bool hasExpression: hasTernaryColor || (compiled !== null && compiled.tokens.length > 0)
     readonly property color value: (hasExpression && !LockEnv.gamemodeActive) ? calculatedValue : baseColor
 }

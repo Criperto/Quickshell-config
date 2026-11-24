@@ -157,15 +157,26 @@ Item {
         }
     }
 
+    readonly property var evalContext: ({
+        scopeId: driver.scopeId || "@",
+        isHovered: driver.isHovered,
+        isPressed: driver.isPressed,
+        baseValue: driver.baseValue
+    })
+
     function num(arg, fallback) {
         if (arg === undefined || arg === null || arg === "") return fallback
-        var val = LockExpressionEngine.evalNode(arg, driver)
+        var val = LockExpressionEngine.evalNode(arg, driver.evalContext)
         return (typeof val === "number" && isFinite(val)) ? val : fallback
     }
 
     // Token Raíz: follow(expr, [motion])
     readonly property bool hasFollowToken: compiled !== null && compiled.follow !== null
-    readonly property real followTargetVal: hasFollowToken && compiled.follow.args.length > 0 ? num(compiled.follow.args[0], baseValue) : baseValue
+    readonly property real followTargetVal: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        return (hasFollowToken && compiled.follow.args.length > 0) ? num(compiled.follow.args[0], baseValue) : baseValue
+    }
     readonly property var followResolvedEasing: {
         if (!hasFollowToken) return LockExpressionEngine.resolveEasing(driver.effectiveMotion || "spring", driver.propName)
         if (compiled.follow.args.length > 1) {
@@ -312,10 +323,18 @@ Item {
     readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
     readonly property bool whenConditionSatisfied: {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
-        return hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver) : false
+        return hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver.evalContext) : false
     }
-    property real whenValTrue: hasWhenToken && compiled.whenToken.args.length > 1 ? LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver) : 1.0
-    property real whenValFalse: hasWhenToken && compiled.whenToken.args.length > 2 ? LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver) : baseValue
+    readonly property real whenValTrue: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        return (hasWhenToken && compiled.whenToken.args.length > 1) ? LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver.evalContext) : 1.0
+    }
+    readonly property real whenValFalse: {
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        return (hasWhenToken && compiled.whenToken.args.length > 2) ? LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver.evalContext) : baseValue
+    }
     property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
     readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4], driver.propName) : LockExpressionEngine.resolveEasing(driver.effectiveMotion || "InOutQuad", driver.propName)
     readonly property real whenTargetVal: whenConditionSatisfied ? whenValTrue : whenValFalse
@@ -517,7 +536,7 @@ Item {
     readonly property real mathFuncVal: {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return hasMathFuncToken ? LockExpressionEngine.evalNode(expression, driver) : baseValue
+        return hasMathFuncToken ? LockExpressionEngine.evalNode(expression, driver.evalContext) : baseValue
     }
 
     // Tokens Cinemáticos y Sensores de Hardware

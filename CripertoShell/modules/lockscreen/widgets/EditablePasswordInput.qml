@@ -155,6 +155,8 @@ WidgetWrapper {
         propName: "textColor"
         baseColor: root.baseTextColor
         expression: root.getExpr("textColor")
+        scopeId: root.scopeId
+        objId: root.effectiveData ? (root.effectiveData.id ?? "") : ""
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
@@ -222,14 +224,14 @@ WidgetWrapper {
             shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
         }
 
-        // Shake animado al fallar contraseña (deshabilitado a petición del usuario; pendiente hacerlo personalizable)
+        // Shake animado al fallar contraseña (deshabilitado por defecto; configurable en shakeOnFail)
         Connections {
             target: root.context
             function onShowFailureChanged() {
-                // Deshabilitado: no ejecutar animación de temblor al fallar contraseña
-                // if (root.context && root.context.showFailure && Theme.animationsEnabled) {
-                //     shakeAnim.start()
-                // }
+                var doShake = root.effectiveData ? (root.effectiveData.shakeOnFail === true) : false
+                if (doShake && root.context && root.context.showFailure && LockEnv.animationsAllowed) {
+                    shakeAnim.restart()
+                }
             }
         }
 
@@ -289,11 +291,11 @@ WidgetWrapper {
                 text: {
                     if (root.context && root.context.pendingPowerAction && root.context.pendingPowerAction !== "") {
                         var act = root.context.pendingPowerAction
-                        if (act === "shutdown") return "Contraseña para apagar…"
-                        if (act === "reboot") return "Contraseña para reiniciar…"
-                        if (act === "suspend") return "Contraseña para suspender…"
-                        if (act === "logout") return "Contraseña para cerrar sesión…"
-                        return "Contraseña…"
+                        if (act === "shutdown") return I18n.t("lockscreen.action_auth_shutdown", "Enter password to shut down")
+                        if (act === "reboot") return I18n.t("lockscreen.action_auth_reboot", "Enter password to reboot")
+                        if (act === "suspend") return I18n.t("lockscreen.action_auth_suspend", "Enter password to suspend")
+                        if (act === "logout") return I18n.t("lockscreen.action_auth_logout", "Enter password to log out")
+                        return I18n.t("lockscreen.action_auth_generic", "Enter password to continue")
                     }
                     return I18n.t("common.auth.password_placeholder")
                 }
@@ -420,6 +422,7 @@ WidgetWrapper {
                                     MicroShapeRenderer {
                                         shapeData: glyphDelegate.targetObj
                                         stateRef: root.stateRef
+                                        scopeId: (effectiveData && effectiveData.glyphGroupId) ? effectiveData.glyphGroupId : root.scopeId
                                         glyphWidth: root.effectiveGlyphSize
                                         glyphHeight: root.effectiveGlyphSize
                                         fallbackColor: root.effectiveTextColor
@@ -431,6 +434,7 @@ WidgetWrapper {
                                     CompositeGlyphRenderer {
                                         groupData: glyphDelegate.targetObj
                                         stateRef: root.stateRef
+                                        scopeId: (effectiveData && effectiveData.glyphGroupId) ? effectiveData.glyphGroupId : root.scopeId
                                         glyphWidth: root.effectiveGlyphSize
                                         glyphHeight: root.effectiveGlyphSize
                                         fallbackColor: root.effectiveTextColor
