@@ -29,7 +29,8 @@
     "badge_installing": "Instalando...",
     "install_error": "Não foi possível instalar %1",
     "test_mode": "Modo teste (sem instalar)",
-    "cat_file_managers": "Gerenciadores de arquivos"
+    "cat_file_managers": "Gerenciadores de arquivos",
+    "cat_terminals": "Terminais"
   },
   "config": {
     "header": "Boas-vindas",

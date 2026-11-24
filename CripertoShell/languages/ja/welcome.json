@@ -29,7 +29,8 @@
     "badge_installing": "インストール中...",
     "install_error": "%1 をインストールできませんでした",
     "test_mode": "テストモード (インストールなし)",
-    "cat_file_managers": "ファイルマネージャー"
+    "cat_file_managers": "ファイルマネージャー",
+    "cat_terminals": "ターミナル"
   },
   "config": {
     "header": "ようこそ",

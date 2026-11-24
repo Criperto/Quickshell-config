@@ -29,7 +29,8 @@
     "badge_installing": "",
     "install_error": "",
     "test_mode": "",
-    "cat_file_managers": ""
+    "cat_file_managers": "",
+    "cat_terminals": ""
   },
   "config": {
     "header": "",
