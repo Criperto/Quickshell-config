@@ -26,7 +26,8 @@
     "select_all": "全选",
     "delete": "删除",
     "undo": "撤销",
-    "redo": "重做"
+    "redo": "重做",
+    "edit": "编辑"
   },
   "auth": {
     "password": "密码",
@@ -54,7 +55,8 @@
     "no_results": "无结果",
     "no_internet": "无互联网连接",
     "ready": "准备就绪",
-    "unknown": "未知"
+    "unknown": "未知",
+    "testing": "测试中…"
   },
   "units": {
     "ms": "毫秒",

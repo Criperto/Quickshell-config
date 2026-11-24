@@ -112,6 +112,8 @@ Rectangle {
         radius = collapsedRadius
         if (fadeFromZero)
             opacity = fadeOutToZeroOnClose ? 0 : 1
+        else
+            opacity = Qt.binding(function() { return cardRoot.useOpacityForVisible ? ((cardRoot.elevated || cardRoot.animating) ? 1 : 0) : (cardRoot.elevated ? 1 : 0) })
         if (disableMainLayerOnOpen)
             mainContentLayer.enabled = false
         visible = true

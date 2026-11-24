@@ -26,6 +26,7 @@ singleton WallpaperSearcherConfig 1.0 Singletons/WallpaperSearcherConfig.qml
 singleton LyricsService          1.0 Singletons/LyricsService.qml
 singleton TabCycle               1.0 Singletons/TabCycle.qml
 singleton SidePanelConfig          1.0 Singletons/SidePanelConfig.qml
+singleton CustomQuickButtonService 1.0 Singletons/CustomQuickButtonService.qml
 singleton OverviewState          1.0 Singletons/OverviewState.qml
 singleton ConfigAppState         1.0 Singletons/ConfigAppState.qml
 singleton ConfigIO               1.0 Singletons/ConfigIO.qml
@@ -133,6 +134,11 @@ MediaWidget          1.0 modules/bar/widgets/MediaWidget.qml
 ClockWidget          1.0 modules/bar/widgets/ClockWidget.qml
 SidePanel        1.0 modules/sidepanel/SidePanel.qml
 SidePanelContent 1.0 modules/sidepanel/SidePanelContent.qml
+QuickSettingsCatalog 1.0 modules/sidepanel/components/QuickSettingsCatalog.qml
+QuickSettingTile 1.0 modules/sidepanel/components/QuickSettingTile.qml
+QuickSettingsAnimatedRow 1.0 modules/sidepanel/components/QuickSettingsAnimatedRow.qml
+QuickSettingsAvailablePool 1.0 modules/sidepanel/components/QuickSettingsAvailablePool.qml
+SidePanelManager 1.0 modules/settings/SidePanelManager.qml
 SubmenuHeader    1.0 modules/sidepanel/components/SubmenuHeader.qml
 SubmenuManageFooter 1.0 modules/sidepanel/components/SubmenuManageFooter.qml
 BlurPillBackdrop 1.0 modules/sidepanel/submenus/wallpaper_searcher/BlurPillBackdrop.qml

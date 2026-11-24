@@ -26,7 +26,8 @@
     "select_all": "Selecionar tudo",
     "delete": "Excluir",
     "undo": "Desfazer",
-    "redo": "Refazer"
+    "redo": "Refazer",
+    "edit": "Editar"
   },
   "auth": {
     "password": "Senha",
@@ -54,7 +55,8 @@
     "no_results": "Sem resultados",
     "no_internet": "Sem internet",
     "ready": "Pronto",
-    "unknown": "Desconhecido"
+    "unknown": "Desconhecido",
+    "testing": "Testando…"
   },
   "units": {
     "ms": "ms",
