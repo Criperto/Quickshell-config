@@ -35,20 +35,76 @@ Singleton {
 
     // Estado de Bluetooth
     readonly property BluetoothAdapter btAdapter: Bluetooth.defaultAdapter
+    property BluetoothDevice btActiveDevice: null
     property string btDeviceName: ""
     property string btDeviceIcon: Theme.iconsPath + "bluetooth.svg"
     property bool btConnected: false
+    property int btBatteryPct: -1
     property string btStatusText: ""
+    property double _btShownAtMs: 0
+    property bool _btBatteryExtended: false
     readonly property string btText: btDeviceName !== "" ? (btDeviceName + " · " + btStatusText) : ""
+
+    function readBtBatteryPct(dev) {
+        if (!dev) return -1
+        var batt = dev.battery
+        var hasBatt = (dev.batteryAvailable && batt > 0) || (batt !== undefined && !isNaN(batt) && batt > 0)
+        if (!hasBatt) return -1
+        var pct = (batt <= 1.0 && batt > 0) ? Math.round(batt * 100) : Math.round(batt)
+        return Math.max(1, Math.min(100, pct))
+    }
+
+    function buildBtStatusText(isConnected, battPct) {
+        if (!isConnected) {
+            return I18n.t("osd.bluetooth.disconnected", "Desconectado")
+        }
+        var baseText = I18n.t("osd.bluetooth.connected", "Conectado")
+        return battPct > 0 ? (baseText + " · " + battPct + "%") : baseText
+    }
+
+    function btBaseDurationMs() {
+        var baseDuration = AudioConfig.osdDuration
+        // En el OSD nuevo (barra), un toquesito más (3500ms) para lectura cómoda
+        return isBarVisibleOnFocusedScreen
+            ? Math.max(baseDuration + 1500, 3500)
+            : Math.max(baseDuration + 800, 2800)
+    }
+
+    function refreshBtBattery() {
+        if (root.active !== "bluetooth" || !root.btConnected || !root.btActiveDevice) return
+        var pct = readBtBatteryPct(root.btActiveDevice)
+        if (pct <= 0) return
+
+        if (root.btBatteryPct !== pct) {
+            root.btBatteryPct = pct
+        }
+        var nextText = buildBtStatusText(true, pct)
+        if (root.btStatusText !== nextText) {
+            root.btStatusText = nextText
+        }
+        if (!root._btBatteryExtended) {
+            root._btBatteryExtended = true
+            var elapsed = Math.max(0, Date.now() - root._btShownAtMs)
+            var targetTotal = btBaseDurationMs() + 200
+            hideTimer.interval = Math.max(200, Math.round(targetTotal - elapsed))
+            hideTimer.restart()
+        }
+    }
 
     function triggerBluetoothOsd(dev, isConnected) {
         if (!dev) return
         if (!BluetoothState.enabled && (!btAdapter || !btAdapter.enabled)) return
-        btDeviceName = dev.name || dev.alias || dev.address || "Bluetooth"
-        btDeviceIcon = Theme.getBtDeviceIcon(dev)
-        btConnected = isConnected
-        btStatusText = isConnected ? I18n.t("osd.bluetooth.connected", "Conectado")
-                                   : I18n.t("osd.bluetooth.disconnected", "Desconectado")
+        var battPct = isConnected ? readBtBatteryPct(dev) : -1
+        var nextName = dev.name || dev.alias || dev.address || "Bluetooth"
+        var nextIcon = Theme.getBtDeviceIcon(dev)
+        var nextStatus = buildBtStatusText(isConnected, battPct)
+
+        btActiveDevice = isConnected ? dev : null
+        if (btDeviceName !== nextName) btDeviceName = nextName
+        if (btDeviceIcon !== nextIcon) btDeviceIcon = nextIcon
+        if (btConnected !== isConnected) btConnected = isConnected
+        if (btBatteryPct !== battPct) btBatteryPct = battPct
+        if (btStatusText !== nextStatus) btStatusText = nextStatus
         show("bluetooth")
     }
 
@@ -75,6 +131,14 @@ Singleton {
         return (vis !== undefined) ? Boolean(vis) : (typeof BarStyleConfig !== "undefined" ? !BarStyleConfig.autoHide : true)
     }
 
+    onActiveChanged: {
+        if (active !== "bluetooth") {
+            btActiveDevice = null
+            btBatteryPct = -1
+            _btBatteryExtended = false
+        }
+    }
+
     // Timer de ocultación
     Timer {
         id: hideTimer
@@ -84,16 +148,17 @@ Singleton {
 
     function show(name, customDuration) {
         if (name === "volume" && !AudioConfig.osdEnabled) return
-        active = name
+        if (active !== name) active = name
 
         var baseDuration = AudioConfig.osdDuration
         if (customDuration !== undefined && customDuration > 0) {
             hideTimer.interval = customDuration
         } else if (name === "bluetooth") {
-            // En el OSD nuevo (barra), un toquesito más (3500ms) para lectura cómoda
-            hideTimer.interval = isBarVisibleOnFocusedScreen
-                ? Math.max(baseDuration + 1500, 3500)
-                : Math.max(baseDuration + 800, 2800)
+            _btShownAtMs = Date.now()
+            var btBase = btBaseDurationMs()
+            var hasBatt = btConnected && btBatteryPct > 0
+            _btBatteryExtended = hasBatt
+            hideTimer.interval = hasBatt ? (btBase + 200) : btBase
         } else if (isBarVisibleOnFocusedScreen && (name === "capslock" || name === "kblayout")) {
             hideTimer.interval = Math.max(baseDuration + 600, 2600)
         } else {
@@ -322,6 +387,14 @@ Singleton {
                 root.show("kblayout")
             }
         }
+    }
+
+    Connections {
+        target: (root.active === "bluetooth" && root.btConnected) ? root.btActiveDevice : null
+        ignoreUnknownSignals: true
+
+        function onBatteryChanged()          { root.refreshBtBattery() }
+        function onBatteryAvailableChanged() { root.refreshBtBattery() }
     }
 
     // Monitor Reactivo de Dispositivos Bluetooth
