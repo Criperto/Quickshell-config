@@ -537,5 +537,19 @@
     "expr": "second * 6",
     "context": { "second": 45 },
     "expected": 270
+  },
+  {
+    "id": "sec_block_proto",
+    "type": "node",
+    "expr": "__proto__ + constructor + parent + destroy",
+    "context": { "objectName": "MockItem", "parent": 42, "baseValue": 5 },
+    "expected": 0
+  },
+  {
+    "id": "sec_qml_allow_basevalue",
+    "type": "node",
+    "expr": "baseValue + 10",
+    "context": { "objectName": "MockItem", "baseValue": 15, "parent": 99 },
+    "expected": 25
   }
 ]

@@ -79,7 +79,9 @@ Item {
         var txt = ""
         try {
             txt = lockscreenConfFile.text()
-        } catch(e) {}
+        } catch(e) {
+            console.warn("[EditorState] Error leyendo activePreset desde lockscreenConfFile:", e)
+        }
         if (txt && txt.trim() !== "") {
             var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)
             if (m && m[1]) {

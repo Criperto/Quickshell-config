@@ -252,6 +252,85 @@ for (const c of cases) {
     }
 }
 
+console.log("\n=== Ejecutando pruebas de seguridad, parseWithError y sanitización ===\n");
+
+const sanitizerPath = path.resolve(__dirname, "../PresetSanitizer.js");
+if (fs.existsSync(sanitizerPath)) {
+    let sanCode = fs.readFileSync(sanitizerPath, "utf8").replace(/^\s*\.pragma\s+library\s*$/m, "// .pragma library");
+    const sanSandbox = { console, RegExp, Array, Object, String };
+    vm.createContext(sanSandbox);
+    vm.runInContext(sanCode, sanSandbox, { filename: sanitizerPath });
+
+    const nameTests = [
+        ["por_defecto_liquid", true],
+        ["mi-preset_2", true],
+        ["default", true],
+        ["../etc/passwd", false],
+        ["a/b", false],
+        ["foo..bar", false],
+        ["a|e rm -rf ~", false],
+        ["bad;cmd", false],
+        ["-flag", false],
+        [".hidden", false],
+        ["x".repeat(65), false],
+        ["", false]
+    ];
+    for (const [nm, exp] of nameTests) {
+        const got = sanSandbox.isValidPresetName(nm);
+        if (got === exp) {
+            passed++;
+            console.log(`  ✓ [PASS] sanitizer_name: ${JSON.stringify(nm)} -> ${got}`);
+        } else {
+            unexpectedFails++;
+            console.error(`  ✗ [FAIL] sanitizer_name: ${JSON.stringify(nm)} -> Obtenido: ${got}, Esperado: ${exp}`);
+        }
+    }
+}
+
+const fnPath = path.resolve(__dirname, "../LockFunctions.js");
+if (fs.existsSync(fnPath) && core) {
+    let fnCode = fs.readFileSync(fnPath, "utf8")
+        .replace(/^\s*\.pragma\s+library\s*$/m, "// .pragma library")
+        .replace(/^\s*\.import\s+.*$/gm, "");
+    const fnSandbox = { console, LockExprCore: core, Object, String, RegExp };
+    vm.createContext(fnSandbox);
+    vm.runInContext(fnCode, fnSandbox, { filename: fnPath });
+    for (const fnName of ["morph", "springsmooth", "when", "clamp", "mix"]) {
+        if (fnSandbox.has(fnName)) {
+            passed++;
+            console.log(`  ✓ [PASS] lockfunctions_has: ${fnName}`);
+        } else {
+            unexpectedFails++;
+            console.error(`  ✗ [FAIL] lockfunctions_has: falta '${fnName}'`);
+        }
+    }
+}
+
+if (core && core.parseWithError) {
+    const syntaxCases = [
+        ["lerp(1, 2", false],
+        ["10 20", false],
+        ["\"unclosed", false],
+        ["a @ b", false],
+        ["__proto__", false],
+        ["(".repeat(40) + "1" + ")".repeat(40), false],
+        ["1 + ".repeat(200) + "1", false],
+        ["hasCover ? -32 : -82", true],
+        ["morph(expanded, 56, 176, springsmooth)", true]
+    ];
+    for (const [expr, expValid] of syntaxCases) {
+        const res = core.parseWithError(expr);
+        const isValid = Boolean(res && res.ast && !res.error);
+        if (isValid === expValid) {
+            passed++;
+            console.log(`  ✓ [PASS] parseWithError: ${expr.slice(0, 36)} -> valid=${isValid}${res.error ? " (" + res.error + ")" : ""}`);
+        } else {
+            unexpectedFails++;
+            console.error(`  ✗ [FAIL] parseWithError: ${expr.slice(0, 36)} -> Obtenido valid=${isValid} (${res && res.error}), Esperado=${expValid}`);
+        }
+    }
+}
+
 console.log("\n------------------------------------------------------------");
 console.log(`Resumen: ${passed} pasados, ${knownFails} fallos conocidos esperados, ${unexpectedFails} fallos inesperados.`);
 console.log("------------------------------------------------------------\n");

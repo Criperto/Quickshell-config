@@ -13,6 +13,7 @@ ColumnLayout {
 
     readonly property string currentExpression: (stateRef && propertyKey !== "" && typeof stateRef.getPropertyExpression === "function") ? (stateRef.getPropertyExpression(propertyKey) || "") : ""
     readonly property bool hasExpression: currentExpression !== ""
+    property string inputError: ""
 
     Layout.fillWidth: true
     spacing: 4
@@ -23,14 +24,22 @@ ColumnLayout {
             if (hasExpression && stateRef && typeof stateRef.setPropertyExpression === "function") {
                 stateRef.setPropertyExpression(propertyKey, "")
             }
-            return
+            root.inputError = ""
+            return true
         }
 
-        if (LockExpressionEngine.isExpression(raw)) {
+        var check = LockExpressionEngine.validateExpression(raw, "color")
+        if (!check.valid) {
+            root.inputError = check.error || "Expresión o color inválido"
+            return false
+        }
+        root.inputError = ""
+
+        if (check.isExpression || LockExpressionEngine.isExpression(raw)) {
             if (stateRef && typeof stateRef.setPropertyExpression === "function") {
                 stateRef.setPropertyExpression(propertyKey, raw)
             }
-            return
+            return true
         }
 
         // Es un color Hex o nombre semántico
@@ -41,7 +50,7 @@ ColumnLayout {
         var isHex = raw.startsWith("#") || /^[0-9a-fA-F]{3,8}$/.test(raw)
         if (isHex) {
             var fullHex = raw.startsWith("#") ? raw : "#" + raw
-            if (!stateRef) return
+            if (!stateRef) return true
             if (propertyKey === "strokeColor") {
                 stateRef.isCustomStrokeColor = true
                 if (typeof stateRef.setCustomStrokeFromHex === "function") {
@@ -64,11 +73,11 @@ ColumnLayout {
                     stateRef.customHex = fullHex
                 }
             }
-            return
+            return true
         }
 
         // Clave semántica (accent, text, color1...15, surface, background, etc.)
-        if (!stateRef) return
+        if (!stateRef) return true
         if (propertyKey === "strokeColor") {
             stateRef.isCustomStrokeColor = false
             stateRef.strokeColorChoice = raw
@@ -79,6 +88,7 @@ ColumnLayout {
             stateRef.isCustomColor = false
             stateRef.textColorChoice = raw
         }
+        return true
     }
 
     // Fila Superior: Etiqueta + Swatch + [fx] Badge + Botón Borrar Expresión
@@ -152,35 +162,43 @@ ColumnLayout {
         }
     }
 
-    // Tooltip flotante con la fórmula activa si se pasa el mouse por el badge
+    // Input de Texto para Hex / Expresión (con tooltip flotante fuera del flujo del layout)
     Rectangle {
-        id: fxTooltip
-        visible: fxBadgeHover.hovered && root.hasExpression
-        z: 200
-        implicitWidth: fxTooltipText.implicitWidth + 12
-        implicitHeight: 20
-        radius: 4
-        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue * 0.9, 0.96)
-        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-        border.width: 1
-
-        Text {
-            id: fxTooltipText
-            anchors.centerIn: parent
-            text: "fx: " + root.currentExpression
-            color: Theme.accent
-            font { family: Theme.fontFamily; pixelSize: 10; bold: true }
-        }
-    }
-
-    // Input de Texto para Hex / Expresión
-    Rectangle {
+        id: inputBox
         Layout.fillWidth: true
         height: 28
         radius: 6
         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.85)
-        border.color: colorInput.activeFocus ? Theme.accent : (root.hasExpression ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15))
-        border.width: colorInput.activeFocus ? 1.5 : 1
+        border.color: root.inputError !== ""
+            ? Theme.danger
+            : (colorInput.activeFocus ? Theme.accent : (root.hasExpression ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)))
+        border.width: (colorInput.activeFocus || root.inputError !== "") ? 1.5 : 1
+
+        // Tooltip flotante sin desplazar el ColumnLayout
+        Rectangle {
+            id: fxTooltip
+            visible: (root.inputError !== "" && colorInput.activeFocus) || (fxBadgeHover.hovered && root.hasExpression)
+            z: 200
+            anchors.bottom: parent.top
+            anchors.bottomMargin: 4
+            anchors.right: parent.right
+            implicitWidth: Math.min(parent.width, fxTooltipText.implicitWidth + 12)
+            implicitHeight: 20
+            radius: 4
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue * 0.9, 0.96)
+            border.color: root.inputError !== "" ? Theme.danger : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+            border.width: 1
+
+            Text {
+                id: fxTooltipText
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - 10)
+                elide: Text.ElideRight
+                text: root.inputError !== "" ? root.inputError : ("fx: " + root.currentExpression)
+                color: root.inputError !== "" ? Theme.danger : Theme.accent
+                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+            }
+        }
 
         RowLayout {
             anchors.fill: parent
@@ -201,15 +219,31 @@ ColumnLayout {
 
                 text: root.hasExpression ? root.currentExpression : ""
 
+                onTextEdited: {
+                    if (root.inputError !== "") root.inputError = ""
+                }
                 onAccepted: {
-                    root.commitInput(text)
-                    colorInput.focus = false
+                    if (root.commitInput(text)) {
+                        colorInput.focus = false
+                    }
                 }
                 Keys.onPressed: (event) => {
-                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Escape) {
-                        root.commitInput(text)
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        if (root.commitInput(text)) {
+                            colorInput.focus = false
+                        }
+                        event.accepted = true
+                    } else if (event.key === Qt.Key_Escape) {
+                        root.inputError = ""
+                        colorInput.text = root.hasExpression ? root.currentExpression : ""
                         colorInput.focus = false
                         event.accepted = true
+                    }
+                }
+                onActiveFocusChanged: {
+                    if (!activeFocus && root.inputError !== "") {
+                        root.inputError = ""
+                        colorInput.text = root.hasExpression ? root.currentExpression : ""
                     }
                 }
 
