@@ -8,6 +8,11 @@
     "connected": "接続済み",
     "disconnected": "切断"
   },
+  "usb": {
+    "connected": "接続済み",
+    "disconnected": "切断済み",
+    "generic_device": "USBデバイス"
+  },
   "kblayout": {
     "spanish": "スペイン語",
     "english_us": "英語 (US)",

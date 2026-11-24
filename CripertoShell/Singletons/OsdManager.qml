@@ -11,7 +11,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    // "volume" | "brightness" | "capslock" | "kblayout" | "bluetooth" | ""
+    // "volume" | "brightness" | "capslock" | "kblayout" | "bluetooth" | "usb" | ""
     property string active: ""
 
     // Estado de Volumen
@@ -108,6 +108,26 @@ Singleton {
         show("bluetooth")
     }
 
+    // Estado de USB
+    property string usbDeviceName: ""
+    property string usbDeviceIcon: Theme.iconsPath + "cable.svg"
+    property bool usbConnected: false
+    property string usbStatusText: ""
+    readonly property string usbText: usbDeviceName !== "" ? (usbDeviceName + " · " + usbStatusText) : ""
+
+    function triggerUsbOsd(deviceName, iconPath, isConnected) {
+        var nextName = (deviceName && deviceName !== "") ? deviceName : I18n.t("osd.usb.generic_device", "Dispositivo USB")
+        var nextIcon = (iconPath && iconPath !== "") ? iconPath : (Theme.iconsPath + "cable.svg")
+        var nextStatus = isConnected ? I18n.t("osd.usb.connected", "Conectado")
+                                     : I18n.t("osd.usb.disconnected", "Desconectado")
+
+        if (usbDeviceName !== nextName) usbDeviceName = nextName
+        if (usbDeviceIcon !== nextIcon) usbDeviceIcon = nextIcon
+        if (usbConnected !== isConnected) usbConnected = isConnected
+        if (usbStatusText !== nextStatus) usbStatusText = nextStatus
+        show("usb")
+    }
+
     // Detección de visibilidad de la barra (OSD Nuevo vs Viejo)
     readonly property bool isBarVisibleOnFocusedScreen: {
         var scrs = Quickshell.screens
@@ -159,6 +179,8 @@ Singleton {
             var hasBatt = btConnected && btBatteryPct > 0
             _btBatteryExtended = hasBatt
             hideTimer.interval = hasBatt ? (btBase + 200) : btBase
+        } else if (name === "usb") {
+            hideTimer.interval = btBaseDurationMs()
         } else if (isBarVisibleOnFocusedScreen && (name === "capslock" || name === "kblayout")) {
             hideTimer.interval = Math.max(baseDuration + 600, 2600)
         } else {

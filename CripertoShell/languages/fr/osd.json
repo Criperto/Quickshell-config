@@ -8,6 +8,11 @@
     "connected": "Connecté",
     "disconnected": "Déconnecté"
   },
+  "usb": {
+    "connected": "Connecté",
+    "disconnected": "Déconnecté",
+    "generic_device": "Périphérique USB"
+  },
   "kblayout": {
     "spanish": "Espagnol",
     "english_us": "Anglais (US)",

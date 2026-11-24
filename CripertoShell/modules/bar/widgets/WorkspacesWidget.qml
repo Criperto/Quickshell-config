@@ -30,7 +30,7 @@ Item {
     readonly property string effectiveOsdType: (osdType !== "") ? osdType : lastOsdType
 
     readonly property bool isSliderOsd: isOsd && (osdType === "volume" || osdType === "brightness")
-    readonly property bool isTextOsd: isOsd && (osdType === "capslock" || osdType === "kblayout" || osdType === "bluetooth")
+    readonly property bool isTextOsd: isOsd && (osdType === "capslock" || osdType === "kblayout" || osdType === "bluetooth" || osdType === "usb")
 
     property real lastOsdPercent: 0.5
     readonly property real liveOsdPercent: (osdType === "volume" || OsdManager.active === "volume")
@@ -76,6 +76,7 @@ Item {
         readonly property real textTrackW: {
             if (effectiveOsdType === "capslock")  return 180
             if (effectiveOsdType === "bluetooth") return (btRow ? Math.max(160, btRow.implicitWidth + 24) : 180)
+            if (effectiveOsdType === "usb")       return (usbRow ? Math.max(160, usbRow.implicitWidth + 24) : 180)
             return 130
         }
 
@@ -381,6 +382,50 @@ Item {
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: OsdManager.btConnected ? Theme.accent : Theme.muted
+                        }
+                    }
+                }
+
+                // D. USB (Icono estándar USB-IF + Nombre/Estado + Icono USB on/off)
+                RowLayout {
+                    id: usbRow
+                    anchors.centerIn: parent
+                    spacing: 8
+                    opacity: (isOsd && osdType === "usb") ? 1.0 : 0.0
+                    visible: opacity > 0.001
+                    Behavior on opacity {
+                        enabled: workspacesRoot.animationsEnabled
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
+
+                    Image {
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+                        source: OsdManager.usbDeviceIcon
+                        sourceSize: Qt.size(16, 16)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: OsdManager.usbConnected ? Theme.accent : Theme.muted
+                        }
+                    }
+
+                    Text {
+                        text: OsdManager.usbText
+                        color: Theme.text
+                        font { family: Theme.fontFamily; pixelSize: Math.max(10, Math.round(workspacesRoot.pillH * 0.65)); bold: true }
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    Image {
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+                        source: Theme.iconsPath + (OsdManager.usbConnected ? "usb.svg" : "usb-off.svg")
+                        sourceSize: Qt.size(16, 16)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: OsdManager.usbConnected ? Theme.accent : Theme.muted
                         }
                     }
                 }
