@@ -528,30 +528,53 @@ ClippingRectangle {
             spacing: 16
 
             ColumnLayout {
-                id: topSectionGroup
                 Layout.fillWidth: true
-                Layout.leftMargin: 16
-                Layout.rightMargin: 16
-                spacing: 16
+                spacing: 0
                 visible: !panelRoot.privacyMenuOpen
 
-                onImplicitHeightChanged: {
-                    if (implicitHeight > 0 && !panelRoot.privacyMenuOpen) {
-                        panelRoot.topSectionHeight = implicitHeight
-                        panelRoot.updatePrivacyGeom()
+                ColumnLayout {
+                    id: topSectionGroup
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 16
+                    Layout.rightMargin: 16
+                    spacing: 16
+
+                    onImplicitHeightChanged: {
+                        if (implicitHeight > 0 && !panelRoot.privacyMenuOpen) {
+                            panelRoot.topSectionHeight = implicitHeight
+                            panelRoot.updatePrivacyGeom()
+                        }
+                    }
+
+                    // 1. SECCIÓN DE BATERÍA (Condicional y Suelta)
+                    BatterySection {}
+
+                    // 2. sección ajustes rápidos
+                    QuickSettingsGrid {
+                        id: qs
+                        panelRoot: hostPanel
+                        dragController: qsDragController
+                        onEditModeChanged: {
+                            if (!editMode) qsDragController.cancelDrag();
+                        }
                     }
                 }
 
-                // 1. SECCIÓN DE BATERÍA (Condicional y Suelta)
-                BatterySection {}
-
-                // 2. sección ajustes rápidos
-                QuickSettingsGrid {
-                    id: qs
-                    panelRoot: hostPanel
-                    dragController: qsDragController
-                    onEditModeChanged: {
-                        if (!editMode) qsDragController.cancelDrag();
+                // Espaciador dinámico animado cuando un submenú corto (Grabación / Bandeja / Energía) supera topSectionHeight
+                Item {
+                    id: submenuOverflowSpacer
+                    Layout.fillWidth: true
+                    readonly property real _cardH: {
+                        if (panelRoot.recordingMenuOpen) return morphingRecordCard.expandedHeight;
+                        if (panelRoot.powerprofileMenuOpen) return morphingPowerCard.expandedHeight;
+                        if (panelRoot.trayMenuOpen && trayDetailView.currentApp === null) return morphingTrayCard.expandedHeight;
+                        return 0;
+                    }
+                    implicitHeight: Math.max(0, _cardH - panelRoot.topSectionHeight)
+                    visible: implicitHeight > 0.5
+                    Behavior on implicitHeight {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.25 }
                     }
                 }
             }
@@ -562,20 +585,6 @@ ClippingRectangle {
                 Layout.fillWidth: true
                 visible: panelRoot.privacyMenuOpen
                 implicitHeight: visible ? panelRoot.privacyGeom.height : 0
-            }
-
-            // Espaciador dinámico si un submenú corto (Grabación / Bandeja / Energía) supera topSectionHeight
-            Item {
-                id: submenuOverflowSpacer
-                Layout.fillWidth: true
-                readonly property real _cardH: {
-                    if (panelRoot.recordingMenuOpen) return morphingRecordCard.expandedHeight;
-                    if (panelRoot.powerprofileMenuOpen) return morphingPowerCard.expandedHeight;
-                    if (panelRoot.trayMenuOpen && trayDetailView.currentApp === null) return morphingTrayCard.expandedHeight;
-                    return 0;
-                }
-                visible: _cardH > panelRoot.topSectionHeight
-                implicitHeight: visible ? (_cardH - panelRoot.topSectionHeight) : 0
             }
 
             // 3. sección notificaciones (oculta en editMode estilo Android)
@@ -839,10 +848,12 @@ ClippingRectangle {
         expandedWidth: panelRoot.width - 32
         expandedHeight: trayDetailView.currentApp !== null
             ? Math.max(400, panelRoot.height - 32)
-            : Math.max(120, trayDetailView.implicitHeight)
+            : Math.max(panelRoot.topSectionHeight, trayDetailView.implicitHeight)
         fadeFromZero: !panelRoot.trayFromGrid
         fadeOutToZeroOnClose: !panelRoot.trayFromGrid
+        fadeMainLayer: trayDetailView.currentApp !== null
         fadeTopSection: true
+        restoreMainLayerOnClose: true
         mainLayerOpacityOnOpen: trayDetailView.currentApp !== null ? 0 : 1
         disableMainLayerOnOpen: trayDetailView.currentApp !== null
         dynamicHeightSpring: true
@@ -868,14 +879,6 @@ ClippingRectangle {
                 trayDetailView.resetView()
         }
 
-        Connections {
-            target: trayDetailView
-            function onCurrentAppChanged() {
-                if (panelRoot.trayMenuOpen && !morphingTrayCard.animating)
-                    mainContentLayer.opacity = trayDetailView.currentApp !== null ? 0 : 1
-            }
-        }
-
         detailChildren: SystemTraySubmenu {
             id: trayDetailView
             anchors.fill: parent
@@ -895,9 +898,8 @@ ClippingRectangle {
         collapsedHeight: panelRoot.recordingFromGrid ? panelRoot.recordingButtonGeom.height : 4
         collapsedRadius: panelRoot.recordingFromGrid ? 16 : SidePanelConfig.effectiveCornerRadius
         expandedWidth: panelRoot.width - 32
-        expandedHeight: (recordLoader.item && recordLoader.item.implicitHeight > 0)
-            ? recordLoader.item.implicitHeight
-            : 182
+        expandedHeight: Math.max(panelRoot.topSectionHeight,
+            (recordLoader.item && recordLoader.item.implicitHeight > 0) ? recordLoader.item.implicitHeight : 184)
         fadeFromZero: !panelRoot.recordingFromGrid
         fadeOutToZeroOnClose: !panelRoot.recordingFromGrid
         fadeMainLayer: false
@@ -945,9 +947,10 @@ ClippingRectangle {
         collapsedHeight: panelRoot.powerprofileFromGrid ? panelRoot.powerprofileButtonGeom.height : 4
         collapsedRadius: panelRoot.powerprofileFromGrid ? 16 : SidePanelConfig.effectiveCornerRadius
         expandedWidth: panelRoot.width - 32
-        expandedHeight: (powerLoader.item && powerLoader.item.implicitHeight > 0)
-            ? powerLoader.item.implicitHeight
-            : Math.max(140, 88 + (CpuPowerService.modes ? CpuPowerService.modes.length : 2) * 54)
+        expandedHeight: Math.max(panelRoot.topSectionHeight,
+            (powerLoader.item && powerLoader.item.implicitHeight > 0)
+                ? powerLoader.item.implicitHeight
+                : Math.max(140, 88 + (CpuPowerService.modes ? CpuPowerService.modes.length : 2) * 54))
         fadeFromZero: !panelRoot.powerprofileFromGrid
         fadeOutToZeroOnClose: !panelRoot.powerprofileFromGrid
         fadeMainLayer: false

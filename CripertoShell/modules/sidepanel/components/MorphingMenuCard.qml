@@ -124,8 +124,18 @@ Rectangle {
 
     function close() {
         if (!menuOpen) return
-        menuOpen = false
+        var curX = x
+        var curY = y
+        var curW = width
+        var curH = height
+        var curR = radius
         openAnim.stop()
+        menuOpen = false
+        x = curX
+        y = curY
+        width = curW
+        height = curH
+        radius = curR
         closeAnim.restart()
     }
 
