@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell.Bluetooth
 
 // QuickSettingsGrid.qml — Grilla dinámica estilo Android:
 // - Modo normal: cero textos/botones de cabecera (solo botones y barra de volumen).
@@ -30,39 +31,103 @@ ColumnLayout {
 
     readonly property var rowsModel: SidePanelConfig.quickSettingsRows || []
     readonly property int maxRows: SidePanelConfig.maxQuickRows
+    property int visibleActiveItemsCount: 0
 
     ListModel {
         id: rowsListModel
     }
 
-    // Sincroniza filas in-place para mantener vivos los delegados de QuickSettingsAnimatedRow
-    // y permitir que SpringAnimation interpole x/width al agregar/quitar botones.
+    // Sincroniza filas visibles in-place filtrando hardware Wi-Fi / BT ausente sin borrar
+    // la configuración en disco, y mapeando sourceRowIndex exacto para drag & drop.
     function _syncRowsModel() {
         var src = SidePanelConfig.toJsArray(qsGrid.rowsModel);
-        while (rowsListModel.count > src.length) {
-            rowsListModel.remove(rowsListModel.count - 1);
-        }
+        var filtered = [];
+        var activeCount = 0;
+
         for (var i = 0; i < src.length; i++) {
             var r = src[i];
-            var rType = (r && r.type) ? String(r.type) : "tiles";
-            var items = (r && rType === "tiles") ? SidePanelConfig.toJsArray(r.items) : [];
-            var itemsJsonStr = JSON.stringify(items);
-            if (i < rowsListModel.count) {
-                var cur = rowsListModel.get(i);
-                if (rType === "tiles") {
-                    if (cur.rowType !== rType) rowsListModel.setProperty(i, "rowType", rType);
-                    if (cur.itemsJson !== itemsJsonStr) rowsListModel.setProperty(i, "itemsJson", itemsJsonStr);
-                } else {
-                    if (cur.itemsJson !== itemsJsonStr) rowsListModel.setProperty(i, "itemsJson", itemsJsonStr);
-                    if (cur.rowType !== rType) rowsListModel.setProperty(i, "rowType", rType);
+            if (!r) continue;
+            var rType = r.type ? String(r.type) : "tiles";
+            if (rType === "tiles") {
+                var rawItems = SidePanelConfig.toJsArray(r.items);
+                var visItems = [];
+                for (var k = 0; k < rawItems.length; k++) {
+                    var tid = String(rawItems[k] || "");
+                    if (tid !== "" && qsGrid.qsCatalog.isTileSupported(tid)) {
+                        visItems.push(tid);
+                    }
+                }
+                if (visItems.length > 0) {
+                    activeCount += visItems.length;
+                    filtered.push({
+                        "rowType": "tiles",
+                        "itemsJson": JSON.stringify(visItems),
+                        "sourceRowIndex": i
+                    });
                 }
             } else {
-                rowsListModel.append({
+                activeCount += 1;
+                filtered.push({
                     "rowType": rType,
-                    "itemsJson": itemsJsonStr
+                    "itemsJson": "[]",
+                    "sourceRowIndex": i
                 });
             }
         }
+
+        if (filtered.length === 0) {
+            filtered.push({
+                "rowType": "tiles",
+                "itemsJson": JSON.stringify(["settings"]),
+                "sourceRowIndex": -1
+            });
+            activeCount = 1;
+        }
+
+        qsGrid.visibleActiveItemsCount = activeCount;
+
+        while (rowsListModel.count > filtered.length) {
+            rowsListModel.remove(rowsListModel.count - 1);
+        }
+        for (var j = 0; j < filtered.length; j++) {
+            var f = filtered[j];
+            if (j < rowsListModel.count) {
+                var cur = rowsListModel.get(j);
+                if (cur.rowType !== f.rowType) rowsListModel.setProperty(j, "rowType", f.rowType);
+                if (cur.itemsJson !== f.itemsJson) rowsListModel.setProperty(j, "itemsJson", f.itemsJson);
+                if (cur.sourceRowIndex !== f.sourceRowIndex) rowsListModel.setProperty(j, "sourceRowIndex", f.sourceRowIndex);
+            } else {
+                rowsListModel.append(f);
+            }
+        }
+    }
+
+    function _sourceRowAtBoundary(visBoundary) {
+        if (visBoundary <= 0) {
+            if (rowsListModel.count > 0) {
+                var firstIdx = rowsListModel.get(0).sourceRowIndex;
+                return firstIdx >= 0 ? firstIdx : 0;
+            }
+            return 0;
+        }
+        if (visBoundary >= rowsListModel.count) {
+            return qsGrid.rowsModel.length;
+        }
+        var sr = rowsListModel.get(visBoundary).sourceRowIndex;
+        return sr >= 0 ? sr : visBoundary;
+    }
+
+    Connections {
+        target: WifiState
+        function onWifiAvailableChanged() { qsGrid._syncRowsModel(); }
+    }
+    Connections {
+        target: BluetoothState
+        function onAvailableChanged() { qsGrid._syncRowsModel(); }
+    }
+    Connections {
+        target: Bluetooth
+        function onDefaultAdapterChanged() { qsGrid._syncRowsModel(); }
     }
 
     onRowsModelChanged: _syncRowsModel()
@@ -140,12 +205,12 @@ ColumnLayout {
         if (!pt) return { zone: "" };
 
         var count = rowsRepeater.count;
-        if (pt.x < -16 || pt.x > rowsCol.width + 16 || pt.y < -20 || pt.y > rowsCol.height + 28) {
+        if (pt.x < -4 || pt.x > rowsCol.width + 4 || pt.y < -12 || pt.y > rowsCol.height + 20) {
             return { zone: "" };
         }
 
         if (dragKind === "volume" || dragKind === "brightness") {
-            if (sourceOrigin === "pool" && count >= qsGrid.maxRows) {
+            if (sourceOrigin === "pool" && qsGrid.rowsModel.length >= qsGrid.maxRows) {
                 return { zone: "" };
             }
             var volBoundary = count;
@@ -157,7 +222,11 @@ ColumnLayout {
                     break;
                 }
             }
-            return { zone: "grid_slider_move", newRowIdx: volBoundary };
+            return {
+                zone: "grid_slider_move",
+                newRowIdx: qsGrid._sourceRowAtBoundary(volBoundary),
+                visualNewRowIdx: volBoundary
+            };
         }
 
         // Determinar si es posible crear una fila nueva
@@ -166,22 +235,23 @@ ColumnLayout {
             : null;
         var srcItems = (srcRow && srcRow.type === "tiles") ? SidePanelConfig.toJsArray(srcRow.items) : [];
         var willDropSrcRow = (srcRow && srcRow.type === "tiles" && srcItems.length === 1);
+        var cfgCount = qsGrid.rowsModel.length;
         var canNewRow = (sourceOrigin === "pool")
-            ? (count < qsGrid.maxRows)
-            : ((willDropSrcRow ? count : count + 1) <= qsGrid.maxRows);
+            ? (cfgCount < qsGrid.maxRows)
+            : ((willDropSrcRow ? cfgCount : cfgCount + 1) <= qsGrid.maxRows);
 
         if (count === 0) {
-            return { zone: "grid_new_row", newRowIdx: 0 };
+            return { zone: "grid_new_row", newRowIdx: 0, visualNewRowIdx: 0 };
         }
 
         // Borde superior de la primera fila o borde inferior de la última fila
         var firstItem = rowsRepeater.itemAt(0);
         var lastItem = rowsRepeater.itemAt(count - 1);
         if (firstItem && pt.y < firstItem.y + 8 && canNewRow) {
-            return { zone: "grid_new_row", newRowIdx: 0 };
+            return { zone: "grid_new_row", newRowIdx: qsGrid._sourceRowAtBoundary(0), visualNewRowIdx: 0 };
         }
         if (lastItem && pt.y > lastItem.y + lastItem.height - 8 && canNewRow) {
-            return { zone: "grid_new_row", newRowIdx: count };
+            return { zone: "grid_new_row", newRowIdx: qsGrid._sourceRowAtBoundary(count), visualNewRowIdx: count };
         }
 
         // Gaps entre filas
@@ -191,7 +261,7 @@ ColumnLayout {
             if (!cur || !nxt) continue;
             var midGap = (cur.y + cur.height + nxt.y) * 0.5;
             if (Math.abs(pt.y - midGap) <= 10 && canNewRow) {
-                return { zone: "grid_new_row", newRowIdx: g + 1 };
+                return { zone: "grid_new_row", newRowIdx: qsGrid._sourceRowAtBoundary(g + 1), visualNewRowIdx: g + 1 };
             }
         }
 
@@ -200,29 +270,32 @@ ColumnLayout {
             var rowItem = rowsRepeater.itemAt(i);
             if (!rowItem) continue;
             if (pt.y >= rowItem.y - 4 && pt.y <= rowItem.y + rowItem.height + 4) {
-                var rowData = qsGrid.rowsModel[i];
+                var realIdx = rowItem.sourceRowIndex >= 0 ? rowItem.sourceRowIndex : i;
+                var rowData = qsGrid.rowsModel[realIdx];
                 if (!rowData) continue;
 
                 if (rowData.type === "volume" || rowData.type === "brightness") {
                     if (!canNewRow) return { zone: "" };
                     var above = pt.y < (rowItem.y + rowItem.height * 0.5);
-                    return { zone: "grid_new_row", newRowIdx: above ? i : i + 1 };
+                    var vb = above ? i : i + 1;
+                    return { zone: "grid_new_row", newRowIdx: qsGrid._sourceRowAtBoundary(vb), visualNewRowIdx: vb };
                 }
 
                 var rowItems = SidePanelConfig.toJsArray(rowData.items);
-                var canAccept = (i === sourceRow) || (rowItems.length < SidePanelConfig.maxTilesPerRow);
+                var canAccept = (realIdx === sourceRow) || (rowItems.length < SidePanelConfig.maxTilesPerRow);
                 if (canAccept && rowItem.tilesRowRef) {
                     var slotIdx = rowItem.tilesRowRef.computeDropIndex(pt.x);
-                    if (i === sourceRow && rowItems.length > 0) {
+                    if (realIdx === sourceRow && rowItems.length > 0) {
                         slotIdx = Math.max(0, Math.min(rowItems.length - 1, slotIdx));
                     }
-                    return { zone: "grid_row", row: i, slot: slotIdx };
+                    return { zone: "grid_row", row: realIdx, slot: slotIdx };
                 }
 
                 // Fila llena (4 ítems): ofrecer nueva fila arriba/abajo si entra
                 if (canNewRow) {
                     var upperHalf = pt.y < (rowItem.y + rowItem.height * 0.5);
-                    return { zone: "grid_new_row", newRowIdx: upperHalf ? i : i + 1 };
+                    var vBoundary = upperHalf ? i : i + 1;
+                    return { zone: "grid_new_row", newRowIdx: qsGrid._sourceRowAtBoundary(vBoundary), visualNewRowIdx: vBoundary };
                 }
                 return { zone: "" };
             }
@@ -394,9 +467,10 @@ ColumnLayout {
                     id: rowBlock
                     required property string rowType
                     required property string itemsJson
+                    required property int sourceRowIndex
                     required property int index
 
-                    readonly property int rowIndex: index
+                    readonly property int rowIndex: sourceRowIndex
                     readonly property var itemsArr: {
                         if (rowType !== "tiles" || !itemsJson) return [];
                         try {
@@ -479,7 +553,7 @@ ColumnLayout {
                 x: 0
                 y: {
                     if (!visible) return 0;
-                    var idx = qsGrid.dragController.dropNewRowIndex;
+                    var idx = qsGrid.dragController.dropVisualNewRowIndex;
                     var cnt = rowsRepeater.count;
                     if (cnt === 0 || idx <= 0) return 0;
                     if (idx >= cnt) return Math.max(0, rowsCol.height - 4);

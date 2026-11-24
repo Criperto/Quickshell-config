@@ -16,7 +16,8 @@
     "ready_to_record": "准备就绪",
     "app_name": "系统",
     "saved_title": "录屏已保存",
-    "saved_body": "录制已保存至 %1"
+    "saved_body": "录制已保存至 %1",
+    "manage": "管理录制"
   },
   "bluetooth": {
     "no_adapter": "未找到蓝牙适配器。",

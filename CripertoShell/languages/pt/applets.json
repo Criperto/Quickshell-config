@@ -16,7 +16,8 @@
     "ready_to_record": "Pronto para gravar",
     "app_name": "Sistema",
     "saved_title": "Gravação salva",
-    "saved_body": "Gravação salva em %1"
+    "saved_body": "Gravação salva em %1",
+    "manage": "Gerenciar gravação"
   },
   "bluetooth": {
     "no_adapter": "Nenhum adaptador Bluetooth encontrado.",

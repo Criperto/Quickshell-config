@@ -25,6 +25,18 @@ ClippingRectangle {
     signal closeRequested()
 
     property int activePage: 0
+    property bool useExternalDragGhost: false
+    readonly property alias dragControllerRef: qsDragController
+    readonly property alias catalogRef: panelCatalog
+    readonly property bool wifiHardwareAvailable: WifiState.wifiAvailable
+    readonly property bool btHardwareAvailable: BluetoothState.available || (Bluetooth.defaultAdapter !== null)
+
+    onWifiHardwareAvailableChanged: {
+        if (!wifiHardwareAvailable && wifiMenuOpen) closeWifiMenu();
+    }
+    onBtHardwareAvailableChanged: {
+        if (!btHardwareAvailable && btMenuOpen) closeBtMenu();
+    }
     onActivePageChanged: {
         if (activePage !== 0) {
             snapFinishAllCloseAnims()
@@ -432,6 +444,8 @@ ClippingRectangle {
 
     function openMorphMenu(name) {
         var clean = _normalizeMenuName(name)
+        if (clean === "wifi" && !panelRoot.wifiHardwareAvailable) return;
+        if (clean === "bt" && !panelRoot.btHardwareAvailable) return;
         if (clean === "wallpapers") {
             openWallpaperMenu("");
             return;
@@ -643,58 +657,16 @@ ClippingRectangle {
         }
     }
 
-    // Capa flotante sin clipping para el elemento arrastrado entre la grilla y el cajón inferior
-    Item {
+    // Fallback local cuando SidePanelContent corre embebido sin ventana Wayland padre
+    QuickSettingDragGhost {
         id: dragGhostOverlay
         anchors.fill: parent
         z: 60
-        visible: qsDragController.active
-
-        QuickSettingTile {
-            visible: qsDragController.active && qsDragController.dragKind === "tile"
-            x: qsDragController.pointerX - qsDragController.grabOffsetX
-            y: qsDragController.pointerY - qsDragController.grabOffsetY
-            width: qsDragController.ghostWidth
-            height: qsDragController.ghostHeight
-            scale: 1.04
-            compactMode: qsDragController.ghostCompact
-            interactive: false
-            editMode: false
-            hideWhenElevated: false
-            animateColor: false
-            tileSpec: (qsDragController.active && qsDragController.dragKind === "tile")
-                ? panelCatalog.getTileSpec(qsDragController.tileId)
-                : null
-
-            layer.enabled: visible && !GamemodeService.gamemodeActive
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#99000000"
-                shadowBlur: 0.7
-                shadowVerticalOffset: 6
-            }
-        }
-
-        QuickSettingSliderCard {
-            visible: qsDragController.active && (qsDragController.dragKind === "volume" || qsDragController.dragKind === "brightness")
-            x: qsDragController.pointerX - qsDragController.grabOffsetX
-            y: qsDragController.pointerY - qsDragController.grabOffsetY
-            width: qsDragController.ghostWidth
-            height: qsDragController.ghostHeight
-            scale: 1.02
-            sliderKind: qsDragController.dragKind === "brightness" ? "brightness" : "volume"
-            panelRoot: panelRoot
-            interactive: false
-            isFloatingGhost: true
-
-            layer.enabled: visible && !GamemodeService.gamemodeActive
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#99000000"
-                shadowBlur: 0.7
-                shadowVerticalOffset: 6
-            }
-        }
+        dragController: panelRoot.useExternalDragGhost ? null : qsDragController
+        catalog: panelCatalog
+        panelRoot: panelRoot
+        hostBoundsWidth: panelRoot.width
+        hostBoundsHeight: panelRoot.height
     }
 
     MorphingMenuCard {
@@ -710,10 +682,10 @@ ClippingRectangle {
         expandedHeight: Math.max(400, panelRoot.height - 32)
         color: panelRoot.activeWifiColor
         contentTextColor: WifiState.wifiEnabled ? Theme.textOn(panelRoot.activeWifiColor) : panelRoot.wifiOffTextColor
-        fadeFromZero: !panelRoot.wifiFromGrid
-        fadeOutToZeroOnClose: !panelRoot.wifiFromGrid
-        keepVisibleWhenClosed: panelRoot.wifiFromGrid
-        hasButtonContent: panelRoot.wifiFromGrid
+        fadeFromZero: !(panelRoot.wifiFromGrid && panelRoot.wifiHardwareAvailable)
+        fadeOutToZeroOnClose: !(panelRoot.wifiFromGrid && panelRoot.wifiHardwareAvailable)
+        keepVisibleWhenClosed: panelRoot.wifiFromGrid && panelRoot.wifiHardwareAvailable
+        hasButtonContent: panelRoot.wifiFromGrid && panelRoot.wifiHardwareAvailable
 
         buttonChildren: QuickSettingTile {
             anchors.fill: parent
@@ -749,10 +721,10 @@ ClippingRectangle {
         expandedHeight: Math.max(400, panelRoot.height - 32)
         color: panelRoot.activeBtColor
         contentTextColor: panelRoot.btEnabled ? Theme.textOn(panelRoot.activeBtColor) : panelRoot.wifiOffTextColor
-        fadeFromZero: !panelRoot.btFromGrid
-        fadeOutToZeroOnClose: !panelRoot.btFromGrid
-        keepVisibleWhenClosed: panelRoot.btFromGrid
-        hasButtonContent: panelRoot.btFromGrid
+        fadeFromZero: !(panelRoot.btFromGrid && panelRoot.btHardwareAvailable)
+        fadeOutToZeroOnClose: !(panelRoot.btFromGrid && panelRoot.btHardwareAvailable)
+        keepVisibleWhenClosed: panelRoot.btFromGrid && panelRoot.btHardwareAvailable
+        hasButtonContent: panelRoot.btFromGrid && panelRoot.btHardwareAvailable
 
         buttonChildren: QuickSettingTile {
             anchors.fill: parent

@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth
 import CripertoShell 1.0
 
 // QuickSettingsCatalog.qml — Catálogo centralizado de botones built-in y personalizados.
@@ -8,6 +9,17 @@ QtObject {
     id: catalog
 
     property Item panelRoot: null
+
+    readonly property bool wifiHardwareAvailable: WifiState.wifiAvailable
+    readonly property bool btHardwareAvailable: BluetoothState.available || (Bluetooth.defaultAdapter !== null)
+
+    function isTileSupported(tileId) {
+        if (!tileId) return false;
+        var id = String(tileId);
+        if (id === "wifi") return wifiHardwareAvailable;
+        if (id === "bluetooth") return btHardwareAvailable;
+        return true;
+    }
 
     readonly property color offColor: (panelRoot && panelRoot.wifiOffColor !== undefined)
         ? panelRoot.wifiOffColor
@@ -36,7 +48,7 @@ QtObject {
             { id: "recording",    title: I18n.t("applets.quicksettings.recording", "Grabación"),           iconSource: Theme.iconsPath + "screen-record.svg",        hasSubmenu: true,  isCustom: false },
             { id: "tray",         title: I18n.t("applets.quicksettings.tray", "Bandeja"),                  iconSource: Theme.iconsPath + "tab.svg",                  hasSubmenu: true,  isCustom: false },
             { id: "dnd",          title: I18n.t("applets.quicksettings.dnd", "No molestar"),               iconSource: Theme.iconsPath + "notifications-off.svg",    hasSubmenu: false, isCustom: false },
-            { id: "gamemode",     title: I18n.t("applets.quicksettings.gamemode", "Modo Juego"),           iconSource: Theme.iconsPath + "toy.svg",                  hasSubmenu: false, isCustom: false },
+            { id: "gamemode",     title: I18n.t("applets.quicksettings.gamemode", "Modo Juego"),           iconSource: Theme.iconsPath + "joystick.svg",             hasSubmenu: false, isCustom: false },
             { id: "caffeine",     title: I18n.t("applets.quicksettings.caffeine", "Cafeína"),              iconSource: Theme.iconsPath + "coffee.svg",               hasSubmenu: false, isCustom: false },
             { id: "powerprofile", title: I18n.t("applets.quicksettings.power_profile", "Energía"),         iconSource: Theme.iconsPath + "balance.svg",              hasSubmenu: true,  isCustom: false },
             { id: "wallpapers",   title: I18n.t("applets.quicksettings.wallpapers", "Fondos"),             iconSource: Theme.iconsPath + "wallpaper.svg",            hasSubmenu: false, isCustom: false },
@@ -48,7 +60,13 @@ QtObject {
     }
 
     function allAvailableTiles() {
-        var list = allBuiltinMetadata();
+        var rawBuiltin = allBuiltinMetadata();
+        var list = [];
+        for (var k = 0; k < rawBuiltin.length; k++) {
+            if (rawBuiltin[k] && isTileSupported(rawBuiltin[k].id)) {
+                list.push(rawBuiltin[k]);
+            }
+        }
         var customBtns = SidePanelConfig.customQuickButtons || [];
         for (var i = 0; i < customBtns.length; i++) {
             var b = customBtns[i];
@@ -69,6 +87,7 @@ QtObject {
     function getTileSpec(tileId) {
         if (!tileId) return null;
         var id = String(tileId);
+        if (!isTileSupported(id)) return null;
         var p = catalog.panelRoot;
 
         if (id === "wifi") {
@@ -201,7 +220,7 @@ QtObject {
                 id: "gamemode",
                 title: I18n.t("applets.quicksettings.gamemode", "Modo Juego"),
                 subtitle: GamemodeService.isLocked ? I18n.t("applets.quicksettings.gamemode_locked", "Por ahorro") : "",
-                iconSource: Theme.iconsPath + "toy.svg",
+                iconSource: Theme.iconsPath + "joystick.svg",
                 colorizeIcon: true,
                 iconRotation: 0,
                 active: gOn,
@@ -384,6 +403,7 @@ QtObject {
     function triggerPrimary(tileId) {
         if (!tileId) return;
         var id = String(tileId);
+        if (!isTileSupported(id)) return;
         var p = catalog.panelRoot;
 
         if (id === "wifi") {
@@ -466,6 +486,7 @@ QtObject {
     function triggerSecondary(tileId) {
         if (!tileId) return;
         var id = String(tileId);
+        if (!isTileSupported(id)) return;
         var p = catalog.panelRoot;
 
         if (id === "wifi" && p) { p.openMorphMenu("wifi"); return; }

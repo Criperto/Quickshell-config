@@ -137,7 +137,9 @@ SidePanelContent 1.0 modules/sidepanel/SidePanelContent.qml
 QuickSettingsCatalog 1.0 modules/sidepanel/components/QuickSettingsCatalog.qml
 QuickSettingsGrid 1.0 modules/sidepanel/components/QuickSettingsGrid.qml
 QuickSettingsDragController 1.0 modules/sidepanel/components/QuickSettingsDragController.qml
+QuickSettingDragGhost 1.0 modules/sidepanel/components/QuickSettingDragGhost.qml
 QuickSettingSliderCard 1.0 modules/sidepanel/components/QuickSettingSliderCard.qml
+BellSwingAnim 1.0 modules/sidepanel/components/BellSwingAnim.qml
 QuickSettingTile 1.0 modules/sidepanel/components/QuickSettingTile.qml
 QuickSettingsAnimatedRow 1.0 modules/sidepanel/components/QuickSettingsAnimatedRow.qml
 QuickSettingsAvailablePool 1.0 modules/sidepanel/components/QuickSettingsAvailablePool.qml

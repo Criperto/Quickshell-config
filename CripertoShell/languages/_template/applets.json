@@ -16,7 +16,8 @@
     "ready_to_record": "",
     "app_name": "",
     "saved_title": "",
-    "saved_body": ""
+    "saved_body": "",
+    "manage": ""
   },
   "bluetooth": {
     "no_adapter": "",
