@@ -109,23 +109,36 @@ Singleton {
     }
 
     // Estado de USB
+    property string usbDeviceKey: ""
     property string usbDeviceName: ""
     property string usbDeviceIcon: Theme.iconsPath + "cable.svg"
     property bool usbConnected: false
     property string usbStatusText: ""
     readonly property string usbText: usbDeviceName !== "" ? (usbDeviceName + " · " + usbStatusText) : ""
 
-    function triggerUsbOsd(deviceName, iconPath, isConnected) {
+    function triggerUsbOsd(deviceName, iconPath, isConnected, deviceKey) {
         var nextName = (deviceName && deviceName !== "") ? deviceName : I18n.t("osd.usb.generic_device", "Dispositivo USB")
         var nextIcon = (iconPath && iconPath !== "") ? iconPath : (Theme.iconsPath + "cable.svg")
         var nextStatus = isConnected ? I18n.t("osd.usb.connected", "Conectado")
                                      : I18n.t("osd.usb.disconnected", "Desconectado")
 
+        usbDeviceKey = deviceKey || ""
         if (usbDeviceName !== nextName) usbDeviceName = nextName
         if (usbDeviceIcon !== nextIcon) usbDeviceIcon = nextIcon
         if (usbConnected !== isConnected) usbConnected = isConnected
         if (usbStatusText !== nextStatus) usbStatusText = nextStatus
         show("usb")
+    }
+
+    function refineUsbOsd(deviceKey, deviceName, iconPath) {
+        if (root.active !== "usb" || !root.usbConnected) return
+        if (!deviceKey || root.usbDeviceKey !== deviceKey) return
+        if (deviceName && deviceName !== "" && root.usbDeviceName !== deviceName) {
+            root.usbDeviceName = deviceName
+        }
+        if (iconPath && iconPath !== "" && root.usbDeviceIcon !== iconPath) {
+            root.usbDeviceIcon = iconPath
+        }
     }
 
     // Detección de visibilidad de la barra (OSD Nuevo vs Viejo)
@@ -156,6 +169,9 @@ Singleton {
             btActiveDevice = null
             btBatteryPct = -1
             _btBatteryExtended = false
+        }
+        if (active !== "usb") {
+            usbDeviceKey = ""
         }
     }
 
