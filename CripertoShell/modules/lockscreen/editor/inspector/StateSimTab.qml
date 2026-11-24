@@ -121,29 +121,44 @@ ColumnLayout {
         return list
     }
 
-    // ESCANEO Y LISTA DE VARIABLES DEL SISTEMA (LockEnv)
-    function isVarUsedInPreset(varName) {
-        if (!root.stateRef || !root.stateRef.objects) return false
-        var isMediaVar = ["hasMedia", "hasCover", "isPlaying", "mediaProgress", "mediaPosition", "mediaLength", "canNext", "canPrev", "isShuffle", "isLoop"].indexOf(varName) !== -1
-
-        for (var i = 0; i < root.stateRef.objects.length; i++) {
-            var obj = root.stateRef.objects[i]
-            if (isMediaVar && (obj.type === "media_title" || obj.type === "media_artist" || obj.type === "media_cover" || obj.type === "media_art" || obj.type === "media_button" || (obj.type && obj.type.indexOf("media_") === 0))) {
-                return true
+    // ESCANEO CACHEADO DE VARIABLES DEL SISTEMA EN UN SOLO PASE O(N)
+    readonly property var usedVarsMap: {
+        var _mr = root.stateRef ? root.stateRef.metaRevision : 0
+        var objs = (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
+        var map = {}
+        var mediaKeys = ["hasMedia", "hasCover", "isPlaying", "mediaProgress", "mediaPosition", "mediaLength", "canNext", "canPrev", "isShuffle", "isLoop"]
+        var hasAnyMediaWidget = false
+        var corpus = ""
+        for (var i = 0; i < objs.length; i++) {
+            var obj = objs[i]
+            if (!obj) continue
+            if (!hasAnyMediaWidget && (obj.type === "media_title" || obj.type === "media_artist" || obj.type === "media_cover" || obj.type === "media_art" || obj.type === "media_button" || (obj.type && obj.type.indexOf("media_") === 0))) {
+                hasAnyMediaWidget = true
             }
-            if (obj.condition && String(obj.condition).indexOf(varName) !== -1) return true
+            if (obj.condition) corpus += " " + String(obj.condition)
+            if (obj.visibleCondition) corpus += " " + String(obj.visibleCondition)
             if (obj.expressions) {
-                for (var k in obj.expressions) {
-                    if (String(obj.expressions[k]).indexOf(varName) !== -1) return true
-                }
+                for (var k in obj.expressions) corpus += " " + String(obj.expressions[k])
             }
             if (obj.actions) {
-                for (var ak in obj.actions) {
-                    if (String(obj.actions[ak]).indexOf(varName) !== -1) return true
-                }
+                for (var ak in obj.actions) corpus += " " + String(obj.actions[ak])
             }
         }
-        return false
+        if (hasAnyMediaWidget) {
+            for (var m = 0; m < mediaKeys.length; m++) map[mediaKeys[m]] = true
+        }
+        if (corpus !== "") {
+            var defs = systemVarsDefinitions
+            for (var d = 0; d < defs.length; d++) {
+                var key = defs[d].key
+                if (!map[key] && corpus.indexOf(key) !== -1) map[key] = true
+            }
+        }
+        return map
+    }
+
+    function isVarUsedInPreset(varName) {
+        return Boolean(usedVarsMap[varName])
     }
 
     readonly property var systemVarsDefinitions: [

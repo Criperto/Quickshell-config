@@ -32,6 +32,7 @@ Item {
     property bool isSecondaryArtboard: false
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
     readonly property bool _isLiveWallpaperSource: layerRoot.isEditMode || layerRoot.isTestMode
+    readonly property var _emptyObj: ({ id: "", type: "shape", visible: false, isMask: false })
 
     readonly property bool hasActiveLiquidGlass: {
         var objs = editorState ? editorState.objects : null
@@ -44,15 +45,16 @@ Item {
 
     function _refreshStaticGlassSource() {
         if (!layerRoot.hasActiveLiquidGlass || LockEnv.gamemodeActive) return
-        if (!layerRoot._isLiveWallpaperSource) {
-            sharedWallpaperGlassSourceItem.scheduleUpdate()
-        }
+        sharedWallpaperGlassSourceItem.scheduleUpdate()
     }
+
+    onHasActiveLiquidGlassChanged: if (layerRoot.hasActiveLiquidGlass) Qt.callLater(layerRoot._refreshStaticGlassSource)
+    onWallpaperItemChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
 
     ShaderEffectSource {
         id: sharedWallpaperGlassSourceItem
         visible: false
-        live: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive && (layerRoot._isLiveWallpaperSource || !layerRoot.elementsReady)
+        live: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive && !layerRoot.elementsReady
         mipmap: true
         smooth: true
         sourceItem: layerRoot.wallpaperItem
@@ -405,12 +407,18 @@ Item {
     // Evita ejecutar N shaders mask_feather cuando N widgets usan la misma máscara.
     Repeater {
         id: wpFeatherCacheRepeater
-        model: (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
+        model: (layerRoot.editorState && layerRoot.editorState.objectsListModel) ? layerRoot.editorState.objectsListModel : []
         onCountChanged: layerRoot.wpFeatherCacheRevision++
 
         delegate: Item {
             id: wpFeatherEntry
-            required property var modelData
+            required property string objId
+            required property int rev
+            required property int index
+            readonly property var modelData: {
+                var _r = rev
+                return layerRoot.editorState ? (layerRoot.editorState.getObjectById(objId) || layerRoot._emptyObj) : layerRoot._emptyObj
+            }
 
             readonly property string cacheMaskId: modelData ? (modelData.id || "") : ""
             readonly property bool isWpMaskObj: Boolean(modelData && modelData.type === "wallpaper_mask" && modelData.isMask === true && modelData.visible !== false && !layerRoot.isWallpaperBlurred)
@@ -429,7 +437,11 @@ Item {
             readonly property bool isCacheReady: Boolean(isActiveCache && featherRawImg.status === Image.Ready && featherFxLoader.status === Loader.Ready && featherFxLoader.item !== null)
             property alias sharedFeatherSource: sharedFeatherTex
 
-            onIsCacheReadyChanged: layerRoot.wpFeatherCacheRevision++
+            onEffFeatherChanged: sharedFeatherSyncTimer.restart()
+            onIsCacheReadyChanged: {
+                layerRoot.wpFeatherCacheRevision++
+                if (isCacheReady) sharedFeatherSyncTimer.restart()
+            }
             Component.onDestruction: layerRoot.wpFeatherCacheRevision++
 
             visible: isCacheReady
@@ -438,6 +450,13 @@ Item {
             y: 0
             width: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.width : layerRoot.sWidth)
             height: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.height : layerRoot.sHeight)
+
+            Timer {
+                id: sharedFeatherSyncTimer
+                interval: 32
+                repeat: false
+                onTriggered: if (wpFeatherEntry.isCacheReady) sharedFeatherTex.scheduleUpdate()
+            }
 
             Image {
                 id: featherRawImg
@@ -449,19 +468,24 @@ Item {
                 asynchronous: true
                 cache: true
                 source: wpFeatherEntry.isActiveCache ? layerRoot.resolveWpMaskPath(wpFeatherEntry.modelData) : ""
+                onStatusChanged: if (status === Image.Ready) {
+                    if (featherFxLoader.item) featherFxLoader.item.scheduleUpdate()
+                    sharedFeatherSyncTimer.restart()
+                }
             }
 
             Loader {
                 id: featherFxLoader
                 anchors.fill: parent
                 active: wpFeatherEntry.isActiveCache && featherRawImg.status === Image.Ready
+                onLoaded: sharedFeatherSyncTimer.restart()
                 sourceComponent: Component {
                     LockMaskFeatherEffect {
                         anchors.fill: parent
                         maskItem: featherRawImg
                         featherPx: wpFeatherEntry.effFeather
                         mode: 0.0
-                        live: layerRoot._isLiveWallpaperSource
+                        live: false
                     }
                 }
             }
@@ -471,7 +495,7 @@ Item {
                 anchors.fill: parent
                 visible: false
                 hideSource: true
-                live: true
+                live: false
                 smooth: true
                 sourceItem: wpFeatherEntry.isCacheReady ? featherFxLoader.item : null
             }
@@ -685,7 +709,7 @@ Item {
                         maskItem: wpMaskRawImage
                         featherPx: stencilItem.effMaskFeather
                         mode: 0.0
-                        live: layerRoot._isLiveWallpaperSource
+                        live: false
                     }
                 }
             }
@@ -850,12 +874,17 @@ Item {
     // Repeater de elementos
     Repeater {
         id: objectsRepeater
-        model: (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
+        model: (layerRoot.editorState && layerRoot.editorState.objectsListModel) ? layerRoot.editorState.objectsListModel : []
 
         delegate: Item {
             id: itemContainer
-            required property var modelData
+            required property string objId
+            required property int rev
             required property int index
+            readonly property var modelData: {
+                var _r = rev
+                return layerRoot.editorState ? (layerRoot.editorState.getObjectById(objId) || layerRoot._emptyObj) : layerRoot._emptyObj
+            }
             readonly property bool _isWpMask: WidgetRegistry.isWallpaperMask(itemContainer.modelData.type)
             readonly property var _widgetSpec: layerRoot._resolveWidgetSpec(itemContainer.modelData.type)
             readonly property alias itemLoaderRef: itemLoader
@@ -872,6 +901,7 @@ Item {
             }
 
             readonly property var maskTargetObjs: {
+                var _mr = layerRoot.editorState ? layerRoot.editorState.metaRevision : 0
                 if (!modelData.isMask) return []
                 if (modelData.type === "wallpaper_mask" && layerRoot.isWallpaperBlurred) return []
                 var targets = modelData.maskTargetIds || (modelData.maskTargetId ? [modelData.maskTargetId] : [])
@@ -939,9 +969,12 @@ Item {
                 }
                 return mult
             }
-            readonly property real parentGroupOpacity: (modelData && modelData.groupId)
-                ? getEffectiveGroupOpacity(modelData.groupId)
-                : 1.0
+            readonly property real parentGroupOpacity: {
+                var _mr = layerRoot.editorState ? layerRoot.editorState.metaRevision : 0
+                return (modelData && modelData.groupId)
+                    ? getEffectiveGroupOpacity(modelData.groupId)
+                    : 1.0
+            }
 
             readonly property bool isTargetVisible: layerRoot.isObjectMatchingThisScreen(modelData)
 
@@ -956,6 +989,7 @@ Item {
             enabled: isTargetVisible
 
             readonly property var activeMasks: {
+                var _mr = layerRoot.editorState ? layerRoot.editorState.metaRevision : 0
                 var list = []
                 if (!layerRoot.editorState || !layerRoot.editorState.objects || !itemContainer.modelData) return list
                 var myId = itemContainer.modelData.id
@@ -1127,6 +1161,7 @@ Item {
             }
 
             readonly property real occlusionRatio: {
+                if (depthCutoutMode !== "limit_50") return 0.0
                 if (!activeWpMaskPath || activeWpMaskPath === "" || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
 
                 var left = elemCenterX - elemWidth / 2
@@ -1487,12 +1522,17 @@ Item {
 
     Repeater {
         id: frontCharRepeater
-        model: (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
+        model: (layerRoot.editorState && layerRoot.editorState.objectsListModel) ? layerRoot.editorState.objectsListModel : []
 
         delegate: Item {
             id: frontItemContainer
-            required property var modelData
+            required property string objId
+            required property int rev
             required property int index
+            readonly property var modelData: {
+                var _r = rev
+                return layerRoot.editorState ? (layerRoot.editorState.getObjectById(objId) || layerRoot._emptyObj) : layerRoot._emptyObj
+            }
 
             readonly property int _repCount: objectsRepeater.count
             readonly property var baseHolder: (_repCount > index) ? objectsRepeater.itemAt(index) : null

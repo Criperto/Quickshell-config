@@ -31,7 +31,26 @@ function getObjectBounds(obj, sW, sH, stateRef, LockGeometry) {
     return { cx: cx, cy: cy, w: w, h: h, left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 }
 }
 
-function computeDragSpacing(cx, cy, myW, myH, selIds, sW, sH, stateRef, LockGeometry) {
+function buildSnapCache(objects, selIds, sW, sH, stateRef, LockGeometry) {
+    if (!objects) return []
+    var cache = []
+    var selLookup = {}
+    if (selIds) {
+        for (var s = 0; s < selIds.length; s++) selLookup[selIds[s]] = true
+    }
+    for (var i = 0; i < objects.length; i++) {
+        var other = objects[i]
+        if (!other || selLookup[other.id]) continue
+        if (other.type === "wallpaper_mask") continue
+        var ob = getObjectBounds(other, sW, sH, stateRef, LockGeometry)
+        ob.id = other.id
+        ob.groupId = other.groupId || null
+        cache.push(ob)
+    }
+    return cache
+}
+
+function computeDragSpacing(cx, cy, myW, myH, selIds, sW, sH, stateRef, LockGeometry, cachedBounds) {
     if (!stateRef || !stateRef.objects || !stateRef.snapEnabled) {
         return []
     }
@@ -40,11 +59,9 @@ function computeDragSpacing(cx, cy, myW, myH, selIds, sW, sH, stateRef, LockGeom
     var spacings = []
     var nearLeft = null, nearRight = null, nearTop = null, nearBottom = null
 
-    for (var oi = 0; oi < stateRef.objects.length; oi++) {
-        var other = stateRef.objects[oi]
-        if (selIds.indexOf(other.id) !== -1) continue
-        if (other.type === "wallpaper_mask") continue
-        var ob = getObjectBounds(other, sW, sH, stateRef, LockGeometry)
+    var sourceList = cachedBounds || buildSnapCache(stateRef.objects, selIds, sW, sH, stateRef, LockGeometry)
+    for (var oi = 0; oi < sourceList.length; oi++) {
+        var ob = sourceList[oi]
 
         if (ob.bottom > myT && ob.top < myB) {
             if (ob.right <= myL) {
@@ -80,7 +97,7 @@ function computeDragSpacing(cx, cy, myW, myH, selIds, sW, sH, stateRef, LockGeom
     return spacings
 }
 
-function checkSnapping(rawX, rawY, sW, sH, myW, myH, stateRef, LockGeometry) {
+function checkSnapping(rawX, rawY, sW, sH, myW, myH, stateRef, LockGeometry, cachedBounds) {
     var emptyFlags = { centerX: false, centerY: false, thirdLeft: false, thirdRight: false, thirdTop: false, thirdBottom: false }
     if (!stateRef || !stateRef.snapEnabled) {
         return { x: rawX, y: rawY, guides: [], spacings: [], flags: emptyFlags }
@@ -150,14 +167,12 @@ function checkSnapping(rawX, rawY, sW, sH, myW, myH, stateRef, LockGeometry) {
 
         var horizNeighbors = []
         var vertNeighbors = []
-        for (var oi = 0; oi < stateRef.objects.length; oi++) {
-            var other = stateRef.objects[oi]
-            if (selIds.indexOf(other.id) !== -1) continue
-            if (other.type === "wallpaper_mask") continue
-            var ob = getObjectBounds(other, sW, sH, stateRef, LockGeometry)
+        var snapSource = cachedBounds || buildSnapCache(stateRef.objects, selIds, sW, sH, stateRef, LockGeometry)
+        for (var oi = 0; oi < snapSource.length; oi++) {
+            var ob = snapSource[oi]
             if (ob.bottom > myTop && ob.top < myBottom) horizNeighbors.push(ob)
             if (ob.right > myLeft && ob.left < myRight) vertNeighbors.push(ob)
-            if (other.groupId && selIds.indexOf(other.groupId) !== -1) continue
+            if (ob.groupId && selIds.indexOf(ob.groupId) !== -1) continue
 
             var dist = Math.sqrt((rawX - ob.cx) * (rawX - ob.cx) + (rawY - ob.cy) * (rawY - ob.cy))
             var xChecks = [
@@ -242,6 +257,6 @@ function checkSnapping(rawX, rawY, sW, sH, myW, myH, stateRef, LockGeometry) {
         if (bestY.isCanvas) flags[bestY.canvasId] = true
     }
 
-    var spacings = computeDragSpacing(finalX, finalY, myW, myH, selIds, sW, sH, stateRef, LockGeometry)
+    var spacings = computeDragSpacing(finalX, finalY, myW, myH, selIds, sW, sH, stateRef, LockGeometry, snapSource)
     return { x: finalX, y: finalY, guides: guides, spacings: spacings, flags: flags }
 }

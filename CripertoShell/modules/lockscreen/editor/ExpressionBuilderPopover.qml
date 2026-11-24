@@ -61,6 +61,11 @@ Item {
             syncFromState()
         }
     }
+    Component.onCompleted: {
+        if (isOpen) {
+            syncFromState()
+        }
+    }
     onPropKeyChanged: {
         if (isOpen) {
             syncFromState()

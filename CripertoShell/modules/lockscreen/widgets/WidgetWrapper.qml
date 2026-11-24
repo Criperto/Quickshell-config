@@ -46,7 +46,7 @@ Item {
     readonly property bool isSelected: wrapper.objectData ? (wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id && wrapper.visible) : true
     readonly property var effectiveData: (wrapper.isSelected && wrapper.stateRef) ? wrapper.stateRef : (objectData ? objectData : null)
 
-    readonly property var _objectsRef: (wrapper.stateRef && wrapper.stateRef.objects) ? wrapper.stateRef.objects : []
+    readonly property var _objectsRef: (wrapper.stateRef && wrapper.stateRef.metaRevision !== undefined) ? wrapper.stateRef.metaRevision : ((wrapper.stateRef && wrapper.stateRef.objects) ? wrapper.stateRef.objects : [])
     readonly property var parentGroup: {
         var _ = _objectsRef
         if (!effectiveData || !effectiveData.groupId || !wrapper.stateRef) return null
@@ -1101,7 +1101,19 @@ Item {
                     }
                     var isMulti = !!((mouse.modifiers & Qt.ShiftModifier) || (wrapper.stateRef && wrapper.stateRef.shiftPressed))
                     if (!isMulti && wrapper.objectData.groupId && (!wrapper.stateRef.selectedObjectId || (wrapper.stateRef.selectedObjectId !== wrapper.objectData.groupId && wrapper.stateRef.selectedObjectId !== wrapper.objectData.id))) {
+                        var winPt = mapToItem(null, mouse.x, mouse.y)
+                        var panX = (wrapper.stateRef.canvasPanX !== undefined) ? wrapper.stateRef.canvasPanX : 0
+                        var panY = (wrapper.stateRef.canvasPanY !== undefined) ? wrapper.stateRef.canvasPanY : 0
+                        var cZoom = (wrapper.stateRef.canvasZoom !== undefined && wrapper.stateRef.canvasZoom > 0.001) ? wrapper.stateRef.canvasZoom : 1.0
                         wrapper.stateRef.selectObject(wrapper.objectData.groupId, false)
+                        if (typeof wrapper.stateRef.noteGroupAutoSelect === "function") {
+                            wrapper.stateRef.noteGroupAutoSelect(
+                                wrapper.objectData.groupId,
+                                (winPt.x - panX) / cZoom,
+                                (winPt.y - panY) / cZoom,
+                                wrapper.objectData.id
+                            )
+                        }
                     } else {
                         wrapper.stateRef.selectObject(wrapper.objectData.id, isMulti)
                     }
@@ -1110,8 +1122,10 @@ Item {
                 mouse.accepted = true
             }
             onDoubleClicked: mouse => {
+                if (mouse.button !== Qt.LeftButton) return
                 if (wrapper.objectData && wrapper.stateRef) {
                     wrapper.stateRef.selectObject(wrapper.objectData.id, false)
+                    wrapper.stateRef.requestEditorFocus()
                 }
                 mouse.accepted = true
             }

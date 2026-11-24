@@ -281,6 +281,28 @@ function roundValue(val, decimals) {
     return Number(val.toFixed(decimals))
 }
 
+function shallowDictEqual(a, b) {
+    if (a === b) return true
+    if (!a || !b || typeof a !== "object" || typeof b !== "object") return false
+    var ka = Object.keys(a)
+    var kb = Object.keys(b)
+    if (ka.length !== kb.length) return false
+    for (var i = 0; i < ka.length; i++) {
+        var key = ka[i]
+        if (!Object.prototype.hasOwnProperty.call(b, key)) return false
+        var va = a[key]
+        var vb = b[key]
+        if (va !== vb) {
+            if (typeof va === "object" && typeof vb === "object" && va !== null && vb !== null) {
+                if (!shallowDictEqual(va, vb)) return false
+            } else {
+                return false
+            }
+        }
+    }
+    return true
+}
+
 function syncFromObject(root, obj, themeDanger, themeWarning, boldFontWeight, LockGradientUtils) {
     for (var i = 0; i < FIELD_SPECS.length; i++) {
         var spec = FIELD_SPECS[i]
@@ -328,7 +350,7 @@ function syncFromObject(root, obj, themeDanger, themeWarning, boldFontWeight, Lo
     for (var di = 0; di < DICT_FIELDS.length; di++) {
         var dk = DICT_FIELDS[di]
         var targetDict = (obj[dk] && typeof obj[dk] === "object") ? obj[dk] : ({})
-        if (JSON.stringify(root[dk]) !== JSON.stringify(targetDict)) {
+        if (!shallowDictEqual(root[dk], targetDict)) {
             root[dk] = Object.assign({}, targetDict)
         }
     }
@@ -379,6 +401,7 @@ function syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, L
         obj.actionRequiredColor = root.authActionRequiredColor
     }
 
+    var touchedIds = [obj.id]
     if (selectedObjectIds && selectedObjectIds.length > 1) {
         var otherTargets = []
         for (var si = 0; si < objects.length; si++) {
@@ -406,6 +429,9 @@ function syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, L
                     }
                 }
             }
+            for (var ti2 = 0; ti2 < otherTargets.length; ti2++) {
+                if (otherTargets[ti2].id) touchedIds.push(otherTargets[ti2].id)
+            }
         }
     }
 
@@ -432,4 +458,5 @@ function syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, L
         if (root[fKey] !== fDef) obj[fKey] = root[fKey]
         else delete obj[fKey]
     }
+    return touchedIds
 }
