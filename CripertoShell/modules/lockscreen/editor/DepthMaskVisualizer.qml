@@ -192,7 +192,7 @@ Item {
                 border.color: Theme.accent
                 border.width: 1
 
-                layer.enabled: true
+                layer.enabled: root.visible && !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
                     shadowEnabled: true
                     shadowColor: "#80000000"
@@ -212,7 +212,7 @@ Item {
                         Layout.preferredWidth: 12
                         Layout.preferredHeight: 12
                         fillMode: Image.PreserveAspectFit
-                        layer.enabled: true
+                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: Theme.accent

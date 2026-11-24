@@ -1361,7 +1361,7 @@ Item {
                         cache: true
                         opacity: (layerRoot.isEditMode || status === Image.Ready) ? 1.0 : 0.0
                         Behavior on opacity {
-                            enabled: !layerRoot.isEditMode && LockEnv.animationsAllowed
+                            enabled: !layerRoot.isEditMode && LockEnv.animationsAllowed && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
                         source: {

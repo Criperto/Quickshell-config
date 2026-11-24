@@ -66,7 +66,7 @@ ColumnLayout {
                             width: 12; height: 12
                             source: Theme.iconsPath + "crop.svg"
                             sourceSize: Qt.size(12, 12)
-                            layer.enabled: true
+                            layer.enabled: root.visible && !GamemodeService.gamemodeActive
                             layer.effect: MultiEffect {
                                 colorization: 1.0
                                 colorizationColor: clipBtn.isCurrent ? Theme.accent : Theme.muted
@@ -112,7 +112,7 @@ ColumnLayout {
                             width: 12; height: 12
                             source: Theme.iconsPath + "adjust.svg"
                             sourceSize: Qt.size(12, 12)
-                            layer.enabled: true
+                            layer.enabled: root.visible && !GamemodeService.gamemodeActive
                             layer.effect: MultiEffect {
                                 colorization: 1.0
                                 colorizationColor: cutBtn.isCurrent ? Theme.warning : Theme.muted
@@ -229,7 +229,7 @@ ColumnLayout {
                             width: 11; height: 11
                             source: Theme.iconsPath + (targetBtn.isGroup ? "folder.svg" : (targetBtn.modelData.type === "clock" ? "watch.svg" : (targetBtn.modelData.type === "date" ? "calendar.svg" : (targetBtn.modelData.type === "custom_text" ? "edit.svg" : (targetBtn.modelData.type === "password_input" ? "lock.svg" : (targetBtn.modelData.type === "password_submit" ? "send.svg" : (targetBtn.modelData.type === "shape" ? "crop.svg" : (targetBtn.modelData.type === "wallpaper_mask" ? "wallpaper.svg" : "adjust.svg"))))))))
                             sourceSize: Qt.size(11, 11)
-                            layer.enabled: true
+                            layer.enabled: root.visible && !GamemodeService.gamemodeActive
                             layer.effect: MultiEffect {
                                 colorization: 1.0
                                 colorizationColor: targetBtn.isCurrentTarget ? Theme.warning : (targetBtn.isGroup ? Theme.accent : Theme.muted)

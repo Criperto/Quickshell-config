@@ -244,7 +244,11 @@ Item {
 
     // MPRIS position / length in seconds (safe reading)
     readonly property real mediaPosition: {
-        if (simOverrides && simOverrides.mediaPosition !== undefined) return Number(simOverrides.mediaPosition)
+        var ov = simOverrides
+        if (ov && ov.mediaPosition !== undefined) {
+            var np = Number(ov.mediaPosition)
+            return isFinite(np) ? np : 0.0
+        }
         var _ = _mediaPollTick
         if (!activePlayer) return 0.0
         var pos = activePlayer.position
@@ -253,7 +257,11 @@ Item {
     }
 
     readonly property real mediaLength: {
-        if (simOverrides && simOverrides.mediaLength !== undefined) return Number(simOverrides.mediaLength)
+        var ov = simOverrides
+        if (ov && ov.mediaLength !== undefined) {
+            var nl = Number(ov.mediaLength)
+            return isFinite(nl) ? nl : 0.0
+        }
         if (!activePlayer) return 0.0
         var len = activePlayer.length
         if (len === undefined || typeof len !== "number" || isNaN(len) || !isFinite(len) || len <= 0) return 0.0
