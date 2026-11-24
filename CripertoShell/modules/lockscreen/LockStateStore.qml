@@ -9,6 +9,29 @@ Item {
     property var declaredDefaults: ({}) // { "<scopeId>|<name>": number }
     property var scopeAncestors: ({})   // { "<scopeId>": parentScopeId }
 
+    // Canal aislado O(1) para estado efímero de drivers (toggle/cycle/steptoggle)
+    // Evita clonar `values` ni disparar reevaluaciones globales al instanciar animaciones `once`.
+    property int driverResetEpoch: 0
+    property var _driverValues: ({})
+    signal driverKeyChanged(string key)
+
+    function getDriverVar(key) {
+        if (!key) return 0
+        return _driverValues[key] !== undefined ? _driverValues[key] : 0
+    }
+
+    function setDriverVar(key, v) {
+        if (!key) return
+        var numVal = typeof v === "boolean" ? (v ? 1 : 0) : (Number(v) || 0)
+        if (_driverValues[key] === numVal) return
+        _driverValues[key] = numVal
+        driverKeyChanged(key)
+    }
+
+    function flipDriverVar(key) {
+        setDriverVar(key, getDriverVar(key) ? 0 : 1)
+    }
+
     readonly property var reservedBuiltins: ({
         "battery": 1, "hasMedia": 1, "isPlaying": 1, "hasCover": 1,
         "isCharging": 1, "hasBattery": 1, "isCapsLock": 1, "isWrongPassword": 1,
@@ -100,6 +123,8 @@ Item {
         var next = Object.assign({}, values)
         if (!scopeId && !varName) {
             values = Object.assign({}, declaredDefaults)
+            _driverValues = ({})
+            driverResetEpoch++
             return
         }
         if (varName) {
@@ -191,11 +216,15 @@ Item {
         scopeAncestors = nextAncestors
         declaredDefaults = nextDefs
         values = nextVals
+        _driverValues = ({})
+        driverResetEpoch++
     }
 
     function clearAll() {
         values = ({})
         declaredDefaults = ({})
         scopeAncestors = ({})
+        _driverValues = ({})
+        driverResetEpoch++
     }
 }

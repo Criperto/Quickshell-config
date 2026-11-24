@@ -170,12 +170,16 @@ Item {
         return (typeof val === "number" && isFinite(val)) ? val : fallback
     }
 
+    readonly property bool _exprUsesTyping: Boolean(expression && (expression.indexOf("passwordLength") !== -1 || expression.indexOf("isTypingPassword") !== -1 || expression.indexOf("authState") !== -1))
+
     // Token Raíz: follow(expr, [motion])
     readonly property bool hasFollowToken: compiled !== null && compiled.follow !== null
     readonly property real followTargetVal: {
+        if (!hasFollowToken || compiled.follow.args.length === 0) return baseValue
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return (hasFollowToken && compiled.follow.args.length > 0) ? num(compiled.follow.args[0], baseValue) : baseValue
+        return num(compiled.follow.args[0], baseValue)
     }
     readonly property var followResolvedEasing: {
         if (!hasFollowToken) return LockExpressionEngine.resolveEasing(driver.effectiveMotion || "spring", driver.propName)
@@ -185,14 +189,19 @@ Item {
         return LockExpressionEngine.resolveEasing(driver.effectiveMotion || "spring", driver.propName)
     }
 
-    AnimatedValue {
-        id: followAnimValue
-        target: driver.followTargetVal
-        motion: driver.followResolvedEasing
-        animated: LockEnv.animationsAllowed && driver.hasFollowToken
+    Loader {
+        id: followAnimLoader
+        active: LockEnv.animationsAllowed && driver.hasFollowToken
+        sourceComponent: Component {
+            AnimatedValue {
+                target: driver.followTargetVal
+                motion: driver.followResolvedEasing
+                animated: LockEnv.animationsAllowed && driver.hasFollowToken
+            }
+        }
     }
 
-    readonly property real followAnimatedVal: driver.hasFollowToken ? followAnimValue.value : driver.followTargetVal
+    readonly property real followAnimatedVal: (driver.hasFollowToken && followAnimLoader.item) ? followAnimLoader.item.value : driver.followTargetVal
 
     // Token de Transición Única / Intro (Once)
     readonly property bool hasOnceToken: compiled !== null && compiled.once !== null
@@ -206,11 +215,16 @@ Item {
     property real onceEaseVal: onceFrom
     property real onceSpringTarget: onceFrom
 
-    AnimatedValue {
-        id: onceSpringAnim
-        target: driver.onceSpringTarget
-        motion: driver.onceResolvedEasing
-        animated: LockEnv.animationsAllowed && driver.hasOnceToken && driver.isOnceSpring
+    Loader {
+        id: onceSpringLoader
+        active: LockEnv.animationsAllowed && driver.hasOnceToken && driver.isOnceSpring
+        sourceComponent: Component {
+            AnimatedValue {
+                target: driver.onceSpringTarget
+                motion: driver.onceResolvedEasing
+                animated: LockEnv.animationsAllowed && driver.hasOnceToken && driver.isOnceSpring
+            }
+        }
     }
 
     Timer {
@@ -237,7 +251,7 @@ Item {
         }
     }
 
-    readonly property real onceVal: hasOnceToken ? (isOnceSpring ? onceSpringAnim.value : onceEaseVal) : baseValue
+    readonly property real onceVal: hasOnceToken ? (isOnceSpring ? (onceSpringLoader.item ? onceSpringLoader.item.value : onceSpringTarget) : onceEaseVal) : baseValue
 
     function replayOnce() {
         if (hasOnceToken && LockEnv.animationsAllowed) {
@@ -256,9 +270,18 @@ Item {
             onceSpringTarget = onceTo
             onceEaseVal = onceTo
         }
-        LockStateStore.set(tgKey, 0, "@")
-        LockStateStore.set(cyKey, 0, "@")
-        LockStateStore.set(stKey, 0, "@")
+        if (hasToggleToken) {
+            if (toggleState !== false) toggleState = false
+            LockStateStore.setDriverVar(tgKey, 0)
+        }
+        if (hasCycleToken) {
+            if (cycleIndex !== 0) cycleIndex = 0
+            LockStateStore.setDriverVar(cyKey, 0)
+        }
+        if (hasStepToggleToken) {
+            if (stepAccumulator !== 0) stepAccumulator = 0
+            LockStateStore.setDriverVar(stKey, 0)
+        }
     }
 
     Component.onCompleted: {
@@ -309,64 +332,85 @@ Item {
         return Object.assign({}, res, { duration: dur })
     }
 
-    AnimatedValue {
-        id: interactiveAnimValue
-        target: driver.interactiveTarget
-        motion: driver.interactiveMotion
-        animated: LockEnv.animationsAllowed && (driver.hasHoverToken || driver.hasPressToken)
+    Loader {
+        id: interactiveAnimLoader
+        active: LockEnv.animationsAllowed && (driver.hasHoverToken || driver.hasPressToken)
+        sourceComponent: Component {
+            AnimatedValue {
+                target: driver.interactiveTarget
+                motion: driver.interactiveMotion
+                animated: LockEnv.animationsAllowed && (driver.hasHoverToken || driver.hasPressToken)
+            }
+        }
     }
-    readonly property real interactiveAnimatedVal: (driver.hasHoverToken || driver.hasPressToken) ? interactiveAnimValue.value : driver.interactiveTarget
+    readonly property real interactiveAnimatedVal: ((driver.hasHoverToken || driver.hasPressToken) && interactiveAnimLoader.item) ? interactiveAnimLoader.item.value : driver.interactiveTarget
 
     // Tokens Condicionales, Interactivos y Generativos
 
     // Token Condicional Dinámico: when(cond, valTrue, valFalse, [duration], [easing]) / if(...)
     readonly property bool hasWhenToken: compiled !== null && compiled.whenToken !== null
     readonly property bool whenConditionSatisfied: {
+        if (!hasWhenToken) return false
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
-        return hasWhenToken ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver.evalContext) : false
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        return LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver.evalContext)
     }
     readonly property real whenValTrue: {
+        if (!hasWhenToken || compiled.whenToken.args.length <= 1) return 1.0
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return (hasWhenToken && compiled.whenToken.args.length > 1) ? LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver.evalContext) : 1.0
+        return LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver.evalContext)
     }
     readonly property real whenValFalse: {
+        if (!hasWhenToken || compiled.whenToken.args.length <= 2) return baseValue
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return (hasWhenToken && compiled.whenToken.args.length > 2) ? LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver.evalContext) : baseValue
+        return LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver.evalContext)
     }
     property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
     readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4], driver.propName) : LockExpressionEngine.resolveEasing(driver.effectiveMotion || "InOutQuad", driver.propName)
     readonly property real whenTargetVal: whenConditionSatisfied ? whenValTrue : whenValFalse
 
-    AnimatedValue {
-        id: whenAnimValue
-        target: driver.whenTargetVal
-        motion: Object.assign({}, driver.whenResolvedEasing, { duration: driver.whenDuration })
-        animated: LockEnv.animationsAllowed && driver.hasWhenToken
+    Loader {
+        id: whenAnimLoader
+        active: LockEnv.animationsAllowed && driver.hasWhenToken
+        sourceComponent: Component {
+            AnimatedValue {
+                target: driver.whenTargetVal
+                motion: Object.assign({}, driver.whenResolvedEasing, { duration: driver.whenDuration })
+                animated: LockEnv.animationsAllowed && driver.hasWhenToken
+            }
+        }
     }
-    readonly property real whenAnimatedVal: driver.hasWhenToken ? whenAnimValue.value : driver.whenTargetVal
+    readonly property real whenAnimatedVal: (driver.hasWhenToken && whenAnimLoader.item) ? whenAnimLoader.item.value : driver.whenTargetVal
 
     // Token interactivo Toggle: toggle(valA, valB, [duration], [easing])
     readonly property bool hasToggleToken: compiled !== null && compiled.toggle !== null
-    readonly property bool toggleState: Boolean(LockStateStore.get(tgKey, "@"))
+    property bool toggleState: hasToggleToken ? Boolean(LockStateStore.getDriverVar(tgKey)) : false
     property real toggleValA: hasToggleToken && compiled.toggle.args.length > 0 ? num(compiled.toggle.args[0], baseValue) : baseValue
     property real toggleValB: hasToggleToken && compiled.toggle.args.length > 1 ? num(compiled.toggle.args[1], baseValue * 1.2) : (baseValue * 1.2)
     property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? Math.round(num(compiled.toggle.args[2], 150)) : 150
     readonly property var toggleResolvedEasing: hasToggleToken && compiled.toggle.args.length > 3 ? LockExpressionEngine.resolveEasing(compiled.toggle.args[3], driver.propName) : LockExpressionEngine.resolveEasing(driver.effectiveMotion || "InOutQuad", driver.propName)
     readonly property real toggleTargetVal: toggleState ? toggleValB : toggleValA
 
-    AnimatedValue {
-        id: toggleAnimValue
-        target: driver.toggleTargetVal
-        motion: Object.assign({}, driver.toggleResolvedEasing, { duration: driver.toggleDuration })
-        animated: LockEnv.animationsAllowed && driver.hasToggleToken
+    Loader {
+        id: toggleAnimLoader
+        active: LockEnv.animationsAllowed && driver.hasToggleToken
+        sourceComponent: Component {
+            AnimatedValue {
+                target: driver.toggleTargetVal
+                motion: Object.assign({}, driver.toggleResolvedEasing, { duration: driver.toggleDuration })
+                animated: LockEnv.animationsAllowed && driver.hasToggleToken
+            }
+        }
     }
-    readonly property real toggleAnimatedVal: driver.hasToggleToken ? toggleAnimValue.value : driver.toggleTargetVal
+    readonly property real toggleAnimatedVal: (driver.hasToggleToken && toggleAnimLoader.item) ? toggleAnimLoader.item.value : driver.toggleTargetVal
 
     // Token interactivo Cycle: cycle(v1, v2, v3, ...)
     readonly property bool hasCycleToken: compiled !== null && compiled.cycle !== null
-    readonly property int cycleIndex: Math.round(LockStateStore.get(cyKey, "@"))
+    property int cycleIndex: hasCycleToken ? Math.round(LockStateStore.getDriverVar(cyKey)) : 0
 
     readonly property var cycleEasingInfo: {
         if (!hasCycleToken || compiled.cycle.args.length === 0) {
@@ -396,17 +440,22 @@ Item {
         return (!isNaN(parsedVal) && isFinite(parsedVal)) ? parsedVal : baseValue
     }
 
-    AnimatedValue {
-        id: cycleAnimValue
-        target: driver.cycleTargetVal
-        motion: Object.assign({}, driver.cycleEasingInfo.easing, { duration: driver.cycleEasingInfo.duration })
-        animated: LockEnv.animationsAllowed && driver.hasCycleToken
+    Loader {
+        id: cycleAnimLoader
+        active: LockEnv.animationsAllowed && driver.hasCycleToken
+        sourceComponent: Component {
+            AnimatedValue {
+                target: driver.cycleTargetVal
+                motion: Object.assign({}, driver.cycleEasingInfo.easing, { duration: driver.cycleEasingInfo.duration })
+                animated: LockEnv.animationsAllowed && driver.hasCycleToken
+            }
+        }
     }
-    readonly property real cycleAnimatedVal: driver.hasCycleToken ? cycleAnimValue.value : driver.cycleTargetVal
+    readonly property real cycleAnimatedVal: (driver.hasCycleToken && cycleAnimLoader.item) ? cycleAnimLoader.item.value : driver.cycleTargetVal
 
     // Token interactivo StepToggle: steptoggle(step, max, [duration], [easing])
     readonly property bool hasStepToggleToken: compiled !== null && compiled.stepToggle !== null
-    readonly property real stepAccumulator: LockStateStore.get(stKey, "@")
+    property real stepAccumulator: hasStepToggleToken ? LockStateStore.getDriverVar(stKey) : 0.0
     property real stepAmount: hasStepToggleToken && compiled.stepToggle.args.length > 0 ? num(compiled.stepToggle.args[0], 15.0) : 15.0
     property real stepMax: hasStepToggleToken && compiled.stepToggle.args.length > 1 ? num(compiled.stepToggle.args[1], 360.0) : 360.0
 
@@ -436,30 +485,66 @@ Item {
 
     readonly property real stepTargetVal: baseValue + stepAccumulator
 
-    AnimatedValue {
-        id: stepAnimValue
-        target: driver.stepTargetVal
-        motion: Object.assign({}, driver.stepResolvedEasing, { duration: driver.stepDuration })
-        animated: LockEnv.animationsAllowed && driver.hasStepToggleToken
+    Loader {
+        id: stepAnimLoader
+        active: LockEnv.animationsAllowed && driver.hasStepToggleToken
+        sourceComponent: Component {
+            AnimatedValue {
+                target: driver.stepTargetVal
+                motion: Object.assign({}, driver.stepResolvedEasing, { duration: driver.stepDuration })
+                animated: LockEnv.animationsAllowed && driver.hasStepToggleToken
+            }
+        }
     }
-    readonly property real stepAnimatedVal: driver.hasStepToggleToken ? stepAnimValue.value : driver.stepTargetVal
+    readonly property real stepAnimatedVal: (driver.hasStepToggleToken && stepAnimLoader.item) ? stepAnimLoader.item.value : driver.stepTargetVal
 
     // Alternar estados interactivos exclusivamente con tap confirmado (B7)
     property var tapSource: hostItem || parent
 
     function triggerTap() {
         if (hasToggleToken) {
-            LockStateStore.flip(tgKey, "@")
+            LockStateStore.flipDriverVar(tgKey)
         }
         if (hasCycleToken && cycleCount > 0) {
-            LockStateStore.set(cyKey, (cycleIndex + 1) % cycleCount, "@")
+            LockStateStore.setDriverVar(cyKey, (cycleIndex + 1) % cycleCount)
         }
         if (hasStepToggleToken) {
             var nextStep = stepAccumulator + stepAmount
             if (stepMax > 0 && nextStep >= stepMax) {
                 nextStep = 0
             }
-            LockStateStore.set(stKey, nextStep, "@")
+            LockStateStore.setDriverVar(stKey, nextStep)
+        }
+    }
+
+    Connections {
+        target: LockStateStore
+        enabled: driver.hasToggleToken || driver.hasCycleToken || driver.hasStepToggleToken
+        function onDriverKeyChanged(key) {
+            if (driver.hasToggleToken && key === driver.tgKey) {
+                var nv = Boolean(LockStateStore.getDriverVar(driver.tgKey))
+                if (driver.toggleState !== nv) driver.toggleState = nv
+            } else if (driver.hasCycleToken && key === driver.cyKey) {
+                var nc = Math.round(LockStateStore.getDriverVar(driver.cyKey))
+                if (driver.cycleIndex !== nc) driver.cycleIndex = nc
+            } else if (driver.hasStepToggleToken && key === driver.stKey) {
+                var ns = LockStateStore.getDriverVar(driver.stKey)
+                if (driver.stepAccumulator !== ns) driver.stepAccumulator = ns
+            }
+        }
+        function onDriverResetEpochChanged() {
+            if (driver.hasToggleToken) {
+                var rv = Boolean(LockStateStore.getDriverVar(driver.tgKey))
+                if (driver.toggleState !== rv) driver.toggleState = rv
+            }
+            if (driver.hasCycleToken) {
+                var rc = Math.round(LockStateStore.getDriverVar(driver.cyKey))
+                if (driver.cycleIndex !== rc) driver.cycleIndex = rc
+            }
+            if (driver.hasStepToggleToken) {
+                var rs = LockStateStore.getDriverVar(driver.stKey)
+                if (driver.stepAccumulator !== rs) driver.stepAccumulator = rs
+            }
         }
     }
 
@@ -501,14 +586,19 @@ Item {
 
     property real randomTargetVal: (randomMin + randomMax) / 2.0
 
-    AnimatedValue {
-        id: randomAnimValue
-        target: driver.randomTargetVal
-        motion: driver.randomResolvedEasing || ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
-        animated: LockEnv.animationsAllowed && driver.hasRandomToken && (driver.randomResolvedEasing !== null)
+    Loader {
+        id: randomAnimLoader
+        active: LockEnv.animationsAllowed && driver.hasRandomToken && (driver.randomResolvedEasing !== null)
+        sourceComponent: Component {
+            AnimatedValue {
+                target: driver.randomTargetVal
+                motion: driver.randomResolvedEasing || ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
+                animated: LockEnv.animationsAllowed && driver.hasRandomToken && (driver.randomResolvedEasing !== null)
+            }
+        }
     }
 
-    readonly property real randomVal: (driver.hasRandomToken && driver.randomResolvedEasing !== null) ? randomAnimValue.value : driver.randomTargetVal
+    readonly property real randomVal: (driver.hasRandomToken && driver.randomResolvedEasing !== null && randomAnimLoader.item) ? randomAnimLoader.item.value : driver.randomTargetVal
 
     Timer {
         id: randomTimer
@@ -534,9 +624,11 @@ Item {
     // Token Matemático Anidable: clamp, lerp, map, sin, cos, min, max, etc.
     readonly property bool hasMathFuncToken: compiled !== null && compiled.mathFunc !== null
     readonly property real mathFuncVal: {
+        if (!hasMathFuncToken) return baseValue
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return hasMathFuncToken ? LockExpressionEngine.evalNode(expression, driver.evalContext) : baseValue
+        return LockExpressionEngine.evalNode(expression, driver.evalContext)
     }
 
     // Tokens Cinemáticos y Sensores de Hardware
@@ -575,14 +667,19 @@ Item {
 
     property real addAccumulator: 0
 
-    AnimatedValue {
-        id: addAnimValue
-        target: driver.addAccumulator
-        motion: driver.addResolvedEasing || ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
-        animated: LockEnv.animationsAllowed && driver.hasAddToken && (driver.addResolvedEasing !== null)
+    Loader {
+        id: addAnimLoader
+        active: LockEnv.animationsAllowed && driver.hasAddToken && (driver.addResolvedEasing !== null)
+        sourceComponent: Component {
+            AnimatedValue {
+                target: driver.addAccumulator
+                motion: driver.addResolvedEasing || ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
+                animated: LockEnv.animationsAllowed && driver.hasAddToken && (driver.addResolvedEasing !== null)
+            }
+        }
     }
 
-    readonly property real addAnimatedVal: (driver.hasAddToken && driver.addResolvedEasing !== null) ? addAnimValue.value : addAccumulator
+    readonly property real addAnimatedVal: (driver.hasAddToken && driver.addResolvedEasing !== null && addAnimLoader.item) ? addAnimLoader.item.value : addAccumulator
 
     Timer {
         id: addTimer
@@ -751,15 +848,15 @@ Item {
     readonly property bool isAnimating: {
         if (!hasTokens) return false
         if (hasMathFuncToken && typeof LockAnimSlots !== "undefined" && LockAnimSlots.hasActiveAnimations) return true
-        if (hasFollowToken && followAnimValue.running) return true
-        if (hasOnceToken && (isOnceSpring ? onceSpringAnim.running : onceAnim.running)) return true
-        if ((hasHoverToken || hasPressToken) && interactiveAnimValue.running) return true
-        if (hasWhenToken && whenAnimValue.running) return true
-        if (hasToggleToken && toggleAnimValue.running) return true
-        if (hasCycleToken && cycleAnimValue.running) return true
-        if (hasStepToggleToken && stepAnimValue.running) return true
-        if (hasRandomToken && randomResolvedEasing && randomAnimValue.running) return true
-        if (hasAddToken && addResolvedEasing && addAnimValue.running) return true
+        if (hasFollowToken && followAnimLoader.item && followAnimLoader.item.running) return true
+        if (hasOnceToken && (isOnceSpring ? (onceSpringLoader.item && onceSpringLoader.item.running) : onceAnim.running)) return true
+        if ((hasHoverToken || hasPressToken) && interactiveAnimLoader.item && interactiveAnimLoader.item.running) return true
+        if (hasWhenToken && whenAnimLoader.item && whenAnimLoader.item.running) return true
+        if (hasToggleToken && toggleAnimLoader.item && toggleAnimLoader.item.running) return true
+        if (hasCycleToken && cycleAnimLoader.item && cycleAnimLoader.item.running) return true
+        if (hasStepToggleToken && stepAnimLoader.item && stepAnimLoader.item.running) return true
+        if (hasRandomToken && randomResolvedEasing && randomAnimLoader.item && randomAnimLoader.item.running) return true
+        if (hasAddToken && addResolvedEasing && addAnimLoader.item && addAnimLoader.item.running) return true
         if (hasWiggleToken && LockEnv.animationsAllowed) return true
         if (hasSpinToken && LockEnv.animationsAllowed) return true
         if (hasPulseToken && LockEnv.animationsAllowed) return true
@@ -770,15 +867,15 @@ Item {
     readonly property bool isSpringActive: {
         if (!hasTokens) return false
         if (hasMathFuncToken && typeof LockAnimSlots !== "undefined" && LockAnimSlots.hasActiveAnimations) return true
-        if (hasFollowToken && followAnimValue.isSpring && followAnimValue.running) return true
-        if (hasOnceToken && isOnceSpring && onceSpringAnim.running) return true
-        if ((hasHoverToken || hasPressToken) && interactiveAnimValue.isSpring && interactiveAnimValue.running) return true
-        if (hasWhenToken && whenAnimValue.isSpring && whenAnimValue.running) return true
-        if (hasToggleToken && toggleAnimValue.isSpring && toggleAnimValue.running) return true
-        if (hasCycleToken && cycleAnimValue.isSpring && cycleAnimValue.running) return true
-        if (hasStepToggleToken && stepAnimValue.isSpring && stepAnimValue.running) return true
-        if (hasRandomToken && randomAnimValue.isSpring && randomAnimValue.running) return true
-        if (hasAddToken && addAnimValue.isSpring && addAnimValue.running) return true
+        if (hasFollowToken && followAnimLoader.item && followAnimLoader.item.isSpring && followAnimLoader.item.running) return true
+        if (hasOnceToken && isOnceSpring && onceSpringLoader.item && onceSpringLoader.item.running) return true
+        if ((hasHoverToken || hasPressToken) && interactiveAnimLoader.item && interactiveAnimLoader.item.isSpring && interactiveAnimLoader.item.running) return true
+        if (hasWhenToken && whenAnimLoader.item && whenAnimLoader.item.isSpring && whenAnimLoader.item.running) return true
+        if (hasToggleToken && toggleAnimLoader.item && toggleAnimLoader.item.isSpring && toggleAnimLoader.item.running) return true
+        if (hasCycleToken && cycleAnimLoader.item && cycleAnimLoader.item.isSpring && cycleAnimLoader.item.running) return true
+        if (hasStepToggleToken && stepAnimLoader.item && stepAnimLoader.item.isSpring && stepAnimLoader.item.running) return true
+        if (hasRandomToken && randomAnimLoader.item && randomAnimLoader.item.isSpring && randomAnimLoader.item.running) return true
+        if (hasAddToken && addAnimLoader.item && addAnimLoader.item.isSpring && addAnimLoader.item.running) return true
         return false
     }
 

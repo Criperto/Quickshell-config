@@ -11,9 +11,11 @@ Item {
     property int delayMs: 0
     property string scopeId: "@"
 
+    readonly property bool _condUsesTyping: Boolean(cond && (cond.indexOf("passwordLength") !== -1 || cond.indexOf("isTypingPassword") !== -1 || cond.indexOf("authState") !== -1))
     readonly property bool immediateCond: {
         var _ = (typeof LockStateStore !== "undefined") ? LockStateStore.values : null
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_condUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         return LockExpressionEngine.evalCondition(cond, { scopeId: scopeId })
     }
 
