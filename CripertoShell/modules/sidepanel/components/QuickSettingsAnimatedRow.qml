@@ -25,11 +25,25 @@ Item {
     height: 52
 
     property bool _layoutReady: false
-    onWidthChanged: {
-        if (width > 0 && !_layoutReady) {
-            Qt.callLater(function() { rowRoot._layoutReady = true; });
+
+    function _armLayoutReady() {
+        if (!_layoutReady && rowRoot.width > 0 && rowListModel.count > 0 && !layoutReadyTimer.running) {
+            layoutReadyTimer.start();
         }
     }
+
+    Timer {
+        id: layoutReadyTimer
+        interval: 90
+        repeat: false
+        onTriggered: {
+            if (rowRoot.width > 0 && rowListModel.count > 0) {
+                rowRoot._layoutReady = true;
+            }
+        }
+    }
+
+    onWidthChanged: _armLayoutReady()
 
     readonly property int itemCount: Math.max(1, rowListModel.count)
     readonly property real itemGap: itemCount >= 4 ? 10 : 12
@@ -48,7 +62,13 @@ Item {
     }
 
     function syncModel() {
-        var target = Array.isArray(rowRoot.itemsArr) ? rowRoot.itemsArr : [];
+        var raw = SidePanelConfig.toJsArray(rowRoot.itemsArr);
+        var target = [];
+        for (var k = 0; k < raw.length; k++) {
+            if (raw[k] !== undefined && raw[k] !== null) {
+                target.push(String(raw[k]));
+            }
+        }
         // 1. Quitar los que ya no pertenecen a esta fila
         for (var i = rowListModel.count - 1; i >= 0; i--) {
             var curId = rowListModel.get(i).tileId;
@@ -72,6 +92,7 @@ Item {
                 rowListModel.move(foundIdx, t, 1);
             }
         }
+        _armLayoutReady();
     }
 
     onItemsArrChanged: syncModel()

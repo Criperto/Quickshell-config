@@ -47,16 +47,30 @@ function sanitizeEvalMode(mode) {
     return "auto";
 }
 
+// Convierte arreglos JS nativos y secuencias QML/Qt (V4Sequence, QVariantList) en Array JS estándar.
+function asArray(val) {
+    if (!val) return [];
+    if (Array.isArray(val)) return val.slice();
+    if (typeof val === "object" && typeof val.length === "number") {
+        var out = [];
+        for (var i = 0; i < val.length; i++) {
+            out.push(val[i]);
+        }
+        return out;
+    }
+    return [];
+}
+
 function _cloneRows(rows) {
     var out = [];
-    if (!Array.isArray(rows)) return out;
-    for (var i = 0; i < rows.length; i++) {
-        var r = rows[i];
+    var list = asArray(rows);
+    for (var i = 0; i < list.length; i++) {
+        var r = list[i];
         if (!r || typeof r !== "object") continue;
         if (r.type === "volume") {
             out.push({ type: "volume" });
         } else {
-            var items = Array.isArray(r.items) ? r.items.slice() : [];
+            var items = asArray(r.items);
             out.push({ type: "tiles", columns: items.length, items: items });
         }
     }
@@ -111,13 +125,14 @@ function normalizeCustomButtons(rawInput) {
             return [];
         }
     }
-    if (!Array.isArray(arr)) return [];
+    var list = asArray(arr);
+    if (list.length === 0) return [];
 
     var out = [];
     var seen = {};
-    for (var i = 0; i < arr.length; i++) {
-        if (!arr[i] || typeof arr[i] !== "object") continue;
-        var norm = normalizeCustomButton(arr[i], out.length);
+    for (var i = 0; i < list.length; i++) {
+        if (!list[i] || typeof list[i] !== "object") continue;
+        var norm = normalizeCustomButton(list[i], out.length);
         var uniqueId = norm.id;
         var suffix = 2;
         while (seen[uniqueId]) {
@@ -136,26 +151,26 @@ function buildValidTileIdMap(customButtons) {
     for (var i = 0; i < BUILTIN_IDS.length; i++) {
         map[BUILTIN_IDS[i]] = true;
     }
-    if (Array.isArray(customButtons)) {
-        for (var j = 0; j < customButtons.length; j++) {
-            var b = customButtons[j];
-            if (b && b.id) map[b.id] = true;
-        }
+    var customList = asArray(customButtons);
+    for (var j = 0; j < customList.length; j++) {
+        var b = customList[j];
+        if (b && b.id) map[b.id] = true;
     }
     return map;
 }
 
 function countActiveItems(rows) {
-    if (!Array.isArray(rows)) return 0;
+    var list = asArray(rows);
     var count = 0;
-    for (var i = 0; i < rows.length; i++) {
-        var r = rows[i];
+    for (var i = 0; i < list.length; i++) {
+        var r = list[i];
         if (!r || typeof r !== "object") continue;
         if (r.type === "volume") {
             count += 1;
-        } else if (Array.isArray(r.items)) {
-            for (var c = 0; c < r.items.length; c++) {
-                if (r.items[c]) count += 1;
+        } else {
+            var items = asArray(r.items);
+            for (var c = 0; c < items.length; c++) {
+                if (items[c]) count += 1;
             }
         }
     }
@@ -166,7 +181,7 @@ function countActiveItems(rows) {
 // - Cero casillas vacías (filtra nulls/inválidos).
 // - Cada fila "tiles" tiene de 1 a 4 botones; filas vacías se eliminan.
 // - Máximo 5 filas y como máximo 1 fila "volume" (100% ancho).
-// - Garantiza invariante mínimo de >= 1 botón/acción.
+// - Garantiza invariante mínimo de >= 1 botón/acción y fallback al default base si está vacía.
 function normalizeRows(rawInput, validIdMap) {
     var arr = rawInput;
     if (typeof rawInput === "string") {
@@ -178,15 +193,16 @@ function normalizeRows(rawInput, validIdMap) {
             return defaultRows();
         }
     }
-    if (!Array.isArray(arr)) return defaultRows();
+    var rowsArr = asArray(arr);
+    if (rowsArr.length === 0) return defaultRows();
 
     var idMap = validIdMap || buildValidTileIdMap([]);
     var out = [];
     var hasVolume = false;
     var usedTiles = {};
 
-    for (var i = 0; i < arr.length && out.length < MAX_ROWS; i++) {
-        var r = arr[i];
+    for (var i = 0; i < rowsArr.length && out.length < MAX_ROWS; i++) {
+        var r = rowsArr[i];
         if (!r || typeof r !== "object") continue;
         if (r.type === "volume") {
             if (!hasVolume) {
@@ -196,7 +212,7 @@ function normalizeRows(rawInput, validIdMap) {
             continue;
         }
 
-        var srcItems = Array.isArray(r.items) ? r.items : [];
+        var srcItems = asArray(r.items);
         var items = [];
         for (var c = 0; c < srcItems.length && items.length < MAX_TILES_PER_ROW; c++) {
             var rawId = (srcItems[c] !== null && srcItems[c] !== undefined)
@@ -217,27 +233,28 @@ function normalizeRows(rawInput, validIdMap) {
     }
 
     if (countActiveItems(out) === 0) {
-        return [{ type: "tiles", columns: 1, items: ["wifi"] }];
+        return defaultRows();
     }
     return out;
 }
 
 function hasVolumeRow(rows) {
-    if (!Array.isArray(rows)) return false;
-    for (var i = 0; i < rows.length; i++) {
-        if (rows[i] && rows[i].type === "volume") return true;
+    var list = asArray(rows);
+    for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].type === "volume") return true;
     }
     return false;
 }
 
 function getUsedTileIdMap(rows) {
     var used = {};
-    if (!Array.isArray(rows)) return used;
-    for (var i = 0; i < rows.length; i++) {
-        var r = rows[i];
-        if (!r || r.type !== "tiles" || !Array.isArray(r.items)) continue;
-        for (var c = 0; c < r.items.length; c++) {
-            if (r.items[c]) used[r.items[c]] = true;
+    var list = asArray(rows);
+    for (var i = 0; i < list.length; i++) {
+        var r = list[i];
+        if (!r || r.type !== "tiles") continue;
+        var items = asArray(r.items);
+        for (var c = 0; c < items.length; c++) {
+            if (items[c]) used[items[c]] = true;
         }
     }
     return used;
@@ -246,7 +263,7 @@ function getUsedTileIdMap(rows) {
 function getAvailableTileIds(rows, allIds) {
     var used = getUsedTileIdMap(rows);
     var out = [];
-    var src = Array.isArray(allIds) ? allIds : BUILTIN_IDS;
+    var src = (allIds !== undefined && allIds !== null) ? asArray(allIds) : BUILTIN_IDS;
     for (var i = 0; i < src.length; i++) {
         var id = src[i];
         if (id && !used[id]) out.push(id);
@@ -445,10 +462,12 @@ function removeTileIdEverywhere(rows, tileId, validIdMap, skipMinGuard) {
     var next = _cloneRows(rows);
     for (var i = next.length - 1; i >= 0; i--) {
         var r = next[i];
-        if (!r || r.type !== "tiles" || !Array.isArray(r.items)) continue;
-        for (var c = r.items.length - 1; c >= 0; c--) {
-            if (r.items[c] === tileId) r.items.splice(c, 1);
+        if (!r || r.type !== "tiles") continue;
+        var items = asArray(r.items);
+        for (var c = items.length - 1; c >= 0; c--) {
+            if (items[c] === tileId) items.splice(c, 1);
         }
+        r.items = items;
         if (r.items.length === 0) {
             next.splice(i, 1);
         } else {

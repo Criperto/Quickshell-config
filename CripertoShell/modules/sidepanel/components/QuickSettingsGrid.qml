@@ -26,6 +26,43 @@ ColumnLayout {
     readonly property var rowsModel: SidePanelConfig.quickSettingsRows || []
     readonly property int maxRows: SidePanelConfig.maxQuickRows
 
+    ListModel {
+        id: rowsListModel
+    }
+
+    // Sincroniza filas in-place para mantener vivos los delegados de QuickSettingsAnimatedRow
+    // y permitir que SpringAnimation interpole x/width al agregar/quitar botones.
+    function _syncRowsModel() {
+        var src = SidePanelConfig.toJsArray(qsGrid.rowsModel);
+        while (rowsListModel.count > src.length) {
+            rowsListModel.remove(rowsListModel.count - 1);
+        }
+        for (var i = 0; i < src.length; i++) {
+            var r = src[i];
+            var rType = (r && r.type) ? String(r.type) : "tiles";
+            var items = (r && rType === "tiles") ? SidePanelConfig.toJsArray(r.items) : [];
+            var itemsJsonStr = JSON.stringify(items);
+            if (i < rowsListModel.count) {
+                var cur = rowsListModel.get(i);
+                if (rType === "tiles") {
+                    if (cur.rowType !== rType) rowsListModel.setProperty(i, "rowType", rType);
+                    if (cur.itemsJson !== itemsJsonStr) rowsListModel.setProperty(i, "itemsJson", itemsJsonStr);
+                } else {
+                    if (cur.itemsJson !== itemsJsonStr) rowsListModel.setProperty(i, "itemsJson", itemsJsonStr);
+                    if (cur.rowType !== rType) rowsListModel.setProperty(i, "rowType", rType);
+                }
+            } else {
+                rowsListModel.append({
+                    "rowType": rType,
+                    "itemsJson": itemsJsonStr
+                });
+            }
+        }
+    }
+
+    onRowsModelChanged: _syncRowsModel()
+    Component.onCompleted: _syncRowsModel()
+
     readonly property real maxSectionHeight: panelRoot && panelRoot.height > 0
         ? Math.max(140, Math.floor(panelRoot.height * 0.50))
         : 400
@@ -120,7 +157,8 @@ ColumnLayout {
         var srcRow = (sourceOrigin === "grid" && sourceRow >= 0 && sourceRow < qsGrid.rowsModel.length)
             ? qsGrid.rowsModel[sourceRow]
             : null;
-        var willDropSrcRow = (srcRow && srcRow.type === "tiles" && Array.isArray(srcRow.items) && srcRow.items.length === 1);
+        var srcItems = (srcRow && srcRow.type === "tiles") ? SidePanelConfig.toJsArray(srcRow.items) : [];
+        var willDropSrcRow = (srcRow && srcRow.type === "tiles" && srcItems.length === 1);
         var canNewRow = (sourceOrigin === "pool")
             ? (count < qsGrid.maxRows)
             : ((willDropSrcRow ? count : count + 1) <= qsGrid.maxRows);
@@ -164,11 +202,12 @@ ColumnLayout {
                     return { zone: "grid_new_row", newRowIdx: above ? i : i + 1 };
                 }
 
-                var canAccept = (i === sourceRow) || (Array.isArray(rowData.items) && rowData.items.length < SidePanelConfig.maxTilesPerRow);
+                var rowItems = SidePanelConfig.toJsArray(rowData.items);
+                var canAccept = (i === sourceRow) || (rowItems.length < SidePanelConfig.maxTilesPerRow);
                 if (canAccept && rowItem.tilesRowRef) {
                     var slotIdx = rowItem.tilesRowRef.computeDropIndex(pt.x);
-                    if (i === sourceRow && rowData.items.length > 0) {
-                        slotIdx = Math.max(0, Math.min(rowData.items.length - 1, slotIdx));
+                    if (i === sourceRow && rowItems.length > 0) {
+                        slotIdx = Math.max(0, Math.min(rowItems.length - 1, slotIdx));
                     }
                     return { zone: "grid_row", row: i, slot: slotIdx };
                 }
@@ -185,8 +224,7 @@ ColumnLayout {
         return { zone: "" };
     }
 
-    QuickSettingsCatalog {
-        id: catalog
+    readonly property QuickSettingsCatalog qsCatalog: QuickSettingsCatalog {
         panelRoot: qsGrid.panelRoot
     }
 
@@ -340,16 +378,24 @@ ColumnLayout {
 
             Repeater {
                 id: rowsRepeater
-                model: qsGrid.rowsModel
+                model: rowsListModel
 
                 delegate: Item {
                     id: rowBlock
-                    required property var modelData
+                    required property string rowType
+                    required property string itemsJson
                     required property int index
 
                     readonly property int rowIndex: index
-                    readonly property string rowType: (modelData && modelData.type) ? modelData.type : "tiles"
-                    readonly property var itemsArr: (modelData && Array.isArray(modelData.items)) ? modelData.items : []
+                    readonly property var itemsArr: {
+                        if (rowType !== "tiles" || !itemsJson) return [];
+                        try {
+                            var parsed = JSON.parse(itemsJson);
+                            return SidePanelConfig.toJsArray(parsed);
+                        } catch (e) {
+                            return [];
+                        }
+                    }
                     readonly property Item tilesRowRef: rowType === "tiles" ? animTilesRow : null
 
                     Layout.fillWidth: true
@@ -363,7 +409,7 @@ ColumnLayout {
                         anchors.fill: parent
                         rowIndex: rowBlock.rowIndex
                         itemsArr: rowBlock.itemsArr
-                        catalog: catalog
+                        catalog: qsGrid.qsCatalog
                         dragController: qsGrid.dragController
                         panelRoot: qsGrid.panelRoot
                         gridRoot: qsGrid
