@@ -106,11 +106,11 @@ WidgetWrapper {
     readonly property real radiusBottomLeft: root.exprRadiusBottomLeft !== "" ? driverRadiusBottomLeft.value : root.baseRadiusBottomLeft
 
     readonly property real radiusScaleFactor: Math.min(root.effScaleX, root.effScaleY)
-    readonly property real effRadiusUniform: Math.max(0, Math.round(root.radiusUniform * radiusScaleFactor))
-    readonly property real effRadiusTopLeft: Math.max(0, Math.round((root.radiusIndependent ? root.radiusTopLeft : root.radiusUniform) * radiusScaleFactor))
-    readonly property real effRadiusTopRight: Math.max(0, Math.round((root.radiusIndependent ? root.radiusTopRight : root.radiusUniform) * radiusScaleFactor))
-    readonly property real effRadiusBottomRight: Math.max(0, Math.round((root.radiusIndependent ? root.radiusBottomRight : root.radiusUniform) * radiusScaleFactor))
-    readonly property real effRadiusBottomLeft: Math.max(0, Math.round((root.radiusIndependent ? root.radiusBottomLeft : root.radiusUniform) * radiusScaleFactor))
+    readonly property real effRadiusUniform: Math.max(0, root.isAnyTransformAnimating ? (root.radiusUniform * radiusScaleFactor) : Math.round(root.radiusUniform * radiusScaleFactor))
+    readonly property real effRadiusTopLeft: Math.max(0, root.isAnyTransformAnimating ? ((root.radiusIndependent ? root.radiusTopLeft : root.radiusUniform) * radiusScaleFactor) : Math.round((root.radiusIndependent ? root.radiusTopLeft : root.radiusUniform) * radiusScaleFactor))
+    readonly property real effRadiusTopRight: Math.max(0, root.isAnyTransformAnimating ? ((root.radiusIndependent ? root.radiusTopRight : root.radiusUniform) * radiusScaleFactor) : Math.round((root.radiusIndependent ? root.radiusTopRight : root.radiusUniform) * radiusScaleFactor))
+    readonly property real effRadiusBottomRight: Math.max(0, root.isAnyTransformAnimating ? ((root.radiusIndependent ? root.radiusBottomRight : root.radiusUniform) * radiusScaleFactor) : Math.round((root.radiusIndependent ? root.radiusBottomRight : root.radiusUniform) * radiusScaleFactor))
+    readonly property real effRadiusBottomLeft: Math.max(0, root.isAnyTransformAnimating ? ((root.radiusIndependent ? root.radiusBottomLeft : root.radiusUniform) * radiusScaleFactor) : Math.round((root.radiusIndependent ? root.radiusBottomLeft : root.radiusUniform) * radiusScaleFactor))
 
     // Colores del placeholder
     readonly property color coverPlaceholderColor: {
@@ -213,14 +213,31 @@ WidgetWrapper {
                 gradientData: root.effectiveFillGradient
             }
 
-            // 1. Imagen de Portada activa
+            // 1. Imagen de Portada activa (sourceSize estable en cubetas de 256px para evitar recargas y parpadeos al animar)
             Image {
                 id: coverImage
                 anchors.fill: parent
                 visible: root.hasCover
                 source: root.coverUrl
-                sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                readonly property int desiredTexDim: Math.min(512, Math.max(256, Math.ceil((Math.max(width, height) * 2.0) / 256.0) * 256))
+                property int stableTexDim: 256
+                onDesiredTexDimChanged: {
+                    if (!root.isAnyTransformAnimating && desiredTexDim > stableTexDim) {
+                        stableTexDim = desiredTexDim
+                    }
+                }
+                Connections {
+                    target: root
+                    function onIsAnyTransformAnimatingChanged() {
+                        if (!root.isAnyTransformAnimating && coverImage.desiredTexDim > coverImage.stableTexDim) {
+                            coverImage.stableTexDim = coverImage.desiredTexDim
+                        }
+                    }
+                }
+                Component.onCompleted: stableTexDim = desiredTexDim
+                sourceSize: Qt.size(stableTexDim, stableTexDim)
                 fillMode: Image.PreserveAspectCrop
+                mipmap: true
                 smooth: true
                 asynchronous: true
                 cache: false
@@ -237,8 +254,10 @@ WidgetWrapper {
                     width: Math.max(16, Math.round(parent.width * 0.40))
                     height: width
                     source: Theme.iconsPath + (effectiveData && effectiveData.iconName ? effectiveData.iconName : "music-note.svg")
-                    sourceSize: Qt.size(width, height)
+                    sourceSize: Qt.size(128, 128)
                     fillMode: Image.PreserveAspectFit
+                    mipmap: true
+                    smooth: true
                     layer.enabled: root.visible && !root.hasCover
                     layer.effect: MultiEffect {
                         colorization: 1.0

@@ -162,7 +162,9 @@ WidgetWrapper {
                         Image {
                             anchors.fill: parent
                             source: root.coverUrl !== "" ? root.coverUrl : ""
-                            sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                            sourceSize: Qt.size(256, 256)
+                            mipmap: true
+                            smooth: true
                             asynchronous: true
                             cache: false
                             fillMode: Image.PreserveAspectCrop
