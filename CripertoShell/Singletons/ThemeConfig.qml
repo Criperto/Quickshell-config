@@ -187,7 +187,7 @@ Singleton {
     // Process to execute matugen postrun scripts, reload kitty, and reload hyprland
     Process {
         id: postrunProcess
-        command: ["bash", "-c", "DIR=\"${XDG_CONFIG_HOME:-$HOME/.config}/matugen/postrun\"; [ -d \"$DIR\" ] || DIR=\"$HOME/.config/wal/postrun\"; if [ -d \"$DIR\" ]; then for s in \"$DIR\"/*; do [ -x \"$s\" ] && \"$s\"; done; fi; pkill -x -USR1 -u \"${USER:-$(id -un)}\" kitty 2>/dev/null || true; hyprctl reload"]
+        command: ["bash", "-c", "DIR=\"${XDG_CONFIG_HOME:-$HOME/.config}/matugen/postrun\"; [ -d \"$DIR\" ] || DIR=\"$HOME/.config/wal/postrun\"; if [ -d \"$DIR\" ]; then for s in \"$DIR\"/*; do [ -x \"$s\" ] && \"$s\"; done; fi; pkill -x -USR1 -u \"${USER:-$(id -un)}\" kitty 2>/dev/null || true; pkill -x -USR2 -u \"${USER:-$(id -un)}\" ghostty 2>/dev/null || true; hyprctl reload"]
         running: false
         stdout: SplitParser {
             onRead: line => console.log("[ThemeConfig - postrunProcess stdout]", line)

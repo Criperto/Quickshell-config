@@ -126,18 +126,82 @@ if [[ -f "$GTK_PYWAL_SCRIPT" && -x "$GTK_PYWAL_SCRIPT" ]]; then
     "$GTK_PYWAL_SCRIPT" "$OPACITY" 1
 fi
 
-# 4. Actualizar Kitty Terminal
-KITTY_CONF="$HOME/.config/kitty/kitty.conf"
-KITTY_OPACITY=$(awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
+# 4. Actualizar Terminales (Kitty, Ghostty, Alacritty, Foot, WezTerm)
+XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+USR_NAME="${USER:-$(id -un)}"
+TERM_OPACITY=$(awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
+
+KITTY_CONF="$XDG_CFG/kitty/kitty.conf"
 if [[ -f "$KITTY_CONF" ]]; then
     if grep -E -q '^[[:space:]]*background_opacity[[:space:]]+' "$KITTY_CONF"; then
-        sed -i -E "s/^[[:space:]]*background_opacity[[:space:]]+[0-9.]+/background_opacity $KITTY_OPACITY/" "$KITTY_CONF"
+        sed -i -E "s/^[[:space:]]*background_opacity[[:space:]]+[0-9.]+/background_opacity $TERM_OPACITY/" "$KITTY_CONF"
     else
-        printf '\nbackground_opacity %s\n' "$KITTY_OPACITY" >> "$KITTY_CONF"
+        printf '\nbackground_opacity %s\n' "$TERM_OPACITY" >> "$KITTY_CONF"
     fi
     # Notificar a todas las instancias en ejecución para que recarguen en caliente
     killall -USR1 kitty 2>/dev/null || true
-    pkill -x -USR1 -u "$USER" kitty 2>/dev/null || true
+    pkill -x -USR1 -u "$USR_NAME" kitty 2>/dev/null || true
 fi
 
-echo "OK: opacidad de ventanas sincronizada → $OPACITY% (Kvantum reduce: $REDUCE_WIN%, GTK/Kitty alpha: $KITTY_OPACITY)"
+GHOSTTY_CONF="$XDG_CFG/ghostty/config"
+if [[ -f "$GHOSTTY_CONF" ]]; then
+    if grep -E -q '^[[:space:]]*background-opacity[[:space:]]*=' "$GHOSTTY_CONF"; then
+        sed -i -E "s|^[[:space:]]*background-opacity[[:space:]]*=.*|background-opacity = $TERM_OPACITY|" "$GHOSTTY_CONF"
+    else
+        printf '\nbackground-opacity = %s\n' "$TERM_OPACITY" >> "$GHOSTTY_CONF"
+    fi
+    pkill -x -USR2 -u "$USR_NAME" ghostty 2>/dev/null || true
+fi
+
+ALACRITTY_CONF="$XDG_CFG/alacritty/alacritty.toml"
+if [[ -f "$ALACRITTY_CONF" ]]; then
+    tmp_ala=$(mktemp)
+    awk -v op="$TERM_OPACITY" '
+        /^\[/ {
+            if (sec == "[window]" && !done_op) print "opacity = " op
+            sec = $0
+            sub(/[[:space:]]*#.*/, "", sec)
+            gsub(/[[:space:]]+/, "", sec)
+        }
+        sec == "[window]" && /^[[:space:]]*opacity[[:space:]]*=/ {
+            print "opacity = " op
+            done_op = 1
+            next
+        }
+        { print }
+        END {
+            if (sec == "[window]" && !done_op) print "opacity = " op
+            else if (!done_op) { print "\n[window]\nopacity = " op }
+        }
+    ' "$ALACRITTY_CONF" > "$tmp_ala" && mv -f "$tmp_ala" "$ALACRITTY_CONF" || rm -f "$tmp_ala"
+fi
+
+FOOT_CONF="$XDG_CFG/foot/foot.ini"
+if [[ -f "$FOOT_CONF" ]]; then
+    tmp_foot=$(mktemp)
+    awk -v op="$TERM_OPACITY" '
+        /^\[/ {
+            if (sec == "[colors]" && !done_op) print "alpha=" op
+            sec = $0
+            sub(/[[:space:]]*#.*/, "", sec)
+            gsub(/[[:space:]]+/, "", sec)
+        }
+        sec == "[colors]" && /^[[:space:]]*alpha[[:space:]]*=/ {
+            print "alpha=" op
+            done_op = 1
+            next
+        }
+        { print }
+        END {
+            if (sec == "[colors]" && !done_op) print "alpha=" op
+            else if (!done_op) { print "\n[colors]\nalpha=" op }
+        }
+    ' "$FOOT_CONF" > "$tmp_foot" && mv -f "$tmp_foot" "$FOOT_CONF" || rm -f "$tmp_foot"
+fi
+
+WEZTERM_CONF="$XDG_CFG/wezterm/wezterm.lua"
+if [[ -f "$WEZTERM_CONF" ]]; then
+    sed -i -E "s|^[[:space:]]*config\.window_background_opacity[[:space:]]*=.*|config.window_background_opacity = $TERM_OPACITY|" "$WEZTERM_CONF"
+fi
+
+echo "OK: opacidad de ventanas sincronizada → $OPACITY% (Kvantum reduce: $REDUCE_WIN%, GTK/Terminales alpha: $TERM_OPACITY)"
