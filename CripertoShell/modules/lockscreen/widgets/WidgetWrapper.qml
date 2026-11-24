@@ -623,9 +623,11 @@ Item {
         return ""
     }
 
+    readonly property bool _condUsesTyping: Boolean(visibleCondition && (visibleCondition.indexOf("passwordLength") !== -1 || visibleCondition.indexOf("isTypingPassword") !== -1 || visibleCondition.indexOf("authState") !== -1))
     readonly property bool conditionSatisfied: {
-        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         if (!visibleCondition || visibleCondition.trim() === "") return true
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_condUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         return LockExpressionEngine.evalCondition(visibleCondition, wrapper)
     }
 
@@ -797,9 +799,11 @@ Item {
     readonly property bool hitboxConsume: hitboxData && hitboxData.consume !== undefined ? !!hitboxData.consume : (hasActions ? true : false)
     readonly property string hitboxEnabledWhen: hitboxData && hitboxData.enabledWhen ? hitboxData.enabledWhen : ""
 
+    readonly property bool _hitboxUsesTyping: Boolean(hitboxEnabledWhen && (hitboxEnabledWhen.indexOf("passwordLength") !== -1 || hitboxEnabledWhen.indexOf("isTypingPassword") !== -1 || hitboxEnabledWhen.indexOf("authState") !== -1))
     readonly property bool hitboxConditionSatisfied: {
-        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         if (!hitboxEnabledWhen || hitboxEnabledWhen.trim() === "") return true
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_hitboxUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         return LockExpressionEngine.evalCondition(hitboxEnabledWhen, wrapper)
     }
 

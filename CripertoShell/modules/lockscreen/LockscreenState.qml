@@ -52,6 +52,15 @@ Item {
     property var objects: []
     property var _fastIdMap: ({})
     property int metaRevision: 0
+    readonly property bool hasNonWallpaperMasks: {
+        var _mr = metaRevision
+        var arr = objects || []
+        for (var i = 0; i < arr.length; i++) {
+            var o = arr[i]
+            if (o && o.isMask === true && o.type !== "wallpaper_mask" && o.visible !== false) return true
+        }
+        return false
+    }
     signal objectUpdated(var updatedIds)
 
     ListModel {

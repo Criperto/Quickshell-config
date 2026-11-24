@@ -180,6 +180,19 @@ Item {
     property var objects: []
     readonly property var _lookupCache: ({ idMap: {}, idxMap: {} })
     property int metaRevision: 0
+    readonly property bool hasNonWallpaperMasks: {
+        var _mr = metaRevision
+        var arr = objects || []
+        for (var i = 0; i < arr.length; i++) {
+            var o = arr[i]
+            if (o && o.isMask === true && o.type !== "wallpaper_mask" && o.visible !== false) return true
+        }
+        if (selectedObjectId && isMask) {
+            var selObj = getObjectById(selectedObjectId)
+            if (selObj && selObj.type !== "wallpaper_mask") return true
+        }
+        return false
+    }
     property int _selectedVisualRev: 0
     property var _pendingDirtyIds: ({})
     property var _pendingGroupAutoSelect: null

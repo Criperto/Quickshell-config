@@ -88,6 +88,7 @@ Item {
     }
 
     property int contextRevision: 0
+    property int typingRevision: 0
     onHourChanged: contextRevision++
     onMinuteChanged: contextRevision++
     onSecondChanged: contextRevision++
@@ -113,9 +114,9 @@ Item {
     onIsNightChanged: contextRevision++
     onDayProgressChanged: contextRevision++
     onWeatherTempChanged: contextRevision++
-    onPasswordLengthChanged: contextRevision++
-    onIsTypingPasswordChanged: contextRevision++
-    onAuthStateChanged: contextRevision++
+    onPasswordLengthChanged: typingRevision++
+    onIsTypingPasswordChanged: typingRevision++
+    onAuthStateChanged: typingRevision++
     onCpuUsageChanged: contextRevision++
     onRamUsageChanged: contextRevision++
 

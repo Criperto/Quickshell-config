@@ -197,8 +197,14 @@ Item {
         } else if (hasOnceToken) {
             onceColorVal = onceToColor
         }
-        LockStateStore.set(tgKey, 0, "@")
-        LockStateStore.set(cyKey, 0, "@")
+        if (hasToggleToken) {
+            if (toggleState !== false) toggleState = false
+            LockStateStore.setDriverVar(tgKey, 0)
+        }
+        if (hasCycleToken) {
+            if (cycleIndex !== 0) cycleIndex = 0
+            LockStateStore.setDriverVar(cyKey, 0)
+        }
     }
 
     Component.onCompleted: replayOnce()
@@ -252,10 +258,14 @@ Item {
 
     // Tokens Condicionales e Interactivos de Color
 
+    readonly property bool _exprUsesTyping: Boolean(expression && (expression.indexOf("passwordLength") !== -1 || expression.indexOf("isTypingPassword") !== -1 || expression.indexOf("authState") !== -1))
+
     // Token Condicional Dinámico: when(cond, colA, colB, [duration], [easing]) / if(...) / ternario
     readonly property bool hasWhenToken: (compiled !== null && compiled.whenToken !== null) || hasTernaryColor
     readonly property bool whenConditionSatisfied: {
+        if (!hasWhenToken) return false
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         if (hasTernaryColor && _ternaryParts) {
             return LockExpressionEngine.evalCondition(_ternaryParts.cond, driver.evalContext)
@@ -263,13 +273,17 @@ Item {
         return (compiled && compiled.whenToken) ? LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver.evalContext) : false
     }
     property color whenColorTrue: {
+        if (!hasWhenToken) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         if (hasTernaryColor && _ternaryParts) return resolveColorArg(_ternaryParts.colTrue)
         return (compiled && compiled.whenToken && compiled.whenToken.args.length > 1) ? resolveColorArg(compiled.whenToken.args[1]) : LockEnv.accent
     }
     property color whenColorFalse: {
+        if (!hasWhenToken) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         if (hasTernaryColor && _ternaryParts) return resolveColorArg(_ternaryParts.colFalse)
         return (compiled && compiled.whenToken && compiled.whenToken.args.length > 2) ? resolveColorArg(compiled.whenToken.args[2]) : baseColor
@@ -294,7 +308,7 @@ Item {
 
     // Token interactivo Toggle: toggle(colA, colB, [duration], [easing])
     readonly property bool hasToggleToken: compiled !== null && compiled.toggle !== null
-    readonly property bool toggleState: Boolean(LockStateStore.get(tgKey, "@"))
+    property bool toggleState: hasToggleToken ? Boolean(LockStateStore.getDriverVar(tgKey)) : false
     property color toggleColorA: hasToggleToken && compiled.toggle.args.length > 0 ? resolveColorArg(compiled.toggle.args[0]) : baseColor
     property color toggleColorB: hasToggleToken && compiled.toggle.args.length > 1 ? resolveColorArg(compiled.toggle.args[1]) : LockEnv.accent
     property int toggleDuration: hasToggleToken && compiled.toggle.args.length > 2 ? Math.round(num(compiled.toggle.args[2], 150)) : 150
@@ -317,7 +331,7 @@ Item {
 
     // Token interactivo Cycle: cycle(colA, colB, colC, ...)
     readonly property bool hasCycleToken: compiled !== null && compiled.cycle !== null
-    readonly property int cycleIndex: Math.round(LockStateStore.get(cyKey, "@"))
+    property int cycleIndex: hasCycleToken ? Math.round(LockStateStore.getDriverVar(cyKey)) : 0
     readonly property int cycleCount: hasCycleToken ? compiled.cycle.args.length : 1
     readonly property color cycleTargetColor: {
         if (!hasCycleToken || compiled.cycle.args.length === 0) return baseColor
@@ -340,10 +354,34 @@ Item {
 
     function triggerTap() {
         if (hasToggleToken) {
-            LockStateStore.flip(tgKey, "@")
+            LockStateStore.flipDriverVar(tgKey)
         }
         if (hasCycleToken && cycleCount > 0) {
-            LockStateStore.set(cyKey, (cycleIndex + 1) % cycleCount, "@")
+            LockStateStore.setDriverVar(cyKey, (cycleIndex + 1) % cycleCount)
+        }
+    }
+
+    Connections {
+        target: LockStateStore
+        enabled: driver.hasToggleToken || driver.hasCycleToken
+        function onDriverKeyChanged(key) {
+            if (driver.hasToggleToken && key === driver.tgKey) {
+                var nv = Boolean(LockStateStore.getDriverVar(driver.tgKey))
+                if (driver.toggleState !== nv) driver.toggleState = nv
+            } else if (driver.hasCycleToken && key === driver.cyKey) {
+                var nc = Math.round(LockStateStore.getDriverVar(driver.cyKey))
+                if (driver.cycleIndex !== nc) driver.cycleIndex = nc
+            }
+        }
+        function onDriverResetEpochChanged() {
+            if (driver.hasToggleToken) {
+                var rv = Boolean(LockStateStore.getDriverVar(driver.tgKey))
+                if (driver.toggleState !== rv) driver.toggleState = rv
+            }
+            if (driver.hasCycleToken) {
+                var rc = Math.round(LockStateStore.getDriverVar(driver.cyKey))
+                if (driver.cycleIndex !== rc) driver.cycleIndex = rc
+            }
         }
     }
 
@@ -393,44 +431,57 @@ Item {
     // Token de Mezcla Dinámica de Color: mix(colorA, colorB, t) y morph(cond, colA, colB, [motion], [delay])
     readonly property bool hasMixToken: compiled !== null && compiled.mix !== null
     property color mixColorA: {
+        if (!hasMixToken || compiled.mix.args.length === 0) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return hasMixToken && compiled.mix.args.length > 0 ? resolveColorArg(compiled.mix.args[0]) : baseColor
+        return resolveColorArg(compiled.mix.args[0])
     }
     property color mixColorB: {
+        if (!hasMixToken || compiled.mix.args.length <= 1) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return hasMixToken && compiled.mix.args.length > 1 ? resolveColorArg(compiled.mix.args[1]) : baseColor
+        return resolveColorArg(compiled.mix.args[1])
     }
     readonly property real mixFactor: {
+        if (!hasMixToken || compiled.mix.args.length <= 2) return 0.0
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return (hasMixToken && compiled.mix.args.length > 2) ? num(compiled.mix.args[2], 0.0) : 0.0
+        return num(compiled.mix.args[2], 0.0)
     }
     readonly property color mixColorVal: hasMixToken ? ColorUtils.interpolateColor(mixColorA, mixColorB, mixFactor) : baseColor
 
     readonly property bool hasColorModToken: compiled !== null && compiled.colorMod !== null
     readonly property color colorModVal: {
+        if (!hasColorModToken || !compiled.colorMod || !compiled.colorMod.rawExpr) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return (hasColorModToken && compiled.colorMod && compiled.colorMod.rawExpr) ? resolveColorArg(compiled.colorMod.rawExpr) : baseColor
+        return resolveColorArg(compiled.colorMod.rawExpr)
     }
 
     readonly property bool hasMorphToken: compiled !== null && compiled.morph !== null
     property color morphColorA: {
+        if (!hasMorphToken || compiled.morph.args.length <= 1) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return hasMorphToken && compiled.morph.args.length > 1 ? resolveColorArg(compiled.morph.args[1]) : baseColor
+        return resolveColorArg(compiled.morph.args[1])
     }
     property color morphColorB: {
+        if (!hasMorphToken || compiled.morph.args.length <= 2) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return hasMorphToken && compiled.morph.args.length > 2 ? resolveColorArg(compiled.morph.args[2]) : LockEnv.accent
+        return resolveColorArg(compiled.morph.args[2])
     }
     readonly property real morphFactor: {
-        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
-        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         if (!hasMorphToken || compiled.morph.args.length < 1) return 0.0
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         var condStr = compiled.morph.args[0]
         var motionStr = compiled.morph.args.length > 3 ? compiled.morph.args[3] : "spring"
         var delayMs = compiled.morph.args.length > 4 ? Math.round(num(compiled.morph.args[4], 0)) : 0

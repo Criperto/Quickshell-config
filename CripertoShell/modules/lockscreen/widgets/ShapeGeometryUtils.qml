@@ -18,15 +18,16 @@ QtObject {
         var cr = Math.max(0.0, cornerRadius || 0.0)
 
         if (cr <= 0.001) {
-            var d = "M " + pts[0].x.toFixed(2) + " " + pts[0].y.toFixed(2)
+            var parts0 = ["M ", pts[0].x.toFixed(2), " ", pts[0].y.toFixed(2)]
             for (var j = 1; j < N; j++) {
-                d += " L " + pts[j].x.toFixed(2) + " " + pts[j].y.toFixed(2)
+                parts0.push(" L ", pts[j].x.toFixed(2), " ", pts[j].y.toFixed(2))
             }
-            return d + " Z"
+            parts0.push(" Z")
+            return parts0.join("")
         }
 
         // Redondeo tangencial continuo G1 con curvas Bézier cuadráticas (Q)
-        var pathStr = ""
+        var parts = []
         for (var k = 0; k < N; k++) {
             var prev = pts[(k - 1 + N) % N]
             var curr = pts[k]
@@ -52,10 +53,11 @@ QtObject {
             var t2x = curr.x + cutDist * u2x
             var t2y = curr.y + cutDist * u2y
 
-            pathStr += (k === 0 ? "M " : " L ") + t1x.toFixed(2) + " " + t1y.toFixed(2)
-            pathStr += " Q " + curr.x.toFixed(2) + " " + curr.y.toFixed(2) + " " + t2x.toFixed(2) + " " + t2y.toFixed(2)
+            parts.push(k === 0 ? "M " : " L ", t1x.toFixed(2), " ", t1y.toFixed(2),
+                       " Q ", curr.x.toFixed(2), " ", curr.y.toFixed(2), " ", t2x.toFixed(2), " ", t2y.toFixed(2))
         }
-        return pathStr + " Z"
+        parts.push(" Z")
+        return parts.join("")
     }
 
     // 0. RECTÁNGULO CON RADIOS INDEPENDIENTES
