@@ -134,6 +134,7 @@ Scope {
 
 	function resetForNewLock() {
 		unlockFallbackTimer.stop()
+		pendingPowerTimeoutTimer.stop()
 		root.currentText = ""
 		root.unlockInProgress = false
 		root.showFailure = false
@@ -159,17 +160,42 @@ Scope {
 	}
 
 	Component.onDestruction: {
+		pendingPowerTimeoutTimer.stop()
 		root.currentText = ""
 	}
 
-	// Clear failure/success states once the user starts typing.
+	// Clear failure/success states once the user starts typing, and reset pending action inactivity timer.
 	onCurrentTextChanged: {
 		showFailure = false
 		unlockSuccess = false
+		if (root.pendingPowerAction !== "" && !root.unlockInProgress) {
+			pendingPowerTimeoutTimer.restart()
+		}
 	}
 
 	property string pendingPowerAction: ""
 	readonly property bool hasPendingPowerAction: pendingPowerAction !== ""
+	property int powerAuthTimeoutMs: 30000
+
+	Timer {
+		id: pendingPowerTimeoutTimer
+		interval: root.powerAuthTimeoutMs
+		repeat: false
+		onTriggered: {
+			if (!root.unlockInProgress && root.pendingPowerAction !== "") {
+				LockBenchmark.log("PowerAction", "Pending power action timed out after " + root.powerAuthTimeoutMs + "ms: " + root.pendingPowerAction)
+				root.cancelPendingAction()
+			}
+		}
+	}
+
+	onPendingPowerActionChanged: {
+		if (pendingPowerAction !== "" && !unlockInProgress) {
+			pendingPowerTimeoutTimer.restart()
+		} else {
+			pendingPowerTimeoutTimer.stop()
+		}
+	}
 
 	function requestPowerAction(action) {
 		var requireAuth = (typeof LockscreenConfig !== "undefined" && LockscreenConfig.requirePowerAuth !== undefined)
@@ -179,13 +205,15 @@ Scope {
 			return
 		}
 		if (pendingPowerAction === action) {
-			pendingPowerAction = ""
+			cancelPendingAction()
 			return
 		}
 		pendingPowerAction = action
+		pendingPowerTimeoutTimer.restart()
 	}
 
 	function cancelPendingAction() {
+		pendingPowerTimeoutTimer.stop()
 		pendingPowerAction = ""
 	}
 
@@ -213,6 +241,7 @@ Scope {
 
 	function tryUnlock() {
 		if (currentText === "" || unlockInProgress) return
+		pendingPowerTimeoutTimer.stop()
 		root.showFailure = false
 		root.pamError = false
 		root.unlockSuccess = false
@@ -244,6 +273,7 @@ Scope {
 
 		onCompleted: result => {
 			if (result == PamResult.Success) {
+				pendingPowerTimeoutTimer.stop()
 				if (root.pendingPowerAction !== "") {
 					var act = root.pendingPowerAction
 					root.pendingPowerAction = ""
@@ -256,6 +286,7 @@ Scope {
 				root.unlockSuccess = true
 				root.unlockReady()
 				unlockFallbackTimer.start()
+				root.unlockInProgress = false
 			} else {
 				root.currentText = "";
 				root.showFailure = true;
@@ -263,9 +294,12 @@ Scope {
 				if (root.pamError) {
 					console.warn("[LockContext] Error crítico en PAM (PamResult.Error). Verifique la configuración en pam/password.conf.");
 				}
+				root.unlockInProgress = false;
+				if (root.pendingPowerAction !== "") {
+					pendingPowerTimeoutTimer.restart()
+				}
 				root.failed();
 			}
-			root.unlockInProgress = false;
 		}
 	}
 }

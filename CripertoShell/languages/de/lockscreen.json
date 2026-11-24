@@ -101,7 +101,7 @@
       "preview_action": "Energieaktion",
       "action_color": "Farbe für erforderliche Aktion",
       "custom_action_text": "Benutzerdefinierter Aktionstext",
-      "placeholder_action": "Standard: Passwort zum Fortfahren eingeben"
+      "placeholder_action": "Standard: Zum * entsperren"
     },
     "new_media_art": "Musikcover",
     "new_media_title": "Songtitel",
@@ -150,14 +150,21 @@
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Keine Wiedergabe",
-  "action_auth_shutdown": "Passwort zum Herunterfahren eingeben",
-  "action_auth_reboot": "Passwort zum Neustarten eingeben",
-  "action_auth_suspend": "Passwort zum Energiesparen eingeben",
-  "action_auth_logout": "Passwort zum Abmelden eingeben",
-  "action_auth_generic": "Passwort zum Fortfahren eingeben",
+  "action_auth_shutdown": "Zum Herunterfahren entsperren",
+  "action_auth_reboot": "Zum Neustarten entsperren",
+  "action_auth_suspend": "Zum Energiesparen entsperren",
+  "action_auth_logout": "Zum Abmelden entsperren",
+  "action_auth_generic": "Zum Fortfahren entsperren",
   "reload_blocked": {
     "title": "Shell-Neuladen blockiert",
     "body": "Das Neuladen der Shell ist fehlgeschlagen, da die Sitzung gesperrt war.",
     "action": "Shell neu laden"
+  },
+  "action_auth_verbs": {
+    "shutdown": "Herunterfahren",
+    "reboot": "Neustarten",
+    "suspend": "Energiesparen",
+    "logout": "Abmelden",
+    "generic": "Fortfahren"
   }
 }

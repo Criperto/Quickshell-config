@@ -101,7 +101,7 @@
       "preview_action": "Действие питания",
       "action_color": "Цвет запроса действия",
       "custom_action_text": "Пользовательский текст действия",
-      "placeholder_action": "По умолчанию: Введите пароль для продолжения"
+      "placeholder_action": "По умолчанию: Разблокируйте для *"
     },
     "new_media_art": "Обложка трека",
     "new_media_title": "Название трека",
@@ -150,14 +150,21 @@
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Нет воспроизведения",
-  "action_auth_shutdown": "Введите пароль для выключения",
-  "action_auth_reboot": "Введите пароль для перезагрузки",
-  "action_auth_suspend": "Введите пароль для ждущего режима",
-  "action_auth_logout": "Введите пароль для выхода из системы",
-  "action_auth_generic": "Введите пароль для продолжения",
+  "action_auth_shutdown": "Разблокируйте для выключения",
+  "action_auth_reboot": "Разблокируйте для перезагрузки",
+  "action_auth_suspend": "Разблокируйте для спящего режима",
+  "action_auth_logout": "Разблокируйте для выхода из системы",
+  "action_auth_generic": "Разблокируйте для продолжения",
   "reload_blocked": {
     "title": "Перезагрузка shell заблокирована",
     "body": "Попытка перезагрузить shell не удалась, так как сеанс был заблокирован.",
     "action": "Перезагрузить shell"
+  },
+  "action_auth_verbs": {
+    "shutdown": "выключения",
+    "reboot": "перезагрузки",
+    "suspend": "спящего режима",
+    "logout": "выхода из системы",
+    "generic": "продолжения"
   }
 }

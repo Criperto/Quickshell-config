@@ -101,7 +101,7 @@
       "preview_action": "Action d'alimentation",
       "action_color": "Couleur d'action requise",
       "custom_action_text": "Texte personnalisé d'action",
-      "placeholder_action": "Par défaut : Entrez votre mot de passe pour continuer"
+      "placeholder_action": "Par défaut : Déverrouiller pour *"
     },
     "new_media_art": "Pochette musicale",
     "new_media_title": "Titre de la chanson",
@@ -150,14 +150,21 @@
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Aucune lecture",
-  "action_auth_shutdown": "Entrez le mot de passe pour éteindre",
-  "action_auth_reboot": "Entrez le mot de passe pour redémarrer",
-  "action_auth_suspend": "Entrez le mot de passe pour mettre en veille",
-  "action_auth_logout": "Entrez le mot de passe pour fermer la session",
-  "action_auth_generic": "Entrez votre mot de passe pour continuer",
+  "action_auth_shutdown": "Déverrouiller pour éteindre",
+  "action_auth_reboot": "Déverrouiller pour redémarrer",
+  "action_auth_suspend": "Déverrouiller pour mettre en veille",
+  "action_auth_logout": "Déverrouiller pour fermer la session",
+  "action_auth_generic": "Déverrouiller pour continuer",
   "reload_blocked": {
     "title": "Rechargement du shell bloqué",
     "body": "Une tentative de rechargement du shell a échoué car la session était verrouillée.",
     "action": "Recharger le shell"
+  },
+  "action_auth_verbs": {
+    "shutdown": "éteindre",
+    "reboot": "redémarrer",
+    "suspend": "mettre en veille",
+    "logout": "fermer la session",
+    "generic": "continuer"
   }
 }

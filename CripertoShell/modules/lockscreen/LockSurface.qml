@@ -167,13 +167,73 @@ Item {
         }
     }
 
+    function handleEscapeKey() {
+        if (root.isEditMode) {
+            if (editorState && editorState.passwordTestingActive) {
+                if (root.context && root.context.pendingPowerAction !== "") {
+                    root.context.cancelPendingAction()
+                    hiddenPasswordInput.text = ""
+                    root.context.currentText = ""
+                    return true
+                }
+                editorState.passwordTestingActive = false
+                hiddenPasswordInput.text = ""
+                if (root.context) root.context.currentText = ""
+                root.updateFocus()
+                return true
+            }
+            if (editorState && editorState.contextMenuVisible) {
+                editorState.hideContextMenu()
+                return true
+            }
+            if (editorState && (editorState.selectedObjectId !== "" || (editorState.selectedObjectIds && editorState.selectedObjectIds.length > 0))) {
+                if (editorState.selectedObject && editorState.selectedObject.groupId) {
+                    editorState.selectObject(editorState.selectedObject.groupId, false)
+                } else {
+                    editorState.selectObject("", false)
+                }
+                return true
+            }
+            if (root.isTestMode) {
+                Qt.quit()
+            } else {
+                root.isEditMode = false
+                root.updateFocus()
+            }
+            return true
+        }
+
+        if (root.context && root.context.pendingPowerAction !== "") {
+            root.context.cancelPendingAction()
+            hiddenPasswordInput.text = ""
+            root.context.currentText = ""
+            return true
+        }
+        if (root.isTestMode) {
+            Qt.quit()
+            return true
+        }
+        hiddenPasswordInput.text = ""
+        if (root.context) {
+            root.context.currentText = ""
+        }
+        return true
+    }
+
     function handleKeyEvent(event) {
         if (!event || event.accepted) return
+        if (event.key === Qt.Key_Escape) {
+            event.accepted = root.handleEscapeKey()
+            return
+        }
         if (!root.isEditMode) return
 
         // Si está en modo probar contraseña en el editor, TextInput maneja la escritura
         if (editorState && editorState.passwordTestingActive) {
-            if (event.key === Qt.Key_Escape || event.key === Qt.Key_F8 || event.key === Qt.Key_T) {
+            if (event.key === Qt.Key_F8 || event.key === Qt.Key_T) {
+                if (root.context && root.context.pendingPowerAction !== "") {
+                    root.context.cancelPendingAction()
+                }
                 editorState.passwordTestingActive = false
                 hiddenPasswordInput.text = ""
                 if (root.context) root.context.currentText = ""
@@ -187,32 +247,6 @@ Item {
         if (event.key === Qt.Key_Shift || (event.modifiers & Qt.ShiftModifier)) editorState.shiftPressed = true
         if (event.key === Qt.Key_Control || (event.modifiers & Qt.ControlModifier)) editorState.ctrlPressed = true
         if (event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier)) editorState.altPressed = true
-
-        // Escape: deseleccionar, cerrar menú contextual o salir
-        if (event.key === Qt.Key_Escape) {
-            if (editorState.contextMenuVisible) {
-                editorState.hideContextMenu()
-                event.accepted = true
-                return
-            }
-            if (editorState.selectedObjectId !== "" || (editorState.selectedObjectIds && editorState.selectedObjectIds.length > 0)) {
-                if (editorState.selectedObject && editorState.selectedObject.groupId) {
-                    editorState.selectObject(editorState.selectedObject.groupId, false)
-                } else {
-                    editorState.selectObject("", false)
-                }
-                event.accepted = true
-                return
-            }
-            if (root.isTestMode) {
-                Qt.quit()
-            } else {
-                root.isEditMode = false
-                root.updateFocus()
-            }
-            event.accepted = true
-            return
-        }
 
         // Si hay un campo de texto enfocado (renombrando capa o editando slider), permitir que escriba y no interceptar
         if (root.isTextEditingActive()) return
@@ -1443,30 +1477,7 @@ Item {
             }
 
             if (event.key === Qt.Key_Escape) {
-                if (root.isEditMode && editorState && editorState.passwordTestingActive) {
-                    editorState.passwordTestingActive = false
-                    hiddenPasswordInput.text = ""
-                    if (root.context) root.context.currentText = ""
-                    root.updateFocus()
-                    event.accepted = true
-                    return
-                }
-                if (root.context && root.context.pendingPowerAction !== "") {
-                    root.context.cancelPendingAction()
-                    hiddenPasswordInput.text = ""
-                    if (root.context) root.context.currentText = ""
-                    event.accepted = true
-                    return
-                }
-                if (root.isTestMode) {
-                    Qt.quit()
-                } else {
-                    hiddenPasswordInput.text = ""
-                    if (root.context) {
-                        root.context.currentText = ""
-                    }
-                }
-                event.accepted = true
+                event.accepted = root.handleEscapeKey()
                 return
             }
 
