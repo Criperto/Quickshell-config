@@ -314,12 +314,20 @@ ColumnLayout {
                 }
 
                 ListView {
+                    id: fontListView
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
+                    rightMargin: fontVbar.reservedSpace
                     model: root.filteredSystemFonts
+
+                    CustomScrollBar {
+                        id: fontVbar
+                        flickable: fontListView
+                    }
+
                     delegate: Rectangle {
-                        width: ListView.view.width
+                        width: fontListView.width - fontVbar.reservedSpace
                         height: 26
                         color: fHover.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
                         radius: 4

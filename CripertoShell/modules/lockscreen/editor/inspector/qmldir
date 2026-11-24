@@ -19,3 +19,6 @@ StyleTab 1.0 StyleTab.qml
 TransformTab 1.0 TransformTab.qml
 TypographySection 1.0 TypographySection.qml
 WallpaperMaskSection 1.0 WallpaperMaskSection.qml
+ObjectDesignTab 1.0 ObjectDesignTab.qml
+ObjectEffectsTab 1.0 ObjectEffectsTab.qml
+ObjectDynamicTab 1.0 ObjectDynamicTab.qml

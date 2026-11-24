@@ -9,12 +9,14 @@ Item {
     property var undoStack: []
     property var redoStack: []
     property var currentSnapshot: null
+    property var savedSnapshot: null
     property var activeTransaction: null
     property bool isRestoring: false
     property string pendingDebounceActionName: "Modificar"
 
     readonly property bool canUndo: undoStack.length > 0
     readonly property bool canRedo: redoStack.length > 0
+    readonly property bool hasUnsavedChanges: currentSnapshot !== null && savedSnapshot !== null && currentSnapshot.serializedObjects !== savedSnapshot.serializedObjects
     readonly property int undoCount: undoStack.length
     readonly property int redoCount: redoStack.length
 
@@ -44,8 +46,13 @@ Item {
         if (debounceTimer.running) debounceTimer.stop()
         activeTransaction = null
         currentSnapshot = createSnapshot()
+        savedSnapshot = currentSnapshot
         undoStack = []
         redoStack = []
+    }
+
+    function markSaved() {
+        savedSnapshot = createSnapshot() || currentSnapshot
     }
 
     Component.onCompleted: resetHistory()

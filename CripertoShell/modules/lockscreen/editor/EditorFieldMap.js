@@ -313,7 +313,9 @@ function syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, L
     for (var i = 0; i < FIELD_SPECS.length; i++) {
         var spec = FIELD_SPECS[i]
         if (spec.noWrite) continue
-        if (spec.auth && obj.type !== "auth_feedback") continue
+        if (spec.prop === "authShakeOnFail") {
+            if (obj.type !== "auth_feedback" && obj.type !== "password_input") continue
+        } else if (spec.auth && obj.type !== "auth_feedback") continue
         var k = spec.key || spec.prop
         var v = root[spec.prop]
         if (spec.writeOr !== undefined) {

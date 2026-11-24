@@ -120,33 +120,75 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 5
 
-                // Badge [fx]
+                // Badge [fx] clickable para abrir Studio [fx]
                 Rectangle {
                     id: fxBadge
-                    visible: slRoot.hasExpression
+                    visible: slRoot.propertyKey !== "" && slRoot.stateRef !== null
                     implicitWidth: fxBadgeText.implicitWidth + 8
                     implicitHeight: 16
-                    radius: 3
-                    color: (fxBadgeHover.hovered || valHover.hovered) ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                    border.color: Theme.accent
+                    radius: 4
+                    color: slRoot.hasExpression
+                        ? (fxBadgeHover.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18))
+                        : (fxBadgeHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                    border.color: slRoot.hasExpression
+                        ? Theme.accent
+                        : (fxBadgeHover.hovered ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14))
                     border.width: 1
 
                     Text {
                         id: fxBadgeText
                         anchors.centerIn: parent
                         text: "fx"
-                        color: Theme.accent
+                        color: (slRoot.hasExpression || fxBadgeHover.hovered) ? Theme.accent : Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     }
 
                     HoverHandler { id: fxBadgeHover }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: mouse => {
+                            mouse.accepted = true
+                            slRoot.openFxBuilderRequested(slRoot.propertyKey)
+                            if (slRoot.stateRef && typeof slRoot.stateRef.openFxBuilder === "function") {
+                                slRoot.stateRef.openFxBuilder(slRoot.propertyKey, slRoot.label, "number")
+                            }
+                        }
+                    }
                 }
 
-                Text {
-                    id: valText
-                    text: (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)) + slRoot.suffix
-                    color: (valHover.hovered || fxBadgeHover.hovered) && slRoot.editable ? Qt.lighter(Theme.accent, 1.25) : Theme.accent
-                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                Item {
+                    implicitWidth: valText.implicitWidth
+                    implicitHeight: valText.implicitHeight
+
+                    Text {
+                        id: valText
+                        anchors.centerIn: parent
+                        text: (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)) + slRoot.suffix
+                        color: valHover.hovered && slRoot.editable ? Qt.lighter(Theme.accent, 1.25) : Theme.accent
+                        font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                    }
+
+                    HoverHandler {
+                        id: valHover
+                        enabled: slRoot.editable && !slRoot.isEditing
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: slRoot.editable && !slRoot.isEditing
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            slRoot.isEditing = true
+                            if (slRoot.hasExpression) {
+                                inlineInput.text = slRoot.currentExpression
+                            } else {
+                                inlineInput.text = (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)).toString()
+                            }
+                            inlineInput.forceActiveFocus()
+                            inlineInput.selectAll()
+                        }
+                    }
                 }
             }
 
@@ -168,7 +210,7 @@ ColumnLayout {
                 Text {
                     id: fxTooltipText
                     anchors.centerIn: parent
-                    text: slRoot.inputError !== "" ? slRoot.inputError : ("fx: " + slRoot.currentExpression)
+                    text: slRoot.inputError !== "" ? slRoot.inputError : (slRoot.hasExpression ? ("fx: " + slRoot.currentExpression) : "Abrir Studio [fx]")
                     color: slRoot.inputError !== "" ? Theme.danger : Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 }
@@ -240,27 +282,6 @@ ColumnLayout {
                             }
                         }
                     }
-                }
-            }
-
-            HoverHandler {
-                id: valHover
-                enabled: slRoot.editable && !slRoot.isEditing
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                enabled: slRoot.editable && !slRoot.isEditing
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    slRoot.isEditing = true
-                    if (slRoot.hasExpression) {
-                        inlineInput.text = slRoot.currentExpression
-                    } else {
-                        inlineInput.text = (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)).toString()
-                    }
-                    inlineInput.forceActiveFocus()
-                    inlineInput.selectAll()
                 }
             }
         }

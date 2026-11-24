@@ -6,3 +6,4 @@ ColorExpressionInput 1.0 ColorExpressionInput.qml
 ColorPickerSection 1.0 ColorPickerSection.qml
 CheckerboardCanvas 1.0 CheckerboardCanvas.qml
 GradientEditorSection 1.0 GradientEditorSection.qml
+InspectorCard 1.0 InspectorCard.qml

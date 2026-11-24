@@ -262,7 +262,7 @@ Item {
         }
     }
 
-    // 5. Barra Inferior de Hints
+    // 5. Barra Inferior de Hints / Dock
     BottomHintBar {
         id: hintBar
         stateRef: root.stateRef
@@ -271,13 +271,39 @@ Item {
         wallpaperPath: root.wallpaperPath
         screenWidth: root.screenWidth
         screenHeight: root.screenHeight
-        isParallaxPreviewEnabled: root.isParallaxPreviewEnabled
+        isParallaxPreviewEnabled: (root.stateRef && root.stateRef.parallaxPreviewEnabled !== undefined) ? root.stateRef.parallaxPreviewEnabled : root.isParallaxPreviewEnabled
 
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
             bottomMargin: Math.max(8, Math.min(12, Math.round(root.screenHeight * 0.012)))
         }
+    }
+
+    // 5b. Popover Flotante: Añadir Widget
+    AddWidgetPopover {
+        id: addWidgetPopover
+        stateRef: root.stateRef
+        anchorPanel: layersPanel
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
+    }
+
+    // 5c. Studio Flotante de Expresiones [fx]
+    ExpressionBuilderPopover {
+        id: fxBuilderPopover
+        stateRef: root.stateRef
+        anchorPanel: inspector
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
+    }
+
+    // 5d. Modal de Atajos de Teclado (?)
+    ShortcutsOverlayModal {
+        id: shortcutsModal
+        stateRef: root.stateRef
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
     }
 
     // 6. Menú Contextual In-Canvas (Estilo Figma y Services/ContextMenu.qml)

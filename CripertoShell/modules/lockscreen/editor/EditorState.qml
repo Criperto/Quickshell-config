@@ -107,6 +107,7 @@ Item {
 
     readonly property alias canUndo: historyManager.canUndo
     readonly property alias canRedo: historyManager.canRedo
+    readonly property alias hasUnsavedChanges: historyManager.hasUnsavedChanges
     readonly property alias undoCount: historyManager.undoCount
     readonly property alias redoCount: historyManager.redoCount
     readonly property alias lastUndoActionName: historyManager.lastUndoActionName
@@ -128,6 +129,7 @@ Item {
         }
     }
     function resetHistory() { historyManager.resetHistory() }
+    function markPresetSaved() { historyManager.markSaved() }
     function beginTransaction(actionName) { historyManager.beginTransaction(actionName) }
     function endTransaction() { historyManager.endTransaction() }
     function cancelTransaction() { historyManager.cancelTransaction() }
@@ -3140,7 +3142,7 @@ Item {
     property string _lastGradientSyncId: ""
     readonly property bool gradientHandlesVisible: {
         if (!selectedObject || selectedObject.type === "wallpaper_mask" || selectedObject.type === "group") return false
-        if (!hudVisible || !panelVisible || activeTab !== 2 || !gradientInspectorOpen || !gradientGizmoVisible) return false
+        if (!hudVisible || !panelVisible || inspectorUtilityMode !== "" || activeObjectTab !== 0 || !gradientInspectorOpen || !gradientGizmoVisible) return false
         if (activeGradientTarget === "stroke") {
             return strokeEnabled && Boolean(strokeGradient && strokeGradient.enabled)
         }
@@ -3726,6 +3728,40 @@ Item {
     }
     property bool parallaxPreviewEnabled: true
     property int activeTab: 0
+    property int activeObjectTab: 0 // 0: Diseño, 1: Efectos, 2: Dinámico
+    property string inspectorUtilityMode: "presets" // "" | "presets" | "simulator" | "canvas"
+    property bool addWidgetPopoverOpen: false
+    property bool shortcutsModalOpen: false
+    property bool fxBuilderOpen: false
+    property string fxBuilderPropertyKey: ""
+    property string fxBuilderLabel: ""
+    property string fxBuilderKind: "number"
+
+    function openFxBuilder(propKey, label, kind) {
+        if (!propKey) return
+        shortcutsModalOpen = false
+        addWidgetPopoverOpen = false
+        fxBuilderPropertyKey = propKey
+        fxBuilderLabel = label || propKey
+        fxBuilderKind = kind || "number"
+        fxBuilderOpen = true
+    }
+
+    function closeFxBuilder() {
+        fxBuilderOpen = false
+    }
+
+    onSelectedObjectIdChanged: {
+        if (selectedObjectId !== "") {
+            inspectorUtilityMode = ""
+        } else if (inspectorUtilityMode === "") {
+            inspectorUtilityMode = "presets"
+        }
+        if (fxBuilderOpen) {
+            closeFxBuilder()
+        }
+    }
+
     property bool isInteracting: false
     property string activeInteractionType: ""
     property bool shiftPressed: false

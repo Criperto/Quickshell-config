@@ -244,8 +244,16 @@ ColumnLayout {
             RowLayout {
                 anchors.centerIn: parent
                 spacing: 6
+                Image {
+                    width: 11; height: 11
+                    source: Theme.iconsPath + "chevron-down.svg"
+                    sourceSize: Qt.size(11, 11)
+                    rotation: (actionsCol.showExtraEvents || actionsCol.hasConfiguredExtraEvents) ? 180 : 0
+                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                }
                 Text {
-                    text: (actionsCol.showExtraEvents || actionsCol.hasConfiguredExtraEvents) ? "▲ Ocultar eventos secundarios" : "▼ Más eventos (Doble clic, hover, mantener...)"
+                    text: (actionsCol.showExtraEvents || actionsCol.hasConfiguredExtraEvents) ? "Ocultar eventos secundarios" : "Más eventos (Doble clic, hover, mantener…)"
                     color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                 }

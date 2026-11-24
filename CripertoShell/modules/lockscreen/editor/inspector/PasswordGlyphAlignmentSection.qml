@@ -2,6 +2,7 @@
 // alineación y centrado de glifos en el campo de contraseña.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import CripertoShell 1.0
 import "../controls"
 import "../.."
@@ -82,11 +83,23 @@ ColumnLayout {
 
             HoverHandler { id: resetHov }
 
-            Text {
+            Row {
                 anchors.centerIn: parent
-                text: "↺ Restablecer (0, 0)"
-                color: Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                spacing: 5
+                Image {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 11; height: 11
+                    source: Theme.iconsPath + "refresh.svg"
+                    sourceSize: Qt.size(11, 11)
+                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Restablecer (0, 0)"
+                    color: Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                }
             }
 
             MouseArea {
@@ -118,7 +131,13 @@ ColumnLayout {
             RowLayout {
                 anchors.centerIn: parent
                 spacing: 4
-                Text { text: "▲"; color: Theme.accent; font.pixelSize: 9 }
+                Image {
+                    width: 11; height: 11
+                    source: Theme.iconsPath + "center-focus.svg"
+                    sourceSize: Qt.size(11, 11)
+                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                }
                 Text {
                     text: "Centrado Óptico (+1.8 px)"
                     color: Theme.accent
