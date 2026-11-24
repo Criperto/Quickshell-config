@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Bluetooth
 import CripertoShell 1.0
 
 Scope {
@@ -236,6 +237,8 @@ Scope {
         }
         var clean = name.toString().toLowerCase().trim();
         var arg = (param !== undefined && param !== null) ? param.toString().trim() : "";
+        if ((clean === "wifi" || clean === "network" || clean === "red") && !WifiState.wifiAvailable) return;
+        if ((clean === "bluetooth" || clean === "bt") && !(BluetoothState.available || Bluetooth.defaultAdapter !== null)) return;
         var isWallpapers = (clean === "wallpapers" || clean === "wallpaper" || clean === "fondos" || clean === "wallpaper_searcher" || clean === "wallhaven" || clean === "booru");
         var focused = resolveFocusedScreen();
         if (isDifferentMonitor(focused)) {
@@ -354,7 +357,10 @@ Scope {
             anchors.fill: parent
             anchors.topMargin: root.topMarginVal
             anchors.bottomMargin: root.bottomMarginVal
-            onClicked: root.close()
+            onClicked: {
+                if (!(panelCard.sidePanelContent && panelCard.sidePanelContent.dragControllerRef && panelCard.sidePanelContent.dragControllerRef.active))
+                    root.close()
+            }
 
             Behavior on anchors.topMargin {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -427,6 +433,7 @@ Scope {
                 asynchronous: false
                 sourceComponent: Component {
                     SidePanelContent {
+                        useExternalDragGhost: true
                         onCloseRequested: root.close()
                     }
                 }
@@ -456,6 +463,30 @@ Scope {
 
             }
 
+        }
+
+        // Capa gráfica superior fuera del recorte de panelCard en la superficie Wayland Overlay
+        Loader {
+            id: externalDragGhostLoader
+            anchors.fill: parent
+            z: 100
+            active: Boolean(root._windowVisible
+                && panelCard.sidePanelContent
+                && panelCard.sidePanelContent.dragControllerRef
+                && panelCard.sidePanelContent.dragControllerRef.active)
+            sourceComponent: Component {
+                QuickSettingDragGhost {
+                    anchors.fill: parent
+                    dragController: panelCard.sidePanelContent.dragControllerRef
+                    catalog: panelCard.sidePanelContent.catalogRef
+                    panelRoot: panelCard.sidePanelContent
+                    originOffsetX: panelCard.x
+                    originOffsetY: panelCard.y
+                    hostBoundsWidth: panelCard.width
+                    hostBoundsHeight: panelCard.height
+                    clampVisualOverhang: true
+                }
+            }
         }
 
         // Input mask: limita los eventos de mouse al backdrop y panelCard.

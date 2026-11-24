@@ -18,8 +18,10 @@ Item {
     readonly property real targetCardWidth: (morphingCard && morphingCard.expandedWidth > 0)
         ? morphingCard.expandedWidth
         : ((panelRoot && panelRoot.width > 0) ? Math.max(300, panelRoot.width - 32) : 388)
+    readonly property real baseContentHeight: recHeader.implicitHeight + Math.max(48, recActionRow.implicitHeight) + recToggles.implicitHeight + mainLayout.spacing * 2 + 28
+    readonly property bool showManageFooter: root.height >= (baseContentHeight + mainLayout.spacing + 42)
 
-    implicitHeight: mainLayout.implicitHeight + 28
+    implicitHeight: baseContentHeight
 
     ColumnLayout {
         id: mainLayout
@@ -28,10 +30,11 @@ Item {
         x: 14
         y: 14
         width: Math.max(240, root.targetCardWidth - 28)
-        height: Math.max(implicitHeight, root.height - 28)
+        height: Math.max(root.baseContentHeight - 28, root.height - 28)
 
         // Encabezado
         SubmenuHeader {
+            id: recHeader
             contentColor: root.contentColor
             backRadius: 10
             backIconSize: 16
@@ -60,16 +63,18 @@ Item {
 
         // Fila 1: botón iniciar/detener + pausa
         RowLayout {
+            id: recActionRow
             Layout.fillWidth: true
             Layout.minimumHeight: 48
             Layout.preferredHeight: 48
-            Layout.maximumHeight: 68
+            Layout.maximumHeight: 58
             Layout.fillHeight: true
             spacing: 8
 
             Rectangle {
                 id: recBtn
 
+                implicitHeight: 48
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 12
@@ -179,6 +184,7 @@ Item {
 
         // Fila 2: toggles high quality / no audio / mic
         RecordingToggles {
+            id: recToggles
             Layout.fillWidth: true
             recording: root.recording
             buttonHeight: 46
@@ -187,6 +193,18 @@ Item {
             disabledOpacity: 0.60
             contentColor: root.contentColor
             overlayStyle: false
+        }
+
+        // Pie opcional cuando hay espacio vertical disponible (como WiFi / Bluetooth)
+        SubmenuManageFooter {
+            visible: root.showManageFooter
+            text: I18n.t("applets.recording.manage", "Gestionar grabación")
+            configSection: "recording"
+            baseColor: root.recording ? root.contentColor : Theme.accent
+            contentColor: root.recording ? Qt.rgba(0.92, 0.15, 0.15, 1.0) : Theme.textOn(Theme.accent)
+            fontPixelSize: Theme.fontSizeBody
+            solidContrastMode: true
+            activeContrast: root.recording
         }
 
     }

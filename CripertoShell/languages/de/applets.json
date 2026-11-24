@@ -16,7 +16,8 @@
     "ready_to_record": "Bereit zur Aufnahme",
     "app_name": "System",
     "saved_title": "Aufnahme gespeichert",
-    "saved_body": "Aufnahme gespeichert unter %1"
+    "saved_body": "Aufnahme gespeichert unter %1",
+    "manage": "Aufnahme verwalten"
   },
   "bluetooth": {
     "no_adapter": "Kein Bluetooth-Adapter gefunden.",

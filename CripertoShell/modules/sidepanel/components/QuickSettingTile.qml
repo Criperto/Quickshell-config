@@ -38,11 +38,17 @@ Rectangle {
     readonly property bool colorizeIcon: hasSpec ? (tileSpec.colorizeIcon !== false) : true
     readonly property real iconRotation: hasSpec ? (tileSpec.iconRotation || 0) : 0
     readonly property bool isActive: hasSpec ? !!tileSpec.active : false
+    readonly property bool isDndBell: hasSpec && tileSpec.id === "dnd"
     readonly property bool hasSubmenu: hasSpec ? !!tileSpec.hasSubmenu : false
     readonly property bool hasSecondaryAction: hasSpec ? !!tileSpec.hasSecondaryAction : false
     readonly property bool isElevated: hasSpec ? !!tileSpec.isElevated : false
     readonly property color fgColor: hasSpec && tileSpec.fgColor !== undefined ? tileSpec.fgColor : Theme.text
     readonly property color mutedFgColor: Qt.rgba(fgColor.r, fgColor.g, fgColor.b, 0.72)
+
+    BellSwingAnim {
+        id: dndBellSwing
+        watchDndOff: tile.visible && tile.isDndBell
+    }
 
     property bool _longPressConsumed: false
     property bool _holdVisualActive: false
@@ -132,9 +138,10 @@ Rectangle {
                         source: tile.iconSource
                         sourceSize: Qt.size(18, 18)
                         fillMode: Image.PreserveAspectFit
-                        rotation: tile.iconRotation
+                        transformOrigin: tile.isDndBell ? Item.Top : Item.Center
+                        rotation: tile.iconRotation + (tile.isDndBell ? dndBellSwing.swingAngle : 0)
                         Behavior on rotation {
-                            enabled: tile.animateColor && Theme.animationsEnabled
+                            enabled: !tile.isDndBell && tile.animateColor && Theme.animationsEnabled
                             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                         }
                         layer.enabled: tile.colorizeIcon && tile.visible
@@ -266,9 +273,10 @@ Rectangle {
                         source: tile.iconSource
                         sourceSize: Qt.size(18, 18)
                         fillMode: Image.PreserveAspectFit
-                        rotation: tile.iconRotation
+                        transformOrigin: tile.isDndBell ? Item.Top : Item.Center
+                        rotation: tile.iconRotation + (tile.isDndBell ? dndBellSwing.swingAngle : 0)
                         Behavior on rotation {
-                            enabled: tile.animateColor && Theme.animationsEnabled
+                            enabled: !tile.isDndBell && tile.animateColor && Theme.animationsEnabled
                             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                         }
                         layer.enabled: tile.colorizeIcon && tile.visible
@@ -359,9 +367,10 @@ Rectangle {
                     source: tile.iconSource
                     sourceSize: Qt.size(20, 20)
                     fillMode: Image.PreserveAspectFit
-                    rotation: tile.iconRotation
+                    transformOrigin: tile.isDndBell ? Item.Top : Item.Center
+                    rotation: tile.iconRotation + (tile.isDndBell ? dndBellSwing.swingAngle : 0)
                     Behavior on rotation {
-                        enabled: tile.animateColor && Theme.animationsEnabled
+                        enabled: !tile.isDndBell && tile.animateColor && Theme.animationsEnabled
                         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                     }
                     layer.enabled: tile.colorizeIcon && tile.visible

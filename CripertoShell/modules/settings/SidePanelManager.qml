@@ -395,56 +395,15 @@ Item {
     }
 
     // Fantasma flotante compartido al arrastrar entre grilla y pool en Tab 1
-    Item {
+    QuickSettingDragGhost {
         anchors.fill: parent
         z: 90
-        visible: root.activeTab === 1 && cfgDragController.active && !root._anyModalActive
-
-        QuickSettingTile {
-            visible: cfgDragController.active && cfgDragController.dragKind === "tile"
-            x: cfgDragController.pointerX - cfgDragController.grabOffsetX
-            y: cfgDragController.pointerY - cfgDragController.grabOffsetY
-            width: cfgDragController.ghostWidth
-            height: cfgDragController.ghostHeight
-            scale: 1.04
-            compactMode: cfgDragController.ghostCompact
-            interactive: false
-            editMode: false
-            hideWhenElevated: false
-            animateColor: false
-            tileSpec: (cfgDragController.active && cfgDragController.dragKind === "tile")
-                ? previewCatalog.getTileSpec(cfgDragController.tileId)
-                : null
-
-            layer.enabled: visible && !GamemodeService.gamemodeActive
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#99000000"
-                shadowBlur: 0.7
-                shadowVerticalOffset: 6
-            }
-        }
-
-        QuickSettingSliderCard {
-            visible: cfgDragController.active && (cfgDragController.dragKind === "volume" || cfgDragController.dragKind === "brightness")
-            x: cfgDragController.pointerX - cfgDragController.grabOffsetX
-            y: cfgDragController.pointerY - cfgDragController.grabOffsetY
-            width: cfgDragController.ghostWidth
-            height: cfgDragController.ghostHeight
-            scale: 1.02
-            sliderKind: cfgDragController.dragKind === "brightness" ? "brightness" : "volume"
-            panelRoot: null
-            interactive: false
-            isFloatingGhost: true
-
-            layer.enabled: visible && !GamemodeService.gamemodeActive
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#99000000"
-                shadowBlur: 0.7
-                shadowVerticalOffset: 6
-            }
-        }
+        dragController: (root.activeTab === 1 && !root._anyModalActive) ? cfgDragController : null
+        catalog: previewCatalog
+        panelRoot: null
+        hostBoundsWidth: root.width
+        hostBoundsHeight: root.height
+        clampVisualOverhang: false
     }
 
     // Modal creador/editor de botón personalizado con MorphModalShell y fondo difuminado

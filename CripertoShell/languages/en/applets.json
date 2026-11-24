@@ -16,7 +16,8 @@
     "ready_to_record": "Ready to record",
     "app_name": "System",
     "saved_title": "Recording saved",
-    "saved_body": "Recording saved to %1"
+    "saved_body": "Recording saved to %1",
+    "manage": "Manage recording"
   },
   "bluetooth": {
     "no_adapter": "No Bluetooth adapter found.",

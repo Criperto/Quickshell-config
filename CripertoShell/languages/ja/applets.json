@@ -16,7 +16,8 @@
     "ready_to_record": "録画可能",
     "app_name": "システム",
     "saved_title": "録画を保存しました",
-    "saved_body": "録画を %1 に保存しました"
+    "saved_body": "録画を %1 に保存しました",
+    "manage": "録画を管理"
   },
   "bluetooth": {
     "no_adapter": "Bluetooth アダプターが見つかりません。",

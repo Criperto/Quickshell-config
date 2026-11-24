@@ -27,6 +27,7 @@ QtObject {
     property int dropRow: -1
     property int dropSlot: -1
     property int dropNewRowIndex: -1
+    property int dropVisualNewRowIndex: -1
 
     function isSliderKind(kind) {
         return kind === "volume" || kind === "brightness";
@@ -50,6 +51,7 @@ QtObject {
         dropRow = -1;
         dropSlot = -1;
         dropNewRowIndex = -1;
+        dropVisualNewRowIndex = -1;
         active = true;
         updateDrag(pointerX, pointerY);
     }
@@ -61,13 +63,17 @@ QtObject {
 
         if (poolItem && typeof poolItem.containsPanelPoint === "function" && poolItem.containsPanelPoint(hostX, hostY)) {
             if (sourceOrigin === "grid") {
-                dropTargetZone = (SidePanelConfig.activeItemsCount > 1) ? "pool_remove" : "pool_blocked";
+                var activeCnt = (gridItem && gridItem.visibleActiveItemsCount !== undefined)
+                    ? gridItem.visibleActiveItemsCount
+                    : SidePanelConfig.activeItemsCount;
+                dropTargetZone = (activeCnt > 1) ? "pool_remove" : "pool_blocked";
             } else {
                 dropTargetZone = "";
             }
             dropRow = -1;
             dropSlot = -1;
             dropNewRowIndex = -1;
+            dropVisualNewRowIndex = -1;
             return;
         }
 
@@ -77,6 +83,9 @@ QtObject {
             dropRow = (hit && hit.row !== undefined) ? hit.row : -1;
             dropSlot = (hit && hit.slot !== undefined) ? hit.slot : -1;
             dropNewRowIndex = (hit && hit.newRowIdx !== undefined) ? hit.newRowIdx : -1;
+            dropVisualNewRowIndex = (hit && hit.visualNewRowIdx !== undefined)
+                ? hit.visualNewRowIdx
+                : dropNewRowIndex;
         }
     }
 
@@ -125,5 +134,6 @@ QtObject {
         dropRow = -1;
         dropSlot = -1;
         dropNewRowIndex = -1;
+        dropVisualNewRowIndex = -1;
     }
 }

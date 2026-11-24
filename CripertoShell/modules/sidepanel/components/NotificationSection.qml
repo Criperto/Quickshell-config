@@ -174,11 +174,18 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
 
+            BellSwingAnim {
+                id: notifBellSwing
+                watchDndOff: notifSection.visible
+            }
+
             Image {
                 width: 18; height: 18
                 anchors.verticalCenter: parent.verticalCenter
                 source: Theme.iconsPath + ((NotificationStore.doNotDisturb || isRecordingMuted) ? "notifications-off.svg" : "notifications.svg")
                 sourceSize: Qt.size(18, 18)
+                transformOrigin: Item.Top
+                rotation: notifBellSwing.swingAngle
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization: 1.0
