@@ -364,7 +364,7 @@ ColumnLayout {
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: CustomScrollBar {
             id: qsVbar
-            visible: !qsGrid.expandFull
+            suppressed: true
         }
 
         onContentYChanged: {
