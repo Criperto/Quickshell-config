@@ -91,7 +91,7 @@
       "preview_action": "Acción de Energía",
       "action_color": "Color Acción Requerida",
       "custom_action_text": "Texto personalizado de acción",
-      "placeholder_action": "Por defecto: Ingrese la contraseña para continuar"
+      "placeholder_action": "Por defecto: Desbloquear para *"
     },
     "depth_cutout": {
       "title": "Recorte de Profundidad (Depth Effect)",
@@ -150,14 +150,21 @@
     "pwd_shake_on_fail": "Sacudir al fallar contraseña"
   },
   "media_no_playback": "Sin Reproducción",
-  "action_auth_shutdown": "Ingrese la contraseña para apagar el equipo",
-  "action_auth_reboot": "Ingrese la contraseña para reiniciar",
-  "action_auth_suspend": "Ingrese la contraseña para suspender",
-  "action_auth_logout": "Ingrese la contraseña para cerrar sesión",
-  "action_auth_generic": "Ingrese su contraseña para continuar",
+  "action_auth_shutdown": "Desbloquear para apagar",
+  "action_auth_reboot": "Desbloquear para reiniciar",
+  "action_auth_suspend": "Desbloquear para suspender",
+  "action_auth_logout": "Desbloquear para cerrar sesión",
+  "action_auth_generic": "Desbloquear para continuar",
   "reload_blocked": {
     "title": "Recarga del shell bloqueada",
     "body": "Se intentó recargar el shell pero falló porque la sesión estaba bloqueada.",
     "action": "Recargar shell"
+  },
+  "action_auth_verbs": {
+    "shutdown": "apagar",
+    "reboot": "reiniciar",
+    "suspend": "suspender",
+    "logout": "cerrar sesión",
+    "generic": "continuar"
   }
 }

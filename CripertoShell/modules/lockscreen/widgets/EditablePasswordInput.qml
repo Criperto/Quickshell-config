@@ -9,6 +9,7 @@ import QtQuick.Effects
 import CripertoShell 1.0
 import "."
 import ".."
+import "../LockAuthMessages.js" as LockAuthMessages
 
 WidgetWrapper {
     id: root
@@ -289,13 +290,9 @@ WidgetWrapper {
                 anchors.rightMargin: Math.round(8 * effScaleX)
                 visible: root.placeholderVisible
                 text: {
+                    var _lang = I18n.currentLanguage
                     if (root.context && root.context.pendingPowerAction && root.context.pendingPowerAction !== "") {
-                        var act = root.context.pendingPowerAction
-                        if (act === "shutdown") return I18n.t("lockscreen.action_auth_shutdown", "Enter password to shut down")
-                        if (act === "reboot") return I18n.t("lockscreen.action_auth_reboot", "Enter password to reboot")
-                        if (act === "suspend") return I18n.t("lockscreen.action_auth_suspend", "Enter password to suspend")
-                        if (act === "logout") return I18n.t("lockscreen.action_auth_logout", "Enter password to log out")
-                        return I18n.t("lockscreen.action_auth_generic", "Enter password to continue")
+                        return LockAuthMessages.formatActionMessage(root.context.pendingPowerAction, "", I18n)
                     }
                     return I18n.t("common.auth.password_placeholder")
                 }

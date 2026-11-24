@@ -101,7 +101,7 @@
       "preview_action": "電源アクション",
       "action_color": "アクション要求色",
       "custom_action_text": "カスタムアクションテキスト",
-      "placeholder_action": "デフォルト: 続行するにはパスワードを入力してください"
+      "placeholder_action": "デフォルト: *するにはロック解除"
     },
     "new_media_art": "音楽カバー",
     "new_media_title": "曲名",
@@ -150,14 +150,21 @@
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "再生停止中",
-  "action_auth_shutdown": "シャットダウンするにはパスワードを入力してください",
-  "action_auth_reboot": "再起動するにはパスワードを入力してください",
-  "action_auth_suspend": "サスペンドするにはパスワードを入力してください",
-  "action_auth_logout": "ログアウトするにはパスワードを入力してください",
-  "action_auth_generic": "続行するにはパスワードを入力してください",
+  "action_auth_shutdown": "シャットダウンするにはロック解除",
+  "action_auth_reboot": "再起動するにはロック解除",
+  "action_auth_suspend": "スリープするにはロック解除",
+  "action_auth_logout": "ログアウトするにはロック解除",
+  "action_auth_generic": "続行するにはロック解除",
   "reload_blocked": {
     "title": "シェルの再読み込みがブロックされました",
     "body": "セッションがロックされていたため、シェルの再読み込みに失敗しました。",
     "action": "シェルを再読み込み"
+  },
+  "action_auth_verbs": {
+    "shutdown": "シャットダウン",
+    "reboot": "再起動",
+    "suspend": "スリープ",
+    "logout": "ログアウト",
+    "generic": "続行"
   }
 }

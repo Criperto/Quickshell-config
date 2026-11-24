@@ -91,7 +91,7 @@
       "preview_action": "Power Action",
       "action_color": "Action Required Color",
       "custom_action_text": "Custom action text",
-      "placeholder_action": "Default: Enter password to continue"
+      "placeholder_action": "Default: Unlock to *"
     },
     "depth_cutout": {
       "title": "Depth Effect Cutout",
@@ -150,14 +150,21 @@
     "pwd_shake_on_fail": "Shake on wrong password"
   },
   "media_no_playback": "No Playback",
-  "action_auth_shutdown": "Enter password to shut down",
-  "action_auth_reboot": "Enter password to reboot",
-  "action_auth_suspend": "Enter password to suspend",
-  "action_auth_logout": "Enter password to log out",
-  "action_auth_generic": "Enter password to continue",
+  "action_auth_shutdown": "Unlock to shut down",
+  "action_auth_reboot": "Unlock to reboot",
+  "action_auth_suspend": "Unlock to suspend",
+  "action_auth_logout": "Unlock to log out",
+  "action_auth_generic": "Unlock to continue",
   "reload_blocked": {
     "title": "Shell reload blocked",
     "body": "A shell reload was attempted while the session was locked and was cancelled.",
     "action": "Reload shell"
+  },
+  "action_auth_verbs": {
+    "shutdown": "shut down",
+    "reboot": "reboot",
+    "suspend": "suspend",
+    "logout": "log out",
+    "generic": "continue"
   }
 }

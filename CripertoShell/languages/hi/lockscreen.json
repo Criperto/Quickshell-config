@@ -91,7 +91,7 @@
       "preview_action": "पावर क्रिया",
       "action_color": "क्रिया आवश्यक का रंग",
       "custom_action_text": "कस्टम क्रिया टेक्स्ट",
-      "placeholder_action": "डिफ़ॉल्ट: जारी रखने के लिए पासवर्ड दर्ज करें"
+      "placeholder_action": "डिफ़ॉल्ट: * के लिए अनलॉक करें"
     },
     "depth_cutout": {
       "title": "डेप्थ इफ़ेक्ट कटआउट",
@@ -150,14 +150,21 @@
     "pwd_shake_on_fail": "गलत पासवर्ड पर हिलाएं"
   },
   "media_no_playback": "कोई प्लेबैक नहीं",
-  "action_auth_shutdown": "शट डाउन के लिए पासवर्ड दर्ज करें",
-  "action_auth_reboot": "रीबूट के लिए पासवर्ड दर्ज करें",
-  "action_auth_suspend": "सस्पेंड के लिए पासवर्ड दर्ज करें",
-  "action_auth_logout": "लॉगआउट के लिए पासवर्ड दर्ज करें",
-  "action_auth_generic": "जारी रखने के लिए पासवर्ड दर्ज करें",
+  "action_auth_shutdown": "शट डाउन करने के लिए अनलॉक करें",
+  "action_auth_reboot": "रीबूट करने के लिए अनलॉक करें",
+  "action_auth_suspend": "सस्पेंड करने के लिए अनलॉक करें",
+  "action_auth_logout": "लॉगआउट करने के लिए अनलॉक करें",
+  "action_auth_generic": "जारी रखने के लिए अनलॉक करें",
   "reload_blocked": {
     "title": "शेल रीलोड अवरोधित",
     "body": "सत्र लॉक रहते शेल रीलोड का प्रयास किया गया और वह रद्द कर दिया गया।",
     "action": "शेल रीलोड करें"
+  },
+  "action_auth_verbs": {
+    "shutdown": "शट डाउन",
+    "reboot": "रीबूट",
+    "suspend": "सस्पेंड",
+    "logout": "लॉगआउट",
+    "generic": "जारी रखें"
   }
 }

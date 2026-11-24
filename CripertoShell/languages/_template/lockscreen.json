@@ -145,5 +145,12 @@
     "title": "",
     "body": "",
     "action": ""
+  },
+  "action_auth_verbs": {
+    "shutdown": "",
+    "reboot": "",
+    "suspend": "",
+    "logout": "",
+    "generic": ""
   }
 }

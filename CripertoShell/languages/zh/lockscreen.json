@@ -101,7 +101,7 @@
       "preview_action": "电源操作",
       "action_color": "操作请求颜色",
       "custom_action_text": "自定义操作文本",
-      "placeholder_action": "默认: 输入密码以继续"
+      "placeholder_action": "默认: 解锁以*"
     },
     "new_media_art": "音乐封面",
     "new_media_title": "歌曲标题",
@@ -150,14 +150,21 @@
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "无播放",
-  "action_auth_shutdown": "输入密码以关机",
-  "action_auth_reboot": "输入密码以重启",
-  "action_auth_suspend": "输入密码以睡眠",
-  "action_auth_logout": "输入密码以注销",
-  "action_auth_generic": "输入密码以继续",
+  "action_auth_shutdown": "解锁以关机",
+  "action_auth_reboot": "解锁以重启",
+  "action_auth_suspend": "解锁以睡眠",
+  "action_auth_logout": "解锁以注销",
+  "action_auth_generic": "解锁以继续",
   "reload_blocked": {
     "title": "Shell 重载已阻止",
     "body": "尝试重载 Shell 失败，因为会话处于锁定状态。",
     "action": "重新加载 Shell"
+  },
+  "action_auth_verbs": {
+    "shutdown": "关机",
+    "reboot": "重启",
+    "suspend": "睡眠",
+    "logout": "注销",
+    "generic": "继续"
   }
 }

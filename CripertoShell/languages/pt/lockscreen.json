@@ -101,7 +101,7 @@
       "preview_action": "Ação de energia",
       "action_color": "Cor da ação necessária",
       "custom_action_text": "Texto personalizado da ação",
-      "placeholder_action": "Padrão: Digite sua senha para continuar"
+      "placeholder_action": "Padrão: Desbloquear para *"
     },
     "new_media_art": "Capa de Música",
     "new_media_title": "Título da Música",
@@ -150,14 +150,21 @@
   },
   "wrong_password": "Incorrect password",
   "media_no_playback": "Sem reprodução",
-  "action_auth_shutdown": "Digite a senha para desligar",
-  "action_auth_reboot": "Digite a senha para reiniciar",
-  "action_auth_suspend": "Digite a senha para suspender",
-  "action_auth_logout": "Digite a senha para encerrar sessão",
-  "action_auth_generic": "Digite sua senha para continuar",
+  "action_auth_shutdown": "Desbloquear para desligar",
+  "action_auth_reboot": "Desbloquear para reiniciar",
+  "action_auth_suspend": "Desbloquear para suspender",
+  "action_auth_logout": "Desbloquear para encerrar sessão",
+  "action_auth_generic": "Desbloquear para continuar",
   "reload_blocked": {
     "title": "Recarga do shell bloqueada",
     "body": "Tentou-se recarregar o shell, mas falhou porque a sessão estava bloqueada.",
     "action": "Recarregar shell"
+  },
+  "action_auth_verbs": {
+    "shutdown": "desligar",
+    "reboot": "reiniciar",
+    "suspend": "suspender",
+    "logout": "encerrar sessão",
+    "generic": "continuar"
   }
 }

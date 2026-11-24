@@ -239,7 +239,7 @@ ColumnLayout {
 
         Rule9TextInput {
             text: root.stateRef ? root.stateRef.authActionRequiredText : ""
-            placeholder: I18n.t("lockscreen.editor.auth_feedback.placeholder_action", "Por defecto: Ingrese su contraseña para continuar")
+            placeholder: I18n.t("lockscreen.editor.auth_feedback.placeholder_action", "Por defecto: Desbloquear para *")
             showClearBtn: true
             onTextModified: newText => {
                 if (root.stateRef) root.stateRef.authActionRequiredText = newText

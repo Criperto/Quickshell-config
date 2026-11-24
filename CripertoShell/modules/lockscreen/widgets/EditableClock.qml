@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Services.Mpris
 import CripertoShell 1.0
 import ".."
+import "../LockAuthMessages.js" as LockAuthMessages
 
 WidgetWrapper {
     id: root
@@ -141,7 +142,8 @@ WidgetWrapper {
             return "--°"
         }
         if (objType === "auth_feedback") {
-            if (root.isEditMode) {
+            var _lang = I18n.currentLanguage
+            if (root.isEditMode && !root.isInteractivePreview) {
                 var pState = effectiveData ? (effectiveData.previewState ?? "fail") : "fail"
                 if (pState === "caps") {
                     return (effectiveData && effectiveData.capsLockText && effectiveData.capsLockText !== "")
@@ -149,9 +151,8 @@ WidgetWrapper {
                         : I18n.t("lockscreen.capslock_on", "⇪ Bloq Mayús activado")
                 }
                 if (pState === "action") {
-                    return (effectiveData && effectiveData.actionRequiredText && effectiveData.actionRequiredText !== "")
-                        ? effectiveData.actionRequiredText
-                        : I18n.t("lockscreen.action_auth_shutdown", "Ingrese la contraseña para apagar el equipo")
+                    var tplEdit = (effectiveData && effectiveData.actionRequiredText) ? effectiveData.actionRequiredText : ""
+                    return LockAuthMessages.formatActionMessage("shutdown", tplEdit, I18n)
                 }
                 return (effectiveData && effectiveData.wrongPasswordText && effectiveData.wrongPasswordText !== "")
                     ? effectiveData.wrongPasswordText
@@ -163,15 +164,8 @@ WidgetWrapper {
                     : I18n.t("lockscreen.wrong_password", "Contraseña incorrecta")
             }
             if (root.hasPendingPowerAction) {
-                if (effectiveData && effectiveData.actionRequiredText && effectiveData.actionRequiredText !== "") {
-                    return effectiveData.actionRequiredText
-                }
-                var act = root.pendingPowerAction
-                if (act === "shutdown") return I18n.t("lockscreen.action_auth_shutdown", "Ingrese la contraseña para apagar el equipo")
-                if (act === "reboot") return I18n.t("lockscreen.action_auth_reboot", "Ingrese la contraseña para reiniciar")
-                if (act === "suspend") return I18n.t("lockscreen.action_auth_suspend", "Ingrese la contraseña para suspender")
-                if (act === "logout") return I18n.t("lockscreen.action_auth_logout", "Ingrese la contraseña para cerrar sesión")
-                return I18n.t("lockscreen.action_auth_generic", "Ingrese su contraseña para continuar")
+                var tplRun = (effectiveData && effectiveData.actionRequiredText) ? effectiveData.actionRequiredText : ""
+                return LockAuthMessages.formatActionMessage(root.pendingPowerAction, tplRun, I18n)
             }
             if (root.isCapsLockOn) {
                 return (effectiveData && effectiveData.capsLockText && effectiveData.capsLockText !== "")
@@ -376,7 +370,7 @@ WidgetWrapper {
     // Colores
     readonly property color baseTextColor: {
         if (root.isAuthFeedback) {
-            if (root.isEditMode) {
+            if (root.isEditMode && !root.isInteractivePreview) {
                 var pState = effectiveData ? (effectiveData.previewState ?? "fail") : "fail"
                 if (pState === "caps") {
                     return effectiveData && effectiveData.capsLockColor ? effectiveData.capsLockColor : Theme.warning
@@ -690,7 +684,7 @@ WidgetWrapper {
     visible: {
         var baseVis = clockData ? (clockData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
         if (!baseVis) return false
-        if (root.isEditMode) return true
+        if (root.isEditMode && !root.isInteractivePreview) return true
         if (root.isAuthFeedback) return (root.isWrongPassword || root.isCapsLockOn || root.hasPendingPowerAction)
         return root.conditionVisible
     }
