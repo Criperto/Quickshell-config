@@ -195,11 +195,22 @@ fn resolve_swcatalog_icon(icon_file: &str, catalog_stem: &str) -> String {
     String::new()
 }
 
+fn appstream_rank(pkgname: &str, desktop_id: &str) -> u8 {
+    let expected = format!("{}.desktop", pkgname);
+    if desktop_id.eq_ignore_ascii_case(&expected) {
+        0
+    } else if desktop_id.contains("server") || desktop_id.contains("client") {
+        2
+    } else {
+        1
+    }
+}
+
 fn load_appstream_entries(
     target_pkgs: &HashSet<String>,
     lang_prefs: &[String],
 ) -> HashMap<String, AppStreamEntry> {
-    let mut out = HashMap::new();
+    let mut out: HashMap<String, AppStreamEntry> = HashMap::new();
     let xml_dir = Path::new("/usr/share/swcatalog/xml");
     let rd = match fs::read_dir(xml_dir) {
         Ok(r) => r,
@@ -244,13 +255,15 @@ fn load_appstream_entries(
             if pkgname.is_empty() || !target_pkgs.contains(&pkgname) {
                 continue;
             }
-            if out.contains_key(&pkgname) {
-                continue;
+            let desktop_id = extract_launchable_desktop(comp_block);
+            if let Some(existing) = out.get(&pkgname) {
+                if appstream_rank(&pkgname, &existing.desktop_id) <= appstream_rank(&pkgname, &desktop_id) {
+                    continue;
+                }
             }
 
             let name = extract_tag_text(comp_block, "name", lang_prefs);
             let summary = extract_tag_text(comp_block, "summary", lang_prefs);
-            let desktop_id = extract_launchable_desktop(comp_block);
             let icon_file = extract_cached_icon(comp_block);
             let icon_path = resolve_swcatalog_icon(&icon_file, stem);
             let icon_name = icon_file
@@ -664,6 +677,11 @@ fn friendly_name_from_pkg(pkg: &str) -> String {
         "yazi" => "Yazi".to_string(),
         "lf" => "lf".to_string(),
         "ranger" => "Ranger".to_string(),
+        "kitty" => "Kitty".to_string(),
+        "foot" => "Foot".to_string(),
+        "wezterm" => "WezTerm".to_string(),
+        "alacritty" => "Alacritty".to_string(),
+        "ghostty" => "Ghostty".to_string(),
         _ => {
             let clean = pkg.trim_end_matches("-bin");
             let mut words = Vec::new();
@@ -716,6 +734,11 @@ fn icon_candidates_for_pkg(
         "yazi" => &["yazi", "utilities-terminal", "system-file-manager"],
         "lf" => &["lf", "system-file-manager", "utilities-terminal"],
         "ranger" => &["ranger", "system-file-manager", "utilities-terminal"],
+        "kitty" => &["kitty", "utilities-terminal"],
+        "foot" => &["foot", "utilities-terminal"],
+        "wezterm" => &["org.wezfurlong.wezterm", "wezterm", "utilities-terminal"],
+        "alacritty" => &["Alacritty", "alacritty", "utilities-terminal"],
+        "ghostty" => &["com.mitchellh.ghostty", "ghostty", "utilities-terminal"],
         _ => &[],
     };
     for e in extra {

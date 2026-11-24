@@ -6,7 +6,7 @@ import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
 
-// WelcomeAppsPage.qml — Paso 4: selección e instalación de aplicaciones por categoría (Navegadores y Exploradores de archivos).
+// WelcomeAppsPage.qml — Paso 4: selección e instalación de aplicaciones por categoría (Navegadores, Exploradores de archivos y Terminales).
 Item {
     id: page
 
@@ -14,13 +14,17 @@ Item {
     property string selectedBrowserPkg: ""
     property string selectedFileManagerPkg: ""
     property bool fileManagerUserSelected: false
+    property string selectedTerminalPkg: ""
+    property bool terminalUserSelected: false
     property string installingPkg: ""
     property bool applyingDefaults: false
     property string defaultBrowserDesktop: ""
     property string defaultFileManagerDesktop: ""
+    property string defaultTerminalPkg: ""
     property string errorText: ""
     property var browsersList: []
     property var fileManagersList: []
+    property var terminalsList: []
     property var _pkgMetaMap: ({})
     property var _initialInstalledMap: ({})
     property bool _catalogLoaded: false
@@ -52,6 +56,14 @@ Item {
         "ranger"
     ]
 
+    readonly property var terminalPackages: [
+        "kitty",
+        "foot",
+        "wezterm",
+        "alacritty",
+        "ghostty"
+    ]
+
     readonly property var companionPackages: [
         "gvfs",
         "tumbler",
@@ -72,9 +84,18 @@ Item {
         "ranger":     { companions: ["xdg-desktop-portal-termfilechooser"], portal: "termfilechooser", desktopId: "ranger.desktop", terminal: true }
     })
 
+    readonly property var terminalMeta: ({
+        "kitty":     { bin: "kitty",     execPrefix: "kitty -e",          desktopId: "kitty.desktop",                  appId: "kitty",                  termfilechooserCmd: "kitty --class termfilechooser --title termfilechooser" },
+        "foot":      { bin: "foot",      execPrefix: "foot",              desktopId: "foot.desktop",                   appId: "foot",                   termfilechooserCmd: "foot --app-id=termfilechooser --title=termfilechooser" },
+        "wezterm":   { bin: "wezterm",   execPrefix: "wezterm start --",  desktopId: "org.wezfurlong.wezterm.desktop", appId: "org.wezfurlong.wezterm", termfilechooserCmd: "wezterm start --class termfilechooser --" },
+        "alacritty": { bin: "alacritty", execPrefix: "alacritty -e",      desktopId: "Alacritty.desktop",              appId: "Alacritty",              termfilechooserCmd: "alacritty --class termfilechooser --title termfilechooser -e" },
+        "ghostty":   { bin: "ghostty",   execPrefix: "ghostty -e",        desktopId: "com.mitchellh.ghostty.desktop",  appId: "com.mitchellh.ghostty",  termfilechooserCmd: "ghostty --title=termfilechooser -e" }
+    })
+
     readonly property bool isInstalling: installingPkg !== "" || applyingDefaults
     readonly property var selectedBrowserItem: _findInList(browsersList, selectedBrowserPkg)
     readonly property var selectedFileManagerItem: _findInList(fileManagersList, selectedFileManagerPkg)
+    readonly property var selectedTerminalItem: _findInList(terminalsList, selectedTerminalPkg)
     readonly property bool hasPendingInstall: _collectMissingPackages().length > 0
 
     signal completed()
@@ -97,45 +118,55 @@ Item {
         return raw
     }
 
+    function _normalizeTerminalPkg(raw) {
+        var s = (raw || "").trim().toLowerCase().replace(/\.desktop$/i, "")
+        if (!s) return ""
+        if (s.indexOf("kitty") !== -1) return "kitty"
+        if (s.indexOf("foot") !== -1) return "foot"
+        if (s.indexOf("wezterm") !== -1) return "wezterm"
+        if (s.indexOf("alacritty") !== -1) return "alacritty"
+        if (s.indexOf("ghostty") !== -1) return "ghostty"
+        return ""
+    }
+
+    function _selectDefaultWithFallback(list, matchFn, fallbackPkg) {
+        var firstInstalled = ""
+        var hasFallback = false
+        for (var i = 0; i < list.length; i++) {
+            var item = list[i]
+            if (!item || !item.installed) continue
+            if (firstInstalled === "") firstInstalled = item.pkg
+            if (fallbackPkg && item.pkg === fallbackPkg) hasFallback = true
+            if (matchFn(item)) return item.pkg
+        }
+        if (hasFallback) return fallbackPkg
+        return firstInstalled
+    }
+
     function _applyInitialSelections() {
         // 1. Navegador inicial
         if (page.selectedBrowserPkg === "") {
-            var firstBrowser = ""
             var defB = (page.defaultBrowserDesktop || "").toLowerCase()
-            for (var i = 0; i < page.browsersList.length; i++) {
-                var b = page.browsersList[i]
-                if (!b || !b.installed) continue
-                if (firstBrowser === "") firstBrowser = b.pkg
-                if (defB !== "" && b.desktopId && b.desktopId.toLowerCase() === defB) {
-                    page.selectedBrowserPkg = b.pkg
-                    break
-                }
-            }
-            if (page.selectedBrowserPkg === "" && firstBrowser !== "") {
-                page.selectedBrowserPkg = firstBrowser
-            }
+            page.selectedBrowserPkg = _selectDefaultWithFallback(page.browsersList, function(b) {
+                return defB !== "" && b.desktopId && b.desktopId.toLowerCase() === defB
+            }, "")
         }
 
         // 2. Explorador de archivos inicial (respeta xdg inode/directory, fallback Nautilus si está instalado)
         if (page.selectedFileManagerPkg === "") {
             var defF = (page.defaultFileManagerDesktop || "").toLowerCase()
-            var nautilusInstalled = false
-            var firstFm = ""
-            for (var j = 0; j < page.fileManagersList.length; j++) {
-                var f = page.fileManagersList[j]
-                if (!f || !f.installed) continue
-                if (firstFm === "") firstFm = f.pkg
-                if (f.pkg === "nautilus") nautilusInstalled = true
+            page.selectedFileManagerPkg = _selectDefaultWithFallback(page.fileManagersList, function(f) {
                 var fDesk = (f.desktopId || (page.fileManagerMeta[f.pkg] ? page.fileManagerMeta[f.pkg].desktopId : "")).toLowerCase()
-                if (defF !== "" && fDesk === defF) {
-                    page.selectedFileManagerPkg = f.pkg
-                    break
-                }
-            }
-            if (page.selectedFileManagerPkg === "") {
-                if (nautilusInstalled) page.selectedFileManagerPkg = "nautilus"
-                else if (firstFm !== "") page.selectedFileManagerPkg = firstFm
-            }
+                return defF !== "" && fDesk === defF
+            }, "nautilus")
+        }
+
+        // 3. Terminal inicial (respeta env/atajo del sistema, fallback kitty si está instalada)
+        if (page.selectedTerminalPkg === "") {
+            var defT = (page.defaultTerminalPkg || "").toLowerCase()
+            page.selectedTerminalPkg = _selectDefaultWithFallback(page.terminalsList, function(t) {
+                return defT !== "" && t.pkg.toLowerCase() === defT
+            }, "kitty")
         }
     }
 
@@ -155,6 +186,24 @@ Item {
             return true
         }
         if (!nautilusWasInstalled && fm.installed) return true
+        return false
+    }
+
+    function _shouldApplyTerminal() {
+        var term = page.selectedTerminalItem
+        if (!term) return false
+        var kittyWasInstalled = !!page._initialInstalledMap["kitty"]
+        if (term.pkg === "kitty" && kittyWasInstalled) {
+            if (!page.terminalUserSelected || page.defaultTerminalPkg === "kitty" || page.defaultTerminalPkg === "") {
+                return false
+            }
+            return true
+        }
+        if (page.terminalUserSelected) return true
+        if (page.defaultTerminalPkg !== "" && term.pkg.toLowerCase() === page.defaultTerminalPkg.toLowerCase()) {
+            return true
+        }
+        if (!kittyWasInstalled && term.installed) return true
         return false
     }
 
@@ -187,6 +236,11 @@ Item {
                     pushPkg(fmSpec.companions[i], fm.pkg)
                 }
             }
+        }
+
+        var term = page.selectedTerminalItem
+        if (term && !term.installed) {
+            pushPkg(term.pkg, term.pkg)
         }
         return out
     }
@@ -246,14 +300,30 @@ Item {
             termName = page._displayNameFor(fm, true)
         }
 
+        var termItem = page.selectedTerminalItem
+        var activeTermSpec = (termItem && page.terminalMeta[termItem.pkg]) ? page.terminalMeta[termItem.pkg] : page.terminalMeta["kitty"]
+        var applyTerm = !!(termItem && page._shouldApplyTerminal())
+        var tBin = activeTermSpec.bin
+        var tExecPrefix = activeTermSpec.execPrefix
+        var tDesk = (termItem && termItem.desktopId) ? termItem.desktopId : activeTermSpec.desktopId
+        if (!tDesk.endsWith(".desktop")) tDesk += ".desktop"
+        var tAppId = activeTermSpec.appId || tDesk.replace(/\.desktop$/i, "")
+        var tTfcCmd = activeTermSpec.termfilechooserCmd || (tBin + " --class termfilechooser --title termfilechooser")
+        var termReplaceIds = []
+        for (var tk in page.terminalMeta) {
+            termReplaceIds.push(page.terminalMeta[tk].appId)
+        }
+        var tReplaceCsv = termReplaceIds.join(",")
+
         if (page.testMode) {
             if (bDesk !== "") console.log("[Welcome TEST] Browser MIME ->", bDesk, "| pinDockApp ->", bAppId)
             if (applyFm) console.log("[Welcome TEST] FileManager MIME ->", fmDesk, "| portal ->", portalBackend, "| replaceOrPinDockApp:", replaceCsv, "->", fmAppId)
+            if (applyTerm) console.log("[Welcome TEST] Terminal ->", termItem.pkg, "| bin:", tBin, "| desktop:", tDesk, "| replaceOrPinDockApp:", tReplaceCsv, "->", tAppId)
             page.completed()
             return
         }
 
-        if (bDesk === "" && !applyFm) {
+        if (bDesk === "" && !applyFm && !applyTerm) {
             page.completed()
             return
         }
@@ -285,6 +355,8 @@ Item {
             "  [ -f \"$DATA/applications/mimeapps.list\" ] && set_mime_file \"$DATA/applications/mimeapps.list\" \"$M\" \"$D\"; " +
             "}; " +
             "B_DESK=\"$1\"; B_APP=\"$2\"; APPLY_FM=\"$3\"; FM_DESK=\"$4\"; FM_APP=\"$5\"; PORTAL=\"$6\"; CSV=\"$7\"; TERM_APP=\"$8\"; PKG=\"$9\"; TNAME=\"${10}\"; " +
+            "APPLY_TERM=\"${11}\"; T_BIN=\"${12}\"; T_PREFIX=\"${13}\"; T_DESK=\"${14}\"; T_APP=\"${15}\"; T_RCSV=\"${16}\"; T_TFC=\"${17}\"; " +
+            "CFG=\"${XDG_CONFIG_HOME:-$HOME/.config}\"; " +
             "if [ -n \"$B_DESK\" ]; then " +
             "  xdg-settings set default-web-browser \"$B_DESK\" >/dev/null 2>&1 || true; " +
             "  for MT in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml; do " +
@@ -292,14 +364,46 @@ Item {
             "  done; " +
             "  qs -c CripertoShell ipc call shell pinDockApp \"$B_APP\" >/dev/null 2>&1 || true; " +
             "fi; " +
+            "if [ \"$APPLY_TERM\" = \"1\" ]; then " +
+            "  HYPR=\"$CFG/hypr\"; LOCAL=\"$HYPR/local\"; mkdir -p \"$LOCAL\"; " +
+            "  ENV_BASE=\"$HYPR/env.lua\"; ENV_LOCAL=\"$LOCAL/env.local.lua\"; " +
+            "  if [ -f \"$ENV_LOCAL\" ] || [ -f \"$ENV_BASE\" ]; then " +
+            "    [ -f \"$ENV_LOCAL\" ] || cp -f \"$ENV_BASE\" \"$ENV_LOCAL\"; " +
+            "    if grep -q 'hl\\.env(\"TERMINAL\"' \"$ENV_LOCAL\"; then " +
+            "      awk -v tb=\"$T_BIN\" '{ if ($0 ~ /hl\\.env\\(\"TERMINAL\",/) { sub(/\"[^\"]*\"\\)/, \"\\\"\" tb \"\\\")\") } print }' \"$ENV_LOCAL\" > \"$ENV_LOCAL.tmp.$$\" && mv \"$ENV_LOCAL.tmp.$$\" \"$ENV_LOCAL\"; " +
+            "    else " +
+            "      printf '\\nhl.env(\"TERMINAL\", \"%s\")\\n' \"$T_BIN\" >> \"$ENV_LOCAL\"; " +
+            "    fi; " +
+            "  fi; " +
+            "  KB_BASE=\"$HYPR/keybinduser.lua\"; KB_LOCAL=\"$LOCAL/keybinduser.local.lua\"; " +
+            "  if [ -f \"$KB_LOCAL\" ] || [ -f \"$KB_BASE\" ]; then " +
+            "    [ -f \"$KB_LOCAL\" ] || cp -f \"$KB_BASE\" \"$KB_LOCAL\"; " +
+            "    awk -v tb=\"$T_BIN\" 'BEGIN{hit=0} /--[[:space:]]*Name:[[:space:]]*\"config\\.shortcuts\\.terminal\"/{hit=1;print;next} hit==1 && /hl\\.bind\\(/{sub(/hl\\.dsp\\.exec_cmd\\(\"[^\"]*\"\\)/,\"hl.dsp.exec_cmd(\\\"\" tb \"\\\")\");hit=0} {print}' \"$KB_LOCAL\" > \"$KB_LOCAL.tmp.$$\" && mv \"$KB_LOCAL.tmp.$$\" \"$KB_LOCAL\"; " +
+            "  fi; " +
+            "  for XTF in \"$CFG/xdg-terminals.list\" \"$CFG/hyprland-xdg-terminals.list\"; do " +
+            "    if [ \"$XTF\" = \"$CFG/xdg-terminals.list\" ] || [ -f \"$XTF\" ]; then " +
+            "      { printf '%s\\n' \"$T_DESK\"; [ -f \"$XTF\" ] && grep -Fxv \"$T_DESK\" \"$XTF\" || true; } > \"$XTF.tmp.$$\" && mv \"$XTF.tmp.$$\" \"$XTF\"; " +
+            "    fi; " +
+            "  done; " +
+            "  TFC=\"$CFG/xdg-desktop-portal-termfilechooser/config\"; " +
+            "  if [ -f \"$TFC\" ]; then " +
+            "    if grep -q '^env=TERMCMD=' \"$TFC\"; then " +
+            "      awk -v tc=\"$T_TFC\" '{ if ($0 ~ /^env=TERMCMD=/) { print \"env=TERMCMD=\" tc } else { print } }' \"$TFC\" > \"$TFC.tmp.$$\" && mv \"$TFC.tmp.$$\" \"$TFC\"; " +
+            "    else " +
+            "      printf 'env=TERMCMD=%s\\n' \"$T_TFC\" >> \"$TFC\"; " +
+            "    fi; " +
+            "  fi; " +
+            "  qs -c CripertoShell ipc call shell replaceOrPinDockApp \"$T_RCSV\" \"$T_APP\" >/dev/null 2>&1 || true; " +
+            "  hyprctl reload >/dev/null 2>&1 || true; " +
+            "fi; " +
             "if [ \"$APPLY_FM\" = \"1\" ]; then " +
             "  if [ \"$TERM_APP\" = \"1\" ] && [ ! -f \"/usr/share/applications/$FM_DESK\" ]; then " +
             "    mkdir -p \"$HOME/.local/share/applications\"; " +
-            "    printf '[Desktop Entry]\\nType=Application\\nName=%s\\nExec=kitty -e %s %%u\\nIcon=system-file-manager\\nTerminal=false\\nMimeType=inode/directory;\\nCategories=System;FileManager;\\n' \"$TNAME\" \"$PKG\" > \"$HOME/.local/share/applications/$FM_DESK\"; " +
+            "    printf '[Desktop Entry]\\nType=Application\\nName=%s\\nExec=%s %s %%u\\nIcon=system-file-manager\\nTerminal=false\\nMimeType=inode/directory;\\nCategories=System;FileManager;\\n' \"$TNAME\" \"$T_PREFIX\" \"$PKG\" > \"$HOME/.local/share/applications/$FM_DESK\"; " +
             "    update-desktop-database \"$HOME/.local/share/applications\" >/dev/null 2>&1 || true; " +
             "  fi; " +
             "  set_mime_all \"inode/directory\" \"$FM_DESK\"; " +
-            "  PDIR=\"${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal\"; " +
+            "  PDIR=\"$CFG/xdg-desktop-portal\"; " +
             "  mkdir -p \"$PDIR\"; " +
             "  for PF in \"$PDIR/portals.conf\" \"$PDIR/hyprland-portals.conf\"; do " +
             "    if [ \"$PF\" = \"$PDIR/portals.conf\" ] || [ -f \"$PF\" ]; then " +
@@ -318,7 +422,8 @@ Item {
         applyDefaultsProc.command = [
             "/bin/sh", "-c", script, "_",
             bDesk, bAppId, applyFm ? "1" : "0", fmDesk, fmAppId,
-            portalBackend, replaceCsv, isTerm ? "1" : "0", termExec, termName
+            portalBackend, replaceCsv, isTerm ? "1" : "0", termExec, termName,
+            applyTerm ? "1" : "0", tBin, tExecPrefix, tDesk, tAppId, tReplaceCsv, tTfcCmd
         ]
         applyDefaultsProc.running = true
     }
@@ -327,21 +432,43 @@ Item {
         var metaMap = Object.assign({}, page._pkgMetaMap)
         var bSet = {}
         var fSet = {}
+        var tSet = {}
         for (var i = 0; i < page.browserPackages.length; i++) bSet[page.browserPackages[i]] = true
         for (var j = 0; j < page.fileManagerPackages.length; j++) fSet[page.fileManagerPackages[j]] = true
+        for (var t = 0; t < page.terminalPackages.length; t++) tSet[page.terminalPackages[t]] = true
 
         var bList = []
         var fList = []
+        var tList = []
         for (var k = 0; k < entries.length; k++) {
             var e = entries[k]
             if (!e || !e.pkg) continue
             metaMap[e.pkg] = e
             if (bSet[e.pkg]) bList.push(e)
             else if (fSet[e.pkg]) fList.push(e)
+            else if (tSet[e.pkg]) tList.push(e)
         }
         page._pkgMetaMap = metaMap
         if (bList.length > 0) page.browsersList = bList
         if (fList.length > 0) page.fileManagersList = fList
+        if (tList.length > 0) page.terminalsList = tList
+    }
+
+    function _markListInstalled(list, pkgsSet) {
+        var out = []
+        for (var i = 0; i < list.length; i++) {
+            var item = list[i]
+            out.push(pkgsSet[item.pkg] ? Object.assign({}, item, { installed: true }) : item)
+        }
+        return out
+    }
+
+    function _replaceListEntry(list, pkgName, freshObj) {
+        var copy = list.slice()
+        for (var i = 0; i < copy.length; i++) {
+            if (copy[i] && copy[i].pkg === pkgName) copy[i] = freshObj
+        }
+        return copy
     }
 
     function _markPkgsInstalledInModel(pkgsSet) {
@@ -352,20 +479,9 @@ Item {
             }
         }
         page._pkgMetaMap = metaMap
-
-        var bOut = []
-        for (var i = 0; i < page.browsersList.length; i++) {
-            var b = page.browsersList[i]
-            bOut.push(pkgsSet[b.pkg] ? Object.assign({}, b, { installed: true }) : b)
-        }
-        page.browsersList = bOut
-
-        var fOut = []
-        for (var j = 0; j < page.fileManagersList.length; j++) {
-            var f = page.fileManagersList[j]
-            fOut.push(pkgsSet[f.pkg] ? Object.assign({}, f, { installed: true }) : f)
-        }
-        page.fileManagersList = fOut
+        page.browsersList = _markListInstalled(page.browsersList, pkgsSet)
+        page.fileManagersList = _markListInstalled(page.fileManagersList, pkgsSet)
+        page.terminalsList = _markListInstalled(page.terminalsList, pkgsSet)
     }
 
     function _runNextInstallBatch() {
@@ -468,7 +584,26 @@ Item {
         running: true
         command: [
             "/bin/sh", "-c",
-            "printf 'B=%s\\nF=%s\\n' \"$(xdg-settings get default-web-browser 2>/dev/null || true)\" \"$(xdg-mime query default inode/directory 2>/dev/null || true)\""
+            "CFG=\"${XDG_CONFIG_HOME:-$HOME/.config}\"; " +
+            "B=$(xdg-settings get default-web-browser 2>/dev/null || true); " +
+            "F=$(xdg-mime query default inode/directory 2>/dev/null || true); " +
+            "T=''; " +
+            "for KB in \"$CFG/hypr/local/keybinduser.local.lua\" \"$CFG/hypr/keybinduser.lua\"; do " +
+            "  if [ -f \"$KB\" ]; then " +
+            "    T=$(awk 'BEGIN{h=0} /--[[:space:]]*Name:[[:space:]]*\"config\\.shortcuts\\.terminal\"/{h=1;next} h==1 && /hl\\.bind\\(/{if (match($0, /hl\\.dsp\\.exec_cmd\\(\"[^\"]*\"\\)/)) { s=substr($0, RSTART+17, RLENGTH-19); print s; exit } h=0}' \"$KB\"); " +
+            "    [ -n \"$T\" ] && break; " +
+            "  fi; " +
+            "done; " +
+            "if [ -z \"$T\" ]; then " +
+            "  for EF in \"$CFG/hypr/local/env.local.lua\" \"$CFG/hypr/env.lua\"; do " +
+            "    if [ -f \"$EF\" ]; then " +
+            "      T=$(sed -nE 's/.*hl\\.env\\(\"TERMINAL\",[[:space:]]*\"([^\"]+)\"\\).*/\\1/p' \"$EF\" | head -n1); " +
+            "      [ -n \"$T\" ] && break; " +
+            "    fi; " +
+            "  done; " +
+            "fi; " +
+            "[ -z \"$T\" ] && T=\"$TERMINAL\"; " +
+            "printf 'B=%s\\nF=%s\\nT=%s\\n' \"$B\" \"$F\" \"$T\""
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -476,6 +611,7 @@ Item {
                 for (var i = 0; i < lines.length; i++) {
                     if (lines[i].indexOf("B=") === 0) page.defaultBrowserDesktop = lines[i].substring(2).trim()
                     else if (lines[i].indexOf("F=") === 0) page.defaultFileManagerDesktop = lines[i].substring(2).trim()
+                    else if (lines[i].indexOf("T=") === 0) page.defaultTerminalPkg = page._normalizeTerminalPkg(lines[i].substring(2))
                 }
                 if (page._catalogLoaded) page._applyInitialSelections()
             }
@@ -488,6 +624,7 @@ Item {
         command: [ConfigIO.qsHelperBin, "pkg-catalog"]
             .concat(page.browserPackages)
             .concat(page.fileManagerPackages)
+            .concat(page.terminalPackages)
             .concat(page.companionPackages)
         stdout: StdioCollector {
             onStreamFinished: {
@@ -556,28 +693,14 @@ Item {
                         page._markPkgsInstalledInModel(pkgSet)
 
                         var b = page.selectedBrowserItem
-                        if (b && b.installed) {
-                            for (var j = 0; j < arr.length; j++) {
-                                if (arr[j].pkg === b.pkg) {
-                                    var bCopy = page.browsersList.slice()
-                                    for (var bi = 0; bi < bCopy.length; bi++) {
-                                        if (bCopy[bi].pkg === b.pkg) bCopy[bi] = arr[j]
-                                    }
-                                    page.browsersList = bCopy
-                                }
-                            }
-                        }
                         var fm = page.selectedFileManagerItem
-                        if (fm && fm.installed) {
-                            for (var k = 0; k < arr.length; k++) {
-                                if (arr[k].pkg === fm.pkg) {
-                                    var fCopy = page.fileManagersList.slice()
-                                    for (var fi = 0; fi < fCopy.length; fi++) {
-                                        if (fCopy[fi].pkg === fm.pkg) fCopy[fi] = arr[k]
-                                    }
-                                    page.fileManagersList = fCopy
-                                }
-                            }
+                        var term = page.selectedTerminalItem
+                        for (var j = 0; j < arr.length; j++) {
+                            var fresh = arr[j]
+                            if (!fresh) continue
+                            if (b && fresh.pkg === b.pkg) page.browsersList = page._replaceListEntry(page.browsersList, b.pkg, fresh)
+                            if (fm && fresh.pkg === fm.pkg) page.fileManagersList = page._replaceListEntry(page.fileManagersList, fm.pkg, fresh)
+                            if (term && fresh.pkg === term.pkg) page.terminalsList = page._replaceListEntry(page.terminalsList, term.pkg, fresh)
                         }
                     }
                 } catch (e) {}
@@ -788,6 +911,45 @@ Item {
                                 page.errorText = ""
                                 page.selectedFileManagerPkg = modelData.pkg
                                 page.fileManagerUserSelected = true
+                            }
+                        }
+                    }
+                }
+
+                SettingsHeader {
+                    title: I18n.t("welcome.apps.cat_terminals", "Terminales")
+                    topSpacing: 18
+                    bottomSpacing: 2
+                }
+
+                GridLayout {
+                    id: terminalsGrid
+                    Layout.fillWidth: true
+                    columns: Math.max(1, Math.min(4, Math.floor((contentCol.width + 12) / 260)))
+                    columnSpacing: 12
+                    rowSpacing: 12
+
+                    Repeater {
+                        model: page.terminalsList
+                        delegate: WelcomeAppCard {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: Math.floor((terminalsGrid.width - (terminalsGrid.columns - 1) * terminalsGrid.columnSpacing) / terminalsGrid.columns)
+
+                            pkg: modelData.pkg || ""
+                            name: page._displayNameFor(modelData, false)
+                            description: modelData.description || ""
+                            iconUrl: modelData.iconUrl || ""
+                            fallbackIconName: "terminal.svg"
+                            installed: !!modelData.installed
+                            isDefault: !!modelData.installed && page.defaultTerminalPkg !== "" && modelData.pkg === page.defaultTerminalPkg
+                            selected: page.selectedTerminalPkg === modelData.pkg
+                            installing: page.installingPkg === modelData.pkg
+                            interactionBlocked: page.isInstalling
+                            onClicked: {
+                                page.errorText = ""
+                                page.selectedTerminalPkg = modelData.pkg
+                                page.terminalUserSelected = true
                             }
                         }
                     }

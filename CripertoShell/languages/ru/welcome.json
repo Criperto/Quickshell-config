@@ -29,7 +29,8 @@
     "badge_installing": "Установка...",
     "install_error": "Не удалось установить %1",
     "test_mode": "Тестовый режим (без установки)",
-    "cat_file_managers": "Файловые менеджеры"
+    "cat_file_managers": "Файловые менеджеры",
+    "cat_terminals": "Терминалы"
   },
   "config": {
     "header": "Приветствие",

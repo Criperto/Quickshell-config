@@ -29,7 +29,8 @@
     "badge_installing": "Installiere...",
     "install_error": "%1 konnte nicht installiert werden",
     "test_mode": "Testmodus (ohne Installation)",
-    "cat_file_managers": "Dateimanager"
+    "cat_file_managers": "Dateimanager",
+    "cat_terminals": "Terminals"
   },
   "config": {
     "header": "Willkommen",
