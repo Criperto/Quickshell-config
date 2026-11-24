@@ -82,7 +82,9 @@
     "drop_to_remove": "Zum Entfernen hier ablegen",
     "available_buttons": "Verfügbare Buttons",
     "drag_or_tap_hint": "Ziehen oder tippen",
-    "all_added": "Alle Buttons sind bereits im Panel"
+    "all_added": "Alle Buttons sind bereits im Panel",
+    "brightness": "Helligkeit",
+    "brightness_row": "Helligkeit (volle Breite)"
   },
   "volume": {
     "manage": "Lautstärke verwalten"
@@ -119,5 +121,8 @@
     "area_body": "Auswahl gespeichert unter %1",
     "cancelled": "Screenshot abgebrochen",
     "error": "Screenshot-Fehler"
+  },
+  "powerprofile": {
+    "subtitle": "Energiemodus wählen"
   }
 }

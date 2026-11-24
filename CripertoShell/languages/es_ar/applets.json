@@ -82,7 +82,9 @@
     "drop_to_remove": "Soltá aquí para quitar",
     "available_buttons": "Botones disponibles",
     "drag_or_tap_hint": "Arrastrá o tocá",
-    "all_added": "Todos los botones ya están en el panel"
+    "all_added": "Todos los botones ya están en el panel",
+    "brightness": "Brillo",
+    "brightness_row": "Brillo (ancho completo)"
   },
   "volume": {
     "manage": "Gestionar volumen"
@@ -119,5 +121,8 @@
     "area_body": "Selección guardada en %1",
     "cancelled": "Captura cancelada",
     "error": "Error al capturar pantalla"
+  },
+  "powerprofile": {
+    "subtitle": "Elegí el perfil de rendimiento"
   }
 }

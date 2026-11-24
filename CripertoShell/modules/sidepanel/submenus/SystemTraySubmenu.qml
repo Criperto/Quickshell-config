@@ -90,8 +90,8 @@ Item {
             left: parent.left
             right: parent.right
             bottom: parent.bottom
-            topMargin: 12
-            bottomMargin: 12
+            topMargin: 14
+            bottomMargin: 14
             leftMargin: 14
             rightMargin: 14
         }
@@ -137,8 +137,11 @@ Item {
         Item {
             id: contentContainer
             Layout.fillWidth: true
-            Layout.fillHeight: true
-            implicitHeight: root.currentApp !== null ? 320 : 146
+            Layout.fillHeight: root.currentApp !== null
+            readonly property int iconCount: SystemTray.items.values ? SystemTray.items.values.length : 0
+            readonly property int emptyH: Math.max(52, emptyTrayText.implicitHeight + 18)
+            readonly property int gridH: Math.max(iconGridView.tileSize + 18, Math.ceil(iconFlow.implicitHeight) + 8)
+            implicitHeight: root.currentApp !== null ? 320 : (iconCount === 0 ? emptyH : gridH)
             clip: true
 
             // Vista 1: cuadrícula de íconos (izq a der, arriba a abajo)
@@ -230,6 +233,7 @@ Item {
 
                 // Estado Vacío
                 Text {
+                    id: emptyTrayText
                     visible: SystemTray.items.values.length === 0
                     anchors.centerIn: parent
                     text: I18n.t("applets.tray.empty", "No hay aplicaciones en segundo plano")

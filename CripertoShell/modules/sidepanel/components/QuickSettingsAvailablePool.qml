@@ -10,7 +10,9 @@ import QtQuick.Layouts
 Rectangle {
     id: poolRoot
 
-    required property Item panelRoot
+    property Item panelRoot: null
+    property Item dragHost: null
+    readonly property Item effectiveDragHost: dragHost ? dragHost : panelRoot
     required property var dragController
 
     readonly property color _offColor: (panelRoot && panelRoot.wifiOffColor !== undefined)
@@ -43,8 +45,8 @@ Rectangle {
     }
 
     function containsPanelPoint(panelX, panelY) {
-        if (!poolRoot.visible || !poolRoot.panelRoot) return false;
-        var pt = poolRoot.mapFromItem(poolRoot.panelRoot, panelX, panelY);
+        if (!poolRoot.visible || !poolRoot.effectiveDragHost) return false;
+        var pt = poolRoot.mapFromItem(poolRoot.effectiveDragHost, panelX, panelY);
         return pt && pt.x >= 0 && pt.x <= poolRoot.width && pt.y >= -8 && pt.y <= poolRoot.height;
     }
 
@@ -119,123 +121,24 @@ Rectangle {
                 width: poolFlick.width - poolSb.reservedSpace
                 spacing: 12
 
-                // Barra de volumen cuando está oculta (mismo aspecto real, ancho completo)
-                Rectangle {
-                    id: volPoolCard
-                    visible: !SidePanelConfig.hasVolumeRow
-                    Layout.fillWidth: true
-                    height: 52
-                    radius: 16
-                    color: poolRoot._offColor
-                    opacity: (poolRoot.dragController && poolRoot.dragController.active && poolRoot.dragController.dragKind === "volume" && poolRoot.dragController.sourceOrigin === "pool") ? 0.22 : 1.0
-                    border.width: 1
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                // Barras de sliders disponibles (Volumen y Brillo) con su diseño real
+                Repeater {
+                    model: ["volume", "brightness"]
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 10
-
-                        Rectangle {
-                            width: 38; height: 38; radius: 14
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                            Image {
-                                anchors.centerIn: parent
-                                width: 18; height: 18
-                                source: Theme.iconsPath + "audio-volume-high.svg"
-                                sourceSize: Qt.size(18, 18)
-                                layer.enabled: visible && !GamemodeService.gamemodeActive
-                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: poolRoot._volAccent }
-                            }
-                        }
-
-                        VolumeSliderRow {
-                            Layout.fillWidth: true
-                            enabled: false
-                            spacing: 10
-                            node: poolRoot.panelRoot ? poolRoot.panelRoot.sink : null
-                            trackHeight: 24
-                            railHeight: 8
-                            railRadius: 4
-                            thumbWidth: 10
-                            thumbHeight: 24
-                            thumbRadius: 5
-                            clampThumbToWidth: true
-                            animateThumbScale: false
-                            percentageWidth: 38
-                            percentageColor: Qt.rgba(poolRoot._offText.r, poolRoot._offText.g, poolRoot._offText.b, 0.85)
-                            percentagePixelSize: Theme.fontSizeSubheading
-                            railBgColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                            progressColor: Theme.accent
-                            mutedProgressColor: Theme.accent
-                            thumbColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1.0, Theme.accent.hsvValue + 0.15), 0.95)
-                        }
-
-                        Rectangle {
-                            width: 38; height: 38; radius: 14
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                            Image {
-                                anchors.centerIn: parent
-                                width: 16; height: 16
-                                source: Theme.iconsPath + "chevron-right.svg"
-                                sourceSize: Qt.size(16, 16)
-                                layer.enabled: visible && !GamemodeService.gamemodeActive
-                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: poolRoot._volAccent }
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        preventStealing: true
-                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                        property real _px: 0
-                        property real _py: 0
-                        property bool _dragging: false
-
-                        onPressed: mouse => { _px = mouse.x; _py = mouse.y; _dragging = false; }
-                        onPositionChanged: mouse => {
-                            if (!pressed) return;
-                            var pt = volPoolCard.mapToItem(poolRoot.panelRoot, mouse.x, mouse.y);
-                            if (!_dragging && ((mouse.x - _px) * (mouse.x - _px) + (mouse.y - _py) * (mouse.y - _py)) >= 36) {
-                                _dragging = true;
-                                if (poolRoot.dragController) {
-                                    poolRoot.dragController.beginDrag({
-                                        kind: "volume",
-                                        tileId: "volume",
-                                        origin: "pool",
-                                        row: -1,
-                                        idx: -1,
-                                        panelX: pt.x,
-                                        panelY: pt.y,
-                                        grabOffsetX: _px,
-                                        grabOffsetY: _py,
-                                        width: volPoolCard.width,
-                                        height: volPoolCard.height,
-                                        compact: false
-                                    });
-                                }
-                            }
-                            if (_dragging && poolRoot.dragController) {
-                                poolRoot.dragController.updateDrag(pt.x, pt.y);
-                            }
-                        }
-                        onReleased: mouse => {
-                            if (_dragging) {
-                                _dragging = false;
-                                var pt = volPoolCard.mapToItem(poolRoot.panelRoot, mouse.x, mouse.y);
-                                if (poolRoot.dragController) poolRoot.dragController.endDrag(pt.x, pt.y);
-                            } else {
-                                SidePanelConfig.addVolumeRow();
-                            }
-                        }
-                        onCanceled: {
-                            if (_dragging) {
-                                _dragging = false;
-                                if (poolRoot.dragController) poolRoot.dragController.cancelDrag();
-                            }
-                        }
+                    delegate: QuickSettingSliderCard {
+                        required property string modelData
+                        visible: modelData === "volume" ? !SidePanelConfig.hasVolumeRow : !SidePanelConfig.hasBrightnessRow
+                        Layout.fillWidth: true
+                        sliderKind: modelData
+                        panelRoot: poolRoot.panelRoot
+                        dragController: poolRoot.dragController
+                        dragHost: poolRoot.effectiveDragHost
+                        editMode: true
+                        isPoolPreview: true
+                        isDragSourceGhost: poolRoot.dragController
+                            && poolRoot.dragController.active
+                            && poolRoot.dragController.dragKind === modelData
+                            && poolRoot.dragController.sourceOrigin === "pool"
                     }
                 }
 
@@ -267,7 +170,7 @@ Rectangle {
                             interactive: true
                             editMode: true
                             hideWhenElevated: false
-                            dragHost: poolRoot.panelRoot
+                            dragHost: poolRoot.effectiveDragHost
                             isDragSourceGhost: isBeingDragged
 
                             onEditTapped: SidePanelConfig.appendTileSmart(availTile.modelData)
@@ -304,7 +207,7 @@ Rectangle {
 
                 // Estado vacío cuando todos los botones ya están agregados
                 Item {
-                    visible: poolRoot.availableIds.length === 0 && SidePanelConfig.hasVolumeRow
+                    visible: poolRoot.availableIds.length === 0 && SidePanelConfig.hasVolumeRow && SidePanelConfig.hasBrightnessRow
                     Layout.fillWidth: true
                     implicitHeight: 90
 

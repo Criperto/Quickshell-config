@@ -82,7 +82,9 @@
     "drop_to_remove": "拖放到此处移除",
     "available_buttons": "可用按钮",
     "drag_or_tap_hint": "拖动或点击",
-    "all_added": "所有按钮都已添加到面板"
+    "all_added": "所有按钮都已添加到面板",
+    "brightness": "亮度",
+    "brightness_row": "亮度 (全宽)"
   },
   "volume": {
     "manage": "音量管理"
@@ -119,5 +121,8 @@
     "area_body": "选区已保存至 %1",
     "cancelled": "截图已取消",
     "error": "截图错误"
+  },
+  "powerprofile": {
+    "subtitle": "选择电源模式"
   }
 }

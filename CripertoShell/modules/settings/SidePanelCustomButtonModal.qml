@@ -6,17 +6,16 @@ import QtQuick.Layouts
 import Qt.labs.folderlistmodel
 import CripertoShell 1.0
 
-// SidePanelCustomButtonModal.qml — Modal creador/editor de botones personalizados para SidePanel.
-Rectangle {
+// SidePanelCustomButtonModal.qml — Modal creador/editor de botones personalizados usando MorphModalShell.
+MorphModalShell {
     id: modalRoot
 
-    property var contextMenu: null
-    property bool openState: false
     property string editingId: ""
 
     property string draftLabel: ""
     property string draftIcon: "terminal.svg"
     property bool draftColorize: true
+    property bool previewActive: false
     property int iconSourceTab: 0 // 0 = tema (Theme.iconsPath), 1 = archivo personalizado
     property string iconSearchQuery: ""
 
@@ -33,6 +32,11 @@ Rectangle {
     signal saved(string buttonId)
 
     readonly property bool isValid: draftLabel.trim() !== "" && draftClickCmd.trim() !== ""
+    readonly property bool openState: isShowing
+
+    maxModalWidth: 560
+    maxModalHeight: 580
+    originIconName: "add.svg"
 
     function resolvePreviewIcon(rawIcon) {
         var r = (rawIcon || "").trim();
@@ -44,11 +48,12 @@ Rectangle {
         return Theme.iconsPath + r;
     }
 
-    function openNew() {
+    function openNew(originBtn) {
         editingId = "";
         draftLabel = "";
         draftIcon = "terminal.svg";
         draftColorize = true;
+        previewActive = false;
         iconSourceTab = 0;
         iconSearchQuery = "";
         draftClickCmd = "";
@@ -64,16 +69,17 @@ Rectangle {
         clickCmdInput.text = "";
         rightCmdInput.text = "";
         statusCmdInput.text = "";
-        openState = true;
+        modalRoot.openFrom(originBtn || null);
         Qt.callLater(function() { labelInput.forceActiveFocus(); });
     }
 
-    function openEdit(btnObj) {
-        if (!btnObj) { openNew(); return; }
+    function openEdit(btnObj, originBtn) {
+        if (!btnObj) { openNew(originBtn); return; }
         editingId = btnObj.id || "";
         draftLabel = btnObj.label || "";
         draftIcon = btnObj.icon || "terminal.svg";
         draftColorize = btnObj.colorizeIcon !== false;
+        previewActive = false;
         var isCustomPath = draftIcon.indexOf("/") >= 0 || draftIcon.indexOf("~/") === 0 || draftIcon.indexOf("file://") === 0 || draftIcon.indexOf("$") === 0;
         iconSourceTab = isCustomPath ? 1 : 0;
         iconSearchQuery = "";
@@ -90,17 +96,8 @@ Rectangle {
         clickCmdInput.text = draftClickCmd;
         rightCmdInput.text = draftRightClickCmd;
         statusCmdInput.text = draftStatusCmd;
-        openState = true;
+        modalRoot.openFrom(originBtn || null);
     }
-
-    function close() {
-        openState = false;
-    }
-
-    anchors.fill: parent
-    visible: openState
-    z: 120
-    color: "#D9050508"
 
     FolderListModel {
         id: themeIconsModel
@@ -123,38 +120,12 @@ Rectangle {
         return list;
     }
 
-    MouseArea {
+    ColumnLayout {
         anchors.fill: parent
-        onClicked: modalRoot.close()
-    }
+        anchors.margins: 22
+        spacing: 12
 
-    Rectangle {
-        id: card
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 48, 560)
-        height: Math.min(parent.height - 40, 560)
-        radius: 16
-        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1.0)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
-        border.width: 1
-
-        layer.enabled: modalRoot.visible && !GamemodeService.gamemodeActive
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "#E0000000"
-            shadowBlur: 0.8
-            shadowVerticalOffset: 12
-        }
-
-        // Evita propagar clics hacia el backdrop
-        MouseArea { anchors.fill: parent }
-
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 20
-            spacing: 12
-
-            // Cabecera modal + preview en vivo del tile
+            // Cabecera modal + preview interactivo del tile
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
@@ -168,18 +139,22 @@ Rectangle {
                     Layout.fillWidth: true
                 }
 
-                // Vista previa pill
+                // Vista previa pill con estilo estándar accent (clic alterna estado de vista previa)
                 Rectangle {
                     id: prevRect
-                    height: 38
-                    implicitWidth: Math.min(180, prevRow.implicitWidth + 24)
-                    radius: 12
-                    color: (modalRoot.testResult && modalRoot.testResult.parsed && modalRoot.testResult.parsed.active)
+                    height: 36
+                    implicitWidth: Math.min(188, prevRow.implicitWidth + 24)
+                    radius: 10
+                    readonly property bool showActive: modalRoot.previewActive || !!(modalRoot.testResult && modalRoot.testResult.parsed && modalRoot.testResult.parsed.active)
+                    color: showActive
                         ? Theme.accent
-                        : Theme.elevatedSurface(Theme.surface, 0.14, -0.10, 1.0)
-                    readonly property color prevFg: (modalRoot.testResult && modalRoot.testResult.parsed && modalRoot.testResult.parsed.active)
-                        ? Theme.textOn(Theme.accent)
-                        : Theme.textOn(color)
+                        : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, prevMa.containsMouse ? 0.24 : 0.16)
+                    readonly property color prevFg: showActive ? Theme.textOn(Theme.accent) : Theme.accent
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 150 }
+                    }
 
                     RowLayout {
                         id: prevRow
@@ -192,7 +167,7 @@ Rectangle {
                             source: modalRoot.resolvePreviewIcon(modalRoot.draftIcon)
                             sourceSize: Qt.size(16, 16)
                             fillMode: Image.PreserveAspectFit
-                            layer.enabled: modalRoot.draftColorize && visible && !GamemodeService.gamemodeActive
+                            layer.enabled: modalRoot.draftColorize && visible
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: prevRect.prevFg }
                         }
 
@@ -203,6 +178,14 @@ Rectangle {
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
+                    }
+
+                    MouseArea {
+                        id: prevMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: modalRoot.previewActive = !modalRoot.previewActive
                     }
                 }
             }
@@ -336,7 +319,7 @@ Rectangle {
                                         width: 14; height: 14
                                         source: Theme.iconsPath + "search.svg"
                                         sourceSize: Qt.size(14, 14)
-                                        layer.enabled: visible && !GamemodeService.gamemodeActive
+                                        layer.enabled: visible
                                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                                     }
 
@@ -401,7 +384,7 @@ Rectangle {
                                                 width: 18; height: 18
                                                 source: Theme.iconsPath + modelData
                                                 sourceSize: Qt.size(18, 18)
-                                                layer.enabled: visible && !GamemodeService.gamemodeActive
+                                                layer.enabled: visible
                                                 layer.effect: MultiEffect {
                                                     colorization: 1.0
                                                     colorizationColor: selected ? Theme.accent : Theme.text
@@ -700,7 +683,7 @@ Rectangle {
 
                 SettingsActionButton {
                     text: I18n.t("common.actions.cancel", "Cancelar")
-                    btnColor: Theme.muted
+                    btnColor: Theme.color2
                     implicitHeight: 34
                     horizontalPadding: 20
                     fontSize: Theme.fontSizeBody
@@ -732,5 +715,4 @@ Rectangle {
                 }
             }
         }
-    }
 }

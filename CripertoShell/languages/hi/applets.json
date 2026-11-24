@@ -82,7 +82,9 @@
     "drop_to_remove": "हटाने के लिए यहाँ छोड़ें",
     "available_buttons": "उपलब्ध बटन",
     "drag_or_tap_hint": "खींचें या टैप करें",
-    "all_added": "सभी बटन पहले से पैनल पर हैं"
+    "all_added": "सभी बटन पहले से पैनल पर हैं",
+    "brightness": "चमक",
+    "brightness_row": "चमक (पूरी चौड़ाई)"
   },
   "volume": {
     "manage": "वॉल्यूम प्रबंधित करें"
@@ -119,5 +121,8 @@
     "area_body": "चयन %1 पर सहेजा गया",
     "cancelled": "स्क्रीनशॉट रद्द",
     "error": "स्क्रीनशॉट त्रुटि"
+  },
+  "powerprofile": {
+    "subtitle": "पावर मोड चुनें"
   }
 }

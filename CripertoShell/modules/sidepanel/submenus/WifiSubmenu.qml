@@ -267,7 +267,7 @@ Item {
                     source: Theme.iconsPath + "refresh.svg"
                     sourceSize: Qt.size(14, 14)
                     opacity: (root.scanning || !WifiState.wifiEnabled) ? 0.4 : 0.9
-                    layer.enabled: visible && !GamemodeService.gamemodeActive
+                    layer.enabled: visible
 
                     NumberAnimation {
                         id: sidePanelRescanSpin

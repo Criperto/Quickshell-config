@@ -82,7 +82,9 @@
     "drop_to_remove": "Drop here to remove",
     "available_buttons": "Available buttons",
     "drag_or_tap_hint": "Drag or tap",
-    "all_added": "All buttons are already on the panel"
+    "all_added": "All buttons are already on the panel",
+    "brightness": "Brightness",
+    "brightness_row": "Brightness (full width)"
   },
   "volume": {
     "manage": "Manage volume"
@@ -119,5 +121,8 @@
     "area_body": "Selection saved to %1",
     "cancelled": "Screenshot cancelled",
     "error": "Screenshot error"
+  },
+  "powerprofile": {
+    "subtitle": "Choose power mode"
   }
 }

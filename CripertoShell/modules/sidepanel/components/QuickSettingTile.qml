@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell.Widgets
 
 // QuickSettingTile.qml — Botón reutilizable de Ajustes Rápidos.
 // - En filas de 1-2 botones: estilo pill completo (ícono + texto + subtítulo + > opcional).
@@ -90,10 +91,8 @@ Rectangle {
     color: hasSpec && tileSpec.bgColor !== undefined
         ? tileSpec.bgColor
         : Theme.elevatedSurface(Theme.surface, 0.14, -0.10, 1.0)
-    border.width: tile.editMode ? 1 : 0
-    border.color: tile.editMode
-        ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.20)
-        : "transparent"
+    border.width: 0
+    border.color: "transparent"
 
     Behavior on color {
         enabled: tile.animateColor && Theme.animationsEnabled
@@ -138,7 +137,7 @@ Rectangle {
                             enabled: tile.animateColor && Theme.animationsEnabled
                             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                         }
-                        layer.enabled: tile.colorizeIcon && tile.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: tile.colorizeIcon && tile.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: tile.fgColor
@@ -218,7 +217,7 @@ Rectangle {
                     height: 15
                     source: Theme.iconsPath + "chevron-right.svg"
                     sourceSize: Qt.size(15, 15)
-                    layer.enabled: tile.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: tile.visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: tile.fgColor
@@ -272,7 +271,7 @@ Rectangle {
                             enabled: tile.animateColor && Theme.animationsEnabled
                             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                         }
-                        layer.enabled: tile.colorizeIcon && tile.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: tile.colorizeIcon && tile.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: tile.fgColor
@@ -318,7 +317,7 @@ Rectangle {
                         height: 13
                         source: Theme.iconsPath + "chevron-right.svg"
                         sourceSize: Qt.size(13, 13)
-                        layer.enabled: tile.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: tile.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: tile.fgColor
@@ -365,7 +364,7 @@ Rectangle {
                         enabled: tile.animateColor && Theme.animationsEnabled
                         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                     }
-                    layer.enabled: tile.colorizeIcon && tile.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: tile.colorizeIcon && tile.visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: tile.fgColor
@@ -403,48 +402,133 @@ Rectangle {
         }
     }
 
-    // Barra sutil de progreso durante pulsación larga de 3s
-    Rectangle {
-        id: holdBar
+    // Barra de progreso de pulsación larga de 3s recortada al radio del botón
+    ClippingRectangle {
+        id: holdClip
         z: 15
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        height: 3
-        radius: 1.5
-        color: tile.isActive ? tile.fgColor : Theme.accent
+        anchors.fill: parent
+        radius: tile.radius
+        color: "transparent"
         visible: tile._holdVisualActive
-        width: 0
 
-        NumberAnimation on width {
-            running: tile._holdVisualActive
-            from: 0
-            to: tile.width
-            duration: 2720
-            easing.type: Easing.Linear
+        Rectangle {
+            id: holdBar
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            height: 3.5
+            color: tile.isActive ? tile.fgColor : Theme.accent
+            width: 0
+
+            NumberAnimation on width {
+                running: tile._holdVisualActive
+                from: 0
+                to: tile.width
+                duration: 2720
+                easing.type: Easing.Linear
+            }
         }
     }
 
-    // Tooltip en modo compacto
+    readonly property bool _wantTip: tile.interactive
+        && !tile.editMode
+        && !tile._holdVisualActive
+        && tile.compactMode
+        && tile.titleText !== ""
+        && (compactMainHov.hovered || compactChevHov.hovered || compactSingleHov.hovered)
+
+    property bool _tipShown: false
+
+    on_WantTipChanged: {
+        if (_wantTip) {
+            tipDelayTimer.restart();
+        } else {
+            tipDelayTimer.stop();
+            _tipShown = false;
+        }
+    }
+
+    Timer {
+        id: tipDelayTimer
+        interval: 260
+        repeat: false
+        onTriggered: {
+            if (tile._wantTip) tile._tipShown = true;
+        }
+    }
+
+    // Tooltip en modo compacto con SpringAnimation estilo DockItemPreview
     ToolTip {
         id: tileTip
-        visible: tile.interactive && !tile.editMode && !tile._holdVisualActive && tile.compactMode && tile.titleText !== "" && (compactMainHov.hovered || compactChevHov.hovered || compactSingleHov.hovered)
-        text: tile.subtitleText !== "" ? (tile.titleText + " · " + tile.subtitleText) : tile.titleText
-        delay: 280
-        padding: 8
-        leftPadding: 10
-        rightPadding: 10
-        background: Rectangle {
-            radius: 8
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.1), 1.0)
-            border.width: 1
-            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+        visible: tile._tipShown
+        padding: 0
+        margins: 6
+        background: Item {}
+        enter: Transition {
+            PauseAnimation { duration: 1 }
         }
-        contentItem: Text {
-            text: tileTip.text
-            color: Theme.text
-            font {
-                family: Theme.fontFamily
-                pixelSize: Theme.fontSizeBodySecondary
+        exit: Transition {
+            PauseAnimation {
+                duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 260 : 0
+            }
+        }
+        contentItem: Item {
+            implicitWidth: tipBg.implicitWidth
+            implicitHeight: tipBg.implicitHeight
+
+            Rectangle {
+                id: tipBg
+                implicitWidth: tipText.implicitWidth + 20
+                implicitHeight: tipText.implicitHeight + 14
+                radius: 8
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.1), 1.0)
+                border.width: 1
+                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+
+                opacity: tile._tipShown ? 1.0 : 0.0
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation {
+                        duration: tile._tipShown ? 75 : 50
+                        easing.type: tile._tipShown ? Easing.OutCubic : Easing.InCubic
+                    }
+                }
+
+                transform: Scale {
+                    origin.x: tipBg.width * 0.5
+                    origin.y: tipBg.height
+                    xScale: tile._tipShown ? 1.0 : 0.15
+                    yScale: tile._tipShown ? 1.0 : 0.08
+
+                    Behavior on xScale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        SpringAnimation {
+                            spring: 10.0
+                            damping: 0.65
+                            mass: 1.0
+                            epsilon: 0.005
+                        }
+                    }
+                    Behavior on yScale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        SpringAnimation {
+                            spring: 10.0
+                            damping: 0.65
+                            mass: 1.0
+                            epsilon: 0.005
+                        }
+                    }
+                }
+
+                Text {
+                    id: tipText
+                    anchors.centerIn: parent
+                    text: tile.subtitleText !== "" ? (tile.titleText + " · " + tile.subtitleText) : tile.titleText
+                    color: Theme.text
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSizeBodySecondary
+                    }
+                }
             }
         }
     }
