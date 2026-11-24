@@ -34,7 +34,11 @@ ColumnLayout {
 
             RowLayout {
                 spacing: 6
-                Text { text: "🎨"; font.pixelSize: 13 }
+                Image {
+                    width: 13; height: 13
+                    source: Theme.iconsPath + "weather/sunny.svg"
+                    sourceSize: Qt.size(13, 13)
+                }
                 Text {
                     text: "Modo Color Activo"
                     color: Theme.accent

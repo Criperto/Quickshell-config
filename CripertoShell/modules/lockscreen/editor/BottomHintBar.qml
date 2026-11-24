@@ -1,7 +1,7 @@
 import QtQuick
+import QtQuick.Layouts
 import QtQuick.Effects
 import CripertoShell 1.0
-import Quickshell
 
 Item {
     id: root
@@ -12,591 +12,329 @@ Item {
     property string wallpaperPath: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
-
     property bool isParallaxPreviewEnabled: true
 
-    visible: stateRef.hudVisible && (stateRef.hintBarVisible !== false)
+    visible: stateRef ? (stateRef.hudVisible && (stateRef.hintBarVisible !== false)) : false
     opacity: visible ? 1.0 : 0.0
-
     Behavior on opacity {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
     }
 
-    readonly property int hintFontSize: Math.max(8, Math.min(9, Math.round(root.screenWidth * 0.0054)))
-    readonly property int hintSpacing: Math.max(4, Math.min(7, Math.round(root.screenWidth * 0.0045)))
+    width: Math.min(root.screenWidth - 28, Math.max(320, dockRow.implicitWidth + 20))
+    height: 40
 
-    width: Math.min(Math.max(row1.implicitWidth, row2.implicitWidth) + 26, root.screenWidth - 24)
-    height: Math.max(42, Math.min(51, Math.round(root.screenHeight * 0.048)))
+    property string hoverTip: ""
+    property real hoverTipX: 0
+    property bool hoverTipVisible: false
 
-    readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
-    readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
-    readonly property real wallpaperW: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
-    readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
-
-    // 1. EFECTO macOS FROSTED GLASS (Recortado estrictamente a bordes redondeados)
-    Item {
-        id: hintMask
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-        layer.smooth: true
-        Rectangle {
-            anchors.fill: parent
-            radius: 14
-            color: "#ffffff"
-        }
+    function showTip(txt, item) {
+        if (!txt || !item) return
+        var pt = item.mapToItem(root, item.width / 2, 0)
+        hoverTip = txt
+        hoverTipX = pt.x
+        hoverTipVisible = true
     }
 
-    Item {
-        id: hintBlurContainer
-        anchors.fill: parent
-        clip: true
-        visible: root.visible && root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        layer.enabled: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        layer.smooth: true
-        layer.effect: MultiEffect {
-            maskEnabled: true
-            maskSource: hintMask
-        }
-
-        ShaderEffectSource {
-            id: hintBlurSrc
-            anchors.fill: parent
-            sourceItem: root.underLayer
-            sourceRect: {
-                if (!root.underLayer) return Qt.rect(0, 0, 0, 0)
-                var sx = Math.max(0, Math.min(root.wallpaperW - root.width, root.x - root.wallpaperX))
-                var sy = Math.max(0, Math.min(root.wallpaperH - root.height, root.y - root.wallpaperY))
-                var sw = Math.min(root.width, Math.max(0, root.wallpaperW - sx))
-                var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
-                return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
-            }
-            live: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-            hideSource: false
-            layer.enabled: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-            layer.smooth: true
-            layer.effect: MultiEffect {
-                blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                blur: 1.0
-                blurMax: HyprlandConfig.quickshellBlurMax
-                saturation: 0.2
-            }
-        }
+    function hideTip() {
+        hoverTipVisible = false
     }
 
-    // 2. TARJETA TRANSLÚCIDA CON SOMBRA (Idéntico a LayersPanel y InspectorPanel)
+    // Fondo pill flotante con Glassmorphism
     Rectangle {
-        id: hintCard
+        id: dockBg
         anchors.fill: parent
-        radius: 14
+        radius: 13
         color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
-            ? Qt.hsva(Theme.surface.hsvHue,
-                      Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
-            : Qt.hsva(Theme.surface.hsvHue,
-                      Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05),
-                      Theme.panelOpacity)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 0.94)
+            : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.03, 0.80)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
         border.width: 1
 
-        layer.enabled: true
+        layer.enabled: root.visible && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor: "#80000000"
-            shadowBlur: 0.7
-            shadowVerticalOffset: 8
-        }
-
-        Column {
-            id: hintCol
-            anchors.centerIn: parent
-            spacing: 3
-
-            // FILA 1: Modos, Paneles y Herramientas
-            Row {
-                id: row1
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: root.hintSpacing
-
-                // Modo Editor Badge
-                Row {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 5
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 7; height: 7; radius: 3.5; color: Theme.accent
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: I18n.t("lockscreen.editor.mode") || "MODO EDITOR"
-                        color: Theme.accent
-                        font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: true }
-                    }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [F1] Ocultar Barra
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[F1]: " + (I18n.t("lockscreen.editor.hide_bar") || "Barra")
-                    color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [F2] Ocultar GUI
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[F2]: " + (I18n.t("lockscreen.editor.hide_gui") || "Ocultar GUI")
-                    color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [F3] Capas
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[F3]: " + (I18n.t("lockscreen.editor.layers") || "Capas") + " (" + (root.stateRef.layersPanelVisible ? "ON" : "OFF") + ")"
-                    color: root.stateRef.layersPanelVisible ? Theme.accent : Theme.muted
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.layersPanelVisible }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [F4] Inspector
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[F4]: " + (I18n.t("lockscreen.editor.inspector") || "Inspector") + " (" + (root.stateRef.panelVisible ? "ON" : "OFF") + ")"
-                    color: root.stateRef.panelVisible ? Theme.accent : Theme.muted
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.panelVisible }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [F5] Guías
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[F5]: " + (I18n.t("lockscreen.editor.guides") || "Guías") + " (" + (root.stateRef.guidelinesVisible ? "ON" : "OFF") + ")"
-                    color: root.stateRef.guidelinesVisible ? Theme.accent : Theme.muted
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.guidelinesVisible }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [Ctrl+Wheel] Zoom interactivo
-                Row {
-                    id: zoomSection
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
-
-                    Text {
-                        id: zoomLabelText
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "[Ctrl+Wheel]: Zoom"
-                        color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) ? Theme.accent : Theme.text
-                        font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: zoomPresetsPopup.toggle()
-                        }
-                    }
-
-                    Rectangle {
-                        id: zoomPill
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: Math.round(root.hintFontSize * 1.7)
-                    radius: 4
-                    color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01)
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    border.color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01)
-                        ? Theme.accent
-                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                    border.width: 1
-                    implicitWidth: zoomRow.implicitWidth + 8
-
-                    Row {
-                        id: zoomRow
-                        anchors.centerIn: parent
-                        spacing: 2
-
-                        // Botón Zoom Out [-]
-                        Rectangle {
-                            width: Math.round(root.hintFontSize * 1.5)
-                            height: Math.round(root.hintFontSize * 1.5)
-                            anchors.verticalCenter: parent.verticalCenter
-                            radius: 3
-                            color: minusMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2) : "transparent"
-                            Text {
-                                anchors.centerIn: parent
-                                text: "−"
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: root.hintFontSize + 1; bold: true }
-                            }
-                            MouseArea {
-                                id: minusMA
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.stateRef.zoomOut(root.screenWidth, root.screenHeight)
-                            }
-                        }
-
-                        // Badge / Botón de Porcentaje (Abre selector de Presets)
-                        Rectangle {
-                            height: Math.round(root.hintFontSize * 1.5)
-                            implicitWidth: zoomPercentText.implicitWidth + 6
-                            anchors.verticalCenter: parent.verticalCenter
-                            radius: 3
-                            color: percentMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2) : "transparent"
-                            Text {
-                                id: zoomPercentText
-                                anchors.centerIn: parent
-                                text: Math.round((root.stateRef.canvasZoom || 1.0) * 100) + "%"
-                                color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) ? Theme.accent : Theme.text
-                                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: true }
-                            }
-                            MouseArea {
-                                id: percentMA
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: zoomPresetsPopup.toggle()
-                            }
-                        }
-
-                        // Botón Zoom In [+]
-                        Rectangle {
-                            width: Math.round(root.hintFontSize * 1.5)
-                            height: Math.round(root.hintFontSize * 1.5)
-                            anchors.verticalCenter: parent.verticalCenter
-                            radius: 3
-                            color: plusMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2) : "transparent"
-                            Text {
-                                anchors.centerIn: parent
-                                text: "+"
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: root.hintFontSize + 1; bold: true }
-                            }
-                            MouseArea {
-                                id: plusMA
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.stateRef.zoomIn(root.screenWidth, root.screenHeight)
-                            }
-                        }
-
-                        // Separador
-                        Rectangle {
-                            width: 1
-                            height: Math.round(root.hintFontSize * 1.1)
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
-                            visible: Math.abs((root.stateRef.canvasZoom || 1.0) - 1.0) > 0.01 || root.stateRef.canvasPanX !== 0 || root.stateRef.canvasPanY !== 0
-                        }
-
-                        // Botón Reset / Fit
-                        Rectangle {
-                            width: Math.round(root.hintFontSize * 1.5)
-                            height: Math.round(root.hintFontSize * 1.5)
-                            anchors.verticalCenter: parent.verticalCenter
-                            radius: 3
-                            visible: Math.abs((root.stateRef.canvasZoom || 1.0) - 1.0) > 0.01 || root.stateRef.canvasPanX !== 0 || root.stateRef.canvasPanY !== 0
-                            color: fitMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2) : "transparent"
-                            Text {
-                                anchors.centerIn: parent
-                                text: "⛶"
-                                color: Theme.accent
-                                font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                            }
-                            MouseArea {
-                                id: fitMA
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.stateRef.resetZoom()
-                            }
-                        }
-                    }
-
-                    // Soporte de rueda de ratón sobre todo el pill
-                    MouseArea {
-                        anchors.fill: parent
-                        z: -1
-                        hoverEnabled: true
-                        onWheel: wheel => {
-                            if (wheel.angleDelta.y > 0) {
-                                root.stateRef.zoomIn(root.screenWidth, root.screenHeight)
-                            } else if (wheel.angleDelta.y < 0) {
-                                root.stateRef.zoomOut(root.screenWidth, root.screenHeight)
-                            }
-                            wheel.accepted = true
-                        }
-                    }
-                }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [F7] Parallax Preview
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[F7]: " + (I18n.t("lockscreen.editor.parallax") || "Parallax") + " (" + (root.isParallaxPreviewEnabled ? "ON" : "OFF") + ")"
-                    color: root.isParallaxPreviewEnabled ? Theme.accent : Theme.muted
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.isParallaxPreviewEnabled }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [F8] Probar Entrada de Contraseña
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: Math.round(root.hintFontSize * 1.7)
-                    radius: 4
-                    color: root.stateRef.passwordTestingActive ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    border.color: root.stateRef.passwordTestingActive ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                    border.width: 1
-                    implicitWidth: testInputRow.implicitWidth + 10
-
-                    Row {
-                        id: testInputRow
-                        anchors.centerIn: parent
-                        spacing: 4
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "[F8]:"
-                            color: root.stateRef.passwordTestingActive ? Theme.surface : Theme.accent
-                            font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: true }
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.stateRef.passwordTestingActive
-                                ? (I18n.t("lockscreen.editor.testing_password") || "Preview Activo")
-                                : (I18n.t("lockscreen.editor.test_password") || "Modo Preview")
-                            color: root.stateRef.passwordTestingActive ? Theme.surface : Theme.text
-                            font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.passwordTestingActive }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.stateRef.passwordTestingActive = !root.stateRef.passwordTestingActive
-                        }
-                    }
-                }
-            }
-
-            // FILA 2: Acciones, Atajos de Edición y Salida
-            Row {
-                id: row2
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: root.hintSpacing
-
-                // [F6] Reset
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[F6]: " + (I18n.t("common.actions.reset") || "Reset")
-                    color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [Ctrl+C/V] Copiar / Pegar
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[Ctrl+C/V]: " + (I18n.t("lockscreen.editor.copy_paste") || "Copiar/Pegar")
-                    color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [Ctrl+D] Duplicar
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[Ctrl+D]: " + (I18n.t("lockscreen.editor.duplicate") || "Duplicar")
-                    color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [Ctrl+S] Guardar
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[Ctrl+S]: " + (I18n.t("lockscreen.editor.save") || "Guardar")
-                    color: (root.stateRef && root.stateRef.hasDuplicateObjects) ? Theme.warning : Theme.text
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [Ctrl+Z/Y] Deshacer / Rehacer
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[Ctrl+Z/Y]: " + (I18n.t("lockscreen.editor.undo_redo") || "Deshacer/Rehacer")
-                    color: root.stateRef.canUndo ? Theme.accent : Theme.text
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [Supr] Borrar
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[Supr]: " + (I18n.t("lockscreen.editor.delete") || "Borrar")
-                    color: Theme.danger
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [Clic Der] Menú Contextual
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[Clic Der]: " + (I18n.t("lockscreen.editor.context_menu") || "Menú")
-                    color: root.stateRef.contextMenuVisible ? Theme.accent : Theme.text
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.contextMenuVisible }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [Shift] Precisión / Selección múltiple + [Espacio] Paneo
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: (I18n.t("lockscreen.editor.space_drag") || "[Espacio+Arrastrar]: Paneo") + " · [Shift+Clic]: " + (I18n.t("lockscreen.editor.multi_select") || "Multiselección")
-                    color: (root.stateRef.shiftPressed || root.stateRef.spacePressed) ? Theme.accent : Theme.muted
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: (root.stateRef.shiftPressed || root.stateRef.spacePressed) }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
-                // [Esc] Salir
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[Esc]: " + (I18n.t("lockscreen.editor.exit") || "Salir")
-                    color: Theme.muted
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                }
-            }
+            shadowColor: "#88000000"
+            shadowBlur: 0.65
+            shadowVerticalOffset: 6
         }
     }
 
-    // 3. popup selector de presets de zoom
-    Item {
-        id: zoomPresetsPopup
-        visible: false
-        z: 9999
+    component DockSep: Rectangle {
+        width: 1
+        height: 20
+        Layout.alignment: Qt.AlignVCenter
+        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+    }
 
-        function toggle() {
-            visible = !visible
+    component DockBtn: Rectangle {
+        id: dBtn
+        property string label: ""
+        property string iconName: ""
+        property bool active: false
+        property bool enabledBtn: true
+        property bool accentFill: false
+        property bool dirtyDot: false
+        property string tooltipText: ""
+        signal triggered()
+
+        height: 28
+        implicitWidth: dBtnRow.implicitWidth + (label !== "" ? 16 : 12)
+        radius: 8
+        opacity: enabledBtn ? 1.0 : 0.35
+        color: accentFill
+            ? (active ? Theme.accent : (dBtnHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)))
+            : (active
+                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                : (dBtnHov.hovered && enabledBtn ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10) : "transparent"))
+        border.color: active || accentFill
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, accentFill && !active ? 0.45 : 0.65)
+            : (dBtnHov.hovered && enabledBtn ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : "transparent")
+        border.width: 1
+
+        HoverHandler {
+            id: dBtnHov
+            enabled: dBtn.tooltipText !== ""
+            onHoveredChanged: hovered ? root.showTip(dBtn.tooltipText, dBtn) : root.hideTip()
         }
 
-        // Backdrop invisible para cerrar al hacer clic afuera
-        MouseArea {
-            x: -root.x
-            y: -root.y
-            width: root.screenWidth
-            height: root.screenHeight
-            enabled: zoomPresetsPopup.visible
-            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onClicked: zoomPresetsPopup.visible = false
-        }
+        Row {
+            id: dBtnRow
+            anchors.centerIn: parent
+            spacing: 5
 
-        Rectangle {
-            id: presetsCard
-            x: Math.round(zoomPill.mapToItem(root, 0, 0).x + (zoomPill.width - width) / 2)
-            y: Math.round(zoomPill.mapToItem(root, 0, 0).y - height - 8)
-            width: 140
-            height: presetsCol.implicitHeight + 12
-            radius: 8
-            color: {
-                var hue = Theme.surface ? Theme.surface.hsvHue : 0
-                var sat = Theme.surface ? Theme.surface.hsvSaturation : 0
-                var val = Theme.surface ? Math.min(1, Theme.surface.hsvValue + 0.05) : 0.2
-                return Qt.hsva(hue, sat, val, 0.96)
+            Rectangle {
+                visible: dBtn.dirtyDot
+                anchors.verticalCenter: parent.verticalCenter
+                width: 6; height: 6; radius: 3
+                color: Theme.warning
             }
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+
+            Image {
+                visible: dBtn.iconName !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                width: 12; height: 12
+                source: dBtn.iconName !== "" ? (Theme.iconsPath + dBtn.iconName) : ""
+                sourceSize: Qt.size(12, 12)
+                layer.enabled: root.visible && dBtn.iconName !== "" && !GamemodeService.gamemodeActive
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: (dBtn.accentFill && dBtn.active) ? Theme.surface : (dBtn.active || dBtn.accentFill ? Theme.accent : Theme.text)
+                }
+            }
+
+            Text {
+                visible: dBtn.label !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                text: dBtn.label
+                color: (dBtn.accentFill && dBtn.active) ? Theme.surface : (dBtn.active || dBtn.accentFill ? Theme.accent : Theme.text)
+                font { family: Theme.fontFamily; pixelSize: 10; bold: dBtn.active || dBtn.accentFill || dBtn.dirtyDot }
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: dBtn.enabledBtn
+            cursorShape: dBtn.enabledBtn ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: dBtn.triggered()
+        }
+    }
+
+    RowLayout {
+        id: dockRow
+        anchors.centerIn: parent
+        spacing: 6
+
+        // 1. Guardar + Historial
+        DockBtn {
+            label: "Guardar"
+            iconName: "download.svg"
+            accentFill: true
+            dirtyDot: !!(root.stateRef && root.stateRef.hasUnsavedChanges)
+            tooltipText: "Guardar cambios en el preset (Ctrl+S)"
+            onTriggered: if (root.stateRef) root.stateRef.saveCurrentPreset()
+        }
+
+        DockBtn {
+            iconName: "undo.svg"
+            enabledBtn: !!(root.stateRef && root.stateRef.canUndo)
+            tooltipText: (root.stateRef && root.stateRef.canUndo && root.stateRef.lastUndoActionName)
+                ? ("Deshacer: " + root.stateRef.lastUndoActionName + " (Ctrl+Z)")
+                : "Deshacer (Ctrl+Z)"
+            onTriggered: if (root.stateRef) root.stateRef.undo()
+        }
+
+        DockBtn {
+            iconName: "redo.svg"
+            enabledBtn: !!(root.stateRef && root.stateRef.canRedo)
+            tooltipText: (root.stateRef && root.stateRef.canRedo && root.stateRef.lastRedoActionName)
+                ? ("Rehacer: " + root.stateRef.lastRedoActionName + " (Ctrl+Y)")
+                : "Rehacer (Ctrl+Y)"
+            onTriggered: if (root.stateRef) root.stateRef.redo()
+        }
+
+        DockSep {}
+
+        // 2. Toggles de Workspace
+        DockBtn {
+            label: "Capas"
+            iconName: "dock.svg"
+            active: !!(root.stateRef && root.stateRef.layersPanelVisible)
+            tooltipText: "Mostrar u ocultar panel Capas (F3 / L)"
+            onTriggered: if (root.stateRef) root.stateRef.layersPanelVisible = !root.stateRef.layersPanelVisible
+        }
+
+        DockBtn {
+            label: "Inspector"
+            iconName: "settings.svg"
+            active: !!(root.stateRef && root.stateRef.panelVisible)
+            tooltipText: "Mostrar u ocultar Inspector (F4 / P)"
+            onTriggered: if (root.stateRef) root.stateRef.panelVisible = !root.stateRef.panelVisible
+        }
+
+        DockBtn {
+            iconName: "center-focus.svg"
+            active: !!(root.stateRef && root.stateRef.guidelinesVisible)
+            tooltipText: "Guías de composición (F5 / G)"
+            onTriggered: if (root.stateRef) root.stateRef.guidelinesVisible = !root.stateRef.guidelinesVisible
+        }
+
+        DockBtn {
+            iconName: "wallpaper.svg"
+            active: root.isParallaxPreviewEnabled
+            tooltipText: "Previsualizar Parallax en editor (F7 / X)"
+            onTriggered: if (root.stateRef) root.stateRef.parallaxPreviewEnabled = !root.stateRef.parallaxPreviewEnabled
+        }
+
+        DockBtn {
+            iconName: "visibility-off.svg"
+            tooltipText: "Ocultar interfaz completa del editor (F2 / H)"
+            onTriggered: {
+                if (root.stateRef) {
+                    root.stateRef.hudVisible = false
+                    root.stateRef.passwordTestingActive = true
+                }
+            }
+        }
+
+        DockSep {}
+
+        // 3. Control de Zoom
+        Rectangle {
+            height: 28
+            implicitWidth: zoomRow.implicitWidth + 8
+            radius: 8
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
             border.width: 1
 
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#A0000000"
-                shadowBlur: 0.6
-                shadowVerticalOffset: 6
-                shadowHorizontalOffset: 0
+            WheelHandler {
+                target: null
+                onWheel: event => {
+                    if (!root.stateRef) { event.accepted = false; return }
+                    var dy = event.angleDelta ? event.angleDelta.y : 0
+                    if (dy > 0) root.stateRef.zoomIn(root.screenWidth, root.screenHeight)
+                    else if (dy < 0) root.stateRef.zoomOut(root.screenWidth, root.screenHeight)
+                    event.accepted = true
+                }
             }
 
-            Column {
-                id: presetsCol
-                anchors.fill: parent
-                anchors.margins: 6
+            RowLayout {
+                id: zoomRow
+                anchors.centerIn: parent
                 spacing: 2
 
-                Repeater {
-                    model: [
-                        { label: "25%",   zoom: 0.25 },
-                        { label: "50%",   zoom: 0.50 },
-                        { label: "75%",   zoom: 0.75 },
-                        { label: "100% (1:1)", zoom: 1.00 },
-                        { label: "125%",  zoom: 1.25 },
-                        { label: "150%",  zoom: 1.50 },
-                        { label: "200%",  zoom: 2.00 },
-                        { label: "Ajustar (Fit)", zoom: -1 }
-                    ]
-                    delegate: Rectangle {
-                        width: presetsCol.width
-                        height: 24
-                        radius: 4
-                        property bool isCurrent: modelData.zoom > 0 && Math.abs((root.stateRef.canvasZoom || 1.0) - modelData.zoom) < 0.02
-                        color: presetMA.containsMouse
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.2)
-                            : (isCurrent ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.1) : "transparent")
+                Rectangle {
+                    width: 20; height: 22; radius: 5
+                    color: zmHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
+                    HoverHandler {
+                        id: zmHov
+                        onHoveredChanged: hovered ? root.showTip("Alejar lienzo (Ctrl+Rueda)", this) : root.hideTip()
+                    }
+                    Text { anchors.centerIn: parent; text: "-"; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 12; bold: true } }
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: if (root.stateRef) root.stateRef.zoomOut(root.screenWidth, root.screenHeight)
+                    }
+                }
 
-                        Row {
-                            anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            spacing: 6
+                Rectangle {
+                    height: 22; radius: 5
+                    implicitWidth: zoomPctTxt.implicitWidth + 10
+                    color: zResetHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18) : "transparent"
+                    HoverHandler {
+                        id: zResetHov
+                        onHoveredChanged: hovered ? root.showTip("Restablecer Zoom 100%", this) : root.hideTip()
+                    }
+                    Text {
+                        id: zoomPctTxt
+                        anchors.centerIn: parent
+                        text: Math.round((root.stateRef ? root.stateRef.canvasZoom : 1.0) * 100) + "%"
+                        color: (root.stateRef && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) ? Theme.accent : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                    }
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: if (root.stateRef) root.stateRef.resetZoom()
+                    }
+                }
 
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.label
-                                color: isCurrent ? Theme.accent : Theme.text
-                                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: isCurrent }
-                            }
-                        }
-
-                        MouseArea {
-                            id: presetMA
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (modelData.zoom < 0) {
-                                    root.stateRef.resetZoom()
-                                } else {
-                                    root.stateRef.setZoomLevel(modelData.zoom, root.screenWidth, root.screenHeight)
-                                }
-                                zoomPresetsPopup.visible = false
-                            }
-                        }
+                Rectangle {
+                    width: 20; height: 22; radius: 5
+                    color: zpHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
+                    HoverHandler {
+                        id: zpHov
+                        onHoveredChanged: hovered ? root.showTip("Acercar lienzo (Ctrl+Rueda)", this) : root.hideTip()
+                    }
+                    Text { anchors.centerIn: parent; text: "+"; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: if (root.stateRef) root.stateRef.zoomIn(root.screenWidth, root.screenHeight)
                     }
                 }
             }
+        }
+
+        DockSep {}
+
+        // 4. Probar contraseña + Atajos (?)
+        DockBtn {
+            label: (root.stateRef && root.stateRef.passwordTestingActive) ? "Editando Libre" : "Probar"
+            iconName: (root.stateRef && root.stateRef.passwordTestingActive) ? "edit.svg" : "play.svg"
+            accentFill: true
+            active: !!(root.stateRef && root.stateRef.passwordTestingActive)
+            tooltipText: "Probar escribir contraseña e interactividad (F8 / Esc)"
+            onTriggered: if (root.stateRef) root.stateRef.passwordTestingActive = !root.stateRef.passwordTestingActive
+        }
+
+        DockBtn {
+            iconName: "help.svg"
+            active: !!(root.stateRef && root.stateRef.shortcutsModalOpen)
+            tooltipText: "Atajos de teclado y ratón (?)"
+            onTriggered: if (root.stateRef) root.stateRef.shortcutsModalOpen = !root.stateRef.shortcutsModalOpen
+        }
+    }
+
+    // Tooltip flotante sobre el dock inferior
+    Rectangle {
+        visible: root.hoverTipVisible && root.hoverTip !== ""
+        z: 99999
+        x: Math.max(-40, Math.min(root.width - width + 40, root.hoverTipX - width / 2))
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 8
+        implicitWidth: dockTipTxt.implicitWidth + 16
+        height: 24
+        radius: 6
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.08), 0.98)
+        border.color: Theme.accent
+        border.width: 1
+
+        Text {
+            id: dockTipTxt
+            anchors.centerIn: parent
+            text: root.hoverTip
+            color: Theme.text
+            font { family: Theme.fontFamily; pixelSize: 10; bold: true }
         }
     }
 }

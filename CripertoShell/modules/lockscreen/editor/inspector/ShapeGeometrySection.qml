@@ -269,7 +269,7 @@ ColumnLayout {
             spacing: 4
 
             KitchenSinkSlider {
-                label: "↖ Superior Izquierda"
+                label: "Superior Izquierda"
                 propertyKey: "radiusTopLeft"
                 stateRef: root.stateRef
                 value: root.stateRef.radiusTopLeft
@@ -277,7 +277,7 @@ ColumnLayout {
                 onValueModified: val => root.stateRef.setCornerRadius("tl", val)
             }
             KitchenSinkSlider {
-                label: "↗ Superior Derecha"
+                label: "Superior Derecha"
                 propertyKey: "radiusTopRight"
                 stateRef: root.stateRef
                 value: root.stateRef.radiusTopRight
@@ -285,7 +285,7 @@ ColumnLayout {
                 onValueModified: val => root.stateRef.setCornerRadius("tr", val)
             }
             KitchenSinkSlider {
-                label: "↘ Inferior Derecha"
+                label: "Inferior Derecha"
                 propertyKey: "radiusBottomRight"
                 stateRef: root.stateRef
                 value: root.stateRef.radiusBottomRight
@@ -293,7 +293,7 @@ ColumnLayout {
                 onValueModified: val => root.stateRef.setCornerRadius("br", val)
             }
             KitchenSinkSlider {
-                label: "↙ Inferior Izquierda"
+                label: "Inferior Izquierda"
                 propertyKey: "radiusBottomLeft"
                 stateRef: root.stateRef
                 value: root.stateRef.radiusBottomLeft

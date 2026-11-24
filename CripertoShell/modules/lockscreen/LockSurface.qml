@@ -388,7 +388,13 @@ Item {
             return
         }
         if (event.key === Qt.Key_F7 || (!isCtrl && (event.key === Qt.Key_X || event.key === 0x58))) {
-            root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
+            editorState.parallaxPreviewEnabled = !editorState.parallaxPreviewEnabled
+            root.parallaxPreviewEnabled = editorState.parallaxPreviewEnabled
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_Question || (event.text === "?" && !isCtrl)) {
+            editorState.shortcutsModalOpen = !editorState.shortcutsModalOpen
             event.accepted = true
             return
         }
@@ -579,9 +585,9 @@ Item {
     readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(root.screenName)
     readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(root.screenName)
 
-    // Parallax efectivo: activo en pantalla bloqueada, y en modo editor controlado por parallaxPreviewEnabled local
+    // Parallax efectivo: activo en pantalla bloqueada, y en modo editor controlado por editorState.parallaxPreviewEnabled
     property bool parallaxPreviewEnabled: true
-    readonly property bool effectiveParallaxEnabled: root.isParallaxEnabled && (root.isEditMode ? root.parallaxPreviewEnabled : true)
+    readonly property bool effectiveParallaxEnabled: root.isParallaxEnabled && (root.isEditMode ? (root.editorState ? root.editorState.parallaxPreviewEnabled : root.parallaxPreviewEnabled) : true)
 
     readonly property real workspaceFrac: {
         var _t = _wsTrigger

@@ -14,6 +14,14 @@ ColumnLayout {
     SectionDivider { label: "Formas de Contraseña" }
 
     SquishySwitch {
+        label: I18n.t("lockscreen.editor.pwd_shake_on_fail", "Sacudir al fallar contraseña")
+        checked: root.stateRef ? root.stateRef.authShakeOnFail : true
+        onToggled: val => {
+            if (root.stateRef) root.stateRef.authShakeOnFail = val
+        }
+    }
+
+    SquishySwitch {
         label: "Usar Formas Personalizadas"
         checked: root.stateRef.useCustomShapes
         onToggled: val => {

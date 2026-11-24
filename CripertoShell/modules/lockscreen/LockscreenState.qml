@@ -150,6 +150,8 @@ Item {
     property bool hudVisible: false
     property bool hintBarVisible: false
     property bool layersPanelVisible: false
+    property bool parallaxPreviewEnabled: true
+    property bool shortcutsModalOpen: false
     property bool panelVisible: false
     property bool guidelinesVisible: false
     property bool contextMenuVisible: false

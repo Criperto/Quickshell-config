@@ -1,11 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import QtQuick.Effects
-import Quickshell
 import CripertoShell 1.0
-import "controls"
-import "inspector"
+import ".."
+import "./inspector"
+import "./controls"
 
 Item {
     id: root
@@ -18,42 +17,65 @@ Item {
     property real screenHeight: 1080
     property string screenName: ""
     property bool isGlobalParallaxEnabled: true
+
+    width: Math.min(344, Math.max(255, Math.round(root.screenWidth * 0.245)))
+    height: Math.min(680, Math.max(300, Math.round(root.screenHeight - 96)))
+
+    visible: root.stateRef ? (root.stateRef.panelVisible && root.stateRef.hudVisible) : false
+
+    readonly property var selObj: root.stateRef ? root.stateRef.selectedObject : null
+    readonly property bool hasSelection: selObj !== null
+    readonly property bool isSelectedWallpaperMask: selObj ? (selObj.type === "wallpaper_mask") : false
     readonly property bool isCurrentLocked: {
-        if (!root.stateRef || !root.stateRef.selectedObject) return false
-        if (root.stateRef.selectedObject.locked) return true
-        if (root.stateRef.selectedObject.groupId) {
-            var grp = root.stateRef.getObjectById(root.stateRef.selectedObject.groupId)
-            if (grp && grp.locked) return true
+        if (!root.stateRef || !selObj) return false
+        if (selObj.locked === true) return true
+        var gid = selObj.groupId
+        var guard = 0
+        while (gid && guard++ < 16) {
+            var g = root.stateRef.getObjectById ? root.stateRef.getObjectById(gid) : null
+            if (!g) break
+            if (g.locked === true) return true
+            gid = g.groupId
         }
         return false
     }
 
-    // Tooltip flotante global del panel inspector (fuera de layouts para evitar recortes)
-    property string activeTooltipText: ""
-    property real activeTooltipGlobalX: 0
-    property real activeTooltipGlobalY: 0
-    property bool activeTooltipVisible: false
-    onVisibleChanged: if (!visible) activeTooltipVisible = false
+    readonly property string utilityMode: root.stateRef ? (root.stateRef.inspectorUtilityMode || "") : "presets"
+    readonly property bool showingUtility: (utilityMode !== "") || !hasSelection
+    readonly property string effectiveUtilityMode: utilityMode !== "" ? utilityMode : "presets"
+    readonly property int objTab: root.stateRef ? root.stateRef.activeObjectTab : 0
 
+    readonly property bool hasDynamicConfig: {
+        if (!root.stateRef || !selObj) return false
+        if (root.stateRef.visibleCondition && String(root.stateRef.visibleCondition).trim() !== "") return true
+        if (root.stateRef.expressions && Object.keys(root.stateRef.expressions).length > 0) return true
+        if (root.stateRef.motion && Object.keys(root.stateRef.motion).length > 0) return true
+        var hb = root.stateRef.hitbox
+        var ac = root.stateRef.actions
+        return Boolean((hb && hb.enabled) || (ac && Object.keys(ac).length > 0))
+    }
 
-    width: Math.min(340, Math.max(296, Math.round(root.screenWidth * 0.22)))
-    height: Math.min(760, Math.max(440, Math.round((root.screenHeight - 96) * 0.85)))
+    // Tooltip flotante de toolbar / acciones
+    property string activeToolTip: ""
+    property real activeToolTipX: 0
+    property real activeToolTipY: 0
+    property bool activeToolTipVisible: false
 
-    visible: root.stateRef ? (root.stateRef.panelVisible && root.stateRef.hudVisible) : false
+    function showTooltip(tip, item) {
+        if (!tip || !item) return
+        var pt = item.mapToItem(root, item.width / 2, item.height)
+        activeToolTip = tip
+        activeToolTipX = pt.x
+        activeToolTipY = pt.y + 6
+        activeToolTipVisible = true
+    }
 
-    // Componentes de diseño del inspector
+    function hideTooltip() {
+        activeToolTipVisible = false
+    }
 
-
-
-    readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
-    readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
-    readonly property real wallpaperW: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
-    readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
-    readonly property bool isSelectedWallpaperMask: !!(root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "wallpaper_mask")
-
-    // 2. contenedor principal del panel inspector
     Rectangle {
-        id: panelCard
+        id: inspectorCard
         anchors.fill: parent
         radius: 14
         color: Qt.hsva(Theme.surface.hsvHue,
@@ -63,7 +85,7 @@ Item {
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
 
-        layer.enabled: true
+        layer.enabled: root.visible && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: "#80000000"
@@ -71,538 +93,358 @@ Item {
             shadowVerticalOffset: 8
         }
 
-        ColumnLayout {
+        // Captura clics internos para no propagar al lienzo
+        MouseArea {
             anchors.fill: parent
-            anchors.margins: 10
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: mouse => mouse.accepted = true
+        }
+
+        ColumnLayout {
+            anchors {
+                fill: parent
+                margins: 10
+            }
             spacing: 8
 
-            // Header del Inspector
+            // =================================================================
+            // CABECERA NIVEL 1: Título + Utilidades Globales + Cerrar
+            // =================================================================
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
 
                 Rectangle {
                     width: 7; height: 7; radius: 3.5
-                    color: Theme.accent
+                    color: (root.stateRef && root.stateRef.hasUnsavedChanges) ? Theme.warning : Theme.accent
                 }
 
-                Text {
-                    text: "Editor de Lockscreen"
-                    color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                ColumnLayout {
                     Layout.fillWidth: true
-                    elide: Text.ElideRight
-                }
+                    spacing: 0
 
-                Text {
-                    text: root.stateRef.selectedObject ? (root.stateRef.selectedObject.name || "Elemento") : "Sin Selección"
-                    color: Theme.accent
-                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
-                    elide: Text.ElideRight
-                    Layout.maximumWidth: 100
-                }
-
-                Rectangle {
-                    visible: root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1
-                    height: 15; radius: 7.5
-                    implicitWidth: multiTxt.implicitWidth + 8
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                     Text {
-                        id: multiTxt
-                        anchors.centerIn: parent
-                        text: "+" + ((root.stateRef.selectedObjectIds ? root.stateRef.selectedObjectIds.length : 1) - 1) + " más"
-                        color: Theme.accent
-                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                        text: {
+                            if (root.showingUtility) {
+                                if (root.effectiveUtilityMode === "simulator") return "Simulador de Estado"
+                                if (root.effectiveUtilityMode === "canvas") return "Lienzo y Guías"
+                                return "Presets de Lockscreen"
+                            }
+                            return root.selObj ? (root.selObj.name || root.selObj.type) : "Inspector"
+                        }
+                        color: Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+
+                    Text {
+                        visible: !root.showingUtility && root.selObj !== null
+                        text: root.selObj ? ((root.selObj.type || "widget") + (root.isCurrentLocked ? " · Bloqueado" : "")) : ""
+                        color: root.isCurrentLocked ? Theme.warning : Theme.muted
+                        font { family: Theme.fontFamily; pixelSize: 9 }
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
                 }
 
-                // Botón Modo Preview [F8]
+                // Tira compacta de utilidades globales: [Presets | Sim | Lienzo]
                 Rectangle {
-                    height: 20; radius: 5
-                    implicitWidth: prevBtnRow.implicitWidth + 10
-                    color: (root.stateRef && root.stateRef.passwordTestingActive) ? Theme.accent : (prevBtnHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12))
-                    border.color: Theme.accent
+                    height: 26
+                    implicitWidth: utilRow.implicitWidth + 4
+                    radius: 7
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.05), 0.85)
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                     border.width: 1
 
                     RowLayout {
-                        id: prevBtnRow
+                        id: utilRow
                         anchors.centerIn: parent
-                        spacing: 4
-                        Image {
-                            width: 10; height: 10
-                            source: Theme.iconsPath + "play.svg"
-                            sourceSize: Qt.size(10, 10)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: (root.stateRef && root.stateRef.passwordTestingActive) ? Theme.surface : Theme.accent
-                            }
-                        }
-                        Text {
-                            text: (root.stateRef && root.stateRef.passwordTestingActive) ? "Preview" : "Preview"
-                            color: (root.stateRef && root.stateRef.passwordTestingActive) ? Theme.surface : Theme.accent
-                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                        }
-                    }
+                        spacing: 2
 
-                    HoverHandler {
-                        id: prevBtnHov
-                        onHoveredChanged: {
-                            if (hovered) {
-                                var p = prevBtnRow.mapToItem(root, prevBtnRow.width / 2, 0)
-                                root.activeTooltipGlobalX = p.x
-                                root.activeTooltipGlobalY = p.y
-                                root.activeTooltipText = (root.stateRef && root.stateRef.passwordTestingActive) ? "Desactivar Preview [F8]" : "Activar Modo Preview [F8] (Interactivo)"
-                                root.activeTooltipVisible = true
-                            } else {
-                                root.activeTooltipVisible = false
+                        component UtilBtn: Rectangle {
+                            id: ub
+                            required property string modeId
+                            required property string iconName
+                            required property string tipText
+                            readonly property bool isCur: root.showingUtility && root.effectiveUtilityMode === modeId
+                            width: 24; height: 22; radius: 5
+                            color: isCur ? Theme.accent : (ubHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : "transparent")
+                            HoverHandler {
+                                id: ubHov
+                                onHoveredChanged: hovered ? root.showTooltip(ub.tipText, ub) : root.hideTooltip()
+                            }
+                            Image {
+                                anchors.centerIn: parent
+                                width: 12; height: 12
+                                source: Theme.iconsPath + ub.iconName
+                                sourceSize: Qt.size(12, 12)
+                                layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: ub.isCur ? Theme.surface : Theme.text }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (!root.stateRef) return
+                                    if (ub.isCur && root.hasSelection) {
+                                        root.stateRef.inspectorUtilityMode = ""
+                                    } else {
+                                        root.stateRef.inspectorUtilityMode = ub.modeId
+                                    }
+                                }
                             }
                         }
-                    }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (root.stateRef) {
-                                root.stateRef.passwordTestingActive = !root.stateRef.passwordTestingActive
-                            }
-                        }
+                        UtilBtn { modeId: "presets"; iconName: "folder.svg"; tipText: "Presets de pantalla" }
+                        UtilBtn { modeId: "simulator"; iconName: "apps.svg"; tipText: "Simulador de variables LockEnv" }
+                        UtilBtn { modeId: "canvas"; iconName: "center-focus.svg"; tipText: "Guías, snapping y encuadre" }
                     }
                 }
 
+                // Cerrar panel (F4)
                 Rectangle {
-                    width: 20; height: 20; radius: 5
-                    color: closeHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
+                    width: 24; height: 24; radius: 6
+                    color: closeHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14) : "transparent"
+                    HoverHandler {
+                        id: closeHov
+                        onHoveredChanged: hovered ? root.showTooltip("Ocultar Inspector (F4)", this) : root.hideTooltip()
+                    }
                     Image {
                         anchors.centerIn: parent
                         width: 11; height: 11
                         source: Theme.iconsPath + "close.svg"
                         sourceSize: Qt.size(11, 11)
-                        layer.enabled: true
+                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                     }
-                    HoverHandler { id: closeHover }
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.stateRef.panelVisible = false
+                        onClicked: if (root.stateRef) root.stateRef.panelVisible = false
                     }
                 }
             }
 
-            // Barra Rápida de Herramientas (Deshacer, Rehacer y Alineación)
+            // =================================================================
+            // BANNER DE VOLVER AL OBJETO (si está viendo utilidad con selección)
+            // =================================================================
             Rectangle {
-                id: quickActionToolbar
-                Layout.fillWidth: true
-                height: 26
-                radius: 6
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.03, 0.40)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    spacing: 1
-
-                    // Componente de botón de herramienta compacto
-                    component ToolBtn: Rectangle {
-                        id: tbRoot
-                        property string iconName: ""
-                        property string tooltipText: ""
-                        property bool toolEnabled: true
-                        signal triggered()
-
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        radius: 4
-                        color: tbHov.hovered && toolEnabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
-                        opacity: toolEnabled ? 1.0 : 0.28
-
-                        Image {
-                            anchors.centerIn: parent
-                            width: 12
-                            height: 12
-                            source: Theme.iconsPath + tbRoot.iconName
-                            sourceSize: Qt.size(12, 12)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: tbHov.hovered && tbRoot.toolEnabled ? Theme.accent : Theme.text
-                            }
-                        }
-
-                        HoverHandler {
-                            id: tbHov
-                            onHoveredChanged: {
-                                if (hovered && tbRoot.tooltipText !== "") {
-                                    var p = tbRoot.mapToItem(root, tbRoot.width / 2, 0)
-                                    root.activeTooltipGlobalX = p.x
-                                    root.activeTooltipGlobalY = p.y
-                                    root.activeTooltipText = tbRoot.tooltipText
-                                    root.activeTooltipVisible = true
-                                } else if (!hovered && root.activeTooltipText === tbRoot.tooltipText) {
-                                    root.activeTooltipVisible = false
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: tbRoot.toolEnabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            enabled: tbRoot.toolEnabled
-                            onClicked: tbRoot.triggered()
-                        }
-                    }
-
-                    // 1. Deshacer
-                    ToolBtn {
-                        iconName: "undo.svg"
-                        tooltipText: "Deshacer (Ctrl+Z)"
-                        toolEnabled: root.stateRef.canUndo
-                        onTriggered: root.stateRef.undo()
-                    }
-
-                    // 2. Rehacer
-                    ToolBtn {
-                        iconName: "redo.svg"
-                        tooltipText: "Rehacer (Ctrl+Y / Ctrl+Shift+Z)"
-                        toolEnabled: root.stateRef.canRedo
-                        onTriggered: root.stateRef.redo()
-                    }
-
-                    // Separador 1
-                    Rectangle {
-                        width: 1
-                        Layout.fillHeight: true
-                        Layout.topMargin: 4
-                        Layout.bottomMargin: 4
-                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                    }
-
-                    // 3. Alinear Izquierda
-                    ToolBtn {
-                        iconName: "align-horizontal-left.svg"
-                        tooltipText: "Alinear a la izquierda"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
-                        onTriggered: root.stateRef.alignSelectedObjects("left")
-                    }
-
-                    // 4. Centrar Horizontal
-                    ToolBtn {
-                        iconName: "align-horizontal-center.svg"
-                        tooltipText: "Centrar horizontalmente"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
-                        onTriggered: root.stateRef.alignSelectedObjects("center_h")
-                    }
-
-                    // 5. Alinear Derecha
-                    ToolBtn {
-                        iconName: "align-horizontal-right.svg"
-                        tooltipText: "Alinear a la derecha"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
-                        onTriggered: root.stateRef.alignSelectedObjects("right")
-                    }
-
-                    // 6. Alinear Arriba
-                    ToolBtn {
-                        iconName: "align-vertical-top.svg"
-                        tooltipText: "Alinear arriba"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
-                        onTriggered: root.stateRef.alignSelectedObjects("top")
-                    }
-
-                    // 7. Centrar Vertical
-                    ToolBtn {
-                        iconName: "align-vertical-center.svg"
-                        tooltipText: "Centrar verticalmente"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
-                        onTriggered: root.stateRef.alignSelectedObjects("center_v")
-                    }
-
-                    // 8. Alinear Abajo
-                    ToolBtn {
-                        iconName: "align-vertical-bottom.svg"
-                        tooltipText: "Alinear abajo"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
-                        onTriggered: root.stateRef.alignSelectedObjects("bottom")
-                    }
-
-                    // Separador 2
-                    Rectangle {
-                        width: 1
-                        Layout.fillHeight: true
-                        Layout.topMargin: 4
-                        Layout.bottomMargin: 4
-                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                    }
-
-                    // 9. Distribuir Horizontal
-                    ToolBtn {
-                        iconName: "distribute-horizontal.svg"
-                        tooltipText: "Distribuir espacio horizontal (3+ capas)"
-                        toolEnabled: root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length >= 3 && !root.isCurrentLocked
-                        onTriggered: root.stateRef.alignSelectedObjects("distribute_h")
-                    }
-
-                    // 10. Distribuir Vertical
-                    ToolBtn {
-                        iconName: "distribute-vertical.svg"
-                        tooltipText: "Distribuir espacio vertical (3+ capas)"
-                        toolEnabled: root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length >= 3 && !root.isCurrentLocked
-                        onTriggered: root.stateRef.alignSelectedObjects("distribute_v")
-                    }
-                }
-            }
-
-            // Banner de Bloqueo si la capa seleccionada está bloqueada
-            Rectangle {
+                visible: root.showingUtility && root.hasSelection
                 Layout.fillWidth: true
                 height: 28
-                radius: 6
-                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.14)
-                border.color: Theme.warning
+                radius: 7
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
                 border.width: 1
-                visible: root.isCurrentLocked
 
                 RowLayout {
-                    anchors.centerIn: parent
+                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                     spacing: 6
+
                     Image {
-                        width: 12
-                        height: 12
-                        source: Theme.iconsPath + "lock.svg"
-                        sourceSize: Qt.size(12, 12)
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                        width: 11; height: 11
+                        source: Theme.iconsPath + "chevron-left.svg"
+                        sourceSize: Qt.size(11, 11)
+                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                     }
                     Text {
-                        text: "Capa bloqueada: protegida contra edición"
-                        color: Theme.warning
+                        text: "Editar: " + (root.selObj ? (root.selObj.name || root.selObj.type) : "")
+                        color: Theme.accent
                         font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
                     }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (root.stateRef) root.stateRef.inspectorUtilityMode = ""
                 }
             }
 
-            // Tabs Segmentados Estilo ConfigApp.qml (con Cápsula Fluida)
+            // =================================================================
+            // NIVEL 2: PESTAÑAS DE OBJETO [ Diseño | Efectos | Dinámico ]
+            // =================================================================
             Rectangle {
-                id: tabNavContainer
+                id: objTabBar
+                visible: !root.showingUtility && root.hasSelection
                 Layout.fillWidth: true
-                height: 28
-                radius: 6
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.03, 0.40)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                height: 32
+                radius: 9
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.05), 0.72)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.09)
                 border.width: 1
 
-                property var tabs: [
-                    { label: "Presets", icon: "folder.svg" },
-                    { label: "Transform", icon: "center-focus.svg" },
-                    { label: "Estilo", icon: "adjust.svg" },
-                    { label: "Estados", icon: "activity.svg" },
-                    { label: "Guías", icon: "table.svg" }
-                ]
+                readonly property real tabW: (width - 6) / 3
 
-                // Cápsula activa deslizante fluida
+                // Píldora activa animada
                 Rectangle {
-                    id: tabSliderIndicator
-                    z: 1
-                    y: 2
-                    height: 24
-                    radius: 5
-                    width: tabNavContainer.width > 4 ? (tabNavContainer.width - 4) / tabNavContainer.tabs.length : 50
-                    x: 2 + (root.stateRef ? root.stateRef.activeTab : 0) * width
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
-                    border.color: Theme.accent
-                    border.width: 1
-
+                    y: 3
+                    height: parent.height - 6
+                    width: objTabBar.tabW
+                    x: 3 + root.objTab * objTabBar.tabW
+                    radius: 6
+                    color: Theme.accent
                     Behavior on x {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
                 }
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 2
+                Row {
+                    anchors { fill: parent; margins: 3 }
                     spacing: 0
-                    z: 2
 
                     Repeater {
-                        model: tabNavContainer.tabs
+                        model: [
+                            { idx: 0, label: "Diseño",   icon: "edit.svg" },
+                            { idx: 1, label: "Efectos",  icon: "adjust.svg" },
+                            { idx: 2, label: "Dinámico", icon: "code-blocks.svg" }
+                        ]
+                        delegate: Item {
+                            required property var modelData
+                            readonly property bool isCur: root.objTab === modelData.idx
+                            width: objTabBar.tabW
+                            height: parent.height
 
-                        delegate: Rectangle {
-                            id: tabDelegateRoot
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            color: "transparent"
-
-                            readonly property bool isActive: root.stateRef ? (root.stateRef.activeTab === index) : false
-
-                            RowLayout {
-                                width: Math.min(implicitWidth, tabDelegateRoot.width - 6)
+                            Row {
                                 anchors.centerIn: parent
-                                spacing: 3
+                                spacing: 5
 
                                 Image {
-                                    Layout.alignment: Qt.AlignVCenter
-                                    Layout.preferredWidth: 12
-                                    Layout.preferredHeight: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 12; height: 12
                                     source: Theme.iconsPath + modelData.icon
                                     sourceSize: Qt.size(12, 12)
-                                    layer.enabled: true
+                                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
-                                        colorizationColor: tabDelegateRoot.isActive ? Theme.accent : Theme.muted
+                                        colorizationColor: isCur ? Theme.surface : Theme.muted
                                     }
                                 }
 
-                                Item {
-                                    id: tabTextClip
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    implicitWidth: tabLabelA.implicitWidth
-                                    height: tabLabelA.implicitHeight
-                                    clip: true
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: modelData.label
+                                    color: isCur ? Theme.surface : Theme.text
+                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isCur }
+                                }
 
-                                    readonly property bool overflows: tabLabelA.implicitWidth > tabTextClip.width
-                                    readonly property real gap: 16
-                                    readonly property real stride: tabLabelA.implicitWidth + gap
-                                    property real offset: 0
-
-                                    SequentialAnimation on offset {
-                                        running: tabTextClip.overflows && (tabDelegateRoot.isActive || tabMA.containsMouse) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        loops: Animation.Infinite
-                                        PauseAnimation { duration: 1200 }
-                                        NumberAnimation {
-                                            from: 0; to: -tabTextClip.stride
-                                            duration: Math.max(1200, tabTextClip.stride * 18)
-                                            easing.type: Easing.Linear
-                                        }
-                                    }
-
-                                    Connections {
-                                        target: tabMA
-                                        function onContainsMouseChanged() {
-                                            if (!tabMA.containsMouse && !tabDelegateRoot.isActive)
-                                                tabTextClip.offset = 0
-                                        }
-                                    }
-
-                                    Connections {
-                                        target: tabDelegateRoot
-                                        function onIsActiveChanged() {
-                                            if (!tabDelegateRoot.isActive && !tabMA.containsMouse)
-                                                tabTextClip.offset = 0
-                                        }
-                                    }
-
-                                    Text {
-                                        id: tabLabelA
-                                        x: tabTextClip.overflows ? tabTextClip.offset : 0
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: modelData.label
-                                        color: tabDelegateRoot.isActive ? Theme.accent : Theme.muted
-                                        font { family: Theme.fontFamily; pixelSize: 10; bold: tabDelegateRoot.isActive }
-                                        onTextChanged: tabTextClip.offset = 0
-                                    }
-
-                                    Text {
-                                        x: tabTextClip.offset + tabTextClip.stride
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: tabTextClip.overflows
-                                        text: tabLabelA.text
-                                        color: tabLabelA.color
-                                        font: tabLabelA.font
-                                    }
+                                Rectangle {
+                                    visible: modelData.idx === 2 && root.hasDynamicConfig
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 5; height: 5; radius: 2.5
+                                    color: isCur ? Theme.surface : Theme.accent
                                 }
                             }
 
                             MouseArea {
-                                id: tabMA
                                 anchors.fill: parent
-                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.stateRef.activeTab = index
+                                onClicked: if (root.stateRef) root.stateRef.activeObjectTab = modelData.idx
                             }
                         }
                     }
                 }
             }
 
-            // Separador
+            // Banner Bloqueado
             Rectangle {
+                visible: !root.showingUtility && root.isCurrentLocked
                 Layout.fillWidth: true
-                height: 1
-                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                height: 28
+                radius: 7
+                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.14)
+                border.color: Theme.warning
+                border.width: 1
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                    spacing: 6
+                    Image {
+                        width: 12; height: 12
+                        source: Theme.iconsPath + "lock.svg"
+                        sourceSize: Qt.size(12, 12)
+                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                    }
+                    Text {
+                        text: "Capa bloqueada (desbloquea en Capas)"
+                        color: Theme.warning
+                        font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                        Layout.fillWidth: true
+                    }
+                }
             }
 
-            // Contenido de las Pestañas (Flickable)
-            Flickable {
+            // =================================================================
+            // CONTENIDO DESLIZABLE PRINCIPAL (Con CustomScrollBar)
+            // =================================================================
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                contentWidth: width
-                contentHeight: tabContentColumn.implicitHeight
-                clip: true
 
-                ColumnLayout {
-                    id: tabContentColumn
-                    width: parent.width
-                    spacing: 8
+                Flickable {
+                    id: inspFlick
+                    anchors.fill: parent
+                    contentWidth: width - inspVbar.reservedSpace
+                    contentHeight: inspContentCol.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
 
-                    Loader {
-                        id: activeTabLoader
-                        Layout.fillWidth: true
-                        sourceComponent: {
-                            var tab = root.stateRef ? root.stateRef.activeTab : 1
-                            if (tab === 0) return compPresetsTab
-                            if (tab === 1) return compTransformTab
-                            if (tab === 2) return compStyleTab
-                            if (tab === 3) return compStateSimTab
-                            if (tab === 4) return compGuidesTab
-                            return compTransformTab
-                        }
+                    CustomScrollBar {
+                        id: inspVbar
+                        flickable: inspFlick
                     }
 
-                    Component {
-                        id: compPresetsTab
+                    ColumnLayout {
+                        id: inspContentCol
+                        width: inspFlick.contentWidth
+                        spacing: 8
+
+                        // Utilidades Globales
                         PresetsTab {
+                            visible: root.showingUtility && root.effectiveUtilityMode === "presets"
+                            Layout.fillWidth: true
                             stateRef: root.stateRef
                         }
-                    }
+                        StateSimTab {
+                            visible: root.showingUtility && root.effectiveUtilityMode === "simulator"
+                            Layout.fillWidth: true
+                            stateRef: root.stateRef
+                        }
+                        GuidesTab {
+                            visible: root.showingUtility && root.effectiveUtilityMode === "canvas"
+                            Layout.fillWidth: true
+                            stateRef: root.stateRef
+                        }
 
-                    Component {
-                        id: compTransformTab
-                        TransformTab {
+                        // Pestañas de Objeto
+                        ObjectDesignTab {
+                            visible: !root.showingUtility && root.hasSelection && root.objTab === 0
+                            Layout.fillWidth: true
                             stateRef: root.stateRef
                             screenWidth: root.screenWidth
                             screenHeight: root.screenHeight
                             isCurrentLocked: root.isCurrentLocked
-                        }
-                    }
-
-                    Component {
-                        id: compStyleTab
-                        StyleTab {
-                            stateRef: root.stateRef
-                            isCurrentLocked: root.isCurrentLocked
-                            isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
                             screenName: root.screenName
                             wallpaperPath: root.wallpaperPath
                         }
-                    }
-
-                    Component {
-                        id: compStateSimTab
-                        StateSimTab {
+                        ObjectEffectsTab {
+                            visible: !root.showingUtility && root.hasSelection && root.objTab === 1
+                            Layout.fillWidth: true
                             stateRef: root.stateRef
+                            screenWidth: root.screenWidth
+                            screenHeight: root.screenHeight
+                            isCurrentLocked: root.isCurrentLocked
+                            isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
                         }
-                    }
-
-                    Component {
-                        id: compGuidesTab
-                        GuidesTab {
+                        ObjectDynamicTab {
+                            visible: !root.showingUtility && root.hasSelection && root.objTab === 2
+                            Layout.fillWidth: true
                             stateRef: root.stateRef
+                            isCurrentLocked: root.isCurrentLocked
                         }
                     }
                 }
@@ -610,34 +452,25 @@ Item {
         }
     }
 
-    // TOOLTIP FLOTANTE GLOBAL (Fuera de los layouts para evitar recortes)
+    // Tooltip flotante de toolbar
     Rectangle {
-        id: globalInspectorTooltip
-        visible: root.activeTooltipVisible && root.activeTooltipText !== ""
+        visible: root.activeToolTipVisible && root.activeToolTip !== ""
         z: 99999
-        x: Math.max(8, Math.min(root.width - width - 8, root.activeTooltipGlobalX - width / 2))
-        y: Math.max(8, root.activeTooltipGlobalY - height - 6)
-        implicitWidth: gTipTxt.implicitWidth + 18
-        height: 26
-        radius: 6
-        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.08, 0.98)
+        x: Math.max(8, Math.min(root.width - width - 8, root.activeToolTipX - width / 2))
+        y: Math.max(8, root.activeToolTipY)
+        implicitWidth: tipTxt.implicitWidth + 14
+        height: 22
+        radius: 5
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.08), 0.96)
         border.color: Theme.accent
         border.width: 1
 
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "#80000000"
-            shadowBlur: 0.4
-            shadowVerticalOffset: 2
-        }
-
         Text {
-            id: gTipTxt
+            id: tipTxt
             anchors.centerIn: parent
-            text: root.activeTooltipText
+            text: root.activeToolTip
             color: Theme.text
-            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
         }
     }
 }

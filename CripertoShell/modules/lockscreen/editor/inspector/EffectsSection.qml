@@ -9,16 +9,18 @@ ColumnLayout {
     id: root
     required property var stateRef
     property bool isGlobalParallaxEnabled: true
+    property string sectionFilter: "all" // "all" | "parallax" | "blur" | "liquid_glass" | "shadow"
 
     Layout.fillWidth: true
-    spacing: 12
+    spacing: 10
 
     // Parallax del Fondo
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
+        visible: root.sectionFilter === "all" || root.sectionFilter === "parallax"
 
-        SectionDivider { label: "Parallax del Fondo" }
+        SectionDivider { label: "Parallax del Fondo"; visible: root.sectionFilter === "all" }
 
         Rectangle {
             Layout.fillWidth: true
@@ -85,9 +87,9 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
-        visible: !root.stateRef.isMask
+        visible: !root.stateRef.isMask && (root.sectionFilter === "all" || root.sectionFilter === "blur")
 
-        SectionDivider { label: "Desenfoque" }
+        SectionDivider { label: "Desenfoque"; visible: root.sectionFilter === "all" }
 
         SquishySwitch {
             label: "Efecto de Desenfoque"
@@ -131,9 +133,9 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
-        visible: !root.stateRef.isMask
+        visible: !root.stateRef.isMask && (root.sectionFilter === "all" || root.sectionFilter === "liquid_glass")
 
-        SectionDivider { label: "Liquid Glass" }
+        SectionDivider { label: "Liquid Glass"; visible: root.sectionFilter === "all" }
 
         SquishySwitch {
             label: "Efecto Vidrio Líquido (Liquid Glass)"
@@ -277,9 +279,9 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
-        visible: !root.stateRef.isMask
+        visible: !root.stateRef.isMask && (root.sectionFilter === "all" || root.sectionFilter === "shadow")
 
-        SectionDivider { label: "Sombra Proyectada" }
+        SectionDivider { label: "Sombra Proyectada"; visible: root.sectionFilter === "all" }
 
         SquishySwitch {
             label: "Activar Sombra Proyectada"

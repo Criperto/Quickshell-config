@@ -103,26 +103,37 @@ ColumnLayout {
             Layout.fillWidth: true
         }
 
-        // Badge [fx] si hay expresión activa
+        // Badge [fx] clickable para abrir Studio [fx]
         Rectangle {
             id: fxBadge
-            visible: root.hasExpression
-            implicitWidth: fxBadgeText.implicitWidth + 8
+            visible: root.propertyKey !== "" && root.stateRef !== null
+            implicitWidth: fxBadgeText.implicitWidth + 10
             implicitHeight: 18
-            radius: 3
-            color: (fxBadgeHover.hovered) ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-            border.color: Theme.accent
+            radius: 4
+            color: root.hasExpression
+                ? (fxBadgeHover.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18))
+                : (fxBadgeHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+            border.color: root.hasExpression ? Theme.accent : (fxBadgeHover.hovered ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14))
             border.width: 1
 
             Text {
                 id: fxBadgeText
                 anchors.centerIn: parent
                 text: "fx"
-                color: Theme.accent
+                color: (root.hasExpression || fxBadgeHover.hovered) ? Theme.accent : Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 9; bold: true }
             }
 
             HoverHandler { id: fxBadgeHover }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (root.stateRef && typeof root.stateRef.openFxBuilder === "function") {
+                        root.stateRef.openFxBuilder(root.propertyKey, root.label, "color")
+                    }
+                }
+            }
         }
 
         // Botón para borrar expresión si existe

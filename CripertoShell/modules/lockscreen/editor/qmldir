@@ -15,3 +15,7 @@ TransformGizmo 1.0 TransformGizmo.qml
 GradientGizmoOverlay 1.0 GradientGizmoOverlay.qml
 ShapeParamHandles 1.0 ShapeParamHandles.qml
 GizmoHudPill 1.0 GizmoHudPill.qml
+AddWidgetPopover 1.0 AddWidgetPopover.qml
+LayerRowDelegate 1.0 LayerRowDelegate.qml
+ExpressionBuilderPopover 1.0 ExpressionBuilderPopover.qml
+ShortcutsOverlayModal 1.0 ShortcutsOverlayModal.qml

@@ -302,6 +302,7 @@ Item {
         if (success) {
             root._syncActiveConfigAndSymlink(pName)
             es.activePresetName = pName
+            if (typeof es.markPresetSaved === "function") es.markPresetSaved()
             es.saveFeedback = true
             es.saveMsg = "¡Preset '" + pName + "' guardado!"
             feedbackTimer.restart()
