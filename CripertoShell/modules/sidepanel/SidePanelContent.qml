@@ -39,6 +39,10 @@ ClippingRectangle {
         } else if (panelRoot.anySubmenuOpen) {
             panelRoot.closeAllMorphMenus();
             event.accepted = true;
+        } else if (qs && qs.editMode) {
+            if (qsDragController.active) qsDragController.cancelDrag();
+            else qs.editMode = false;
+            event.accepted = true;
         } else if (panelRoot.activePage !== 0) {
             panelRoot.activePage = 0;
             event.accepted = true;
@@ -61,21 +65,152 @@ ClippingRectangle {
         }
     }
 
+    QuickSettingsCatalog {
+        id: panelCatalog
+        panelRoot: panelRoot
+    }
+
+    QtObject {
+        id: qsDragController
+
+        property bool active: false
+        property string dragKind: ""      // "tile" | "volume"
+        property string tileId: ""
+        property string sourceOrigin: ""  // "grid" | "pool"
+        property int sourceRow: -1
+        property int sourceIdx: -1
+        property real pointerX: 0
+        property real pointerY: 0
+        property real grabOffsetX: 0
+        property real grabOffsetY: 0
+        property real ghostWidth: 160
+        property real ghostHeight: 52
+        property bool ghostCompact: false
+
+        property string dropTargetZone: "" // "grid_row" | "grid_new_row" | "grid_volume_move" | "pool_remove" | "pool_blocked" | ""
+        property int dropRow: -1
+        property int dropSlot: -1
+        property int dropNewRowIndex: -1
+
+        function beginDrag(info) {
+            if (!info) return;
+            dragKind = info.kind || "tile";
+            tileId = info.tileId || "";
+            sourceOrigin = info.origin || "grid";
+            sourceRow = (info.row !== undefined) ? info.row : -1;
+            sourceIdx = (info.idx !== undefined) ? info.idx : -1;
+            pointerX = info.panelX || 0;
+            pointerY = info.panelY || 0;
+            grabOffsetX = info.grabOffsetX || 0;
+            grabOffsetY = info.grabOffsetY || 0;
+            ghostWidth = info.width || 160;
+            ghostHeight = info.height || 52;
+            ghostCompact = !!info.compact;
+            dropTargetZone = "";
+            dropRow = -1;
+            dropSlot = -1;
+            dropNewRowIndex = -1;
+            active = true;
+            updateDrag(pointerX, pointerY);
+        }
+
+        function updateDrag(panelX, panelY) {
+            if (!active) return;
+            pointerX = panelX;
+            pointerY = panelY;
+
+            if (availPool && availPool.containsPanelPoint(panelX, panelY)) {
+                if (sourceOrigin === "grid") {
+                    dropTargetZone = (SidePanelConfig.activeItemsCount > 1) ? "pool_remove" : "pool_blocked";
+                } else {
+                    dropTargetZone = "";
+                }
+                dropRow = -1;
+                dropSlot = -1;
+                dropNewRowIndex = -1;
+                return;
+            }
+
+            if (qs) {
+                var hit = qs.hitTestDrop(panelX, panelY, dragKind, sourceOrigin, sourceRow);
+                dropTargetZone = hit.zone || "";
+                dropRow = (hit.row !== undefined) ? hit.row : -1;
+                dropSlot = (hit.slot !== undefined) ? hit.slot : -1;
+                dropNewRowIndex = (hit.newRowIdx !== undefined) ? hit.newRowIdx : -1;
+            }
+        }
+
+        function endDrag(panelX, panelY) {
+            if (!active) return;
+            updateDrag(panelX, panelY);
+
+            if (dropTargetZone === "pool_remove") {
+                if (dragKind === "volume") {
+                    SidePanelConfig.removeVolumeRow();
+                } else {
+                    SidePanelConfig.removeGridTile(sourceRow, sourceIdx);
+                }
+            } else if (dropTargetZone === "grid_row") {
+                if (sourceOrigin === "pool") {
+                    SidePanelConfig.insertTileInRow(dropRow, dropSlot, tileId);
+                } else {
+                    SidePanelConfig.moveGridTile(sourceRow, sourceIdx, dropRow, dropSlot, false);
+                }
+            } else if (dropTargetZone === "grid_new_row") {
+                if (sourceOrigin === "pool") {
+                    SidePanelConfig.insertNewRowWithTile(dropNewRowIndex, tileId);
+                } else {
+                    SidePanelConfig.moveGridTile(sourceRow, sourceIdx, dropNewRowIndex, 0, true);
+                }
+            } else if (dropTargetZone === "grid_volume_move") {
+                if (sourceOrigin === "pool") {
+                    SidePanelConfig.addVolumeRow(dropNewRowIndex);
+                } else if (sourceRow >= 0) {
+                    var targetIdx = dropNewRowIndex > sourceRow ? (dropNewRowIndex - 1) : dropNewRowIndex;
+                    SidePanelConfig.moveRow(sourceRow, targetIdx);
+                }
+            }
+
+            cancelDrag();
+        }
+
+        function cancelDrag() {
+            active = false;
+            dragKind = "";
+            tileId = "";
+            sourceOrigin = "";
+            sourceRow = -1;
+            sourceIdx = -1;
+            dropTargetZone = "";
+            dropRow = -1;
+            dropSlot = -1;
+            dropNewRowIndex = -1;
+        }
+    }
+
     readonly property bool wifiMenuOpen: morphingWifiCard.menuOpen
     property var  wifiButtonGeom: ({ x: 16, y: 100, width: 184, height: 52 })
+    property bool wifiFromGrid: true
+    property bool wifiCompactMode: false
     readonly property bool btMenuOpen: morphingBtCard.menuOpen
     property var  btButtonGeom: ({ x: 200, y: 100, width: 184, height: 52 })
+    property bool btFromGrid: true
+    property bool btCompactMode: false
     readonly property bool morphingBtCardElevated: morphingBtCard.elevated
     readonly property color btOnColor: Theme.accent
     readonly property color activeBtColor: btEnabled ? btOnColor : wifiOffColor
 
     readonly property bool volMenuOpen: morphingVolCard.menuOpen
     property var  volButtonGeom: ({ x: 260, y: 160, width: 38, height: 38 })
+    property bool volFromGrid: true
     readonly property bool morphingVolCardElevated: morphingVolCard.elevated
     readonly property color activeVolColor: wifiOffColor
 
     readonly property bool privacyMenuOpen: morphingPrivacyCard.menuOpen
     readonly property bool trayMenuOpen: morphingTrayCard.menuOpen
+    property var  trayButtonGeom: ({ x: topCenterOriginX, y: 16, width: 45, height: 4 })
+    property bool trayFromGrid: false
+    property bool trayCompactMode: false
     readonly property bool morphingTrayCardElevated: morphingTrayCard.elevated
     property bool wallpaperMenuOpen: false
     readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen || trayMenuOpen || wallpaperMenuOpen
@@ -146,6 +281,8 @@ ClippingRectangle {
     readonly property bool recordingActive: RecordingState.recording
     readonly property bool recordingMenuOpen: morphingRecordCard.menuOpen
     property var  recordingButtonGeom: ({ x: 200, y: 160, width: 184, height: 52 })
+    property bool recordingFromGrid: true
+    property bool recordingCompactMode: false
     readonly property bool morphingRecordCardElevated: morphingRecordCard.elevated
 
     // Trackers Pipewire para slider de volumen
@@ -191,17 +328,115 @@ ClippingRectangle {
 
     // Deduplicated menu functions
     
-    function updateButtonGeom(button, geomProp) {
-        if (panelRoot.activePage !== 0) return;
-        if (typeof button === "undefined" || !button || !panelRoot) return;
-        var pt = button.mapToItem(panelRoot, 0, 0);
-        if (pt && button.width > 0) {
-            panelRoot[geomProp] = {
-                x: pt.x,
-                y: pt.y,
-                width: button.width,
-                height: button.height
-            };
+    function refreshTileGeom(tileId) {
+        if (panelRoot.activePage !== 0 || !qs) return;
+        if (tileId === "wifi" && !morphingWifiCard.menuOpen && !morphingWifiCard.animating) {
+            var wInfo = qs.getTileMountInfo("wifi");
+            if (wInfo) {
+                panelRoot.wifiButtonGeom = { x: wInfo.x, y: wInfo.y, width: wInfo.width, height: wInfo.height };
+                panelRoot.wifiCompactMode = wInfo.compact;
+                panelRoot.wifiFromGrid = true;
+            } else {
+                panelRoot.wifiFromGrid = false;
+            }
+        } else if (tileId === "bluetooth" && !morphingBtCard.menuOpen && !morphingBtCard.animating) {
+            var bInfo = qs.getTileMountInfo("bluetooth");
+            if (bInfo) {
+                panelRoot.btButtonGeom = { x: bInfo.x, y: bInfo.y, width: bInfo.width, height: bInfo.height };
+                panelRoot.btCompactMode = bInfo.compact;
+                panelRoot.btFromGrid = true;
+            } else {
+                panelRoot.btFromGrid = false;
+            }
+        } else if (tileId === "recording" && !morphingRecordCard.menuOpen && !morphingRecordCard.animating) {
+            var rInfo = qs.getTileMountInfo("recording");
+            if (rInfo) {
+                panelRoot.recordingButtonGeom = { x: rInfo.x, y: rInfo.y, width: rInfo.width, height: rInfo.height };
+                panelRoot.recordingCompactMode = rInfo.compact;
+                panelRoot.recordingFromGrid = true;
+            } else {
+                panelRoot.recordingFromGrid = false;
+            }
+        } else if (tileId === "tray" && !morphingTrayCard.menuOpen && !morphingTrayCard.animating) {
+            var tInfo = qs.getTileMountInfo("tray");
+            if (tInfo) {
+                panelRoot.trayButtonGeom = { x: tInfo.x, y: tInfo.y, width: tInfo.width, height: tInfo.height };
+                panelRoot.trayCompactMode = tInfo.compact;
+                panelRoot.trayFromGrid = true;
+            } else {
+                panelRoot.trayFromGrid = false;
+            }
+        }
+    }
+
+    function refreshVolumeChevronGeom() {
+        if (panelRoot.activePage !== 0 || !qs) return;
+        if (morphingVolCard.menuOpen || morphingVolCard.animating) return;
+        var vInfo = qs.getVolumeChevronMountInfo();
+        if (vInfo) {
+            panelRoot.volButtonGeom = vInfo;
+            panelRoot.volFromGrid = true;
+        } else {
+            panelRoot.volFromGrid = false;
+        }
+    }
+
+    function _syncMenuOrigin(cleanName) {
+        if (cleanName === "wifi") {
+            var w = qs ? qs.getTileMountInfo("wifi") : null;
+            if (w) {
+                panelRoot.wifiButtonGeom = { x: w.x, y: w.y, width: w.width, height: w.height };
+                panelRoot.wifiCompactMode = w.compact;
+                panelRoot.wifiFromGrid = true;
+            } else {
+                panelRoot.wifiButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
+                panelRoot.wifiCompactMode = false;
+                panelRoot.wifiFromGrid = false;
+            }
+        } else if (cleanName === "bt") {
+            var b = qs ? qs.getTileMountInfo("bluetooth") : null;
+            if (b) {
+                panelRoot.btButtonGeom = { x: b.x, y: b.y, width: b.width, height: b.height };
+                panelRoot.btCompactMode = b.compact;
+                panelRoot.btFromGrid = true;
+            } else {
+                panelRoot.btButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
+                panelRoot.btCompactMode = false;
+                panelRoot.btFromGrid = false;
+            }
+        } else if (cleanName === "vol") {
+            var v = qs ? qs.getVolumeChevronMountInfo() : null;
+            if (v) {
+                panelRoot.volButtonGeom = v;
+                panelRoot.volFromGrid = true;
+            } else {
+                panelRoot.volButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
+                panelRoot.volFromGrid = false;
+            }
+        } else if (cleanName === "recording") {
+            var r = qs ? qs.getTileMountInfo("recording") : null;
+            if (r) {
+                panelRoot.recordingButtonGeom = { x: r.x, y: r.y, width: r.width, height: r.height };
+                panelRoot.recordingCompactMode = r.compact;
+                panelRoot.recordingFromGrid = true;
+            } else {
+                panelRoot.recordingButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
+                panelRoot.recordingCompactMode = false;
+                panelRoot.recordingFromGrid = false;
+            }
+        } else if (cleanName === "tray") {
+            var t = qs ? qs.getTileMountInfo("tray") : null;
+            if (t) {
+                panelRoot.trayButtonGeom = { x: t.x, y: t.y, width: t.width, height: t.height };
+                panelRoot.trayCompactMode = t.compact;
+                panelRoot.trayFromGrid = true;
+            } else {
+                panelRoot.trayButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
+                panelRoot.trayCompactMode = false;
+                panelRoot.trayFromGrid = false;
+            }
+        } else if (cleanName === "privacy") {
+            updatePrivacyGeom();
         }
     }
     
@@ -258,13 +493,7 @@ ClippingRectangle {
         if (!card || card.menuOpen) return
 
         resetSubmenus()
-
-        if (clean === "wifi") updateButtonGeom(qs.wifiButton, "wifiButtonGeom")
-        else if (clean === "bt") updateButtonGeom(qs.btButton, "btButtonGeom")
-        else if (clean === "vol") updateButtonGeom(qs.volChevronBtn, "volButtonGeom")
-        else if (clean === "recording") updateButtonGeom(qs.recordingButton, "recordingButtonGeom")
-        else if (clean === "privacy") updatePrivacyGeom()
-
+        _syncMenuOrigin(clean)
         card.open()
     }
 
@@ -301,6 +530,7 @@ ClippingRectangle {
     function closeWallpaperMenu() {
         if (!wallpaperMenuOpen) return;
         wallpaperMenuOpen = false;
+        if (qs) qs.editMode = false;
         mainContentLayer.opacity = Qt.binding(function() { return panelRoot.mainContentTargetOpacity; });
         mainContentLayer.enabled = true;
     }
@@ -317,6 +547,7 @@ ClippingRectangle {
             cards[i].resetState()
 
         wallpaperMenuOpen = false;
+        if (qs) qs.editMode = false;
         mainContentLayer.opacity = Qt.binding(function() { return panelRoot.mainContentTargetOpacity; });
         mainContentLayer.enabled = true;
         topSectionGroup.opacity = 1;
@@ -400,6 +631,10 @@ ClippingRectangle {
                 QuickSettingsGrid {
                     id: qs
                     panelRoot: hostPanel
+                    dragController: qsDragController
+                    onEditModeChanged: {
+                        if (!editMode) qsDragController.cancelDrag();
+                    }
                 }
             }
 
@@ -411,9 +646,116 @@ ClippingRectangle {
                 implicitHeight: visible ? panelRoot.privacyGeom.height : 0
             }
 
-            // 3. sección notificaciones
+            // 3. sección notificaciones (oculta en editMode estilo Android)
             NotificationSection {
+                id: notifSection
                 panelRoot: hostPanel
+                visible: !qs.editMode
+                opacity: qs.editMode ? 0 : 1
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                }
+            }
+
+            // 4. cajón inferior de botones disponibles (solo en editMode)
+            QuickSettingsAvailablePool {
+                id: availPool
+                panelRoot: hostPanel
+                dragController: qsDragController
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                visible: qs.editMode
+                opacity: qs.editMode ? 1 : 0
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                }
+            }
+        }
+    }
+
+    // Capa flotante sin clipping para el elemento arrastrado entre la grilla y el cajón inferior
+    Item {
+        id: dragGhostOverlay
+        anchors.fill: parent
+        z: 60
+        visible: qsDragController.active
+
+        QuickSettingTile {
+            visible: qsDragController.active && qsDragController.dragKind === "tile"
+            x: qsDragController.pointerX - qsDragController.grabOffsetX
+            y: qsDragController.pointerY - qsDragController.grabOffsetY
+            width: qsDragController.ghostWidth
+            height: qsDragController.ghostHeight
+            scale: 1.04
+            compactMode: qsDragController.ghostCompact
+            interactive: false
+            editMode: false
+            hideWhenElevated: false
+            animateColor: false
+            tileSpec: (qsDragController.active && qsDragController.dragKind === "tile")
+                ? panelCatalog.getTileSpec(qsDragController.tileId)
+                : null
+
+            layer.enabled: visible && !GamemodeService.gamemodeActive
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#99000000"
+                shadowBlur: 0.7
+                shadowVerticalOffset: 6
+            }
+        }
+
+        Rectangle {
+            visible: qsDragController.active && qsDragController.dragKind === "volume"
+            x: qsDragController.pointerX - qsDragController.grabOffsetX
+            y: qsDragController.pointerY - qsDragController.grabOffsetY
+            width: qsDragController.ghostWidth
+            height: qsDragController.ghostHeight
+            radius: 16
+            scale: 1.02
+            color: panelRoot.wifiOffColor
+
+            layer.enabled: visible && !GamemodeService.gamemodeActive
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#99000000"
+                shadowBlur: 0.7
+                shadowVerticalOffset: 6
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 10
+                Image {
+                    width: 18; height: 18
+                    source: Theme.iconsPath + "audio-volume-high.svg"
+                    sourceSize: Qt.size(18, 18)
+                    layer.enabled: visible && !GamemodeService.gamemodeActive
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.readableOn(Theme.accent, panelRoot.wifiOffColor, 4.0) }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 8
+                    radius: 4
+                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+                    Rectangle {
+                        width: parent.width * 0.65
+                        height: parent.height
+                        radius: 4
+                        color: Theme.accent
+                    }
+                }
+                Image {
+                    width: 16; height: 16
+                    source: Theme.iconsPath + "chevron-right.svg"
+                    sourceSize: Qt.size(16, 16)
+                    layer.enabled: visible && !GamemodeService.gamemodeActive
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.readableOn(Theme.accent, panelRoot.wifiOffColor, 4.0) }
+                }
             }
         }
     }
@@ -422,63 +764,27 @@ ClippingRectangle {
         id: morphingWifiCard
         panelRoot: panelRoot
         mainContentLayer: mainContentLayer
-        collapsedX: panelRoot.wifiButtonGeom.x + mainContentLayer.x
-        collapsedY: panelRoot.wifiButtonGeom.y
-        collapsedWidth: panelRoot.wifiButtonGeom.width
-        collapsedHeight: panelRoot.wifiButtonGeom.height
-        collapsedRadius: 16
+        collapsedX: (panelRoot.wifiFromGrid ? panelRoot.wifiButtonGeom.x : panelRoot.topCenterOriginX) + mainContentLayer.x
+        collapsedY: panelRoot.wifiFromGrid ? panelRoot.wifiButtonGeom.y : 16
+        collapsedWidth: panelRoot.wifiFromGrid ? panelRoot.wifiButtonGeom.width : 45
+        collapsedHeight: panelRoot.wifiFromGrid ? panelRoot.wifiButtonGeom.height : 4
+        collapsedRadius: panelRoot.wifiFromGrid ? 16 : SidePanelConfig.effectiveCornerRadius
         expandedWidth: Math.max(300, panelRoot.width - 32)
         expandedHeight: Math.max(400, panelRoot.height - 32)
         color: panelRoot.activeWifiColor
         contentTextColor: WifiState.wifiEnabled ? Theme.textOn(panelRoot.activeWifiColor) : panelRoot.wifiOffTextColor
-        keepVisibleWhenClosed: true
-        hasButtonContent: true
+        fadeFromZero: !panelRoot.wifiFromGrid
+        fadeOutToZeroOnClose: !panelRoot.wifiFromGrid
+        keepVisibleWhenClosed: panelRoot.wifiFromGrid
+        hasButtonContent: panelRoot.wifiFromGrid
 
-        buttonChildren: RowLayout {
+        buttonChildren: QuickSettingTile {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 8
-            spacing: 8
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                RowLayout {
-                    anchors.fill: parent
-                    spacing: 8
-                    Image {
-                        width: 18; height: 18
-                        source: {
-                            if (WifiState.ethernetConnected) return Theme.iconsPath + "ethernet.svg"
-                            if (!WifiState.wifiEnabled || !WifiState.isConnected) return Theme.iconsPath + "wifi-off.svg"
-                            if (WifiState.signalLevel === 1) return Theme.iconsPath + "wifi-1.svg"
-                            if (WifiState.signalLevel === 2) return Theme.iconsPath + "wifi-2.svg"
-                            return Theme.iconsPath + "wifi-3.svg"
-                        }
-                        sourceSize: Qt.size(18, 18)
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: morphingWifiCard.contentTextColor }
-                    }
-                    Text {
-                        text: WifiState.wifiEnabled ? (WifiState.currentSsid !== "" ? WifiState.currentSsid : "WI-FI") : "WI-FI"
-                        color: morphingWifiCard.contentTextColor
-                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                }
-            }
-            Item {
-                width: 28; height: 28
-                Layout.alignment: Qt.AlignVCenter
-                Image {
-                    anchors.centerIn: parent
-                    width: 16; height: 16
-                    source: Theme.iconsPath + "chevron-right.svg"
-                    sourceSize: Qt.size(16, 16)
-                    layer.enabled: true
-                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: morphingWifiCard.contentTextColor }
-                }
-            }
+            interactive: false
+            hideWhenElevated: false
+            animateColor: false
+            compactMode: panelRoot.wifiCompactMode
+            tileSpec: panelCatalog.getTileSpec("wifi")
         }
 
         detailChildren: Loader {
@@ -497,57 +803,27 @@ ClippingRectangle {
         id: morphingBtCard
         panelRoot: panelRoot
         mainContentLayer: mainContentLayer
-        collapsedX: panelRoot.btButtonGeom.x + mainContentLayer.x
-        collapsedY: panelRoot.btButtonGeom.y
-        collapsedWidth: panelRoot.btButtonGeom.width
-        collapsedHeight: panelRoot.btButtonGeom.height
-        collapsedRadius: 16
+        collapsedX: (panelRoot.btFromGrid ? panelRoot.btButtonGeom.x : panelRoot.topCenterOriginX) + mainContentLayer.x
+        collapsedY: panelRoot.btFromGrid ? panelRoot.btButtonGeom.y : 16
+        collapsedWidth: panelRoot.btFromGrid ? panelRoot.btButtonGeom.width : 45
+        collapsedHeight: panelRoot.btFromGrid ? panelRoot.btButtonGeom.height : 4
+        collapsedRadius: panelRoot.btFromGrid ? 16 : SidePanelConfig.effectiveCornerRadius
         expandedWidth: Math.max(300, panelRoot.width - 32)
         expandedHeight: Math.max(400, panelRoot.height - 32)
         color: panelRoot.activeBtColor
         contentTextColor: panelRoot.btEnabled ? Theme.textOn(panelRoot.activeBtColor) : panelRoot.wifiOffTextColor
-        keepVisibleWhenClosed: true
-        hasButtonContent: true
+        fadeFromZero: !panelRoot.btFromGrid
+        fadeOutToZeroOnClose: !panelRoot.btFromGrid
+        keepVisibleWhenClosed: panelRoot.btFromGrid
+        hasButtonContent: panelRoot.btFromGrid
 
-        buttonChildren: RowLayout {
+        buttonChildren: QuickSettingTile {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 8
-            spacing: 8
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                RowLayout {
-                    anchors.fill: parent
-                    spacing: 8
-                    Image {
-                        width: 18; height: 18
-                        source: Theme.iconsPath + (panelRoot.btEnabled ? "bluetooth-connected.svg" : "bluetooth-off.svg")
-                        sourceSize: Qt.size(18, 18)
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: morphingBtCard.contentTextColor }
-                    }
-                    Text {
-                        text: I18n.t("applets.bluetooth.title", "Bluetooth")
-                        color: morphingBtCard.contentTextColor
-                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                }
-            }
-            Item {
-                width: 28; height: 28
-                Layout.alignment: Qt.AlignVCenter
-                Image {
-                    anchors.centerIn: parent
-                    width: 16; height: 16
-                    source: Theme.iconsPath + "chevron-right.svg"
-                    sourceSize: Qt.size(16, 16)
-                    layer.enabled: true
-                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: morphingBtCard.contentTextColor }
-                }
-            }
+            interactive: false
+            hideWhenElevated: false
+            animateColor: false
+            compactMode: panelRoot.btCompactMode
+            tileSpec: panelCatalog.getTileSpec("bluetooth")
         }
 
         detailChildren: Loader {
@@ -566,18 +842,20 @@ ClippingRectangle {
         id: morphingVolCard
         panelRoot: panelRoot
         mainContentLayer: mainContentLayer
-        collapsedX: panelRoot.volButtonGeom.x + mainContentLayer.x
-        collapsedY: panelRoot.volButtonGeom.y
-        collapsedWidth: panelRoot.volButtonGeom.width
-        collapsedHeight: panelRoot.volButtonGeom.height
-        collapsedRadius: 14
+        collapsedX: (panelRoot.volFromGrid ? panelRoot.volButtonGeom.x : panelRoot.topCenterOriginX) + mainContentLayer.x
+        collapsedY: panelRoot.volFromGrid ? panelRoot.volButtonGeom.y : 16
+        collapsedWidth: panelRoot.volFromGrid ? panelRoot.volButtonGeom.width : 45
+        collapsedHeight: panelRoot.volFromGrid ? panelRoot.volButtonGeom.height : 4
+        collapsedRadius: panelRoot.volFromGrid ? 14 : SidePanelConfig.effectiveCornerRadius
         expandedWidth: Math.max(300, panelRoot.width - 32)
         expandedHeight: Math.max(400, panelRoot.height - 32)
         color: panelRoot.volMenuOpen ? panelRoot.activeVolColor : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
         contentTextColor: panelRoot.wifiOffTextColor
-        keepVisibleWhenClosed: true
-        useOpacityForVisible: true
-        hasButtonContent: true
+        fadeFromZero: !panelRoot.volFromGrid
+        fadeOutToZeroOnClose: !panelRoot.volFromGrid
+        keepVisibleWhenClosed: panelRoot.volFromGrid
+        useOpacityForVisible: panelRoot.volFromGrid
+        hasButtonContent: panelRoot.volFromGrid
 
         buttonChildren: Item {
             anchors.fill: parent
@@ -652,15 +930,15 @@ ClippingRectangle {
         panelRoot: panelRoot
         mainContentLayer: mainContentLayer
         topSectionGroup: topSectionGroup
-        collapsedX: panelRoot.topCenterOriginX + mainContentLayer.x
-        collapsedY: 16
-        collapsedWidth: 45
-        collapsedHeight: 4
-        collapsedRadius: SidePanelConfig.effectiveCornerRadius
+        collapsedX: (panelRoot.trayFromGrid ? panelRoot.trayButtonGeom.x : panelRoot.topCenterOriginX) + mainContentLayer.x
+        collapsedY: panelRoot.trayFromGrid ? panelRoot.trayButtonGeom.y : 16
+        collapsedWidth: panelRoot.trayFromGrid ? panelRoot.trayButtonGeom.width : 45
+        collapsedHeight: panelRoot.trayFromGrid ? panelRoot.trayButtonGeom.height : 4
+        collapsedRadius: panelRoot.trayFromGrid ? 16 : SidePanelConfig.effectiveCornerRadius
         expandedWidth: panelRoot.width - 32
-        expandedHeight: trayDetailView.currentApp !== null ? Math.max(400, panelRoot.height - 32) : panelRoot.topSectionHeight
-        fadeFromZero: true
-        fadeOutToZeroOnClose: true
+        expandedHeight: trayDetailView.currentApp !== null ? Math.max(400, panelRoot.height - 32) : Math.max(panelRoot.topSectionHeight, 220)
+        fadeFromZero: !panelRoot.trayFromGrid
+        fadeOutToZeroOnClose: !panelRoot.trayFromGrid
         fadeTopSection: true
         mainLayerOpacityOnOpen: trayDetailView.currentApp !== null ? 0 : 1
         disableMainLayerOnOpen: trayDetailView.currentApp !== null
@@ -669,7 +947,18 @@ ClippingRectangle {
         requirePageZeroForVisible: true
         activePage: panelRoot.activePage
         detailMargins: 0
+        hasButtonContent: panelRoot.trayFromGrid
+        keepVisibleWhenClosed: panelRoot.trayFromGrid
         color: panelRoot.wifiOffColor
+
+        buttonChildren: QuickSettingTile {
+            anchors.fill: parent
+            interactive: false
+            hideWhenElevated: false
+            animateColor: false
+            compactMode: panelRoot.trayCompactMode
+            tileSpec: panelCatalog.getTileSpec("tray")
+        }
 
         onBeforeOpen: function() {
             if (trayDetailView.resetView)
@@ -697,14 +986,15 @@ ClippingRectangle {
         panelRoot: panelRoot
         mainContentLayer: mainContentLayer
         topSectionGroup: topSectionGroup
-        collapsedX: panelRoot.recordingButtonGeom.x + mainContentLayer.x
-        collapsedY: panelRoot.recordingButtonGeom.y
-        collapsedWidth: panelRoot.recordingButtonGeom.width
-        collapsedHeight: panelRoot.recordingButtonGeom.height
-        collapsedRadius: 16
+        collapsedX: (panelRoot.recordingFromGrid ? panelRoot.recordingButtonGeom.x : panelRoot.topCenterOriginX) + mainContentLayer.x
+        collapsedY: panelRoot.recordingFromGrid ? panelRoot.recordingButtonGeom.y : 16
+        collapsedWidth: panelRoot.recordingFromGrid ? panelRoot.recordingButtonGeom.width : 45
+        collapsedHeight: panelRoot.recordingFromGrid ? panelRoot.recordingButtonGeom.height : 4
+        collapsedRadius: panelRoot.recordingFromGrid ? 16 : SidePanelConfig.effectiveCornerRadius
         expandedWidth: panelRoot.width - 32
-        expandedHeight: panelRoot.topSectionHeight
-        fadeFromZero: true
+        expandedHeight: Math.max(panelRoot.topSectionHeight, 210)
+        fadeFromZero: !panelRoot.recordingFromGrid
+        fadeOutToZeroOnClose: !panelRoot.recordingFromGrid
         fadeMainLayer: false
         fadeTopSection: true
         restoreMainLayerOnClose: false
@@ -713,48 +1003,17 @@ ClippingRectangle {
         requirePageZeroForVisible: true
         activePage: panelRoot.activePage
         detailMargins: 0
-        hasButtonContent: true
+        hasButtonContent: panelRoot.recordingFromGrid
+        keepVisibleWhenClosed: panelRoot.recordingFromGrid
         color: RecordingState.recording ? Qt.rgba(0.92, 0.15, 0.15, 1.0) : panelRoot.wifiOffColor
 
-        buttonChildren: RowLayout {
+        buttonChildren: QuickSettingTile {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 8
-            spacing: 8
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                RowLayout {
-                    anchors.fill: parent
-                    spacing: 8
-                    Image {
-                        width: 18; height: 18
-                        source: Theme.iconsPath + "screen-record.svg"
-                        sourceSize: Qt.size(18, 18)
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: panelRoot.recordingActive ? "#ffffff" : panelRoot.wifiOffTextColor }
-                    }
-                    Text {
-                        text: I18n.t("applets.quicksettings.recording", "Grabación")
-                        color: panelRoot.recordingActive ? "#ffffff" : panelRoot.wifiOffTextColor
-                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                }
-            }
-            Item {
-                width: 28; height: 28
-                Layout.alignment: Qt.AlignVCenter
-                Image {
-                    anchors.centerIn: parent
-                    width: 14; height: 14
-                    source: Theme.iconsPath + "chevron-right.svg"
-                    sourceSize: Qt.size(14, 14)
-                    layer.enabled: true
-                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: panelRoot.recordingActive ? "#ffffff" : Qt.rgba(panelRoot.wifiOffTextColor.r, panelRoot.wifiOffTextColor.g, panelRoot.wifiOffTextColor.b, 0.65) }
-                }
-            }
+            interactive: false
+            hideWhenElevated: false
+            animateColor: false
+            compactMode: panelRoot.recordingCompactMode
+            tileSpec: panelCatalog.getTileSpec("recording")
         }
 
         detailChildren: Loader {

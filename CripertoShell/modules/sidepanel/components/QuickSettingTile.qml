@@ -1,0 +1,503 @@
+import CripertoShell 1.0
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
+import QtQuick.Layouts
+
+// QuickSettingTile.qml — Botón reutilizable de Ajustes Rápidos.
+// - En filas de 1-2 botones: estilo pill completo (ícono + texto + subtítulo + > opcional).
+// - En filas de 3-4 botones: compacto (solo ícono, y > si tiene submenú) con tooltip.
+// - Long-press > 3s abre el modo edición estilo Android.
+// - En editMode permite arrastrar y soltar libremente sin tapar el contenido.
+Rectangle {
+    id: tile
+
+    property var tileSpec: null
+    property bool compactMode: false
+    property bool interactive: true
+    property bool editMode: false
+    property bool hideWhenElevated: true
+    property bool animateColor: true
+    property bool isDragSourceGhost: false
+    property Item dragHost: null
+
+    signal primaryTriggered()
+    signal secondaryTriggered()
+    signal longPressEditRequested()
+    signal editTapped()
+    signal dragStarted(real panelX, real panelY, real grabX, real grabY, real tileW, real tileH, bool compact)
+    signal dragMoved(real panelX, real panelY)
+    signal dragEnded(real panelX, real panelY)
+    signal dragCanceled()
+
+    readonly property bool hasSpec: tileSpec !== null && tileSpec !== undefined
+    readonly property string titleText: hasSpec ? (tileSpec.title || "") : ""
+    readonly property string subtitleText: hasSpec ? (tileSpec.subtitle || "") : ""
+    readonly property string iconSource: hasSpec ? (tileSpec.iconSource || "") : ""
+    readonly property bool colorizeIcon: hasSpec ? (tileSpec.colorizeIcon !== false) : true
+    readonly property real iconRotation: hasSpec ? (tileSpec.iconRotation || 0) : 0
+    readonly property bool isActive: hasSpec ? !!tileSpec.active : false
+    readonly property bool hasSubmenu: hasSpec ? !!tileSpec.hasSubmenu : false
+    readonly property bool hasSecondaryAction: hasSpec ? !!tileSpec.hasSecondaryAction : false
+    readonly property bool isElevated: hasSpec ? !!tileSpec.isElevated : false
+    readonly property color fgColor: hasSpec && tileSpec.fgColor !== undefined ? tileSpec.fgColor : Theme.text
+    readonly property color mutedFgColor: Qt.rgba(fgColor.r, fgColor.g, fgColor.b, 0.72)
+
+    property bool _longPressConsumed: false
+    property bool _holdVisualActive: false
+
+    function _startHold() {
+        if (!tile.interactive || tile.editMode) return;
+        _longPressConsumed = false;
+        _holdVisualActive = false;
+        holdTimer.restart();
+        holdVisualTimer.restart();
+    }
+
+    function _cancelHold() {
+        holdTimer.stop();
+        holdVisualTimer.stop();
+        _holdVisualActive = false;
+    }
+
+    Timer {
+        id: holdVisualTimer
+        interval: 280
+        repeat: false
+        onTriggered: {
+            if (holdTimer.running && !tile.editMode) {
+                tile._holdVisualActive = true;
+            }
+        }
+    }
+
+    Timer {
+        id: holdTimer
+        interval: 3000
+        repeat: false
+        onTriggered: {
+            tile._holdVisualActive = false;
+            tile._longPressConsumed = true;
+            tile.longPressEditRequested();
+        }
+    }
+
+    height: 52
+    radius: 16
+    clip: true
+    opacity: tile.isDragSourceGhost ? 0.22 : 1.0
+    scale: (!tile.editMode && tile._holdVisualActive) ? 0.97 : 1.0
+    color: hasSpec && tileSpec.bgColor !== undefined
+        ? tileSpec.bgColor
+        : Theme.elevatedSurface(Theme.surface, 0.14, -0.10, 1.0)
+    border.width: tile.editMode ? 1 : 0
+    border.color: tile.editMode
+        ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.20)
+        : "transparent"
+
+    Behavior on color {
+        enabled: tile.animateColor && Theme.animationsEnabled
+        ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+    }
+    Behavior on scale {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+    }
+
+    // Contenido visual
+    Item {
+        id: contentLayer
+        anchors.fill: parent
+        opacity: (tile.hideWhenElevated && tile.isElevated) ? 0 : 1
+
+        // ── MODO PILL 1-2 COLUMNAS (ícono + texto + subtítulo + chevron opcional) ──
+        RowLayout {
+            visible: !tile.compactMode
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: tile.hasSubmenu ? 8 : 12
+            spacing: 8
+
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 8
+
+                    Image {
+                        width: 18
+                        height: 18
+                        Layout.alignment: Qt.AlignVCenter
+                        source: tile.iconSource
+                        sourceSize: Qt.size(18, 18)
+                        fillMode: Image.PreserveAspectFit
+                        rotation: tile.iconRotation
+                        Behavior on rotation {
+                            enabled: tile.animateColor && Theme.animationsEnabled
+                            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                        }
+                        layer.enabled: tile.colorizeIcon && tile.visible && !GamemodeService.gamemodeActive
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: tile.fgColor
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 1
+
+                        Text {
+                            text: tile.titleText
+                            color: tile.fgColor
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Theme.fontSizeSubheading
+                                bold: true
+                            }
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            text: tile.subtitleText
+                            color: tile.mutedFgColor
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Theme.fontSizeSmall
+                                bold: false
+                            }
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                            visible: opacity > 0
+                            opacity: text !== "" ? 1 : 0
+                            Behavior on opacity {
+                                enabled: tile.animateColor && Theme.animationsEnabled
+                                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                            }
+                        }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: tile.interactive && !tile.editMode && !tile.compactMode
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onPressed: mouse => {
+                        if (mouse.button === Qt.LeftButton) tile._startHold();
+                    }
+                    onReleased: tile._cancelHold()
+                    onCanceled: tile._cancelHold()
+                    onClicked: mouse => {
+                        if (tile._longPressConsumed) {
+                            tile._longPressConsumed = false;
+                            return;
+                        }
+                        if (mouse.button === Qt.RightButton && tile.hasSecondaryAction) {
+                            tile.secondaryTriggered();
+                        } else if (mouse.button === Qt.LeftButton) {
+                            tile.primaryTriggered();
+                        }
+                    }
+                }
+            }
+
+            Item {
+                visible: tile.hasSubmenu
+                width: 28
+                height: 28
+                Layout.alignment: Qt.AlignVCenter
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 15
+                    height: 15
+                    source: Theme.iconsPath + "chevron-right.svg"
+                    sourceSize: Qt.size(15, 15)
+                    layer.enabled: tile.visible && !GamemodeService.gamemodeActive
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: tile.fgColor
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: tile.interactive && !tile.editMode && !tile.compactMode && tile.hasSubmenu
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: tile._startHold()
+                    onReleased: tile._cancelHold()
+                    onCanceled: tile._cancelHold()
+                    onClicked: {
+                        if (tile._longPressConsumed) {
+                            tile._longPressConsumed = false;
+                            return;
+                        }
+                        tile.secondaryTriggered();
+                    }
+                }
+            }
+        }
+
+        // ── MODO COMPACTO 3/4 COLUMNAS (solo ícono y > si tiene submenú, sin texto) ──
+        Item {
+            visible: tile.compactMode
+            anchors.fill: parent
+
+            // Caso A: botón compacto con submenú (ícono + >)
+            RowLayout {
+                visible: tile.hasSubmenu
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 6
+                spacing: 2
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 18
+                        height: 18
+                        source: tile.iconSource
+                        sourceSize: Qt.size(18, 18)
+                        fillMode: Image.PreserveAspectFit
+                        rotation: tile.iconRotation
+                        Behavior on rotation {
+                            enabled: tile.animateColor && Theme.animationsEnabled
+                            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                        }
+                        layer.enabled: tile.colorizeIcon && tile.visible && !GamemodeService.gamemodeActive
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: tile.fgColor
+                        }
+                    }
+
+                    HoverHandler {
+                        id: compactMainHov
+                        enabled: tile.interactive && !tile.editMode && tile.compactMode && tile.hasSubmenu
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: tile.interactive && !tile.editMode && tile.compactMode && tile.hasSubmenu
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onPressed: mouse => {
+                            if (mouse.button === Qt.LeftButton) tile._startHold();
+                        }
+                        onReleased: tile._cancelHold()
+                        onCanceled: tile._cancelHold()
+                        onClicked: mouse => {
+                            if (tile._longPressConsumed) {
+                                tile._longPressConsumed = false;
+                                return;
+                            }
+                            if (mouse.button === Qt.RightButton) {
+                                tile.secondaryTriggered();
+                            } else {
+                                tile.primaryTriggered();
+                            }
+                        }
+                    }
+                }
+
+                Item {
+                    width: 18
+                    Layout.fillHeight: true
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 13
+                        height: 13
+                        source: Theme.iconsPath + "chevron-right.svg"
+                        sourceSize: Qt.size(13, 13)
+                        layer.enabled: tile.visible && !GamemodeService.gamemodeActive
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: tile.fgColor
+                        }
+                    }
+
+                    HoverHandler {
+                        id: compactChevHov
+                        enabled: tile.interactive && !tile.editMode && tile.compactMode && tile.hasSubmenu
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: tile.interactive && !tile.editMode && tile.compactMode && tile.hasSubmenu
+                        cursorShape: Qt.PointingHandCursor
+                        onPressed: tile._startHold()
+                        onReleased: tile._cancelHold()
+                        onCanceled: tile._cancelHold()
+                        onClicked: {
+                            if (tile._longPressConsumed) {
+                                tile._longPressConsumed = false;
+                                return;
+                            }
+                            tile.secondaryTriggered();
+                        }
+                    }
+                }
+            }
+
+            // Caso B: botón compacto sin submenú (solo ícono centrado)
+            Item {
+                visible: !tile.hasSubmenu
+                anchors.fill: parent
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 20
+                    height: 20
+                    source: tile.iconSource
+                    sourceSize: Qt.size(20, 20)
+                    fillMode: Image.PreserveAspectFit
+                    rotation: tile.iconRotation
+                    Behavior on rotation {
+                        enabled: tile.animateColor && Theme.animationsEnabled
+                        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                    }
+                    layer.enabled: tile.colorizeIcon && tile.visible && !GamemodeService.gamemodeActive
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: tile.fgColor
+                    }
+                }
+
+                HoverHandler {
+                    id: compactSingleHov
+                    enabled: tile.interactive && !tile.editMode && tile.compactMode && !tile.hasSubmenu
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: tile.interactive && !tile.editMode && tile.compactMode && !tile.hasSubmenu
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onPressed: mouse => {
+                        if (mouse.button === Qt.LeftButton) tile._startHold();
+                    }
+                    onReleased: tile._cancelHold()
+                    onCanceled: tile._cancelHold()
+                    onClicked: mouse => {
+                        if (tile._longPressConsumed) {
+                            tile._longPressConsumed = false;
+                            return;
+                        }
+                        if (mouse.button === Qt.RightButton && tile.hasSecondaryAction) {
+                            tile.secondaryTriggered();
+                        } else if (mouse.button === Qt.LeftButton) {
+                            tile.primaryTriggered();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Barra sutil de progreso durante pulsación larga de 3s
+    Rectangle {
+        id: holdBar
+        z: 15
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        height: 3
+        radius: 1.5
+        color: tile.isActive ? tile.fgColor : Theme.accent
+        visible: tile._holdVisualActive
+        width: 0
+
+        NumberAnimation on width {
+            running: tile._holdVisualActive
+            from: 0
+            to: tile.width
+            duration: 2720
+            easing.type: Easing.Linear
+        }
+    }
+
+    // Tooltip en modo compacto
+    ToolTip {
+        id: tileTip
+        visible: tile.interactive && !tile.editMode && !tile._holdVisualActive && tile.compactMode && tile.titleText !== "" && (compactMainHov.hovered || compactChevHov.hovered || compactSingleHov.hovered)
+        text: tile.subtitleText !== "" ? (tile.titleText + " · " + tile.subtitleText) : tile.titleText
+        delay: 280
+        padding: 8
+        leftPadding: 10
+        rightPadding: 10
+        background: Rectangle {
+            radius: 8
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.1), 1.0)
+            border.width: 1
+            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14)
+        }
+        contentItem: Text {
+            text: tileTip.text
+            color: Theme.text
+            font {
+                family: Theme.fontFamily
+                pixelSize: Theme.fontSizeBodySecondary
+            }
+        }
+    }
+
+    // Capa de drag & drop estilo Android en editMode
+    MouseArea {
+        id: dragMa
+        anchors.fill: parent
+        z: 20
+        visible: tile.interactive && tile.editMode
+        preventStealing: tile.editMode
+        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+
+        property real _pressX: 0
+        property real _pressY: 0
+        property bool _dragging: false
+
+        onPressed: mouse => {
+            _pressX = mouse.x;
+            _pressY = mouse.y;
+            _dragging = false;
+        }
+        onPositionChanged: mouse => {
+            if (!pressed) return;
+            var host = tile.dragHost ? tile.dragHost : tile.parent;
+            var pt = tile.mapToItem(host, mouse.x, mouse.y);
+            if (!_dragging) {
+                var dx = mouse.x - _pressX;
+                var dy = mouse.y - _pressY;
+                if ((dx * dx + dy * dy) >= 36) { // 6px umbral
+                    _dragging = true;
+                    tile.dragStarted(pt.x, pt.y, _pressX, _pressY, tile.width, tile.height, tile.compactMode);
+                }
+            }
+            if (_dragging) {
+                tile.dragMoved(pt.x, pt.y);
+            }
+        }
+        onReleased: mouse => {
+            if (_dragging) {
+                _dragging = false;
+                var host = tile.dragHost ? tile.dragHost : tile.parent;
+                var pt = tile.mapToItem(host, mouse.x, mouse.y);
+                tile.dragEnded(pt.x, pt.y);
+            } else {
+                tile.editTapped();
+            }
+        }
+        onCanceled: {
+            if (_dragging) {
+                _dragging = false;
+                tile.dragCanceled();
+            }
+        }
+    }
+}

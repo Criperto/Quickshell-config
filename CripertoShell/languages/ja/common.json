@@ -26,7 +26,8 @@
     "select_all": "すべて選択",
     "delete": "削除",
     "undo": "元に戻す",
-    "redo": "やり直し"
+    "redo": "やり直し",
+    "edit": "編集"
   },
   "auth": {
     "password": "パスワード",
@@ -54,7 +55,8 @@
     "no_results": "結果なし",
     "no_internet": "インターネットなし",
     "ready": "準備完了",
-    "unknown": "不明"
+    "unknown": "不明",
+    "testing": "テスト中…"
   },
   "units": {
     "ms": "ms",

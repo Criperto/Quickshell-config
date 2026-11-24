@@ -626,6 +626,7 @@ Scope {
                                 "ShortcutsManager": "ShortcutsManager.qml",
                                 "StorageManager": "StorageManager.qml",
                                 "AppLauncherManager": "AppLauncherManager.qml",
+                                "SidePanelManager": "SidePanelManager.qml",
                                 "WeatherManager": "WeatherManager.qml",
                                 "LockscreenManager": "LockscreenManager.qml"
                             })

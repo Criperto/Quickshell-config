@@ -2,6 +2,10 @@ module components
 BatterySection 1.0 BatterySection.qml
 NotificationSection 1.0 NotificationSection.qml
 QuickSettingsGrid 1.0 QuickSettingsGrid.qml
+QuickSettingsAnimatedRow 1.0 QuickSettingsAnimatedRow.qml
+QuickSettingsAvailablePool 1.0 QuickSettingsAvailablePool.qml
+QuickSettingsCatalog 1.0 QuickSettingsCatalog.qml
+QuickSettingTile 1.0 QuickSettingTile.qml
 CalendarPage 1.0 CalendarPage.qml
 MorphingMenuCard 1.0 MorphingMenuCard.qml
 PrivacySection 1.0 PrivacySection.qml

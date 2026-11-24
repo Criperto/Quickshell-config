@@ -37,6 +37,12 @@ Scope {
     property bool _panelOpen: false
     property bool _lingerLoaded: false
 
+    Binding {
+        target: CustomQuickButtonService
+        property: "panelActive"
+        value: root._windowVisible || root._panelOpen
+    }
+
     Timer {
         id: lingerUnloadTimer
         interval: 30000

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
+import "SidePanelQuickSettingsLogic.js" as QuickLogic
 
 Singleton {
     id: root
@@ -135,6 +136,20 @@ Singleton {
             default: true,
             label: I18n.t("config.sidepanel.show_weather_forecast", "Pronóstico semanal"),
             comment: I18n.t("config.sidepanel.show_weather_forecast_comment", "Muestra la lista de pronóstico del tiempo de 7 días debajo del calendario.")
+        },
+        {
+            key: "customQuickButtonsJson",
+            type: "string",
+            internal: true,
+            default: "[]",
+            label: "Botones personalizados (JSON)"
+        },
+        {
+            key: "quickSettingsRowsJson",
+            type: "string",
+            internal: true,
+            default: JSON.stringify(QuickLogic.defaultRows()),
+            label: "Grilla de Ajustes Rápidos (JSON)"
         }
     ]
 
@@ -150,6 +165,143 @@ Singleton {
     property string firstDayOfWeek: "monday"
     property bool showWeatherHeader: true
     property bool showWeatherForecast: true
+    property string customQuickButtonsJson: "[]"
+    property string quickSettingsRowsJson: JSON.stringify(QuickLogic.defaultRows())
+
+    readonly property int maxQuickRows: QuickLogic.MAX_ROWS
+    readonly property int maxTilesPerRow: QuickLogic.MAX_TILES_PER_ROW
+    property var customQuickButtons: []
+    property var quickSettingsRows: QuickLogic.defaultRows()
+    readonly property bool hasVolumeRow: QuickLogic.hasVolumeRow(quickSettingsRows)
+    readonly property int activeItemsCount: QuickLogic.countActiveItems(quickSettingsRows)
+
+    // Física SpringAnimation reutilizada del sistema (crítica sin rebote)
+    readonly property real tileSpring: 8.0
+    readonly property real tileDamping: 0.88
+    readonly property real tileMass: 0.45
+    readonly property real tileEpsilon: 0.25
+
+    function _syncParsedQuickSettings() {
+        var btns = QuickLogic.normalizeCustomButtons(root.customQuickButtonsJson);
+        var validIds = QuickLogic.buildValidTileIdMap(btns);
+        var rows = QuickLogic.normalizeRows(root.quickSettingsRowsJson, validIds);
+        root.customQuickButtons = btns;
+        root.quickSettingsRows = rows;
+    }
+
+    onCustomQuickButtonsJsonChanged: _syncParsedQuickSettings()
+    onQuickSettingsRowsJsonChanged: _syncParsedQuickSettings()
+
+    Component.onCompleted: _syncParsedQuickSettings()
+
+    function _commitRows(nextRows) {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        var norm = QuickLogic.normalizeRows(nextRows, validIds);
+        var nextJson = JSON.stringify(norm);
+        if (root.quickSettingsRowsJson !== nextJson) {
+            root.quickSettingsRowsJson = nextJson;
+        }
+    }
+
+    function _commitCustomButtons(nextBtns) {
+        var norm = QuickLogic.normalizeCustomButtons(nextBtns);
+        var nextJson = JSON.stringify(norm);
+        if (root.customQuickButtonsJson !== nextJson) {
+            root.customQuickButtonsJson = nextJson;
+        }
+    }
+
+    function addVolumeRow(atIndex) {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        _commitRows(QuickLogic.addVolumeRow(root.quickSettingsRows, atIndex, validIds));
+    }
+
+    function removeVolumeRow() {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        _commitRows(QuickLogic.removeVolumeRow(root.quickSettingsRows, validIds));
+    }
+
+    function moveRow(fromIdx, toIdx) {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        _commitRows(QuickLogic.moveRow(root.quickSettingsRows, fromIdx, toIdx, validIds));
+    }
+
+    function insertTileInRow(rowIdx, slotIdx, tileId) {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        _commitRows(QuickLogic.insertTileAt(root.quickSettingsRows, rowIdx, slotIdx, tileId, validIds));
+    }
+
+    function insertNewRowWithTile(atRowIdx, tileId) {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        _commitRows(QuickLogic.insertNewRowWithTile(root.quickSettingsRows, atRowIdx, tileId, validIds));
+    }
+
+    function appendTileSmart(tileId) {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        _commitRows(QuickLogic.appendTileSmart(root.quickSettingsRows, tileId, validIds));
+    }
+
+    function moveGridTile(fromRow, fromIdx, toRow, toIdx, asNewRow) {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        _commitRows(QuickLogic.moveGridTile(root.quickSettingsRows, fromRow, fromIdx, toRow, toIdx, !!asNewRow, validIds));
+    }
+
+    function removeGridTile(rowIdx, itemIdx) {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        _commitRows(QuickLogic.removeGridTile(root.quickSettingsRows, rowIdx, itemIdx, validIds));
+    }
+
+    function availableTileIds(allIds) {
+        return QuickLogic.getAvailableTileIds(root.quickSettingsRows, allIds);
+    }
+
+    function resetQuickSettingsLayout() {
+        var nextJson = JSON.stringify(QuickLogic.defaultRows());
+        if (root.quickSettingsRowsJson !== nextJson) {
+            root.quickSettingsRowsJson = nextJson;
+        }
+    }
+
+    function upsertCustomButton(rawBtn) {
+        var current = (root.customQuickButtons || []).slice();
+        var incoming = QuickLogic.normalizeCustomButton(rawBtn, current.length);
+        var replaced = false;
+        for (var i = 0; i < current.length; i++) {
+            if (current[i] && current[i].id === incoming.id) {
+                current[i] = incoming;
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            current.push(incoming);
+        }
+        _commitCustomButtons(current);
+        return incoming.id;
+    }
+
+    function deleteCustomButton(btnId) {
+        if (!btnId) return;
+        var current = (root.customQuickButtons || []).slice();
+        var filtered = [];
+        for (var i = 0; i < current.length; i++) {
+            if (current[i] && current[i].id !== btnId) {
+                filtered.push(current[i]);
+            }
+        }
+        _commitCustomButtons(filtered);
+        var validIds = QuickLogic.buildValidTileIdMap(filtered);
+        _commitRows(QuickLogic.removeTileIdEverywhere(root.quickSettingsRows, btnId, validIds));
+    }
+
+    function customButtonById(btnId) {
+        if (!btnId) return null;
+        var list = root.customQuickButtons || [];
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].id === btnId) return list[i];
+        }
+        return null;
+    }
 
     readonly property int effectiveCornerRadius: {
         if (cornerRadius === -1) {
@@ -185,6 +337,7 @@ Singleton {
             else if (raw.animationSpeed === "smooth") animDuration = 420
             else animDuration = 280
         }
+        _syncParsedQuickSettings();
     }
 
     // Señales y Métodos de Control Unidireccional
