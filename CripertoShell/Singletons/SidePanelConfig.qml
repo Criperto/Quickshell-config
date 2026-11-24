@@ -173,6 +173,7 @@ Singleton {
     property var customQuickButtons: []
     property var quickSettingsRows: QuickLogic.defaultRows()
     readonly property bool hasVolumeRow: QuickLogic.hasVolumeRow(quickSettingsRows)
+    readonly property bool hasBrightnessRow: QuickLogic.hasBrightnessRow(quickSettingsRows)
     readonly property int activeItemsCount: QuickLogic.countActiveItems(quickSettingsRows)
 
     // Física SpringAnimation estable del sistema (sin divergencia en masa ni rebote excesivo)
@@ -215,14 +216,30 @@ Singleton {
         }
     }
 
-    function addVolumeRow(atIndex) {
+    function addSliderRow(sliderType, atIndex) {
         var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
-        _commitRows(QuickLogic.addVolumeRow(root.quickSettingsRows, atIndex, validIds));
+        _commitRows(QuickLogic.addSliderRow(root.quickSettingsRows, sliderType, atIndex, validIds));
+    }
+
+    function removeSliderRow(sliderType) {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        _commitRows(QuickLogic.removeSliderRow(root.quickSettingsRows, sliderType, validIds));
+    }
+
+    function addVolumeRow(atIndex) {
+        addSliderRow("volume", atIndex);
     }
 
     function removeVolumeRow() {
-        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
-        _commitRows(QuickLogic.removeVolumeRow(root.quickSettingsRows, validIds));
+        removeSliderRow("volume");
+    }
+
+    function addBrightnessRow(atIndex) {
+        addSliderRow("brightness", atIndex);
+    }
+
+    function removeBrightnessRow() {
+        removeSliderRow("brightness");
     }
 
     function moveRow(fromIdx, toIdx) {

@@ -6,6 +6,11 @@
 var MAX_ROWS = 5;
 var MAX_TILES_PER_ROW = 4;
 var ALLOWED_EVAL_MODES = ["auto", "exit_code", "stdout_text", "json"];
+var SLIDER_ROW_TYPES = { "volume": true, "brightness": true };
+
+function isSliderRowType(t) {
+    return !!(t && SLIDER_ROW_TYPES[String(t)]);
+}
 
 var BUILTIN_IDS = [
     "wifi",
@@ -67,8 +72,8 @@ function _cloneRows(rows) {
     for (var i = 0; i < list.length; i++) {
         var r = list[i];
         if (!r || typeof r !== "object") continue;
-        if (r.type === "volume") {
-            out.push({ type: "volume" });
+        if (isSliderRowType(r.type)) {
+            out.push({ type: String(r.type) });
         } else {
             var items = asArray(r.items);
             out.push({ type: "tiles", columns: items.length, items: items });
@@ -165,7 +170,7 @@ function countActiveItems(rows) {
     for (var i = 0; i < list.length; i++) {
         var r = list[i];
         if (!r || typeof r !== "object") continue;
-        if (r.type === "volume") {
+        if (isSliderRowType(r.type)) {
             count += 1;
         } else {
             var items = asArray(r.items);
@@ -180,7 +185,7 @@ function countActiveItems(rows) {
 // Normaliza filas en modo automático:
 // - Cero casillas vacías (filtra nulls/inválidos).
 // - Cada fila "tiles" tiene de 1 a 4 botones; filas vacías se eliminan.
-// - Máximo 5 filas y como máximo 1 fila "volume" (100% ancho).
+// - Máximo 5 filas y como máximo 1 fila de cada slider ("volume" / "brightness").
 // - Garantiza invariante mínimo de >= 1 botón/acción y fallback al default base si está vacía.
 function normalizeRows(rawInput, validIdMap) {
     var arr = rawInput;
@@ -198,16 +203,17 @@ function normalizeRows(rawInput, validIdMap) {
 
     var idMap = validIdMap || buildValidTileIdMap([]);
     var out = [];
-    var hasVolume = false;
+    var seenSliders = {};
     var usedTiles = {};
 
     for (var i = 0; i < rowsArr.length && out.length < MAX_ROWS; i++) {
         var r = rowsArr[i];
         if (!r || typeof r !== "object") continue;
-        if (r.type === "volume") {
-            if (!hasVolume) {
-                hasVolume = true;
-                out.push({ type: "volume" });
+        if (isSliderRowType(r.type)) {
+            var sType = String(r.type);
+            if (!seenSliders[sType]) {
+                seenSliders[sType] = true;
+                out.push({ type: sType });
             }
             continue;
         }
@@ -218,7 +224,7 @@ function normalizeRows(rawInput, validIdMap) {
             var rawId = (srcItems[c] !== null && srcItems[c] !== undefined)
                 ? String(srcItems[c]).trim()
                 : "";
-            if (rawId !== "" && rawId !== "volume" && idMap[rawId] && !usedTiles[rawId]) {
+            if (rawId !== "" && !isSliderRowType(rawId) && idMap[rawId] && !usedTiles[rawId]) {
                 usedTiles[rawId] = true;
                 items.push(rawId);
             }
@@ -238,12 +244,21 @@ function normalizeRows(rawInput, validIdMap) {
     return out;
 }
 
-function hasVolumeRow(rows) {
+function hasSliderRow(rows, sliderType) {
+    if (!isSliderRowType(sliderType)) return false;
     var list = asArray(rows);
     for (var i = 0; i < list.length; i++) {
-        if (list[i] && list[i].type === "volume") return true;
+        if (list[i] && list[i].type === sliderType) return true;
     }
     return false;
+}
+
+function hasVolumeRow(rows) {
+    return hasSliderRow(rows, "volume");
+}
+
+function hasBrightnessRow(rows) {
+    return hasSliderRow(rows, "brightness");
 }
 
 function getUsedTileIdMap(rows) {
@@ -274,7 +289,7 @@ function getAvailableTileIds(rows, allIds) {
 function insertTileAt(rows, targetRowIdx, targetSlotIdx, tileId, validIdMap) {
     var idMap = validIdMap || buildValidTileIdMap([]);
     var cleanId = tileId ? String(tileId).trim() : "";
-    if (!cleanId || cleanId === "volume" || !idMap[cleanId]) {
+    if (!cleanId || isSliderRowType(cleanId) || !idMap[cleanId]) {
         return normalizeRows(rows, idMap);
     }
     var next = removeTileIdEverywhere(rows, cleanId, idMap, true);
@@ -294,7 +309,7 @@ function insertTileAt(rows, targetRowIdx, targetSlotIdx, tileId, validIdMap) {
 function insertNewRowWithTile(rows, atRowIdx, tileId, validIdMap) {
     var idMap = validIdMap || buildValidTileIdMap([]);
     var cleanId = tileId ? String(tileId).trim() : "";
-    if (!cleanId || cleanId === "volume" || !idMap[cleanId]) {
+    if (!cleanId || isSliderRowType(cleanId) || !idMap[cleanId]) {
         return normalizeRows(rows, idMap);
     }
     var next = removeTileIdEverywhere(rows, cleanId, idMap, true);
@@ -311,7 +326,7 @@ function insertNewRowWithTile(rows, atRowIdx, tileId, validIdMap) {
 function appendTileSmart(rows, tileId, validIdMap) {
     var idMap = validIdMap || buildValidTileIdMap([]);
     var cleanId = tileId ? String(tileId).trim() : "";
-    if (!cleanId || cleanId === "volume" || !idMap[cleanId]) {
+    if (!cleanId || isSliderRowType(cleanId) || !idMap[cleanId]) {
         return normalizeRows(rows, idMap);
     }
     var next = _cloneRows(rows);
@@ -328,12 +343,12 @@ function appendTileSmart(rows, tileId, validIdMap) {
         }
     }
 
-    // Si todas las filas están llenas (o solo existe volumen) y hay espacio para nueva fila
+    // Si todas las filas están llenas (o solo existen sliders) y hay espacio para nueva fila
     if (next.length < MAX_ROWS) {
-        // Insertar antes de la barra de volumen si está al final para mantener ergonomía
+        // Insertar antes de los sliders finales para mantener ergonomía
         var insertAt = next.length;
-        if (next.length > 0 && next[next.length - 1].type === "volume") {
-            insertAt = next.length - 1;
+        while (insertAt > 0 && next[insertAt - 1] && isSliderRowType(next[insertAt - 1].type)) {
+            insertAt--;
         }
         next.splice(insertAt, 0, { type: "tiles", columns: 1, items: [cleanId] });
     }
@@ -417,30 +432,49 @@ function removeGridTile(rows, rowIdx, itemIdx, validIdMap) {
     return normalizeRows(next, idMap);
 }
 
-function addVolumeRow(rows, atIndex, validIdMap) {
+function addSliderRow(rows, sliderType, atIndex, validIdMap) {
     var idMap = validIdMap || buildValidTileIdMap([]);
+    if (!isSliderRowType(sliderType)) return normalizeRows(rows, idMap);
     var next = _cloneRows(rows);
-    if (hasVolumeRow(next) || next.length >= MAX_ROWS) {
+    if (hasSliderRow(next, sliderType) || next.length >= MAX_ROWS) {
         return normalizeRows(next, idMap);
     }
     var idx = (typeof atIndex === "number" && !isNaN(atIndex))
         ? Math.max(0, Math.min(next.length, Math.round(atIndex)))
         : next.length;
-    next.splice(idx, 0, { type: "volume" });
+    next.splice(idx, 0, { type: sliderType });
     return normalizeRows(next, idMap);
 }
 
-function removeVolumeRow(rows, validIdMap) {
+function removeSliderRow(rows, sliderType, validIdMap) {
     var idMap = validIdMap || buildValidTileIdMap([]);
-    if (countActiveItems(rows) <= 1) return normalizeRows(rows, idMap);
+    if (!isSliderRowType(sliderType) || countActiveItems(rows) <= 1) {
+        return normalizeRows(rows, idMap);
+    }
     var next = _cloneRows(rows);
     for (var i = 0; i < next.length; i++) {
-        if (next[i] && next[i].type === "volume") {
+        if (next[i] && next[i].type === sliderType) {
             next.splice(i, 1);
             break;
         }
     }
     return normalizeRows(next, idMap);
+}
+
+function addVolumeRow(rows, atIndex, validIdMap) {
+    return addSliderRow(rows, "volume", atIndex, validIdMap);
+}
+
+function removeVolumeRow(rows, validIdMap) {
+    return removeSliderRow(rows, "volume", validIdMap);
+}
+
+function addBrightnessRow(rows, atIndex, validIdMap) {
+    return addSliderRow(rows, "brightness", atIndex, validIdMap);
+}
+
+function removeBrightnessRow(rows, validIdMap) {
+    return removeSliderRow(rows, "brightness", validIdMap);
 }
 
 function moveRow(rows, fromIdx, toIdx, validIdMap) {

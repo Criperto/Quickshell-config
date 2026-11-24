@@ -38,7 +38,7 @@ QtObject {
             { id: "dnd",          title: I18n.t("applets.quicksettings.dnd", "No molestar"),               iconSource: Theme.iconsPath + "notifications-off.svg",    hasSubmenu: false, isCustom: false },
             { id: "gamemode",     title: I18n.t("applets.quicksettings.gamemode", "Modo Juego"),           iconSource: Theme.iconsPath + "toy.svg",                  hasSubmenu: false, isCustom: false },
             { id: "caffeine",     title: I18n.t("applets.quicksettings.caffeine", "Cafeína"),              iconSource: Theme.iconsPath + "coffee.svg",               hasSubmenu: false, isCustom: false },
-            { id: "powerprofile", title: I18n.t("applets.quicksettings.power_profile", "Energía"),         iconSource: Theme.iconsPath + "balance.svg",              hasSubmenu: false, isCustom: false },
+            { id: "powerprofile", title: I18n.t("applets.quicksettings.power_profile", "Energía"),         iconSource: Theme.iconsPath + "balance.svg",              hasSubmenu: true,  isCustom: false },
             { id: "wallpapers",   title: I18n.t("applets.quicksettings.wallpapers", "Fondos"),             iconSource: Theme.iconsPath + "wallpaper.svg",            hasSubmenu: false, isCustom: false },
             { id: "calendar",     title: I18n.t("applets.quicksettings.calendar", "Calendario"),           iconSource: Theme.iconsPath + "calendar.svg",             hasSubmenu: false, isCustom: false },
             { id: "settings",     title: I18n.t("applets.quicksettings.settings", "Ajustes"),              iconSource: Theme.iconsPath + "settings.svg",             hasSubmenu: false, isCustom: false },
@@ -157,7 +157,6 @@ QtObject {
         }
 
         if (id === "tray") {
-            var tOn = p ? p.trayMenuOpen : false;
             return {
                 id: "tray",
                 title: I18n.t("applets.quicksettings.tray", "Bandeja"),
@@ -165,9 +164,9 @@ QtObject {
                 iconSource: Theme.iconsPath + "tab.svg",
                 colorizeIcon: true,
                 iconRotation: 0,
-                active: tOn,
-                bgColor: tOn ? catalog.onColor : catalog.offColor,
-                fgColor: tOn ? catalog.onTextColor : catalog.offTextColor,
+                active: false,
+                bgColor: catalog.offColor,
+                fgColor: catalog.offTextColor,
                 hasSubmenu: true,
                 submenuId: "tray",
                 isElevated: p ? p.morphingTrayCardElevated : false,
@@ -239,7 +238,6 @@ QtObject {
         if (id === "powerprofile") {
             var curProf = CpuPowerService.currentProfile;
             var mode = CpuPowerService.modeForKey(curProf);
-            var pOn = (curProf === "performance" || curProf === "power-saver");
             var pSub = mode ? (mode.labelKey ? I18n.t(mode.labelKey) : mode.label) : curProf;
             return {
                 id: "powerprofile",
@@ -248,19 +246,18 @@ QtObject {
                 iconSource: Theme.iconsPath + (mode && mode.icon ? mode.icon : "balance.svg"),
                 colorizeIcon: true,
                 iconRotation: 0,
-                active: pOn,
-                bgColor: pOn ? catalog.onColor : catalog.offColor,
-                fgColor: pOn ? catalog.onTextColor : catalog.offTextColor,
-                hasSubmenu: false,
-                submenuId: "",
-                isElevated: false,
+                active: false,
+                bgColor: catalog.offColor,
+                fgColor: catalog.offTextColor,
+                hasSubmenu: true,
+                submenuId: "powerprofile",
+                isElevated: p ? p.morphingPowerCardElevated : false,
                 isCustom: false,
-                hasSecondaryAction: false
+                hasSecondaryAction: true
             };
         }
 
         if (id === "wallpapers") {
-            var wpOn = p ? p.wallpaperMenuOpen : false;
             return {
                 id: "wallpapers",
                 title: I18n.t("applets.quicksettings.wallpapers", "Fondos"),
@@ -268,9 +265,9 @@ QtObject {
                 iconSource: Theme.iconsPath + "wallpaper.svg",
                 colorizeIcon: true,
                 iconRotation: 0,
-                active: wpOn,
-                bgColor: wpOn ? catalog.onColor : catalog.offColor,
-                fgColor: wpOn ? catalog.onTextColor : catalog.offTextColor,
+                active: false,
+                bgColor: catalog.offColor,
+                fgColor: catalog.offTextColor,
                 hasSubmenu: false,
                 submenuId: "",
                 isElevated: false,
@@ -280,7 +277,6 @@ QtObject {
         }
 
         if (id === "calendar") {
-            var calOn = p ? (p.activePage === 1) : false;
             return {
                 id: "calendar",
                 title: I18n.t("applets.quicksettings.calendar", "Calendario"),
@@ -288,9 +284,9 @@ QtObject {
                 iconSource: Theme.iconsPath + "calendar.svg",
                 colorizeIcon: true,
                 iconRotation: 0,
-                active: calOn,
-                bgColor: calOn ? catalog.onColor : catalog.offColor,
-                fgColor: calOn ? catalog.onTextColor : catalog.offTextColor,
+                active: false,
+                bgColor: catalog.offColor,
+                fgColor: catalog.offTextColor,
                 hasSubmenu: false,
                 submenuId: "",
                 isElevated: false,
@@ -300,7 +296,6 @@ QtObject {
         }
 
         if (id === "settings") {
-            var sOn = ConfigAppState.visible;
             return {
                 id: "settings",
                 title: I18n.t("applets.quicksettings.settings", "Ajustes"),
@@ -308,9 +303,9 @@ QtObject {
                 iconSource: Theme.iconsPath + "settings.svg",
                 colorizeIcon: true,
                 iconRotation: 0,
-                active: sOn,
-                bgColor: sOn ? catalog.onColor : catalog.offColor,
-                fgColor: sOn ? catalog.onTextColor : catalog.offTextColor,
+                active: false,
+                bgColor: catalog.offColor,
+                fgColor: catalog.offTextColor,
                 hasSubmenu: false,
                 submenuId: "",
                 isElevated: false,
@@ -404,8 +399,15 @@ QtObject {
             return;
         }
         if (id === "recording") {
-            if (RecordingState.recording) RecordingState.stop();
-            else if (p) p.openMorphMenu("recording");
+            if (RecordingState.recording) {
+                RecordingState.stop();
+            } else {
+                RecordingState.start({
+                    "highQuality": RecordingConfig.highQuality,
+                    "noAudio": RecordingConfig.noAudio,
+                    "useMic": RecordingConfig.useMic
+                });
+            }
             return;
         }
         if (id === "tray") {
@@ -427,17 +429,7 @@ QtObject {
             return;
         }
         if (id === "powerprofile") {
-            var modes = CpuPowerService.modes || [];
-            if (modes.length > 0) {
-                var idx = 0;
-                for (var i = 0; i < modes.length; i++) {
-                    if (modes[i].key === CpuPowerService.currentProfile) {
-                        idx = (i + 1) % modes.length;
-                        break;
-                    }
-                }
-                CpuPowerService.setProfile(modes[idx].key);
-            }
+            if (p) p.openMorphMenu("powerprofile");
             return;
         }
         if (id === "wallpapers") {
@@ -480,6 +472,7 @@ QtObject {
         if (id === "bluetooth" && p) { p.openMorphMenu("bt"); return; }
         if (id === "recording" && p) { p.openMorphMenu("recording"); return; }
         if (id === "tray" && p) { p.openMorphMenu("tray"); return; }
+        if (id === "powerprofile" && p) { p.openMorphMenu("powerprofile"); return; }
 
         var customBtn = SidePanelConfig.customButtonById(id);
         if (customBtn && customBtn.onRightClickCommand && customBtn.onRightClickCommand.trim() !== "") {

@@ -16,7 +16,7 @@ Item {
     // Color de contenido (blanco si grabando en fondo rojo, o color de texto contrastado sobre wifiOffColor)
     readonly property color contentColor: recording ? "#ffffff" : ((panelRoot && panelRoot.wifiOffTextColor !== undefined) ? panelRoot.wifiOffTextColor : Theme.text)
 
-    implicitHeight: mainLayout.implicitHeight + 24
+    implicitHeight: mainLayout.implicitHeight + 28
 
     ColumnLayout {
         id: mainLayout
@@ -27,7 +27,7 @@ Item {
             top: parent.top
             left: parent.left
             right: parent.right
-            topMargin: 12
+            topMargin: 14
             leftMargin: 14
             rightMargin: 14
         }
@@ -63,7 +63,7 @@ Item {
         // Fila 1: botón iniciar/detener + pausa
         RowLayout {
             Layout.fillWidth: true
-            height: 46
+            height: 48
             spacing: 8
 
             Rectangle {
@@ -180,7 +180,7 @@ Item {
         RecordingToggles {
             Layout.fillWidth: true
             recording: root.recording
-            buttonHeight: 42
+            buttonHeight: 46
             buttonRadius: 10
             iconSize: 18
             disabledOpacity: 0.60

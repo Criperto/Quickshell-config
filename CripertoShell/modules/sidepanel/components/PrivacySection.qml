@@ -24,7 +24,7 @@ ColumnLayout {
             height: 14
             source: Theme.iconsPath + secRoot.iconName
             sourceSize: Qt.size(14, 14)
-            layer.enabled: visible && !GamemodeService.gamemodeActive
+            layer.enabled: visible
             layer.effect: MultiEffect {
                 colorization: 1
                 colorizationColor: secRoot.contentColor

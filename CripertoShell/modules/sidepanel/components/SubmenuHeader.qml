@@ -53,7 +53,7 @@ RowLayout {
             height: root.backIconSize
             source: Theme.iconsPath + "chevron-left.svg"
             sourceSize: Qt.size(root.backIconSize, root.backIconSize)
-            layer.enabled: root.visible && !GamemodeService.gamemodeActive
+            layer.enabled: root.visible
             layer.effect: MultiEffect {
                 colorization: 1.0
                 colorizationColor: root.contentColor
@@ -79,7 +79,7 @@ RowLayout {
         Layout.alignment: Qt.AlignVCenter
         source: root.iconSource
         sourceSize: Qt.size(root.iconSize, root.iconSize)
-        layer.enabled: visible && root.visible && !GamemodeService.gamemodeActive
+        layer.enabled: visible && root.visible
         layer.effect: MultiEffect {
             colorization: 1.0
             colorizationColor: root.iconColor

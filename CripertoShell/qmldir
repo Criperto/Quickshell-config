@@ -135,9 +135,13 @@ ClockWidget          1.0 modules/bar/widgets/ClockWidget.qml
 SidePanel        1.0 modules/sidepanel/SidePanel.qml
 SidePanelContent 1.0 modules/sidepanel/SidePanelContent.qml
 QuickSettingsCatalog 1.0 modules/sidepanel/components/QuickSettingsCatalog.qml
+QuickSettingsGrid 1.0 modules/sidepanel/components/QuickSettingsGrid.qml
+QuickSettingsDragController 1.0 modules/sidepanel/components/QuickSettingsDragController.qml
+QuickSettingSliderCard 1.0 modules/sidepanel/components/QuickSettingSliderCard.qml
 QuickSettingTile 1.0 modules/sidepanel/components/QuickSettingTile.qml
 QuickSettingsAnimatedRow 1.0 modules/sidepanel/components/QuickSettingsAnimatedRow.qml
 QuickSettingsAvailablePool 1.0 modules/sidepanel/components/QuickSettingsAvailablePool.qml
+PowerProfileSubmenu 1.0 modules/sidepanel/submenus/PowerProfileSubmenu.qml
 SidePanelManager 1.0 modules/settings/SidePanelManager.qml
 SubmenuHeader    1.0 modules/sidepanel/components/SubmenuHeader.qml
 SubmenuManageFooter 1.0 modules/sidepanel/components/SubmenuManageFooter.qml

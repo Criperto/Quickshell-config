@@ -269,6 +269,7 @@ Scope {
             else if (clean === "privacy" || clean === "privacidad") menuOpenProp = "privacyMenuOpen";
             else if (clean === "recording" || clean === "grabacion" || clean === "rec") menuOpenProp = "recordingMenuOpen";
             else if (clean === "tray" || clean === "systemtray" || clean === "bandeja") menuOpenProp = "trayMenuOpen";
+            else if (clean === "powerprofile" || clean === "energia" || clean === "power") menuOpenProp = "powerprofileMenuOpen";
 
             if (menuOpenProp && sidePanelContent[menuOpenProp]) {
                 close();

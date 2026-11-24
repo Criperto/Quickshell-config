@@ -82,7 +82,9 @@
     "drop_to_remove": "ここにドロップして削除",
     "available_buttons": "利用可能なボタン",
     "drag_or_tap_hint": "ドラッグまたはタップ",
-    "all_added": "すべてのボタンが配置済みです"
+    "all_added": "すべてのボタンが配置済みです",
+    "brightness": "明るさ",
+    "brightness_row": "明るさ (全幅)"
   },
   "volume": {
     "manage": "音量を管理"
@@ -119,5 +121,8 @@
     "area_body": "選択範囲を %1 に保存しました",
     "cancelled": "スクリーンショットがキャンセルされました",
     "error": "スクリーンショットエラー"
+  },
+  "powerprofile": {
+    "subtitle": "電源モードを選択"
   }
 }

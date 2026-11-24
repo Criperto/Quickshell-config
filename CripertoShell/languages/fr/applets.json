@@ -82,7 +82,9 @@
     "drop_to_remove": "Déposer ici pour retirer",
     "available_buttons": "Boutons disponibles",
     "drag_or_tap_hint": "Glisser ou toucher",
-    "all_added": "Tous les boutons sont déjà dans le panneau"
+    "all_added": "Tous les boutons sont déjà dans le panneau",
+    "brightness": "Luminosité",
+    "brightness_row": "Luminosité (pleine largeur)"
   },
   "volume": {
     "manage": "Gérer le volume"
@@ -119,5 +121,8 @@
     "area_body": "Sélection enregistrée dans %1",
     "cancelled": "Capture d'écran annulée",
     "error": "Erreur de capture d'écran"
+  },
+  "powerprofile": {
+    "subtitle": "Choisir le mode d'alimentation"
   }
 }

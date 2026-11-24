@@ -15,9 +15,13 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 10
 
-    property Item panelRoot
+    property Item panelRoot: null
+    property Item dragHost: null
+    readonly property Item effectiveDragHost: dragHost ? dragHost : panelRoot
     property var dragController: null
     property bool editMode: false
+    property bool showEditBar: true
+    property real maxHeightOverride: 0
 
     readonly property color _offText: (panelRoot && panelRoot.wifiOffTextColor !== undefined) ? panelRoot.wifiOffTextColor : Theme.text
     readonly property color _offColor: (panelRoot && panelRoot.wifiOffColor !== undefined) ? panelRoot.wifiOffColor : Theme.elevatedSurface(Theme.surface, 0.14, -0.10, 1.0)
@@ -63,9 +67,11 @@ ColumnLayout {
     onRowsModelChanged: _syncRowsModel()
     Component.onCompleted: _syncRowsModel()
 
-    readonly property real maxSectionHeight: panelRoot && panelRoot.height > 0
-        ? Math.max(140, Math.floor(panelRoot.height * 0.50))
-        : 400
+    readonly property real maxSectionHeight: maxHeightOverride > 0
+        ? maxHeightOverride
+        : (panelRoot && panelRoot.height > 0
+            ? Math.max(140, Math.floor(panelRoot.height * 0.50))
+            : 400)
     readonly property real chromeHeight: editBar.visible ? (editBar.implicitHeight + qsGrid.spacing) : 0
     readonly property real maxViewportHeight: Math.max(52, qsGrid.maxSectionHeight - chromeHeight)
 
@@ -128,8 +134,8 @@ ColumnLayout {
     }
 
     function hitTestDrop(panelX, panelY, dragKind, sourceOrigin, sourceRow) {
-        if (!panelRoot || !rowsCol) return { zone: "" };
-        var pt = rowsCol.mapFromItem(panelRoot, panelX, panelY);
+        if (!effectiveDragHost || !rowsCol) return { zone: "" };
+        var pt = rowsCol.mapFromItem(effectiveDragHost, panelX, panelY);
         if (!pt) return { zone: "" };
 
         var count = rowsRepeater.count;
@@ -137,7 +143,7 @@ ColumnLayout {
             return { zone: "" };
         }
 
-        if (dragKind === "volume") {
+        if (dragKind === "volume" || dragKind === "brightness") {
             if (sourceOrigin === "pool" && count >= qsGrid.maxRows) {
                 return { zone: "" };
             }
@@ -150,7 +156,7 @@ ColumnLayout {
                     break;
                 }
             }
-            return { zone: "grid_volume_move", newRowIdx: volBoundary };
+            return { zone: "grid_slider_move", newRowIdx: volBoundary };
         }
 
         // Determinar si es posible crear una fila nueva
@@ -196,7 +202,7 @@ ColumnLayout {
                 var rowData = qsGrid.rowsModel[i];
                 if (!rowData) continue;
 
-                if (rowData.type === "volume") {
+                if (rowData.type === "volume" || rowData.type === "brightness") {
                     if (!canNewRow) return { zone: "" };
                     var above = pt.y < (rowItem.y + rowItem.height * 0.5);
                     return { zone: "grid_new_row", newRowIdx: above ? i : i + 1 };
@@ -231,7 +237,7 @@ ColumnLayout {
     // ── Barra compacta visible ÚNICAMENTE en editMode (ocultada por completo en modo normal) ──
     RowLayout {
         id: editBar
-        visible: qsGrid.editMode
+        visible: qsGrid.editMode && qsGrid.showEditBar
         Layout.fillWidth: true
         spacing: 8
 
@@ -261,7 +267,7 @@ ColumnLayout {
                     width: 12; height: 12
                     source: Theme.iconsPath + "settings.svg"
                     sourceSize: Qt.size(12, 12)
-                    layer.enabled: visible && !GamemodeService.gamemodeActive
+                    layer.enabled: visible
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
                 }
 
@@ -297,7 +303,7 @@ ColumnLayout {
                 width: 12; height: 12
                 source: Theme.iconsPath + "refresh.svg"
                 sourceSize: Qt.size(12, 12)
-                layer.enabled: visible && !GamemodeService.gamemodeActive
+                layer.enabled: visible
                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
             }
 
@@ -326,7 +332,7 @@ ColumnLayout {
                     width: 12; height: 12
                     source: Theme.iconsPath + "check.svg"
                     sourceSize: Qt.size(12, 12)
-                    layer.enabled: visible && !GamemodeService.gamemodeActive
+                    layer.enabled: visible
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.textOn(Theme.accent) }
                 }
 
@@ -412,6 +418,7 @@ ColumnLayout {
                         catalog: qsGrid.qsCatalog
                         dragController: qsGrid.dragController
                         panelRoot: qsGrid.panelRoot
+                        dragHost: qsGrid.effectiveDragHost
                         gridRoot: qsGrid
                         editMode: qsGrid.editMode
 
@@ -423,272 +430,44 @@ ColumnLayout {
                         onTileGeomChanged: tileId => qsGrid._notifyGeom(tileId)
                     }
 
-                    // ── TIPO 2: BARRA DE VOLUMEN (Ancho fijo al 100% de la fila = 4 columnas) ──
-                    Rectangle {
-                        id: volBarCard
-                        visible: rowBlock.rowType === "volume"
+                    // ── TIPO 2: BARRA DE VOLUMEN O BRILLO (Ancho fijo al 100% = 4 columnas) ──
+                    QuickSettingSliderCard {
+                        id: sliderBarCard
+                        visible: rowBlock.rowType === "volume" || rowBlock.rowType === "brightness"
                         anchors.fill: parent
-                        radius: 16
-                        clip: true
-                        color: qsGrid._offColor
-                        opacity: (qsGrid.dragController && qsGrid.dragController.active && qsGrid.dragController.dragKind === "volume" && qsGrid.dragController.sourceOrigin === "grid") ? 0.22 : 1.0
-                        border.width: qsGrid.editMode ? 1 : 0
-                        border.color: qsGrid.editMode ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.20) : "transparent"
-
-                        property bool _volHoldVisual: false
-                        property bool _volHoldConsumed: false
-
-                        function startVolHold() {
-                            if (qsGrid.editMode) return;
-                            _volHoldConsumed = false;
-                            _volHoldVisual = false;
-                            volHoldTimer.restart();
-                            volHoldVisualTimer.restart();
-                        }
-                        function cancelVolHold() {
-                            volHoldTimer.stop();
-                            volHoldVisualTimer.stop();
-                            _volHoldVisual = false;
-                        }
-
-                        Timer {
-                            id: volHoldVisualTimer
-                            interval: 280
-                            repeat: false
-                            onTriggered: {
-                                if (volHoldTimer.running && !qsGrid.editMode) {
-                                    volBarCard._volHoldVisual = true;
-                                }
+                        sliderKind: rowBlock.rowType === "brightness" ? "brightness" : "volume"
+                        panelRoot: qsGrid.panelRoot
+                        dragController: qsGrid.dragController
+                        dragHost: qsGrid.effectiveDragHost
+                        rowIndex: rowBlock.rowIndex
+                        editMode: qsGrid.editMode
+                        isPoolPreview: false
+                        isDragSourceGhost: qsGrid.dragController
+                            && qsGrid.dragController.active
+                            && qsGrid.dragController.dragKind === sliderKind
+                            && qsGrid.dragController.sourceOrigin === "grid"
+                        onLongPressEditRequested: qsGrid.editMode = true
+                        onChevronMountChanged: (chevItem, unregister) => {
+                            if (unregister) {
+                                if (qsGrid._volChevronItem === chevItem) qsGrid._volChevronItem = null;
+                            } else {
+                                qsGrid._volChevronItem = chevItem;
+                                Qt.callLater(qsGrid._notifyVolGeom);
                             }
                         }
-
-                        Timer {
-                            id: volHoldTimer
-                            interval: 3000
-                            repeat: false
-                            onTriggered: {
-                                volBarCard._volHoldVisual = false;
-                                volBarCard._volHoldConsumed = true;
-                                qsGrid.editMode = true;
-                            }
-                        }
-
-                        // Fondo receptor de long-press 3s fuera del slider thumb
-                        MouseArea {
-                            anchors.fill: parent
-                            z: -1
-                            enabled: !qsGrid.editMode
-                            onPressed: volBarCard.startVolHold()
-                            onReleased: volBarCard.cancelVolHold()
-                            onCanceled: volBarCard.cancelVolHold()
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            spacing: 10
-                            enabled: !qsGrid.editMode
-
-                            // Botón Altavoz (Mute + long-press 3s)
-                            Rectangle {
-                                width: 38
-                                height: 38
-                                radius: 14
-                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 18
-                                    height: 18
-                                    source: Theme.iconsPath + (qsGrid.panelRoot && qsGrid.panelRoot.volumeMuted
-                                        ? "audio-volume-muted.svg"
-                                        : ((qsGrid.panelRoot && qsGrid.panelRoot.volumeLevel > 0.5) ? "audio-volume-high.svg" : "audio-volume-low.svg"))
-                                    sourceSize: Qt.size(18, 18)
-                                    layer.enabled: visible && !GamemodeService.gamemodeActive
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: qsGrid._volAccent
-                                    }
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onPressed: volBarCard.startVolHold()
-                                    onReleased: volBarCard.cancelVolHold()
-                                    onCanceled: volBarCard.cancelVolHold()
-                                    onClicked: {
-                                        if (volBarCard._volHoldConsumed) {
-                                            volBarCard._volHoldConsumed = false;
-                                            return;
-                                        }
-                                        if (qsGrid.panelRoot && qsGrid.panelRoot.sink && qsGrid.panelRoot.sink.audio) {
-                                            qsGrid.panelRoot.sink.audio.muted = !qsGrid.panelRoot.sink.audio.muted;
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Slider y porcentaje
-                            VolumeSliderRow {
-                                Layout.fillWidth: true
-                                spacing: 10
-                                node: qsGrid.panelRoot ? qsGrid.panelRoot.sink : null
-                                trackHeight: 24
-                                railHeight: 8
-                                railRadius: 4
-                                thumbWidth: 10
-                                thumbHeight: 24
-                                thumbRadius: 5
-                                clampThumbToWidth: true
-                                animateThumbScale: false
-                                percentageWidth: 38
-                                percentageColor: Qt.rgba(qsGrid._offText.r, qsGrid._offText.g, qsGrid._offText.b, 0.85)
-                                percentagePixelSize: Theme.fontSizeSubheading
-                                railBgColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                                progressColor: Theme.accent
-                                mutedProgressColor: Theme.accent
-                                thumbColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1.0, Theme.accent.hsvValue + 0.15), 0.95)
-                            }
-
-                            // Botón Chevron Mixer / Audio Submenu
-                            Rectangle {
-                                id: volChevBtn
-                                width: 38
-                                height: 38
-                                radius: 14
-                                clip: true
-                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                opacity: (qsGrid.panelRoot && qsGrid.panelRoot.morphingVolCardElevated) ? 0 : 1
-
-                                Component.onCompleted: {
-                                    qsGrid._volChevronItem = volChevBtn;
-                                    Qt.callLater(qsGrid._notifyVolGeom);
-                                }
-                                Component.onDestruction: {
-                                    if (qsGrid._volChevronItem === volChevBtn) qsGrid._volChevronItem = null;
-                                }
-                                onXChanged: qsGrid._notifyVolGeom()
-                                onYChanged: qsGrid._notifyVolGeom()
-                                onWidthChanged: qsGrid._notifyVolGeom()
-                                onHeightChanged: qsGrid._notifyVolGeom()
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 16
-                                    height: 16
-                                    source: Theme.iconsPath + "chevron-right.svg"
-                                    sourceSize: Qt.size(16, 16)
-                                    layer.enabled: visible && !GamemodeService.gamemodeActive
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: qsGrid._volAccent
-                                    }
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onPressed: volBarCard.startVolHold()
-                                    onReleased: volBarCard.cancelVolHold()
-                                    onCanceled: volBarCard.cancelVolHold()
-                                    onClicked: {
-                                        if (volBarCard._volHoldConsumed) {
-                                            volBarCard._volHoldConsumed = false;
-                                            return;
-                                        }
-                                        if (qsGrid.panelRoot) qsGrid.panelRoot.openMorphMenu("vol");
-                                    }
-                                }
-                            }
-                        }
-
-                        // Barra sutil de progreso en pulsación 3s sobre volumen
-                        Rectangle {
-                            z: 15
-                            anchors.left: parent.left
-                            anchors.bottom: parent.bottom
-                            height: 3
-                            radius: 1.5
-                            color: Theme.accent
-                            visible: volBarCard._volHoldVisual
-                            width: 0
-
-                            NumberAnimation on width {
-                                running: volBarCard._volHoldVisual
-                                from: 0
-                                to: volBarCard.width
-                                duration: 2720
-                                easing.type: Easing.Linear
-                            }
-                        }
-
-                        // Drag de la fila de volumen en editMode
-                        MouseArea {
-                            anchors.fill: parent
-                            z: 20
-                            visible: qsGrid.editMode
-                            preventStealing: true
-                            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-
-                            property real _px: 0
-                            property real _py: 0
-                            property bool _dragging: false
-
-                            onPressed: mouse => { _px = mouse.x; _py = mouse.y; _dragging = false; }
-                            onPositionChanged: mouse => {
-                                if (!pressed) return;
-                                var pt = volBarCard.mapToItem(qsGrid.panelRoot, mouse.x, mouse.y);
-                                if (!_dragging && ((mouse.x - _px) * (mouse.x - _px) + (mouse.y - _py) * (mouse.y - _py)) >= 36) {
-                                    _dragging = true;
-                                    if (qsGrid.dragController) {
-                                        qsGrid.dragController.beginDrag({
-                                            kind: "volume",
-                                            tileId: "volume",
-                                            origin: "grid",
-                                            row: rowBlock.rowIndex,
-                                            idx: 0,
-                                            panelX: pt.x,
-                                            panelY: pt.y,
-                                            grabOffsetX: _px,
-                                            grabOffsetY: _py,
-                                            width: volBarCard.width,
-                                            height: volBarCard.height,
-                                            compact: false
-                                        });
-                                    }
-                                }
-                                if (_dragging && qsGrid.dragController) {
-                                    qsGrid.dragController.updateDrag(pt.x, pt.y);
-                                }
-                            }
-                            onReleased: mouse => {
-                                if (_dragging) {
-                                    _dragging = false;
-                                    var pt = volBarCard.mapToItem(qsGrid.panelRoot, mouse.x, mouse.y);
-                                    if (qsGrid.dragController) qsGrid.dragController.endDrag(pt.x, pt.y);
-                                }
-                            }
-                            onCanceled: {
-                                if (_dragging) {
-                                    _dragging = false;
-                                    if (qsGrid.dragController) qsGrid.dragController.cancelDrag();
-                                }
-                            }
-                        }
+                        onChevronGeomChanged: qsGrid._notifyVolGeom()
                     }
                 }
             }
             } // end rowsCol
 
-            // Indicador horizontal para crear fila nueva o mover la barra de volumen
+            // Indicador horizontal para crear fila nueva o mover slider (volumen / brillo)
             Rectangle {
                 id: rowDropLine
                 z: 40
                 visible: qsGrid.dragController
                     && qsGrid.dragController.active
-                    && (qsGrid.dragController.dropTargetZone === "grid_new_row" || qsGrid.dragController.dropTargetZone === "grid_volume_move")
+                    && (qsGrid.dragController.dropTargetZone === "grid_new_row" || qsGrid.dragController.dropTargetZone === "grid_slider_move")
                 width: rowsCol.width
                 height: 4
                 radius: 2

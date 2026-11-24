@@ -13,6 +13,7 @@ Item {
     required property var catalog
     required property var dragController
     required property Item panelRoot
+    property Item dragHost: null
     required property Item gridRoot
     required property bool editMode
 
@@ -130,7 +131,7 @@ Item {
             compactMode: rowRoot.isCompactRow
             interactive: true
             editMode: rowRoot.editMode
-            dragHost: rowRoot.panelRoot
+            dragHost: rowRoot.dragHost ? rowRoot.dragHost : rowRoot.panelRoot
             isDragSourceGhost: isBeingDragged
 
             Behavior on x {

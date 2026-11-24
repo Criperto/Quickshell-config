@@ -82,7 +82,9 @@
     "drop_to_remove": "Solte aqui para remover",
     "available_buttons": "Botões disponíveis",
     "drag_or_tap_hint": "Arraste ou toque",
-    "all_added": "Todos os botões já estão no painel"
+    "all_added": "Todos os botões já estão no painel",
+    "brightness": "Brilho",
+    "brightness_row": "Brilho (largura total)"
   },
   "volume": {
     "manage": "Gerenciar volume"
@@ -119,5 +121,8 @@
     "area_body": "Seleção salva em %1",
     "cancelled": "Captura de tela cancelada",
     "error": "Erro na captura de tela"
+  },
+  "powerprofile": {
+    "subtitle": "Escolha o modo de energia"
   }
 }

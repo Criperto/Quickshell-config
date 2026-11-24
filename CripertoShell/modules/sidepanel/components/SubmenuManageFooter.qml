@@ -55,7 +55,7 @@ Rectangle {
             height: 14
             source: Theme.iconsPath + "settings.svg"
             sourceSize: Qt.size(14, 14)
-            layer.enabled: root.visible && !GamemodeService.gamemodeActive
+            layer.enabled: root.visible
             layer.effect: MultiEffect {
                 colorization: 1.0
                 colorizationColor: root.contentColor

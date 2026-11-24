@@ -15,6 +15,15 @@ RowLayout {
     property bool showPeakMonitor: false
     property bool peakEnabled: root.visible
 
+    // Modo externo genérico (ej. brillo) para reutilizar exactamente el mismo slider visual e interacción
+    property bool externalMode: false
+    property real externalValue: 0.0
+    property real externalMin: 0.0
+    property real externalMax: 1.0
+    property real externalStep: 0.05
+    signal externalValueUpdated(real value)
+    signal externalValueCommitted(real value)
+
     property real trackHeight: 20
     property real railHeight: 6
     property real railRadius: 3
@@ -60,13 +69,23 @@ RowLayout {
     signal muteHovered()
 
     readonly property var audioObj: (root.node && root.node.audio) ? root.node.audio : null
-    readonly property bool isMuted: Boolean(audioObj && audioObj.muted)
+    readonly property bool isMuted: !root.externalMode && Boolean(audioObj && audioObj.muted)
     readonly property real currentVolume: sliderTrack.vol
-    readonly property real displayRatio: Math.max(0, Math.min(1, sliderTrack.vol / Math.max(0.001, root.maxVolume)))
+    readonly property real _effectiveMax: root.externalMode ? Math.max(0.001, root.externalMax) : Math.max(0.001, root.maxVolume)
+    readonly property real displayRatio: Math.max(0, Math.min(1, sliderTrack.vol / _effectiveMax))
 
     spacing: 8
 
+    function _clampExternal(val) {
+        return Math.max(root.externalMin, Math.min(root.externalMax, val))
+    }
+
     function _applyVolume(newVol) {
+        if (root.externalMode) {
+            var clamped = _clampExternal(newVol)
+            root.externalValueUpdated(clamped)
+            return
+        }
         if (!root.audioObj) return
         var prevVol = root.audioObj.volume || 0
         var shouldUnmute = root.unmuteOnChange
@@ -86,7 +105,9 @@ RowLayout {
 
     Text {
         visible: root.showPercentage
-        text: root.audioObj ? Math.round((root.audioObj.volume || 0) * 100) + "%" : "0%"
+        text: root.externalMode
+            ? (Math.round(sliderTrack.vol * 100) + "%")
+            : (root.audioObj ? Math.round((root.audioObj.volume || 0) * 100) + "%" : "0%")
         color: root.percentageColor
         opacity: root.percentageOpacity
         font.family: Theme.fontFamily
@@ -105,13 +126,19 @@ RowLayout {
         property real dragVol: 0.0
         readonly property real vol: trackDrag.active
             ? dragVol
-            : (root.audioObj ? (root.audioObj.volume || 0) : 0)
+            : (root.externalMode ? root.externalValue : (root.audioObj ? (root.audioObj.volume || 0) : 0))
 
         WheelHandler {
             enabled: root.enableWheel
             onWheel: event => {
-                if (!root.audioObj) { event.accepted = false; return }
                 var delta = event.angleDelta.y > 0 ? 1 : -1
+                if (root.externalMode) {
+                    var nextExt = root._clampExternal(root.externalValue + delta * root.externalStep)
+                    root.externalValueUpdated(nextExt)
+                    root.externalValueCommitted(nextExt)
+                    return
+                }
+                if (!root.audioObj) { event.accepted = false; return }
                 var newVol = AudioConfig.clampVolume((root.audioObj.volume || 0) + delta * AudioConfig.scrollStep / 100, root.maxVolume)
                 root._applyVolume(newVol)
             }
@@ -185,18 +212,33 @@ RowLayout {
                 xAxis.enabled: true
                 yAxis.enabled: false
                 onActiveChanged: {
-                    if (active && root.audioObj) {
-                        sliderTrack.dragVol = AudioConfig.clampVolume(root.audioObj.volume || 0, root.maxVolume)
+                    if (active) {
+                        if (root.externalMode) {
+                            sliderTrack.dragVol = root._clampExternal(root.externalValue)
+                        } else if (root.audioObj) {
+                            sliderTrack.dragVol = AudioConfig.clampVolume(root.audioObj.volume || 0, root.maxVolume)
+                        }
+                    } else if (root.externalMode) {
+                        root.externalValueCommitted(sliderTrack.dragVol)
                     }
                 }
                 onCentroidChanged: {
-                    if (active && root.audioObj && sliderTrack.width > 0) {
+                    if (active && sliderTrack.width > 0) {
                         var localX = sliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                        var rawVol = (localX / sliderTrack.width) * root.maxVolume
-                        var steppedVol = AudioConfig.clampVolume(rawVol, root.maxVolume)
-                        if (sliderTrack.dragVol !== steppedVol) {
-                            sliderTrack.dragVol = steppedVol
-                            root._applyVolume(steppedVol)
+                        if (root.externalMode) {
+                            var rawExt = (localX / sliderTrack.width) * root.externalMax
+                            var clampedExt = root._clampExternal(rawExt)
+                            if (sliderTrack.dragVol !== clampedExt) {
+                                sliderTrack.dragVol = clampedExt
+                                root._applyVolume(clampedExt)
+                            }
+                        } else if (root.audioObj) {
+                            var rawVol = (localX / sliderTrack.width) * root.maxVolume
+                            var steppedVol = AudioConfig.clampVolume(rawVol, root.maxVolume)
+                            if (sliderTrack.dragVol !== steppedVol) {
+                                sliderTrack.dragVol = steppedVol
+                                root._applyVolume(steppedVol)
+                            }
                         }
                     }
                 }
@@ -214,10 +256,16 @@ RowLayout {
             cursorShape: Qt.PointingHandCursor
             onClicked: mouse => {
                 root.sliderInteracted()
-                if (root.audioObj && sliderTrack.width > 0) {
-                    var rawVol = (mouse.x / sliderTrack.width) * root.maxVolume
-                    var newVol = AudioConfig.clampVolume(rawVol, root.maxVolume)
-                    root._applyVolume(newVol)
+                if (sliderTrack.width > 0) {
+                    if (root.externalMode) {
+                        var extVal = root._clampExternal((mouse.x / sliderTrack.width) * root.externalMax)
+                        root._applyVolume(extVal)
+                        root.externalValueCommitted(extVal)
+                    } else if (root.audioObj) {
+                        var rawVol = (mouse.x / sliderTrack.width) * root.maxVolume
+                        var newVol = AudioConfig.clampVolume(rawVol, root.maxVolume)
+                        root._applyVolume(newVol)
+                    }
                 }
             }
         }
@@ -255,7 +303,7 @@ RowLayout {
             height: root.muteIconSize
             source: Theme.iconsPath + (root.isMuted ? root.mutedIcon : root.unmutedIcon)
             sourceSize: Qt.size(root.muteIconSize, root.muteIconSize)
-            layer.enabled: muteBtn.visible && !GamemodeService.gamemodeActive
+            layer.enabled: muteBtn.visible
             layer.effect: MultiEffect {
                 colorization: 1.0
                 colorizationColor: root.isMuted ? root.muteActiveIconColor : root.muteIconColor

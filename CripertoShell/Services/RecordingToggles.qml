@@ -78,7 +78,7 @@ RowLayout {
                 source: Theme.iconsPath + toggleBtn.modelData.icon
                 sourceSize: Qt.size(root.iconSize, root.iconSize)
                 smooth: true
-                layer.enabled: !GamemodeService.gamemodeActive
+                layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: {
