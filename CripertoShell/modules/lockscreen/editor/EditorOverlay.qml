@@ -236,13 +236,11 @@ Item {
         id: layersPanelLoader
         active: root.showHudPanels
         visible: active
-        width: item ? item.width : 0
-        height: item ? item.height : 0
         anchors {
             left: parent.left
             leftMargin: Math.max(10, Math.min(18, Math.round(root.screenWidth * 0.012)))
             top: parent.top
-            topMargin: Math.max(10, Math.round((root.screenHeight - ((hintBarLoader.item ? hintBarLoader.item.height : 56) + 20) - height) / 2))
+            topMargin: Math.max(10, Math.round((root.screenHeight - (hintBarLoader.height + 20) - height) / 2))
         }
         sourceComponent: Component {
             LayersPanel {
@@ -262,13 +260,11 @@ Item {
         id: inspectorLoader
         active: root.showHudPanels
         visible: active
-        width: item ? item.width : 0
-        height: item ? item.height : 0
         anchors {
             right: parent.right
             rightMargin: Math.max(10, Math.min(18, Math.round(root.screenWidth * 0.012)))
             top: parent.top
-            topMargin: Math.max(10, Math.round((root.screenHeight - ((hintBarLoader.item ? hintBarLoader.item.height : 56) + 20) - height) / 2))
+            topMargin: Math.max(10, Math.round((root.screenHeight - (hintBarLoader.height + 20) - height) / 2))
         }
         sourceComponent: Component {
             InspectorPanel {
@@ -289,8 +285,6 @@ Item {
         id: hintBarLoader
         active: root.showHudPanels
         visible: active
-        width: item ? item.width : 0
-        height: item ? item.height : 0
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
@@ -319,7 +313,7 @@ Item {
         sourceComponent: Component {
             AddWidgetPopover {
                 stateRef: root.stateRef
-                anchorPanel: layersPanelLoader.item
+                anchorPanel: layersPanelLoader
                 screenWidth: root.screenWidth
                 screenHeight: root.screenHeight
             }
@@ -336,7 +330,7 @@ Item {
         sourceComponent: Component {
             ExpressionBuilderPopover {
                 stateRef: root.stateRef
-                anchorPanel: inspectorLoader.item
+                anchorPanel: inspectorLoader
                 screenWidth: root.screenWidth
                 screenHeight: root.screenHeight
             }
