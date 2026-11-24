@@ -167,7 +167,7 @@ Item {
 
                             readonly property int rowIndex: index
                             readonly property string rowType: (modelData && modelData.type) ? modelData.type : "tiles"
-                            readonly property var itemsArr: (modelData && Array.isArray(modelData.items)) ? modelData.items : []
+                            readonly property var itemsArr: SidePanelConfig.toJsArray(modelData ? modelData.items : null)
                             readonly property var allRows: SidePanelConfig.quickSettingsRows || []
                             readonly property bool canRemoveItem: SidePanelConfig.activeItemsCount > 1
 

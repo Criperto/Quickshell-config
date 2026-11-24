@@ -175,11 +175,15 @@ Singleton {
     readonly property bool hasVolumeRow: QuickLogic.hasVolumeRow(quickSettingsRows)
     readonly property int activeItemsCount: QuickLogic.countActiveItems(quickSettingsRows)
 
-    // Física SpringAnimation reutilizada del sistema (crítica sin rebote)
-    readonly property real tileSpring: 8.0
-    readonly property real tileDamping: 0.88
-    readonly property real tileMass: 0.45
+    // Física SpringAnimation estable del sistema (sin divergencia en masa ni rebote excesivo)
+    readonly property real tileSpring: 10.0
+    readonly property real tileDamping: 0.65
+    readonly property real tileMass: 1.0
     readonly property real tileEpsilon: 0.25
+
+    function toJsArray(val) {
+        return QuickLogic.asArray(val);
+    }
 
     function _syncParsedQuickSettings() {
         var btns = QuickLogic.normalizeCustomButtons(root.customQuickButtonsJson);

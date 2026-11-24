@@ -17,13 +17,14 @@ Singleton {
 
     // Lista filtrada de botones custom con statusCommand activo y colocados actualmente en la grilla
     readonly property var monitoredButtons: {
-        var rows = SidePanelConfig.quickSettingsRows || [];
+        var rows = QuickLogic.asArray(SidePanelConfig.quickSettingsRows);
         var activeIds = {};
         for (var i = 0; i < rows.length; i++) {
             var r = rows[i];
-            if (!r || r.type !== "tiles" || !Array.isArray(r.items)) continue;
-            for (var c = 0; c < r.items.length; c++) {
-                var tid = r.items[c];
+            if (!r || r.type !== "tiles") continue;
+            var items = QuickLogic.asArray(r.items);
+            for (var c = 0; c < items.length; c++) {
+                var tid = items[c];
                 if (tid && String(tid).indexOf("custom_") === 0) {
                     activeIds[tid] = true;
                 }
