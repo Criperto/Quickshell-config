@@ -5,6 +5,7 @@ mod file_picker;
 mod icons;
 mod pkg_catalog;
 mod shortcuts;
+mod slurp_call;
 mod spell;
 mod theme;
 mod utils;
@@ -14,7 +15,7 @@ use std::env;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Uso: qs-helper <desktop | file-picker | icons | cursors | shortcuts | spell | bluetooth | theme | has-alpha | wallpaper-conf> [args...]");
+        eprintln!("Uso: qs-helper <desktop | file-picker | icons | cursors | shortcuts | slurp-call | spell | bluetooth | theme | has-alpha | wallpaper-conf> [args...]");
         std::process::exit(1);
     }
 
@@ -26,6 +27,7 @@ fn main() {
         "pkg-catalog" => pkg_catalog::run(&args[2..]),
         "cursors" => cursors::run(&args[2..]),
         "shortcuts" => shortcuts::run(&args[2..]),
+        "slurp-call" => slurp_call::run(&args[2..]),
         "spell" => spell::run(&args[2..]),
         "bluetooth" => bluetooth::run(&args[2..]),
         "theme" => theme::run_theme(&args[2..]),
@@ -40,6 +42,7 @@ fn main() {
             println!("  pkg-catalog    Consultar catálogo AppStream/pacman/AUR e iconos");
             println!("  cursors        Extraer vistas previas de cursores X11");
             println!("  shortcuts      Administrador de atajos para Hyprland");
+            println!("  slurp-call     Solicitar selección al applet residente vía socket UNIX");
             println!("  spell          Gestor de diccionarios Hunspell");
             println!("  bluetooth      Extractor y controlador de estado Bluetooth");
             println!("  theme          Generar paleta Material You y plantillas vía Matugen");

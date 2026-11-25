@@ -4,7 +4,14 @@
 unset QS_CONFIG_NAME
 export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
+XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+SHELL_DIR="$XDG_CFG/quickshell/CripertoShell"
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+SOCK_PATH="${QS_SLURP_SOCK:-$RUNTIME_DIR/qs-slurp.sock}"
+QS_HELPER="$SHELL_DIR/bin/qs-helper"
+if [ ! -x "$QS_HELPER" ]; then
+    QS_HELPER="$(command -v qs-helper 2>/dev/null || true)"
+fi
 
 _list_monitors() {
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
@@ -29,12 +36,16 @@ _list_monitors() {
     fi
 }
 
-MONITORS=$(_list_monitors)
+if [ -n "${QS_SLURP_MONITORS:-}" ]; then
+    MONITORS="$QS_SLURP_MONITORS"
+else
+    MONITORS=$(_list_monitors)
+fi
 
 MUST_CLEANUP=0
 for mon in $MONITORS; do
     if [ ! -f "$RUNTIME_DIR/qs_screengrab_${mon}.png" ]; then
-        grim -o "$mon" "$RUNTIME_DIR/qs_screengrab_${mon}.png" &
+        grim -l 0 -o "$mon" "$RUNTIME_DIR/qs_screengrab_${mon}.png" &
         MUST_CLEANUP=1
     fi
 done
@@ -49,4 +60,58 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-NO_COLOR=1 qs -p ~/.config/quickshell/CripertoShell/Services/slurp.qml 2>/dev/null | grep -oP '(?<=SELECTION:).*' | head -n 1
+_json_escape() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    printf '%s' "$s"
+}
+
+_build_payload() {
+    local parts=()
+    local img_entries=""
+    local mon path
+    for mon in $MONITORS; do
+        path="$RUNTIME_DIR/qs_screengrab_${mon}.png"
+        if [ -f "$path" ]; then
+            [ -n "$img_entries" ] && img_entries="${img_entries},"
+            img_entries="${img_entries}\"$(_json_escape "$mon")\":\"$(_json_escape "$path")\""
+        fi
+    done
+    [ -n "$img_entries" ] && parts+=("\"imagePaths\":{${img_entries}}")
+    [ -n "${SLURP_BG_COLOR:-}" ] && parts+=("\"bgColor\":\"$(_json_escape "$SLURP_BG_COLOR")\"")
+    [ -n "${SLURP_BG_OPACITY:-}" ] && parts+=("\"bgOpacity\":\"$(_json_escape "$SLURP_BG_OPACITY")\"")
+    [ -n "${SLURP_BORDER_COLOR:-}" ] && parts+=("\"borderColor\":\"$(_json_escape "$SLURP_BORDER_COLOR")\"")
+    if [ "${SLURP_SHOW_MAGNIFIER:-}" = "false" ]; then
+        parts+=("\"showMagnifier\":false")
+    elif [ "${SLURP_SHOW_MAGNIFIER:-}" = "true" ]; then
+        parts+=("\"showMagnifier\":true")
+    fi
+
+    local IFS=','
+    printf '{%s}' "${parts[*]}"
+}
+
+if [ -S "$SOCK_PATH" ]; then
+    PAYLOAD=$(_build_payload)
+    if [ -n "$QS_HELPER" ] && [ -x "$QS_HELPER" ]; then
+        OUT=$("$QS_HELPER" slurp-call "$SOCK_PATH" "$PAYLOAD")
+        RC=$?
+        if [ "$RC" -eq 0 ]; then
+            [ -n "$OUT" ] && printf '%s\n' "$OUT"
+            exit 0
+        fi
+    elif command -v socat >/dev/null 2>&1; then
+        if OUT=$(printf '%s\n' "$PAYLOAD" | socat - "UNIX-CONNECT:$SOCK_PATH" 2>/dev/null); then
+            case "$OUT" in
+                SELECTION:*)
+                    SEL="${OUT#SELECTION:}"
+                    [ -n "$SEL" ] && printf '%s\n' "$SEL"
+                    ;;
+            esac
+            exit 0
+        fi
+    fi
+fi
+
+NO_COLOR=1 qs -p "$SHELL_DIR/Services/slurp.qml" 2>/dev/null | grep -oP '(?<=SELECTION:).*' | head -n 1

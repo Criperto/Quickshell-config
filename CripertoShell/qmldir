@@ -158,5 +158,7 @@ SourceChips      1.0 modules/sidepanel/submenus/wallpaper_searcher/SourceChips.q
 GameOverlaySessionState 1.0 modules/game_overlay/GameOverlaySessionState.qml
 GameOverlayApplet 1.0 modules/game_overlay/GameOverlayApplet.qml
 GameOverlay      1.0 modules/game_overlay/GameOverlay.qml
+SlurpOverlay     1.0 Services/SlurpOverlay.qml
+SlurpApplet      1.0 modules/slurp/SlurpApplet.qml
 
 
