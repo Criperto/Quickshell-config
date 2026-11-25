@@ -568,6 +568,10 @@ ShellRoot {
         }
     }
 
+    // Selector de área residente embebido — socket $XDG_RUNTIME_DIR/qs-slurp.sock
+    SlurpApplet {
+    }
+
     // Servicio en segundo plano para gestión de energía, inactividad e inhibidores
     readonly property var _powerManager: PowerManagementService
 
