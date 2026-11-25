@@ -171,6 +171,7 @@ Singleton {
     readonly property int maxQuickRows: QuickLogic.MAX_ROWS
     readonly property int maxTilesPerRow: QuickLogic.MAX_TILES_PER_ROW
     readonly property int totalGridCols: QuickLogic.TOTAL_GRID_COLS
+    readonly property int minTileSpan: QuickLogic.MIN_TILE_SPAN
     property var customQuickButtons: []
     property var _customButtonByIdMap: ({})
     property var quickSettingsRows: QuickLogic.defaultRows()
@@ -189,12 +190,16 @@ Singleton {
         return QuickLogic.asArray(val);
     }
 
-    function computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan) {
-        return QuickLogic.computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan);
+    function computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan, rawSpanScale) {
+        return QuickLogic.computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan, rawSpanScale);
     }
 
-    function normalizeRowSpans(itemCount, rawSpans) {
-        return QuickLogic.normalizeRowSpans(itemCount, rawSpans);
+    function normalizeRowSpans(itemCount, rawSpans, rawSpanScale) {
+        return QuickLogic.normalizeRowSpans(itemCount, rawSpans, rawSpanScale);
+    }
+
+    function snapResizeSpan(rawUnits, currentSpan, minSpan, maxSpan) {
+        return QuickLogic.snapResizeSpan(rawUnits, currentSpan, minSpan, maxSpan);
     }
 
     function resolveCustomIcon(iconStr) {

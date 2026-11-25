@@ -50,7 +50,7 @@ ColumnLayout {
             var rType = r.type ? String(r.type) : "tiles";
             if (rType === "tiles") {
                 var rawItems = SidePanelConfig.toJsArray(r.items);
-                var rawSpans = SidePanelConfig.normalizeRowSpans(rawItems.length, r.spans);
+                var rawSpans = SidePanelConfig.normalizeRowSpans(rawItems.length, r.spans, r.spanScale);
                 var visItems = [];
                 var visSpans = [];
                 var origIndices = [];
@@ -58,7 +58,7 @@ ColumnLayout {
                     var tid = String(rawItems[k] || "");
                     if (tid !== "" && qsGrid.qsCatalog.isTileSupported(tid)) {
                         visItems.push(tid);
-                        visSpans.push(rawSpans[k] || 1);
+                        visSpans.push(rawSpans[k] || SidePanelConfig.minTileSpan);
                         origIndices.push(k);
                     }
                 }
@@ -67,7 +67,7 @@ ColumnLayout {
                     filtered.push({
                         "rowType": "tiles",
                         "itemsJson": JSON.stringify(visItems),
-                        "spansJson": JSON.stringify(SidePanelConfig.normalizeRowSpans(visItems.length, visSpans)),
+                        "spansJson": JSON.stringify(SidePanelConfig.normalizeRowSpans(visItems.length, visSpans, SidePanelConfig.totalGridCols)),
                         "origIndicesJson": JSON.stringify(origIndices),
                         "sourceRowIndex": i
                     });
@@ -88,7 +88,7 @@ ColumnLayout {
             filtered.push({
                 "rowType": "tiles",
                 "itemsJson": JSON.stringify(["settings"]),
-                "spansJson": JSON.stringify([4]),
+                "spansJson": JSON.stringify([SidePanelConfig.totalGridCols]),
                 "origIndicesJson": JSON.stringify([0]),
                 "sourceRowIndex": -1
             });
@@ -549,7 +549,7 @@ ColumnLayout {
                             var rawRow = qsGrid.rowsModel[sr];
                             if (!rawRow || rawRow.type !== "tiles") return;
                             var rawItems = SidePanelConfig.toJsArray(rawRow.items);
-                            var fullSpans = SidePanelConfig.normalizeRowSpans(rawItems.length, rawRow.spans);
+                            var fullSpans = SidePanelConfig.normalizeRowSpans(rawItems.length, rawRow.spans, rawRow.spanScale);
                             var visToOrig = rowBlock.origIndicesArr;
                             if (visToOrig.length === rawItems.length) {
                                 SidePanelConfig.setRowSpans(sr, committedVisSpans);

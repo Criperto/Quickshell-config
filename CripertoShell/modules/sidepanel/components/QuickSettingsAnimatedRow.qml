@@ -53,11 +53,11 @@ Item {
 
     readonly property int itemCount: Math.max(1, rowListModel.count)
     readonly property int gridCols: SidePanelConfig.totalGridCols
+    readonly property int minTileSpan: SidePanelConfig.minTileSpan
     readonly property real itemGap: 12
-    readonly property real unitWidth: rowRoot.width > 0
-        ? Math.max(24, (rowRoot.width - itemGap * (gridCols - 1)) / gridCols)
-        : 80
-    readonly property real unitStep: unitWidth + itemGap
+    readonly property real pitchWidth: rowRoot.width > 0
+        ? Math.max(12, (rowRoot.width + itemGap) / gridCols)
+        : 33.33
 
     readonly property bool isDropTargetRow: dragController
         && dragController.active
@@ -77,7 +77,7 @@ Item {
             }
         }
         var rawSpans = rowRoot._previewSpans ? rowRoot._previewSpans : rowRoot.spansArr;
-        var normSpans = SidePanelConfig.normalizeRowSpans(target.length, rawSpans);
+        var normSpans = SidePanelConfig.normalizeRowSpans(target.length, rawSpans, gridCols);
 
         // 1. Quitar los que ya no pertenecen a esta fila
         for (var i = rowListModel.count - 1; i >= 0; i--) {
@@ -90,7 +90,7 @@ Item {
         var colCursor = 0;
         for (var t = 0; t < target.length; t++) {
             var wantId = String(target[t]);
-            var wantSpan = normSpans[t] || 1;
+            var wantSpan = normSpans[t] || rowRoot.minTileSpan;
             var wantCol = colCursor;
             colCursor += wantSpan;
 
@@ -134,8 +134,8 @@ Item {
         if (n <= 0 || rowRoot.width <= 0) return 0;
         for (var i = 0; i < n; i++) {
             var entry = rowListModel.get(i);
-            var ix = entry.colOffset * rowRoot.unitStep;
-            var iw = entry.tileSpan * rowRoot.unitWidth + Math.max(0, entry.tileSpan - 1) * rowRoot.itemGap;
+            var ix = entry.colOffset * rowRoot.pitchWidth;
+            var iw = Math.max(40, entry.tileSpan * rowRoot.pitchWidth - rowRoot.itemGap);
             if (localX < ix + iw * 0.5) {
                 return i;
             }
@@ -154,8 +154,8 @@ Item {
             required property int index
 
             readonly property int slotIndex: index
-            readonly property real targetX: colOffset * rowRoot.unitStep
-            readonly property real targetW: tileSpan * rowRoot.unitWidth + Math.max(0, tileSpan - 1) * rowRoot.itemGap
+            readonly property real targetX: colOffset * rowRoot.pitchWidth
+            readonly property real targetW: Math.max(40, tileSpan * rowRoot.pitchWidth - rowRoot.itemGap)
             readonly property bool isBeingDragged: rowRoot.dragController
                 && rowRoot.dragController.active
                 && rowRoot.dragController.sourceOrigin === "grid"
@@ -168,12 +168,12 @@ Item {
             z: isResizing ? 10 : 0
 
             tileSpec: rowRoot.catalog ? rowRoot.catalog.getTileSpec(tileDelegate.tileId) : null
-            compactMode: tileSpan <= 1
+            compactMode: tileSpan < 6
             span: tileSpan
-            minSpan: 1
-            maxSpan: Math.max(1, rowRoot.gridCols - (rowRoot.itemCount - 1))
-            resizeUnitStep: rowRoot.unitStep
-            resizable: rowRoot.itemCount < rowRoot.gridCols
+            minSpan: rowRoot.minTileSpan
+            maxSpan: Math.max(rowRoot.minTileSpan, rowRoot.gridCols - (rowRoot.itemCount - 1) * rowRoot.minTileSpan)
+            resizeUnitStep: rowRoot.pitchWidth
+            resizable: rowRoot.itemCount < 4
             interactive: true
             editMode: rowRoot.editMode
             dragHost: rowRoot.dragHost ? rowRoot.dragHost : rowRoot.panelRoot
@@ -221,7 +221,8 @@ Item {
                     rowRoot.itemsArr,
                     rowRoot.spansArr,
                     tileDelegate.slotIndex,
-                    desiredSpan
+                    desiredSpan,
+                    rowRoot.gridCols
                 );
                 rowRoot.syncModel();
             }
@@ -230,9 +231,10 @@ Item {
                     rowRoot.itemsArr,
                     rowRoot.spansArr,
                     tileDelegate.slotIndex,
-                    desiredSpan
+                    desiredSpan,
+                    rowRoot.gridCols
                 );
-                var currentNorm = SidePanelConfig.normalizeRowSpans(rowRoot.itemsArr.length, rowRoot.spansArr);
+                var currentNorm = SidePanelConfig.normalizeRowSpans(rowRoot.itemsArr.length, rowRoot.spansArr, rowRoot.gridCols);
                 if (JSON.stringify(committed) === JSON.stringify(currentNorm)) {
                     rowRoot._previewSpans = null;
                     rowRoot.syncModel();
@@ -297,11 +299,11 @@ Item {
             if (n <= 0 || slot <= 0) return -2;
             if (slot >= n) {
                 var last = rowListModel.get(n - 1);
-                var endX = last.colOffset * rowRoot.unitStep + last.tileSpan * rowRoot.unitWidth + Math.max(0, last.tileSpan - 1) * rowRoot.itemGap;
+                var endX = last.colOffset * rowRoot.pitchWidth + Math.max(40, last.tileSpan * rowRoot.pitchWidth - rowRoot.itemGap);
                 return Math.min(rowRoot.width - 4, endX + 2);
             }
             var target = rowListModel.get(slot);
-            return target.colOffset * rowRoot.unitStep - (rowRoot.itemGap * 0.5) - 2;
+            return target.colOffset * rowRoot.pitchWidth - (rowRoot.itemGap * 0.5) - 2;
         }
         color: Theme.accent
     }

@@ -5,7 +5,9 @@
 
 var MAX_ROWS = 5;
 var MAX_TILES_PER_ROW = 4;
-var TOTAL_GRID_COLS = 4;
+var TOTAL_GRID_COLS = 12;
+var MIN_TILE_SPAN = 3;
+var RESIZE_STOPS = [3, 4, 6, 8, 9, 12];
 var ALLOWED_EVAL_MODES = ["auto", "exit_code", "stdout_text", "json"];
 var SLIDER_ROW_TYPES = { "volume": true, "brightness": true };
 var ALLOWED_ICON_EXT_RE = /\.(svg|png|webp|jpg|jpeg|ico|xpm)$/i;
@@ -17,34 +19,49 @@ function isSliderRowType(t) {
 
 function defaultSpansForCount(count) {
     if (count <= 0) return [];
-    if (count === 1) return [4];
-    if (count === 2) return [2, 2];
-    if (count === 3) return [2, 1, 1];
-    return [1, 1, 1, 1];
+    if (count === 1) return [12];
+    if (count === 2) return [6, 6];
+    if (count === 3) return [4, 4, 4];
+    return [3, 3, 3, 3];
 }
 
-function normalizeRowSpans(itemCount, rawSpans) {
+function normalizeRowSpans(itemCount, rawSpans, rawSpanScale) {
     var n = Math.max(0, Math.min(MAX_TILES_PER_ROW, parseInt(itemCount, 10) || 0));
     if (n === 0) return [];
     var src = asArray(rawSpans);
     if (src.length !== n) {
         return defaultSpansForCount(n);
     }
+
+    var parsed = [];
+    var legacySum = 0;
+    var allLegacyInts = (parseInt(rawSpanScale, 10) !== TOTAL_GRID_COLS);
+    for (var k = 0; k < n; k++) {
+        var pv = parseInt(src[k], 10);
+        parsed.push(pv);
+        if (isNaN(pv) || pv < 1 || pv > MAX_TILES_PER_ROW) {
+            allLegacyInts = false;
+        } else {
+            legacySum += pv;
+        }
+    }
+    var scaleFactor = (allLegacyInts && legacySum <= MAX_TILES_PER_ROW) ? 3 : 1;
+
     var spans = [];
     var sum = 0;
-    var maxAllowedSingle = TOTAL_GRID_COLS - (n - 1);
+    var maxAllowedSingle = TOTAL_GRID_COLS - MIN_TILE_SPAN * (n - 1);
     for (var i = 0; i < n; i++) {
-        var v = parseInt(src[i], 10);
-        if (isNaN(v) || v < 1) v = 1;
+        var v = parsed[i];
+        v = isNaN(v) ? MIN_TILE_SPAN : (v * scaleFactor);
+        if (v < MIN_TILE_SPAN) v = MIN_TILE_SPAN;
         if (v > maxAllowedSingle) v = maxAllowedSingle;
         spans.push(v);
         sum += v;
     }
-    // Reducir desde el final si supera TOTAL_GRID_COLS garantizando invariant sum <= 4
     while (sum > TOTAL_GRID_COLS) {
         var reduced = false;
         for (var j = n - 1; j >= 0; j--) {
-            if (spans[j] > 1) {
+            if (spans[j] > MIN_TILE_SPAN) {
                 spans[j] -= 1;
                 sum -= 1;
                 reduced = true;
@@ -54,6 +71,45 @@ function normalizeRowSpans(itemCount, rawSpans) {
         if (!reduced) break;
     }
     return spans;
+}
+
+function snapResizeSpan(rawUnits, currentSpan, minSpan, maxSpan) {
+    var lo = Math.max(MIN_TILE_SPAN, parseInt(minSpan, 10) || MIN_TILE_SPAN);
+    var hi = Math.min(TOTAL_GRID_COLS, parseInt(maxSpan, 10) || TOTAL_GRID_COLS);
+    if (hi < lo) hi = lo;
+
+    var stops = [];
+    for (var i = 0; i < RESIZE_STOPS.length; i++) {
+        var s = RESIZE_STOPS[i];
+        if (s >= lo && s <= hi) stops.push(s);
+    }
+    if (stops.length === 0) stops.push(lo);
+    if (stops[0] > lo) stops.unshift(lo);
+    if (stops[stops.length - 1] < hi) stops.push(hi);
+
+    var cur = Math.max(lo, Math.min(hi, parseInt(currentSpan, 10) || stops[0]));
+    var idx = 0;
+    var bestDist = 999;
+    for (var k = 0; k < stops.length; k++) {
+        var d = Math.abs(stops[k] - cur);
+        if (d < bestDist) {
+            bestDist = d;
+            idx = k;
+        }
+    }
+
+    var hysteresis = 0.14;
+    while (idx + 1 < stops.length) {
+        var upMid = (stops[idx] + stops[idx + 1]) * 0.5 + hysteresis;
+        if (rawUnits >= upMid) idx += 1;
+        else break;
+    }
+    while (idx - 1 >= 0) {
+        var downMid = (stops[idx] + stops[idx - 1]) * 0.5 - hysteresis;
+        if (rawUnits <= downMid) idx -= 1;
+        else break;
+    }
+    return stops[idx];
 }
 
 function resolveIconUrl(iconStr, iconsPath, resolvePathFn) {
@@ -104,8 +160,8 @@ var BUILTIN_IDS = [
 
 function defaultRows() {
     return [
-        { type: "tiles", columns: 2, items: ["wifi", "bluetooth"], spans: [2, 2] },
-        { type: "tiles", columns: 2, items: ["nightlight", "recording"], spans: [2, 2] },
+        { type: "tiles", columns: 2, spanScale: TOTAL_GRID_COLS, items: ["wifi", "bluetooth"], spans: [6, 6] },
+        { type: "tiles", columns: 2, spanScale: TOTAL_GRID_COLS, items: ["nightlight", "recording"], spans: [6, 6] },
         { type: "volume" }
     ];
 }
@@ -150,6 +206,9 @@ function _cloneRows(rows) {
         } else {
             var items = asArray(r.items);
             var cloned = { type: "tiles", columns: items.length, items: items };
+            if (r.spanScale !== undefined && r.spanScale !== null) {
+                cloned.spanScale = r.spanScale;
+            }
             if (r.spans !== undefined && r.spans !== null) {
                 cloned.spans = asArray(r.spans);
             }
@@ -318,11 +377,12 @@ function normalizeRows(rawInput, validIdMap) {
         }
         if (items.length > 0) {
             var normSpans = (keptSpans.length === items.length)
-                ? normalizeRowSpans(items.length, keptSpans)
+                ? normalizeRowSpans(items.length, keptSpans, r.spanScale)
                 : defaultSpansForCount(items.length);
             out.push({
                 type: "tiles",
                 columns: items.length,
+                spanScale: TOTAL_GRID_COLS,
                 items: items,
                 spans: normSpans
             });
@@ -384,50 +444,71 @@ function getAvailableTileIds(rows, allIds) {
 }
 
 function _insertIntoTileRow(row, slotIdx, cleanId, preferredSpan) {
-    var curSpans = normalizeRowSpans(row.items.length, row.spans);
+    var curSpans = normalizeRowSpans(row.items.length, row.spans, row.spanScale);
     var idx = Math.max(0, Math.min(row.items.length, slotIdx));
     var used = 0;
     for (var s = 0; s < curSpans.length; s++) used += curSpans[s];
     var free = Math.max(0, TOTAL_GRID_COLS - used);
-    var newSpan = 1;
-    if (free >= 1) {
-        if (preferredSpan && preferredSpan >= 1) {
-            newSpan = Math.min(free, Math.round(preferredSpan));
+    var pref = (preferredSpan && preferredSpan >= MIN_TILE_SPAN) ? Math.round(preferredSpan) : 0;
+
+    // Transiciones naturales en proporción exacta cuando el usuario agrega desde el pool
+    if (row.items.length === 1 && curSpans[0] === 12 && (!pref || pref >= 6)) {
+        curSpans = [6];
+        free = 6;
+        pref = 6;
+    } else if (row.items.length === 2 && curSpans[0] === 6 && curSpans[1] === 6 && (!pref || pref <= 4)) {
+        row.items.splice(idx, 0, cleanId);
+        row.spans = [4, 4, 4];
+        row.spanScale = TOTAL_GRID_COLS;
+        row.columns = row.items.length;
+        return;
+    }
+
+    var newSpan = MIN_TILE_SPAN;
+    if (free >= MIN_TILE_SPAN) {
+        if (pref >= MIN_TILE_SPAN) {
+            newSpan = Math.min(free, pref);
         } else if (row.items.length === 0) {
             newSpan = TOTAL_GRID_COLS;
-        } else if (row.items.length === 1 && curSpans[0] === 2) {
-            newSpan = 2;
+        } else if (row.items.length === 1 && curSpans[0] === 6) {
+            newSpan = 6;
+        } else if (row.items.length === 2 && curSpans[0] === 4 && curSpans[1] === 4) {
+            newSpan = 4;
         } else {
-            newSpan = 1;
+            newSpan = MIN_TILE_SPAN;
         }
     } else {
-        // Ceder 1 columna del botón más ancho para hacer lugar sin pasar TOTAL_GRID_COLS
-        var bestIdx = -1;
-        var bestSpan = 1;
-        for (var k = 0; k < curSpans.length; k++) {
-            if (curSpans[k] > bestSpan || (curSpans[k] === bestSpan && k >= idx)) {
-                bestSpan = curSpans[k];
-                bestIdx = k;
+        newSpan = MIN_TILE_SPAN;
+        var need = MIN_TILE_SPAN - free;
+        // Ceder columnas (1 a 1 del hermano más ancho > MIN_TILE_SPAN) hasta liberar MIN_TILE_SPAN
+        while (need > 0) {
+            var bestIdx = -1;
+            var bestSpan = MIN_TILE_SPAN;
+            for (var k = 0; k < curSpans.length; k++) {
+                if (curSpans[k] > bestSpan || (curSpans[k] === bestSpan && curSpans[k] > MIN_TILE_SPAN && k >= idx)) {
+                    bestSpan = curSpans[k];
+                    bestIdx = k;
+                }
             }
-        }
-        if (bestIdx >= 0 && curSpans[bestIdx] > 1) {
+            if (bestIdx < 0) break;
             curSpans[bestIdx] -= 1;
+            need -= 1;
         }
-        newSpan = 1;
     }
     row.items.splice(idx, 0, cleanId);
     curSpans.splice(idx, 0, newSpan);
     row.spans = curSpans;
+    row.spanScale = TOTAL_GRID_COLS;
     row.columns = row.items.length;
 }
 
-function computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan) {
+function computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan, rawSpanScale) {
     var n = asArray(items).length;
     if (n <= 0 || tileIdx < 0 || tileIdx >= n) return [];
-    var spans = normalizeRowSpans(n, rawSpans);
+    var spans = normalizeRowSpans(n, rawSpans, rawSpanScale);
     var oldSpan = spans[tileIdx];
-    var maxPossible = TOTAL_GRID_COLS - (n - 1);
-    var target = Math.max(1, Math.min(maxPossible, Math.round(desiredSpan)));
+    var maxPossible = TOTAL_GRID_COLS - MIN_TILE_SPAN * (n - 1);
+    var target = Math.max(MIN_TILE_SPAN, Math.min(maxPossible, Math.round(desiredSpan)));
     if (target === oldSpan) return spans;
 
     if (target < oldSpan) {
@@ -443,26 +524,24 @@ function computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan) {
     spans[tileIdx] += takeFree;
     need -= takeFree;
 
-    // Al expandir sin espacio libre, comprimir vecinos > 1 (derecha primero, luego izquierda)
+    // Al expandir sin espacio libre, comprimir vecinos > MIN_TILE_SPAN equilibradamente
     while (need > 0) {
         var borrowed = false;
         for (var r = tileIdx + 1; r < n && need > 0; r++) {
-            if (spans[r] > 1) {
+            if (spans[r] > MIN_TILE_SPAN) {
                 spans[r] -= 1;
                 spans[tileIdx] += 1;
                 need -= 1;
                 borrowed = true;
-                break;
             }
         }
-        if (!borrowed) {
+        if (need > 0) {
             for (var l = tileIdx - 1; l >= 0 && need > 0; l--) {
-                if (spans[l] > 1) {
+                if (spans[l] > MIN_TILE_SPAN) {
                     spans[l] -= 1;
                     spans[tileIdx] += 1;
                     need -= 1;
                     borrowed = true;
-                    break;
                 }
             }
         }
@@ -477,7 +556,8 @@ function setRowSpans(rows, rowIdx, nextSpans, validIdMap) {
     if (rowIdx < 0 || rowIdx >= next.length) return normalizeRows(next, idMap);
     var r = next[rowIdx];
     if (!r || r.type !== "tiles") return normalizeRows(next, idMap);
-    r.spans = normalizeRowSpans(r.items.length, nextSpans);
+    r.spans = normalizeRowSpans(r.items.length, nextSpans, TOTAL_GRID_COLS);
+    r.spanScale = TOTAL_GRID_COLS;
     return normalizeRows(next, idMap);
 }
 
@@ -512,7 +592,7 @@ function insertNewRowWithTile(rows, atRowIdx, tileId, validIdMap) {
     var idx = (typeof atRowIdx === "number" && !isNaN(atRowIdx))
         ? Math.max(0, Math.min(next.length, Math.round(atRowIdx)))
         : next.length;
-    next.splice(idx, 0, { type: "tiles", columns: 1, items: [cleanId], spans: [TOTAL_GRID_COLS] });
+    next.splice(idx, 0, { type: "tiles", columns: 1, spanScale: TOTAL_GRID_COLS, items: [cleanId], spans: [TOTAL_GRID_COLS] });
     return normalizeRows(next, idMap);
 }
 
@@ -527,7 +607,6 @@ function appendTileSmart(rows, tileId, validIdMap) {
         return normalizeRows(next, idMap);
     }
 
-    // Buscar la última fila "tiles" con espacio (< 4)
     for (var i = next.length - 1; i >= 0; i--) {
         if (next[i] && next[i].type === "tiles" && next[i].items.length < MAX_TILES_PER_ROW) {
             _insertIntoTileRow(next[i], next[i].items.length, cleanId, 0);
@@ -535,14 +614,12 @@ function appendTileSmart(rows, tileId, validIdMap) {
         }
     }
 
-    // Si todas las filas están llenas (o solo existen sliders) y hay espacio para nueva fila
     if (next.length < MAX_ROWS) {
-        // Insertar antes de los sliders finales para mantener ergonomía
         var insertAt = next.length;
         while (insertAt > 0 && next[insertAt - 1] && isSliderRowType(next[insertAt - 1].type)) {
             insertAt--;
         }
-        next.splice(insertAt, 0, { type: "tiles", columns: 1, items: [cleanId], spans: [TOTAL_GRID_COLS] });
+        next.splice(insertAt, 0, { type: "tiles", columns: 1, spanScale: TOTAL_GRID_COLS, items: [cleanId], spans: [TOTAL_GRID_COLS] });
     }
     return normalizeRows(next, idMap);
 }
@@ -556,9 +633,9 @@ function moveGridTile(rows, fromRow, fromIdx, toRow, toIdx, asNewRow, validIdMap
         return normalizeRows(rows, idMap);
     }
 
-    var srcSpans = normalizeRowSpans(srcRow.items.length, srcRow.spans);
+    var srcSpans = normalizeRowSpans(srcRow.items.length, srcRow.spans, srcRow.spanScale);
     var movingId = srcRow.items[fromIdx];
-    var movingSpan = srcSpans[fromIdx] || 1;
+    var movingSpan = srcSpans[fromIdx] || MIN_TILE_SPAN;
 
     if (asNewRow) {
         var willDropSrcRow = (srcRow.items.length === 1);
@@ -568,6 +645,7 @@ function moveGridTile(rows, fromRow, fromIdx, toRow, toIdx, asNewRow, validIdMap
         srcRow.items.splice(fromIdx, 1);
         srcSpans.splice(fromIdx, 1);
         srcRow.spans = srcSpans;
+        srcRow.spanScale = TOTAL_GRID_COLS;
         var adjToRow = toRow;
         if (srcRow.items.length === 0) {
             next.splice(fromRow, 1);
@@ -576,7 +654,7 @@ function moveGridTile(rows, fromRow, fromIdx, toRow, toIdx, asNewRow, validIdMap
             srcRow.columns = srcRow.items.length;
         }
         var clampedRow = Math.max(0, Math.min(next.length, adjToRow));
-        next.splice(clampedRow, 0, { type: "tiles", columns: 1, items: [movingId], spans: [movingSpan] });
+        next.splice(clampedRow, 0, { type: "tiles", columns: 1, spanScale: TOTAL_GRID_COLS, items: [movingId], spans: [movingSpan] });
         return normalizeRows(next, idMap);
     }
 
@@ -592,6 +670,7 @@ function moveGridTile(rows, fromRow, fromIdx, toRow, toIdx, asNewRow, validIdMap
         srcRow.items.splice(clampedIdx, 0, movingId);
         srcSpans.splice(clampedIdx, 0, movingSpan);
         srcRow.spans = srcSpans;
+        srcRow.spanScale = TOTAL_GRID_COLS;
         srcRow.columns = srcRow.items.length;
         return normalizeRows(next, idMap);
     }
@@ -603,6 +682,7 @@ function moveGridTile(rows, fromRow, fromIdx, toRow, toIdx, asNewRow, validIdMap
     srcRow.items.splice(fromIdx, 1);
     srcSpans.splice(fromIdx, 1);
     srcRow.spans = srcSpans;
+    srcRow.spanScale = TOTAL_GRID_COLS;
     var insertPos = Math.max(0, Math.min(dstRow.items.length, toIdx));
     _insertIntoTileRow(dstRow, insertPos, movingId, movingSpan);
 
@@ -623,10 +703,11 @@ function removeGridTile(rows, rowIdx, itemIdx, validIdMap) {
     if (!r || r.type !== "tiles" || itemIdx < 0 || itemIdx >= r.items.length) {
         return normalizeRows(rows, idMap);
     }
-    var spans = normalizeRowSpans(r.items.length, r.spans);
+    var spans = normalizeRowSpans(r.items.length, r.spans, r.spanScale);
     r.items.splice(itemIdx, 1);
     spans.splice(itemIdx, 1);
     r.spans = spans;
+    r.spanScale = TOTAL_GRID_COLS;
     if (r.items.length === 0) {
         next.splice(rowIdx, 1);
     } else {
@@ -701,7 +782,7 @@ function removeTileIdEverywhere(rows, tileId, validIdMap, skipMinGuard) {
         var r = next[i];
         if (!r || r.type !== "tiles") continue;
         var items = asArray(r.items);
-        var spans = normalizeRowSpans(items.length, r.spans);
+        var spans = normalizeRowSpans(items.length, r.spans, r.spanScale);
         for (var c = items.length - 1; c >= 0; c--) {
             if (items[c] === tileId) {
                 items.splice(c, 1);
@@ -710,6 +791,7 @@ function removeTileIdEverywhere(rows, tileId, validIdMap, skipMinGuard) {
         }
         r.items = items;
         r.spans = spans;
+        r.spanScale = TOTAL_GRID_COLS;
         if (r.items.length === 0) {
             next.splice(i, 1);
         } else {
