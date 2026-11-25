@@ -75,26 +75,44 @@ Item {
         settingsMenu.blueLightEnabled   = hasTemp && !hasIdent
     }
 
-    // Toggle via hyprctl hyprsunset IPC (sin matar/reiniciar el proceso)
+    // Toggle via hyprctl hyprsunset IPC con auto-recovery seguro (sin carreras de socket)
     Process {
-        id: sunsetCheckProc
+        id: sunsetApplyProc
+        property var targetArgs: ["identity"]
         running: false
-        command: ["pgrep", "-x", "hyprsunset"]
         onExited: (code, status) => {
-            if (code === 0) {
-                Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(settingsMenu._sunsetFilterTemp)])
-            } else {
-                Quickshell.execDetached(["hyprsunset"])
-                sunsetApplyTimer.restart()
-            }
+            if (code === 0) return
+            sunsetRecoverProc.targetArgs = sunsetApplyProc.targetArgs
+            if (sunsetRecoverProc.running) return
+            sunsetRecoverProc.command = [
+                "/bin/bash", "-c",
+                "exec {fd}<> <(:); " +
+                "pkill -x hyprsunset >/dev/null 2>&1 || true; " +
+                "i=0; while pgrep -x hyprsunset >/dev/null 2>&1; do " +
+                "  i=$((i + 1)); " +
+                "  if [ \"$i\" -ge 20 ]; then pkill -9 -x hyprsunset >/dev/null 2>&1 || true; read -t 0.05 -u \"$fd\" || true; break; fi; " +
+                "  read -t 0.05 -u \"$fd\" || true; " +
+                "done; " +
+                "SOCK_DIR=\"${XDG_RUNTIME_DIR:-/tmp}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}\"; " +
+                "if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && ! pgrep -x hyprsunset >/dev/null 2>&1; then rm -f \"$SOCK_DIR/.hyprsunset.sock\"; fi; " +
+                "nohup hyprsunset >/dev/null 2>&1 </dev/null & " +
+                "j=0; while [ \"$j\" -lt 40 ]; do " +
+                "  if hyprctl hyprsunset gamma >/dev/null 2>&1; then break; fi; " +
+                "  j=$((j + 1)); read -t 0.05 -u \"$fd\" || true; " +
+                "done"
+            ]
+            sunsetRecoverProc.running = true
         }
     }
 
-    Timer {
-        id: sunsetApplyTimer
-        interval: 80
-        repeat: false
-        onTriggered: Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(settingsMenu._sunsetFilterTemp)])
+    Process {
+        id: sunsetRecoverProc
+        property var targetArgs: ["identity"]
+        running: false
+        onExited: (code, status) => {
+            if (code === 0)
+                Quickshell.execDetached(["hyprctl", "hyprsunset"].concat(sunsetRecoverProc.targetArgs))
+        }
     }
 
 
@@ -125,13 +143,11 @@ Item {
     function _toggleBlueLight() {
         var newVal = !settingsMenu.blueLightEnabled
         settingsMenu.blueLightEnabled = newVal
-        if (newVal) {
-            sunsetCheckProc.running = false
-            sunsetCheckProc.running = true
-        } else {
-            sunsetApplyTimer.stop()
-            Quickshell.execDetached(["hyprctl", "hyprsunset", "identity"])
-        }
+        var args = newVal ? ["temperature", String(settingsMenu._sunsetFilterTemp)] : ["identity"]
+        sunsetApplyProc.targetArgs = args
+        sunsetApplyProc.command = ["hyprctl", "hyprsunset"].concat(args)
+        sunsetApplyProc.running = false
+        sunsetApplyProc.running = true
     }
 
     // Escribe side.conf con el nuevo lado.
@@ -367,7 +383,8 @@ Item {
     }
 
     Component.onDestruction: {
-        if (sunsetCheckProc.running) sunsetCheckProc.running = false
-        if (writeSideProc.running)   writeSideProc.running   = false
+        if (sunsetApplyProc.running)   sunsetApplyProc.running   = false
+        if (sunsetRecoverProc.running) sunsetRecoverProc.running = false
+        if (writeSideProc.running)     writeSideProc.running     = false
     }
 }

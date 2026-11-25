@@ -699,79 +699,182 @@ Singleton {
     }
 
     function applySunsetLive() {
-        var cmds = SunsetHelper.buildLiveCommands(_sunsetSnapshot(), new Date());
-        sunsetCmdProc.command = ["/bin/sh", "-c", cmds.join(" && ")];
-        sunsetCmdProc.running = true;
+        _queueFullLiveSnapshot(false);
+        sunsetLiveThrottleTimer.stop();
+        _flushSunsetQueue();
     }
 
-    function reloadSunset() {
-        // Hard reload: mata hyprsunset y lo reinicia.
-        // Usar SOLO cuando cambia la configuración del schedule (hyprsunset lee
-        // el .conf al arrancar para conocer los perfiles con tiempo).
-        var cmds = [];
-        cmds.push("pkill -x hyprsunset || true");
-        var need = root.sunsetEnabled
+    function applyTransientGamma(pct) {
+        var num = Number(pct);
+        if (!isFinite(num)) return;
+        var g = Math.max(10, Math.min(100, Math.round(num)));
+        _enqueueSunsetArgs(["gamma", String(g)], true);
+    }
+
+    function _isSunsetNeeded() {
+        return root.sunsetEnabled
             || root.sunsetGamma !== 100
             || root.sunsetTemp !== 6600
             || root.sunsetFilterTemp !== 6600
             || (root.sunsetScheduled && root.sunsetNightTemp !== 6600);
-        if (need)
-            cmds.push("hyprsunset >/dev/null 2>&1 &");
-        sunsetCmdProc.command = ["/bin/sh", "-c", cmds.join(" && ")];
-        sunsetCmdProc.running = true;
     }
 
-    property var _pendingSunsetArgs: []
-
-    Process {
-        id: sunsetPgProc
-        command: ["pgrep", "-x", "hyprsunset"]
-        running: false
-        onExited: (code, status) => {
-            if (code === 0) {
-                if (root._pendingSunsetArgs.length > 0)
-                    Quickshell.execDetached(["hyprctl", "hyprsunset"].concat(root._pendingSunsetArgs))
-            } else {
-                Quickshell.execDetached(["hyprsunset"])
-                sunsetStartTimer.restart()
-            }
-        }
+    function reloadSunset() {
+        // Hard reload seguro: espera a que el hyprsunset anterior libere el protocolo CTM y el socket
+        // antes de lanzar uno nuevo (evita la condición de carrera que rompe .hyprsunset.sock).
+        sunsetLiveThrottleTimer.stop();
+        _restartSunset(_isSunsetNeeded(), false);
     }
+
+    property var _pendingTempCmd: null
+    property var _pendingGammaCmd: null
+    property bool _sunsetIpcBusy: false
+    property bool _sunsetRecovering: false
+    property bool _pendingSunsetRestart: false
+    property bool _pendingSunsetRestartNeed: false
+    property bool _pendingSunsetApplyLive: false
 
     Timer {
-        id: sunsetStartTimer
-        interval: 120
+        id: sunsetLiveThrottleTimer
+        interval: 30
         repeat: false
-        onTriggered: {
-            if (root._pendingSunsetArgs.length > 0)
-                Quickshell.execDetached(["hyprctl", "hyprsunset"].concat(root._pendingSunsetArgs))
+        onTriggered: root._flushSunsetQueue()
+    }
+
+    Process {
+        id: sunsetIpcProc
+        property var lastCmd: []
+        running: false
+        onExited: (code, status) => {
+            root._sunsetIpcBusy = false;
+            if (code === 0) {
+                root._flushSunsetQueue();
+                return;
+            }
+            if (sunsetIpcProc.lastCmd && sunsetIpcProc.lastCmd.length > 0) {
+                if (sunsetIpcProc.lastCmd[0] === "gamma" && !root._pendingGammaCmd)
+                    root._pendingGammaCmd = sunsetIpcProc.lastCmd;
+                else if (sunsetIpcProc.lastCmd[0] !== "gamma" && !root._pendingTempCmd)
+                    root._pendingTempCmd = sunsetIpcProc.lastCmd;
+            }
+            root._queueFullLiveSnapshot(true);
+            root._restartSunset(true, true);
         }
     }
 
-    function _runSunsetArgs(args, startupDelayMs) {
-        root._pendingSunsetArgs = args;
-        sunsetStartTimer.interval = startupDelayMs || 120;
-        if (sunsetStartTimer.running) {
-            sunsetStartTimer.restart();
+    Process {
+        id: sunsetRecoverProc
+        running: false
+        onExited: (code, status) => {
+            root._sunsetRecovering = false;
+            var applyLive = root._pendingSunsetApplyLive;
+            root._pendingSunsetApplyLive = false;
+            if (root._pendingSunsetRestart) {
+                var need = root._pendingSunsetRestartNeed;
+                root._pendingSunsetRestart = false;
+                root._restartSunset(need, applyLive);
+                return;
+            }
+            if (applyLive) {
+                root._queueFullLiveSnapshot(true);
+            }
+            root._flushSunsetQueue();
+        }
+    }
+
+    function _buildRecoverScript(needStart) {
+        var script =
+            "exec {fd}<> <(:); " +
+            "pkill -x hyprsunset >/dev/null 2>&1 || true; " +
+            "i=0; " +
+            "while pgrep -x hyprsunset >/dev/null 2>&1; do " +
+            "  i=$((i + 1)); " +
+            "  if [ \"$i\" -ge 20 ]; then " +
+            "    pkill -9 -x hyprsunset >/dev/null 2>&1 || true; " +
+            "    read -t 0.05 -u \"$fd\" || true; " +
+            "    break; " +
+            "  fi; " +
+            "  read -t 0.05 -u \"$fd\" || true; " +
+            "done; " +
+            "SOCK_DIR=\"${XDG_RUNTIME_DIR:-/tmp}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}\"; " +
+            "if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && ! pgrep -x hyprsunset >/dev/null 2>&1; then " +
+            "  rm -f \"$SOCK_DIR/.hyprsunset.sock\"; " +
+            "fi";
+        if (needStart) {
+            script += "; " +
+                "nohup hyprsunset >/dev/null 2>&1 </dev/null & " +
+                "j=0; " +
+                "while [ \"$j\" -lt 40 ]; do " +
+                "  if hyprctl hyprsunset gamma >/dev/null 2>&1; then break; fi; " +
+                "  j=$((j + 1)); " +
+                "  read -t 0.05 -u \"$fd\" || true; " +
+                "done";
+        }
+        return script;
+    }
+
+    function _queueFullLiveSnapshot(preservePending) {
+        var argsList = SunsetHelper.buildLiveArgs(_sunsetSnapshot(), new Date());
+        if (!preservePending || !root._pendingTempCmd)
+            root._pendingTempCmd = argsList[0];
+        if (!preservePending || !root._pendingGammaCmd)
+            root._pendingGammaCmd = argsList[1];
+    }
+
+    function _enqueueSunsetArgs(args, immediate) {
+        if (!args || args.length === 0) return;
+        if (args[0] === "gamma")
+            root._pendingGammaCmd = args.slice();
+        else
+            root._pendingTempCmd = args.slice();
+
+        if (immediate) {
+            sunsetLiveThrottleTimer.stop();
+            _flushSunsetQueue();
+        } else if (!sunsetLiveThrottleTimer.running) {
+            sunsetLiveThrottleTimer.start();
+        }
+    }
+
+    function _restartSunset(needStart, applyLiveAfter) {
+        if (root._sunsetRecovering || root._sunsetIpcBusy) {
+            root._pendingSunsetRestart = true;
+            root._pendingSunsetRestartNeed = needStart;
+            root._pendingSunsetApplyLive = root._pendingSunsetApplyLive || applyLiveAfter;
             return;
         }
-        sunsetPgProc.running = false;
-        sunsetPgProc.running = true;
+        root._pendingSunsetRestart = false;
+        root._sunsetRecovering = true;
+        root._pendingSunsetApplyLive = applyLiveAfter;
+        sunsetRecoverProc.command = ["/bin/bash", "-c", _buildRecoverScript(needStart)];
+        sunsetRecoverProc.running = true;
     }
 
-    // Asegura que hyprsunset esté corriendo sin matarlo si ya está vivo.
-    function _ensureSunsetRunning(thenCmd) {
-        var need = root.sunsetEnabled
-            || root.sunsetGamma !== 100
-            || root.sunsetTemp !== 6600
-            || root.sunsetFilterTemp !== 6600;
-        if (need) {
-            var parts = thenCmd.replace(/^hyprctl\s+hyprsunset\s+/, "").trim().split(/\s+/);
-            _runSunsetArgs(parts, 400);
-        } else {
-            sunsetStartTimer.stop();
-            Quickshell.execDetached(["pkill", "-x", "hyprsunset"]);
+    function _flushSunsetQueue() {
+        if (root._sunsetRecovering || root._sunsetIpcBusy)
+            return;
+        if (root._pendingSunsetRestart) {
+            var need = root._pendingSunsetRestartNeed;
+            var applyLive = root._pendingSunsetApplyLive;
+            root._pendingSunsetRestart = false;
+            root._pendingSunsetApplyLive = false;
+            _restartSunset(need, applyLive);
+            return;
         }
+        var nextCmd = null;
+        if (root._pendingTempCmd) {
+            nextCmd = root._pendingTempCmd;
+            root._pendingTempCmd = null;
+        } else if (root._pendingGammaCmd) {
+            nextCmd = root._pendingGammaCmd;
+            root._pendingGammaCmd = null;
+        }
+        if (!nextCmd) return;
+
+        root._sunsetIpcBusy = true;
+        sunsetIpcProc.lastCmd = nextCmd;
+        sunsetIpcProc.command = ["hyprctl", "hyprsunset"].concat(nextCmd);
+        sunsetIpcProc.running = true;
     }
 
     function applyAll() {
@@ -1024,18 +1127,23 @@ Singleton {
     }
 
     function updateGammaLive(value) {
-        value = Math.max(20, Math.min(100, Math.round(value)));
-        root.sunsetGamma = value;
-        _runSunsetArgs(["gamma", String(value)], 80);
+        var num = Number(value);
+        if (!isFinite(num)) return;
+        value = Math.max(20, Math.min(100, Math.round(num)));
+        if (root.sunsetGamma !== value)
+            root.sunsetGamma = value;
+        _enqueueSunsetArgs(["gamma", String(value)], false);
     }
 
     function persistGamma(value) {
-        value = Math.max(20, Math.min(100, Math.round(value)));
-        root.sunsetGamma = value;
+        var num = Number(value);
+        if (!isFinite(num)) return;
+        value = Math.max(20, Math.min(100, Math.round(num)));
+        if (root.sunsetGamma !== value)
+            root.sunsetGamma = value;
         root._sunsetGammaSnapshot = value;
         writeSunsetConf();
-        // IPC directo, sin matar hyprsunset
-        _ensureSunsetRunning("hyprctl hyprsunset gamma " + value);
+        _enqueueSunsetArgs(["gamma", String(value)], true);
     }
 
     function persistSunsetSettings() {
@@ -1043,22 +1151,26 @@ Singleton {
         // porque hyprsunset lee el .conf de perfiles con tiempo al arrancar.
         writeSunsetConf();
         reloadSunset();
-        // No llamar applySunsetLive() aqui: hay race condition con el process
-        // de reloadSunset. hyprsunset lee el conf al arrancar y aplica el perfil.
     }
 
     function updateTempLive(value) {
-        value = Math.max(1000, Math.min(10000, Math.round(value / 100) * 100));
-        root.sunsetTemp = value;
+        var num = Number(value);
+        if (!isFinite(num)) return;
+        value = Math.max(1000, Math.min(10000, Math.round(num / 100) * 100));
+        if (root.sunsetTemp !== value)
+            root.sunsetTemp = value;
         if (!root.sunsetEnabled || root.sunsetScheduled)
             root._sunsetDisplayTemp = value;
         var args = value !== 6600 ? ["temperature", String(value)] : ["identity"];
-        _runSunsetArgs(args, 80);
+        _enqueueSunsetArgs(args, false);
     }
 
     function persistTemp(value) {
-        value = Math.max(1000, Math.min(10000, Math.round(value / 100) * 100));
-        root.sunsetTemp = value;
+        var num = Number(value);
+        if (!isFinite(num)) return;
+        value = Math.max(1000, Math.min(10000, Math.round(num / 100) * 100));
+        if (root.sunsetTemp !== value)
+            root.sunsetTemp = value;
         root._sunsetTempSnapshot = value;
         // Clampear filterTemp si el nuevo tope es menor
         if (root.sunsetFilterTemp > value) {
@@ -1070,24 +1182,30 @@ Singleton {
         // (que ya fue clampeada). Si filtro OFF, aplicar sunsetTemp.
         if (!root.sunsetScheduled) {
             var activeTemp = root.sunsetEnabled ? root.sunsetFilterTemp : value;
-            var subcmd = activeTemp !== 6600 ? "temperature " + activeTemp : "identity";
-            _ensureSunsetRunning("hyprctl hyprsunset " + subcmd);
+            var args = activeTemp !== 6600 ? ["temperature", String(activeTemp)] : ["identity"];
+            _enqueueSunsetArgs(args, true);
         }
         // Modo scheduled: no tocar hyprsunset, el conf ya fue actualizado
     }
 
     function updateNightTempLive(value) {
-        value = Math.max(1000, Math.min(10000, Math.round(value / 100) * 100));
-        root.sunsetNightTemp = value;
+        var num = Number(value);
+        if (!isFinite(num)) return;
+        value = Math.max(1000, Math.min(10000, Math.round(num / 100) * 100));
+        if (root.sunsetNightTemp !== value)
+            root.sunsetNightTemp = value;
         if (SunsetHelper.isInNightWindow(root.sunsetStartHour, root.sunsetStartMin, root.sunsetEndHour, root.sunsetEndMin, new Date())) {
             var args = value !== 6600 ? ["temperature", String(value)] : ["identity"];
-            _runSunsetArgs(args, 80);
+            _enqueueSunsetArgs(args, false);
         }
     }
 
     function persistNightTemp(value) {
-        value = Math.max(1000, Math.min(10000, Math.round(value / 100) * 100));
-        root.sunsetNightTemp = value;
+        var num = Number(value);
+        if (!isFinite(num)) return;
+        value = Math.max(1000, Math.min(10000, Math.round(num / 100) * 100));
+        if (root.sunsetNightTemp !== value)
+            root.sunsetNightTemp = value;
         root._sunsetNightTempSnapshot = value;
         writeSunsetConf();
         // Modo scheduled: necesita restart para que hyprsunset lea el nuevo perfil.
@@ -1098,23 +1216,29 @@ Singleton {
 
     // Filtro de luz azul (modo siempre activo)
     function updateFilterTempLive(value) {
-        value = Math.max(1000, Math.min(root.sunsetTemp, Math.round(value / 100) * 100));
-        root.sunsetFilterTemp = value;
+        var num = Number(value);
+        if (!isFinite(num)) return;
+        value = Math.max(1000, Math.min(root.sunsetTemp, Math.round(num / 100) * 100));
+        if (root.sunsetFilterTemp !== value)
+            root.sunsetFilterTemp = value;
         root._sunsetDisplayTemp = value;  // trackear para transiciones
         if (root.sunsetEnabled && !root.sunsetScheduled) {
-            var subcmd = value !== 6600 ? "temperature " + value : "identity";
-            _ensureSunsetRunning("hyprctl hyprsunset " + subcmd);
+            var args = value !== 6600 ? ["temperature", String(value)] : ["identity"];
+            _enqueueSunsetArgs(args, false);
         }
     }
 
     function persistFilterTemp(value) {
-        value = Math.max(1000, Math.min(root.sunsetTemp, Math.round(value / 100) * 100));
-        root.sunsetFilterTemp = value;
+        var num = Number(value);
+        if (!isFinite(num)) return;
+        value = Math.max(1000, Math.min(root.sunsetTemp, Math.round(num / 100) * 100));
+        if (root.sunsetFilterTemp !== value)
+            root.sunsetFilterTemp = value;
         root._sunsetFilterTempSnapshot = value;
         writeSunsetConf();
         if (root.sunsetEnabled && !root.sunsetScheduled) {
-            var subcmd = value !== 6600 ? "temperature " + value : "identity";
-            _ensureSunsetRunning("hyprctl hyprsunset " + subcmd);
+            var args = value !== 6600 ? ["temperature", String(value)] : ["identity"];
+            _enqueueSunsetArgs(args, true);
         }
     }
 
@@ -1139,16 +1263,9 @@ Singleton {
             root._sunsetEnabledSnapshot = String(root.sunsetEnabled);
             writeSunsetConf();
             if (!root.sunsetScheduled) {
-                // Modo siempre activo: transición suave SIN matar hyprsunset.
+                // Modo siempre activo: transición suave serializada (con auto-recovery si hiciera falta)
                 var fromTemp = root._sunsetDisplayTemp;
                 var toTemp   = root.sunsetEnabled ? root.sunsetFilterTemp : root.sunsetTemp;
-                // Arrancar hyprsunset si no está corriendo (no bloqueante)
-                var need = root.sunsetEnabled || root.sunsetGamma !== 100 || root.sunsetFilterTemp !== 6600;
-                if (need) {
-                    sunsetCmdProc.command = ["/bin/sh", "-c",
-                        "pgrep -x hyprsunset >/dev/null || hyprsunset >/dev/null 2>&1 &"];
-                    sunsetCmdProc.running = true;
-                }
                 startSunsetTransition(fromTemp, toTemp);
             } else {
                 // Modo scheduled: necesita restart para que hyprsunset aplique el schedule
@@ -1358,22 +1475,7 @@ Singleton {
         running: false
     }
 
-    Process {
-        id: sunsetCmdProc
-
-        command: ["/bin/sh", "-c", "true"]
-        running: false
-    }
-
     // Transición suave del filtro de luz azul
-    // Proceso dedicado para los pasos de interpolación (separado de sunsetCmdProc)
-    Process {
-        id: sunsetTransitionProc
-
-        command: ["/bin/sh", "-c", "true"]
-        running: false
-    }
-
     // Timer que interpola la temperatura en pasos con ease-in-out cubic.
     // 12 pasos × 45ms ≈ 540ms de transición suave.
     Timer {
@@ -1392,16 +1494,15 @@ Singleton {
             var v = SunsetHelper.computeTransitionTemp(_from, _to, _step, _totalSteps);
             root._sunsetDisplayTemp = v;
 
-            var ipcArg = v === 6600 ? "identity" : "temperature " + v;
-            sunsetTransitionProc.command = ["/bin/sh", "-c", "hyprctl hyprsunset " + ipcArg];
-            sunsetTransitionProc.running = true;
+            var ipcArgs = v === 6600 ? ["identity"] : ["temperature", String(v)];
+            root._enqueueSunsetArgs(ipcArgs, true);
 
             if (_step >= _totalSteps) {
                 stop();
                 root._sunsetDisplayTemp = _to;
-                var finalArg = _to === 6600 ? "identity" : "temperature " + _to;
-                sunsetTransitionProc.command = ["/bin/sh", "-c", "hyprctl hyprsunset " + finalArg];
-                sunsetTransitionProc.running = true;
+                var finalArgs = _to === 6600 ? ["identity"] : ["temperature", String(_to)];
+                root._enqueueSunsetArgs(finalArgs, true);
+                root._enqueueSunsetArgs(["gamma", String(root.sunsetGamma)], true);
             }
         }
     }
@@ -1490,16 +1591,17 @@ Singleton {
     }
 
     Component.onDestruction: {
-        if (listProc.running)             listProc.running             = false;
-        if (mirrorReadProc.running)       mirrorReadProc.running       = false;
-        if (wsReadProc.running)           wsReadProc.running           = false;
-        if (sunsetReadProc.running)       sunsetReadProc.running       = false;
-        if (applyKeywordProc.running)     applyKeywordProc.running     = false;
-        if (reloadProc.running)           reloadProc.running           = false;
-        if (sunsetCmdProc.running)        sunsetCmdProc.running        = false;
-        if (sunsetTransitionProc.running) sunsetTransitionProc.running = false;
-        if (checkLuaProc.running)         checkLuaProc.running         = false;
-        if (sunsetPgProc.running)         sunsetPgProc.running         = false;
+        sunsetLiveThrottleTimer.stop();
+        sunsetTransitionTimer.stop();
+        if (listProc.running)          listProc.running          = false;
+        if (mirrorReadProc.running)    mirrorReadProc.running    = false;
+        if (wsReadProc.running)        wsReadProc.running        = false;
+        if (sunsetReadProc.running)    sunsetReadProc.running    = false;
+        if (applyKeywordProc.running)  applyKeywordProc.running  = false;
+        if (reloadProc.running)        reloadProc.running        = false;
+        if (sunsetIpcProc.running)     sunsetIpcProc.running     = false;
+        if (sunsetRecoverProc.running) sunsetRecoverProc.running = false;
+        if (checkLuaProc.running)      checkLuaProc.running      = false;
     }
 
 }

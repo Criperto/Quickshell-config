@@ -216,17 +216,20 @@ ColumnLayout {
                     id: fDrag
                     target: null; xAxis.enabled: true; yAxis.enabled: false
                     onCentroidChanged: {
-                        if (!active) return;
+                        if (!active || fTrack.width <= 0 || !isFinite(centroid.position.x)) return;
                         var nx = Math.max(0, Math.min(fTrack.width, centroid.position.x + fThumb.x + 4));
                         fsb.changedVal(fsb.minVal + (nx / fTrack.width) * (fsb.maxVal - fsb.minVal));
                     }
                 }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: Qt.SizeHorCursor }
-                Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
+                Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
             }
             MouseArea {
                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                onClicked: (mouse) => fsb.changedVal(fsb.minVal + (mouse.x / fTrack.width) * (fsb.maxVal - fsb.minVal))
+                onClicked: (mouse) => {
+                    if (fTrack.width <= 0 || !isFinite(mouse.x)) return;
+                    fsb.changedVal(fsb.minVal + (mouse.x / fTrack.width) * (fsb.maxVal - fsb.minVal));
+                }
             }
         }
     }
