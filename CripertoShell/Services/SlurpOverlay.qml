@@ -22,9 +22,23 @@ Item {
 
     property bool _finished: false
     property bool _destroyed: false
+    property bool _closingOnInput: false
+    property int _pendingCancelKey: 0
+    property bool _pendingRightCancel: false
 
     signal selectionFinished(string result)
     signal cancelled()
+
+    Timer {
+        id: cancelReleaseFallbackTimer
+        interval: 1200
+        repeat: false
+        onTriggered: {
+            if (!root._destroyed && !root._finished) {
+                root.cancel();
+            }
+        }
+    }
 
     function getScreenshotPath(monName) {
         if (root.imagePaths && root.imagePaths[monName]) {
@@ -37,6 +51,8 @@ Item {
     function cancel() {
         if (root._finished || root._destroyed) return;
         root._finished = true;
+        root._closingOnInput = true;
+        cancelReleaseFallbackTimer.stop();
         if (activeWinProc.running) activeWinProc.running = false;
         root.cancelled();
     }
@@ -99,6 +115,20 @@ Item {
                 anchors { top: true; bottom: true; left: true; right: true }
                 color: "transparent"
 
+                property bool drawing: false
+                property real startX: 0
+                property real startY: 0
+                property real curX: 0
+                property real curY: 0
+
+                readonly property real rectX: Math.min(startX, curX)
+                readonly property real rectY: Math.min(startY, curY)
+                readonly property real rectW: Math.abs(curX - startX)
+                readonly property real rectH: Math.abs(curY - startY)
+
+                readonly property bool isSmall: rectW <= 47 || rectH <= 47
+                readonly property real currentRadius: isSmall ? 0 : 12
+
                 onVisibleChanged: {
                     if (visible) keyGrabber.forceActiveFocus();
                 }
@@ -112,10 +142,28 @@ Item {
                     Keys.onPressed: (event) => {
                         if (event.key === Qt.Key_Escape || event.key === Qt.Key_Q) {
                             event.accepted = true;
+                            if (!event.isAutoRepeat && !root._closingOnInput && !root._finished) {
+                                root._pendingCancelKey = event.key;
+                                root._closingOnInput = true;
+                                win.drawing = false;
+                                cancelReleaseFallbackTimer.restart();
+                            }
+                        }
+                    }
+
+                    Keys.onReleased: (event) => {
+                        if (root._closingOnInput && !event.isAutoRepeat && (event.key === root._pendingCancelKey || event.key === Qt.Key_Escape || event.key === Qt.Key_Q)) {
+                            event.accepted = true;
+                            cancelReleaseFallbackTimer.stop();
                             root.cancel();
                         }
                     }
                 }
+
+                Item {
+                    id: visualContent
+                    anchors.fill: parent
+                    visible: !root._closingOnInput
 
                 // Decodificación única del buffer congelado por monitor
                 Image {
@@ -158,20 +206,6 @@ Item {
                     }
                 }
 
-                property bool drawing: false
-                property real startX: 0
-                property real startY: 0
-                property real curX: 0
-                property real curY: 0
-
-                readonly property real rectX: Math.min(startX, curX)
-                readonly property real rectY: Math.min(startY, curY)
-                readonly property real rectW: Math.abs(curX - startX)
-                readonly property real rectH: Math.abs(curY - startY)
-
-                readonly property bool isSmall: rectW <= 47 || rectH <= 47
-                readonly property real currentRadius: isSmall ? 0 : 12
-
                 // Reutiliza la textura ya decodificada de screenshotBuffer sin leer el archivo dos veces
                 ClippingRectangle {
                     id: selectionCutout
@@ -190,61 +224,6 @@ Item {
                         anchors.fill: parent
                         sourceItem: screenshotBuffer
                         sourceRect: Qt.rect(selectionCutout.x, selectionCutout.y, selectionCutout.width, selectionCutout.height)
-                    }
-                }
-
-                MouseArea {
-                    id: mouseArea
-                    anchors.fill: parent
-                    enabled: !root._finished
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.CrossCursor
-
-                    onEntered: {
-                        magnifier.syncInitialPos();
-                    }
-
-                    onExited: {
-                        magnifier.resetPos();
-                    }
-
-                    onPressed: (mouse) => {
-                        if (mouse.button === Qt.RightButton) {
-                            root.cancel();
-                            return;
-                        }
-                        if (!magnifier._hasCursorPos) {
-                            magnifier.syncInitialPos();
-                        }
-                        win.drawing = true;
-                        win.startX = mouse.x;
-                        win.startY = mouse.y;
-                        win.curX = mouse.x;
-                        win.curY = mouse.y;
-                    }
-
-                    onPositionChanged: (mouse) => {
-                        if (!magnifier._hasCursorPos && mouseArea.containsMouse) {
-                            magnifier.syncInitialPos();
-                        }
-                        if (win.drawing) {
-                            win.curX = Math.max(0, Math.min(mouse.x, win.width));
-                            win.curY = Math.max(0, Math.min(mouse.y, win.height));
-                        }
-                    }
-
-                    onReleased: (mouse) => {
-                        if (win.drawing && mouse.button === Qt.LeftButton) {
-                            win.drawing = false;
-                            root.handleSelectionFinished(
-                                screenScope.modelData.name,
-                                win.rectX,
-                                win.rectY,
-                                win.rectW,
-                                win.rectH
-                            );
-                        }
                     }
                 }
 
@@ -540,12 +519,78 @@ Item {
                         anchors.centerIn: parent
                     }
                 }
+                } // visualContent
+
+                MouseArea {
+                    id: mouseArea
+                    anchors.fill: parent
+                    enabled: !root._finished
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: root._closingOnInput ? Qt.ArrowCursor : Qt.CrossCursor
+
+                    onEntered: {
+                        if (!root._closingOnInput) magnifier.syncInitialPos();
+                    }
+
+                    onExited: {
+                        magnifier.resetPos();
+                    }
+
+                    onPressed: (mouse) => {
+                        if (root._closingOnInput || root._finished) return;
+                        if (mouse.button === Qt.RightButton) {
+                            root._pendingRightCancel = true;
+                            root._closingOnInput = true;
+                            win.drawing = false;
+                            cancelReleaseFallbackTimer.restart();
+                            return;
+                        }
+                        if (!magnifier._hasCursorPos) {
+                            magnifier.syncInitialPos();
+                        }
+                        win.drawing = true;
+                        win.startX = mouse.x;
+                        win.startY = mouse.y;
+                        win.curX = mouse.x;
+                        win.curY = mouse.y;
+                    }
+
+                    onPositionChanged: (mouse) => {
+                        if (!root._closingOnInput && !magnifier._hasCursorPos && mouseArea.containsMouse) {
+                            magnifier.syncInitialPos();
+                        }
+                        if (win.drawing) {
+                            win.curX = Math.max(0, Math.min(mouse.x, win.width));
+                            win.curY = Math.max(0, Math.min(mouse.y, win.height));
+                        }
+                    }
+
+                    onReleased: (mouse) => {
+                        if (mouse.button === Qt.RightButton && root._pendingRightCancel) {
+                            cancelReleaseFallbackTimer.stop();
+                            root.cancel();
+                            return;
+                        }
+                        if (win.drawing && mouse.button === Qt.LeftButton) {
+                            win.drawing = false;
+                            root.handleSelectionFinished(
+                                screenScope.modelData.name,
+                                win.rectX,
+                                win.rectY,
+                                win.rectW,
+                                win.rectH
+                            );
+                        }
+                    }
+                }
             }
         }
     }
 
     Component.onDestruction: {
         root._destroyed = true;
+        cancelReleaseFallbackTimer.stop();
         if (activeWinProc.running) activeWinProc.running = false;
     }
 }
