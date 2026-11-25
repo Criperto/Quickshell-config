@@ -366,7 +366,7 @@ Item {
             "fi; " +
             "if [ \"$APPLY_TERM\" = \"1\" ]; then " +
             "  HYPR=\"$CFG/hypr\"; LOCAL=\"$HYPR/local\"; mkdir -p \"$LOCAL\"; " +
-            "  ENV_BASE=\"$HYPR/env.lua\"; ENV_LOCAL=\"$LOCAL/env.local.lua\"; " +
+            "  ENV_BASE=\"$HYPR/defaults/env.lua\"; ENV_LOCAL=\"$LOCAL/env.local.lua\"; " +
             "  if [ -f \"$ENV_LOCAL\" ] || [ -f \"$ENV_BASE\" ]; then " +
             "    [ -f \"$ENV_LOCAL\" ] || cp -f \"$ENV_BASE\" \"$ENV_LOCAL\"; " +
             "    if grep -q 'hl\\.env(\"TERMINAL\"' \"$ENV_LOCAL\"; then " +
@@ -375,7 +375,7 @@ Item {
             "      printf '\\nhl.env(\"TERMINAL\", \"%s\")\\n' \"$T_BIN\" >> \"$ENV_LOCAL\"; " +
             "    fi; " +
             "  fi; " +
-            "  KB_BASE=\"$HYPR/keybinduser.lua\"; KB_LOCAL=\"$LOCAL/keybinduser.local.lua\"; " +
+            "  KB_BASE=\"$HYPR/defaults/keybinduser.lua\"; KB_LOCAL=\"$LOCAL/keybinduser.local.lua\"; " +
             "  if [ -f \"$KB_LOCAL\" ] || [ -f \"$KB_BASE\" ]; then " +
             "    [ -f \"$KB_LOCAL\" ] || cp -f \"$KB_BASE\" \"$KB_LOCAL\"; " +
             "    awk -v tb=\"$T_BIN\" 'BEGIN{hit=0} /--[[:space:]]*Name:[[:space:]]*\"config\\.shortcuts\\.terminal\"/{hit=1;print;next} hit==1 && /hl\\.bind\\(/{sub(/hl\\.dsp\\.exec_cmd\\(\"[^\"]*\"\\)/,\"hl.dsp.exec_cmd(\\\"\" tb \"\\\")\");hit=0} {print}' \"$KB_LOCAL\" > \"$KB_LOCAL.tmp.$$\" && mv \"$KB_LOCAL.tmp.$$\" \"$KB_LOCAL\"; " +
@@ -588,14 +588,14 @@ Item {
             "B=$(xdg-settings get default-web-browser 2>/dev/null || true); " +
             "F=$(xdg-mime query default inode/directory 2>/dev/null || true); " +
             "T=''; " +
-            "for KB in \"$CFG/hypr/local/keybinduser.local.lua\" \"$CFG/hypr/keybinduser.lua\"; do " +
+            "for KB in \"$CFG/hypr/local/keybinduser.local.lua\" \"$CFG/hypr/defaults/keybinduser.lua\" \"$CFG/hypr/keybinduser.lua\"; do " +
             "  if [ -f \"$KB\" ]; then " +
             "    T=$(awk 'BEGIN{h=0} /--[[:space:]]*Name:[[:space:]]*\"config\\.shortcuts\\.terminal\"/{h=1;next} h==1 && /hl\\.bind\\(/{if (match($0, /hl\\.dsp\\.exec_cmd\\(\"[^\"]*\"\\)/)) { s=substr($0, RSTART+17, RLENGTH-19); print s; exit } h=0}' \"$KB\"); " +
             "    [ -n \"$T\" ] && break; " +
             "  fi; " +
             "done; " +
             "if [ -z \"$T\" ]; then " +
-            "  for EF in \"$CFG/hypr/local/env.local.lua\" \"$CFG/hypr/env.lua\"; do " +
+            "  for EF in \"$CFG/hypr/local/env.local.lua\" \"$CFG/hypr/defaults/env.lua\" \"$CFG/hypr/env.lua\"; do " +
             "    if [ -f \"$EF\" ]; then " +
             "      T=$(sed -nE 's/.*hl\\.env\\(\"TERMINAL\",[[:space:]]*\"([^\"]+)\"\\).*/\\1/p' \"$EF\" | head -n1); " +
             "      [ -n \"$T\" ] && break; " +

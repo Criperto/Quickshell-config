@@ -2,7 +2,7 @@
 set -e
 
 # build-helper.sh — Compila qs-helper en release y crea enlaces simbólicos con ln -sf
-PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 if ! command -v cargo >/dev/null 2>&1; then
     echo "ERROR: 'cargo' (rust) no está instalado. Instalalo con: sudo pacman -S rust" >&2

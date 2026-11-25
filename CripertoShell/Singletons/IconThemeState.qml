@@ -60,10 +60,10 @@ Singleton {
         Quickshell.shellDir.toString().replace("file://", "")
     readonly property string configPath:
         (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/icontheme.conf"
-    readonly property string resolveIconScript: shellRoot + "/scripts/resolve-icons.sh"
-    readonly property string applyIconScript:   shellRoot + "/scripts/apply-icon-theme.sh"
-    readonly property string applyCursorScript: shellRoot + "/scripts/apply-cursor-theme.sh"
-    readonly property string envLuaPath: (Quickshell.env("HOME") ?? "") + "/.config/hypr/env.lua"
+    readonly property string resolveIconScript: shellRoot + "/scripts/runtime/resolve-icons.sh"
+    readonly property string applyIconScript:   shellRoot + "/scripts/settings/apply-icon-theme.sh"
+    readonly property string applyCursorScript: shellRoot + "/scripts/settings/apply-cursor-theme.sh"
+    readonly property string envLuaPath: (Quickshell.env("HOME") ?? "") + "/.config/hypr/defaults/env.lua"
     readonly property string envLocalLuaPath: (Quickshell.env("HOME") ?? "") + "/.config/hypr/local/env.local.lua"
 
     ConfigBinder { target: root; configName: "icontheme" }

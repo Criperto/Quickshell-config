@@ -130,7 +130,7 @@ Singleton {
     }
     FileView {
         id: hyprWorkspacesLuaFile
-        path: (Quickshell.env("HOME") ?? "") + "/.config/hypr/workspaces.lua"
+        path: (Quickshell.env("HOME") ?? "") + "/.config/hypr/defaults/workspaces.lua"
         watchChanges: true
         printErrors: false
         onFileChanged: { reload(); wsRulesRefresh.running = true }

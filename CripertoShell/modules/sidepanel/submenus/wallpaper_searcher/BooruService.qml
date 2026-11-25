@@ -591,7 +591,7 @@ Singleton {
     function _applyWallpaper() {
         root._updateProgress(100)
         const shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")
-        const wallpaperScript = shellRoot + "/scripts/wallpaper.sh"
+        const wallpaperScript = shellRoot + "/scripts/runtime/wallpaper.sh"
         wallpaperApplyProc.command = [wallpaperScript, curlProc.dest]
         wallpaperApplyProc.running = true
     }

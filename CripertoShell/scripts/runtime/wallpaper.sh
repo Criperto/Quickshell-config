@@ -43,7 +43,7 @@ if [ -z "${1:-}" ]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SHELL_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+SHELL_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 QS_HELPER="$SHELL_ROOT/bin/qs-helper"
 _MONITORS_JSON=""
 _get_monitors_json() {
@@ -253,7 +253,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
 
     # Generar y asociar máscara de recorte de fondo por monitor
     step 60 "Generando / verificando máscara de recorte de profundidad (rembg)"
-    REMBG_SCRIPT="$SCRIPT_DIR/rembg/rembg_runner.py"
+    REMBG_SCRIPT="$SHELL_ROOT/scripts/rembg/rembg_runner.py"
     ABS_MASK_PATH=""
     if [[ -f "$REMBG_SCRIPT" && ! -f "$CACHE_DIR/rembg.disabled" ]]; then
         REMBG_MODEL=""

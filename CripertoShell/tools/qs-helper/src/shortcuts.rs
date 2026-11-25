@@ -264,6 +264,15 @@ fn local_keybind_path(hypr_dir: &PathBuf) -> PathBuf {
     hypr_dir.join("local").join("keybinduser.local.lua")
 }
 
+fn default_hypr_lua_path(hypr_dir: &PathBuf, filename: &str) -> PathBuf {
+    let in_defaults = hypr_dir.join("defaults").join(filename);
+    if in_defaults.exists() {
+        in_defaults
+    } else {
+        hypr_dir.join(filename)
+    }
+}
+
 fn ensure_local_user_shortcut_file(hypr_dir: &PathBuf) -> Option<PathBuf> {
     let local_dir = hypr_dir.join("local");
     if fs::create_dir_all(&local_dir).is_err() {
@@ -271,7 +280,7 @@ fn ensure_local_user_shortcut_file(hypr_dir: &PathBuf) -> Option<PathBuf> {
     }
     let local_file = local_keybind_path(hypr_dir);
     if !local_file.exists() {
-        let base_file = hypr_dir.join("keybinduser.lua");
+        let base_file = default_hypr_lua_path(hypr_dir, "keybinduser.lua");
         let base_content = fs::read_to_string(&base_file).unwrap_or_else(|_| {
             "local mainMod = \"SUPER\"\n\n--Title: common.categories.apps\n".to_string()
         });
@@ -292,7 +301,7 @@ fn resolve_user_shortcut_file(shortcut_id: &str) -> Option<PathBuf> {
         }
         // Si local_file existía de forma parcial (sin esa entrada base), copiarla desde keybinduser.lua
         // para que toda modificación recaiga exclusivamente en hypr/local/keybinduser.local.lua.
-        let base_file = hypr_dir.join("keybinduser.lua");
+        let base_file = default_hypr_lua_path(&hypr_dir, "keybinduser.lua");
         if let Ok(base_content) = fs::read_to_string(&base_file) {
             let lines: Vec<&str> = base_content.lines().collect();
             for (idx, line) in lines.iter().enumerate() {
@@ -334,8 +343,8 @@ fn load_all_shortcuts() -> Vec<ShortcutItem> {
         Some(d) => d,
         None => return Vec::new(),
     };
-    let sys_file = hypr_dir.join("keybindsys.lua");
-    let user_file = hypr_dir.join("keybinduser.lua");
+    let sys_file = default_hypr_lua_path(&hypr_dir, "keybindsys.lua");
+    let user_file = default_hypr_lua_path(&hypr_dir, "keybinduser.lua");
     let local_file = local_keybind_path(&hypr_dir);
 
     let system_programs = parse_system_programs(&sys_file);

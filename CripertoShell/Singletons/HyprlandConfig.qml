@@ -2,7 +2,7 @@
 //
 // Se encarga de:
 //   1. Exponer la configuración del compositor bajo el esquema declarativo.
-//   2. Leer defaults desde los .lua base (~/.config/hypr/{theme,input,windows,keybinduser}.lua)
+//   2. Leer defaults desde los .lua base (~/.config/hypr/defaults/{theme,input,windows,keybinduser}.lua)
 //      y superponer overrides locales desde ~/.config/hypr/local/*.local.lua.
 //   3. Persistir cambios directamente sobre ~/.config/hypr/local/*.local.lua (Copy-on-Write)
 //      dejando intactos los archivos originales.
@@ -1230,7 +1230,7 @@ Singleton {
     // Vistas de Archivo Base (solo lectura, fuente de defaults)
     FileView {
         id: themeFile
-        path: root.hyprDir + "/theme.lua"
+        path: root.hyprDir + "/defaults/theme.lua"
         watchChanges: true
         preload: true
         onLoaded: root._reparseAll()
@@ -1239,7 +1239,7 @@ Singleton {
 
     FileView {
         id: inputFile
-        path: root.hyprDir + "/input.lua"
+        path: root.hyprDir + "/defaults/input.lua"
         watchChanges: true
         preload: true
         onLoaded: root._reparseAll()
@@ -1248,7 +1248,7 @@ Singleton {
 
     FileView {
         id: windowsFile
-        path: root.hyprDir + "/windows.lua"
+        path: root.hyprDir + "/defaults/windows.lua"
         watchChanges: true
         preload: true
         onLoaded: root._reparseAll()
@@ -1364,7 +1364,7 @@ Singleton {
 
     FileView {
         id: keybindUserFile
-        path: root.hyprDir + "/keybinduser.lua"
+        path: root.hyprDir + "/defaults/keybinduser.lua"
         watchChanges: true
         preload: true
         onLoaded: {

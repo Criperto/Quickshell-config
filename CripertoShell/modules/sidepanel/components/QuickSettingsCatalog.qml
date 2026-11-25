@@ -461,7 +461,7 @@ QtObject {
         }
         if (id === "lock") {
             if (p) p.closeRequested();
-            Quickshell.execDetached([ConfigIO.shellDir + "/scripts/qs-lock"]);
+            Quickshell.execDetached([ConfigIO.shellDir + "/scripts/cli/qs-lock"]);
             return;
         }
         if (id === "powermenu") {

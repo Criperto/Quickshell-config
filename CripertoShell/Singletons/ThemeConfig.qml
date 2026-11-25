@@ -405,7 +405,7 @@ Singleton {
             wallpaperProcess.command = [
                 "env",
                 "FORCE_WALLPAPER_COLOR=true",
-                _resolveShellDir() + "/scripts/wallpaper.sh",
+                _resolveShellDir() + "/scripts/runtime/wallpaper.sh",
                 "--theme-only",
                 "--mode", mode,
                 "--scheme", root.matugenScheme || "smart",

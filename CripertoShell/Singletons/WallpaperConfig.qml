@@ -492,7 +492,7 @@ Singleton {
         property string targetMonitor: ""
         command: {
             var home = Quickshell.env("HOME") || "";
-            var script = (Quickshell.shellDir ?? ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/wallpaper.sh";
+            var script = (Quickshell.shellDir ?? ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/runtime/wallpaper.sh";
             var args = [script];
             if (targetMonitor !== "") {
                 args.push("-m", targetMonitor);
@@ -763,7 +763,10 @@ Singleton {
                 "h=\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr\"; " +
                 "p=\"$h/local/theme.local.lua\"; " +
                 "mkdir -p \"$h/local\"; " +
-                "if [ ! -f \"$p\" ] && [ -f \"$h/theme.lua\" ]; then cp -f \"$h/theme.lua\" \"$p\"; fi; " +
+                "if [ ! -f \"$p\" ]; then " +
+                "  if [ -f \"$h/defaults/theme.lua\" ]; then cp -f \"$h/defaults/theme.lua\" \"$p\"; " +
+                "  elif [ -f \"$h/theme.lua\" ]; then cp -f \"$h/theme.lua\" \"$p\"; fi; " +
+                "fi; " +
                 "if [ -f \"$p\" ]; then " +
                 "  line=\"hl.animation({ leaf = \\\"workspaces\\\", enabled = true, speed = 7, bezier = \\\"menu_decel\\\", style = \\\"$s\\\" })\"; " +
                 "  tmp=\"${p}.tmp.$$\"; " +

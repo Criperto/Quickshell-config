@@ -268,7 +268,7 @@ Item {
 
     FileView {
         id: inputLuaFile
-        path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr/input.lua"
+        path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr/defaults/input.lua"
         preload: true
         watchChanges: true
         printErrors: false
@@ -369,7 +369,7 @@ Item {
         var newModelStr = model
         var hyprDir = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr"
         var localDir = hyprDir + "/local"
-        var baseInput = hyprDir + "/input.lua"
+        var baseInput = hyprDir + "/defaults/input.lua"
         var targetInput = localDir + "/input.local.lua"
         var cmd = "mkdir -p \"" + localDir + "\" && "
                 + "( [ -f \"" + targetInput + "\" ] || cp -f \"" + baseInput + "\" \"" + targetInput + "\" ) && "

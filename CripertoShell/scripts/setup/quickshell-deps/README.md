@@ -9,7 +9,7 @@ Meta-paquete que agrupa todas las dependencias del proyecto quickshell.
 3. Reinstalá:
 
 ```bash
-cd ~/.config/quickshell/CripertoShell/scripts/quickshell-deps
+cd ~/.config/quickshell/CripertoShell/scripts/setup/quickshell-deps
 paru -Bi --needed .
 ```
 
@@ -23,7 +23,7 @@ paru -Bi --needed .
 ## Reinstalar después de cambiar
 
 ```bash
-cd ~/.config/quickshell/CripertoShell/scripts/quickshell-deps
+cd ~/.config/quickshell/CripertoShell/scripts/setup/quickshell-deps
 paru -Bi --needed .
 ```
 

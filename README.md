@@ -19,7 +19,7 @@ Este repositorio guarda la configuración del shell de escritorio **CripertoShel
   - **Módulos:** `bar` (barra + dock), `launcher`, `overview`, `sidepanel`, `settings` (Centro de Control), `lockscreen`, `osd`, `polkit` (`asksudo` + diálogo Polkit), `game_overlay`, `wlogout`, `welcome`, `background`, `slurp` y `shortcuts_viewer`.
   - **`tools/qs-helper/`**: Suite CLI nativa compilada en **Rust** para parseo rápido de `.desktop`, portal XDG, iconos, cursores, atajos de Hyprland, ortografía Hunspell, Bluetooth y generación de paletas con Matugen.
   - **`languages/`**: Traducciones en 10 variantes/idiomas (`es_ar`, `es_es`, `en`, `pt`, `fr`, `de`, `ja`, `zh`, `ru`, `hi`).
-  - **`scripts/` & `presets/`**: Scripts de integración (wallpaper, fuentes, cursores, opacidad de ventanas, tema GTK `CripertoGTK`, `qs-reload`, `qs-slurp`) y presets visuales.
+  - **`scripts/` & `presets/`**: Scripts organizados por rol (`cli/`, `runtime/`, `settings/`, `theme/`, `rembg/`, `setup/`, `lib/`, `dev/`) y presets visuales.
 
 ### Licencia
 
@@ -42,7 +42,7 @@ This repository hosts the **CripertoShell** desktop shell built on **Quickshell 
   - **Modules:** `bar` (top bar + dock), `launcher`, `overview`, `sidepanel`, `settings` (Settings Control Center), `lockscreen`, `osd`, `polkit` (`asksudo` + Polkit prompt), `game_overlay`, `wlogout`, `welcome`, `background`, `slurp`, and `shortcuts_viewer`.
   - **`tools/qs-helper/`**: Native **Rust** CLI helper for `.desktop` scanning, XDG portal file picker, icons, cursors, Hyprland shortcuts, Hunspell spellcheck, Bluetooth, and Matugen color theming.
   - **`languages/`**: Localization across 10 locales (`es_ar`, `es_es`, `en`, `pt`, `fr`, `de`, `ja`, `zh`, `ru`, `hi`).
-  - **`scripts/` & `presets/`**: Integration scripts (wallpaper pipeline, fonts, cursors, window opacity, `CripertoGTK`, `qs-reload`, `qs-slurp`) and default presets.
+  - **`scripts/` & `presets/`**: Integration scripts organized by role (`cli/`, `runtime/`, `settings/`, `theme/`, `rembg/`, `setup/`, `lib/`, `dev/`) and default presets.
 
 ### License
 

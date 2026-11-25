@@ -5,11 +5,13 @@ export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_P
 EXPLORE_PATH="${1:-$HOME}"
 EXPLORE_PATH="$(cd "$EXPLORE_PATH" 2>/dev/null && pwd || echo "$HOME")"
 SCRIPT="$(realpath "$0")"
-source "$(dirname "$SCRIPT")/i18n.sh"
+SCRIPT_DIR="$(dirname "$SCRIPT")"
+SHELL_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+source "$SHELL_ROOT/scripts/lib/i18n.sh"
 XDG_DIR="${XDG_RUNTIME_DIR:-/dev/shm}"
 LOCKFILE="$XDG_DIR/qs-custom-launcher.lock"
 
-QS_LAUNCHER="$(dirname "$(dirname "$SCRIPT")")/modules/launcher/custom-launcher.qml"
+QS_LAUNCHER="$SHELL_ROOT/modules/launcher/custom-launcher.qml"
 OPEN_FOLDER_LABEL="$(qs_t "launcher.file_explorer.open_folder")"
 
 export CUSTOM_ICON="folder.svg"

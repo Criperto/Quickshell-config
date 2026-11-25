@@ -101,7 +101,7 @@ Singleton {
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell"
     readonly property string presetsDir: shellRoot + "/presets/lockscreens"
     readonly property string fallbackPresetsDir: shellRoot + "/modules/lockscreen/presets"
-    readonly property string seedScriptPath: shellRoot + "/scripts/seed-lockscreen-presets.sh"
+    readonly property string seedScriptPath: shellRoot + "/scripts/settings/seed-lockscreen-presets.sh"
     readonly property var builtinPresets: ["default", "default_liquidglass"]
     property var availablePresets: []
 

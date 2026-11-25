@@ -6,11 +6,12 @@ unset QS_CONFIG_NAME
 export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/i18n.sh"
+SHELL_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+source "$SHELL_ROOT/scripts/lib/i18n.sh"
 
 XDG_DIR="${XDG_RUNTIME_DIR:-/dev/shm}"
 LOCKFILE="$XDG_DIR/qs-custom-launcher.lock"
-QS_LAUNCHER="$(dirname "$SCRIPT_DIR")/modules/launcher/custom-launcher.qml"
+QS_LAUNCHER="$SHELL_ROOT/modules/launcher/custom-launcher.qml"
 SCRIPT="$SCRIPT_DIR/general-menu.sh"
 FLATPAK_CACHE="/tmp/qs-flatpak-index.tsv"
 
@@ -132,14 +133,14 @@ exec_main() {
             ;;
         shortcuts)
             rm -f "$LOCKFILE"
-            qs -p "$(dirname "$SCRIPT_DIR")/shortcuts_viewer/shortcuts-viewer.qml" &>/dev/null &
+            qs -p "$SHELL_ROOT/shortcuts_viewer/shortcuts-viewer.qml" &>/dev/null &
             ;;
         config)
             bash "$SCRIPT" show_config
             ;;
         system)
             rm -f "$LOCKFILE"
-            qs -p "$(dirname "$SCRIPT_DIR")/modules/wlogout/shell.qml" &>/dev/null &
+            qs -p "$SHELL_ROOT/modules/wlogout/shell.qml" &>/dev/null &
             ;;
     esac
 }
@@ -763,6 +764,8 @@ show_config_hyprland() {
 list_config_hyprland() {
     local hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
     {
+        [ -d "$hypr_dir/defaults" ] && find "$hypr_dir/defaults" -maxdepth 1 -name "*.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.lua$//'
+        [ -d "$hypr_dir/conf" ]     && find "$hypr_dir/conf" -maxdepth 1 -name "*.conf" -printf "%f\n" 2>/dev/null | sed -E 's/\.conf$//'
         find "$hypr_dir" -maxdepth 1 \( -name "*.lua" -o -name "*.conf" \) ! -name "hyprland.lua" ! -name "*.local.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.(lua|conf)$//'
         [ -d "$hypr_dir/local" ] && find "$hypr_dir/local" -maxdepth 1 -name "*.local.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.local\.lua$//'
         [ -f "$hypr_dir/hyprland.lua" ] && echo "hyprland"
@@ -789,10 +792,16 @@ exec_config_hyprland() {
                 cfg_target="$hypr_dir/hyprland.lua"
             elif [ -f "$hypr_dir/local/${sel}.local.lua" ]; then
                 cfg_target="$hypr_dir/local/${sel}.local.lua"
+            elif [ -f "$hypr_dir/defaults/${sel}.lua" ]; then
+                mkdir -p "$hypr_dir/local"
+                cp -f "$hypr_dir/defaults/${sel}.lua" "$hypr_dir/local/${sel}.local.lua"
+                cfg_target="$hypr_dir/local/${sel}.local.lua"
             elif [ -f "$hypr_dir/${sel}.lua" ]; then
                 mkdir -p "$hypr_dir/local"
                 cp -f "$hypr_dir/${sel}.lua" "$hypr_dir/local/${sel}.local.lua"
                 cfg_target="$hypr_dir/local/${sel}.local.lua"
+            elif [ -f "$hypr_dir/conf/${sel}.conf" ]; then
+                cfg_target="$hypr_dir/conf/${sel}.conf"
             elif [ -f "$hypr_dir/${sel}.conf" ]; then
                 cfg_target="$hypr_dir/${sel}.conf"
             fi
@@ -831,11 +840,11 @@ exec_qs_control() {
             ;;
         soft)
             rm -f "$LOCKFILE"
-            kitty -- bash "$SCRIPT_DIR/qs-reload" &
+            kitty -- bash "$SHELL_ROOT/scripts/cli/qs-reload" &
             ;;
         hard)
             rm -f "$LOCKFILE"
-            kitty -- bash "$SCRIPT_DIR/qs-reload" --hard &
+            kitty -- bash "$SHELL_ROOT/scripts/cli/qs-reload" --hard &
             ;;
         logs)
             rm -f "$LOCKFILE"
