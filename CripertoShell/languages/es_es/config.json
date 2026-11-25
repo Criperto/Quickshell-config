@@ -297,6 +297,8 @@
         "show_highlight_indicator_comment": "Muestra la barra vertical de color en el lateral del elemento seleccionado",
         "adaptive_highlight_contrast": "Contraste adaptativo de selección",
         "adaptive_highlight_contrast_comment": "Cuando la transparencia es menor al 70 % y hay poco contraste sobre el fondo (p. ej. ventanas blancas), eleva el resaltado al 75 % y ajusta el texto",
+        "high_contrast_highlight": "Contraste alto permanente en selección",
+        "high_contrast_highlight_comment": "Usa de forma fija el selector al 75 % con texto contrastado para fondos claros en lugar de los tonos translúcidos clásicos",
         "config_header": "App Launcher + Clipboard — Configuración Persistente",
         "header_bangs": "Búsquedas rápidas (Bangs)",
         "bangs_description": "Escribe !prefijo texto en el lanzador para buscar directamente en el sitio.",

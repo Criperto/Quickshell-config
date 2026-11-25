@@ -297,6 +297,8 @@
         "show_highlight_indicator_comment": "Exibe a barra vertical colorida na lateral do item selecionado",
         "adaptive_highlight_contrast": "Contraste adaptativo de seleção",
         "adaptive_highlight_contrast_comment": "Quando a opacidade do fundo for menor que 70% e houver baixo contraste (ex. janelas claras), aumenta o destaque para 75% e ajusta o texto",
+        "high_contrast_highlight": "Contraste alto permanente na seleção",
+        "high_contrast_highlight_comment": "Usa permanentemente o destaque em 75% com texto contrastado para fundos claros em vez dos tons translúcidos clássicos",
         "config_header": "Lançador de apps + Área de transferência — Configuração persistente",
         "header_bangs": "Pesquisas rápidas (Bangs)",
         "bangs_description": "Digite !prefixo texto no lançador para pesquisar diretamente no site.",

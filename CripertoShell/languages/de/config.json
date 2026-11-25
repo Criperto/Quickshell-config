@@ -297,6 +297,8 @@
         "show_highlight_indicator_comment": "Zeigt den farbigen vertikalen Balken an der Seite des ausgewählten Elements an",
         "adaptive_highlight_contrast": "Adaptiver Auswahlkontrast",
         "adaptive_highlight_contrast_comment": "Bei Deckkraft unter 70 % und geringem Kontrast (z. B. weiße Fenster) wird die Hervorhebung auf 75 % erhöht und der Text angepasst",
+        "high_contrast_highlight": "Dauerhafter hoher Auswahlkontrast",
+        "high_contrast_highlight_comment": "Verwendet dauerhaft den 75-%-Auswahlhintergrund mit kontrastangepasstem Text statt der klassischen durchscheinenden Töne",
         "config_header": "App-Launcher + Zwischenablage — dauerhafte Konfiguration",
         "header_bangs": "Schnellsuchen (Bangs)",
         "bangs_description": "Gib !Präfix Text in den Launcher ein, um direkt auf der Seite zu suchen.",

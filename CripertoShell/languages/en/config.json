@@ -297,6 +297,8 @@
         "show_highlight_indicator_comment": "Shows the colored vertical bar on the side of the selected item",
         "adaptive_highlight_contrast": "Adaptive selection contrast",
         "adaptive_highlight_contrast_comment": "When background opacity is below 70% and readability drops (e.g. bright windows), raises highlight opacity to 75% and adapts text contrast",
+        "high_contrast_highlight": "Permanent high-contrast selection",
+        "high_contrast_highlight_comment": "Permanently uses the 75% highlight background and contrast-adjusted text instead of the classic translucent tones",
         "config_header": "App Launcher + Clipboard — Persistent configuration",
         "header_bangs": "Quick searches (Bangs)",
         "bangs_description": "Type !prefix text in the launcher to search directly on that site.",

@@ -253,6 +253,18 @@ Item {
                 }
             }
 
+            SettingsRow {
+                visible: !AppService.adaptive_highlight_contrast
+                Layout.leftMargin: 12
+                title: I18n.t("config.applauncher.high_contrast_highlight")
+                comment: I18n.t("config.applauncher.high_contrast_highlight_comment")
+                SettingsSwitch {
+                    elastic: true
+                    checked: AppService.high_contrast_highlight
+                    onToggled: AppService.high_contrast_highlight = !AppService.high_contrast_highlight
+                }
+            }
+
             // Bangs: Búsquedas Rápidas
             SettingsHeader {
                 title: I18n.t("config.applauncher.header_bangs")
@@ -512,6 +524,7 @@ Item {
                         AppService.show_separator = true;
                         AppService.show_highlight_indicator = true;
                         AppService.adaptive_highlight_contrast = true;
+                        AppService.high_contrast_highlight = false;
                         AppService.bangsJson = JSON.stringify([
                             {name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""},
                             {name:"X",prefix:"!x",url:"https://x.com/search?q={query}",icon:""},

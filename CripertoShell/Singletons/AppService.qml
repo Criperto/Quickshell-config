@@ -327,6 +327,9 @@ done
         { key: "adaptive_highlight_contrast", type: "bool", default: true,
           label: I18n.t("config.applauncher.adaptive_highlight_contrast"),
           comment: I18n.t("config.applauncher.adaptive_highlight_contrast_comment") },
+        { key: "high_contrast_highlight", type: "bool", default: false,
+          label: I18n.t("config.applauncher.high_contrast_highlight"),
+          comment: I18n.t("config.applauncher.high_contrast_highlight_comment") },
 
         { header: I18n.t("config.applauncher.header_bangs"),
           key: "enable_bangs",        type: "bool", default: true,
@@ -360,6 +363,7 @@ done
     property bool   show_separator:           true
     property bool   show_highlight_indicator: true
     property bool   adaptive_highlight_contrast: true
+    property bool   high_contrast_highlight:     false
     property string bangsJson:           JSON.stringify([
         { name: "YouTube", prefix: "!yt", url: "https://www.youtube.com/results?search_query={query}", icon: "" },
         { name: "X", prefix: "!x", url: "https://x.com/search?q={query}", icon: "" },

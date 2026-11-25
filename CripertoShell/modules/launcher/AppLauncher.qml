@@ -122,8 +122,12 @@ Scope {
     readonly property string lockFile: _xdgDir + "/qs-app-launcher.lock"
     readonly property string otherLockFile: _xdgDir + "/qs-custom-launcher.lock"
 
+    readonly property bool effectiveHighContrast: AppService.adaptive_highlight_contrast
+        ? backdropDetector.isBrightBackdrop
+        : AppService.high_contrast_highlight
+
     function selectionFgColor(baseColor) {
-        return backdropDetector.isBrightBackdrop ? Theme.textOn(Theme.accent) : baseColor
+        return effectiveHighContrast ? Theme.textOn(Theme.accent) : baseColor
     }
     // ── Estado Apps ───────────────────────────────────────────────────────────
     property var baseFiltered: []
@@ -1560,7 +1564,7 @@ Scope {
                         expandedRadius: AppService.effectiveExpandedRadius
                         showIndicator: AppService.show_highlight_indicator
                         cardAnimating: cardHeightAnim.running
-                        highContrastMode: backdropDetector.isBrightBackdrop
+                        highContrastMode: root.effectiveHighContrast
                     }
 
                     LauncherResultsList {
@@ -1867,12 +1871,12 @@ Scope {
                                         id: actionBtn
                                         readonly property bool isFocused: isSel && selectedActionIndex === (index + 1)
                                         readonly property bool isActive: actionHov.hovered || isFocused
-                                        readonly property color pillFg: (isSel && backdropDetector.isBrightBackdrop) ? Theme.textOn(Theme.accent) : (actionBtn.isActive ? Theme.accent : Theme.text)
+                                        readonly property color pillFg: (isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : (actionBtn.isActive ? Theme.accent : Theme.text)
 
                                         height: 24
                                         width: isActive ? Math.min(220, 24 + actionNameText.implicitWidth + 14) : 24
                                         radius: Math.min(12, AppService.effectiveHighlightRadius)
-                                        color: (isSel && backdropDetector.isBrightBackdrop)
+                                        color: (isSel && root.effectiveHighContrast)
                                             ? Qt.rgba(pillFg.r, pillFg.g, pillFg.b, isActive ? 0.24 : 0.14)
                                             : (isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
                                         clip: true
@@ -1942,7 +1946,7 @@ Scope {
                                                 visible: actionBtn.width > 28
                                                 opacity: Math.max(0.0, Math.min(1.0, (actionBtn.width - 24) / 36))
                                                 text: modelData.name || ""
-                                                color: (isSel && backdropDetector.isBrightBackdrop) ? Theme.textOn(Theme.accent) : Theme.accent
+                                                color: (isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : Theme.accent
                                                 font { pixelSize: 12; family: Theme.fontFamily; bold: true }
                                                 elide: Text.ElideRight
                                                 anchors.verticalCenter: parent.verticalCenter
@@ -1978,12 +1982,12 @@ Scope {
                                         readonly property string skinName: (root.skinToneNames && index < root.skinToneNames.length) ? root.skinToneNames[index] : ""
                                         readonly property bool isFocused: rowDelegate.isSel && selectedActionIndex === (index + 1)
                                         readonly property bool isActive: skinHov.hovered || isFocused
-                                        readonly property color skinFg: (rowDelegate.isSel && backdropDetector.isBrightBackdrop) ? Theme.textOn(Theme.accent) : Theme.accent
+                                        readonly property color skinFg: (rowDelegate.isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : Theme.accent
 
                                         height: 24
                                         width: isActive ? Math.min(160, 26 + skinNameText.implicitWidth + 14) : 26
                                         radius: Math.min(12, AppService.effectiveHighlightRadius)
-                                        color: (rowDelegate.isSel && backdropDetector.isBrightBackdrop)
+                                        color: (rowDelegate.isSel && root.effectiveHighContrast)
                                             ? Qt.rgba(skinFg.r, skinFg.g, skinFg.b, isActive ? 0.24 : 0.14)
                                             : (isActive
                                                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)

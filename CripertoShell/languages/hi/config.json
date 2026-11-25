@@ -297,6 +297,8 @@
         "show_highlight_indicator_comment": "चयनित आइटम के किनारे रंगीन लंबवत पट्टी दिखाएँ",
         "adaptive_highlight_contrast": "अनुकूली चयन कंट्रास्ट",
         "adaptive_highlight_contrast_comment": "जब अपारदर्शिता 70% से कम हो और पृष्ठभूमि पर कंट्रास्ट कम हो (जैसे सफ़ेद विंडो), तो हाइलाइट को 75% तक बढ़ाता है और टेक्स्ट रंग समायोजित करता है",
+        "high_contrast_highlight": "स्थायी उच्च-कंट्रास्ट चयन",
+        "high_contrast_highlight_comment": "पारंपरिक पारभासी रंगों के बजाय स्थायी रूप से 75% हाइलाइट पृष्ठभूमि और उच्च-कंट्रास्ट टेक्स्ट का उपयोग करता है",
         "config_header": "App Launcher + Clipboard — स्थायी कॉन्फ़िगरेशन",
         "header_bangs": "क्विक खोजें (Bangs)",
         "bangs_description": "लॉन्चर में !prefix टाइप करके उसी साइट पर सीधे खोजें।",
