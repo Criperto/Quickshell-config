@@ -14,6 +14,7 @@ Rectangle {
     property real expandedRadius: 14
     property bool showIndicator: true
     property bool cardAnimating: false
+    property bool highContrastMode: false
 
     readonly property int curIdx: listView ? listView.currentIndex : -1
     readonly property real targetH: itemHeight
@@ -47,8 +48,14 @@ Rectangle {
     bottomRightRadius: currentBottomRadius
     color: Qt.hsva(Theme.accent.hsvHue,
                    Math.min(1, Theme.accent.hsvSaturation),
-                   Math.min(1, Theme.accent.hsvValue), 0.18)
+                   Math.min(1, Theme.accent.hsvValue),
+                   root.highContrastMode ? 0.75 : 0.18)
     visible: Boolean(listView && listView.count > 0 && curIdx >= 0)
+
+    Behavior on color {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        ColorAnimation { duration: 150 }
+    }
 
     Behavior on y {
         enabled: root._animEnabled
@@ -92,11 +99,15 @@ Rectangle {
         width: 3
         height: 22
         radius: Math.min(2, root.baseRadius)
-        color: Theme.accent
+        color: root.highContrastMode ? Theme.textOn(Theme.accent) : Theme.accent
         anchors {
             left: parent.left
             leftMargin: Math.round(3 + Math.max(0, root.baseRadius - 6) * 0.25)
             verticalCenter: parent.verticalCenter
+        }
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 150 }
         }
     }
 }

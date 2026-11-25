@@ -295,6 +295,8 @@
         "show_separator_comment": "Muestra la línea horizontal entre el buscador y la lista de resultados",
         "show_highlight_indicator": "Mostrar indicador de selección",
         "show_highlight_indicator_comment": "Muestra la barra vertical de color en el lateral del elemento seleccionado",
+        "adaptive_highlight_contrast": "Contraste adaptativo de selección",
+        "adaptive_highlight_contrast_comment": "Cuando la transparencia es menor al 70 % y hay poco contraste sobre el fondo (p. ej. ventanas blancas), eleva el resaltado al 75 % y ajusta el texto",
         "config_header": "App Launcher + Clipboard — Configuración Persistente",
         "header_bangs": "Búsquedas rápidas (Bangs)",
         "bangs_description": "Escribe !prefijo texto en el lanzador para buscar directamente en el sitio.",

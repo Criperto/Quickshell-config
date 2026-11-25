@@ -295,6 +295,8 @@
         "show_separator_comment": "Affiche la ligne de séparation horizontale entre le champ de recherche et la liste des résultats",
         "show_highlight_indicator": "Afficher l'indicateur de sélection",
         "show_highlight_indicator_comment": "Affiche la barre verticale colorée sur le côté de l'élément sélectionné",
+        "adaptive_highlight_contrast": "Contraste adaptatif de sélection",
+        "adaptive_highlight_contrast_comment": "Lorsque l'opacité est inférieure à 70 % et que le contraste est faible (ex. fenêtres claires), monte la sélection à 75 % et adapte le texte",
         "config_header": "Lanceur d'applications + Presse-papiers — Configuration persistante",
         "header_bangs": "Recherches rapides (Bangs)",
         "bangs_description": "Tapez !préfixe texte dans le lanceur pour chercher directement sur le site.",

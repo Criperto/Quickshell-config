@@ -295,6 +295,8 @@
         "show_separator_comment": "在搜索输入框和结果列表之间显示水平分割线",
         "show_highlight_indicator": "显示选中指示条",
         "show_highlight_indicator_comment": "在选中的项目侧边显示彩色垂直指示条",
+        "adaptive_highlight_contrast": "选中项自适应对比度",
+        "adaptive_highlight_contrast_comment": "当背景不透明度低于 70% 且对比度不足时（例如白色窗口上），将高亮不透明度提高至 75% 并自动调整文字对比色",
         "config_header": "应用启动器与剪贴板 — 持久化配置",
         "header_bangs": "快速搜索 (Bangs)",
         "bangs_description": "在启动器中输入 !前缀 文本即可直接在该网站搜索。",

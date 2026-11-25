@@ -121,6 +121,10 @@ Scope {
     readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
     readonly property string lockFile: _xdgDir + "/qs-app-launcher.lock"
     readonly property string otherLockFile: _xdgDir + "/qs-custom-launcher.lock"
+
+    function selectionFgColor(baseColor) {
+        return backdropDetector.isBrightBackdrop ? Theme.textOn(Theme.accent) : baseColor
+    }
     // ── Estado Apps ───────────────────────────────────────────────────────────
     property var baseFiltered: []
     property var filteredApps: []
@@ -1025,6 +1029,20 @@ Scope {
         WlrLayershell.namespace: AppService.effectiveBgOpacity < 0.50 ? "qsf-app-launcher" : "qs-app-launcher"
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
+
+        LauncherBackdropDetector {
+            id: backdropDetector
+            enabled: AppService.adaptive_highlight_contrast
+            active: root._windowVisible
+            targetScreen: win.screen
+            pillX: pill.x
+            pillY: pill.y
+            pillWidth: pill.width
+            pillHeight: card.height
+            bgOpacity: AppService.effectiveBgOpacity
+            cardColor: card.color
+            triggerKey: searchInput.text + "|" + Math.round(card.height)
+        }
         // Focus al input cada vez que se muestra
         onVisibleChanged: {
             if (visible) {
@@ -1542,6 +1560,7 @@ Scope {
                         expandedRadius: AppService.effectiveExpandedRadius
                         showIndicator: AppService.show_highlight_indicator
                         cardAnimating: cardHeightAnim.running
+                        highContrastMode: backdropDetector.isBrightBackdrop
                     }
 
                     LauncherResultsList {
@@ -1659,7 +1678,7 @@ Scope {
                                 visible: modelData.isImage === true
                                 anchors { left: parent.left; leftMargin: 16; right: clipDelBtn.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                                 text: "[IMAGEN  ·  " + formatImageMeta(modelData.meta || "") + "]"
-                                color: Theme.accent; font { pixelSize: 13; family: Theme.fontFamily; italic: true }
+                                color: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent; font { pixelSize: 13; family: Theme.fontFamily; italic: true }
                                 elide: Text.ElideRight; opacity: isSel ? 1.0 : 0.80
                             }
                             MenuMarqueeText {
@@ -1667,7 +1686,7 @@ Scope {
                                 anchors { left: parent.left; leftMargin: 16; right: clipDelBtn.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
                                 height: implicitHeight
                                 text: modelData.display || ""
-                                color: isSel ? Theme.accent : Theme.text
+                                color: isSel ? root.selectionFgColor(Theme.accent) : Theme.text
                                 pixelSize: 14
                                 active: isSel && root._windowVisible
                                 pauseDuration: 1500
@@ -1688,7 +1707,7 @@ Scope {
                                         NumberAnimation { duration: 160 }
                                     }
                                     layer.enabled: root._windowVisible && clipMode && !GamemodeService.gamemodeActive
-                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: (isSel || delHov.hovered) ? Theme.accent : Theme.muted }
+                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: isSel ? root.selectionFgColor(Theme.accent) : (delHov.hovered ? Theme.accent : Theme.muted) }
                                 }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -1820,7 +1839,7 @@ Scope {
 
                                 layer.effect: MultiEffect {
                                     colorization: 1
-                                    colorizationColor: Theme.accent
+                                    colorizationColor: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent
                                 }
 
                             }
@@ -1828,7 +1847,7 @@ Scope {
                             MenuMarqueeText {
                                 Layout.fillWidth: true
                                 text: modelData.name || ""
-                                color: isSel ? (modelData.isCalc ? Theme.color2 : Theme.accent) : Theme.text
+                                color: isSel ? root.selectionFgColor(Theme.accent) : Theme.text
                                 pixelSize: 14
                                 active: isSel && root._windowVisible
                                 pauseDuration: 1500
@@ -1848,11 +1867,14 @@ Scope {
                                         id: actionBtn
                                         readonly property bool isFocused: isSel && selectedActionIndex === (index + 1)
                                         readonly property bool isActive: actionHov.hovered || isFocused
+                                        readonly property color pillFg: (isSel && backdropDetector.isBrightBackdrop) ? Theme.textOn(Theme.accent) : (actionBtn.isActive ? Theme.accent : Theme.text)
 
                                         height: 24
                                         width: isActive ? Math.min(220, 24 + actionNameText.implicitWidth + 14) : 24
                                         radius: Math.min(12, AppService.effectiveHighlightRadius)
-                                        color: isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                        color: (isSel && backdropDetector.isBrightBackdrop)
+                                            ? Qt.rgba(pillFg.r, pillFg.g, pillFg.b, isActive ? 0.24 : 0.14)
+                                            : (isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
                                         clip: true
 
                                         Behavior on width {
@@ -1896,7 +1918,7 @@ Scope {
                                                     layer.enabled: root._windowVisible
                                                     layer.effect: MultiEffect {
                                                         colorization: 1.0
-                                                        colorizationColor: actionBtn.isActive ? Theme.accent : Theme.text
+                                                        colorizationColor: actionBtn.pillFg
                                                     }
                                                 }
 
@@ -1907,7 +1929,7 @@ Scope {
                                                     anchors.rightMargin: -1
                                                     text: (index + 1).toString()
                                                     font { pixelSize: 9; bold: true; family: Theme.fontFamily }
-                                                    color: actionBtn.isActive ? Theme.accent : Theme.text
+                                                    color: actionBtn.pillFg
                                                     Behavior on color {
                                                         enabled: Theme.animationsEnabled
                                                         ColorAnimation { duration: 150 }
@@ -1920,7 +1942,7 @@ Scope {
                                                 visible: actionBtn.width > 28
                                                 opacity: Math.max(0.0, Math.min(1.0, (actionBtn.width - 24) / 36))
                                                 text: modelData.name || ""
-                                                color: Theme.accent
+                                                color: (isSel && backdropDetector.isBrightBackdrop) ? Theme.textOn(Theme.accent) : Theme.accent
                                                 font { pixelSize: 12; family: Theme.fontFamily; bold: true }
                                                 elide: Text.ElideRight
                                                 anchors.verticalCenter: parent.verticalCenter
@@ -1956,13 +1978,16 @@ Scope {
                                         readonly property string skinName: (root.skinToneNames && index < root.skinToneNames.length) ? root.skinToneNames[index] : ""
                                         readonly property bool isFocused: rowDelegate.isSel && selectedActionIndex === (index + 1)
                                         readonly property bool isActive: skinHov.hovered || isFocused
+                                        readonly property color skinFg: (rowDelegate.isSel && backdropDetector.isBrightBackdrop) ? Theme.textOn(Theme.accent) : Theme.accent
 
                                         height: 24
                                         width: isActive ? Math.min(160, 26 + skinNameText.implicitWidth + 14) : 26
                                         radius: Math.min(12, AppService.effectiveHighlightRadius)
-                                        color: isActive
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                        color: (rowDelegate.isSel && backdropDetector.isBrightBackdrop)
+                                            ? Qt.rgba(skinFg.r, skinFg.g, skinFg.b, isActive ? 0.24 : 0.14)
+                                            : (isActive
+                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
                                         clip: true
 
                                         Behavior on width {
@@ -2007,7 +2032,7 @@ Scope {
                                                 visible: skinBtn.width > 28
                                                 opacity: Math.max(0.0, Math.min(1.0, (skinBtn.width - 26) / 30))
                                                 text: skinBtn.skinName
-                                                color: Theme.accent
+                                                color: skinBtn.skinFg
                                                 font { pixelSize: 11; family: Theme.fontFamily; bold: true }
                                                 elide: Text.ElideRight
                                                 anchors.verticalCenter: parent.verticalCenter

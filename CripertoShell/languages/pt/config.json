@@ -295,6 +295,8 @@
         "show_separator_comment": "Exibe a linha divisória horizontal entre o campo de busca e a lista de resultados",
         "show_highlight_indicator": "Mostrar indicador de seleção",
         "show_highlight_indicator_comment": "Exibe a barra vertical colorida na lateral do item selecionado",
+        "adaptive_highlight_contrast": "Contraste adaptativo de seleção",
+        "adaptive_highlight_contrast_comment": "Quando a opacidade do fundo for menor que 70% e houver baixo contraste (ex. janelas claras), aumenta o destaque para 75% e ajusta o texto",
         "config_header": "Lançador de apps + Área de transferência — Configuração persistente",
         "header_bangs": "Pesquisas rápidas (Bangs)",
         "bangs_description": "Digite !prefixo texto no lançador para pesquisar diretamente no site.",

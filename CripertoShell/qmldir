@@ -92,6 +92,7 @@ AppLauncher            1.0 modules/launcher/AppLauncher.qml
 LauncherMonitorTracker 1.0 modules/launcher/LauncherMonitorTracker.qml
 LauncherHighlight      1.0 modules/launcher/LauncherHighlight.qml
 LauncherResultsList    1.0 modules/launcher/LauncherResultsList.qml
+LauncherBackdropDetector 1.0 modules/launcher/LauncherBackdropDetector.qml
 Dock                   1.0 modules/launcher/Dock.qml
 DockSlotItem           1.0 modules/launcher/DockSlotItem.qml
 DockItemPreview  1.0 modules/launcher/DockItemPreview.qml

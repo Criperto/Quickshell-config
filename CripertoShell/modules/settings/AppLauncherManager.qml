@@ -243,6 +243,16 @@ Item {
                 }
             }
 
+            SettingsRow {
+                title: I18n.t("config.applauncher.adaptive_highlight_contrast")
+                comment: I18n.t("config.applauncher.adaptive_highlight_contrast_comment")
+                SettingsSwitch {
+                    elastic: true
+                    checked: AppService.adaptive_highlight_contrast
+                    onToggled: AppService.adaptive_highlight_contrast = !AppService.adaptive_highlight_contrast
+                }
+            }
+
             // Bangs: Búsquedas Rápidas
             SettingsHeader {
                 title: I18n.t("config.applauncher.header_bangs")
@@ -499,6 +509,9 @@ Item {
                         AppService.compactRadius = -1;
                         AppService.expandedRadius = -1;
                         AppService.highlightRadius = 10;
+                        AppService.show_separator = true;
+                        AppService.show_highlight_indicator = true;
+                        AppService.adaptive_highlight_contrast = true;
                         AppService.bangsJson = JSON.stringify([
                             {name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""},
                             {name:"X",prefix:"!x",url:"https://x.com/search?q={query}",icon:""},
