@@ -127,7 +127,7 @@ Singleton {
     function triggerDim() {
         root._dimmed = true;
         var gammaPct = Math.max(10, Math.min(90, Math.round(EnergyConfig.dimGamma)));
-        Quickshell.execDetached(["hyprctl", "hyprsunset", "gamma", String(gammaPct)]);
+        DisplaysState.applyTransientGamma(gammaPct);
     }
 
     function restoreDim() {
@@ -210,7 +210,7 @@ Singleton {
                 if (!root._lowBatteryDimmed && !root.isInhibited) {
                     root._lowBatteryDimmed = true;
                     var gammaPct = Math.max(10, Math.min(90, Math.round(EnergyConfig.dimGamma)));
-                    Quickshell.execDetached(["hyprctl", "hyprsunset", "gamma", String(gammaPct)]);
+                    DisplaysState.applyTransientGamma(gammaPct);
                 }
             } else if (root._lowBatteryDimmed && pct > EnergyConfig.lowBatteryDimThreshold) {
                 root.restoreDim();

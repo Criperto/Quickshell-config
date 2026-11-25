@@ -28,6 +28,7 @@ ColumnLayout {
     opacity: active ? 1.0 : 0.45
 
     function _computeValue(frac) {
+        if (!isFinite(frac)) return sl.value;
         var clampedFrac = Math.max(0, Math.min(1, frac));
         var rawVal = sl.minVal + clampedFrac * (sl.maxVal - sl.minVal);
         if (sl.snapValues && sl.snapValues.length > 0) {
@@ -173,7 +174,7 @@ ColumnLayout {
                 yAxis.enabled: false
                 enabled: sl.active
                 onCentroidChanged: {
-                    if (active) {
+                    if (active && track.width > 0 && isFinite(centroid.position.x)) {
                         var nx = Math.max(0, Math.min(track.width, centroid.position.x + knob.x + 4));
                         sl.moved(sl._computeValue(nx / track.width));
                     }
@@ -192,7 +193,8 @@ ColumnLayout {
             cursorShape: sl.active ? Qt.PointingHandCursor : Qt.ArrowCursor
             enabled: sl.active
             onClicked: mouse => {
-                sl.moved(sl._computeValue(mouse.x / track.width));
+                if (track.width > 0 && isFinite(mouse.x))
+                    sl.moved(sl._computeValue(mouse.x / track.width));
             }
         }
     }

@@ -91,8 +91,14 @@ ColumnLayout {
         Item {
             id: track
             readonly property real clampedVal: Math.min(tsb.val, tsb.maxVal)
-            readonly property real norm: (clampedVal - tsb.minVal) / Math.max(1, tsb.maxVal - tsb.minVal)
-            readonly property real defNorm: (tsb.defaultVal - tsb.minVal) / Math.max(1, tsb.maxVal - tsb.minVal)
+            readonly property real norm: Math.max(0, Math.min(1, (clampedVal - tsb.minVal) / Math.max(1, tsb.maxVal - tsb.minVal)))
+            readonly property real defNorm: Math.max(0, Math.min(1, (tsb.defaultVal - tsb.minVal) / Math.max(1, tsb.maxVal - tsb.minVal)))
+
+            function _valueAt(mx) {
+                if (track.width <= 0 || !isFinite(mx)) return tsb.val;
+                var frac = Math.max(0, Math.min(1, mx / track.width));
+                return tsb.minVal + frac * (tsb.maxVal - tsb.minVal);
+            }
 
             Layout.fillWidth: true
             Layout.preferredHeight: 6
@@ -134,46 +140,28 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 x: track.norm * track.width - 4
                 color: Theme.color2
-                scale: drag.active ? 1.3 : (hov.hovered ? 1.15 : 1)
-
-                HoverHandler { id: hov }
-
-                DragHandler {
-                    id: drag
-                    target: null
-                    xAxis.enabled: true
-                    yAxis.enabled: false
-                    onCentroidChanged: {
-                        if (!active) return;
-                        var nx = Math.max(0, Math.min(track.width, centroid.position.x + thumb.x + 4));
-                        tsb.dragged(tsb.minVal + (nx / track.width) * (tsb.maxVal - tsb.minVal));
-                    }
-                    onActiveChanged: {
-                        if (!active) {
-                            var nx = Math.max(0, Math.min(track.width, centroid.position.x + thumb.x + 4));
-                            tsb.committed(tsb.minVal + (nx / track.width) * (tsb.maxVal - tsb.minVal));
-                        }
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.NoButton
-                    cursorShape: Qt.SizeHorCursor
-                }
+                scale: sliderMouse.pressed ? 1.3 : (sliderMouse.containsMouse ? 1.15 : 1)
 
                 Behavior on scale {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 120; easing.type: Easing.OutBack }
                 }
             }
 
             MouseArea {
+                id: sliderMouse
                 anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: (mouse) => {
-                    tsb.committed(tsb.minVal + (mouse.x / track.width) * (tsb.maxVal - tsb.minVal));
+                anchors.topMargin: -8
+                anchors.bottomMargin: -8
+                hoverEnabled: true
+                preventStealing: true
+                cursorShape: pressed ? Qt.SizeHorCursor : Qt.PointingHandCursor
+                onPressed: (mouse) => tsb.dragged(track._valueAt(mouse.x))
+                onPositionChanged: (mouse) => {
+                    if (pressed) tsb.dragged(track._valueAt(mouse.x));
                 }
+                onReleased: (mouse) => tsb.committed(track._valueAt(mouse.x))
+                onCanceled: tsb.committed(tsb.val)
             }
         }
     }
