@@ -515,6 +515,7 @@ ShellRoot {
 
     property bool _showSeparator: true
     property bool _showHighlightIndicator: true
+    property bool _adaptiveHighlightContrast: true
 
     readonly property bool showSeparator: {
         var envV = Quickshell.env("CUSTOM_SHOW_SEPARATOR");
@@ -526,6 +527,16 @@ ShellRoot {
         var envV = Quickshell.env("CUSTOM_SHOW_HIGHLIGHT_INDICATOR");
         if (envV !== null && envV !== "") return envV === "1" || envV === "true";
         return _showHighlightIndicator;
+    }
+
+    readonly property bool adaptiveHighlightContrast: {
+        var envV = Quickshell.env("CUSTOM_ADAPTIVE_HIGHLIGHT_CONTRAST");
+        if (envV !== null && envV !== "") return envV === "1" || envV === "true";
+        return _adaptiveHighlightContrast;
+    }
+
+    function selectionFgColor(baseColor) {
+        return backdropDetector.isBrightBackdrop ? Theme.textOn(Theme.accent) : baseColor
     }
 
     FileView {
@@ -559,6 +570,8 @@ ShellRoot {
                     _showSeparator = v === "true"
                 } else if (k === "show_highlight_indicator") {
                     _showHighlightIndicator = v === "true"
+                } else if (k === "adaptive_highlight_contrast") {
+                    _adaptiveHighlightContrast = v === "true"
                 }
             }
         }
@@ -920,6 +933,20 @@ ShellRoot {
 
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
+
+        LauncherBackdropDetector {
+            id: backdropDetector
+            enabled: root.adaptiveHighlightContrast
+            active: win.visible
+            targetScreen: win.screen
+            pillX: pill.x
+            pillY: pill.y
+            pillWidth: pill.width
+            pillHeight: card.height
+            bgOpacity: root.effectiveBgOpacity
+            cardColor: card.color
+            triggerKey: searchInput.text + "|" + Math.round(card.height)
+        }
 
         onVisibleChanged: {
             if (visible) {
@@ -1577,6 +1604,7 @@ ShellRoot {
                         expandedRadius: root.effectiveExpandedRadius
                         showIndicator: root.showHighlightIndicator
                         cardAnimating: cardHeightAnim.running
+                        highContrastMode: backdropDetector.isBrightBackdrop
                     }
 
                     LauncherResultsList {
@@ -1645,7 +1673,7 @@ ShellRoot {
                                 anchors { right: parent.right; rightMargin: 12
                                           verticalCenter: parent.verticalCenter }
                                 width: 8; height: 8; radius: 4
-                                color: Theme.accent
+                                color: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent
                             }
 
                             // Ícono por fila (CUSTOM_ICONS_IN_ROWS) — pequeño, a la izquierda
@@ -1666,7 +1694,9 @@ ShellRoot {
                                 layer.enabled: shouldColorizeIcon
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
-                                    colorizationColor: highlightColor
+                                    colorizationColor: (isSel && backdropDetector.isBrightBackdrop)
+                                        ? (modelData.iconColor ? Theme.readableOn(highlightColor, Theme.accent, 3.0) : Theme.textOn(Theme.accent))
+                                        : highlightColor
                                 }
                             }
 
@@ -1739,7 +1769,7 @@ ShellRoot {
                                 }
                                 height: implicitHeight
                                 text: modelData.display || ""
-                                color: isSel ? highlightColor : Theme.text
+                                color: isSel ? root.selectionFgColor(Theme.accent) : Theme.text
                                 pixelSize: 14
                                 textFormat: customMarkup ? Text.RichText : Text.PlainText
                                 active: isSel

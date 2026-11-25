@@ -295,6 +295,8 @@
         "show_separator_comment": "",
         "show_highlight_indicator": "",
         "show_highlight_indicator_comment": "",
+        "adaptive_highlight_contrast": "",
+        "adaptive_highlight_contrast_comment": "",
         "config_header": "",
         "header_bangs": "",
         "bangs_description": "",

@@ -295,6 +295,8 @@
         "show_separator_comment": "Shows the horizontal divider between search input and results list",
         "show_highlight_indicator": "Show selection indicator",
         "show_highlight_indicator_comment": "Shows the colored vertical bar on the side of the selected item",
+        "adaptive_highlight_contrast": "Adaptive selection contrast",
+        "adaptive_highlight_contrast_comment": "When background opacity is below 70% and readability drops (e.g. bright windows), raises highlight opacity to 75% and adapts text contrast",
         "config_header": "App Launcher + Clipboard — Persistent configuration",
         "header_bangs": "Quick searches (Bangs)",
         "bangs_description": "Type !prefix text in the launcher to search directly on that site.",
