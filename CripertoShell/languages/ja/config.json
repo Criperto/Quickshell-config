@@ -826,7 +826,7 @@
         "tab_general": "一般",
         "tab_grid": "ボタングリッド",
         "tab_custom": "カスタムボタン",
-        "grid_info": "行は1〜4個のボタンに合わせて自動調整されます（最大5行）。3〜4個ではアイコンのみ表示します。",
+        "grid_info": "4列グリッド（最大5行）。ボタンの右下角をドラッグして幅を調整できます。",
         "reset_grid": "グリッドをリセット",
         "custom_intro": "アイコン、ラベル、実行/状態スクリプト付きの独自ボタンを作成（サブメニューなし）。",
         "custom_new_btn": "新規ボタン",
@@ -860,7 +860,11 @@
         "status_interval": "更新間隔（パネル表示中）",
         "status_interval_comment": "0 = パネルを開いた時とクリック後のみ更新。",
         "status_interval_zero": "開いた時のみ",
-        "add_here": "ここに追加"
+        "add_here": "ここに追加",
+        "empty_command": "空のコマンド",
+        "script_timeout": "タイムアウト (8秒)",
+        "script_timeout_detail": "スクリプトが8秒の制限を超えました。",
+        "custom_validation_error": "名前とクリック時のコマンドを入力してください。"
     },
     "password": {
         "stored_in_keyring": "Stored in the system keyring",

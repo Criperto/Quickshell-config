@@ -826,7 +826,7 @@
         "tab_general": "General",
         "tab_grid": "Button Grid",
         "tab_custom": "Custom Buttons",
-        "grid_info": "Rows automatically adapt to 1–4 buttons (max 5 rows). Rows with 3 or 4 show icons only.",
+        "grid_info": "4-column grid (max 5 rows). Drag a button bottom-right corner to resize its width.",
         "reset_grid": "Reset grid",
         "custom_intro": "Create your own buttons with icon, label and execution/status scripts (without a custom submenu).",
         "custom_new_btn": "New button",
@@ -860,7 +860,11 @@
         "status_interval": "Refresh interval (while panel is open)",
         "status_interval_comment": "0 = only on sidepanel open and after click.",
         "status_interval_zero": "Only on open",
-        "add_here": "Add here"
+        "add_here": "Add here",
+        "empty_command": "Empty command",
+        "script_timeout": "Timeout (8s)",
+        "script_timeout_detail": "The script exceeded the 8-second limit.",
+        "custom_validation_error": "Please enter a name and a click command."
     },
     "password": {
         "stored_in_keyring": "Stored in the system keyring",

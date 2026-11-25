@@ -58,19 +58,56 @@ Rectangle {
         _holdVisual = false;
     }
 
+    property int _lastSentBrightnessPct: -1
+    property int _pendingBrightnessPct: -1
+
+    Timer {
+        id: brightnessThrottleTimer
+        interval: 35
+        repeat: false
+        onTriggered: {
+            var pct = card._pendingBrightnessPct;
+            if (pct >= 0 && pct !== card._lastSentBrightnessPct) {
+                card._lastSentBrightnessPct = pct;
+                Quickshell.execDetached(["brightnessctl", "set", pct + "%"]);
+            }
+        }
+    }
+
     function _setBrightnessLive(val) {
-        var pct = Math.round(val * 100);
+        if (!isFinite(val)) return;
+        var pct = Math.max(5, Math.min(100, Math.round(val * 100)));
         if (OsdManager.hasPhysicalBacklight) {
-            Quickshell.execDetached(["brightnessctl", "set", pct + "%"]);
+            if (pct === _lastSentBrightnessPct) return;
+            _pendingBrightnessPct = pct;
+            if (!brightnessThrottleTimer.running) {
+                _lastSentBrightnessPct = pct;
+                Quickshell.execDetached(["brightnessctl", "set", pct + "%"]);
+                brightnessThrottleTimer.start();
+            }
         } else {
             DisplaysState.updateGammaLive(pct);
         }
     }
 
     function _commitBrightness(val) {
-        if (!OsdManager.hasPhysicalBacklight) {
-            DisplaysState.persistGamma(Math.round(val * 100));
+        if (!isFinite(val)) return;
+        var pct = Math.max(5, Math.min(100, Math.round(val * 100)));
+        if (OsdManager.hasPhysicalBacklight) {
+            brightnessThrottleTimer.stop();
+            if (pct !== _lastSentBrightnessPct) {
+                _lastSentBrightnessPct = pct;
+                Quickshell.execDetached(["brightnessctl", "set", pct + "%"]);
+            }
+        } else {
+            DisplaysState.persistGamma(pct);
         }
+    }
+
+    Component.onDestruction: {
+        holdTimer.stop();
+        holdVisualTimer.stop();
+        brightnessThrottleTimer.stop();
     }
 
     Timer {

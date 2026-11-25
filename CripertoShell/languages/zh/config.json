@@ -826,7 +826,7 @@
         "tab_general": "常规",
         "tab_grid": "按钮网格",
         "tab_custom": "自定义按钮",
-        "grid_info": "每行自动适配 1–4 个按钮（最多 5 行）。3 或 4 个时仅显示图标。",
+        "grid_info": "4列网格（最多5行）。拖动按钮右下角可调整其宽度。",
         "reset_grid": "重置网格",
         "custom_intro": "创建带图标、文字及执行/状态脚本的自定义按钮（无子菜单）。",
         "custom_new_btn": "新建按钮",
@@ -860,7 +860,11 @@
         "status_interval": "刷新间隔（面板打开时）",
         "status_interval_comment": "0 = 仅在打开面板和点击后检查。",
         "status_interval_zero": "仅打开时",
-        "add_here": "添加到此行"
+        "add_here": "添加到此行",
+        "empty_command": "空命令",
+        "script_timeout": "超时 (8秒)",
+        "script_timeout_detail": "脚本超过了 8 秒时间限制。",
+        "custom_validation_error": "请填写名称和点击命令。"
     },
     "password": {
         "stored_in_keyring": "Stored in the system keyring",

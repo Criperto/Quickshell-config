@@ -826,7 +826,7 @@
         "tab_general": "Allgemein",
         "tab_grid": "Schaltflächen-Raster",
         "tab_custom": "Eigene Buttons",
-        "grid_info": "Zeilen passen sich automatisch an 1–4 Buttons an (max. 5 Zeilen). Bei 3 oder 4 nur Symbole.",
+        "grid_info": "4-Spalten-Raster (max. 5 Zeilen). Ziehe die rechte untere Ecke eines Buttons zum Anpassen der Breite.",
         "reset_grid": "Raster zurücksetzen",
         "custom_intro": "Erstelle eigene Buttons mit Symbol, Text und Skripten für Aktion/Status (ohne Untermenü).",
         "custom_new_btn": "Neuer Button",
@@ -860,7 +860,11 @@
         "status_interval": "Aktualisierungsintervall (bei offenem Panel)",
         "status_interval_comment": "0 = nur beim Öffnen und nach Klick.",
         "status_interval_zero": "Nur beim Öffnen",
-        "add_here": "Hier hinzufügen"
+        "add_here": "Hier hinzufügen",
+        "empty_command": "Leerer Befehl",
+        "script_timeout": "Zeitüberschreitung (8s)",
+        "script_timeout_detail": "Das Skript hat das 8-Sekunden-Limit überschritten.",
+        "custom_validation_error": "Bitte Name und Klick-Befehl angeben."
     },
     "password": {
         "stored_in_keyring": "Im System-Schlüsselbund gespeichert",

@@ -170,7 +170,9 @@ Singleton {
 
     readonly property int maxQuickRows: QuickLogic.MAX_ROWS
     readonly property int maxTilesPerRow: QuickLogic.MAX_TILES_PER_ROW
+    readonly property int totalGridCols: QuickLogic.TOTAL_GRID_COLS
     property var customQuickButtons: []
+    property var _customButtonByIdMap: ({})
     property var quickSettingsRows: QuickLogic.defaultRows()
     readonly property bool hasVolumeRow: QuickLogic.hasVolumeRow(quickSettingsRows)
     readonly property bool hasBrightnessRow: QuickLogic.hasBrightnessRow(quickSettingsRows)
@@ -187,10 +189,29 @@ Singleton {
         return QuickLogic.asArray(val);
     }
 
+    function computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan) {
+        return QuickLogic.computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan);
+    }
+
+    function normalizeRowSpans(itemCount, rawSpans) {
+        return QuickLogic.normalizeRowSpans(itemCount, rawSpans);
+    }
+
+    function resolveCustomIcon(iconStr) {
+        return QuickLogic.resolveIconUrl(iconStr, Theme.iconsPath, ConfigIO.resolvePath);
+    }
+
     function _syncParsedQuickSettings() {
         var btns = QuickLogic.normalizeCustomButtons(root.customQuickButtonsJson);
+        var btnMap = {};
+        for (var i = 0; i < btns.length; i++) {
+            if (btns[i] && btns[i].id) {
+                btnMap[btns[i].id] = btns[i];
+            }
+        }
         var validIds = QuickLogic.buildValidTileIdMap(btns);
         var rows = QuickLogic.normalizeRows(root.quickSettingsRowsJson, validIds);
+        root._customButtonByIdMap = btnMap;
         root.customQuickButtons = btns;
         root.quickSettingsRows = rows;
     }
@@ -273,6 +294,11 @@ Singleton {
         _commitRows(QuickLogic.removeGridTile(root.quickSettingsRows, rowIdx, itemIdx, validIds));
     }
 
+    function setRowSpans(rowIdx, nextSpans) {
+        var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
+        _commitRows(QuickLogic.setRowSpans(root.quickSettingsRows, rowIdx, nextSpans, validIds));
+    }
+
     function availableTileIds(allIds) {
         return QuickLogic.getAvailableTileIds(root.quickSettingsRows, allIds);
     }
@@ -318,11 +344,7 @@ Singleton {
 
     function customButtonById(btnId) {
         if (!btnId) return null;
-        var list = root.customQuickButtons || [];
-        for (var i = 0; i < list.length; i++) {
-            if (list[i] && list[i].id === btnId) return list[i];
-        }
-        return null;
+        return root._customButtonByIdMap[String(btnId)] || null;
     }
 
     readonly property int effectiveCornerRadius: {

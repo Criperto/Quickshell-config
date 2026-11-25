@@ -617,6 +617,7 @@ QtObject {
                 try {
                     return decryptSha256Ctr(encryptionKey, val.substring(4));
                 } catch (e) {
+                    console.warn("[ConfigIO] Failed to decrypt config value for", entry.key, e);
                     return def;
                 }
             }
@@ -658,6 +659,7 @@ QtObject {
             try {
                 return "enc:" + encryptSha256Ctr(encryptionKey, plain);
             } catch (e) {
+                console.warn("[ConfigIO] Failed to encrypt config value for", entry.key, e);
                 return "";
             }
         default:

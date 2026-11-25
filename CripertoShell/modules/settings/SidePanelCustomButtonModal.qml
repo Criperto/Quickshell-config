@@ -25,9 +25,10 @@ MorphModalShell {
     property string draftEvalMode: "auto"
     property int draftIntervalSec: 5
 
-    // Resultado de la última prueba en vivo
+    // Resultado de la última prueba en vivo y aviso de validación
     property bool testRunning: false
     property var testResult: null
+    property bool attemptedSave: false
 
     signal saved(string buttonId)
 
@@ -36,16 +37,15 @@ MorphModalShell {
 
     maxModalWidth: 560
     maxModalHeight: 580
-    originIconName: "add.svg"
+    originIconName: ""
+
+    onClosed: {
+        testRunning = false;
+        attemptedSave = false;
+    }
 
     function resolvePreviewIcon(rawIcon) {
-        var r = (rawIcon || "").trim();
-        if (r === "") return Theme.iconsPath + "terminal.svg";
-        if (r.indexOf("file://") === 0 || r.indexOf("qrc://") === 0) return r;
-        if (r.charAt(0) === "/" || r.indexOf("~/") === 0 || r.charAt(0) === "$") {
-            return "file://" + ConfigIO.resolvePath(r);
-        }
-        return Theme.iconsPath + r;
+        return SidePanelConfig.resolveCustomIcon(rawIcon);
     }
 
     function openNew(originBtn) {
@@ -63,6 +63,7 @@ MorphModalShell {
         draftIntervalSec = 5;
         testRunning = false;
         testResult = null;
+        attemptedSave = false;
 
         labelInput.text = "";
         iconFilterInput.text = "";
@@ -90,6 +91,7 @@ MorphModalShell {
         draftIntervalSec = (btnObj.statusIntervalSec !== undefined) ? btnObj.statusIntervalSec : 5;
         testRunning = false;
         testResult = null;
+        attemptedSave = false;
 
         labelInput.text = draftLabel;
         iconFilterInput.text = "";
@@ -588,6 +590,7 @@ MorphModalShell {
                                 onClicked: {
                                     modalRoot.testRunning = true;
                                     CustomQuickButtonService.testScript(modalRoot.draftStatusCmd, modalRoot.draftEvalMode, function(res) {
+                                        if (!modalRoot) return;
                                         modalRoot.testRunning = false;
                                         modalRoot.testResult = res;
                                     });
@@ -676,10 +679,24 @@ MorphModalShell {
                 }
             }
 
-            // Botones inferiores Guardar / Cancelar
+            // Botones inferiores Guardar / Cancelar + aviso de validación inline
             RowLayout {
-                Layout.alignment: Qt.AlignRight
+                Layout.fillWidth: true
                 spacing: 10
+
+                Text {
+                    visible: modalRoot.attemptedSave && !modalRoot.isValid
+                    text: I18n.t("config.sidepanel.custom_validation_error", "Completá el nombre y el comando al hacer clic.")
+                    color: Theme.danger
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+
+                Item {
+                    visible: !(modalRoot.attemptedSave && !modalRoot.isValid)
+                    Layout.fillWidth: true
+                }
 
                 SettingsActionButton {
                     text: I18n.t("common.actions.cancel", "Cancelar")
@@ -698,6 +715,10 @@ MorphModalShell {
                     fontSize: Theme.fontSizeBody
                     active: modalRoot.isValid
                     onClicked: {
+                        if (!modalRoot.isValid) {
+                            modalRoot.attemptedSave = true;
+                            return;
+                        }
                         var savedId = SidePanelConfig.upsertCustomButton({
                             id: modalRoot.editingId,
                             label: modalRoot.draftLabel.trim(),

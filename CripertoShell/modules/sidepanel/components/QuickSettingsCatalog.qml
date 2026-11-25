@@ -31,13 +31,7 @@ QtObject {
     readonly property color onTextColor: Theme.textOn(Theme.accent)
 
     function resolveCustomIcon(iconStr) {
-        var raw = (iconStr || "").toString().trim();
-        if (raw === "") return Theme.iconsPath + "terminal.svg";
-        if (raw.indexOf("file://") === 0 || raw.indexOf("qrc://") === 0) return raw;
-        if (raw.charAt(0) === "/" || raw.indexOf("~/") === 0 || raw.charAt(0) === "$") {
-            return "file://" + ConfigIO.resolvePath(raw);
-        }
-        return Theme.iconsPath + raw;
+        return SidePanelConfig.resolveCustomIcon(iconStr);
     }
 
     function allBuiltinMetadata() {

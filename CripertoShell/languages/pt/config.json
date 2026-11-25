@@ -826,7 +826,7 @@
         "tab_general": "Geral",
         "tab_grid": "Grade de botões",
         "tab_custom": "Botões próprios",
-        "grid_info": "As linhas ajustam-se automaticamente para 1–4 botões (máx. 5 linhas). Com 3 ou 4, exibe apenas ícones.",
+        "grid_info": "Grade de 4 colunas (máx. 5 linhas). Arraste o canto inferior direito de um botão para ajustar sua largura.",
         "reset_grid": "Restaurar grade",
         "custom_intro": "Crie botões próprios com ícone, texto e scripts de execução ou estado (sem submenu).",
         "custom_new_btn": "Novo botão",
@@ -860,7 +860,11 @@
         "status_interval": "Intervalo de atualização (painel aberto)",
         "status_interval_comment": "0 = apenas ao abrir o painel e após clicar.",
         "status_interval_zero": "Só ao abrir",
-        "add_here": "Adicionar aqui"
+        "add_here": "Adicionar aqui",
+        "empty_command": "Comando vazio",
+        "script_timeout": "Tempo esgotado (8s)",
+        "script_timeout_detail": "O script excedeu o limite de 8 segundos.",
+        "custom_validation_error": "Preencha o nome e o comando de clique."
     },
     "password": {
         "stored_in_keyring": "Armazenado no chaveiro do sistema",

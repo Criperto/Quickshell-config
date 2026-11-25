@@ -327,6 +327,13 @@ Scope {
         }
     }
 
+    Component.onDestruction: {
+        openTimer.stop();
+        closeTimer.stop();
+        migrateTimer.stop();
+        lingerUnloadTimer.stop();
+    }
+
     // PanelWindow layer-shell con slide lateral derecho
     PanelWindow {
         id: panelWin

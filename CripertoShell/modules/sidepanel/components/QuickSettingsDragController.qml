@@ -10,6 +10,7 @@ QtObject {
     property Item poolItem: null
 
     property bool active: false
+    property bool resizingActive: false
     property string dragKind: ""      // "tile" | "volume" | "brightness"
     property string tileId: ""
     property string sourceOrigin: ""  // "grid" | "pool"
@@ -125,6 +126,7 @@ QtObject {
 
     function cancelDrag() {
         active = false;
+        resizingActive = false;
         dragKind = "";
         tileId = "";
         sourceOrigin = "";
