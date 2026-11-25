@@ -133,6 +133,9 @@ Item {
                             } else {
                                 overlayBg.opacity = root.bgOpacity;
                             }
+                            if (mouseArea.containsMouse) {
+                                magnifier.syncInitialPos();
+                            }
                         } else if (status === Image.Error) {
                             root.cancel();
                         }
@@ -198,10 +201,21 @@ Item {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.CrossCursor
 
+                    onEntered: {
+                        magnifier.syncInitialPos();
+                    }
+
+                    onExited: {
+                        magnifier.resetPos();
+                    }
+
                     onPressed: (mouse) => {
                         if (mouse.button === Qt.RightButton) {
                             root.cancel();
                             return;
+                        }
+                        if (!magnifier._hasCursorPos) {
+                            magnifier.syncInitialPos();
                         }
                         win.drawing = true;
                         win.startX = mouse.x;
@@ -211,6 +225,9 @@ Item {
                     }
 
                     onPositionChanged: (mouse) => {
+                        if (!magnifier._hasCursorPos && mouseArea.containsMouse) {
+                            magnifier.syncInitialPos();
+                        }
                         if (win.drawing) {
                             win.curX = Math.max(0, Math.min(mouse.x, win.width));
                             win.curY = Math.max(0, Math.min(mouse.y, win.height));
@@ -426,11 +443,36 @@ Item {
                     height: 120
                     radius: 12
                     clip: true
-                    visible: root.showMagnifier && mouseArea.containsMouse && screenshotBuffer.status === Image.Ready
+                    visible: root.showMagnifier && mouseArea.containsMouse && screenshotBuffer.status === Image.Ready && magnifier._hasCursorPos
 
                     color: "transparent"
                     border.width: 2
                     border.color: Qt.rgba(root.borderColor.r, root.borderColor.g, root.borderColor.b, 0.45)
+
+                    property bool _hasCursorPos: false
+                    property bool _posReady: false
+                    property real zoomScale: 0.0
+
+                    function syncInitialPos() {
+                        if (root._destroyed || !mouseArea.containsMouse) return;
+                        if (!magnifier._hasCursorPos) {
+                            magnifier._posReady = false;
+                            magnifier.zoomScale = root.animationsEnabled ? 0.0 : 1.0;
+                            magnifier._hasCursorPos = true;
+                            Qt.callLater(function() {
+                                if (!root._destroyed && mouseArea.containsMouse && magnifier._hasCursorPos) {
+                                    magnifier._posReady = true;
+                                    magnifier.zoomScale = 1.0;
+                                }
+                            });
+                        }
+                    }
+
+                    function resetPos() {
+                        magnifier._posReady = false;
+                        magnifier._hasCursorPos = false;
+                        magnifier.zoomScale = 0.0;
+                    }
 
                     readonly property real posX: mouseArea.mouseX + 25
                     readonly property real posY: mouseArea.mouseY - height - 25
@@ -440,15 +482,44 @@ Item {
 
                     x: targetX
                     y: targetY
+                    opacity: root.animationsEnabled ? Math.min(1.0, magnifier.zoomScale * 4.0) : 1.0
+
+                    // Crece radialmente desde la posición exacta del cursor (0 -> 1) sin distorsionar layout ni FBO
+                    transform: Scale {
+                        origin.x: mouseArea.mouseX - magnifier.x
+                        origin.y: mouseArea.mouseY - magnifier.y
+                        xScale: magnifier.zoomScale
+                        yScale: magnifier.zoomScale
+                    }
+
+                    Behavior on zoomScale {
+                        enabled: root.animationsEnabled && magnifier._posReady
+                        SpringAnimation {
+                            spring: 10.0
+                            damping: 0.65
+                            mass: 1.0
+                            epsilon: 0.005
+                        }
+                    }
 
                     Behavior on x {
-                        enabled: root.animationsEnabled && (Math.abs(magnifier.targetX - magnifier.x) > 50)
-                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        enabled: root.animationsEnabled && magnifier._posReady && (Math.abs(magnifier.targetX - magnifier.x) > 50)
+                        SpringAnimation {
+                            spring: 10.0
+                            damping: 0.65
+                            mass: 1.0
+                            epsilon: 0.25
+                        }
                     }
 
                     Behavior on y {
-                        enabled: root.animationsEnabled && (Math.abs(magnifier.targetY - magnifier.y) > 50)
-                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        enabled: root.animationsEnabled && magnifier._posReady && (Math.abs(magnifier.targetY - magnifier.y) > 50)
+                        SpringAnimation {
+                            spring: 10.0
+                            damping: 0.65
+                            mass: 1.0
+                            epsilon: 0.25
+                        }
                     }
 
                     ShaderEffectSource {
