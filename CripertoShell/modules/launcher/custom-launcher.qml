@@ -516,6 +516,7 @@ ShellRoot {
     property bool _showSeparator: true
     property bool _showHighlightIndicator: true
     property bool _adaptiveHighlightContrast: true
+    property bool _highContrastHighlight: false
 
     readonly property bool showSeparator: {
         var envV = Quickshell.env("CUSTOM_SHOW_SEPARATOR");
@@ -535,8 +536,18 @@ ShellRoot {
         return _adaptiveHighlightContrast;
     }
 
+    readonly property bool highContrastHighlight: {
+        var envV = Quickshell.env("CUSTOM_HIGH_CONTRAST_HIGHLIGHT");
+        if (envV !== null && envV !== "") return envV === "1" || envV === "true";
+        return _highContrastHighlight;
+    }
+
+    readonly property bool effectiveHighContrast: root.adaptiveHighlightContrast
+        ? backdropDetector.isBrightBackdrop
+        : root.highContrastHighlight
+
     function selectionFgColor(baseColor) {
-        return backdropDetector.isBrightBackdrop ? Theme.textOn(Theme.accent) : baseColor
+        return effectiveHighContrast ? Theme.textOn(Theme.accent) : baseColor
     }
 
     FileView {
@@ -572,6 +583,8 @@ ShellRoot {
                     _showHighlightIndicator = v === "true"
                 } else if (k === "adaptive_highlight_contrast") {
                     _adaptiveHighlightContrast = v === "true"
+                } else if (k === "high_contrast_highlight") {
+                    _highContrastHighlight = v === "true"
                 }
             }
         }
@@ -1604,7 +1617,7 @@ ShellRoot {
                         expandedRadius: root.effectiveExpandedRadius
                         showIndicator: root.showHighlightIndicator
                         cardAnimating: cardHeightAnim.running
-                        highContrastMode: backdropDetector.isBrightBackdrop
+                        highContrastMode: root.effectiveHighContrast
                     }
 
                     LauncherResultsList {
@@ -1694,7 +1707,7 @@ ShellRoot {
                                 layer.enabled: shouldColorizeIcon
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
-                                    colorizationColor: (isSel && backdropDetector.isBrightBackdrop)
+                                    colorizationColor: (isSel && root.effectiveHighContrast)
                                         ? (modelData.iconColor ? Theme.readableOn(highlightColor, Theme.accent, 3.0) : Theme.textOn(Theme.accent))
                                         : highlightColor
                                 }

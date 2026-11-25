@@ -297,6 +297,8 @@
         "show_highlight_indicator_comment": "",
         "adaptive_highlight_contrast": "",
         "adaptive_highlight_contrast_comment": "",
+        "high_contrast_highlight": "",
+        "high_contrast_highlight_comment": "",
         "config_header": "",
         "header_bangs": "",
         "bangs_description": "",

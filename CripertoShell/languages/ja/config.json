@@ -297,6 +297,8 @@
         "show_highlight_indicator_comment": "選択された項目の横に色付きの垂直バーを表示します",
         "adaptive_highlight_contrast": "選択項目の適応コントラスト",
         "adaptive_highlight_contrast_comment": "背景の不透明度が70%未満で視認性が低下したとき（白いウィンドウ上など）、ハイライトを75%に上げて文字色を自動調整します",
+        "high_contrast_highlight": "選択項目の常時ハイコントラスト",
+        "high_contrast_highlight_comment": "従来の半透明トーンの代わりに、75%不透明の背景と高コントラストな文字色を常に使用します",
         "config_header": "アプリランチャー + クリップボード — 永続構成",
         "header_bangs": "クイック検索 (Bangs)",
         "bangs_description": "ランチャーに !プレフィックス テキストを入力して、そのサイトを直接検索します。",
