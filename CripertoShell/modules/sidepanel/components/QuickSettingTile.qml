@@ -21,10 +21,10 @@ Rectangle {
     property bool animateColor: true
     property bool isDragSourceGhost: false
     property Item dragHost: null
-    property int span: 2
-    property int minSpan: 1
-    property int maxSpan: 4
-    property real resizeUnitStep: 90
+    property int span: 6
+    property int minSpan: 3
+    property int maxSpan: 12
+    property real resizeUnitStep: 33
     property bool resizable: false
     readonly property bool isResizing: resizeMa.resizing
 
@@ -661,8 +661,8 @@ Rectangle {
 
             property bool resizing: false
             property real _startHostX: 0
-            property int _startSpan: 2
-            property int _currentDesiredSpan: 2
+            property int _startSpan: 6
+            property int _currentDesiredSpan: 6
 
             onPressed: mouse => {
                 var host = tile.dragHost ? tile.dragHost : tile.parent;
@@ -679,15 +679,9 @@ Rectangle {
                 var host = tile.dragHost ? tile.dragHost : tile.parent;
                 var pt = resizeMa.mapToItem(host, mouse.x, mouse.y);
                 var curX = pt ? pt.x : _startHostX;
-                var step = Math.max(40, tile.resizeUnitStep);
+                var step = Math.max(12, tile.resizeUnitStep);
                 var rawSpan = _startSpan + ((curX - _startHostX) / step);
-                var nextDesired = _currentDesiredSpan;
-                while (rawSpan >= nextDesired + 0.55 && nextDesired < tile.maxSpan) {
-                    nextDesired += 1;
-                }
-                while (rawSpan <= nextDesired - 0.55 && nextDesired > tile.minSpan) {
-                    nextDesired -= 1;
-                }
+                var nextDesired = SidePanelConfig.snapResizeSpan(rawSpan, _currentDesiredSpan, tile.minSpan, tile.maxSpan);
                 if (nextDesired !== _currentDesiredSpan) {
                     _currentDesiredSpan = nextDesired;
                     tile.resizeDesiredSpanChanged(nextDesired);
