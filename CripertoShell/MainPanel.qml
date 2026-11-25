@@ -625,7 +625,7 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
-                onClicked: Quickshell.execDetached(["bash", Theme.homeDir + "/.config/quickshell/CripertoShell/scripts/general-menu.sh"])
+                onClicked: Quickshell.execDetached(["bash", Theme.homeDir + "/.config/quickshell/CripertoShell/scripts/runtime/general-menu.sh"])
             }
         }
 

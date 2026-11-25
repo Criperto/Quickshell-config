@@ -17,7 +17,7 @@ Item {
 
     property string selectedMonitorName: "all"
 
-    readonly property string wallpaperScript: (Quickshell.shellDir ?? ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/wallpaper.sh"
+    readonly property string wallpaperScript: (Quickshell.shellDir ?? ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/runtime/wallpaper.sh"
 
     Process {
         id: customImagePickerProc

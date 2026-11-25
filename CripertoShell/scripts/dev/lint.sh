@@ -2,7 +2,7 @@
 # scripts/lint.sh — Static analysis and optional formatting for CripertoShell QML
 set -eo pipefail
 
-SHELL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SHELL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$SHELL_DIR"
 
 mapfile -t QML_FILES < <(find . -name '*.qml' -not -path './tools/*' | sort)

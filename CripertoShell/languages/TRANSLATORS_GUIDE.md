@@ -327,7 +327,7 @@ También es posible utilizar el sistema de traducción desde scripts externos (c
 
 ```bash
 # Cargar el helper de traducción
-source ~/.config/quickshell/scripts/i18n.sh
+source ~/.config/quickshell/CripertoShell/scripts/lib/i18n.sh
 
 # Obtener una traducción pasándole la clave correspondiente (por ejemplo, "Abrir carpeta")
 OPEN_FOLDER_LABEL="$(qs_t "launcher.file_explorer.open_folder")"

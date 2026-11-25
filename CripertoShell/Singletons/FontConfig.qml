@@ -82,7 +82,7 @@ Singleton {
     }
 
     readonly property string shellRoot: Quickshell.shellDir.toString().replace("file://", "")
-    readonly property string applyScript: shellRoot + "/scripts/apply-system-font.sh"
+    readonly property string applyScript: shellRoot + "/scripts/settings/apply-system-font.sh"
     property bool busyApplying: false
 
     function applySystemSettings() {

@@ -5,8 +5,9 @@ set -euo pipefail
 # Compila qs-helper, vincula comandos en ~/.local/bin, instala temas GTK locales si faltan
 # y genera una paleta matugen inicial usando assets/default-wallpaper.jpg.
 
-SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SHELL_ROOT="$(cd "$SCRIPTS_DIR/.." && pwd)"
+SETUP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SHELL_ROOT="$(cd "$SETUP_DIR/../.." && pwd)"
+SCRIPTS_DIR="$SHELL_ROOT/scripts"
 DEFAULT_WP="$SHELL_ROOT/assets/default-wallpaper.jpg"
 LOCAL_BIN="${HOME}/.local/bin"
 THEMES_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/themes"
@@ -25,17 +26,17 @@ if (( ${#missing[@]} > 0 )); then
 fi
 
 echo "==> Asegurando permisos de ejecución en scripts..."
-find "$SCRIPTS_DIR" -maxdepth 3 -type f -name '*.sh' -exec chmod +x {} +
-chmod +x "$SCRIPTS_DIR/qs-reload" "$SCRIPTS_DIR/qs-slurp"
+find "$SCRIPTS_DIR" -type f -name '*.sh' -exec chmod +x {} +
+chmod +x "$SCRIPTS_DIR/cli/qs-lock" "$SCRIPTS_DIR/cli/qs-reload" "$SCRIPTS_DIR/cli/qs-slurp"
 
 mkdir -p "$LOCAL_BIN" "$THEMES_DIR" "$WAL_CACHE"
 
 echo "==> Compilando y vinculando qs-helper..."
-"$SCRIPTS_DIR/build-helper.sh"
+"$SCRIPTS_DIR/setup/build-helper.sh"
 
 echo "==> Vinculando comandos en $LOCAL_BIN..."
-ln -sf "$SCRIPTS_DIR/qs-reload" "$LOCAL_BIN/qs-reload"
-ln -sf "$SCRIPTS_DIR/qs-slurp" "$LOCAL_BIN/qs-slurp"
+ln -sf "$SCRIPTS_DIR/cli/qs-reload" "$LOCAL_BIN/qs-reload"
+ln -sf "$SCRIPTS_DIR/cli/qs-slurp" "$LOCAL_BIN/qs-slurp"
 
 for theme_name in CripertoGTK CripertoBridge; do
     src_theme="$SCRIPTS_DIR/theme/gtk/$theme_name"
@@ -51,7 +52,7 @@ done
 
 if [[ ! -s "$WAL_CACHE/colors.json" ]] && [[ -f "$DEFAULT_WP" ]]; then
     echo "==> Generando paleta inicial matugen con default-wallpaper.jpg..."
-    "$SCRIPTS_DIR/wallpaper.sh" --theme-only -q "$DEFAULT_WP" || true
+    "$SCRIPTS_DIR/runtime/wallpaper.sh" --theme-only -q "$DEFAULT_WP" || true
     if [[ ! -s "$WAL_CACHE/colors.json" ]] && [[ -x "$LOCAL_BIN/qs-helper" ]]; then
         "$LOCAL_BIN/qs-helper" theme image "$DEFAULT_WP" --out-dir "$WAL_CACHE" >/dev/null || true
     fi

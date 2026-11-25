@@ -67,7 +67,7 @@ Singleton {
             var duration = endEpoch - startEpoch
             // Descartar micro-sesiones < 1 segundo (sondas del sistema / udev)
             if (duration >= 1) {
-                var loggerPath = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/privacy_audit_logger.sh"
+                var loggerPath = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/runtime/privacy_audit_logger.sh"
                 Quickshell.execDetached([
                     loggerPath,
                     "--app", appName,
@@ -284,7 +284,7 @@ Singleton {
     Process {
         id: camQueryProc
         property var tempCamBuf: []
-        command: [((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/privacy_camera_query.sh")]
+        command: [((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/runtime/privacy_camera_query.sh")]
         running: false
         stdout: SplitParser {
             onRead: line => {
@@ -450,7 +450,7 @@ Singleton {
         if (GeneralConfig.privacyAuditEnabled) {
             var nowEpoch = Math.floor(Date.now() / 1000)
             var keys = Object.keys(root._activeSessions)
-            var loggerPath = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/privacy_audit_logger.sh"
+            var loggerPath = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/runtime/privacy_audit_logger.sh"
             for (var i = 0; i < keys.length; i++) {
                 var k = keys[i]
                 var parts = k.split("::")

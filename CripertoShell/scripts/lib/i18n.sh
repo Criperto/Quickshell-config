@@ -2,7 +2,7 @@
 # i18n.sh — Helper de internacionalización para scripts de shell de Hyprland.
 #
 # Uso:
-#   source CripertoShell/scripts/i18n.sh
+#   source CripertoShell/scripts/lib/i18n.sh
 #   qs_t "applets.screenshot.saved_title"
 #
 # Lee el idioma activo desde ~/.config/cripertoshell/i18n.conf, busca en

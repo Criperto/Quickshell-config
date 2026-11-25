@@ -61,7 +61,7 @@ Singleton {
     property int monitorsVersion: 0
     property var monitorNames: []
     property int workspacesVersion: 0
-    readonly property string sunsetConfPath: hyprDir + "/hyprsunset.conf"
+    readonly property string sunsetConfPath: hyprDir + "/conf/hyprsunset.conf"
     property bool sunsetEnabled: false
     property bool sunsetScheduled: false
     property int sunsetTemp: 6600
@@ -802,7 +802,7 @@ Singleton {
             "fi";
         if (needStart) {
             script += "; " +
-                "nohup hyprsunset >/dev/null 2>&1 </dev/null & " +
+                "nohup hyprsunset -c \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/conf/hyprsunset.conf\" >/dev/null 2>&1 </dev/null & " +
                 "j=0; " +
                 "while [ \"$j\" -lt 40 ]; do " +
                 "  if hyprctl hyprsunset gamma >/dev/null 2>&1; then break; fi; " +
@@ -1369,7 +1369,7 @@ Singleton {
             "cat \"$1\" 2>/dev/null || cat \"$2\" 2>/dev/null || true",
             "sh",
             root.monitorsLuaPath,
-            root.hyprDir + "/monitors.lua"
+            root.hyprDir + "/defaults/monitors.lua"
         ]
         running: false
         onRunningChanged: {
@@ -1406,7 +1406,7 @@ Singleton {
             "cat \"$1\" 2>/dev/null || cat \"$2\" 2>/dev/null || true",
             "sh",
             root.workspacesLuaPath,
-            root.hyprDir + "/workspaces.lua"
+            root.hyprDir + "/defaults/workspaces.lua"
         ]
         running: false
         onRunningChanged: {
@@ -1527,8 +1527,8 @@ Singleton {
             "sh",
             root.monitorsLuaPath,
             root.workspacesLuaPath,
-            root.hyprDir + "/monitors.lua",
-            root.hyprDir + "/workspaces.lua"
+            root.hyprDir + "/defaults/monitors.lua",
+            root.hyprDir + "/defaults/workspaces.lua"
         ]
         running: false
         onRunningChanged: {

@@ -4,8 +4,8 @@
 set -eu
 THEME="${1:?theme required}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib/ini-helper.sh
-source "$SCRIPT_DIR/lib/ini-helper.sh"
+# shellcheck source=../lib/ini-helper.sh
+source "$SCRIPT_DIR/../lib/ini-helper.sh"
 
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"

@@ -9,8 +9,8 @@ MONO_FAMILY="${3:?monospace family required}"
 MONO_SIZE="${4:?monospace size required}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib/ini-helper.sh
-source "$SCRIPT_DIR/lib/ini-helper.sh"
+# shellcheck source=../lib/ini-helper.sh
+source "$SCRIPT_DIR/../lib/ini-helper.sh"
 
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 FONT_VAL="$FAMILY $SIZE"

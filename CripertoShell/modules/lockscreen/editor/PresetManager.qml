@@ -16,7 +16,7 @@ Item {
     readonly property string presetsDir: editorState ? editorState.presetsDir : ""
     readonly property string fallbackPresetsDir: editorState ? editorState.fallbackPresetsDir : ""
     readonly property string lockscreenConfPath: editorState ? editorState.lockscreenConfPath : ""
-    readonly property string seedScriptPath: shellRoot + "/scripts/seed-lockscreen-presets.sh"
+    readonly property string seedScriptPath: shellRoot + "/scripts/settings/seed-lockscreen-presets.sh"
     readonly property var builtinNames: ["default", "default_liquidglass"]
     readonly property var reservedNames: ["default", "default_liquidglass", "active"]
 

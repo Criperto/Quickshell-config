@@ -290,7 +290,7 @@ qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 
 ## Wrapper script — `$quickFileManager`
 
-[`file-explorer.sh`](../file-explorer.sh) genera dinámicamente `LIST_CMD` y `EXEC_CMD`, exporta `CUSTOM_*` y hace `exec qs -p ...`. Permite navegación recursiva (entrar a carpetas, volver con `..`).
+[`file-explorer.sh`](../../scripts/runtime/file-explorer.sh) genera dinámicamente `LIST_CMD` y `EXEC_CMD`, exporta `CUSTOM_*` y hace `exec qs -p ...`. Permite navegación recursiva (entrar a carpetas, volver con `..`).
 
 ---
 

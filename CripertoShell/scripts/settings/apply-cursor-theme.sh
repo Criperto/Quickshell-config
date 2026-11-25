@@ -8,12 +8,13 @@ set -eu
 THEME="${1:?theme required}"
 SIZE="${2:?size required}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib/ini-helper.sh
-source "$SCRIPT_DIR/lib/ini-helper.sh"
+# shellcheck source=../lib/ini-helper.sh
+source "$SCRIPT_DIR/../lib/ini-helper.sh"
 
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 HYPR_DIR="$XDG_CFG/hypr"
-ENV_BASE="$HYPR_DIR/env.lua"
+ENV_BASE="$HYPR_DIR/defaults/env.lua"
+[ -f "$ENV_BASE" ] || ENV_BASE="$HYPR_DIR/env.lua"
 ENVFILE="$HYPR_DIR/local/env.local.lua"
 HAS_ENV_LUA=0
 
