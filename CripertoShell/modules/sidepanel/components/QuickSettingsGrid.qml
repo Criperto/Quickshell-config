@@ -50,11 +50,16 @@ ColumnLayout {
             var rType = r.type ? String(r.type) : "tiles";
             if (rType === "tiles") {
                 var rawItems = SidePanelConfig.toJsArray(r.items);
+                var rawSpans = SidePanelConfig.normalizeRowSpans(rawItems.length, r.spans);
                 var visItems = [];
+                var visSpans = [];
+                var origIndices = [];
                 for (var k = 0; k < rawItems.length; k++) {
                     var tid = String(rawItems[k] || "");
                     if (tid !== "" && qsGrid.qsCatalog.isTileSupported(tid)) {
                         visItems.push(tid);
+                        visSpans.push(rawSpans[k] || 1);
+                        origIndices.push(k);
                     }
                 }
                 if (visItems.length > 0) {
@@ -62,6 +67,8 @@ ColumnLayout {
                     filtered.push({
                         "rowType": "tiles",
                         "itemsJson": JSON.stringify(visItems),
+                        "spansJson": JSON.stringify(SidePanelConfig.normalizeRowSpans(visItems.length, visSpans)),
+                        "origIndicesJson": JSON.stringify(origIndices),
                         "sourceRowIndex": i
                     });
                 }
@@ -70,6 +77,8 @@ ColumnLayout {
                 filtered.push({
                     "rowType": rType,
                     "itemsJson": "[]",
+                    "spansJson": "[]",
+                    "origIndicesJson": "[]",
                     "sourceRowIndex": i
                 });
             }
@@ -79,6 +88,8 @@ ColumnLayout {
             filtered.push({
                 "rowType": "tiles",
                 "itemsJson": JSON.stringify(["settings"]),
+                "spansJson": JSON.stringify([4]),
+                "origIndicesJson": JSON.stringify([0]),
                 "sourceRowIndex": -1
             });
             activeCount = 1;
@@ -95,6 +106,8 @@ ColumnLayout {
                 var cur = rowsListModel.get(j);
                 if (cur.rowType !== f.rowType) rowsListModel.setProperty(j, "rowType", f.rowType);
                 if (cur.itemsJson !== f.itemsJson) rowsListModel.setProperty(j, "itemsJson", f.itemsJson);
+                if (cur.spansJson !== f.spansJson) rowsListModel.setProperty(j, "spansJson", f.spansJson);
+                if (cur.origIndicesJson !== f.origIndicesJson) rowsListModel.setProperty(j, "origIndicesJson", f.origIndicesJson);
                 if (cur.sourceRowIndex !== f.sourceRowIndex) rowsListModel.setProperty(j, "sourceRowIndex", f.sourceRowIndex);
             } else {
                 rowsListModel.append(f);
@@ -433,7 +446,7 @@ ColumnLayout {
         contentWidth: width
         contentHeight: rowsCol.implicitHeight
         clip: !qsGrid.expandFull
-        interactive: !qsGrid.expandFull && (!qsGrid.dragController || !qsGrid.dragController.active) && contentHeight > height
+        interactive: !qsGrid.expandFull && (!qsGrid.dragController || (!qsGrid.dragController.active && !qsGrid.dragController.resizingActive)) && contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: CustomScrollBar {
             id: qsVbar
@@ -467,6 +480,8 @@ ColumnLayout {
                     id: rowBlock
                     required property string rowType
                     required property string itemsJson
+                    required property string spansJson
+                    required property string origIndicesJson
                     required property int sourceRowIndex
                     required property int index
 
@@ -477,6 +492,27 @@ ColumnLayout {
                             var parsed = JSON.parse(itemsJson);
                             return SidePanelConfig.toJsArray(parsed);
                         } catch (e) {
+                            console.warn("[QuickSettingsGrid] Invalid itemsJson:", e);
+                            return [];
+                        }
+                    }
+                    readonly property var spansArr: {
+                        if (rowType !== "tiles" || !spansJson) return [];
+                        try {
+                            var parsed = JSON.parse(spansJson);
+                            return SidePanelConfig.toJsArray(parsed);
+                        } catch (e) {
+                            console.warn("[QuickSettingsGrid] Invalid spansJson:", e);
+                            return [];
+                        }
+                    }
+                    readonly property var origIndicesArr: {
+                        if (rowType !== "tiles" || !origIndicesJson) return [];
+                        try {
+                            var parsed = JSON.parse(origIndicesJson);
+                            return SidePanelConfig.toJsArray(parsed);
+                        } catch (e) {
+                            console.warn("[QuickSettingsGrid] Invalid origIndicesJson:", e);
                             return [];
                         }
                     }
@@ -486,13 +522,14 @@ ColumnLayout {
                     implicitHeight: 52
                     height: 52
 
-                    // ── TIPO 1: FILA AUTOMÁTICA DE BOTONES (1..4 con SpringAnimation) ──
+                    // ── TIPO 1: FILA AUTOMÁTICA DE BOTONES (4 columnas con spans variables y SpringAnimation) ──
                     QuickSettingsAnimatedRow {
                         id: animTilesRow
                         visible: rowBlock.rowType === "tiles"
                         anchors.fill: parent
                         rowIndex: rowBlock.rowIndex
                         itemsArr: rowBlock.itemsArr
+                        spansArr: rowBlock.spansArr
                         catalog: qsGrid.qsCatalog
                         dragController: qsGrid.dragController
                         panelRoot: qsGrid.panelRoot
@@ -506,6 +543,26 @@ ColumnLayout {
                             else qsGrid._registerTileItem(tileId, itemRef);
                         }
                         onTileGeomChanged: tileId => qsGrid._notifyGeom(tileId)
+                        onSpansCommitted: committedVisSpans => {
+                            var sr = rowBlock.sourceRowIndex;
+                            if (sr < 0 || sr >= qsGrid.rowsModel.length) return;
+                            var rawRow = qsGrid.rowsModel[sr];
+                            if (!rawRow || rawRow.type !== "tiles") return;
+                            var rawItems = SidePanelConfig.toJsArray(rawRow.items);
+                            var fullSpans = SidePanelConfig.normalizeRowSpans(rawItems.length, rawRow.spans);
+                            var visToOrig = rowBlock.origIndicesArr;
+                            if (visToOrig.length === rawItems.length) {
+                                SidePanelConfig.setRowSpans(sr, committedVisSpans);
+                                return;
+                            }
+                            for (var m = 0; m < committedVisSpans.length && m < visToOrig.length; m++) {
+                                var oi = visToOrig[m];
+                                if (oi >= 0 && oi < fullSpans.length) {
+                                    fullSpans[oi] = committedVisSpans[m];
+                                }
+                            }
+                            SidePanelConfig.setRowSpans(sr, fullSpans);
+                        }
                     }
 
                     // ── TIPO 2: BARRA DE VOLUMEN O BRILLO (Ancho fijo al 100% = 4 columnas) ──

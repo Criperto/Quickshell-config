@@ -122,6 +122,20 @@ Singleton {
     property string _testEvalMode: "auto"
     property string _testStdout: ""
     property string _testStderr: ""
+    property int _testSeq: 0
+    property int _activeTestSeq: 0
+    property var _pendingTestReq: null
+
+    function _launchTestReq(req) {
+        if (!req || root._destroyed) return;
+        root._activeTestSeq = req.seq;
+        root._testCallback = req.callback;
+        root._testEvalMode = req.evalMode;
+        root._testStdout = "";
+        root._testStderr = "";
+        testProc.command = ["timeout", "-k", "1s", "8s", "bash", "-c", req.cmd];
+        testProc.running = true;
+    }
 
     function testScript(commandStr, evalMode, callback) {
         var cmd = (commandStr || "").trim();
@@ -130,21 +144,26 @@ Singleton {
                 callback({
                     exitCode: -1,
                     stdout: "",
-                    stderr: "Comando vacío",
+                    stderr: I18n.t("config.sidepanel.empty_command", "Comando vacío"),
                     parsed: { active: false, text: "", subtitle: "", icon: "", valid: false, error: "Comando vacío" }
                 });
             }
             return;
         }
+        root._testSeq += 1;
+        var req = {
+            seq: root._testSeq,
+            cmd: cmd,
+            evalMode: evalMode || "auto",
+            callback: callback
+        };
         if (testProc.running) {
+            root._testCallback = null;
+            root._pendingTestReq = req;
             testProc.running = false;
+            return;
         }
-        root._testCallback = callback;
-        root._testEvalMode = evalMode || "auto";
-        root._testStdout = "";
-        root._testStderr = "";
-        testProc.command = ["bash", "-c", cmd];
-        testProc.running = true;
+        _launchTestReq(req);
     }
 
     Process {
@@ -158,16 +177,29 @@ Singleton {
         }
         onExited: (exitCode, exitStatus) => {
             if (root._destroyed) return;
-            var cb = root._testCallback;
+            var cb = (root._activeTestSeq === root._testSeq) ? root._testCallback : null;
             var mode = root._testEvalMode;
             root._testCallback = null;
             if (cb) {
-                var parsed = QuickLogic.parseStatusOutput(mode, exitCode, root._testStdout);
+                var errOut = root._testStderr;
+                var parsed = (exitCode === 124)
+                    ? { active: false, text: "", subtitle: "", icon: "", valid: false, error: I18n.t("config.sidepanel.script_timeout", "Timeout (8s)") }
+                    : QuickLogic.parseStatusOutput(mode, exitCode, root._testStdout);
+                if (exitCode === 124 && (!errOut || errOut.trim() === "")) {
+                    errOut = I18n.t("config.sidepanel.script_timeout_detail", "El script superó el límite de 8 segundos.");
+                }
                 cb({
                     exitCode: exitCode,
                     stdout: root._testStdout,
-                    stderr: root._testStderr,
+                    stderr: errOut,
                     parsed: parsed
+                });
+            }
+            if (root._pendingTestReq) {
+                var nextReq = root._pendingTestReq;
+                root._pendingTestReq = null;
+                Qt.callLater(function() {
+                    if (!root._destroyed) root._launchTestReq(nextReq);
                 });
             }
         }
@@ -212,21 +244,25 @@ Singleton {
 
             property string _stdoutBuf: ""
             property string _stderrBuf: ""
+            property string _pendingActionCmd: ""
 
             function runStatus() {
                 if (root._destroyed || statusCmd.trim() === "" || statusProc.running) return;
                 _stdoutBuf = "";
                 _stderrBuf = "";
                 root._updateButtonState(btnId, { running: true });
-                statusProc.command = ["bash", "-c", statusCmd];
+                statusProc.command = ["timeout", "-k", "1s", "5s", "bash", "-c", statusCmd];
                 statusProc.running = true;
             }
 
             function runAction(cmd) {
                 if (root._destroyed || !cmd || cmd.trim() === "") return;
                 if (actionProc.running) {
+                    _pendingActionCmd = cmd;
                     actionProc.running = false;
+                    return;
                 }
+                _pendingActionCmd = "";
                 actionProc.command = ["bash", "-c", cmd];
                 actionProc.running = true;
             }
@@ -241,6 +277,7 @@ Singleton {
             }
 
             Component.onDestruction: {
+                _pendingActionCmd = "";
                 statusProc.running = false;
                 actionProc.running = false;
                 recheckTimer.stop();
@@ -255,7 +292,11 @@ Singleton {
                 id: recheckTimer
                 interval: 220
                 repeat: false
-                onTriggered: runnerItem.runStatus()
+                onTriggered: {
+                    if (root.panelActive && !root._destroyed) {
+                        runnerItem.runStatus();
+                    }
+                }
             }
 
             Process {
@@ -263,8 +304,18 @@ Singleton {
                 running: false
                 onExited: (exitCode, exitStatus) => {
                     if (root._destroyed) return;
-                    runnerItem.runStatus();
-                    recheckTimer.restart();
+                    if (runnerItem._pendingActionCmd !== "") {
+                        var nextCmd = runnerItem._pendingActionCmd;
+                        runnerItem._pendingActionCmd = "";
+                        Qt.callLater(function() {
+                            if (!root._destroyed) runnerItem.runAction(nextCmd);
+                        });
+                        return;
+                    }
+                    if (root.panelActive) {
+                        runnerItem.runStatus();
+                        recheckTimer.restart();
+                    }
                 }
             }
 
@@ -279,7 +330,13 @@ Singleton {
                 }
                 onExited: (exitCode, exitStatus) => {
                     if (root._destroyed) return;
-                    var parsed = QuickLogic.parseStatusOutput(runnerItem.evalMode, exitCode, runnerItem._stdoutBuf);
+                    var parsed = (exitCode === 124)
+                        ? { active: false, text: "", subtitle: "", icon: "", valid: false, error: "statusCmd timeout (5s)" }
+                        : QuickLogic.parseStatusOutput(runnerItem.evalMode, exitCode, runnerItem._stdoutBuf);
+                    var errText = parsed.valid ? (runnerItem._stderrBuf || "").trim() : parsed.error;
+                    if (!parsed.valid && errText !== "") {
+                        console.warn("[CustomQuickButtonService]", runnerItem.btnId, errText);
+                    }
                     root._updateButtonState(runnerItem.btnId, {
                         active: parsed.active,
                         text: parsed.text,
@@ -287,7 +344,7 @@ Singleton {
                         icon: parsed.icon,
                         running: false,
                         lastExitCode: exitCode,
-                        lastError: parsed.valid ? (runnerItem._stderrBuf || "").trim() : parsed.error,
+                        lastError: errText,
                         lastUpdatedMs: Date.now()
                     });
                 }
@@ -300,5 +357,6 @@ Singleton {
         pollTimer.stop();
         testProc.running = false;
         _testCallback = null;
+        _pendingTestReq = null;
     }
 }

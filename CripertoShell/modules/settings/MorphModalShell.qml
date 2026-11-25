@@ -47,14 +47,22 @@ Item {
             if (btn.morphedOut !== undefined) {
                 btn.morphedOut = hidden;
             }
-        } catch (e) {}
+        } catch (e) {
+            console.warn("[MorphModalShell] Failed to toggle morphedOut:", e);
+        }
     }
 
     function _captureOriginStyle(btn) {
         _originText = (btn && btn.text !== undefined) ? String(btn.text) : "";
-        _originIconSource = (btn && btn.iconSource !== undefined && btn.iconSource !== "")
-            ? String(btn.iconSource)
-            : (shellRoot.originIconName !== "" ? (Theme.iconsPath + shellRoot.originIconName) : "");
+        var btnIcon = (btn && btn.iconSource !== undefined) ? String(btn.iconSource) : "";
+        if (btnIcon !== "") {
+            _originIconSource = btnIcon;
+        } else if (!btn || _originText === "") {
+            // Solo usar originIconName cuando no hay botón origen o es ícono sin texto
+            _originIconSource = shellRoot.originIconName !== "" ? (Theme.iconsPath + shellRoot.originIconName) : "";
+        } else {
+            _originIconSource = "";
+        }
         _originIconSize = (btn && btn.iconSize !== undefined) ? btn.iconSize : 13;
         _originColor = (btn && btn.btnColor !== undefined) ? btn.btnColor : Theme.accent;
         _originTextColor = (btn && btn.textColor !== undefined) ? btn.textColor : _originColor;
@@ -66,6 +74,15 @@ Item {
         shellRoot.originButtonItem = null;
     }
 
+    Connections {
+        target: shellRoot.originButtonItem
+        ignoreUnknownSignals: true
+        function onDestroyed() {
+            shellRoot.originButtonItem = null;
+            shellRoot.isFromButton = false;
+        }
+    }
+
     Component.onDestruction: shellRoot._releaseOrigin()
 
     function _measureOriginRect(btn) {
@@ -75,6 +92,7 @@ Item {
             var origin = btn.mapToItem(shellRoot, 0, 0);
             return Qt.rect(Math.round(origin.x), Math.round(origin.y), Math.round(btn.width), Math.round(btn.height));
         } catch (e) {
+            console.warn("[MorphModalShell] Failed to measure origin rect:", e);
             return null;
         }
     }

@@ -141,7 +141,7 @@ Item {
                 contentWidth: width
                 contentHeight: gridTabCol.implicitHeight + 24
                 clip: true
-                interactive: !cfgDragController.active && contentHeight > height
+                interactive: !cfgDragController.active && !cfgDragController.resizingActive && contentHeight > height
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: CustomScrollBar { id: gridTabVbar }
 
@@ -156,7 +156,7 @@ Item {
                         spacing: 8
 
                         Text {
-                            text: I18n.t("config.sidepanel.grid_info", "Las filas se ajustan solas a 1–4 botones (máx. 5 filas). Con 3 o 4 por fila se muestra solo el ícono.")
+                            text: I18n.t("config.sidepanel.grid_info", "Grilla de 4 columnas (máx. 5 filas). Arrastrá la esquina inferior derecha de un botón para ajustar su ancho.")
                             color: Theme.muted
                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
                             wrapMode: Text.WordWrap
@@ -258,7 +258,8 @@ Item {
 
                         SettingsActionButton {
                             id: newCustomBtn
-                            text: "+ " + I18n.t("config.sidepanel.custom_new_btn", "Nuevo botón")
+                            iconSource: Theme.iconsPath + "add.svg"
+                            text: I18n.t("config.sidepanel.custom_new_btn", "Nuevo botón")
                             btnColor: Theme.accent
                             implicitHeight: 32
                             fontSize: Theme.fontSizeBody

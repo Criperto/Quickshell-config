@@ -826,7 +826,7 @@
         "tab_general": "General",
         "tab_grid": "Grilla de botones",
         "tab_custom": "Botones propios",
-        "grid_info": "Las filas se ajustan solas a 1–4 botones (máx. 5 filas). Con 3 o 4 por fila se muestra solo el ícono.",
+        "grid_info": "Grilla de 4 columnas (máx. 5 filas). Arrastrá la esquina inferior derecha de un botón para ajustar su ancho.",
         "reset_grid": "Restaurar grilla",
         "custom_intro": "Creá botones propios con ícono, texto y scripts de ejecución o estado (sin submenú propio).",
         "custom_new_btn": "Nuevo botón",
@@ -860,7 +860,11 @@
         "status_interval": "Intervalo de refresco (panel abierto)",
         "status_interval_comment": "0 = solo al abrir el panel lateral y después de hacer clic.",
         "status_interval_zero": "Solo al abrir",
-        "add_here": "Agregar aquí"
+        "add_here": "Agregar aquí",
+        "empty_command": "Comando vacío",
+        "script_timeout": "Timeout (8s)",
+        "script_timeout_detail": "El script superó el límite de 8 segundos.",
+        "custom_validation_error": "Completá el nombre y el comando al hacer clic."
     },
     "password": {
         "stored_in_keyring": "Almacenada en el llavero del sistema",

@@ -5,11 +5,84 @@
 
 var MAX_ROWS = 5;
 var MAX_TILES_PER_ROW = 4;
+var TOTAL_GRID_COLS = 4;
 var ALLOWED_EVAL_MODES = ["auto", "exit_code", "stdout_text", "json"];
 var SLIDER_ROW_TYPES = { "volume": true, "brightness": true };
+var ALLOWED_ICON_EXT_RE = /\.(svg|png|webp|jpg|jpeg|ico|xpm)$/i;
+var PATH_TRAVERSAL_RE = /(^|[\\/])\.\.($|[\\/])/;
 
 function isSliderRowType(t) {
     return !!(t && SLIDER_ROW_TYPES[String(t)]);
+}
+
+function defaultSpansForCount(count) {
+    if (count <= 0) return [];
+    if (count === 1) return [4];
+    if (count === 2) return [2, 2];
+    if (count === 3) return [2, 1, 1];
+    return [1, 1, 1, 1];
+}
+
+function normalizeRowSpans(itemCount, rawSpans) {
+    var n = Math.max(0, Math.min(MAX_TILES_PER_ROW, parseInt(itemCount, 10) || 0));
+    if (n === 0) return [];
+    var src = asArray(rawSpans);
+    if (src.length !== n) {
+        return defaultSpansForCount(n);
+    }
+    var spans = [];
+    var sum = 0;
+    var maxAllowedSingle = TOTAL_GRID_COLS - (n - 1);
+    for (var i = 0; i < n; i++) {
+        var v = parseInt(src[i], 10);
+        if (isNaN(v) || v < 1) v = 1;
+        if (v > maxAllowedSingle) v = maxAllowedSingle;
+        spans.push(v);
+        sum += v;
+    }
+    // Reducir desde el final si supera TOTAL_GRID_COLS garantizando invariant sum <= 4
+    while (sum > TOTAL_GRID_COLS) {
+        var reduced = false;
+        for (var j = n - 1; j >= 0; j--) {
+            if (spans[j] > 1) {
+                spans[j] -= 1;
+                sum -= 1;
+                reduced = true;
+                break;
+            }
+        }
+        if (!reduced) break;
+    }
+    return spans;
+}
+
+function resolveIconUrl(iconStr, iconsPath, resolvePathFn) {
+    var baseIcons = (iconsPath || "").toString();
+    var fallback = baseIcons + "terminal.svg";
+    var raw = (iconStr !== undefined && iconStr !== null) ? String(iconStr).trim() : "";
+    if (raw === "") return fallback;
+    if (PATH_TRAVERSAL_RE.test(raw)) {
+        console.warn("[SidePanelQuickSettingsLogic] Rejected traversal icon path:", raw);
+        return fallback;
+    }
+    // Rechazar esquemas remotos / arbitrarios (solo locales file://, qrc:// o rutas locales)
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) && raw.indexOf("file://") !== 0 && raw.indexOf("qrc://") !== 0) {
+        console.warn("[SidePanelQuickSettingsLogic] Rejected non-local icon URI:", raw);
+        return fallback;
+    }
+    if (raw.indexOf("file://") === 0 || raw.indexOf("qrc://") === 0) {
+        var cleanUri = raw.split(/[?#]/)[0];
+        return ALLOWED_ICON_EXT_RE.test(cleanUri) ? raw : fallback;
+    }
+    if (raw.charAt(0) === "/" || raw.indexOf("~/") === 0 || raw.charAt(0) === "$") {
+        var resolved = (typeof resolvePathFn === "function") ? resolvePathFn(raw) : raw;
+        if (!resolved || PATH_TRAVERSAL_RE.test(resolved) || !ALLOWED_ICON_EXT_RE.test(resolved)) {
+            return fallback;
+        }
+        return "file://" + resolved;
+    }
+    if (!ALLOWED_ICON_EXT_RE.test(raw)) return fallback;
+    return baseIcons + raw;
 }
 
 var BUILTIN_IDS = [
@@ -31,8 +104,8 @@ var BUILTIN_IDS = [
 
 function defaultRows() {
     return [
-        { type: "tiles", columns: 2, items: ["wifi", "bluetooth"] },
-        { type: "tiles", columns: 2, items: ["nightlight", "recording"] },
+        { type: "tiles", columns: 2, items: ["wifi", "bluetooth"], spans: [2, 2] },
+        { type: "tiles", columns: 2, items: ["nightlight", "recording"], spans: [2, 2] },
         { type: "volume" }
     ];
 }
@@ -76,7 +149,11 @@ function _cloneRows(rows) {
             out.push({ type: String(r.type) });
         } else {
             var items = asArray(r.items);
-            out.push({ type: "tiles", columns: items.length, items: items });
+            var cloned = { type: "tiles", columns: items.length, items: items };
+            if (r.spans !== undefined && r.spans !== null) {
+                cloned.spans = asArray(r.spans);
+            }
+            out.push(cloned);
         }
     }
     return out;
@@ -100,7 +177,9 @@ function normalizeCustomButton(raw, fallbackIdx) {
     if (id.indexOf("custom_") !== 0) id = "custom_" + id.replace(/^_+/, "");
 
     var icon = (obj.icon !== undefined && obj.icon !== null) ? String(obj.icon).trim() : "";
-    if (!icon) icon = "terminal.svg";
+    if (!icon || PATH_TRAVERSAL_RE.test(icon) || (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(icon) && icon.indexOf("file://") !== 0 && icon.indexOf("qrc://") !== 0)) {
+        icon = "terminal.svg";
+    }
 
     var intervalVal = (obj.statusIntervalSec !== undefined && obj.statusIntervalSec !== null)
         ? clampIntervalSec(obj.statusIntervalSec)
@@ -127,6 +206,7 @@ function normalizeCustomButtons(rawInput) {
         try {
             arr = JSON.parse(trimmed);
         } catch (e) {
+            console.warn("[SidePanelQuickSettingsLogic] Invalid customQuickButtonsJson:", e);
             return [];
         }
     }
@@ -195,6 +275,7 @@ function normalizeRows(rawInput, validIdMap) {
         try {
             arr = JSON.parse(trimmed);
         } catch (e) {
+            console.warn("[SidePanelQuickSettingsLogic] Invalid quickSettingsRowsJson:", e);
             return defaultRows();
         }
     }
@@ -219,7 +300,10 @@ function normalizeRows(rawInput, validIdMap) {
         }
 
         var srcItems = asArray(r.items);
+        var srcSpans = asArray(r.spans);
+        var hasMatchingSpans = (srcSpans.length === srcItems.length);
         var items = [];
+        var keptSpans = [];
         for (var c = 0; c < srcItems.length && items.length < MAX_TILES_PER_ROW; c++) {
             var rawId = (srcItems[c] !== null && srcItems[c] !== undefined)
                 ? String(srcItems[c]).trim()
@@ -227,13 +311,20 @@ function normalizeRows(rawInput, validIdMap) {
             if (rawId !== "" && !isSliderRowType(rawId) && idMap[rawId] && !usedTiles[rawId]) {
                 usedTiles[rawId] = true;
                 items.push(rawId);
+                if (hasMatchingSpans) {
+                    keptSpans.push(srcSpans[c]);
+                }
             }
         }
         if (items.length > 0) {
+            var normSpans = (keptSpans.length === items.length)
+                ? normalizeRowSpans(items.length, keptSpans)
+                : defaultSpansForCount(items.length);
             out.push({
                 type: "tiles",
                 columns: items.length,
-                items: items
+                items: items,
+                spans: normSpans
             });
         }
     }
@@ -292,7 +383,105 @@ function getAvailableTileIds(rows, allIds) {
     return out;
 }
 
-function insertTileAt(rows, targetRowIdx, targetSlotIdx, tileId, validIdMap) {
+function _insertIntoTileRow(row, slotIdx, cleanId, preferredSpan) {
+    var curSpans = normalizeRowSpans(row.items.length, row.spans);
+    var idx = Math.max(0, Math.min(row.items.length, slotIdx));
+    var used = 0;
+    for (var s = 0; s < curSpans.length; s++) used += curSpans[s];
+    var free = Math.max(0, TOTAL_GRID_COLS - used);
+    var newSpan = 1;
+    if (free >= 1) {
+        if (preferredSpan && preferredSpan >= 1) {
+            newSpan = Math.min(free, Math.round(preferredSpan));
+        } else if (row.items.length === 0) {
+            newSpan = TOTAL_GRID_COLS;
+        } else if (row.items.length === 1 && curSpans[0] === 2) {
+            newSpan = 2;
+        } else {
+            newSpan = 1;
+        }
+    } else {
+        // Ceder 1 columna del botón más ancho para hacer lugar sin pasar TOTAL_GRID_COLS
+        var bestIdx = -1;
+        var bestSpan = 1;
+        for (var k = 0; k < curSpans.length; k++) {
+            if (curSpans[k] > bestSpan || (curSpans[k] === bestSpan && k >= idx)) {
+                bestSpan = curSpans[k];
+                bestIdx = k;
+            }
+        }
+        if (bestIdx >= 0 && curSpans[bestIdx] > 1) {
+            curSpans[bestIdx] -= 1;
+        }
+        newSpan = 1;
+    }
+    row.items.splice(idx, 0, cleanId);
+    curSpans.splice(idx, 0, newSpan);
+    row.spans = curSpans;
+    row.columns = row.items.length;
+}
+
+function computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan) {
+    var n = asArray(items).length;
+    if (n <= 0 || tileIdx < 0 || tileIdx >= n) return [];
+    var spans = normalizeRowSpans(n, rawSpans);
+    var oldSpan = spans[tileIdx];
+    var maxPossible = TOTAL_GRID_COLS - (n - 1);
+    var target = Math.max(1, Math.min(maxPossible, Math.round(desiredSpan)));
+    if (target === oldSpan) return spans;
+
+    if (target < oldSpan) {
+        spans[tileIdx] = target;
+        return spans;
+    }
+
+    var need = target - oldSpan;
+    var sum = 0;
+    for (var i = 0; i < n; i++) sum += spans[i];
+    var free = Math.max(0, TOTAL_GRID_COLS - sum);
+    var takeFree = Math.min(need, free);
+    spans[tileIdx] += takeFree;
+    need -= takeFree;
+
+    // Al expandir sin espacio libre, comprimir vecinos > 1 (derecha primero, luego izquierda)
+    while (need > 0) {
+        var borrowed = false;
+        for (var r = tileIdx + 1; r < n && need > 0; r++) {
+            if (spans[r] > 1) {
+                spans[r] -= 1;
+                spans[tileIdx] += 1;
+                need -= 1;
+                borrowed = true;
+                break;
+            }
+        }
+        if (!borrowed) {
+            for (var l = tileIdx - 1; l >= 0 && need > 0; l--) {
+                if (spans[l] > 1) {
+                    spans[l] -= 1;
+                    spans[tileIdx] += 1;
+                    need -= 1;
+                    borrowed = true;
+                    break;
+                }
+            }
+        }
+        if (!borrowed) break;
+    }
+    return spans;
+}
+
+function setRowSpans(rows, rowIdx, nextSpans, validIdMap) {
+    var idMap = validIdMap || buildValidTileIdMap([]);
+    var next = _cloneRows(rows);
+    if (rowIdx < 0 || rowIdx >= next.length) return normalizeRows(next, idMap);
+    var r = next[rowIdx];
+    if (!r || r.type !== "tiles") return normalizeRows(next, idMap);
+    r.spans = normalizeRowSpans(r.items.length, nextSpans);
+    return normalizeRows(next, idMap);
+}
+
+function insertTileAt(rows, targetRowIdx, targetSlotIdx, tileId, validIdMap, preferredSpan) {
     var idMap = validIdMap || buildValidTileIdMap([]);
     var cleanId = tileId ? String(tileId).trim() : "";
     if (!cleanId || isSliderRowType(cleanId) || !idMap[cleanId]) {
@@ -306,9 +495,7 @@ function insertTileAt(rows, targetRowIdx, targetSlotIdx, tileId, validIdMap) {
     if (!row || row.type !== "tiles" || row.items.length >= MAX_TILES_PER_ROW) {
         return normalizeRows(rows, idMap);
     }
-    var idx = Math.max(0, Math.min(row.items.length, targetSlotIdx));
-    row.items.splice(idx, 0, cleanId);
-    row.columns = row.items.length;
+    _insertIntoTileRow(row, targetSlotIdx, cleanId, preferredSpan);
     return normalizeRows(next, idMap);
 }
 
@@ -325,7 +512,7 @@ function insertNewRowWithTile(rows, atRowIdx, tileId, validIdMap) {
     var idx = (typeof atRowIdx === "number" && !isNaN(atRowIdx))
         ? Math.max(0, Math.min(next.length, Math.round(atRowIdx)))
         : next.length;
-    next.splice(idx, 0, { type: "tiles", columns: 1, items: [cleanId] });
+    next.splice(idx, 0, { type: "tiles", columns: 1, items: [cleanId], spans: [TOTAL_GRID_COLS] });
     return normalizeRows(next, idMap);
 }
 
@@ -343,8 +530,7 @@ function appendTileSmart(rows, tileId, validIdMap) {
     // Buscar la última fila "tiles" con espacio (< 4)
     for (var i = next.length - 1; i >= 0; i--) {
         if (next[i] && next[i].type === "tiles" && next[i].items.length < MAX_TILES_PER_ROW) {
-            next[i].items.push(cleanId);
-            next[i].columns = next[i].items.length;
+            _insertIntoTileRow(next[i], next[i].items.length, cleanId, 0);
             return normalizeRows(next, idMap);
         }
     }
@@ -356,7 +542,7 @@ function appendTileSmart(rows, tileId, validIdMap) {
         while (insertAt > 0 && next[insertAt - 1] && isSliderRowType(next[insertAt - 1].type)) {
             insertAt--;
         }
-        next.splice(insertAt, 0, { type: "tiles", columns: 1, items: [cleanId] });
+        next.splice(insertAt, 0, { type: "tiles", columns: 1, items: [cleanId], spans: [TOTAL_GRID_COLS] });
     }
     return normalizeRows(next, idMap);
 }
@@ -370,7 +556,9 @@ function moveGridTile(rows, fromRow, fromIdx, toRow, toIdx, asNewRow, validIdMap
         return normalizeRows(rows, idMap);
     }
 
+    var srcSpans = normalizeRowSpans(srcRow.items.length, srcRow.spans);
     var movingId = srcRow.items[fromIdx];
+    var movingSpan = srcSpans[fromIdx] || 1;
 
     if (asNewRow) {
         var willDropSrcRow = (srcRow.items.length === 1);
@@ -378,6 +566,8 @@ function moveGridTile(rows, fromRow, fromIdx, toRow, toIdx, asNewRow, validIdMap
         if (projectedLen > MAX_ROWS) return normalizeRows(rows, idMap);
 
         srcRow.items.splice(fromIdx, 1);
+        srcSpans.splice(fromIdx, 1);
+        srcRow.spans = srcSpans;
         var adjToRow = toRow;
         if (srcRow.items.length === 0) {
             next.splice(fromRow, 1);
@@ -386,7 +576,7 @@ function moveGridTile(rows, fromRow, fromIdx, toRow, toIdx, asNewRow, validIdMap
             srcRow.columns = srcRow.items.length;
         }
         var clampedRow = Math.max(0, Math.min(next.length, adjToRow));
-        next.splice(clampedRow, 0, { type: "tiles", columns: 1, items: [movingId] });
+        next.splice(clampedRow, 0, { type: "tiles", columns: 1, items: [movingId], spans: [movingSpan] });
         return normalizeRows(next, idMap);
     }
 
@@ -398,7 +588,10 @@ function moveGridTile(rows, fromRow, fromIdx, toRow, toIdx, asNewRow, validIdMap
         var clampedIdx = Math.max(0, Math.min(srcRow.items.length - 1, toIdx));
         if (clampedIdx === fromIdx) return normalizeRows(rows, idMap);
         srcRow.items.splice(fromIdx, 1);
+        srcSpans.splice(fromIdx, 1);
         srcRow.items.splice(clampedIdx, 0, movingId);
+        srcSpans.splice(clampedIdx, 0, movingSpan);
+        srcRow.spans = srcSpans;
         srcRow.columns = srcRow.items.length;
         return normalizeRows(next, idMap);
     }
@@ -408,9 +601,10 @@ function moveGridTile(rows, fromRow, fromIdx, toRow, toIdx, asNewRow, validIdMap
     }
 
     srcRow.items.splice(fromIdx, 1);
+    srcSpans.splice(fromIdx, 1);
+    srcRow.spans = srcSpans;
     var insertPos = Math.max(0, Math.min(dstRow.items.length, toIdx));
-    dstRow.items.splice(insertPos, 0, movingId);
-    dstRow.columns = dstRow.items.length;
+    _insertIntoTileRow(dstRow, insertPos, movingId, movingSpan);
 
     if (srcRow.items.length === 0) {
         next.splice(fromRow, 1);
@@ -429,7 +623,10 @@ function removeGridTile(rows, rowIdx, itemIdx, validIdMap) {
     if (!r || r.type !== "tiles" || itemIdx < 0 || itemIdx >= r.items.length) {
         return normalizeRows(rows, idMap);
     }
+    var spans = normalizeRowSpans(r.items.length, r.spans);
     r.items.splice(itemIdx, 1);
+    spans.splice(itemIdx, 1);
+    r.spans = spans;
     if (r.items.length === 0) {
         next.splice(rowIdx, 1);
     } else {
@@ -504,10 +701,15 @@ function removeTileIdEverywhere(rows, tileId, validIdMap, skipMinGuard) {
         var r = next[i];
         if (!r || r.type !== "tiles") continue;
         var items = asArray(r.items);
+        var spans = normalizeRowSpans(items.length, r.spans);
         for (var c = items.length - 1; c >= 0; c--) {
-            if (items[c] === tileId) items.splice(c, 1);
+            if (items[c] === tileId) {
+                items.splice(c, 1);
+                spans.splice(c, 1);
+            }
         }
         r.items = items;
+        r.spans = spans;
         if (r.items.length === 0) {
             next.splice(i, 1);
         } else {
@@ -571,6 +773,7 @@ function parseStatusOutput(evalMode, exitCode, stdoutText) {
             if (mode === "json") {
                 return { active: false, text: "", subtitle: "", icon: "", valid: false, error: String(e) };
             }
+            console.warn("[SidePanelQuickSettingsLogic] Auto JSON parse fallback for status output:", e);
         }
     }
 

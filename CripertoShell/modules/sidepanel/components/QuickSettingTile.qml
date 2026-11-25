@@ -21,6 +21,12 @@ Rectangle {
     property bool animateColor: true
     property bool isDragSourceGhost: false
     property Item dragHost: null
+    property int span: 2
+    property int minSpan: 1
+    property int maxSpan: 4
+    property real resizeUnitStep: 90
+    property bool resizable: false
+    readonly property bool isResizing: resizeMa.resizing
 
     signal primaryTriggered()
     signal secondaryTriggered()
@@ -30,6 +36,10 @@ Rectangle {
     signal dragMoved(real panelX, real panelY)
     signal dragEnded(real panelX, real panelY)
     signal dragCanceled()
+    signal resizeStarted(int curSpan)
+    signal resizeDesiredSpanChanged(int desiredSpan)
+    signal resizeEnded(int desiredSpan)
+    signal resizeCanceled()
 
     readonly property bool hasSpec: tileSpec !== null && tileSpec !== undefined
     readonly property string titleText: hasSpec ? (tileSpec.title || "") : ""
@@ -87,6 +97,12 @@ Rectangle {
             tile._longPressConsumed = true;
             tile.longPressEditRequested();
         }
+    }
+
+    Component.onDestruction: {
+        holdTimer.stop();
+        holdVisualTimer.stop();
+        tipDelayTimer.stop();
     }
 
     height: 52
@@ -590,6 +606,103 @@ Rectangle {
             if (_dragging) {
                 _dragging = false;
                 tile.dragCanceled();
+            }
+        }
+    }
+
+    // Handle diagonal en esquina inferior derecha (chevron-down rotado -45°) para redimensionar span en editMode
+    Item {
+        id: resizeHandle
+        z: 25
+        visible: tile.interactive && tile.editMode && tile.resizable && !tile.isDragSourceGhost && !tile.isElevated
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        width: 24
+        height: 24
+
+        Image {
+            id: resizeChevronIcon
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: 7
+            anchors.bottomMargin: 6
+            width: 12
+            height: 12
+            source: Theme.iconsPath + "chevron-down.svg"
+            sourceSize: Qt.size(12, 12)
+            rotation: -45
+            transformOrigin: Item.Center
+            opacity: (resizeMa.containsPress || resizeMa.resizing) ? 1.0 : (resizeMa.containsMouse ? 0.90 : 0.55)
+            scale: (resizeMa.containsPress || resizeMa.resizing) ? 1.15 : (resizeMa.containsMouse ? 1.06 : 1.0)
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 120 }
+            }
+            Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+            }
+
+            layer.enabled: resizeHandle.visible
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: tile.fgColor
+            }
+        }
+
+        MouseArea {
+            id: resizeMa
+            anchors.fill: parent
+            enabled: resizeHandle.visible
+            hoverEnabled: true
+            preventStealing: true
+            cursorShape: Qt.SizeFDiagCursor
+
+            property bool resizing: false
+            property real _startHostX: 0
+            property int _startSpan: 2
+            property int _currentDesiredSpan: 2
+
+            onPressed: mouse => {
+                var host = tile.dragHost ? tile.dragHost : tile.parent;
+                var pt = resizeMa.mapToItem(host, mouse.x, mouse.y);
+                _startHostX = pt ? pt.x : 0;
+                _startSpan = tile.span;
+                _currentDesiredSpan = tile.span;
+                resizing = true;
+                tile.resizeStarted(tile.span);
+                mouse.accepted = true;
+            }
+            onPositionChanged: mouse => {
+                if (!resizing) return;
+                var host = tile.dragHost ? tile.dragHost : tile.parent;
+                var pt = resizeMa.mapToItem(host, mouse.x, mouse.y);
+                var curX = pt ? pt.x : _startHostX;
+                var step = Math.max(40, tile.resizeUnitStep);
+                var rawSpan = _startSpan + ((curX - _startHostX) / step);
+                var nextDesired = _currentDesiredSpan;
+                while (rawSpan >= nextDesired + 0.55 && nextDesired < tile.maxSpan) {
+                    nextDesired += 1;
+                }
+                while (rawSpan <= nextDesired - 0.55 && nextDesired > tile.minSpan) {
+                    nextDesired -= 1;
+                }
+                if (nextDesired !== _currentDesiredSpan) {
+                    _currentDesiredSpan = nextDesired;
+                    tile.resizeDesiredSpanChanged(nextDesired);
+                }
+            }
+            onReleased: mouse => {
+                if (!resizing) return;
+                resizing = false;
+                tile.resizeEnded(_currentDesiredSpan);
+                mouse.accepted = true;
+            }
+            onCanceled: {
+                if (!resizing) return;
+                resizing = false;
+                tile.resizeCanceled();
             }
         }
     }

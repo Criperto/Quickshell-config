@@ -2,14 +2,15 @@ import CripertoShell 1.0
 import QtQuick
 import QtQuick.Layouts
 
-// QuickSettingsAnimatedRow.qml — Fila automática de 1..4 botones.
-// Sincroniza un ListModel in-place por tileId para que al cambiar la cantidad de ítems
-// (1 <-> 2 <-> 3 <-> 4), los botones restantes animen suavemente su x y width con SpringAnimation.
+// QuickSettingsAnimatedRow.qml — Fila automática de grilla de 4 columnas (1..4 botones con spans variables).
+// Sincroniza un ListModel in-place por tileId para que al agregar, reordenar o redimensionar
+// botones con el handle diagonal, los botones restantes animen suavemente su x y width con SpringAnimation.
 Item {
     id: rowRoot
 
     required property int rowIndex
     required property var itemsArr
+    property var spansArr: []
     required property var catalog
     required property var dragController
     required property Item panelRoot
@@ -20,12 +21,14 @@ Item {
     signal longPressEditRequested()
     signal tileMountChanged(string tileId, Item itemRef, bool unregister)
     signal tileGeomChanged(string tileId)
+    signal spansCommitted(var nextSpans)
 
     Layout.fillWidth: true
     implicitHeight: 52
     height: 52
 
     property bool _layoutReady: false
+    property var _previewSpans: null
 
     function _armLayoutReady() {
         if (!_layoutReady && rowRoot.width > 0 && rowListModel.count > 0 && !layoutReadyTimer.running) {
@@ -44,14 +47,17 @@ Item {
         }
     }
 
+    Component.onDestruction: layoutReadyTimer.stop()
+
     onWidthChanged: _armLayoutReady()
 
     readonly property int itemCount: Math.max(1, rowListModel.count)
-    readonly property real itemGap: itemCount >= 4 ? 10 : 12
-    readonly property bool isCompactRow: itemCount >= 3
-    readonly property real slotWidth: rowRoot.width > 0
-        ? Math.max(36, (rowRoot.width - itemGap * (itemCount - 1)) / itemCount)
-        : 100
+    readonly property int gridCols: SidePanelConfig.totalGridCols
+    readonly property real itemGap: 12
+    readonly property real unitWidth: rowRoot.width > 0
+        ? Math.max(24, (rowRoot.width - itemGap * (gridCols - 1)) / gridCols)
+        : 80
+    readonly property real unitStep: unitWidth + itemGap
 
     readonly property bool isDropTargetRow: dragController
         && dragController.active
@@ -70,6 +76,9 @@ Item {
                 target.push(String(raw[k]));
             }
         }
+        var rawSpans = rowRoot._previewSpans ? rowRoot._previewSpans : rowRoot.spansArr;
+        var normSpans = SidePanelConfig.normalizeRowSpans(target.length, rawSpans);
+
         // 1. Quitar los que ya no pertenecen a esta fila
         for (var i = rowListModel.count - 1; i >= 0; i--) {
             var curId = rowListModel.get(i).tileId;
@@ -77,9 +86,14 @@ Item {
                 rowListModel.remove(i);
             }
         }
-        // 2. Insertar o mover en el orden exacto de target
+        // 2. Insertar o mover en el orden exacto y actualizar span / colOffset in-place
+        var colCursor = 0;
         for (var t = 0; t < target.length; t++) {
             var wantId = String(target[t]);
+            var wantSpan = normSpans[t] || 1;
+            var wantCol = colCursor;
+            colCursor += wantSpan;
+
             var foundIdx = -1;
             for (var j = t; j < rowListModel.count; j++) {
                 if (rowListModel.get(j).tileId === wantId) {
@@ -88,23 +102,45 @@ Item {
                 }
             }
             if (foundIdx === -1) {
-                rowListModel.insert(t, { "tileId": wantId });
-            } else if (foundIdx !== t) {
-                rowListModel.move(foundIdx, t, 1);
+                rowListModel.insert(t, { "tileId": wantId, "tileSpan": wantSpan, "colOffset": wantCol });
+            } else {
+                if (foundIdx !== t) {
+                    rowListModel.move(foundIdx, t, 1);
+                }
+                var curRow = rowListModel.get(t);
+                if (curRow.tileSpan !== wantSpan) {
+                    rowListModel.setProperty(t, "tileSpan", wantSpan);
+                }
+                if (curRow.colOffset !== wantCol) {
+                    rowListModel.setProperty(t, "colOffset", wantCol);
+                }
             }
         }
         _armLayoutReady();
     }
 
-    onItemsArrChanged: syncModel()
+    onItemsArrChanged: {
+        _previewSpans = null;
+        syncModel();
+    }
+    onSpansArrChanged: {
+        _previewSpans = null;
+        syncModel();
+    }
     Component.onCompleted: syncModel()
 
     function computeDropIndex(localX) {
         var n = rowListModel.count;
         if (n <= 0 || rowRoot.width <= 0) return 0;
-        var step = rowRoot.slotWidth + rowRoot.itemGap;
-        var idx = Math.floor((localX + rowRoot.itemGap * 0.5) / Math.max(1, step));
-        return Math.max(0, Math.min(n, idx));
+        for (var i = 0; i < n; i++) {
+            var entry = rowListModel.get(i);
+            var ix = entry.colOffset * rowRoot.unitStep;
+            var iw = entry.tileSpan * rowRoot.unitWidth + Math.max(0, entry.tileSpan - 1) * rowRoot.itemGap;
+            if (localX < ix + iw * 0.5) {
+                return i;
+            }
+        }
+        return n;
     }
 
     Repeater {
@@ -113,10 +149,13 @@ Item {
         delegate: QuickSettingTile {
             id: tileDelegate
             required property string tileId
+            required property int tileSpan
+            required property int colOffset
             required property int index
 
             readonly property int slotIndex: index
-            readonly property real targetX: slotIndex * (rowRoot.slotWidth + rowRoot.itemGap)
+            readonly property real targetX: colOffset * rowRoot.unitStep
+            readonly property real targetW: tileSpan * rowRoot.unitWidth + Math.max(0, tileSpan - 1) * rowRoot.itemGap
             readonly property bool isBeingDragged: rowRoot.dragController
                 && rowRoot.dragController.active
                 && rowRoot.dragController.sourceOrigin === "grid"
@@ -124,11 +163,17 @@ Item {
 
             y: 0
             x: targetX
-            width: rowRoot.slotWidth
+            width: targetW
             height: 52
+            z: isResizing ? 10 : 0
 
             tileSpec: rowRoot.catalog ? rowRoot.catalog.getTileSpec(tileDelegate.tileId) : null
-            compactMode: rowRoot.isCompactRow
+            compactMode: tileSpan <= 1
+            span: tileSpan
+            minSpan: 1
+            maxSpan: Math.max(1, rowRoot.gridCols - (rowRoot.itemCount - 1))
+            resizeUnitStep: rowRoot.unitStep
+            resizable: rowRoot.itemCount < rowRoot.gridCols
             interactive: true
             editMode: rowRoot.editMode
             dragHost: rowRoot.dragHost ? rowRoot.dragHost : rowRoot.panelRoot
@@ -165,6 +210,48 @@ Item {
             onPrimaryTriggered: if (rowRoot.catalog) rowRoot.catalog.triggerPrimary(tileDelegate.tileId)
             onSecondaryTriggered: if (rowRoot.catalog) rowRoot.catalog.triggerSecondary(tileDelegate.tileId)
             onLongPressEditRequested: rowRoot.longPressEditRequested()
+
+            onResizeStarted: curSpan => {
+                if (rowRoot.dragController) {
+                    rowRoot.dragController.resizingActive = true;
+                }
+            }
+            onResizeDesiredSpanChanged: desiredSpan => {
+                rowRoot._previewSpans = SidePanelConfig.computeResizedRowSpans(
+                    rowRoot.itemsArr,
+                    rowRoot.spansArr,
+                    tileDelegate.slotIndex,
+                    desiredSpan
+                );
+                rowRoot.syncModel();
+            }
+            onResizeEnded: desiredSpan => {
+                var committed = SidePanelConfig.computeResizedRowSpans(
+                    rowRoot.itemsArr,
+                    rowRoot.spansArr,
+                    tileDelegate.slotIndex,
+                    desiredSpan
+                );
+                var currentNorm = SidePanelConfig.normalizeRowSpans(rowRoot.itemsArr.length, rowRoot.spansArr);
+                if (JSON.stringify(committed) === JSON.stringify(currentNorm)) {
+                    rowRoot._previewSpans = null;
+                    rowRoot.syncModel();
+                } else {
+                    // Mantener _previewSpans hasta que spansArr confirme el commit y evitar rebote de 1 frame
+                    rowRoot._previewSpans = committed;
+                }
+                if (rowRoot.dragController) {
+                    rowRoot.dragController.resizingActive = false;
+                }
+                rowRoot.spansCommitted(committed);
+            }
+            onResizeCanceled: {
+                rowRoot._previewSpans = null;
+                rowRoot.syncModel();
+                if (rowRoot.dragController) {
+                    rowRoot.dragController.resizingActive = false;
+                }
+            }
 
             onDragStarted: (panelX, panelY, grabX, grabY, tileW, tileH, compact) => {
                 if (rowRoot.dragController) {
@@ -207,9 +294,14 @@ Item {
         x: {
             var slot = rowRoot.dragController ? rowRoot.dragController.dropSlot : 0;
             var n = rowListModel.count;
-            if (slot <= 0) return -2;
-            if (slot >= n) return Math.min(rowRoot.width - 4, n * rowRoot.slotWidth + (n - 1) * rowRoot.itemGap + 2);
-            return slot * (rowRoot.slotWidth + rowRoot.itemGap) - (rowRoot.itemGap * 0.5) - 2;
+            if (n <= 0 || slot <= 0) return -2;
+            if (slot >= n) {
+                var last = rowListModel.get(n - 1);
+                var endX = last.colOffset * rowRoot.unitStep + last.tileSpan * rowRoot.unitWidth + Math.max(0, last.tileSpan - 1) * rowRoot.itemGap;
+                return Math.min(rowRoot.width - 4, endX + 2);
+            }
+            var target = rowListModel.get(slot);
+            return target.colOffset * rowRoot.unitStep - (rowRoot.itemGap * 0.5) - 2;
         }
         color: Theme.accent
     }

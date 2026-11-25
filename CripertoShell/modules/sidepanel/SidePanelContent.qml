@@ -68,6 +68,10 @@ ClippingRectangle {
         NotificationStore.markAllRead()
         osdDismissCheckTimer.restart()
     }
+    Component.onDestruction: {
+        osdDismissCheckTimer.stop()
+        pageSwitchSubmenuTimer.stop()
+    }
     onVisibleChanged: {
         if (visible) {
             NotificationStore.markAllRead()
@@ -242,63 +246,40 @@ ClippingRectangle {
 
     // Deduplicated menu functions
     
+    function _getTileOriginSpec(tileId) {
+        switch (tileId) {
+        case "wifi":         return { geomProp: "wifiButtonGeom",         compactProp: "wifiCompactMode",         fromProp: "wifiFromGrid",         card: morphingWifiCard };
+        case "bluetooth":    return { geomProp: "btButtonGeom",           compactProp: "btCompactMode",           fromProp: "btFromGrid",           card: morphingBtCard };
+        case "recording":    return { geomProp: "recordingButtonGeom",    compactProp: "recordingCompactMode",    fromProp: "recordingFromGrid",    card: morphingRecordCard };
+        case "tray":         return { geomProp: "trayButtonGeom",         compactProp: "trayCompactMode",         fromProp: "trayFromGrid",         card: morphingTrayCard };
+        case "powerprofile": return { geomProp: "powerprofileButtonGeom", compactProp: "powerprofileCompactMode", fromProp: "powerprofileFromGrid", card: morphingPowerCard };
+        case "wallpapers":   return { geomProp: "wallpaperButtonGeom",    compactProp: "wallpapersCompactMode",   fromProp: "wallpapersFromGrid",   card: morphingWallpaperCard };
+        default:             return null;
+        }
+    }
+
+    function _applyTileOrigin(tileId, resetMissingToTopCenter) {
+        var spec = _getTileOriginSpec(tileId);
+        if (!spec) return;
+        var info = qs ? qs.getTileMountInfo(tileId) : null;
+        if (info) {
+            panelRoot[spec.geomProp] = { x: info.x, y: info.y, width: info.width, height: info.height };
+            panelRoot[spec.compactProp] = info.compact;
+            panelRoot[spec.fromProp] = true;
+        } else {
+            if (resetMissingToTopCenter) {
+                panelRoot[spec.geomProp] = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
+                panelRoot[spec.compactProp] = false;
+            }
+            panelRoot[spec.fromProp] = false;
+        }
+    }
+
     function refreshTileGeom(tileId) {
         if (panelRoot.activePage !== 0 || !qs) return;
-        if (tileId === "wifi" && !morphingWifiCard.menuOpen && !morphingWifiCard.animating) {
-            var wInfo = qs.getTileMountInfo("wifi");
-            if (wInfo) {
-                panelRoot.wifiButtonGeom = { x: wInfo.x, y: wInfo.y, width: wInfo.width, height: wInfo.height };
-                panelRoot.wifiCompactMode = wInfo.compact;
-                panelRoot.wifiFromGrid = true;
-            } else {
-                panelRoot.wifiFromGrid = false;
-            }
-        } else if (tileId === "bluetooth" && !morphingBtCard.menuOpen && !morphingBtCard.animating) {
-            var bInfo = qs.getTileMountInfo("bluetooth");
-            if (bInfo) {
-                panelRoot.btButtonGeom = { x: bInfo.x, y: bInfo.y, width: bInfo.width, height: bInfo.height };
-                panelRoot.btCompactMode = bInfo.compact;
-                panelRoot.btFromGrid = true;
-            } else {
-                panelRoot.btFromGrid = false;
-            }
-        } else if (tileId === "recording" && !morphingRecordCard.menuOpen && !morphingRecordCard.animating) {
-            var rInfo = qs.getTileMountInfo("recording");
-            if (rInfo) {
-                panelRoot.recordingButtonGeom = { x: rInfo.x, y: rInfo.y, width: rInfo.width, height: rInfo.height };
-                panelRoot.recordingCompactMode = rInfo.compact;
-                panelRoot.recordingFromGrid = true;
-            } else {
-                panelRoot.recordingFromGrid = false;
-            }
-        } else if (tileId === "tray" && !morphingTrayCard.menuOpen && !morphingTrayCard.animating) {
-            var tInfo = qs.getTileMountInfo("tray");
-            if (tInfo) {
-                panelRoot.trayButtonGeom = { x: tInfo.x, y: tInfo.y, width: tInfo.width, height: tInfo.height };
-                panelRoot.trayCompactMode = tInfo.compact;
-                panelRoot.trayFromGrid = true;
-            } else {
-                panelRoot.trayFromGrid = false;
-            }
-        } else if (tileId === "powerprofile" && !morphingPowerCard.menuOpen && !morphingPowerCard.animating) {
-            var pInfo = qs.getTileMountInfo("powerprofile");
-            if (pInfo) {
-                panelRoot.powerprofileButtonGeom = { x: pInfo.x, y: pInfo.y, width: pInfo.width, height: pInfo.height };
-                panelRoot.powerprofileCompactMode = pInfo.compact;
-                panelRoot.powerprofileFromGrid = true;
-            } else {
-                panelRoot.powerprofileFromGrid = false;
-            }
-        } else if (tileId === "wallpapers" && !morphingWallpaperCard.menuOpen && !morphingWallpaperCard.animating) {
-            var wpInfo = qs.getTileMountInfo("wallpapers");
-            if (wpInfo) {
-                panelRoot.wallpaperButtonGeom = { x: wpInfo.x, y: wpInfo.y, width: wpInfo.width, height: wpInfo.height };
-                panelRoot.wallpapersCompactMode = wpInfo.compact;
-                panelRoot.wallpapersFromGrid = true;
-            } else {
-                panelRoot.wallpapersFromGrid = false;
-            }
-        }
+        var spec = _getTileOriginSpec(tileId);
+        if (!spec || spec.card.menuOpen || spec.card.animating) return;
+        _applyTileOrigin(tileId, false);
     }
 
     function refreshVolumeChevronGeom() {
@@ -314,29 +295,11 @@ ClippingRectangle {
     }
 
     function _syncMenuOrigin(cleanName) {
-        if (cleanName === "wifi") {
-            var w = qs ? qs.getTileMountInfo("wifi") : null;
-            if (w) {
-                panelRoot.wifiButtonGeom = { x: w.x, y: w.y, width: w.width, height: w.height };
-                panelRoot.wifiCompactMode = w.compact;
-                panelRoot.wifiFromGrid = true;
-            } else {
-                panelRoot.wifiButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
-                panelRoot.wifiCompactMode = false;
-                panelRoot.wifiFromGrid = false;
-            }
-        } else if (cleanName === "bt") {
-            var b = qs ? qs.getTileMountInfo("bluetooth") : null;
-            if (b) {
-                panelRoot.btButtonGeom = { x: b.x, y: b.y, width: b.width, height: b.height };
-                panelRoot.btCompactMode = b.compact;
-                panelRoot.btFromGrid = true;
-            } else {
-                panelRoot.btButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
-                panelRoot.btCompactMode = false;
-                panelRoot.btFromGrid = false;
-            }
-        } else if (cleanName === "vol") {
+        if (cleanName === "privacy") {
+            updatePrivacyGeom();
+            return;
+        }
+        if (cleanName === "vol") {
             var v = qs ? qs.getVolumeChevronMountInfo() : null;
             if (v) {
                 panelRoot.volButtonGeom = v;
@@ -345,53 +308,10 @@ ClippingRectangle {
                 panelRoot.volButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
                 panelRoot.volFromGrid = false;
             }
-        } else if (cleanName === "recording") {
-            var r = qs ? qs.getTileMountInfo("recording") : null;
-            if (r) {
-                panelRoot.recordingButtonGeom = { x: r.x, y: r.y, width: r.width, height: r.height };
-                panelRoot.recordingCompactMode = r.compact;
-                panelRoot.recordingFromGrid = true;
-            } else {
-                panelRoot.recordingButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
-                panelRoot.recordingCompactMode = false;
-                panelRoot.recordingFromGrid = false;
-            }
-        } else if (cleanName === "tray") {
-            var t = qs ? qs.getTileMountInfo("tray") : null;
-            if (t) {
-                panelRoot.trayButtonGeom = { x: t.x, y: t.y, width: t.width, height: t.height };
-                panelRoot.trayCompactMode = t.compact;
-                panelRoot.trayFromGrid = true;
-            } else {
-                panelRoot.trayButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
-                panelRoot.trayCompactMode = false;
-                panelRoot.trayFromGrid = false;
-            }
-        } else if (cleanName === "powerprofile") {
-            var pp = qs ? qs.getTileMountInfo("powerprofile") : null;
-            if (pp) {
-                panelRoot.powerprofileButtonGeom = { x: pp.x, y: pp.y, width: pp.width, height: pp.height };
-                panelRoot.powerprofileCompactMode = pp.compact;
-                panelRoot.powerprofileFromGrid = true;
-            } else {
-                panelRoot.powerprofileButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
-                panelRoot.powerprofileCompactMode = false;
-                panelRoot.powerprofileFromGrid = false;
-            }
-        } else if (cleanName === "wallpapers") {
-            var wp = qs ? qs.getTileMountInfo("wallpapers") : null;
-            if (wp) {
-                panelRoot.wallpaperButtonGeom = { x: wp.x, y: wp.y, width: wp.width, height: wp.height };
-                panelRoot.wallpapersCompactMode = wp.compact;
-                panelRoot.wallpapersFromGrid = true;
-            } else {
-                panelRoot.wallpaperButtonGeom = { x: panelRoot.topCenterOriginX, y: 16, width: 45, height: 4 };
-                panelRoot.wallpapersCompactMode = false;
-                panelRoot.wallpapersFromGrid = false;
-            }
-        } else if (cleanName === "privacy") {
-            updatePrivacyGeom();
+            return;
         }
+        var mappedId = (cleanName === "bt") ? "bluetooth" : cleanName;
+        _applyTileOrigin(mappedId, true);
     }
     
     function updatePrivacyGeom() {

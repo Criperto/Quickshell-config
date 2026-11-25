@@ -826,7 +826,7 @@
         "tab_general": "Général",
         "tab_grid": "Grille des boutons",
         "tab_custom": "Boutons perso",
-        "grid_info": "Les lignes s’ajustent automatiquement de 1 à 4 boutons (max 5 lignes). 3 ou 4 affichent uniquement les icônes.",
+        "grid_info": "Grille à 4 colonnes (max 5 lignes). Glissez le coin inférieur droit d’un bouton pour ajuster sa largeur.",
         "reset_grid": "Réinitialiser la grille",
         "custom_intro": "Créez vos propres boutons avec icône, libellé et scripts de commande ou d’état (sans sous-menu).",
         "custom_new_btn": "Nouveau bouton",
@@ -860,7 +860,11 @@
         "status_interval": "Intervalle de rafraîchissement (panneau ouvert)",
         "status_interval_comment": "0 = uniquement à l’ouverture et après clic.",
         "status_interval_zero": "À l’ouverture",
-        "add_here": "Ajouter ici"
+        "add_here": "Ajouter ici",
+        "empty_command": "Commande vide",
+        "script_timeout": "Délai dépassé (8s)",
+        "script_timeout_detail": "Le script a dépassé la limite de 8 secondes.",
+        "custom_validation_error": "Veuillez saisir un nom et une commande au clic."
     },
     "password": {
         "stored_in_keyring": "Stocké dans le trousseau système",
