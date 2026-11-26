@@ -22,7 +22,42 @@ QtObject {
         }
         return (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell";
     }
-    readonly property string qsHelperBin: shellDir + "/bin/qs-helper"
+    property string _resolvedHelperPath: ""
+    readonly property string qsHelperBin: _resolvedHelperPath !== "" ? _resolvedHelperPath : (shellDir + "/bin/qs-helper")
+
+    function resolveHelperCommand(args) {
+        var list = Array.isArray(args) ? args : [];
+        if (_resolvedHelperPath !== "")
+            return [_resolvedHelperPath].concat(list);
+        return [
+            "/bin/sh", "-c",
+            "bin=\"$1\"; shift; " +
+            "if [ -x \"$bin\" ]; then exec \"$bin\" \"$@\"; fi; " +
+            "if command -v qs-helper >/dev/null 2>&1; then exec qs-helper \"$@\"; fi; " +
+            "exit 127",
+            "_", shellDir + "/bin/qs-helper"
+        ].concat(list);
+    }
+
+    property Process _qsHelperProbe
+
+    _qsHelperProbe: Process {
+        command: [
+            "/bin/sh", "-c",
+            "if [ -x \"$1\" ]; then printf '%s' \"$1\"; else command -v qs-helper 2>/dev/null || true; fi",
+            "_", shellDir + "/bin/qs-helper"
+        ]
+        Component.onCompleted: running = true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var p = (text || "").trim();
+                if (p !== "")
+                    _resolvedHelperPath = p;
+                else
+                    console.warn("[ConfigIO] qs-helper no encontrado en shellDir ni en PATH");
+            }
+        }
+    }
 
     // Keyring (secret-tool)
     property bool secretToolAvailable: false
@@ -35,15 +70,11 @@ QtObject {
     property Process _secretToolCheck
 
     _secretToolCheck: Process {
-        command: ["which", "secret-tool"]
+        command: ["/bin/sh", "-c", "command -v secret-tool >/dev/null 2>&1"]
         Component.onCompleted: running = true
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                secretToolAvailable = text.trim() !== "";
-            }
+        onExited: (code, status) => {
+            secretToolAvailable = (code === 0);
         }
-
     }
 
     // Proceso para guardar en keyring
@@ -110,9 +141,9 @@ QtObject {
     }
 
     readonly property string encryptionKey: {
-        var machineId = machineIdFile.text().trim();
+        var machineId = (machineIdFile.text() || "").trim();
         if (machineId === "")
-            machineId = dbusMachineIdFile.text().trim();
+            machineId = (dbusMachineIdFile.text() || "").trim();
 
         if (machineId === "")
             machineId = "fallback-key-" + (Quickshell.env("USER") || "user");
@@ -139,6 +170,8 @@ QtObject {
     machineIdFile: FileView {
         path: "/etc/machine-id"
         preload: true
+        printErrors: false
+        onLoadFailed: function(error) {}
     }
 
     property FileView dbusMachineIdFile
@@ -146,6 +179,8 @@ QtObject {
     dbusMachineIdFile: FileView {
         path: "/var/lib/dbus/machine-id"
         preload: true
+        printErrors: false
+        onLoadFailed: function(error) {}
     }
 
     property FileView userDirsFile
@@ -708,6 +743,7 @@ QtObject {
     }
 
     Component.onDestruction: {
+        if (_qsHelperProbe.running) _qsHelperProbe.running = false;
         if (_secretToolCheck.running) _secretToolCheck.running = false;
         if (_keyringStoreProc.running) _keyringStoreProc.running = false;
         if (_keyringLookupProc.running) _keyringLookupProc.running = false;

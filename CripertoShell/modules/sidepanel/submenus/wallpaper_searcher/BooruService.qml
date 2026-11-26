@@ -172,6 +172,7 @@ Singleton {
         path: root.statePath
         preload: true
         watchChanges: true
+        printErrors: false
         onFileChanged: reload()
         onLoaded: {
             try {

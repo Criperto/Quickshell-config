@@ -723,6 +723,9 @@ Singleton {
         // Hard reload seguro: espera a que el hyprsunset anterior libere el protocolo CTM y el socket
         // antes de lanzar uno nuevo (evita la condición de carrera que rompe .hyprsunset.sock).
         sunsetLiveThrottleTimer.stop();
+        if (!root._sunsetMissingReported) {
+            root._sunsetRecoverFailures = 0;
+        }
         _restartSunset(_isSunsetNeeded(), false);
     }
 
@@ -733,6 +736,8 @@ Singleton {
     property bool _pendingSunsetRestart: false
     property bool _pendingSunsetRestartNeed: false
     property bool _pendingSunsetApplyLive: false
+    property int _sunsetRecoverFailures: 0
+    property bool _sunsetMissingReported: false
 
     Timer {
         id: sunsetLiveThrottleTimer
@@ -748,7 +753,15 @@ Singleton {
         onExited: (code, status) => {
             root._sunsetIpcBusy = false;
             if (code === 0) {
+                root._sunsetRecoverFailures = 0;
                 root._flushSunsetQueue();
+                return;
+            }
+            if (code === 127 || root._sunsetRecoverFailures >= 2) {
+                root._pendingTempCmd = null;
+                root._pendingGammaCmd = null;
+                root._pendingSunsetRestart = false;
+                root._pendingSunsetApplyLive = false;
                 return;
             }
             if (sunsetIpcProc.lastCmd && sunsetIpcProc.lastCmd.length > 0) {
@@ -764,12 +777,46 @@ Singleton {
 
     Process {
         id: sunsetRecoverProc
+        property bool _lastApplyLive: false
         running: false
         onExited: (code, status) => {
             root._sunsetRecovering = false;
             var applyLive = root._pendingSunsetApplyLive;
             root._pendingSunsetApplyLive = false;
+            if (code === 127) {
+                root._sunsetRecoverFailures = 2;
+                root._pendingSunsetRestart = false;
+                root._pendingTempCmd = null;
+                root._pendingGammaCmd = null;
+                if (!root._sunsetMissingReported) {
+                    root._sunsetMissingReported = true;
+                    if (typeof DependencyService !== "undefined")
+                        DependencyService.reportMissing("hyprsunset", I18n.t("config.displays.sunset_section", "Night Light"));
+                }
+                return;
+            }
+            if (code !== 0) {
+                root._sunsetRecoverFailures = root._sunsetRecoverFailures + 1;
+            } else if (applyLive || sunsetRecoverProc._lastApplyLive) {
+                // Cuando hay IPC pendiente, la confirmación real viene del code === 0 de sunsetIpcProc;
+                // contamos el intento para cortar bucles si hyprsunset muere apenas arranca.
+                root._sunsetRecoverFailures = root._sunsetRecoverFailures + 1;
+            } else {
+                root._sunsetRecoverFailures = 0;
+            }
+            if (root._sunsetRecoverFailures >= 2 && code !== 0) {
+                root._pendingSunsetRestart = false;
+                root._pendingTempCmd = null;
+                root._pendingGammaCmd = null;
+                return;
+            }
             if (root._pendingSunsetRestart) {
+                if (root._sunsetRecoverFailures >= 2) {
+                    root._pendingSunsetRestart = false;
+                    root._pendingTempCmd = null;
+                    root._pendingGammaCmd = null;
+                    return;
+                }
                 var need = root._pendingSunsetRestartNeed;
                 root._pendingSunsetRestart = false;
                 root._restartSunset(need, applyLive);
@@ -784,6 +831,7 @@ Singleton {
 
     function _buildRecoverScript(needStart) {
         var script =
+            "command -v hyprsunset >/dev/null 2>&1 || exit 127; " +
             "exec {fd}<> <(:); " +
             "pkill -x hyprsunset >/dev/null 2>&1 || true; " +
             "i=0; " +
@@ -803,12 +851,13 @@ Singleton {
         if (needStart) {
             script += "; " +
                 "nohup hyprsunset -c \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/conf/hyprsunset.conf\" >/dev/null 2>&1 </dev/null & " +
-                "j=0; " +
+                "j=0; ok=0; " +
                 "while [ \"$j\" -lt 40 ]; do " +
-                "  if hyprctl hyprsunset gamma >/dev/null 2>&1; then break; fi; " +
+                "  if hyprctl hyprsunset gamma >/dev/null 2>&1; then ok=1; break; fi; " +
                 "  j=$((j + 1)); " +
                 "  read -t 0.05 -u \"$fd\" || true; " +
-                "done";
+                "done; " +
+                "[ \"$ok\" -eq 1 ] || exit 1";
         }
         return script;
     }
@@ -837,6 +886,13 @@ Singleton {
     }
 
     function _restartSunset(needStart, applyLiveAfter) {
+        if (root._sunsetRecoverFailures >= 2 || root._sunsetMissingReported) {
+            root._pendingSunsetRestart = false;
+            root._pendingSunsetApplyLive = false;
+            root._pendingTempCmd = null;
+            root._pendingGammaCmd = null;
+            return;
+        }
         if (root._sunsetRecovering || root._sunsetIpcBusy) {
             root._pendingSunsetRestart = true;
             root._pendingSunsetRestartNeed = needStart;
@@ -846,6 +902,7 @@ Singleton {
         root._pendingSunsetRestart = false;
         root._sunsetRecovering = true;
         root._pendingSunsetApplyLive = applyLiveAfter;
+        sunsetRecoverProc._lastApplyLive = applyLiveAfter;
         sunsetRecoverProc.command = ["/bin/bash", "-c", _buildRecoverScript(needStart)];
         sunsetRecoverProc.running = true;
     }

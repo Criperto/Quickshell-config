@@ -58,6 +58,7 @@ singleton EnergyConfig          1.0 Singletons/EnergyConfig.qml
 singleton PowerManagementService 1.0 Singletons/PowerManagementService.qml
 singleton DesktopHideService    1.0 Singletons/DesktopHideService.qml
 singleton WelcomeConfig         1.0 Singletons/WelcomeConfig.qml
+singleton DependencyService     1.0 Singletons/DependencyService.qml
 
 
 
@@ -115,6 +116,7 @@ MediaPlayer        1.0 modules/bar/MediaPlayer.qml
 # OSD + indicadores de estado
 NotificationOsd  1.0 modules/osd/NotificationOsd.qml
 UnifiedOsd       1.0 modules/osd/UnifiedOsd.qml
+DependencyDialog 1.0 modules/osd/DependencyDialog.qml
 
 # Servicios + widgets reutilizables
 WifiMonitor          1.0 Services/WifiMonitor.qml

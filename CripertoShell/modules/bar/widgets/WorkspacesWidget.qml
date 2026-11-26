@@ -444,6 +444,21 @@ Item {
                 property int _lastSentBrightness: -1
                 property int _pendingBrightness: -1
                 property int _pendingGammaPct: -1
+                property bool _brightnessDepPrompted: false
+                property double _lastBrightnessPromptMs: 0
+
+                function _ensureBrightnessctl() {
+                    if (typeof DependencyService !== "undefined" && !DependencyService.has("brightnessctl")) {
+                        var now = Date.now();
+                        if (!_brightnessDepPrompted && (now - _lastBrightnessPromptMs > 1000)) {
+                            _brightnessDepPrompted = true;
+                            _lastBrightnessPromptMs = now;
+                            DependencyService.require("brightnessctl", "Brightness");
+                        }
+                        return false;
+                    }
+                    return true;
+                }
 
                 Timer {
                     id: brightnessThrottleTimer
@@ -452,6 +467,7 @@ Item {
                     onTriggered: {
                         var pct = osdSliderMouseArea._pendingBrightness;
                         if (pct >= 0 && pct !== osdSliderMouseArea._lastSentBrightness) {
+                            if (!osdSliderMouseArea._ensureBrightnessctl()) return;
                             osdSliderMouseArea._lastSentBrightness = pct;
                             Quickshell.execDetached(["brightnessctl", "set", pct + "%"]);
                         }
@@ -480,6 +496,7 @@ Item {
                 }
 
                 function sendBrightnessThrottled(pct) {
+                    if (!osdSliderMouseArea._ensureBrightnessctl()) return;
                     if (pct === _lastSentBrightness) return;
                     _pendingBrightness = pct;
                     if (!brightnessThrottleTimer.running) {
@@ -491,6 +508,7 @@ Item {
 
                 function commitBrightness(pct) {
                     brightnessThrottleTimer.stop();
+                    if (!osdSliderMouseArea._ensureBrightnessctl()) return;
                     _pendingBrightness = pct;
                     if (pct !== _lastSentBrightness) {
                         _lastSentBrightness = pct;
@@ -516,7 +534,11 @@ Item {
                     OsdManager.show(osdType);
                 }
 
-                onPressed: mouse => applyMouseFraction(mouse.x)
+                onPressed: mouse => {
+                    _brightnessDepPrompted = false;
+                    _lastBrightnessPromptMs = 0;
+                    applyMouseFraction(mouse.x);
+                }
                 onPositionChanged: mouse => {
                     if (pressed) applyMouseFraction(mouse.x);
                 }
@@ -532,6 +554,10 @@ Item {
                             DisplaysState.persistGamma(pct);
                         }
                     }
+                    _brightnessDepPrompted = false;
+                }
+                onCanceled: {
+                    _brightnessDepPrompted = false;
                 }
                 onWheel: wheel => {
                     if (wheel.angleDelta.y === 0) { wheel.accepted = false; return }
@@ -552,6 +578,7 @@ Item {
                             : Math.max(0.05, curB - 0.05);
                         var pct = Math.round(nextB * 100);
                         if (OsdManager.hasPhysicalBacklight) {
+                            if (!pressed) _brightnessDepPrompted = false;
                             sendBrightnessThrottled(pct);
                         } else {
                             DisplaysState.updateGammaLive(pct);

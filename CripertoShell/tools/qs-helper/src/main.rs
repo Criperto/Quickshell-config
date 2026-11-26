@@ -2,6 +2,7 @@ mod bluetooth;
 mod cursors;
 mod custom_launcher;
 mod desktop;
+mod doctor;
 mod file_picker;
 mod icons;
 mod pkg_catalog;
@@ -15,13 +16,14 @@ use std::env;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Uso: qs-helper <desktop | file-picker | icons | cursors | custom-launcher | shortcuts | slurp-call | bluetooth | theme | has-alpha | wallpaper-conf | --version> [args...]");
+        eprintln!("Uso: qs-helper <desktop | doctor | file-picker | icons | cursors | custom-launcher | shortcuts | slurp-call | bluetooth | theme | has-alpha | wallpaper-conf | --version> [args...]");
         std::process::exit(1);
     }
 
     let subcmd = args[1].as_str();
     match subcmd {
         "desktop" => desktop::run(&args[2..]),
+        "doctor" => doctor::run(&args[2..]),
         "file-picker" | "portal-filepicker" => file_picker::run(&args[2..]),
         "icons" => icons::run(&args[2..]),
         "pkg-catalog" => pkg_catalog::run(&args[2..]),
@@ -40,6 +42,7 @@ fn main() {
             println!("qs-helper — Suite de utilidades de alto rendimiento para Quickshell");
             println!("\nSubcomandos disponibles:");
             println!("  desktop         Escanear y parsear archivos .desktop (XDG)");
+            println!("  doctor          Verificar dependencias, recursos, terminal y gestor de paquetes");
             println!("  file-picker     Abrir selector de archivos vía XDG Desktop Portal");
             println!("  icons           Indexar temas de iconos del sistema");
             println!("  pkg-catalog     Consultar catálogo AppStream/pacman/AUR e iconos");

@@ -8,6 +8,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import CripertoShell 1.0
 
 Singleton {
     id: root
@@ -182,23 +183,27 @@ Singleton {
         _runNext()
     }
 
+    function _askpassEnv() {
+        return "SUDO_ASKPASS=" + ConfigIO.shellDir + "/modules/polkit/asksudo"
+    }
+
     function _runNext() {
         if (_queueNtp !== "") {
-            applyProc.command = ["sudo", "-A", "timedatectl", "set-ntp", _queueNtp]
+            applyProc.command = ["env", _askpassEnv(), "sudo", "-A", "timedatectl", "set-ntp", _queueNtp]
             _queueNtp = ""
             applyProc.running = false
             applyProc.running = true
             return
         }
         if (_queueTz !== "") {
-            applyProc.command = ["sudo", "-A", "timedatectl", "set-timezone", _queueTz]
+            applyProc.command = ["env", _askpassEnv(), "sudo", "-A", "timedatectl", "set-timezone", _queueTz]
             _queueTz = ""
             applyProc.running = false
             applyProc.running = true
             return
         }
         if (_queueDateTime !== "") {
-            applyProc.command = ["sudo", "-A", "timedatectl", "set-time", _queueDateTime]
+            applyProc.command = ["env", _askpassEnv(), "sudo", "-A", "timedatectl", "set-time", _queueDateTime]
             _queueDateTime = ""
             applyProc.running = false
             applyProc.running = true
@@ -206,7 +211,7 @@ Singleton {
         }
         if (_queueResync) {
             // Restart timesyncd para que sincronice ya mismo desde la red.
-            applyProc.command = ["sudo", "-A", "systemctl", "restart", "systemd-timesyncd.service"]
+            applyProc.command = ["env", _askpassEnv(), "sudo", "-A", "systemctl", "restart", "systemd-timesyncd.service"]
             _queueResync = false
             applyProc.running = false
             applyProc.running = true

@@ -70,6 +70,30 @@ close_launcher() {
     fi
 }
 
+launch_in_terminal() {
+    local open_term="$SHELL_ROOT/scripts/lib/open-terminal.sh"
+    local rc=0
+    if [ -x "$open_term" ]; then
+        "$open_term" "$@" || rc=$?
+    elif [ -r "$open_term" ]; then
+        bash "$open_term" "$@" || rc=$?
+    else
+        rc=127
+    fi
+
+    if [ "$rc" -eq 127 ]; then
+        _log WARN "No se encontró un emulador de terminal para ejecutar: $*"
+        if ! qs -c CripertoShell ipc call deps open >/dev/null 2>&1; then
+            if command -v notify-send >/dev/null 2>&1; then
+                notify-send -u critical "CripertoShell" \
+                    "No se encontró un emulador de terminal en PATH (kitty, ghostty, alacritty, foot...)." \
+                    >/dev/null 2>&1 || true
+            fi
+        fi
+    fi
+    return "$rc"
+}
+
 refresh_or_run() {
     if [ -n "$QS_HELPER" ] && [ -x "$QS_HELPER" ]; then
         _log_timer_start
@@ -259,16 +283,16 @@ exec_pm_actions() {
         update)
             close_launcher
             case "$pm" in
-                pacman) kitty -- sudo -A pacman -Syu & ;;
-                yay|paru) kitty -- "$pm" -Syu & ;;
-                flatpak) kitty -- flatpak update & ;;
+                pacman) launch_in_terminal sudo -A pacman -Syu ;;
+                yay|paru) launch_in_terminal "$pm" -Syu ;;
+                flatpak) launch_in_terminal flatpak update ;;
             esac
             ;;
         repair)
             close_launcher
             case "$pm" in
-                pacman|yay|paru) kitty -- sudo -A rm -f /var/lib/pacman/db.lck & ;;
-                flatpak) kitty -- sudo -A flatpak repair & ;;
+                pacman|yay|paru) launch_in_terminal sudo -A rm -f /var/lib/pacman/db.lck ;;
+                flatpak) launch_in_terminal sudo -A flatpak repair ;;
             esac
             ;;
     esac
@@ -391,9 +415,9 @@ exec_install() {
 
     close_launcher
     case "$pm" in
-        pacman) kitty -- sudo -A pacman -S --needed --noconfirm "$pkg" & ;;
-        yay|paru) kitty -- "$pm" -S --needed --noconfirm "$pkg" & ;;
-        flatpak) kitty -- flatpak install -y "$pkg" & ;;
+        pacman) launch_in_terminal sudo -A pacman -S --needed --noconfirm "$pkg" ;;
+        yay|paru) launch_in_terminal "$pm" -S --needed --noconfirm "$pkg" ;;
+        flatpak) launch_in_terminal flatpak install -y "$pkg" ;;
     esac
 }
 
@@ -522,20 +546,20 @@ exec_remove() {
     case "$pm" in
         pacman)
             if [ "$action_type" = "remove_deps" ]; then
-                kitty -- sudo -A pacman -Rns "$pkg" &
+                launch_in_terminal sudo -A pacman -Rns "$pkg"
             else
-                kitty -- sudo -A pacman -R "$pkg" &
+                launch_in_terminal sudo -A pacman -R "$pkg"
             fi
             ;;
         yay|paru)
             if [ "$action_type" = "remove_deps" ]; then
-                kitty -- "$pm" -Rns "$pkg" &
+                launch_in_terminal "$pm" -Rns "$pkg"
             else
-                kitty -- "$pm" -R "$pkg" &
+                launch_in_terminal "$pm" -R "$pkg"
             fi
             ;;
         flatpak)
-            kitty -- flatpak uninstall "$pkg" &
+            launch_in_terminal flatpak uninstall "$pkg"
             ;;
     esac
 }
@@ -858,15 +882,15 @@ exec_qs_control() {
             ;;
         soft)
             close_launcher
-            kitty -- bash "$SHELL_ROOT/scripts/cli/qs-reload" &
+            launch_in_terminal bash "$SHELL_ROOT/scripts/cli/qs-reload"
             ;;
         hard)
             close_launcher
-            kitty -- bash "$SHELL_ROOT/scripts/cli/qs-reload" --hard &
+            launch_in_terminal bash "$SHELL_ROOT/scripts/cli/qs-reload" --hard
             ;;
         logs)
             close_launcher
-            kitty -- qs log &
+            launch_in_terminal qs log
             ;;
     esac
 }

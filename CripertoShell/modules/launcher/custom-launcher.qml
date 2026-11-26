@@ -158,7 +158,13 @@ ShellRoot {
         id: lockWatcher
         command: ["/bin/sh", "-c", "exec inotifywait -e delete_self " + root.lockFile + " 2>/dev/null"]
         running: false
-        onExited: (code, status) => Qt.quit()
+        onExited: (code, status) => {
+            if (code === 0) {
+                Qt.quit()
+            } else if (code === 127 || code === 126) {
+                console.warn("[custom-launcher] inotifywait no encontrado (code=" + code + "), manteniendo launcher abierto")
+            }
+        }
     }
 
     IpcHandler {

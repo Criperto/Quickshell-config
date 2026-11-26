@@ -377,7 +377,13 @@ ShellRoot {
             FileView {
                 id: cacheView
                 path: Quickshell.env("HOME") + "/.cache/qs_shortcuts_" + (I18n.currentLanguage || "es_ar") + ".json"
+                printErrors: false
                 onFileChanged: mainContainer.loadCache()
+                onLoadFailed: function(error) {
+                    if (mainContainer.rawShortcutsList.length === 0 && !parserProcess.running) {
+                        parserProcess.running = true
+                    }
+                }
             }
 
             function loadCache() {

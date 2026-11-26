@@ -417,15 +417,22 @@ Singleton {
     // Keyboard Layout Tracker
     Process {
         id: initLayout
-        command: ["sh", "-c", "hyprctl devices -j | jq -r '(.keyboards[] | select(.main == true) | .active_keymap) // (.keyboards[0] | .active_keymap)'"]
+        property string _pendingLayout: ""
+        command: ["sh", "-c", "out=$(hyprctl devices -j 2>/dev/null) && printf '%s' \"$out\" | jq -r '(.keyboards[] | select(.main == true) | .active_keymap) // (.keyboards[0] | .active_keymap)'"]
         running: true
+        onStarted: _pendingLayout = ""
         stdout: SplitParser {
             onRead: data => {
                 var layout = data.trim()
-                if (layout !== "") {
-                    root.currentLayout = layout
-                    root.layoutInitialized = true
+                if (layout !== "" && layout !== "null") {
+                    initLayout._pendingLayout = layout
                 }
+            }
+        }
+        onExited: (code, status) => {
+            if (code === 0 && initLayout._pendingLayout !== "") {
+                root.currentLayout = initLayout._pendingLayout
+                root.layoutInitialized = true
             }
         }
     }
