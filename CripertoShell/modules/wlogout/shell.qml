@@ -4,12 +4,16 @@ import Quickshell
 import Quickshell.Io
 import "."
 
+// Fallback standalone para cuando CripertoShell no está corriendo.
+// En sesión normal se usa WLogoutApplet embebido en shell.qml vía IPC `wlogout`.
 ShellRoot {
 	id: root
 	settings.watchFiles: false
 
 	readonly property string widgetName: "wlogout"
 	readonly property string windowTitle: "qs-" + widgetName
+	property bool _open: false
+	property bool _keepVisible: false
 
 	readonly property string lockFile: {
 		var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");
@@ -19,9 +23,21 @@ ShellRoot {
 	}
 
 	function closeAndQuit() {
-		wlogout.showWindow = false;
-		Quickshell.execDetached(["rm", "-f", root.lockFile]);
-		Qt.quit();
+		if (!root._open) return;
+		root._open = false;
+		closeQuitTimer.interval = (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 220 : 16;
+		closeQuitTimer.restart();
+	}
+
+	Timer {
+		id: closeQuitTimer
+		interval: 220
+		repeat: false
+		onTriggered: {
+			root._keepVisible = false;
+			Quickshell.execDetached(["rm", "-f", root.lockFile]);
+			Qt.quit();
+		}
 	}
 
 	Process {
@@ -42,62 +58,26 @@ ShellRoot {
 				if (t === "exists") {
 					Qt.quit();
 				} else if (t === "new") {
-					wlogout.showWindow = true;
+					root._keepVisible = true;
+					wlogout.refreshActiveScreen();
+					Qt.callLater(function() {
+						root._open = true;
+					});
 				}
 			}
 		}
 	}
 
 	Component.onDestruction: {
+		lockCheck.running = false;
+		closeQuitTimer.stop();
 		Quickshell.execDetached(["rm", "-f", root.lockFile]);
 	}
 
 	WLogout {
 		id: wlogout
-		showWindow: false
+		open: root._open
+		windowVisible: root._keepVisible
 		onCloseRequested: root.closeAndQuit()
-
-		LogoutButton {
-			command: "systemctl poweroff"
-			keybind: Qt.Key_S
-			text:    I18n.t("lockscreen.power.shutdown")
-			icon:    "shutdown"
-		}
-
-		LogoutButton {
-			command: "systemctl reboot"
-			keybind: Qt.Key_R
-			text:    I18n.t("lockscreen.power.reboot")
-			icon:    "reboot"
-		}
-
-		LogoutButton {
-			command: "systemctl suspend"
-			keybind: Qt.Key_U
-			text:    I18n.t("lockscreen.power.suspend")
-			icon:    "suspend"
-		}
-
-		LogoutButton {
-			command: "loginctl lock-session"
-			keybind: Qt.Key_L
-			text:    I18n.t("wlogout.buttons.lock")
-			icon:    "lock"
-		}
-
-		LogoutButton {
-			command: "uwsm stop; loginctl terminate-session $XDG_SESSION_ID"
-			keybind: Qt.Key_E
-			text:    I18n.t("lockscreen.power.logout")
-			icon:    "logout"
-		}
-
-		LogoutButton {
-			command:   HyprlandConfig.taskManager
-			keybind:   Qt.Key_T
-			text:      I18n.t("wlogout.buttons.task_manager")
-			icon:      "settings"
-			isSpecial: true
-		}
 	}
 }

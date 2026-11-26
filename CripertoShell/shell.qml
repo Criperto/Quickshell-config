@@ -6,6 +6,7 @@ import "./modules/overview"
 import "./modules/settings"
 import "./modules/game_overlay"
 import "./modules/lockscreen"
+import "./modules/wlogout"
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -359,6 +360,9 @@ ShellRoot {
                 "│    launcher              Lanzador de aplicaciones          │",
                 "│    clipboard             Historial del portapapeles        │",
                 "│    emoji                 Selector de emojis                │",
+                "├─ TARGET: wlogout ──────────────────────────────────────────┤",
+                "│    open / close / toggle Abre, cierra o alterna menú sesión│",
+                "│    isOpen                Consulta si está abierto          │",
                 "├─ TARGET: customLauncher ───────────────────────────────────┤",
                 "│    open / refresh        Abre o actualiza con JSON CUSTOM_*│",
                 "│    close                 Cierra el lanzador genérico       │",
@@ -423,8 +427,7 @@ ShellRoot {
         }
 
         function wlogout() {
-            var qmlImport = (Quickshell.env("HOME") || "") + "/.config/quickshell:" + (Quickshell.env("HOME") || "") + "/.config";
-            Quickshell.execDetached(["env", "-u", "QS_CONFIG_NAME", "QML_IMPORT_PATH=" + qmlImport, "/usr/bin/qs", "--no-duplicate", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/modules/wlogout/shell.qml"]);
+            wlogoutApplet.toggle();
         }
 
         function launcher() {
@@ -585,6 +588,19 @@ ShellRoot {
             } else if (isLocked) {
                 blockedReloadNotifyTimer.stop();
             }
+        }
+    }
+
+    // Menú de sesión residente embebido — LazyLoader bajo demanda (IPC: wlogout / panel wlogout)
+    WLogoutApplet {
+        id: wlogoutApplet
+        blocked: lockscreenApplet.isLocked
+    }
+
+    Connections {
+        target: SidePanelConfig
+        function onRequestWlogout() {
+            wlogoutApplet.open();
         }
     }
 
