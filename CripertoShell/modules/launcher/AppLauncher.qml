@@ -26,28 +26,47 @@ import Quickshell.Hyprland
 Scope {
     id: root
 
-    signal aboutToOpen()
+    property var sharedShell: null
+    readonly property string ownerId: "app"
+    readonly property var shell: root.sharedShell ? root.sharedShell : localShellLoader.item
+    readonly property bool _ownsShell: Boolean(root.shell && root.shell.activeOwnerId === root.ownerId)
+    property real _bodyOpacity: 1.0
+    property bool _fadingOut: false
+
+    Behavior on _bodyOpacity {
+        id: bodyFadeAnim
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 150 }
+    }
+
+    Loader {
+        id: localShellLoader
+        active: !root.sharedShell
+        sourceComponent: LauncherCardShell {
+            layerNamespace: AppService.effectiveBgOpacity < 0.50 ? "qsf-app-launcher" : "qs-app-launcher"
+        }
+    }
 
     // Soporte Multi-Monitor Dinámico y ciclo de vida delegado en LauncherCardShell
-    readonly property bool active: shell.active
-    readonly property bool _windowVisible: shell.windowVisible
-    property alias targetScreen: shell.targetScreen
-    property alias monitorOpacity: shell.monitorOpacity
+    readonly property bool active: Boolean(root.shell && root.shell.active && root._ownsShell)
+    readonly property bool _windowVisible: Boolean(root.shell && root.shell.windowVisible && (root._ownsShell || root._fadingOut))
+    readonly property ShellScreen targetScreen: root.shell ? root.shell.targetScreen : null
+    readonly property real monitorOpacity: root.shell ? root.shell.monitorOpacity : 1.0
 
     function resolveFocusedScreen(): ShellScreen {
-        return shell.resolveFocusedScreen();
+        return shell ? shell.resolveFocusedScreen() : null;
     }
 
     function isDifferentMonitor(focused: ShellScreen): bool {
-        return shell.isDifferentMonitor(focused);
+        return shell ? shell.isDifferentMonitor(focused) : false;
     }
 
     function migrateToMonitor(screen: ShellScreen) {
-        shell.migrateToMonitor(screen);
+        if (shell) shell.migrateToMonitor(screen);
     }
 
     function forceHideImmediate() {
-        shell.forceHideImmediate();
+        if (shell && root._ownsShell) shell.forceHideImmediate();
     }
 
     // Ícono de ítem de lista: usa la cadena COMPLETA de candidatos de
@@ -464,8 +483,9 @@ Scope {
     }
 
     function showEmoji(prefill) {
+        if (!shell) return;
         var focused = resolveFocusedScreen();
-        if (shell.active) {
+        if (shell.active && !shell.isClosing && root._ownsShell) {
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
             }
@@ -493,29 +513,26 @@ Scope {
     Connections {
         target: AppService
         function onEnable_calculatorChanged() {
-            if (root.active && !root.clipMode && !root.emojiMode) root.filterApps(shell.searchInput.text)
+            if (root.active && !root.clipMode && !root.emojiMode && shell) root.filterApps(shell.searchInput.text)
         }
         function onEnable_bangsChanged() {
-            if (root.active && !root.clipMode && !root.emojiMode) root.filterApps(shell.searchInput.text)
+            if (root.active && !root.clipMode && !root.emojiMode && shell) root.filterApps(shell.searchInput.text)
         }
     }
 
     Connections {
         target: I18n
         function onCurrentLanguageChanged() {
-            if (root.emojiMode) {
+            if (root.emojiMode && shell) {
                 root.emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
             }
         }
     }
 
     function show(prefill) {
+        if (!shell) return;
         var focused = resolveFocusedScreen();
-        if (shell.active) {
-            if (shell.isClosing) {
-                shell.openShell(false);
-                return;
-            }
+        if (shell.active && !shell.isClosing && root._ownsShell) {
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
                 if (typeof prefill === "string" && prefill !== "")
@@ -533,22 +550,39 @@ Scope {
             // Si ya está en modo apps, no hacer nada
             return;
         }
-        root.aboutToOpen();
-        // Aplicar prefill de forma síncrona ANTES de hacer visible la ventana o evaluar geometrías
-        if (typeof prefill === "string") {
-            shell.searchInput.text = prefill;
-        }
-        shell.openShell(false);
-        lockCheck.running = false;
-        lockCheck.running = true;
+
+        var isHandover = shell.active && !shell.isClosing && !root._ownsShell;
+        shell.requestOpen(root.ownerId, function() {
+            root._fadingOut = false;
+            if (isHandover) {
+                bodyFadeAnim.enabled = false;
+                root._bodyOpacity = 0.0;
+                bodyFadeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
+                root._bodyOpacity = 1.0;
+            } else {
+                bodyFadeAnim.enabled = false;
+                root._bodyOpacity = 1.0;
+                bodyFadeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
+            }
+            // Aplicar prefill de forma síncrona ANTES de evaluar geometrías
+            if (typeof prefill === "string") {
+                shell.searchInput.text = prefill;
+            }
+            lockCheck.running = false;
+            lockCheck.running = true;
+        });
     }
 
     function hide() {
-        shell.closeShell();
+        if (shell && root._ownsShell) shell.closeShell();
     }
 
     function _doHide() {
-        shell.resetSearchInput();
+        root._fadingOut = false;
+        bodyFadeAnim.enabled = false;
+        root._bodyOpacity = 1.0;
+        bodyFadeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
+        if (shell && root._ownsShell) shell.resetSearchInput();
         selectedIndex = 0;
         selectedActionIndex = 0;
         clipMode = false;
@@ -567,8 +601,9 @@ Scope {
     }
 
     function toggle() {
+        if (!shell) return;
         var focused = resolveFocusedScreen();
-        if (shell.active) {
+        if (shell.active && !shell.isClosing && root._ownsShell) {
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
                 return;
@@ -580,8 +615,9 @@ Scope {
     }
 
     function showClipboard(prefill) {
+        if (!shell) return;
         var focused = resolveFocusedScreen();
-        if (shell.active) {
+        if (shell.active && !shell.isClosing && root._ownsShell) {
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
             }
@@ -940,39 +976,68 @@ Scope {
         return 0
     }
 
-    // Ventana compartida
-    LauncherCardShell {
-        id: shell
-
-        layerNamespace: AppService.effectiveBgOpacity < 0.50 ? "qsf-app-launcher" : "qs-app-launcher"
-        pillWidth: 560
-        pillHeight: 56
-        bodyHeight: root._resultsH
-        expanded: root._activeLen > 0 || root.emojiMode
-        bgOpacity: AppService.effectiveBgOpacity
-        compactRadius: AppService.effectiveCompactRadius
-        expandedRadius: AppService.effectiveExpandedRadius
-        adaptiveHighlightContrast: AppService.adaptive_highlight_contrast
-        highContrastHighlight: AppService.high_contrast_highlight
-        backdropTriggerKey: shell.searchInput.text + "|" + Math.round(shell.cardHeight)
-
-        iconSource: Theme.iconsPath + (root.emojiMode ? "smile.svg" : (root.clipMode ? "clipboard.svg" : (root.bangMode ? "travel-explore.svg" : "search.svg")))
-        iconColor: (root.emojiMode || root.clipMode) ? Theme.accent : (root.bangMode ? Theme.color2 : Theme.text)
-        iconOpacity: (root.emojiMode || root.clipMode) ? 1.0 : 0.5
-        showPlaceholder: root.emojiMode ? shell.searchInput.text === ";" : (root.clipMode ? shell.searchInput.text === ":" : shell.searchInput.text.length === 0)
-        placeholderText: root.emojiMode
+    // Bindings hacia la ventana compartida (activos sólo cuando "app" posee el shell)
+    Binding { target: root.shell; property: "pillWidth"; value: 560; when: root._ownsShell }
+    Binding { target: root.shell; property: "pillHeight"; value: 56; when: root._ownsShell }
+    Binding { target: root.shell; property: "pillAnchor"; value: "center"; when: root._ownsShell }
+    Binding { target: root.shell; property: "marginTop"; value: 80; when: root._ownsShell }
+    Binding { target: root.shell; property: "marginBottom"; value: 80; when: root._ownsShell }
+    Binding { target: root.shell; property: "bodyHeight"; value: root._resultsH; when: root._ownsShell }
+    Binding { target: root.shell; property: "expanded"; value: root._activeLen > 0 || root.emojiMode; when: root._ownsShell }
+    Binding { target: root.shell; property: "bgOpacity"; value: AppService.effectiveBgOpacity; when: root._ownsShell }
+    Binding { target: root.shell; property: "compactRadius"; value: AppService.effectiveCompactRadius; when: root._ownsShell }
+    Binding { target: root.shell; property: "expandedRadius"; value: AppService.effectiveExpandedRadius; when: root._ownsShell }
+    Binding { target: root.shell; property: "adaptiveHighlightContrast"; value: AppService.adaptive_highlight_contrast; when: root._ownsShell }
+    Binding { target: root.shell; property: "highContrastHighlight"; value: AppService.high_contrast_highlight; when: root._ownsShell }
+    Binding { target: root.shell; property: "backdropTriggerKey"; value: (root.shell ? root.shell.searchInput.text : "") + "|" + Math.round(root.shell ? root.shell.cardHeight : 0); when: root._ownsShell }
+    Binding { target: root.shell; property: "iconSource"; value: Theme.iconsPath + (root.emojiMode ? "smile.svg" : (root.clipMode ? "clipboard.svg" : (root.bangMode ? "travel-explore.svg" : "search.svg"))); when: root._ownsShell }
+    Binding { target: root.shell; property: "iconColor"; value: (root.emojiMode || root.clipMode) ? Theme.accent : (root.bangMode ? Theme.color2 : Theme.text); when: root._ownsShell }
+    Binding { target: root.shell; property: "iconOpacity"; value: (root.emojiMode || root.clipMode) ? 1.0 : 0.5; when: root._ownsShell }
+    Binding { target: root.shell; property: "iconMipmap"; value: false; when: root._ownsShell }
+    Binding { target: root.shell; property: "showPlaceholder"; value: root.shell ? (root.emojiMode ? root.shell.searchInput.text === ";" : (root.clipMode ? root.shell.searchInput.text === ":" : root.shell.searchInput.text.length === 0)) : true; when: root._ownsShell }
+    Binding {
+        target: root.shell
+        property: "placeholderText"
+        value: root.emojiMode
             ? I18n.t("emoji.search_placeholder", "Buscar…")
             : (root.clipMode
                 ? I18n.t("launcher.clip_placeholder")
                 : (_deCount > 0 ? I18n.t("launcher.search_placeholder") + " (" + _deCount + " " + I18n.t("launcher.apps", "apps") + ")" : I18n.t("launcher.search_placeholder")))
-        sendActive: root._activeLen > 0
-        resultsListItem: resultsList
+        when: root._ownsShell
+    }
+    Binding { target: root.shell; property: "passwordMode"; value: false; when: root._ownsShell }
+    Binding { target: root.shell; property: "sendActive"; value: root._activeLen > 0; when: root._ownsShell }
+    Binding { target: root.shell; property: "resultsListItem"; value: resultsList; when: root._ownsShell }
 
-        onClosed: root._doHide()
-        onEscapePressed: root.hide()
-        onSendClicked: root.emojiMode ? root.emojiLaunchSelected() : (root.clipMode ? root.clipLaunchSelected() : root.launchSelected())
+    Connections {
+        target: root.shell
+        function onClosed() {
+            if (root._ownsShell || root._fadingOut || root.clipMode || root.emojiMode || root.filteredApps.length > 0) {
+                root._doHide();
+            }
+        }
+        function onHandoverFadeOut(outgoingOwnerId) {
+            if (outgoingOwnerId === root.ownerId) {
+                root._fadingOut = true;
+                bodyFadeAnim.enabled = true;
+                root._bodyOpacity = 0.0;
+            }
+        }
+        function onHandoverCleanup(outgoingOwnerId) {
+            if (outgoingOwnerId === root.ownerId) {
+                root._doHide();
+            }
+        }
+    }
 
-        onSearchTextChanged: (text) => {
+    Connections {
+        target: root.shell
+        enabled: root._ownsShell
+
+        function onEscapePressed() { root.hide(); }
+        function onSendClicked() { root.emojiMode ? root.emojiLaunchSelected() : (root.clipMode ? root.clipLaunchSelected() : root.launchSelected()); }
+
+        function onSearchTextChanged(text) {
             if (text.startsWith(";")) {
                 root.emojiMode = true
                 root.clipMode = false
@@ -996,7 +1061,7 @@ Scope {
             }
         }
 
-        onReturnPressed: {
+        function onReturnPressed() {
             if (root.emojiMode) { root.emojiLaunchSelected() }
             else if (root.clipMode) { root.clipLaunchSelected() }
             else if (root.selectedActionIndex > 0 && root.filteredApps.length > 0) {
@@ -1005,7 +1070,7 @@ Scope {
             } else { root.launchSelected() }
         }
 
-        onUpPressed: {
+        function onUpPressed() {
             resultsList.registerNavKey()
             if (root.emojiMode) {
                 if (root.emojiFilteredItems.length > 0) {
@@ -1023,7 +1088,7 @@ Scope {
             }
         }
 
-        onDownPressed: {
+        function onDownPressed() {
             resultsList.registerNavKey()
             if (root.emojiMode) {
                 if (root.emojiFilteredItems.length > 0) {
@@ -1041,7 +1106,7 @@ Scope {
             }
         }
 
-        onTabPressed: (event) => {
+        function onTabPressed(event) {
             if (root.emojiMode && emojiData.categories && emojiData.categories.length > 0) {
                 root.emojiActiveCategory = (root.emojiActiveCategory + 1) % emojiData.categories.length
                 root.selectedActionIndex = 0
@@ -1051,7 +1116,7 @@ Scope {
             }
         }
 
-        onBacktabPressed: (event) => {
+        function onBacktabPressed(event) {
             if (root.emojiMode && emojiData.categories && emojiData.categories.length > 0) {
                 root.emojiActiveCategory = (root.emojiActiveCategory - 1 + emojiData.categories.length) % emojiData.categories.length
                 root.selectedActionIndex = 0
@@ -1061,7 +1126,7 @@ Scope {
             }
         }
 
-        onLeftPressed: (event) => {
+        function onLeftPressed(event) {
             if (root.emojiMode) {
                 var currentItem = (root.emojiFilteredItems && root.emojiSelectedIndex >= 0 && root.emojiSelectedIndex < root.emojiFilteredItems.length) ? root.emojiFilteredItems[root.emojiSelectedIndex] : null
                 if (currentItem && currentItem.supportsSkinTone) {
@@ -1075,7 +1140,7 @@ Scope {
             }
         }
 
-        onRightPressed: (event) => {
+        function onRightPressed(event) {
             if (root.emojiMode) {
                 var currentItem = (root.emojiFilteredItems && root.emojiSelectedIndex >= 0 && root.emojiSelectedIndex < root.emojiFilteredItems.length) ? root.emojiFilteredItems[root.emojiSelectedIndex] : null
                 if (currentItem && currentItem.supportsSkinTone) {
@@ -1089,13 +1154,21 @@ Scope {
             }
         }
 
-        onKeyPressed: (event) => {
+        function onKeyPressed(event) {
             if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_1) {
                 if (root.clipMode) { root.clipDeleteSelected(); event.accepted = true }
             } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_2) {
                 if (root.clipMode) { root.clipWipeAll(); event.accepted = true }
             }
         }
+    }
+
+    Item {
+        id: appBody
+        parent: root.shell ? root.shell.bodyParent : null
+        anchors.fill: parent
+        visible: (root._ownsShell || root._fadingOut) && opacity > 0.001
+        opacity: root._bodyOpacity
 
         // Barra de categorías de emojis
         Item {
@@ -1263,7 +1336,7 @@ Scope {
                 baseRadius: AppService.effectiveHighlightRadius
                 expandedRadius: AppService.effectiveExpandedRadius
                 showIndicator: AppService.show_highlight_indicator
-                cardAnimating: shell.cardHeightAnimating
+                cardAnimating: Boolean(shell && shell.cardHeightAnimating)
                 highContrastMode: root.effectiveHighContrast
             }
 
@@ -1273,7 +1346,7 @@ Scope {
                 model: root.clipMode ? root.clipFilteredItems : (root.emojiMode ? root.emojiFilteredItems : root.filteredApps)
                 currentIndex: root.clipMode ? root.clipSelectedIndex : (root.emojiMode ? root.emojiSelectedIndex : root.selectedIndex)
                 defaultRowHeight: root.clipMode ? root.clipRowH : root._itemH
-                scrollbarSuppressed: !shell.scrollbarReady
+                scrollbarSuppressed: !(shell && shell.scrollbarReady)
 
                 onItemHovered: function(idx) {
                     if (root.emojiMode) {
@@ -1766,98 +1839,100 @@ Scope {
 
         }
 
-        // Preview de imagen (solo modo clipboard)
-        overlayData: [
-            Rectangle {
-                id: previewPopup
-                readonly property int   prevW: _clipConf.previewWidth
-                readonly property int   prevH: _clipConf.previewHeight
-                readonly property string pos:  _clipConf.previewPosition
-                property bool _ready: false
+    }
 
-                Timer {
-                    id: clipCooldownTimer
-                    interval: 1000
-                    repeat: false
-                    onTriggered: previewPopup._ready = true
-                }
+    // Preview de imagen (solo modo clipboard)
+    Rectangle {
+        id: previewPopup
+        parent: root.shell ? root.shell.overlayParent : null
+        readonly property int   prevW: _clipConf.previewWidth
+        readonly property int   prevH: _clipConf.previewHeight
+        readonly property string pos:  _clipConf.previewPosition
+        property bool _ready: false
 
-                Connections {
-                    target: root
-                    function onClipModeChanged() {
-                        if (root.clipMode) {
-                            previewPopup._ready = false
-                            clipCooldownTimer.restart()
-                        } else {
-                            clipCooldownTimer.stop()
-                            previewPopup._ready = false
-                        }
-                    }
-                }
+        Timer {
+            id: clipCooldownTimer
+            interval: 1000
+            repeat: false
+            onTriggered: previewPopup._ready = true
+        }
 
-                width:  prevW
-                height: prevH
-                radius: 14
-                x: {
-                    switch (pos) {
-                        case "left":   return Math.max(8, shell.pillX - prevW - 16)
-                        case "top":
-                        case "bottom": return shell.pillX + (shell.pillWidth - prevW) / 2
-                        default:       return Math.min(shell.windowWidth - prevW - 8, shell.pillX + shell.pillWidth + 16)
-                    }
-                }
-                y: {
-                    switch (pos) {
-                        case "top":    return Math.max(8, shell.pillY - prevH - 16)
-                        case "bottom": return Math.min(shell.windowHeight - prevH - 8, shell.pillY + shell.cardHeight + 16)
-                        default:       return Math.max(8, Math.min(shell.windowHeight - prevH - 8, shell.pillY + shell.cardHeight/2 - prevH/2))
-                    }
-                }
-                Behavior on x {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation {
-                        spring: 8.0
-                        damping: 0.88
-                        mass: 0.50
-                        epsilon: 0.5
-                    }
-                }
-                Behavior on y {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation {
-                        spring: 8.0
-                        damping: 0.88
-                        mass: 0.50
-                        epsilon: 0.5
-                    }
-                }
-                visible: opacity > 0.001
-                opacity: _ready && root.clipMode && root.activePreviewSource !== "" ? 1.0 : 0.0
-                Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
-                }
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.07),
-                               Math.min(1.0, AppService.effectiveBgOpacity + 0.15))
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
-                border.width: 1
-                layer.enabled: root._windowVisible && root.clipMode && root.activePreviewSource !== "" && opacity > 0.001 && !GamemodeService.gamemodeActive
-                layer.effect: MultiEffect {
-                    shadowEnabled: false; shadowColor: "#C0000000"
-                    shadowBlur: 0.75; shadowVerticalOffset: 10; shadowHorizontalOffset: 0
-                }
-                Image {
-                    anchors.fill: parent; anchors.margins: 10
-                    source: root.clipMode && root.activePreviewSource !== "" ? root.activePreviewSource : ""
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true; mipmap: false; asynchronous: true
-                    cache: false
-                    sourceSize: width > 0 && height > 0 ? Qt.size(width, height) : Qt.size(prevW, prevH)
+        Connections {
+            target: root
+            function onClipModeChanged() {
+                if (root.clipMode) {
+                    previewPopup._ready = false
+                    clipCooldownTimer.restart()
+                } else {
+                    clipCooldownTimer.stop()
+                    previewPopup._ready = false
                 }
             }
-        ]
+        }
+
+        width:  prevW
+        height: prevH
+        radius: 14
+        x: {
+            if (!shell) return 0
+            switch (pos) {
+                case "left":   return Math.max(8, shell.pillX - prevW - 16)
+                case "top":
+                case "bottom": return shell.pillX + (shell.pillWidth - prevW) / 2
+                default:       return Math.min(shell.windowWidth - prevW - 8, shell.pillX + shell.pillWidth + 16)
+            }
+        }
+        y: {
+            if (!shell) return 0
+            switch (pos) {
+                case "top":    return Math.max(8, shell.pillY - prevH - 16)
+                case "bottom": return Math.min(shell.windowHeight - prevH - 8, shell.pillY + shell.cardHeight + 16)
+                default:       return Math.max(8, Math.min(shell.windowHeight - prevH - 8, shell.pillY + shell.cardHeight/2 - prevH/2))
+            }
+        }
+        Behavior on x {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation {
+                spring: 8.0
+                damping: 0.88
+                mass: 0.50
+                epsilon: 0.5
+            }
+        }
+        Behavior on y {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation {
+                spring: 8.0
+                damping: 0.88
+                mass: 0.50
+                epsilon: 0.5
+            }
+        }
+        visible: (root._ownsShell || root._fadingOut) && opacity > 0.001
+        opacity: (_ready && root.clipMode && root.activePreviewSource !== "") ? root._bodyOpacity : 0.0
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.07),
+                       Math.min(1.0, AppService.effectiveBgOpacity + 0.15))
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+        border.width: 1
+        layer.enabled: root._windowVisible && root.clipMode && root.activePreviewSource !== "" && opacity > 0.001 && !GamemodeService.gamemodeActive
+        layer.effect: MultiEffect {
+            shadowEnabled: false; shadowColor: "#C0000000"
+            shadowBlur: 0.75; shadowVerticalOffset: 10; shadowHorizontalOffset: 0
+        }
+        Image {
+            anchors.fill: parent; anchors.margins: 10
+            source: root.clipMode && root.activePreviewSource !== "" ? root.activePreviewSource : ""
+            fillMode: Image.PreserveAspectFit
+            smooth: true; mipmap: false; asynchronous: true
+            cache: false
+            sourceSize: width > 0 && height > 0 ? Qt.size(width, height) : Qt.size(prevW, prevH)
+        }
     }
 
     Component.onDestruction: {

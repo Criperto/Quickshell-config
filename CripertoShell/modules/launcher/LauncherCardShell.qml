@@ -12,8 +12,11 @@ Scope {
 
     // Estado público del ciclo de vida
     property bool active: false
+    property bool sharedHost: false
+    property string activeOwnerId: ""
     property bool _windowVisible: false
     property bool _isClosing: false
+    property bool _suppressSearchText: false
     property real _popScale: 0.75
     property real _popOpacity: 0.0
     property bool _scrollbarReady: false
@@ -73,6 +76,18 @@ Scope {
         NumberAnimation { duration: 160 }
     }
 
+    Behavior on activeOpacity {
+        id: activeSearchAnim
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 150 }
+    }
+
+    Behavior on prevOpacity {
+        id: prevSearchAnim
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 150 }
+    }
+
     // Referencia al ListView hijo para resetear hover/mouseNav al migrar o reabrir
     property var resultsListItem: null
 
@@ -82,6 +97,8 @@ Scope {
     readonly property alias windowItem: win
     readonly property alias pillItem: pill
     readonly property alias cardItem: card
+    readonly property alias bodyParent: bodySlot
+    readonly property alias overlayParent: overlaySlot
     readonly property color cardColor: card.color
     readonly property bool cardHeightAnimating: cardHeightAnim.running
     readonly property real windowWidth: win.width
@@ -93,8 +110,10 @@ Scope {
     default property alias bodyData: bodySlot.data
     property alias overlayData: overlaySlot.data
 
-    // Señales hacia el controlador (AppLauncher / CustomLauncher)
+    // Señales hacia el controlador activo (AppLauncher / CustomLauncher)
     signal closed()
+    signal handoverFadeOut(string outgoingOwnerId)
+    signal handoverCleanup(string outgoingOwnerId)
     signal searchTextChanged(string text)
     signal returnPressed()
     signal escapePressed()
@@ -131,8 +150,10 @@ Scope {
     }
 
     function resetSearchInput() {
+        root._suppressSearchText = true;
         searchInput.text = "";
         searchInput.prevLength = 0;
+        root._suppressSearchText = false;
     }
 
     function focusInput() {
@@ -148,6 +169,83 @@ Scope {
                   .replace(/[\u0300-\u036f]/g, "")
                   .toLowerCase()
                   .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "");
+    }
+
+    function setSearchOpacityImmediate(activeVal, prevVal) {
+        activeSearchAnim.enabled = false;
+        root.activeOpacity = activeVal;
+        activeSearchAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
+
+        prevSearchAnim.enabled = false;
+        root.prevOpacity = prevVal;
+        prevSearchAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
+    }
+
+    function requestOpen(ownerId, onReadyCallback) {
+        // Caso 1: Ya abierto y en el mismo dueño -> delega directamente (ej. submenu cross-fade o toggle prefijo)
+        if (root.active && !root._isClosing && root.activeOwnerId === ownerId && !handoverTimer.running) {
+            if (typeof onReadyCallback === "function") onReadyCallback();
+            return;
+        }
+
+        // Caso 2: Ventana abierta con otro dueño -> handover fluido manteniendo el fondo abierto
+        if (root.active && !root._isClosing) {
+            var focused = resolveFocusedScreen();
+            if (isDifferentMonitor(focused)) {
+                migrateToMonitor(focused);
+            }
+
+            if (handoverTimer.running && handoverTimer.pendingOwnerId === ownerId) {
+                handoverTimer.pendingCallback = onReadyCallback;
+                return;
+            }
+
+            if (root.activeOwnerId === ownerId && handoverTimer.running) {
+                // Volvió al dueño actual antes de que terminara el fade-out: abortar handover
+                handoverTimer.stop();
+                handoverTimer.pendingOwnerId = "";
+                handoverTimer.pendingCallback = null;
+                root.prevIconSource = "";
+                root.prevPlaceholderText = "";
+                setSearchOpacityImmediate(1.0, 0.0);
+                if (typeof onReadyCallback === "function") onReadyCallback();
+                return;
+            }
+
+            if (!handoverTimer.running) {
+                root.prevIconSource = root.iconSource;
+                root.prevPlaceholderText = root.placeholderText;
+                setSearchOpacityImmediate(0.0, 1.0);
+                root.prevOpacity = 0.0;
+                root.handoverFadeOut(root.activeOwnerId);
+            }
+
+            handoverTimer.pendingOwnerId = ownerId;
+            handoverTimer.pendingCallback = onReadyCallback;
+            handoverTimer.restart();
+            return;
+        }
+
+        // Caso 3: Cerrado o cerrándose -> apertura normal (o re-apertura inmediata)
+        handoverTimer.stop();
+        handoverTimer.pendingOwnerId = "";
+        handoverTimer.pendingCallback = null;
+
+        if (root.activeOwnerId !== "" && root.activeOwnerId !== ownerId) {
+            var oldOwner = root.activeOwnerId;
+            root.activeOwnerId = "";
+            root.handoverCleanup(oldOwner);
+        }
+
+        root.prevIconSource = "";
+        root.prevPlaceholderText = "";
+        setSearchOpacityImmediate(1.0, 0.0);
+        root.activeOwnerId = ownerId;
+
+        if (typeof onReadyCallback === "function") {
+            onReadyCallback();
+        }
+        openShell(true);
     }
 
     function openShell(forceReopen) {
@@ -183,6 +281,13 @@ Scope {
 
     function closeShell() {
         if (root._isClosing || !root.active) return;
+        handoverTimer.stop();
+        if (handoverTimer.pendingOwnerId !== "") {
+            var pending = handoverTimer.pendingOwnerId;
+            handoverTimer.pendingOwnerId = "";
+            handoverTimer.pendingCallback = null;
+            root.handoverCleanup(pending);
+        }
         root._isClosing = true;
         root._scrollbarReady = false;
         scrollbarCooldownTimer.stop();
@@ -193,6 +298,11 @@ Scope {
 
     function finishClose() {
         var wasActive = root.active || root._windowVisible || root._isClosing;
+        var prevOwner = root.activeOwnerId;
+        var pending = handoverTimer.pendingOwnerId;
+        handoverTimer.stop();
+        handoverTimer.pendingOwnerId = "";
+        handoverTimer.pendingCallback = null;
         _closeAnimTimer.stop();
         scrollbarCooldownTimer.stop();
         root._isClosing = false;
@@ -201,6 +311,9 @@ Scope {
         root._scrollbarReady = false;
         root._popScale = 0.75;
         root._popOpacity = 0.0;
+        root.prevIconSource = "";
+        root.prevPlaceholderText = "";
+        setSearchOpacityImmediate(1.0, 0.0);
         monitorTracker.stopMigration();
         monitorTracker.pendingTargetScreen = null;
         monitorOpacity = 1.0;
@@ -210,6 +323,10 @@ Scope {
         if (sharedContextMenu.visible) {
             sharedContextMenu.close();
         }
+        root.activeOwnerId = "";
+        if (pending !== "" && pending !== prevOwner) {
+            root.handoverCleanup(pending);
+        }
         if (wasActive) {
             root.closed();
         }
@@ -217,6 +334,44 @@ Scope {
 
     function forceHideImmediate() {
         finishClose();
+    }
+
+    Timer {
+        id: handoverTimer
+        interval: 150
+        repeat: false
+        property string pendingOwnerId: ""
+        property var pendingCallback: null
+        onTriggered: {
+            var oldOwner = root.activeOwnerId;
+            var nextOwner = pendingOwnerId;
+            var cb = pendingCallback;
+            pendingOwnerId = "";
+            pendingCallback = null;
+
+            root.activeOwnerId = "";
+            if (oldOwner !== "" && oldOwner !== nextOwner) {
+                root.handoverCleanup(oldOwner);
+            }
+
+            root.resetSearchInput();
+            root.prevIconSource = "";
+            root.prevPlaceholderText = "";
+            root.setSearchOpacityImmediate(0.0, 0.0);
+            root.restartScrollbarCooldown();
+
+            root.activeOwnerId = nextOwner;
+            if (typeof cb === "function") {
+                cb();
+            }
+            root.activeOpacity = 1.0;
+            Qt.callLater(function() {
+                if (searchInput) searchInput.forceActiveFocus();
+            });
+            if (root.resultsListItem && typeof root.resultsListItem.resetMouseNav === "function") {
+                root.resultsListItem.resetMouseNav();
+            }
+        }
     }
 
     LauncherMonitorTracker {
@@ -251,13 +406,17 @@ Scope {
     PanelWindow {
         id: win
 
+        readonly property real _effectiveWinH: win.height > 0 ? win.height : (win.screen ? win.screen.height : 0)
+
         screen: root.targetScreen ?? root.resolveFocusedScreen()
         visible: root._windowVisible
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: (root._windowVisible && !root._isClosing)
             ? (root.hasFullscreenWindow ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
             : WlrKeyboardFocus.None
-        WlrLayershell.namespace: root.layerNamespace
+        WlrLayershell.namespace: root.sharedHost
+            ? (root.bgOpacity < 0.50 ? "qsf-app-launcher" : "qs-app-launcher")
+            : root.layerNamespace
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
 
@@ -313,11 +472,11 @@ Scope {
             scale: root._popScale
 
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter:   root.pillAnchor === "center" ? parent.verticalCenter : undefined
-            anchors.top:              root.pillAnchor === "top"    ? parent.top            : undefined
-            anchors.topMargin:        root.marginTop
-            anchors.bottom:           root.pillAnchor === "bottom" ? parent.bottom         : undefined
-            anchors.bottomMargin:     root.marginBottom
+            y: {
+                if (root.pillAnchor === "top") return root.marginTop;
+                if (root.pillAnchor === "bottom") return Math.max(0, win._effectiveWinH - pill.height - root.marginBottom);
+                return Math.round((win._effectiveWinH - pill.height) / 2);
+            }
 
             Behavior on scale {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -350,8 +509,8 @@ Scope {
             Rectangle {
                 id: card
 
-                readonly property int verticalGap: Math.round(win.height / 8)
-                readonly property int maxCardH: Math.max(200, win.height - 2 * verticalGap)
+                readonly property int verticalGap: Math.round(win._effectiveWinH / 8)
+                readonly property int maxCardH: Math.max(200, win._effectiveWinH - 2 * verticalGap)
 
                 width: parent.width
                 height: Math.min(root.pillHeight + root.bodyHeight, maxCardH)
@@ -505,7 +664,9 @@ Scope {
                         passwordCharacter: "•"
 
                         onTextChanged: {
-                            root.searchTextChanged(text);
+                            if (!root._suppressSearchText) {
+                                root.searchTextChanged(text);
+                            }
                             Qt.callLater(function() {
                                 searchInput.prevLength = searchInput.text.length;
                             });

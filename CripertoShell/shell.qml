@@ -533,20 +533,28 @@ ShellRoot {
     // Services/, Overview/, modules/ (bar, launcher, osd, polkit, overview, sidepanel).
     // También MainPanel.qml y Theme.qml en raíz.
 
+    // Cascarón visual único compartido entre AppLauncher y CustomLauncher:
+    // permite cambiar entre apps/clipboard/emoji y menús custom sin cerrar ni
+    // recrear la ventana de fondo.
+    LauncherCardShell {
+        id: launcherShell
+        sharedHost: true
+    }
+
     // Lanzador de aplicaciones — embebido en el shell, precargado al arranque.
     // Caché + procesos auxiliares se cargan 1× al iniciar el shell. Apertura
     // instantánea (toggle de PanelWindow.visible).
     // Trigger: qs ipc call panel launcher
     AppLauncher {
         id: appLauncher
-        onAboutToOpen: customLauncher.forceHideImmediate()
+        sharedShell: launcherShell
     }
 
     // Lanzador genérico residente (reemplazo dmenu/rofi) — apertura instantánea
     // vía socket UNIX ($XDG_RUNTIME_DIR/qs-custom-launcher.sock) o IPC customLauncher.
     CustomLauncher {
         id: customLauncher
-        onAboutToOpen: appLauncher.forceHideImmediate()
+        sharedShell: launcherShell
     }
 
     // Dock — apps abiertas + fijadas. Una instancia por pantalla via Variants,
