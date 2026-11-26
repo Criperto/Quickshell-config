@@ -509,6 +509,9 @@ ShellRoot {
     UnifiedOsd {
     }
 
+    DependencyDialog {
+    }
+
     // Capa de wallpaper con parallax opcional en WlrLayer.Bottom.
     Background {
     }

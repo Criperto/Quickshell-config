@@ -9,12 +9,16 @@ set -euo pipefail
 PROMPT="${1:-[sudo] password: }"
 USER_NAME="${SUDO_USER:-${USER:-$(id -un)}}"
 
+QS_BIN="$(command -v qs || echo /usr/bin/qs)"
+[ -x "$QS_BIN" ] || exit 1
+
 FIFO="$(mktemp -u -t asksudo.XXXXXX)"
 mkfifo -m 600 "$FIFO"
-trap 'rm -f "$FIFO"' EXIT
+trap 'exec 3>&- 2>/dev/null || true; rm -f "$FIFO"' EXIT
 
-/usr/bin/qs -c CripertoShell ipc call asksudo ask "$FIFO" "$PROMPT" "$USER_NAME" >/dev/null 2>&1 &
+exec 3<>"$FIFO"
+"$QS_BIN" -c CripertoShell ipc call asksudo ask "$FIFO" "$PROMPT" "$USER_NAME" >/dev/null 2>&1 || exit 1
 
-IFS= read -r PASS < "$FIFO" || true
+IFS= read -t 120 -r PASS <&3 || true
 [[ -z "${PASS:-}" ]] && exit 1
 printf '%s\n' "$PASS"

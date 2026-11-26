@@ -54,28 +54,45 @@ Singleton {
 
     Process {
         id: terminalDetect
-        command: ["/bin/sh", "-c", `
-pick() {
-    case "$1" in
-        kitty)   echo "kitty --" ;;
-        wezterm) echo "wezterm start --" ;;
-        foot)    echo "foot" ;;
-        *)       echo "$1 -e" ;;
-    esac
-}
-if [ -n "$TERMINAL" ] && command -v "$TERMINAL" >/dev/null 2>&1; then
-    pick "$TERMINAL"; exit 0
-fi
-for t in kitty alacritty foot wezterm ghostty xterm; do
-    command -v "$t" >/dev/null 2>&1 && pick "$t" && exit 0
-done
-        `]
+        property string _detectedCmd: ""
+        command: ["/bin/sh", "-c",
+            "pick() { " +
+            "  base=\"${1##*/}\"; " +
+            "  case \"$base\" in " +
+            "    kitty)             echo \"$1 --\" ;; " +
+            "    wezterm)           echo \"$1 start --\" ;; " +
+            "    foot)              echo \"$1\" ;; " +
+            "    xdg-terminal-exec) echo \"$1\" ;; " +
+            "    *)                 echo \"$1 -e\" ;; " +
+            "  esac; " +
+            "}; " +
+            "if [ -n \"$1\" ] && command -v \"$1\" >/dev/null 2>&1; then pick \"$1\"; exit 0; fi; " +
+            "if [ -n \"$TERMINAL\" ] && command -v \"$TERMINAL\" >/dev/null 2>&1; then pick \"$TERMINAL\"; exit 0; fi; " +
+            "if command -v xdg-terminal-exec >/dev/null 2>&1; then pick \"xdg-terminal-exec\"; exit 0; fi; " +
+            "for t in kitty ghostty alacritty foot wezterm konsole xterm; do " +
+            "  command -v \"$t\" >/dev/null 2>&1 && pick \"$t\" && exit 0; " +
+            "done; " +
+            "exit 1",
+            "_", (HyprlandConfig.terminal || "").trim()]
         running: true
+        onStarted: _detectedCmd = ""
         stdout: SplitParser {
             onRead: (line) => {
-                if (line.trim() !== "")
-                    root.terminalCmd = line.trim()
+                var t = line.trim()
+                if (t !== "")
+                    terminalDetect._detectedCmd = t
             }
+        }
+        onExited: (code, status) => {
+            root.terminalCmd = (code === 0) ? terminalDetect._detectedCmd : ""
+        }
+    }
+
+    Connections {
+        target: HyprlandConfig
+        function onTerminalChanged() {
+            terminalDetect.running = false
+            terminalDetect.running = true
         }
     }
 
@@ -218,7 +235,7 @@ done
                 _tmpMeta    = ({})
             }
         }
-        command: [ConfigIO.qsHelperBin, "desktop", root.currentDesktop]
+        command: ConfigIO.resolveHelperCommand(["desktop", root.currentDesktop])
         running: false
         stdout: SplitParser {
             onRead: (line) => {
@@ -245,7 +262,16 @@ done
                 } catch(e) {}
             }
         }
-        onExited: {
+        onExited: (code, status) => {
+            if (code !== 0) {
+                console.warn("[AppService] qs-helper desktop falló, code:", code)
+                xdgFilterProc._tmpHidden  = ({})
+                xdgFilterProc._tmpActions = ({})
+                xdgFilterProc._tmpMeta    = ({})
+                if (root.apps.length === 0)
+                    _buildAppList()
+                return
+            }
             var changed = ({})
             if (root.appMeta && Object.keys(root.appMeta).length > 0) {
                 for (var idKey in xdgFilterProc._tmpMeta) {
@@ -1728,12 +1754,23 @@ done
 
     function launch(app) {
         if (!app) return
-        markLaunching(app.id, app)
 
         if (app.isVirtual && typeof app.execute === "function") {
+            markLaunching(app.id, app)
             app.execute()
             return
         }
+
+        if (app.runInTerminal && root.terminalCmd === "") {
+            if (typeof DependencyService !== "undefined") {
+                DependencyService.require("kitty", "Terminal")
+            } else {
+                console.warn("[AppService] No se encontró emulador de terminal para ejecutar:", app.name || app.id)
+            }
+            return
+        }
+
+        markLaunching(app.id, app)
 
         if (root.isHyprland) {
             var fullCmd = ""

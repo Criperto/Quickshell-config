@@ -42,6 +42,7 @@ Singleton {
     property var supportedGsrCodecs: ["auto"]
     property bool hasGpuScreenRecorder: false
     property bool hasWfRecorder: false
+    property bool scriptAvailable: false
 
     function computeElapsed() {
         var now = Math.floor(Date.now() / 1000)
@@ -63,33 +64,44 @@ Singleton {
     // API pública
     function start(opts) {
         if (startProc.running || outputDir.length === 0) return
+        if (!scriptAvailable) {
+            console.warn("[RecordingState] record-screen.sh no encontrado:", scriptPath)
+            return
+        }
         var hq  = opts && opts.highQuality !== undefined ? opts.highQuality : RecordingConfig.highQuality
         var na  = opts && opts.noAudio     !== undefined ? opts.noAudio     : RecordingConfig.noAudio
         var mic = opts && opts.useMic      !== undefined ? opts.useMic      : RecordingConfig.useMic
+        var flags = []
+        if (hq)  flags.push("-high")
+        if (na)  flags.push("-na")
+        if (mic) flags.push("-mic")
         startProc.command = [
             "bash", "-c",
-            "setsid bash -c 'exec -a record-screen.sh bash \"$0\" \"$@\"' " +
-            "'" + scriptPath + "' " +
-            "-o '" + outputDir + "'" +
-            (hq  ? " -high" : "") +
-            (na  ? " -na"   : "") +
-            (mic ? " -mic"  : "") +
-            " >/dev/null 2>&1 &"
-        ]
+            "script=\"$1\"; outdir=\"$2\"; shift 2; " +
+            "if [ ! -f \"$script\" ]; then exit 127; fi; " +
+            "setsid bash -c 'exec -a record-screen.sh bash \"$0\" \"$@\"' \"$script\" -o \"$outdir\" \"$@\" >/dev/null 2>&1 &",
+            "_", scriptPath, outputDir
+        ].concat(flags)
         startProc.running = true
     }
 
     function stop() {
+        if (!scriptAvailable) {
+            console.warn("[RecordingState] record-screen.sh no encontrado:", scriptPath)
+            return
+        }
         Quickshell.execDetached([
             "bash", "-c",
-            "kill -TERM \"$(cat '" + root.pidFile + "' 2>/dev/null)\" 2>/dev/null"
+            "pid=$(cat \"$1\" 2>/dev/null); [ -n \"$pid\" ] && kill -TERM \"$pid\" 2>/dev/null || true",
+            "_", root.pidFile
         ])
     }
 
     function togglePause() {
         Quickshell.execDetached([
             "bash", "-c",
-            "kill -USR1 \"$(cat '" + root.pidFile + "' 2>/dev/null)\" 2>/dev/null"
+            "pid=$(cat \"$1\" 2>/dev/null); [ -n \"$pid\" ] && kill -USR1 \"$pid\" 2>/dev/null || true",
+            "_", root.pidFile
         ])
     }
 
@@ -193,10 +205,20 @@ Singleton {
         }
     }
 
+    // Verificar que record-screen.sh existe
+    Process {
+        id: detectScriptProc
+        command: ["/bin/sh", "-c", "[ -f \"$1\" ]", "_", root.scriptPath]
+        running: true
+        onExited: (exitCode, exitStatus) => {
+            root.scriptAvailable = (exitCode === 0)
+        }
+    }
+
     // Detectar si gpu-screen-recorder está instalado
     Process {
         id: detectGsrProc
-        command: ["which", "gpu-screen-recorder"]
+        command: ["/bin/sh", "-c", "command -v \"$1\" >/dev/null 2>&1", "_", "gpu-screen-recorder"]
         running: true
         onExited: (exitCode, exitStatus) => {
             root.hasGpuScreenRecorder = (exitCode === 0)
@@ -206,7 +228,7 @@ Singleton {
     // Detectar si wf-recorder está instalado
     Process {
         id: detectWfProc
-        command: ["which", "wf-recorder"]
+        command: ["/bin/sh", "-c", "command -v \"$1\" >/dev/null 2>&1", "_", "wf-recorder"]
         running: true
         onExited: (exitCode, exitStatus) => {
             root.hasWfRecorder = (exitCode === 0)
@@ -241,6 +263,15 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 if (!statusReadProc.running) statusReadProc.running = true
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 127 || exitCode === 126) {
+                console.warn("[RecordingState] inotifywait no encontrado (code=" + exitCode + ")")
+                if (typeof DependencyService !== "undefined")
+                    DependencyService.reportMissing("inotifywait", "Screen Recording")
+            } else if (exitCode !== 0) {
+                console.warn("[RecordingState] statusWatcherProc salió con código:", exitCode)
             }
         }
     }
@@ -307,6 +338,7 @@ Singleton {
     // persistentes para que no queden colgados como hijos del PID padre.
     Component.onDestruction: {
         if (statusWatcherProc.running)  statusWatcherProc.running  = false
+        if (detectScriptProc.running)   detectScriptProc.running   = false
         if (detectGsrProc.running)      detectGsrProc.running      = false
         if (detectWfProc.running)       detectWfProc.running       = false
         if (resolveDirProc.running)     resolveDirProc.running     = false
@@ -327,5 +359,13 @@ Singleton {
     Process {
         id: startProc
         running: false
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 127) {
+                root.scriptAvailable = false
+                console.warn("[RecordingState] record-screen.sh no encontrado:", root.scriptPath)
+            } else if (exitCode !== 0) {
+                console.warn("[RecordingState] startProc falló, code:", exitCode)
+            }
+        }
     }
 }

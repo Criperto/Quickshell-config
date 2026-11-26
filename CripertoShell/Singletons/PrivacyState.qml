@@ -226,6 +226,7 @@ Singleton {
     // Debounce + trigger seguro para pw-dump
     property bool _pwDirty: false
     property bool _pwInitialized: false
+    property bool _pwMissingReported: false
 
     Timer {
         id: pwDebounceTimer
@@ -330,6 +331,7 @@ Singleton {
         property var tempCamBuf: []
         command: [((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/runtime/privacy_camera_query.sh")]
         running: false
+        onStarted: tempCamBuf = []
         stdout: SplitParser {
             onRead: line => {
                 var name = line.trim()
@@ -338,20 +340,20 @@ Singleton {
                 }
             }
         }
-        onRunningChanged: {
-            if (running) {
-                tempCamBuf = []
-                return
+        onExited: (code, status) => {
+            if (code === 0) {
+                // Sincronizar modelo combinado (V4L2 + PipeWire) con histéresis anti-parpadeo
+                root._v4l2CamApps = tempCamBuf.slice()
+                root._syncCombinedCameraModel()
+            } else {
+                console.warn("[PrivacyState] camQueryProc falló, code:", code)
             }
-
-            // Sincronizar modelo combinado (V4L2 + PipeWire) con histéresis anti-parpadeo
-            root._v4l2CamApps = tempCamBuf.slice()
-            root._syncCombinedCameraModel()
             tempCamBuf = []
 
             if (root._camDirty) {
                 root._camDirty = false
-                camDebounceTimer.restart()
+                if (code !== 127 && code !== 126)
+                    camDebounceTimer.restart()
             }
         }
     }
@@ -378,7 +380,10 @@ Singleton {
         property var tempMicBuf:  []
         property var tempCastBuf: []
         property var tempCamBuf:  []
-        command: ["sh", "-c",
+        command: ["bash", "-c",
+            "command -v pw-dump >/dev/null 2>&1 || exit 127; " +
+            "command -v jq >/dev/null 2>&1 || exit 127; " +
+            "set -o pipefail; " +
             "pw-dump 2>/dev/null | jq -r '" +
             ". as $data | " +
             "($data | map(select((.type // \"\" | contains(\"Node\")) and (.info.props[\"media.class\"]? == \"Audio/Source\") and (.info.props[\"node.name\"]? // \"\" | (startswith(\"alsa_input.\") or startswith(\"bluez_input.\")))) | .id)) as $physical_mic_ids | " +
@@ -393,6 +398,11 @@ Singleton {
             "(($mics[]? | \"MIC:\" + .), ($casts[]? | \"CAST:\" + .), ($cams[]? | \"CAM:\" + .))" +
             "'"]
         running: false
+        onStarted: {
+            tempMicBuf = []
+            tempCastBuf = []
+            tempCamBuf = []
+        }
         stdout: SplitParser {
             onRead: line => {
                 var name = line.trim()
@@ -411,33 +421,40 @@ Singleton {
                 }
             }
         }
-        onRunningChanged: {
-            if (running) {
-                tempMicBuf = []
-                tempCastBuf = []
-                tempCamBuf = []
-                return
-            }
+        onExited: (code, status) => {
+            if (code === 0) {
+                // Sincronizar modelos con histéresis anti-parpadeo
+                root._syncModelWithHysteresis(micAppsModel,  tempMicBuf,  "appName", root._pendingMicRemovals, "Micrófono")
+                root._syncModelWithHysteresis(castAppsModel, tempCastBuf, "appName", root._pendingCastRemovals)
+                root._pwCamApps = tempCamBuf.slice()
+                root._syncCombinedCameraModel()
 
-            // Sincronizar modelos con histéresis anti-parpadeo
-            root._syncModelWithHysteresis(micAppsModel,  tempMicBuf,  "appName", root._pendingMicRemovals, "Micrófono")
-            root._syncModelWithHysteresis(castAppsModel, tempCastBuf, "appName", root._pendingCastRemovals)
-            root._pwCamApps = tempCamBuf.slice()
-            root._syncCombinedCameraModel()
-
-            if (!root._pwInitialized) {
-                root._pwInitialized = true
-                console.log("✓ pw-dump inicializado (mic + cast + cam)")
+                if (!root._pwInitialized) {
+                    root._pwInitialized = true
+                    console.log("✓ pw-dump inicializado (mic + cast + cam)")
+                }
+            } else {
+                if (code === 127 || code === 126) {
+                    if (!root._pwMissingReported) {
+                        root._pwMissingReported = true
+                        console.warn("[PrivacyState] pw-dump o jq no encontrado (code=" + code + ")")
+                        if (typeof DependencyService !== "undefined")
+                            DependencyService.reportMissing("pw-dump", "Privacy Monitor")
+                    }
+                } else {
+                    console.warn("[PrivacyState] pwQueryProc falló, code:", code)
+                }
             }
 
             tempMicBuf = []
             tempCastBuf = []
             tempCamBuf = []
 
-            // Re-ejecutar si llegaron más eventos mientras pw-dump corría
+            // Re-ejecutar si llegaron más eventos mientras pw-dump corría (solo si no faltan binarios)
             if (root._pwDirty) {
                 root._pwDirty = false
-                pwDebounceTimer.restart()
+                if (code !== 127 && code !== 126)
+                    pwDebounceTimer.restart()
             }
         }
     }
@@ -474,16 +491,18 @@ Singleton {
             "done; " +
             "ps -eo args= 2>/dev/null | awk '/^sshd: [^ ]+@notty/ {sub(/^sshd: /,\"\"); sub(/@notty/,\"\"); print $0\" (sftp)\"}'"]
         running: false
+        onStarted: tempSshBuf = []
         stdout: SplitParser {
             onRead: line => {
                 var name = line.trim()
                 if (name) sshQueryProc.tempSshBuf.push(name)
             }
         }
-        onRunningChanged: {
-            if (running) { tempSshBuf = []; return }
-            root._syncModelWithHysteresis(sshSessionsModel, tempSshBuf, "sessionInfo", root._pendingSshRemovals)
-            root._flushPendingRemovals()
+        onExited: (code, status) => {
+            if (code === 0) {
+                root._syncModelWithHysteresis(sshSessionsModel, tempSshBuf, "sessionInfo", root._pendingSshRemovals)
+                root._flushPendingRemovals()
+            }
             tempSshBuf = []
 
             if (root._sshDirty) {

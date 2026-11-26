@@ -104,12 +104,21 @@ Singleton {
     // Leer perfil actual (vía powerprofilesctl get — sin sudo)
     Process {
         id: getProfileProc
-        command: ["powerprofilesctl", "get"]
+        property string _pendingProfile: ""
+        command: ["/bin/sh", "-c", "exec powerprofilesctl get"]
         running: false
+        onStarted: _pendingProfile = ""
         stdout: SplitParser {
             onRead: (line) => {
                 var t = line.trim()
-                if (t !== "") root.currentProfile = root.normalizeKey(t)
+                if (t !== "") getProfileProc._pendingProfile = t
+            }
+        }
+        onExited: (code, status) => {
+            if (code === 0 && getProfileProc._pendingProfile !== "") {
+                root.currentProfile = root.normalizeKey(getProfileProc._pendingProfile)
+            } else if (code !== 0 && code !== 127 && code !== 126) {
+                console.warn("[CpuPowerService] powerprofilesctl get falló, code:", code)
             }
         }
     }
@@ -117,8 +126,9 @@ Singleton {
     // Listar perfiles disponibles en el sistema
     Process {
         id: listProfilesProc
-        command: ["powerprofilesctl", "list"]
+        command: ["/bin/sh", "-c", "exec powerprofilesctl list"]
         running: false
+        onStarted: root._detectedProfiles = []
         stdout: SplitParser {
             onRead: (line) => {
                 var trimmed = line.trim()
@@ -134,6 +144,12 @@ Singleton {
             }
         }
         onExited: (code, status) => {
+            if (code !== 0) {
+                root._detectedProfiles = []
+                if (code !== 127 && code !== 126)
+                    console.warn("[CpuPowerService] powerprofilesctl list falló, code:", code)
+                return
+            }
             if (root._detectedProfiles.length > 0) {
                 var sorted = root._detectedProfiles.slice().sort((a, b) => root._priority(a) - root._priority(b))
                 root.availableProfiles = sorted
@@ -145,9 +161,17 @@ Singleton {
     Process {
         id: setProfileProc
         property string profileArg: ""
-        command: ["powerprofilesctl", "set", profileArg]
+        command: ["/bin/sh", "-c", "exec powerprofilesctl set \"$1\"", "_", profileArg]
         running: false
         onExited: (code, status) => {
+            if (code === 127 || code === 126) {
+                if (typeof DependencyService !== "undefined")
+                    DependencyService.reportMissing("powerprofilesctl", "Power Profiles")
+                return
+            }
+            if (code !== 0) {
+                console.warn("[CpuPowerService] powerprofilesctl set falló, code:", code)
+            }
             getProfileProc.running = true
         }
     }
@@ -155,6 +179,8 @@ Singleton {
     function setProfile(prof) {
         var norm = normalizeKey(prof)
         if (norm !== currentProfile) {
+            if (typeof DependencyService !== "undefined" && !DependencyService.require("powerprofilesctl", "Power Profiles"))
+                return
             setProfileProc.profileArg = norm
             setProfileProc.running = true
         }

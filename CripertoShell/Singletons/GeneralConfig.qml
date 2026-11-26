@@ -97,8 +97,10 @@ Singleton {
         path: root.sideConfPath
         watchChanges: true
         preload: true
+        printErrors: false
         onLoaded: root._applySideConf(text())
         onFileChanged: reload()
+        onLoadFailed: function(error) {}
     }
 
     function _applySideConf(txt) {

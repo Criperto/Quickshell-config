@@ -1,14 +1,14 @@
 # Maintainer: Criperto
 pkgname=quickshell-deps
 pkgver=1.0
-pkgrel=7
-pkgdesc="Meta-paquete con todas las dependencias de CripertoShell (Quickshell + Hyprland + Pywal/Matugen)"
+pkgrel=8
+pkgdesc="Meta-paquete con todas las dependencias de CripertoShell (Quickshell + Hyprland + Matugen)"
 arch=('any')
 url="https://github.com/Criperto/Quickshell-config"
 license=('GPL-3.0-or-later')
 depends=(
   # Núcleo y Wayland / Hyprland
-  'quickshell-git'
+  'quickshell'
   'hyprland'
   'hypridle'
   'hyprsunset'
@@ -18,7 +18,11 @@ depends=(
   'xdg-utils'
   'xdg-user-dirs'
   'archlinux-xdg-menu'
+  'xdg-desktop-portal'
+  'xdg-desktop-portal-hyprland'
+  'xdg-desktop-portal-gtk'
   'pam'
+  'polkit-kde-agent'
 
   # Audio, Red, Bluetooth y Energía
   'pipewire'
@@ -27,14 +31,16 @@ depends=(
   'libpulse'
   'playerctl'
   'networkmanager'
+  'iw'
   'bluez'
   'bluez-utils'
   'power-profiles-daemon'
   'upower'
+  'brightnessctl'
 
-  # Temas, Fuentes y Fondos (Pywal / Matugen / Qt / GTK)
-  'python-pywal16-git'
-  'python-materialyoucolor'
+  # Temas, Fuentes y Fondos (Matugen / Qt / GTK)
+  'matugen'
+  'imagemagick'
   'kvantum'
   'kvantum-qt5'
   'qt5ct'
@@ -54,8 +60,15 @@ depends=(
   'wf-recorder'
   'libqalculate'
   'kitty'
+  'fastfetch'
   'bottom'
+  'nautilus'
+  'swayimg'
   'jq'
+  'qrencode'
+  'psmisc'
+  'pciutils'
+  'curl'
   'rust'
   'python'
 )

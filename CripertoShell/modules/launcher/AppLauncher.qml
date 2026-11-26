@@ -223,6 +223,12 @@ Scope {
 
     function clipRunWithSelected(cmd) {
         if (clipFilteredItems.length === 0) return
+        if (typeof DependencyService !== "undefined") {
+            if (cmd.indexOf("cliphist") !== -1 && !DependencyService.require("cliphist", "Clipboard"))
+                return
+            if (cmd.indexOf("wl-copy") !== -1 && !DependencyService.require("wl-copy", "Clipboard"))
+                return
+        }
         var idx  = Math.max(0, Math.min(clipSelectedIndex, clipFilteredItems.length - 1))
         var item = clipFilteredItems[idx]
         Quickshell.execDetached(["/bin/sh", "-c",
@@ -543,6 +549,10 @@ Scope {
         emojiRecentList = newRecent
         saveEmojiRecents()
 
+        if (typeof DependencyService !== "undefined" && !DependencyService.require("wl-copy", "Clipboard")) {
+            root.hide()
+            return
+        }
         Quickshell.execDetached(["wl-copy", "--", em])
         root.hide()
     }
@@ -920,6 +930,10 @@ Scope {
             return;
         }
         if (app.isCalc) {
+            if (typeof DependencyService !== "undefined" && !DependencyService.require("wl-copy", "Clipboard")) {
+                root.hide();
+                return;
+            }
             Quickshell.execDetached(["wl-copy", app.calcValue]);
             root.hide();
             return ;
@@ -948,7 +962,7 @@ Scope {
 
         property string qInput: ""
 
-        command: ["qalc", "-t", qInput]
+        command: ["/bin/sh", "-c", "exec qalc -t \"$1\"", "_", qInput]
         running: false
 
         stdout: SplitParser {
@@ -959,6 +973,12 @@ Scope {
                     calcResult = r;
                     rebuildFiltered();
                 }
+            }
+        }
+        onExited: (code, status) => {
+            if (code === 127 || code === 126) {
+                if (typeof DependencyService !== "undefined")
+                    DependencyService.reportMissing("qalc", "Calculator");
             }
         }
 
@@ -989,6 +1009,12 @@ Scope {
         command: ["/bin/sh", "-c", "exec inotifywait -e delete_self " + lockFile + " 2>/dev/null"]
         running: false
         onExited: (code, status) => {
+            if (code === 127 || code === 126) {
+                if (typeof DependencyService !== "undefined")
+                    DependencyService.reportMissing("inotifywait", "Launcher");
+                return;
+            }
+            if (code !== 0) return;
             if (root._sessionOpen && root.active && !root._fadingOut && lockWatcher.epoch === root._lockEpoch) {
                 root.hide();
             }
@@ -998,7 +1024,7 @@ Scope {
     // Procesos Clipboard
     Process {
         id: clipListProc
-        command: ["cliphist", "list"]
+        command: ["/bin/sh", "-c", "exec cliphist list"]
         running: false
 
         property var _incomingBuffer: []
@@ -1045,7 +1071,22 @@ Scope {
                 }
             }
         }
-        onExited: {
+        onExited: (code, status) => {
+            if (code === 127 || code === 126) {
+                _incomingBuffer = []
+                root._clipPendingRestart = false
+                if (typeof DependencyService !== "undefined")
+                    DependencyService.reportMissing("cliphist", "Launcher (Clipboard)")
+                return
+            }
+            if (code !== 0) {
+                _incomingBuffer = []
+                if (root._clipPendingRestart) {
+                    root._clipPendingRestart = false
+                    running = true
+                }
+                return
+            }
             if (_incomingBuffer.length > 0) {
                 root.clipAllItems = _incomingBuffer
                 root.clipFilterItems(shell.searchInput.text.startsWith(":") ? shell.searchInput.text.slice(1) : "")
@@ -1077,6 +1118,12 @@ Scope {
                 if (finishedPath !== "" && finishedPath === root.clipPreviewImagePath) {
                     root.activePreviewSource = "file://" + finishedPath
                 }
+            }
+        }
+        onExited: (code, status) => {
+            if (code === 127 || code === 126) {
+                if (typeof DependencyService !== "undefined")
+                    DependencyService.reportMissing("cliphist", "Launcher (Clipboard)")
             }
         }
     }

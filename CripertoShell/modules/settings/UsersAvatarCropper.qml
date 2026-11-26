@@ -17,6 +17,7 @@ Item {
 
     property bool open: false
     property string outputPath: ""
+    property string errorText: ""
     signal cropped(string path)
 
     // Estado de zoom/pan
@@ -30,6 +31,7 @@ Item {
     // Helpers
 
     function cancel() {
+        root.errorText = ""
         root.open = false
         UsersState.pickedAvatarPath = ""
     }
@@ -110,22 +112,29 @@ Item {
         var cw = Math.min(srcImage.sourceSize.width  - cx, Math.round(cropSize * scaleX))
         var ch = Math.min(srcImage.sourceSize.height - cy, Math.round(cropSize * scaleY))
 
+        root.errorText = ""
+        if (typeof DependencyService !== "undefined"
+                && !DependencyService.has("magick")
+                && !DependencyService.has("convert")) {
+            DependencyService.require("magick", I18n.t("config.users.crop_title", "Recortar imagen"))
+            root.errorText = I18n.t("config.users.crop_missing_magick", "Falta ImageMagick (magick / convert) para recortar la imagen.")
+            return
+        }
+
         var src = String(UsersState.pickedAvatarPath).replace(/^file:\/\//, "")
         var ts  = Date.now()
         var dst = "/tmp/qs-avatar-" + ts + ".png"
 
         cropProc.command = ["sh", "-c",
-            "convert " + _shq(src) +
-            " -crop " + cw + "x" + ch + "+" + cx + "+" + cy +
-            " +repage -resize 256x256 " + _shq(dst) +
-            " && echo " + _shq(dst)
+            "bin=''; " +
+            "if command -v magick >/dev/null 2>&1; then bin=magick; " +
+            "elif command -v convert >/dev/null 2>&1; then bin=convert; " +
+            "else exit 127; fi; " +
+            "\"$bin\" \"$1\" -crop \"$2\" +repage -resize 256x256 \"$3\" && printf '%s\\n' \"$3\"",
+            "_", src, cw + "x" + ch + "+" + cx + "+" + cy, dst
         ]
         cropProc.running = false
         cropProc.running = true
-    }
-
-    function _shq(s) {
-        return "'" + String(s).replace(/'/g, "'\\''") + "'"
     }
 
     // Conexiones
@@ -135,10 +144,11 @@ Item {
         function onPickedAvatarPathChanged() {
             if (UsersState.pickedAvatarPath !== "") {
                 // Resetear estado antes de abrir
-                root.imgScale  = 1.0
-                root.panX      = 0
-                root.panY      = 0
-                root.baseWidth = 0
+                root.errorText  = ""
+                root.imgScale   = 1.0
+                root.panX       = 0
+                root.panY       = 0
+                root.baseWidth  = 0
                 root.baseHeight = 0
                 root.open = true
             }
@@ -154,16 +164,22 @@ Item {
                     root.outputPath = out
                     UsersState.pendingAvatarTempPath = out
                     root.cropped(out)
+                    root.open = false
+                    UsersState.pickedAvatarPath = ""
                 }
-                root.open = false
-                UsersState.pickedAvatarPath = ""
             }
         }
         onExited: (code, status) => {
+            if (code === 127 || code === 126) {
+                console.warn("[UsersAvatarCropper] ImageMagick (magick/convert) no encontrado, code:", code)
+                if (typeof DependencyService !== "undefined")
+                    DependencyService.require("magick", I18n.t("config.users.crop_title", "Recortar imagen"))
+                root.errorText = I18n.t("config.users.crop_missing_magick", "Falta ImageMagick (magick / convert) para recortar la imagen.")
+                return
+            }
             if (code !== 0) {
-                console.warn("[UsersAvatarCropper] convert falló código", code)
-                root.open = false
-                UsersState.pickedAvatarPath = ""
+                console.warn("[UsersAvatarCropper] magick/convert falló código", code)
+                root.errorText = I18n.t("config.users.crop_error", "No se pudo recortar la imagen.")
             }
         }
     }
@@ -357,6 +373,17 @@ Item {
                              "Arrastrá para mover · rueda del mouse para hacer zoom")
                 color: Theme.muted
                 font.pixelSize: 11
+                font.family: Theme.fontFamily
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                visible: root.errorText !== ""
+                Layout.fillWidth: true
+                text: root.errorText
+                color: Theme.danger
+                font.pixelSize: 12
                 font.family: Theme.fontFamily
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap

@@ -60,6 +60,22 @@ Rectangle {
 
     property int _lastSentBrightnessPct: -1
     property int _pendingBrightnessPct: -1
+    property bool _brightnessDepPrompted: false
+    property double _lastBrightnessPromptMs: 0
+
+    function _ensureBrightnessctl(isCommit) {
+        if (typeof DependencyService !== "undefined" && !DependencyService.has("brightnessctl")) {
+            var now = Date.now();
+            if (!_brightnessDepPrompted && (now - _lastBrightnessPromptMs > 1000)) {
+                _brightnessDepPrompted = true;
+                _lastBrightnessPromptMs = now;
+                DependencyService.require("brightnessctl", "Brightness");
+            }
+            if (isCommit) _brightnessDepPrompted = false;
+            return false;
+        }
+        return true;
+    }
 
     Timer {
         id: brightnessThrottleTimer
@@ -68,6 +84,7 @@ Rectangle {
         onTriggered: {
             var pct = card._pendingBrightnessPct;
             if (pct >= 0 && pct !== card._lastSentBrightnessPct) {
+                if (!card._ensureBrightnessctl(false)) return;
                 card._lastSentBrightnessPct = pct;
                 Quickshell.execDetached(["brightnessctl", "set", pct + "%"]);
             }
@@ -78,6 +95,7 @@ Rectangle {
         if (!isFinite(val)) return;
         var pct = Math.max(5, Math.min(100, Math.round(val * 100)));
         if (OsdManager.hasPhysicalBacklight) {
+            if (!_ensureBrightnessctl(false)) return;
             if (pct === _lastSentBrightnessPct) return;
             _pendingBrightnessPct = pct;
             if (!brightnessThrottleTimer.running) {
@@ -95,6 +113,8 @@ Rectangle {
         var pct = Math.max(5, Math.min(100, Math.round(val * 100)));
         if (OsdManager.hasPhysicalBacklight) {
             brightnessThrottleTimer.stop();
+            if (!_ensureBrightnessctl(true)) return;
+            _brightnessDepPrompted = false;
             if (pct !== _lastSentBrightnessPct) {
                 _lastSentBrightnessPct = pct;
                 Quickshell.execDetached(["brightnessctl", "set", pct + "%"]);

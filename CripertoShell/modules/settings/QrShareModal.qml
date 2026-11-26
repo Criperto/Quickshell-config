@@ -38,6 +38,8 @@ Item {
 
     function open(ssidName, uuid, originItem) {
         if (!ssidName || ssidName === "") return;
+        if (typeof DependencyService !== "undefined" && !DependencyService.require("qrencode", "Wi-Fi QR"))
+            return;
         qrRoot.ssid = String(ssidName);
         qrRoot.targetUuid = String(uuid || "");
         qrRoot.qrSvgData = "";
@@ -79,7 +81,7 @@ Item {
 
                 if (mgmt.indexOf("802-1x") !== -1 || mgmt.indexOf("wpa-eap") !== -1) {
                     qrRoot.loading = false;
-                    qrRoot.statusMessage(I18n.t("config.wifi.forget_error", "No se pudo generar el QR."), false);
+                    qrRoot.statusMessage(I18n.t("config.wifi.qr_error", "No se pudo generar el QR."), false);
                     qrShell.close();
                     return;
                 }
@@ -92,14 +94,20 @@ Item {
                     payload = "WIFI:T:nopass;S:" + escSsid + ";;";
                 }
 
-                qrProc.command = ["qrencode", "-o", "-", "-t", "SVG", payload];
+                if (typeof DependencyService !== "undefined" && !DependencyService.require("qrencode", "Wi-Fi QR")) {
+                    qrRoot.loading = false;
+                    qrShell.close();
+                    return;
+                }
+
+                qrProc.command = ["/bin/sh", "-c", "exec qrencode -o - -t SVG \"$1\"", "_", payload];
                 qrProc.running = true;
             }
         }
         onExited: (code, status) => {
             if (code !== 0) {
                 qrRoot.loading = false;
-                qrRoot.statusMessage(I18n.t("config.wifi.forget_error", "No se pudo generar el QR."), false);
+                qrRoot.statusMessage(I18n.t("config.wifi.qr_error", "No se pudo generar el QR."), false);
                 qrShell.close();
             }
         }
@@ -116,8 +124,15 @@ Item {
         }
         onExited: (code, status) => {
             qrRoot.loading = false;
+            if (code === 127 || code === 126) {
+                qrRoot.qrSvgData = "";
+                if (typeof DependencyService !== "undefined")
+                    DependencyService.reportMissing("qrencode", "Wi-Fi QR");
+                qrShell.close();
+                return;
+            }
             if (code !== 0 || qrRoot.qrSvgData === "") {
-                qrRoot.statusMessage(I18n.t("config.wifi.forget_error", "No se pudo generar el QR."), false);
+                qrRoot.statusMessage(I18n.t("config.wifi.qr_error", "No se pudo generar el QR."), false);
                 qrShell.close();
             }
         }
