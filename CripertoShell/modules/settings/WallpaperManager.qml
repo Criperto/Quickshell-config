@@ -351,7 +351,9 @@ Item {
                                         source: "file://" + modelData
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
+                                        cache: false
                                         smooth: true
+                                        sourceSize: Qt.size(206, 150)
                                     }
 
                                     Rectangle {

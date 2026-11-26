@@ -130,135 +130,10 @@ Scope {
 
     // Linger 250ms para permitir animación de cierre (espejo OverviewApplet).
     property bool keepActive: false
+    property bool _storagePollingStarted: false
     property string _pendingModuleId: ""
     property string _pendingWifiSsid: ""
     property bool   _pendingWifiRequiresPassword: false
-    readonly property string searchQuery: ConfigAppState.searchQuery
-
-    readonly property var currentModuleMeta: ConfigRegistry.findModule(ConfigAppState.activeModuleId) || null
-
-    property var _filterCache: ({})
-    property string _filterRebuildKey: ""
-
-    function _rebuildFilterCache() {
-        var result = {}
-        var cats = ConfigRegistry.categories
-        for (var i = 0; i < cats.length; i++) {
-            result[cats[i].id] = root.getFilteredModules(cats[i].modules)
-        }
-        root._filterRebuildKey = root.searchQuery === "" ? ":" : root.searchQuery
-        root._filterCache = result
-    }
-
-    readonly property string _i18nWatch: I18n.currentLanguage
-    on_I18nWatchChanged: {
-        root._rebuildFilterCache()
-    }
-
-    Connections {
-        target: ConfigAppState
-        function onSearchQueryChanged() {
-            root._rebuildFilterCache()
-        }
-    }
-
-    Connections {
-        target: ConfigRegistry
-        function onCategoriesChanged() {
-            root._rebuildFilterCache()
-        }
-    }
-
-    Connections {
-        target: BluetoothState
-        function onAvailableChanged() {
-            root._rebuildFilterCache()
-            if (!BluetoothState.available && ConfigAppState.activeModuleId === "bluetooth") {
-                ConfigAppState.activeModuleId = "wifi"
-            }
-        }
-    }
-
-    function getTranslationKeysForModule(moduleId) {
-        if (moduleId === "fonts") return ["font"];
-        if (moduleId === "dotfiles" || moduleId === "thispc") return ["about"];
-        if (moduleId === "shortcuts") return ["shortcuts", "shortcuts_title", "shortcuts_subtitle"];
-        return [moduleId];
-    }
-
-    function containsText(obj, text) {
-        if (!obj) return false;
-        if (typeof obj === "string") {
-            return obj.toLowerCase().indexOf(text) !== -1;
-        }
-        if (Array.isArray(obj)) {
-            for (var i = 0; i < obj.length; i++) {
-                if (containsText(obj[i], text)) return true;
-            }
-            return false;
-        }
-        if (typeof obj === "object") {
-            for (var key in obj) {
-                if (obj.hasOwnProperty(key)) {
-                    if (containsText(obj[key], text)) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    function matchModule(module, query) {
-        if (!query || query.trim() === "") return true;
-        var q = query.toLowerCase().trim();
-
-        if ((module.title || "").toLowerCase().indexOf(q) !== -1) return true;
-        if ((module.id || "").toLowerCase().indexOf(q) !== -1) return true;
-
-        if (module.schema && module.schema.length > 0) {
-            for (var sIdx = 0; sIdx < module.schema.length; sIdx++) {
-                var entry = module.schema[sIdx];
-                if (!entry) continue;
-                if (containsText(entry.header, q) || containsText(entry.subheader, q)
-                        || containsText(entry.label, q) || containsText(entry.comment, q)
-                        || containsText(entry.help, q) || containsText(entry.labels, q)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        var transKeys = getTranslationKeysForModule(module.id);
-        for (var i = 0; i < transKeys.length; i++) {
-            var tKey = transKeys[i];
-            if (I18n.strings && I18n.strings.config && I18n.strings.config[tKey]) {
-                if (containsText(I18n.strings.config[tKey], q)) return true;
-            }
-            if (I18n.stringsFallback && I18n.stringsFallback.config && I18n.stringsFallback.config[tKey]) {
-                if (containsText(I18n.stringsFallback.config[tKey], q)) return true;
-            }
-        }
-        return false;
-    }
-
-    function getFilteredModules(modules) {
-        var filtered = [];
-        for (var i = 0; i < modules.length; i++) {
-            if (matchModule(modules[i], searchQuery)) {
-                filtered.push(modules[i]);
-            }
-        }
-        return filtered;
-    }
-
-    function countVisibleModules(modules) {
-        var count = 0;
-        for (var i = 0; i < modules.length; i++) {
-            if (matchModule(modules[i], searchQuery)) {
-                count++;
-            }
-        }
-        return count;
-    }
 
     Timer {
         id: lingerTimer
@@ -293,13 +168,17 @@ Scope {
             if (ConfigAppState.visible) {
                 lingerTimer.stop()
                 root.keepActive = true
-                root._rebuildFilterCache()
+                if (loader.item) loader.item._rebuildFilterCache()
                 if (ConfigAppState.activeModuleId === "storage") {
+                    root._storagePollingStarted = true;
                     StorageInfo.startRemovablePolling();
                 }
             } else {
                 lingerTimer.restart()
-                StorageInfo.stopRemovablePolling();
+                if (root._storagePollingStarted) {
+                    root._storagePollingStarted = false;
+                    StorageInfo.stopRemovablePolling();
+                }
             }
         }
     }
@@ -338,6 +217,131 @@ Scope {
         FloatingWindow {
             id: win
             title: "qs-config"
+
+            readonly property string searchQuery: ConfigAppState.searchQuery
+            readonly property var currentModuleMeta: ConfigRegistry.findModule(ConfigAppState.activeModuleId) || null
+            property var _filterCache: ({})
+            property string _filterRebuildKey: ""
+
+            function _rebuildFilterCache() {
+                var result = {}
+                var cats = ConfigRegistry.categories
+                for (var i = 0; i < cats.length; i++) {
+                    result[cats[i].id] = win.getFilteredModules(cats[i].modules)
+                }
+                win._filterRebuildKey = win.searchQuery === "" ? ":" : win.searchQuery
+                win._filterCache = result
+            }
+
+            readonly property string _i18nWatch: I18n.currentLanguage
+            on_I18nWatchChanged: {
+                win._rebuildFilterCache()
+            }
+
+            Connections {
+                target: ConfigAppState
+                function onSearchQueryChanged() {
+                    win._rebuildFilterCache()
+                }
+            }
+
+            Connections {
+                target: ConfigRegistry
+                function onCategoriesChanged() {
+                    win._rebuildFilterCache()
+                }
+            }
+
+            Connections {
+                target: BluetoothState
+                function onAvailableChanged() {
+                    win._rebuildFilterCache()
+                    if (!BluetoothState.available && ConfigAppState.activeModuleId === "bluetooth") {
+                        ConfigAppState.activeModuleId = "wifi"
+                    }
+                }
+            }
+
+            function getTranslationKeysForModule(moduleId) {
+                if (moduleId === "fonts") return ["font"];
+                if (moduleId === "dotfiles" || moduleId === "thispc") return ["about"];
+                if (moduleId === "shortcuts") return ["shortcuts", "shortcuts_title", "shortcuts_subtitle"];
+                return [moduleId];
+            }
+
+            function containsText(obj, text) {
+                if (!obj) return false;
+                if (typeof obj === "string") {
+                    return obj.toLowerCase().indexOf(text) !== -1;
+                }
+                if (Array.isArray(obj)) {
+                    for (var i = 0; i < obj.length; i++) {
+                        if (containsText(obj[i], text)) return true;
+                    }
+                    return false;
+                }
+                if (typeof obj === "object") {
+                    for (var key in obj) {
+                        if (obj.hasOwnProperty(key)) {
+                            if (containsText(obj[key], text)) return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            function matchModule(module, query) {
+                if (!query || query.trim() === "") return true;
+                var q = query.toLowerCase().trim();
+
+                if ((module.title || "").toLowerCase().indexOf(q) !== -1) return true;
+                if ((module.id || "").toLowerCase().indexOf(q) !== -1) return true;
+
+                if (module.schema && module.schema.length > 0) {
+                    for (var sIdx = 0; sIdx < module.schema.length; sIdx++) {
+                        var entry = module.schema[sIdx];
+                        if (!entry) continue;
+                        if (containsText(entry.header, q) || containsText(entry.subheader, q)
+                                || containsText(entry.label, q) || containsText(entry.comment, q)
+                                || containsText(entry.help, q) || containsText(entry.labels, q)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+
+                var transKeys = getTranslationKeysForModule(module.id);
+                for (var i = 0; i < transKeys.length; i++) {
+                    var tKey = transKeys[i];
+                    if (I18n.strings && I18n.strings.config && I18n.strings.config[tKey]) {
+                        if (containsText(I18n.strings.config[tKey], q)) return true;
+                    }
+                    if (I18n.stringsFallback && I18n.stringsFallback.config && I18n.stringsFallback.config[tKey]) {
+                        if (containsText(I18n.stringsFallback.config[tKey], q)) return true;
+                    }
+                }
+                return false;
+            }
+
+            function getFilteredModules(modules) {
+                var filtered = [];
+                for (var i = 0; i < modules.length; i++) {
+                    if (matchModule(modules[i], searchQuery)) {
+                        filtered.push(modules[i]);
+                    }
+                }
+                return filtered;
+            }
+
+            function countVisibleModules(modules) {
+                var count = 0;
+                for (var i = 0; i < modules.length; i++) {
+                    if (matchModule(modules[i], searchQuery)) {
+                        count++;
+                    }
+                }
+                return count;
+            }
 
             readonly property var  _mon:       Hyprland.focusedMonitor
             readonly property real _monScale:  (_mon && _mon.scale > 0) ? _mon.scale : 1.0
@@ -638,7 +642,7 @@ Scope {
                             // Inicialización en Carga
                             Component.onCompleted: {
                                 contentPanel._syncFlatModulesModel()
-                                root._rebuildFilterCache()
+                                win._rebuildFilterCache()
                             }
 
                             // Scroll animator mantenido para autoScrollTo
@@ -711,7 +715,7 @@ Scope {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 8
-                                    visible: root.currentModuleMeta !== null
+                                    visible: win.currentModuleMeta !== null
 
                                     Image {
                                         width: 16
@@ -719,11 +723,11 @@ Scope {
                                         sourceSize: Qt.size(16, 16)
                                         fillMode: Image.PreserveAspectFit
                                         source: {
-                                            if (!root.currentModuleMeta)
+                                            if (!win.currentModuleMeta)
                                                 return ""
-                                            if (root.currentModuleMeta.id === "distro" && DistroInfo.logoPath !== "")
+                                            if (win.currentModuleMeta.id === "distro" && DistroInfo.logoPath !== "")
                                                 return DistroInfo.logoPath
-                                            return Theme.iconsPath + root.currentModuleMeta.icon
+                                            return Theme.iconsPath + win.currentModuleMeta.icon
                                         }
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
@@ -734,7 +738,7 @@ Scope {
 
                                     Text {
                                         Layout.fillWidth: true
-                                        text: root.currentModuleMeta ? root.currentModuleMeta.title : ""
+                                        text: win.currentModuleMeta ? win.currentModuleMeta.title : ""
                                         color: Theme.text
                                         font { pixelSize: Theme.fontSizeTitle; bold: true; family: Theme.fontFamily }
                                         elide: Text.ElideRight
@@ -957,6 +961,7 @@ Scope {
                                             id: avatarImg
                                             anchors.fill: parent
                                             source: UserInfo.avatarPath
+                                            sourceSize: Qt.size(96, 96)
                                             fillMode: Image.PreserveAspectCrop
                                             cache: false
                                             asynchronous: true
@@ -1128,8 +1133,8 @@ Scope {
                                                     spacing: 2
                                                     visible: {
                                                         var lang = I18n.currentLanguage
-                                                        var cached = root._filterCache[catLayout.modelData.id]
-                                                        return cached ? cached.length > 0 : root.countVisibleModules(modelData.modules) > 0
+                                                        var cached = win._filterCache[catLayout.modelData.id]
+                                                        return cached ? cached.length > 0 : win.countVisibleModules(modelData.modules) > 0
                                                     }
 
                                                     // Header categoría
@@ -1169,7 +1174,7 @@ Scope {
                                                     Repeater {
                                                         model: {
                                                             var lang = I18n.currentLanguage
-                                                            return root._filterCache[catLayout.modelData.id] || catLayout.modelData.modules
+                                                            return win._filterCache[catLayout.modelData.id] || catLayout.modelData.modules
                                                         }
 
                                                         delegate: Rectangle {
@@ -1276,10 +1281,10 @@ Scope {
                     }
                 }
             }
-        }
-    }
 
-    ContextMenu {
-        id: sharedContextMenu
+            ContextMenu {
+                id: sharedContextMenu
+            }
+        }
     }
 }

@@ -765,6 +765,50 @@ done
     property var appNameMap: ({})
     property var appLowerMap: ({})
 
+    readonly property var _configModuleMeta: ({
+        "wifi":                { id: "wifi",                titleKey: "config.modules.wifi",                fallbackTitle: "Wi-Fi",                    icon: "wifi-3.svg" },
+        "bluetooth":           { id: "bluetooth",           titleKey: "config.modules.bluetooth",           fallbackTitle: "Bluetooth",                icon: "bluetooth.svg" },
+        "audio":               { id: "audio",               titleKey: "config.modules.audio",               fallbackTitle: "Audio",                    icon: "audio-volume-high.svg" },
+        "datetime":            { id: "datetime",            titleKey: "config.modules.datetime",            fallbackTitle: "Fecha y hora",             icon: "calendar.svg" },
+        "displays":            { id: "displays",            titleKey: "config.modules.displays",            fallbackTitle: "Pantallas",                icon: "monitor.svg" },
+        "energy":              { id: "energy",              titleKey: "config.modules.energy",              fallbackTitle: "Energía",                  icon: "bolt.svg" },
+        "storage":             { id: "storage",             titleKey: "config.modules.storage",             fallbackTitle: "Almacenamiento",           icon: "usage.svg" },
+        "language":            { id: "language",            titleKey: "config.modules.language",            fallbackTitle: "Idioma",                   icon: "language.svg" },
+        "recording":           { id: "recording",           titleKey: "config.modules.recording",           fallbackTitle: "Grabación",                icon: "screen-record.svg" },
+        "shortcuts":           { id: "shortcuts",           titleKey: "config.modules.shortcuts",           fallbackTitle: "Atajos",                   icon: "keyboard.svg" },
+        "users":               { id: "users",               titleKey: "config.modules.users",               fallbackTitle: "Usuarios",                 icon: "settings.svg" },
+        "hyprland_general":    { id: "hyprland_general",    titleKey: "config.hyprland.header_general",     fallbackTitle: "General y Bordes",         icon: "adjust.svg" },
+        "hyprland_decoration": { id: "hyprland_decoration", titleKey: "config.hyprland.header_decoration",  fallbackTitle: "Decoración y Opacidad",    icon: "wallpaper.svg" },
+        "hyprland_shadows":    { id: "hyprland_shadows",    titleKey: "config.hyprland.header_shadows",     fallbackTitle: "Sombras",                  icon: "visibility.svg" },
+        "hyprland_blur":       { id: "hyprland_blur",       titleKey: "config.hyprland.header_blur",        fallbackTitle: "Desenfoque",               icon: "high-quality.svg" },
+        "hyprland_effects":    { id: "hyprland_effects",    titleKey: "config.hyprland.header_effects",     fallbackTitle: "Efectos de Ventana",       icon: "toy.svg" },
+        "hyprland_animations": { id: "hyprland_animations", titleKey: "config.hyprland.header_animations",  fallbackTitle: "Animaciones",              icon: "play.svg" },
+        "hyprland_layout":     { id: "hyprland_layout",     titleKey: "config.hyprland.header_layout",      fallbackTitle: "Layouts de Mosaico",       icon: "diagram.svg" },
+        "hyprland_input":      { id: "hyprland_input",      titleKey: "config.hyprland.header_input",       fallbackTitle: "Teclado y Ratón",          icon: "keyboard.svg" },
+        "hyprland_touchpad":   { id: "hyprland_touchpad",   titleKey: "config.hyprland.header_touchpad",    fallbackTitle: "Touchpad, Tablet y Táctil",icon: "mouse.svg" },
+        "hyprland_gestures":   { id: "hyprland_gestures",   titleKey: "config.hyprland.header_gestures",    fallbackTitle: "Gestos",                   icon: "refresh.svg" },
+        "hyprland_cursor":     { id: "hyprland_cursor",     titleKey: "config.hyprland.header_cursor",      fallbackTitle: "Cursor y Zoom",            icon: "center-focus.svg" },
+        "hyprland_layers":     { id: "hyprland_layers",     titleKey: "config.hyprland.header_layers",      fallbackTitle: "Capas",                    icon: "tab.svg" },
+        "hyprland_render":     { id: "hyprland_render",     titleKey: "config.hyprland.header_render",      fallbackTitle: "Renderizado, GPU y Sistema",icon: "devices.svg" },
+        "general":             { id: "general",             titleKey: "config.modules.general",             fallbackTitle: "General",                  icon: "adjust.svg" },
+        "bar":                 { id: "bar",                 titleKey: "config.modules.bar",                 fallbackTitle: "Barra",                    icon: "tab.svg" },
+        "dock":                { id: "dock",                titleKey: "config.modules.dock",                fallbackTitle: "Dock",                     icon: "dock.svg" },
+        "icontheme":           { id: "icontheme",           titleKey: "config.modules.icontheme",           fallbackTitle: "Iconos",                   icon: "image.svg" },
+        "fonts":               { id: "fonts",               titleKey: "config.modules.fonts",               fallbackTitle: "Fuentes",                  icon: "docs.svg" },
+        "notifosd":            { id: "notifosd",            titleKey: "config.modules.notifosd",            fallbackTitle: "Notificaciones",           icon: "notifications.svg" },
+        "overview":            { id: "overview",            titleKey: "config.modules.overview",            fallbackTitle: "Overview",                 icon: "activity.svg" },
+        "sidepanel":           { id: "sidepanel",           titleKey: "config.modules.sidepanel",           fallbackTitle: "Panel lateral",            icon: "tab.svg" },
+        "theme":               { id: "theme",               titleKey: "config.modules.theme",               fallbackTitle: "Tema",                     icon: "settings.svg" },
+        "wallpaper":           { id: "wallpaper",           titleKey: "config.modules.wallpaper",           fallbackTitle: "Fondo de pantalla",        icon: "wallpaper.svg" },
+        "lockscreen":          { id: "lockscreen",          titleKey: "config.modules.lockscreen",          fallbackTitle: "Pantalla de bloqueo",      icon: "lock.svg" },
+        "wallpaper_searcher":  { id: "wallpaper_searcher",  titleKey: "config.modules.wallpaper_searcher",  fallbackTitle: "Buscador de fondos",       icon: "wallpaper.svg" },
+        "applauncher":         { id: "applauncher",         titleKey: "config.modules.applauncher",         fallbackTitle: "Lanzador",                 icon: "apps.svg" },
+        "weather":             { id: "weather",             titleKey: "config.modules.weather",             fallbackTitle: "Clima",                    icon: "weather/partly-cloudy-day.svg" },
+        "distro":              { id: "distro",              titleKey: "config.modules.distro",              fallbackTitle: "Distribución",             icon: "lightbulb.svg" },
+        "dotfiles":            { id: "dotfiles",            titleKey: "config.modules.dotfiles",            fallbackTitle: "Dotfiles",                 icon: "folder.svg" },
+        "thispc":              { id: "thispc",              titleKey: "config.modules.thispc",              fallbackTitle: "Este equipo",              icon: "devices.svg" }
+    })
+
     function _buildConfigAppActions() {
         var actions = []
         var recents = (typeof ConfigAppState !== "undefined" && ConfigAppState.recentModuleIds) ? ConfigAppState.recentModuleIds : []
@@ -776,9 +820,13 @@ done
 
         for (var i = 0; i < recents.length; i++) {
             var mid = recents[i]
-            var mod = (typeof ConfigRegistry !== "undefined") ? ConfigRegistry.findModule(mid) : null
-            if (!mod) continue
-            var title = mod.title || mid
+            var lookupId = (mid === "hyprland") ? "hyprland_general" : mid
+            if (lookupId === "bluetooth" && !BluetoothState.available) continue
+            var meta = _configModuleMeta[lookupId]
+            if (!meta) continue
+            var title = (lookupId === "wifi" && !WifiState.wifiAvailable)
+                ? I18n.t("config.modules.ethernet", "Ethernet")
+                : I18n.t(meta.titleKey, meta.fallbackTitle)
             actions.push({
                 id: mid,
                 name: title,

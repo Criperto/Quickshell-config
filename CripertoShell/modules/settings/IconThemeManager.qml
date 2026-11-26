@@ -297,6 +297,8 @@ Item {
                                             Layout.preferredWidth: 52
                                             Layout.preferredHeight: 52
                                             asynchronous: true
+                                            cache: false
+                                            sourceSize: Qt.size(64, 64)
                                             fillMode: Image.PreserveAspectFit
                                             source: {
                                                 var p = root.resolvedMap[modelData]

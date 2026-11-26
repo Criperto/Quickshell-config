@@ -47,11 +47,11 @@ Item {
         live: root.effectiveActive && root.sharedSource === null
         mipmap: true
         smooth: true
-        sourceItem: root.wallpaperItem
+        sourceItem: root.sharedSource === null ? root.wallpaperItem : null
         sourceRect: root.wallpaperItem ? Qt.rect(-root.wallpaperItem.x, -root.wallpaperItem.y, root.screenSize.width, root.screenSize.height) : Qt.rect(0, 0, root.screenSize.width, root.screenSize.height)
         width: root.screenSize.width
         height: root.screenSize.height
-        textureSize: Qt.size(Math.round(root.screenSize.width), Math.round(root.screenSize.height))
+        textureSize: root.sharedSource === null ? Qt.size(Math.round(root.screenSize.width), Math.round(root.screenSize.height)) : Qt.size(0, 0)
     }
 
     readonly property var effectiveSource: root.sharedSource ? root.sharedSource : fallbackWallSource

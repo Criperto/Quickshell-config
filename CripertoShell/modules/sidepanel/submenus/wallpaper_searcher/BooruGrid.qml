@@ -21,11 +21,17 @@ Item {
     property bool isResizing: false
 
     readonly property int cellGap: 8
+    readonly property real _halfGap: cellGap / 2
 
     property int _stableCols: 2
-    readonly property real _usableWidth: Math.max(100, width - leftPadding - rightPadding - (vbar ? vbar.reservedSpace : 0))
+    readonly property real _usableWidth: Math.max(
+        100,
+        width - Math.max(0, leftPadding - _halfGap) - Math.max(0, rightPadding - _halfGap) - (vbar ? vbar.reservedSpace : 0)
+    )
     readonly property int cols: isResizing ? _stableCols : Math.max(2, Math.floor(_usableWidth / 220))
-    readonly property real cellW: (_usableWidth - (cols - 1) * cellGap) / cols
+    readonly property real cellW: Math.floor(_usableWidth / cols)
+    readonly property real cardW: Math.max(60, cellW - cellGap)
+    readonly property real cellH: Math.round(cardW / 0.85) + cellGap
 
     Component.onCompleted: {
         _stableCols = Math.max(2, Math.floor(_usableWidth / 220))
@@ -110,16 +116,17 @@ Item {
         }
     }
 
-    // Scroll + Grid
-    Flickable {
-        id: flick
+    // Scroll + Grid virtualizado
+    GridView {
+        id: gridView
         anchors.fill: parent
-        leftMargin: root.leftPadding
-        rightMargin: root.rightPadding
+        leftMargin: Math.max(0, root.leftPadding - root._halfGap)
+        rightMargin: Math.max(0, root.rightPadding - root._halfGap) + (vbar ? vbar.reservedSpace : 0)
         topMargin: root.topPadding
         bottomMargin: root.bottomPadding
-        contentWidth: width - (root.leftPadding + root.rightPadding)
-        contentHeight: gridFlow.implicitHeight + 8
+        cellWidth: root.cellW
+        cellHeight: root.cellH
+        cacheBuffer: Math.max(200, Math.round(root.cellH * 2))
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         flickDeceleration: 600
@@ -129,27 +136,28 @@ Item {
             id: vbar
         }
 
-        Flow {
-            id: gridFlow
-            width: flick.contentWidth - vbar.reservedSpace
-            spacing: root.cellGap
+        model: BooruService.posts
+        delegate: Item {
+            id: cardCell
+            required property var modelData
+            width: gridView.cellWidth
+            height: gridView.cellHeight
+            z: cardItem.z
 
-            Repeater {
-                model: BooruService.posts
-                delegate: BooruCard {
-                    required property var modelData
-                    post: modelData
-                    width: root.cellW
-                    height: width / ratio
-                    isResizing: root.isResizing
-                }
+            BooruCard {
+                id: cardItem
+                anchors.centerIn: parent
+                post: cardCell.modelData
+                width: root.cardW
+                height: Math.min(parent.height - root.cellGap, width / ratio)
+                isResizing: root.isResizing
             }
         }
 
         // Reset scroll al cambiar de página/búsqueda
         Connections {
             target: BooruService
-            function onPostsChanged() { flick.contentY = -flick.topMargin }
+            function onPostsChanged() { gridView.contentY = -gridView.topMargin }
         }
     }
 }

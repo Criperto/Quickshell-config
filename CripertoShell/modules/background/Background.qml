@@ -671,6 +671,9 @@ Scope {
                 cache: false
                 mipmap: false
 
+                readonly property real _maxZoom: Math.max(1.0, (bgScope.zoomPercent / 100.0) * 1.1)
+                sourceSize: Qt.size(Math.max(1, Math.ceil(_screenW * _maxZoom)), Math.max(1, Math.ceil(_screenH * _maxZoom)))
+
                 opacity: 1
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled
@@ -748,7 +751,7 @@ Scope {
                 Item {
                     id: ambientBlurLayer
                     anchors.fill: parent
-                    visible: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    visible: opacity > 0.01 && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     opacity: (bgScope.isHotplugAnimating || bgScope.isZoomedOrZooming) ? 1.0 : 0.0
                     Behavior on opacity {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -772,11 +775,11 @@ Scope {
                             id: ambientBlurImg
                             anchors.fill: parent
                             fillMode: Image.PreserveAspectCrop
-                            source: bgScope.ambientWallpaperPath
+                            source: ambientBlurLayer.visible ? bgScope.ambientWallpaperPath : ""
                             asynchronous: true
                             smooth: true
                             mipmap: false
-                            cache: true
+                            cache: false
                             sourceSize: Qt.size(Math.max(1, parent.width), Math.max(1, parent.height))
                             visible: status === Image.Ready
 
@@ -1166,7 +1169,7 @@ Scope {
                             anchors.fill: parent
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: true
+                            cache: false
                             smooth: true
                             mipmap: false
                             z: 1
@@ -1192,7 +1195,7 @@ Scope {
                             anchors.fill: parent
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: true
+                            cache: false
                             smooth: true
                             mipmap: false
                             z: 1

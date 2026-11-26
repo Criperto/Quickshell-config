@@ -1219,13 +1219,13 @@ Item {
                             Image {
                                 id: monWallpaperImg
                                 anchors.fill: parent
-                                source: root.currentWallpaperPath !== "" ? ((root.currentWallpaperPath.indexOf("://") !== -1 ? "" : "file://") + root.currentWallpaperPath) : ""
+                                source: (!root.isLaptop && root.currentWallpaperPath !== "") ? ((root.currentWallpaperPath.indexOf("://") !== -1 ? "" : "file://") + root.currentWallpaperPath) : ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
-                                cache: true
+                                cache: false
                                 smooth: true
                                 mipmap: true
-                                sourceSize: Qt.size(Math.round(stationContainer.screenW * 2), Math.round(stationContainer.screenH * 2))
+                                sourceSize: Qt.size(640, 360)
                                 visible: status === Image.Ready
                             }
 
@@ -1292,13 +1292,13 @@ Item {
                             Image {
                                 id: lapWallpaperImg
                                 anchors.fill: parent
-                                source: root.currentWallpaperPath !== "" ? ((root.currentWallpaperPath.indexOf("://") !== -1 ? "" : "file://") + root.currentWallpaperPath) : ""
+                                source: (root.isLaptop && root.currentWallpaperPath !== "") ? ((root.currentWallpaperPath.indexOf("://") !== -1 ? "" : "file://") + root.currentWallpaperPath) : ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
-                                cache: true
+                                cache: false
                                 smooth: true
                                 mipmap: true
-                                sourceSize: Qt.size(Math.round(stationContainer.screenW * 2), Math.round(stationContainer.screenH * 2))
+                                sourceSize: Qt.size(640, 360)
                                 visible: status === Image.Ready
                             }
 

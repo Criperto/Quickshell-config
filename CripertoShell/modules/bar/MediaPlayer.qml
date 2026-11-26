@@ -8,54 +8,10 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import CripertoShell 1.0
 
-PanelWindow {
-    id: win
+Scope {
+    id: mediaRoot
 
-    screen: MediaPlayerState.targetScreen ?? (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
-    visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
-
-    WlrLayershell.namespace:     "mediaplayer_applet"
-    WlrLayershell.layer:         WlrLayer.Overlay
-    WlrLayershell.exclusiveZone: -1
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-    // Evita que Hyprland aplique su animación de mapa/desmapa de ventana (fade 0->1 de capa).
-    // La ventana permanece mapeada siempre y conmuta su región de entrada (mask) para pasar clics cuando está inactiva.
-    mask: (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)
-        ? null
-        : emptyRegion
-
-    Region {
-        id: emptyRegion
-    }
-
-    anchors.top:    true
-    anchors.bottom: true
-    anchors.left:   true
-    anchors.right:  true
-    exclusiveZone:  -1
-    exclusionMode:  ExclusionMode.Ignore
-    color:          "transparent"
-
-    readonly property real targetW: 360
-    readonly property real targetH: 170
-    readonly property bool barAtBottom: BarStyleConfig.barPosition === "bottom"
-    readonly property real barExclusion: {
-        if (BarStyleConfig.barStyle === "floating") {
-            var h = BarStyleConfig.barHeight;
-            var m = BarStyleConfig.effectiveFloatingMargin;
-            var g = HyprlandConfig.gapsOut;
-            var extraBottom = Math.round(m * 0.5) + 4;
-            return Math.max(0, h + (m * 2) + extraBottom - g);
-        }
-        return BarStyleConfig.barHeight;
-    }
-    readonly property real sideMargin: HyprlandConfig.gapsOut
-    readonly property real targetY: barAtBottom
-        ? (win.height - (barExclusion + HyprlandConfig.gapsOut) - targetH)
-        : (barExclusion + HyprlandConfig.gapsOut)
-    readonly property real rawTargetX: MediaPlayerState.pillX + (MediaPlayerState.pillW / 2) - (targetW / 2)
-    readonly property real targetX: Math.max(sideMargin, Math.min(win.width - targetW - sideMargin, rawTargetX))
+    property bool _lingerActive: false
 
     Timer {
         id: animFinishTimer
@@ -68,17 +24,101 @@ PanelWindow {
         }
     }
 
+    Timer {
+        id: lingerTimer
+        interval: 5000
+        repeat: false
+        onTriggered: {
+            if (!MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
+                mediaRoot._lingerActive = false
+            }
+        }
+    }
+
     Connections {
         target: MediaPlayerState
         function onIsExpandedChanged() {
             if (!MediaPlayerState.isExpanded) {
                 animFinishTimer.restart()
+                lingerTimer.restart()
             } else {
                 animFinishTimer.stop()
+                lingerTimer.stop()
+                mediaRoot._lingerActive = true
                 MediaPlayerState.isAnimating = true
             }
         }
     }
+
+    Component.onDestruction: {
+        animFinishTimer.stop()
+        lingerTimer.stop()
+    }
+
+    LazyLoader {
+        id: winLoader
+        active: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating || mediaRoot._lingerActive
+
+        PanelWindow {
+            id: win
+
+            property bool _morphOpen: false
+
+            screen: MediaPlayerState.targetScreen ?? (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+            visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
+
+            WlrLayershell.namespace:     "mediaplayer_applet"
+            WlrLayershell.layer:         WlrLayer.Overlay
+            WlrLayershell.exclusiveZone: -1
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+            mask: (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)
+                ? null
+                : emptyRegion
+
+            Region {
+                id: emptyRegion
+            }
+
+            anchors.top:    true
+            anchors.bottom: true
+            anchors.left:   true
+            anchors.right:  true
+            exclusiveZone:  -1
+            exclusionMode:  ExclusionMode.Ignore
+            color:          "transparent"
+
+            readonly property real targetW: 360
+            readonly property real targetH: 170
+            readonly property bool barAtBottom: BarStyleConfig.barPosition === "bottom"
+            readonly property real barExclusion: {
+                if (BarStyleConfig.barStyle === "floating") {
+                    var h = BarStyleConfig.barHeight;
+                    var m = BarStyleConfig.effectiveFloatingMargin;
+                    var g = HyprlandConfig.gapsOut;
+                    var extraBottom = Math.round(m * 0.5) + 4;
+                    return Math.max(0, h + (m * 2) + extraBottom - g);
+                }
+                return BarStyleConfig.barHeight;
+            }
+            readonly property real sideMargin: HyprlandConfig.gapsOut
+            readonly property real targetY: barAtBottom
+                ? (win.height - (barExclusion + HyprlandConfig.gapsOut) - targetH)
+                : (barExclusion + HyprlandConfig.gapsOut)
+            readonly property real rawTargetX: MediaPlayerState.pillX + (MediaPlayerState.pillW / 2) - (targetW / 2)
+            readonly property real targetX: Math.max(sideMargin, Math.min(win.width - targetW - sideMargin, rawTargetX))
+
+            Component.onCompleted: {
+                if (win.hasPlayer) {
+                    var u = win.player.trackArtUrl || ""
+                    if (u) win.stableArtUrl = u
+                    win._gPosSnapshot  = win.player.position || 0
+                    win._gTimeSnapshot = Date.now() / 1000.0
+                }
+                Qt.callLater(function() {
+                    if (win) win._morphOpen = MediaPlayerState.isExpanded
+                })
+            }
 
     // Lógica de medios
     property real mprisChipW: 26
@@ -139,6 +179,7 @@ PanelWindow {
     Connections {
         target: MediaPlayerState
         function onIsExpandedChanged() {
+            win._morphOpen = MediaPlayerState.isExpanded
             if (!MediaPlayerState.isExpanded) {
                 win._overridePlayer = null
                 win.selectorOpen    = false
@@ -265,13 +306,13 @@ PanelWindow {
         z: 1
         visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
 
-        x:      MediaPlayerState.isExpanded ? win.targetX : MediaPlayerState.pillX
-        y:      MediaPlayerState.isExpanded ? win.targetY : MediaPlayerState.pillY
-        width:  MediaPlayerState.isExpanded ? win.targetW : MediaPlayerState.pillW
-        height: MediaPlayerState.isExpanded ? win.targetH : MediaPlayerState.pillH
-        radius: MediaPlayerState.isExpanded ? HyprlandConfig.rounding : MediaPlayerState.pillRadius
+        x:      win._morphOpen ? win.targetX : MediaPlayerState.pillX
+        y:      win._morphOpen ? win.targetY : MediaPlayerState.pillY
+        width:  win._morphOpen ? win.targetW : MediaPlayerState.pillW
+        height: win._morphOpen ? win.targetH : MediaPlayerState.pillH
+        radius: win._morphOpen ? HyprlandConfig.rounding : MediaPlayerState.pillRadius
 
-        readonly property real currentBgOpacity: (!win.hasCover && !MediaPlayerState.isExpanded)
+        readonly property real currentBgOpacity: (!win.hasCover && !win._morphOpen)
             ? 1.0
             : BarStyleConfig.effectiveAppletOpacity
 
@@ -318,14 +359,14 @@ PanelWindow {
             }
         }
 
-        // Portada como fondo (sincrónico para renderizado instantáneo en frame 0)
+        // Portada como fondo (asincrónico para no bloquear el hilo UI)
         Image {
             id: bgCoverImg
             anchors.fill: parent
             visible:      win.hasCover
             source:       win.stableArtUrl
             fillMode:     Image.PreserveAspectCrop
-            asynchronous: false
+            asynchronous: true
             cache:        false
             sourceSize:   Qt.size(400, 400)
         }
@@ -351,10 +392,10 @@ PanelWindow {
             height: pillOverlayTextA.implicitHeight
             clip:   true
 
-            opacity: MediaPlayerState.isExpanded ? 0.0 : 1.0
+            opacity: win._morphOpen ? 0.0 : 1.0
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: MediaPlayerState.isExpanded ? 100 : 150 }
+                NumberAnimation { duration: win._morphOpen ? 100 : 150 }
             }
 
             Text {
@@ -380,10 +421,10 @@ PanelWindow {
             height: 170
             anchors.centerIn: parent
 
-            opacity: MediaPlayerState.isExpanded ? 1.0 : 0.0
+            opacity: win._morphOpen ? 1.0 : 0.0
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: MediaPlayerState.isExpanded ? 180 : 100 }
+                NumberAnimation { duration: win._morphOpen ? 180 : 100 }
             }
 
             readonly property color adaptiveText: win.hasCover
@@ -808,7 +849,7 @@ PanelWindow {
     Item {
         id: chipOverlay
         z: 10
-        opacity: (MediaPlayerState.isExpanded && win.hasPlayer) ? 1.0 : 0.0
+        opacity: (win._morphOpen && win.hasPlayer) ? 1.0 : 0.0
 
         readonly property var validPlayers: MediaPrefs.validPlayers(Mpris.players.values)
         readonly property bool showChevron: validPlayers.length > 1
@@ -983,6 +1024,8 @@ PanelWindow {
                     }
                 }
             }
+        }
+    }
         }
     }
 }

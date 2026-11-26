@@ -31,7 +31,10 @@ Singleton {
 
     property var existingIcons: ({})
     property var existingNames: ({})
+    property var _bestByName: ({})
     property bool ready: false
+    property var _pendingSearchArgs: null
+    property int _searchGen: 0
 
     signal resolvedChanged()
 
@@ -41,6 +44,66 @@ Singleton {
         var nameLower = name.toLowerCase().trim()
         nameLower = nameLower.replace(/\.(svg|png|jpg|jpeg|xpm|ico)$/i, "")
         return !!existingNames[nameLower]
+    }
+
+    function _applyIndexOutput(rawText) {
+        var iconsMap = ({})
+        var namesMap = ({})
+        var byName = ({})
+        try {
+            var parsed = JSON.parse(rawText || "{}")
+            var rawUrls = parsed.urls
+            if (Array.isArray(rawUrls)) {
+                for (var i = 0; i < rawUrls.length; i++) {
+                    var u = rawUrls[i]
+                    if (!u) continue
+                    iconsMap[u] = true
+                    var slash = u.lastIndexOf("/")
+                    var fname = slash !== -1 ? u.substring(slash + 1) : u
+                    var dot = fname.lastIndexOf(".")
+                    var stem = (dot !== -1 ? fname.substring(0, dot) : fname).toLowerCase()
+                    if (!byName[stem]) {
+                        byName[stem] = [u]
+                    } else if (byName[stem].indexOf(u) === -1) {
+                        byName[stem].push(u)
+                    }
+                }
+            } else if (rawUrls && typeof rawUrls === "object") {
+                iconsMap = rawUrls
+                for (var keyUrl in rawUrls) {
+                    if (!rawUrls[keyUrl]) continue
+                    var sl = keyUrl.lastIndexOf("/")
+                    var fn = sl !== -1 ? keyUrl.substring(sl + 1) : keyUrl
+                    var dt = fn.lastIndexOf(".")
+                    var st = (dt !== -1 ? fn.substring(0, dt) : fn).toLowerCase()
+                    if (!byName[st]) {
+                        byName[st] = [keyUrl]
+                    } else if (byName[st].indexOf(keyUrl) === -1) {
+                        byName[st].push(keyUrl)
+                    }
+                }
+            }
+
+            var rawNames = parsed.names
+            if (Array.isArray(rawNames)) {
+                for (var j = 0; j < rawNames.length; j++) {
+                    if (rawNames[j]) namesMap[rawNames[j]] = true
+                }
+            } else if (rawNames && typeof rawNames === "object") {
+                namesMap = rawNames
+            }
+        } catch(e) {
+            iconsMap = ({})
+            namesMap = ({})
+            byName = ({})
+        }
+        root.existingIcons = iconsMap
+        root.existingNames = namesMap
+        root._bestByName = byName
+        root._candidatesCache = ({})
+        root._candidatesCacheCount = 0
+        root.ready = true
+        root.resolvedChanged()
     }
 
     function startSearch(isInitial, forceRefresh) {
@@ -56,26 +119,45 @@ Singleton {
         var args = [ConfigIO.qsHelperBin, "icons", root.gtkIconTheme,
                     "--cache-path", root.cachePath]
         if (forceRefresh === true) args.push("--no-cache")
-        findIconsProc.command = args
-        findIconsProc.running = false
-        findIconsProc.running = true
+        root._searchGen++
+        root._pendingSearchArgs = args
+        findIconsLoader.active = false
+        findIconsLoader.active = true
     }
 
-    Process {
-        id: findIconsProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    var parsed = JSON.parse(text)
-                    root.existingIcons = parsed.urls || {}
-                    root.existingNames = parsed.names || {}
-                } catch(e) {
-                    root.existingIcons = {}
-                    root.existingNames = {}
+    // Loader one-shot: destruye Process + StdioCollector tras parsear para no retener RAM
+    Loader {
+        id: findIconsLoader
+        active: false
+        sourceComponent: Process {
+            id: findIconsProc
+            readonly property int gen: root._searchGen
+            command: root._pendingSearchArgs || []
+            running: true
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    root._applyIndexOutput(text)
+                    var myGen = findIconsProc.gen
+                    Qt.callLater(function() {
+                        if (root._searchGen === myGen) {
+                            findIconsLoader.active = false
+                        }
+                    })
                 }
-                root._candidatesCache = ({})
-                root.ready = true
-                root.resolvedChanged()
+            }
+            onExited: (code, status) => {
+                if (code !== 0) {
+                    var myGen = findIconsProc.gen
+                    Qt.callLater(function() {
+                        if (root._searchGen === myGen) {
+                            if (!root.ready) {
+                                root.ready = true
+                                root.resolvedChanged()
+                            }
+                            findIconsLoader.active = false
+                        }
+                    })
+                }
             }
         }
     }
@@ -280,8 +362,9 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
     }
 
     Component.onDestruction: {
+        root._searchGen++
         if (themeConfigWatcher.running) themeConfigWatcher.running = false
-        if (findIconsProc.running)      findIconsProc.running      = false
+        if (findIconsLoader.active)     findIconsLoader.active     = false
         if (themeDetectProc.running)    themeDetectProc.running    = false
     }
 
@@ -312,9 +395,22 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
     }
 
     property var _candidatesCache: ({})
+    property int _candidatesCacheCount: 0
+    readonly property int _maxCandidatesCache: 500
+
+    function _cacheCandidates(key, val) {
+        if (!(key in root._candidatesCache)) {
+            if (root._candidatesCacheCount >= root._maxCandidatesCache) {
+                root._candidatesCache = ({})
+                root._candidatesCacheCount = 0
+            }
+            root._candidatesCacheCount++
+        }
+        root._candidatesCache[key] = val
+    }
 
     // Devuelve lista de URLs candidatas para `name`.
-    // Cadena: tema activo (Qt-first, ver gtkIconTheme) → hicolor.
+    // Cadena: tema activo (Qt-first, ver gtkIconTheme) → heredados → hicolor → pixmaps.
     function candidates(name) {
         if (!name) return []
         var cacheKey = name.toString().trim()
@@ -323,80 +419,41 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
         }
         if (!root.ready) return []
 
-        var b = name.replace(/\.(svg|png|jpg|jpeg|xpm|ico)$/i, "")
+        var b = cacheKey.replace(/\.(svg|png|jpg|jpeg|xpm|ico)$/i, "")
         var bl = b.toLowerCase()
+        var lastDot = bl.lastIndexOf(".")
+        var lastSeg = (lastDot !== -1 && lastDot < bl.length - 1) ? bl.substring(lastDot + 1) : ""
 
         // Fast path: si el nombre no existe en el índice del tema, retornar de inmediato
         var hasAny = root.hasIcon(b) || root.hasIcon(bl)
-        var lastDot = bl.lastIndexOf(".")
-        var lastSeg = (lastDot !== -1 && lastDot < bl.length - 1) ? bl.substring(lastDot + 1) : ""
         if (!hasAny && lastSeg && root.hasIcon(lastSeg)) hasAny = true
 
         if (!hasAny) {
-            root._candidatesCache[cacheKey] = []
+            root._cacheCandidates(cacheKey, [])
             return []
         }
 
-        var srcs = []
-        var variants = [b, bl]
-        if (lastDot !== -1 && lastDot < bl.length - 1) {
-            variants.push(bl.substring(lastDot + 1))
-        }
-
-        var bases = []
-        if (root.homeDir) {
-            bases.push("file://" + root.homeDir + "/.local/share/icons/")
-            bases.push("file://" + root.homeDir + "/.icons/")
-            bases.push("file://" + root.homeDir + "/.local/share/flatpak/exports/share/icons/")
-        }
-        bases.push("file:///var/lib/flatpak/exports/share/icons/")
-        bases.push("file:///usr/local/share/icons/")
-        bases.push("file:///usr/share/icons/")
-
-        var theme = root.gtkIconTheme || "hicolor"
-        var themes = (theme !== "hicolor") ? [theme, "hicolor"] : ["hicolor"]
-        var sizes = ["scalable","256x256","128x128","96x96",
-                     "64x64","48x48","32x32","22x22","16x16","symbolic"]
-
-        for (var ti = 0; ti < themes.length; ti++) {
-            for (var di = 0; di < bases.length; di++) {
-                for (var si = 0; si < sizes.length; si++) {
-                    var prefixOld    = bases[di] + themes[ti] + "/" + sizes[si] + "/apps/"
-                    var prefixModern = bases[di] + themes[ti] + "/apps/" + sizes[si] + "/"
-                    for (var vi = 0; vi < variants.length; vi++) {
-                        var v = variants[vi]
-                        srcs.push(prefixOld    + v + ".svg")
-                        srcs.push(prefixOld    + v + ".png")
-                        srcs.push(prefixModern + v + ".svg")
-                        srcs.push(prefixModern + v + ".png")
-                        if (sizes[si] === "symbolic") {
-                            srcs.push(prefixOld    + v + "-symbolic.svg")
-                            srcs.push(prefixOld    + v + "-symbolic.png")
-                            srcs.push(prefixModern + v + "-symbolic.svg")
-                            srcs.push(prefixModern + v + "-symbolic.png")
-                        }
-                    }
-                }
-            }
-        }
-
-        for (var vi2 = 0; vi2 < variants.length; vi2++) {
-            srcs.push("file:///usr/share/pixmaps/" + variants[vi2] + ".svg")
-            srcs.push("file:///usr/share/pixmaps/" + variants[vi2] + ".png")
+        var keys = [bl, bl + "-symbolic"]
+        if (lastSeg && lastSeg !== bl) {
+            keys.push(lastSeg)
+            keys.push(lastSeg + "-symbolic")
         }
 
         var filtered = []
-        for (var i = 0; i < srcs.length; i++) {
-            var url = srcs[i]
-            if (url.startsWith("file://")) {
-                if (root.existingIcons[url]) {
+        var seen = ({})
+        for (var ki = 0; ki < keys.length; ki++) {
+            var list = root._bestByName[keys[ki]]
+            if (!list) continue
+            for (var li = 0; li < list.length; li++) {
+                var url = list[li]
+                if (!seen[url]) {
+                    seen[url] = true
                     filtered.push(url)
                 }
-            } else {
-                filtered.push(url)
             }
         }
-        root._candidatesCache[cacheKey] = filtered
+
+        root._cacheCandidates(cacheKey, filtered)
         return filtered
     }
 }

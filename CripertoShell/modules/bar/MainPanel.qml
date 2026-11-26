@@ -119,23 +119,28 @@ Scope {
         }
     }
 
-    PanelWindow {
-        screen: screenScope.modelData
-        visible: !WallpaperConfig.selectorActive && !BarStyleConfig.forceHidden && BarStyleConfig.autoHide && !screenScope._barShown
-        anchors.top:    BarStyleConfig.barPosition !== "bottom"
-        anchors.bottom: BarStyleConfig.barPosition === "bottom"
-        anchors.left:   true
-        anchors.right:  true
-        implicitHeight: 2
-        color: "transparent"
-        WlrLayershell.namespace: "status_bar_hover"
-        WlrLayershell.exclusiveZone: 0
-        exclusionMode: ExclusionMode.Ignore
-        HoverHandler {
-            onHoveredChanged: {
-                if (hovered) {
-                    autoHideTimer.stop()
-                    screenScope._hovered = true
+    LazyLoader {
+        id: hoverSensorLoader
+        active: BarStyleConfig.autoHide && !WallpaperConfig.selectorActive && !BarStyleConfig.forceHidden && !screenScope._barShown
+
+        PanelWindow {
+            screen: screenScope.modelData
+            visible: true
+            anchors.top:    BarStyleConfig.barPosition !== "bottom"
+            anchors.bottom: BarStyleConfig.barPosition === "bottom"
+            anchors.left:   true
+            anchors.right:  true
+            implicitHeight: 2
+            color: "transparent"
+            WlrLayershell.namespace: "status_bar_hover"
+            WlrLayershell.exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore
+            HoverHandler {
+                onHoveredChanged: {
+                    if (hovered) {
+                        autoHideTimer.stop()
+                        screenScope._hovered = true
+                    }
                 }
             }
         }
@@ -202,14 +207,16 @@ PanelWindow {
         return BarStyleConfig.effectiveExclusionZone
     }
 
-    // En modo flotante, mantener fija la altura física del PanelWindow en el tope del margen (barHeight + 80)
-    // evita resizes de zwlr_layer_surface_v1 y realocaciones SHM al arrastrar floatingMargin o variar gapsOut.
+    // En modo flotante, elevar a (barHeight + 80) solo mientras ConfigApp está abierta
+    // para evitar resizes SHM al arrastrar floatingMargin; en reposo ajustar al margen real + 8px.
     readonly property int _visualBarHeight: BarStyleConfig.barStyle === "bar-curved"
         ? BarStyleConfig.barHeight + barCurveR
         : (BarStyleConfig.barStyle === "floating" ? BarStyleConfig.barHeight + (BarStyleConfig.effectiveFloatingMargin * 2) : BarStyleConfig.barHeight)
 
     implicitHeight: BarStyleConfig.barStyle === "floating"
-        ? (BarStyleConfig.barHeight + 80)
+        ? (ConfigAppState.visible
+            ? (BarStyleConfig.barHeight + 80)
+            : (BarStyleConfig.barHeight + BarStyleConfig.effectiveFloatingMargin * 2 + 8))
         : _visualBarHeight
 
     readonly property real _offscreenTarget: -(_visualBarHeight + (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.effectiveFloatingMargin * 2 + 12) : 12))

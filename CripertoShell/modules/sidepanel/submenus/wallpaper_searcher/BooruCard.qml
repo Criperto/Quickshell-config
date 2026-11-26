@@ -146,9 +146,9 @@ Item {
                 return Qt.rect(p.x, p.y, fb.width, fb.height)
             }
             live: hoverArea.hovered && Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-            visible: Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+            visible: hoverArea.hovered && Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
             hideSource: false
-            layer.enabled: visible
+            layer.enabled: hoverArea.hovered && Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
             layer.smooth: true
             layer.effect: MultiEffect {
                 blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
@@ -185,7 +185,7 @@ Item {
             sourceSize.height: Math.round(root.actionBtnSize * 0.48)
             width: Math.round(root.actionBtnSize * 0.48)
             height: Math.round(root.actionBtnSize * 0.48)
-            layer.enabled: true
+            layer.enabled: visible && overlay.visible
             layer.effect: MultiEffect {
                 colorization: 1.0
                 colorizationColor: "#FFFFFF"
@@ -247,7 +247,7 @@ Item {
             width: 20; height: 20
             source: Theme.iconsPath + "loading.svg"
             opacity: 0.55
-            layer.enabled: true
+            layer.enabled: visible
             layer.effect: MultiEffect {
                 colorization: 1.0
                 colorizationColor: Theme.muted
