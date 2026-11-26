@@ -63,7 +63,7 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         z: 0
         onClicked: (mouse) => {
-            if (root.gridRef && root.gridRef.draggingTargetWs !== -1) return
+            if (root.gridRef && root.gridRef.draggingAddress !== "") return
 
             if (mouse.button === Qt.RightButton) {
                 Hyprland.dispatch("hl.dsp.focus({workspace=" + root.wsId + "})")

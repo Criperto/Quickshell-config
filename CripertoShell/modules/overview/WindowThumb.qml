@@ -20,11 +20,13 @@ Item {
     property var toplevel
     property var gridRef: null
     property string address: (toplevel && toplevel.address) ? toplevel.address : ""
+    readonly property string normAddress: OverviewState.normalizeAddr(address)
     property bool inThisTile: true
 
     property double lastCaptureMs: 0
-    readonly property bool canCapture: OverviewState.visible && root.visible && root.inThisTile && thumbBg._validForCapture && root.toplevel !== null
-    readonly property bool canRefresh: canCapture && capture.captureSource !== null && capture.hasContent && capture.visible && matchesQuery && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive)
+    readonly property bool _overviewShown: gridRef ? gridRef.windowVisible : OverviewState.visible
+    readonly property bool canCapture: _overviewShown && root.visible && root.inThisTile && thumbBg._validForCapture && root.toplevel !== null
+    readonly property bool canRefresh: OverviewState.visible && canCapture && capture.captureSource !== null && capture.hasContent && capture.visible && matchesQuery && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive)
     readonly property bool isPriorityThumb: dragArea.containsMouse || root.isFocused
 
     function refreshThumb() {
@@ -53,13 +55,8 @@ Item {
         if (!OverviewState.resizeEnabled) return false
         var wsId = (freshInfo && freshInfo.workspace) ? freshInfo.workspace.id : ((toplevel && toplevel.workspace) ? toplevel.workspace.id : -1)
         if (wsId < 0) return false
-        var clients = OverviewState.clientsByAddr
-        var count = 0
-        for (var addr in clients) {
-            var c = clients[addr]
-            if (c && !c.floating && c.workspace && c.workspace.id === wsId) count++
-        }
-        return count <= 4
+        if (gridRef) return gridRef.tiledCountForWs(wsId) <= 4
+        return false
     }
 
     // Estado de resize (compartido por outerArea)
@@ -84,38 +81,19 @@ Item {
     Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
     readonly property var ipc: (toplevel && toplevel.lastIpcObject) ? toplevel.lastIpcObject : ({})
-    readonly property var freshInfo: {
-        var addr = root.address
-        if (!addr) return null
-        var a = addr.startsWith("0x") ? addr : "0x" + addr
-        return OverviewState.clientsByAddr[a] || null
-    }
-    readonly property var _virtualDesktopMap: ({
-        "qs-config": { desktopId: "quickshell-config.desktop", fallbackKey: "config.schema.title", fallbackName: "Configuración" },
-        "qs-shortcuts-viewer": { desktopId: "quickshell-shortcuts-viewer.desktop", fallbackKey: "launcher.shortcuts_viewer.title", fallbackName: "Atajos del sistema" }
-    })
+    readonly property var freshInfo: normAddress ? (OverviewState.clientsByAddr[normAddress] || null) : null
 
     readonly property string windowClass: {
         var cls = (freshInfo && freshInfo["class"] !== undefined) ? freshInfo["class"].toString() : ((ipc && ipc["class"] !== undefined) ? ipc["class"].toString() : "")
         var ttl = (toplevel && toplevel.title) ? toplevel.title.toString() : ""
-        if (_virtualDesktopMap[ttl]) return ttl
-        if (_virtualDesktopMap[cls]) return cls
+        if (OverviewState.virtualDesktopMap[ttl]) return ttl
+        if (OverviewState.virtualDesktopMap[cls]) return cls
         return cls
     }
 
-    readonly property string lowerTitle: (toplevel && toplevel.title) ? toplevel.title.toLowerCase() : ""
-    readonly property string lowerClass: windowClass.toLowerCase()
     readonly property bool matchesQuery: {
-        var base = lowerTitle + " " + lowerClass
-        var vInfo = _virtualDesktopMap[root.windowClass]
-        if (vInfo) {
-            var vApp = AppService.appById(vInfo.desktopId)
-            var vMeta = AppService.appMeta[vInfo.desktopId] || {}
-            var vName = (vApp && vApp.name) ? vApp.name.toLowerCase() : ""
-            var vGen = (vMeta && vMeta.generic) ? vMeta.generic.toLowerCase() : ""
-            var vKw = (vMeta && vMeta.kw) ? vMeta.kw.join(" ").toLowerCase() : ""
-            base += " " + vName + " " + vGen + " " + vKw
-        }
+        var title = (toplevel && toplevel.title) ? toplevel.title : ""
+        var base = OverviewState.windowSearchText(root.windowClass, title)
         return OverviewState.matchTokens(base, OverviewState.searchQuery)
     }
 
@@ -215,8 +193,7 @@ Item {
                    || Math.abs(height - _startH) > 1
                    || Math.abs(x - _startX) > 1
                    || Math.abs(y - _startY) > 1
-        var a = address
-        if (a && !a.startsWith("0x")) a = "0x" + a
+        var a = root.normAddress
         var wsId = (freshInfo && freshInfo.workspace) ? freshInfo.workspace.id : ((toplevel && toplevel.workspace) ? toplevel.workspace.id : -1)
         var tile = gridRef ? gridRef.getTile(wsId) : null
         var isFloat = !!(freshInfo && freshInfo.floating)
@@ -242,25 +219,23 @@ Item {
                 if (dW !== 0 || dH !== 0) {
                     var sibling = _findResizeSibling(a, dW, dH)
                     var tInfo = freshInfo
-                    var tDist = tInfo ? ((tInfo.at[0] | 0) + (tInfo.at[1] | 0)) : 0
-                    var sDist = sibling ? ((sibling.at[0] | 0) + (sibling.at[1] | 0)) : Infinity
+                    var tDist = (tInfo && tInfo.at) ? ((tInfo.at[0] | 0) + (tInfo.at[1] | 0)) : 0
+                    var sDist = (sibling && sibling.at) ? ((sibling.at[0] | 0) + (sibling.at[1] | 0)) : Infinity
                     var siblingIsCloser = (sDist < tDist)
-                    var closer = siblingIsCloser ? sibling : (tInfo || freshInfo)
-                    var closerAddr = closer ? closer.address : a
-                    if (closerAddr && !closerAddr.startsWith("0x")) closerAddr = "0x" + closerAddr
+                    var closer = siblingIsCloser ? sibling : tInfo
+                    var closerAddr = OverviewState.normalizeAddr(closer ? closer.address : a)
 
                     var sendDW = siblingIsCloser ? -dW : dW
                     var sendDH = siblingIsCloser ? -dH : dH
 
-                    var origFocused = HyprlandEvents.activeWindowAddress || ""
-                    if (origFocused && !origFocused.startsWith("0x")) origFocused = "0x" + origFocused
+                    var origFocused = OverviewState.normalizeAddr(HyprlandEvents.activeWindowAddress || "")
 
                     if (closerAddr === origFocused) {
                         Hyprland.dispatch(
                             'hl.dsp.window.resize({x=' + sendDW + ',y=' + sendDH +
                             ',relative=true})'
                         )
-                    } else {
+                    } else if (closerAddr) {
                         var swapCmds = [
                             "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + closerAddr + "\\\"})\"",
                             "hyprctl dispatch \"hl.dsp.window.resize({x=" + sendDW + ",y=" + sendDH + ",relative=true})\""
@@ -280,6 +255,35 @@ Item {
         height = Qt.binding(() => initH)
     }
 
+    function _resetInteraction() {
+        tooltipTimer.stop()
+        if (isResizing || _resizeEdge !== "") {
+            isResizing = false
+            _resizeEdge = ""
+        }
+        x      = Qt.binding(() => initX)
+        y      = Qt.binding(() => initY)
+        width  = Qt.binding(() => initW)
+        height = Qt.binding(() => initH)
+        if (OverviewState.interactingAddress === root.address) {
+            OverviewState.interactingAddress = ""
+        }
+    }
+
+    Connections {
+        target: OverviewState
+        function onVisibleChanged() {
+            if (!OverviewState.visible) root._resetInteraction()
+        }
+    }
+
+    Component.onDestruction: {
+        tooltipTimer.stop()
+        if (OverviewState.interactingAddress === root.address) {
+            OverviewState.interactingAddress = ""
+        }
+    }
+
     function _execHyprBatch(cmds, preserveCursor) {
         var batch = []
         if (preserveCursor) {
@@ -294,7 +298,7 @@ Item {
             batch.push("hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\"")
         }
         Quickshell.execDetached(["bash", "-c", batch.join("; ")])
-        restoreFocusTimer.restart()
+        OverviewState.scheduleRestoreFocus(150)
     }
 
     Timer {
@@ -305,6 +309,7 @@ Item {
         interval: 50
         repeat: false
         onTriggered: {
+            if (!targetAddr) return
             var cmds = [
                 "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"",
                 "hyprctl dispatch \"hl.dsp.window.move({direction=\\\"" + direction + "\\\"})\""
@@ -326,6 +331,7 @@ Item {
         interval: 50
         repeat: false
         onTriggered: {
+            if (!targetAddr) return
             // Shift+click: focus sin cerrar overview → restaurar cursor para
             // que no se warpee a la ventana focuseada (queda flotando en overview).
             root._execHyprBatch([
@@ -340,6 +346,7 @@ Item {
         interval: 50
         repeat: false
         onTriggered: {
+            if (!targetAddr) return
             root._execHyprBatch([
                 "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"",
                 "hyprctl dispatch \"hl.dsp.layout(\\\"togglesplit\\\")\""
@@ -359,6 +366,7 @@ Item {
         interval: 50
         repeat: false
         onTriggered: {
+            if (!targetAddr) return
             var cmds = []
             if (!skipFocus)
                 cmds.push("hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"")
@@ -366,34 +374,16 @@ Item {
                 cmds.push("hyprctl dispatch \"hl.dsp.window.move({workspace=" + targetWorkspace + "})\"")
             if (doFloat)
                 cmds.push("hyprctl dispatch \"hl.dsp.window.move({x=" + floatX + ",y=" + floatY + "})\"")
-            root._execHyprBatch(cmds, keepOpen)
-        }
-    }
-
-    Timer {
-        id: restoreFocusTimer
-        interval: 150
-        repeat: false
-        onTriggered: {
-            OverviewState.exclusiveFocus = true
+            if (cmds.length > 0) root._execHyprBatch(cmds, keepOpen)
         }
     }
 
     // Es la ventana actualmente focuseada en Hyprland?
-    readonly property bool isFocused: {
-        var a = root.address
-        if (a && !a.startsWith("0x")) a = "0x" + a
-        return HyprlandEvents.activeWindowAddress !== "" && HyprlandEvents.activeWindowAddress === a
-    }
+    readonly property bool isFocused: HyprlandEvents.activeWindowAddress !== "" && HyprlandEvents.activeWindowAddress === root.normAddress
 
     // Highlight Alt+Tab: la ventana apuntada por el cycle. Comparación contra
     // address normalizada con "0x" prefix.
-    readonly property bool isTabSelected: {
-        if (!TabCycle.active) return false
-        var a = root.address
-        if (a && !a.startsWith("0x")) a = "0x" + a
-        return TabCycle.address === a
-    }
+    readonly property bool isTabSelected: TabCycle.active && TabCycle.address === root.normAddress
 
     // Capa exterior: borde estilo Hyprland (gradient si activo, plano si inactivo)
     Rectangle {
@@ -427,7 +417,7 @@ Item {
     Rectangle {
         id: thumbBg
         anchors.fill: parent
-        anchors.margins: Math.max(2, HyprlandConfig.borderSize)
+        anchors.margins: Math.min(6, Math.max(2, HyprlandConfig.borderSize))
         radius: 4
         color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
         clip: true
@@ -465,7 +455,7 @@ Item {
                 Math.max(1, Math.round(root.initW * thumbBg._dpr)),
                 Math.max(1, Math.round(root.initH * thumbBg._dpr))
             )
-            captureSource: root.canCapture ? root.toplevel.wayland : null
+            captureSource: (root.canCapture && root.toplevel && root.toplevel.wayland) ? root.toplevel.wayland : null
             live: false
             paintCursor: false
             smooth: true
@@ -477,10 +467,11 @@ Item {
                 if (hasContent) root.lastCaptureMs = Date.now()
             }
 
-            layer.enabled: OverviewState.visible && root.visible && root.inThisTile && capture.hasContent && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive && OverviewState.blurStrength > 0
+            readonly property bool _blurActive: root._overviewShown && root.visible && root.inThisTile && capture.hasContent && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive && OverviewState.blurStrength > 0
+            layer.enabled: _blurActive
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: OverviewState.visible && root.visible && root.inThisTile && capture.hasContent && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive && OverviewState.blurStrength > 0
+                blurEnabled: capture._blurActive
                 blurMax: HyprlandConfig.quickshellBlurMax
                 blur: OverviewState.blurStrength
                 blurMultiplier: 1.2
@@ -592,7 +583,7 @@ Item {
     // Tooltip
     readonly property string tooltipContent: {
         var topTtl = (root.toplevel && root.toplevel.title) ? root.toplevel.title : ""
-        var vInfo = _virtualDesktopMap[topTtl] || _virtualDesktopMap[root.windowClass]
+        var vInfo = OverviewState.virtualDesktopMap[topTtl] || OverviewState.virtualDesktopMap[root.windowClass]
         if (vInfo) {
             var vApp = AppService.appById(vInfo.desktopId)
             return vApp ? vApp.name : I18n.t(vInfo.fallbackKey, vInfo.fallbackName)
@@ -605,8 +596,8 @@ Item {
         interval: 500
         repeat: false
         onTriggered: {
-            var gpos = dragArea.mapToGlobal(dragArea.mouseX, dragArea.mouseY)
-            OverviewState.showTooltip(root.tooltipContent, gpos.x, gpos.y)
+            var wpos = dragArea.mapToItem(null, dragArea.mouseX, dragArea.mouseY)
+            OverviewState.showTooltip(root.tooltipContent, wpos.x, wpos.y)
         }
     }
 
@@ -616,8 +607,8 @@ Item {
             if (dragArea.containsMouse) {
                 if (OverviewState.tooltipVisible) {
                     // Tooltip ya visible en otro thumb: actualizar directo, sin delay
-                    var gpos = dragArea.mapToGlobal(dragArea.mouseX, dragArea.mouseY)
-                    OverviewState.showTooltip(root.tooltipContent, gpos.x, gpos.y)
+                    var wpos = dragArea.mapToItem(null, dragArea.mouseX, dragArea.mouseY)
+                    OverviewState.showTooltip(root.tooltipContent, wpos.x, wpos.y)
                 } else {
                     tooltipTimer.restart()
                 }
@@ -639,8 +630,8 @@ Item {
 
         onPositionChanged: (mouse) => {
             if (OverviewState.tooltipVisible) {
-                var gpos = mapToGlobal(mouse.x, mouse.y)
-                OverviewState.updateTooltipPos(gpos.x, gpos.y)
+                var wpos = mapToItem(null, mouse.x, mouse.y)
+                OverviewState.updateTooltipPos(wpos.x, wpos.y)
             }
         }
 
@@ -666,21 +657,17 @@ Item {
             var grid = root.gridRef
             var targetWs = grid ? grid.draggingTargetWs : -1
             var fromWs = grid ? grid.draggingFromWs : -1
-            var a = root.address
-            if (a && !a.startsWith("0x")) a = "0x" + a
+            var a = root.normAddress
 
-            if (drag.active && grid) {
+            if (drag.active && grid && a) {
                 var fresh = grid.freshClient(a)
                 var isFloating = !!(fresh && fresh.floating)
 
                 var fromTile = grid.getTile(fromWs)
                 if (!fromTile) {
-                    // cleanup antes de salir
                     root.x = Qt.binding(() => root.initX)
                     root.y = Qt.binding(() => root.initY)
-                    grid.draggingFromWs = -1
-                    grid.draggingTargetWs = -1
-                    grid.draggingAddress = ""
+                    grid.resetDragging()
                     return
                 }
 
@@ -726,6 +713,7 @@ Item {
                             crossWsMoveTimer.floatX          = monPxX
                             crossWsMoveTimer.floatY          = monPxY
                             crossWsMoveTimer.skipFocus       = root.isFocused
+                            crossWsMoveTimer.keepOpen        = true
                             crossWsMoveTimer.restart()
                         }
                     }
@@ -762,32 +750,26 @@ Item {
             root.y = Qt.binding(() => root.initY)
 
             if (grid) {
-                grid.draggingFromWs = -1
-                grid.draggingTargetWs = -1
-                grid.draggingAddress = ""
+                grid.resetDragging()
             }
         }
 
         onClicked: (event) => {
             if (drag.active) return
+            var addr = root.normAddress
+            if (!addr) return
             if (event.button === Qt.MiddleButton) {
-                var a = root.address
-                if (a && !a.startsWith("0x")) a = "0x" + a
-                Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + a + "\"})")
+                Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
                 event.accepted = true
                 return
             }
             if (event.button === Qt.RightButton) {
-                var a2 = root.address
-                if (a2 && !a2.startsWith("0x")) a2 = "0x" + a2
                 OverviewState.exclusiveFocus = false
-                toggleSplitTimer.targetAddr = a2
+                toggleSplitTimer.targetAddr = addr
                 toggleSplitTimer.restart()
                 event.accepted = true
                 return
             }
-            var addr = root.address
-            if (addr && !addr.startsWith("0x")) addr = "0x" + addr
 
             var shiftHeld = (event.modifiers & Qt.ShiftModifier) !== 0
             if (shiftHeld) {

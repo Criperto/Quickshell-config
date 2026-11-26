@@ -55,20 +55,15 @@ Rectangle {
         for (var i = 0; i < ts.length; i++) {
             var t = ts[i]
             if (!t) continue
-            var title = (t.title || "").toLowerCase()
-            var cls = (t.lastIpcObject && t.lastIpcObject["class"] !== undefined)
-                ? t.lastIpcObject["class"].toString().toLowerCase()
-                : ""
-            var matchHay = title + " " + cls
-            if (title === "qs-config" || cls === "qs-config") {
-                matchHay += " configuracion settings config ajustes preferencias"
-            }
-            if (title === "qs-shortcuts-viewer" || cls === "qs-shortcuts-viewer") {
-                matchHay += " shortcuts atajos teclas teclado keyboard viewer visor combinaciones keybinds"
-            }
-            if (OverviewState.matchTokens(matchHay, q)) {
-                var a = t.address
-                if (a && !a.startsWith("0x")) a = "0x" + a
+            var a = OverviewState.normalizeAddr(t.address)
+            var fresh = a ? OverviewState.clientsByAddr[a] : null
+            var cls = (fresh && fresh["class"] !== undefined)
+                ? fresh["class"].toString()
+                : ((t.lastIpcObject && t.lastIpcObject["class"] !== undefined)
+                    ? t.lastIpcObject["class"].toString()
+                    : "")
+            var matchHay = OverviewState.windowSearchText(cls, t.title || "")
+            if (OverviewState.matchTokens(matchHay, q) && a) {
                 Hyprland.dispatch("hl.dsp.focus({window=\"address:" + a + "\"})")
                 OverviewState.close()
                 return
@@ -91,24 +86,25 @@ Rectangle {
         }
 
         TextField {
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.RightButton
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        sharedContextMenu.open(parent)
-                    }
-                }
-            }
             id: input
             Layout.fillWidth: true
             placeholderText: I18n.t("overview.search_placeholder")
             color: Theme.text
             placeholderTextColor: Theme.muted
             background: null
-            font { family: Theme.fontFamily; pixelSize: 13 }
+            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading }
             verticalAlignment: TextInput.AlignVCenter
             CustomTextCursor {}
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        sharedContextMenu.open(input)
+                    }
+                }
+            }
 
             // Gate: en modo Alt+Tab cycle, no robar focus salvo que el usuario
             // lo haya pedido explícito via searchAutoFocusInTabCycle.
@@ -147,12 +143,8 @@ Rectangle {
                 anchors.centerIn: parent
                 text: wsHint.wsNum !== -1 ? "→ WS " + wsHint.wsNum : ""
                 color: Theme.accent
-                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
             }
-
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                 NumberAnimation { duration: 120 } }
         }
 
         Text {
@@ -160,7 +152,7 @@ Rectangle {
             visible: input.text.length > 0
             text: "✕"
             color: Theme.muted
-            font.pixelSize: 14
+            font.pixelSize: Theme.fontSizeTitle
             MouseArea {
                 anchors.fill: parent
                 anchors.margins: -6
@@ -175,7 +167,9 @@ Rectangle {
         function onVisibleChanged() {
             if (OverviewState.visible) {
                 input.text = ""
-                if (input._canAutoFocus) Qt.callLater(() => input.forceActiveFocus())
+                if (input._canAutoFocus) Qt.callLater(() => { if (input) input.forceActiveFocus() })
+            } else if (sharedContextMenu.visible) {
+                sharedContextMenu.forceClose()
             }
         }
     }
@@ -183,7 +177,7 @@ Rectangle {
         target: TabCycle
         function onActiveChanged() {
             if (OverviewState.visible && !TabCycle.active && input._canAutoFocus) {
-                Qt.callLater(() => input.forceActiveFocus())
+                Qt.callLater(() => { if (input) input.forceActiveFocus() })
             }
         }
     }

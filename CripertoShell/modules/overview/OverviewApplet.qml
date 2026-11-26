@@ -47,14 +47,6 @@ Scope {
     }
 
     Timer {
-        id: preloadTimer
-        interval: 1500
-        running: false
-        repeat: false
-        onTriggered: root.preloadActive = true
-    }
-
-    Timer {
         id: unloadTimer
         interval: 60000 // 60s inactivity timeout to release memory and GPU FBOs
         running: !OverviewState.visible && root.preloadActive
@@ -140,10 +132,12 @@ Scope {
                     }
                 }
 
-                readonly property real maxAvailHeight: parent.height - 100   // margen
-                readonly property real desiredHeight: searchBar.height + grid.implicitHeight + 50
-                readonly property real targetWidth:  Math.min(parent.width * 0.78, 1500)
-                readonly property real targetHeight: Math.min(desiredHeight, maxAvailHeight)
+                readonly property real maxAvailHeight: Math.max(120, parent.height - 100)
+                readonly property real maxStageWidth:  Math.max(Math.min(parent.width - 48, 420), Math.min(parent.width * 0.78, 1500))
+                readonly property real searchBarWidth: Math.min(420, maxStageWidth)
+                readonly property real desiredHeight:  searchBar.height + mainLayout.spacing + grid.implicitHeight
+                readonly property real targetWidth:    Math.min(maxStageWidth, Math.max(searchBarWidth, grid.implicitWidth) + vbar.reservedSpace)
+                readonly property real targetHeight:   Math.min(desiredHeight, maxAvailHeight)
 
                 width:  targetWidth
                 height: targetHeight
@@ -152,10 +146,18 @@ Scope {
                 // a OverviewState.visible en el siguiente tick → dispara Behavior
                 // (sin esto, el stage nace con scale=1 y no anima la apertura).
                 property bool animOpen: false
-                Component.onCompleted: Qt.callLater(() => animOpen = OverviewState.visible)
+                Component.onCompleted: Qt.callLater(() => {
+                    if (stage && stage.animOpen !== OverviewState.visible) {
+                        stage.animOpen = OverviewState.visible
+                    }
+                })
                 Connections {
                     target: OverviewState
-                    function onVisibleChanged() { stage.animOpen = OverviewState.visible }
+                    function onVisibleChanged() {
+                        if (stage.animOpen !== OverviewState.visible) {
+                            stage.animOpen = OverviewState.visible
+                        }
+                    }
                 }
 
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -173,23 +175,24 @@ Scope {
 
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on scale   {
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
+                Behavior on scale {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
+                        spring: 8.5
+                        damping: 0.88
+                        mass: 0.48
                         epsilon: 0.005
                     }
                 }
-                Behavior on y       {
+                Behavior on y {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 1.00
+                        spring: 8.5
+                        damping: 0.88
+                        mass: 0.48
+                        epsilon: 0.25
                     }
                 }
 
@@ -207,13 +210,14 @@ Scope {
                 }
 
                 ColumnLayout {
+                    id: mainLayout
                     anchors.fill: parent
                     spacing: 14
 
                     WindowSearch {
                         id: searchBar
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth:  420
+                        Layout.preferredWidth:  stage.searchBarWidth
                         Layout.preferredHeight: 42
                     }
 
@@ -222,7 +226,7 @@ Scope {
                         id: gridScroll
                         Layout.fillWidth:  true
                         Layout.fillHeight: true
-                        contentWidth:  width
+                        contentWidth:  Math.max(0, width - vbar.reservedSpace)
                         contentHeight: grid.implicitHeight
                         clip: true
                         flickableDirection: Flickable.VerticalFlick
@@ -231,7 +235,10 @@ Scope {
                         WorkspaceGrid {
                             id: grid
                             targetScreen: overviewWindow.screen
-                            width: gridScroll.width - vbar.reservedSpace
+                            windowVisible: root.keepActive
+                            maxWidth: Math.max(80, stage.maxStageWidth - (vbar.thickness + vbar.gap))
+                            x: Math.max(0, Math.round((gridScroll.width - vbar.reservedSpace - width) / 2))
+                            width: Math.min(implicitWidth, Math.max(0, gridScroll.width - vbar.reservedSpace))
                             height: implicitHeight
                         }
 
@@ -263,11 +270,17 @@ Scope {
 
             Shortcut {
                 sequence: "Escape"
-                onActivated: OverviewState.close()
+                onActivated: {
+                    if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
+                        searchBar.sharedContextMenu.close()
+                    } else {
+                        OverviewState.close()
+                    }
+                }
             }
 
             // Tooltip global — hijo directo del PanelWindow, encima del Flickable.
-            // PanelWindow cubre la pantalla completa → coords globales = coords locales.
+            // PanelWindow cubre la pantalla completa → coords locales = coords del contentItem.
             Rectangle {
                 id: globalTooltip
                 visible: OverviewState.tooltipText !== "" && OverviewState.visible
@@ -285,11 +298,13 @@ Scope {
                 border.width: 1
 
                 Behavior on opacity {
-                    enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                Behavior on width   {
-                    enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
+                Behavior on width {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
 
                 Text {
                     id: tipLabel
@@ -298,7 +313,7 @@ Scope {
                     wrapMode: Text.WordWrap
                     text: OverviewState.tooltipText
                     color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: 12 }
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody }
                 }
             }
         }

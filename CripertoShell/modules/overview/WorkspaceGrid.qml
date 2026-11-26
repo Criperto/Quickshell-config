@@ -13,6 +13,8 @@ Item {
     id: root
 
     property ShellScreen targetScreen: null
+    property bool windowVisible: OverviewState.visible
+    property real maxWidth: 1500
     readonly property string currentMonitorName: (targetScreen && targetScreen.name)
         ? targetScreen.name
         : ((Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : "")
@@ -23,32 +25,66 @@ Item {
     }
 
     readonly property int cols: OverviewState.gridCols
+    readonly property int effectiveCols: Math.max(1, Math.min(cols, wsList.length))
     readonly property real spacing: 10
     
+    implicitWidth: effectiveCols * tileWidth + Math.max(0, effectiveCols - 1) * spacing
     implicitHeight: canvas.implicitHeight
 
     readonly property real baseTileWidth: 260
-    readonly property real tileWidth: width > 0 ? Math.min(baseTileWidth, (width - spacing * (cols - 1)) / cols) : baseTileWidth
+    readonly property real tileWidth: maxWidth > 0
+        ? Math.min(baseTileWidth, Math.max(80, (maxWidth - spacing * (effectiveCols - 1)) / effectiveCols))
+        : baseTileWidth
 
     // Estado global del drag
     property int draggingFromWs: -1
     property int draggingTargetWs: -1
     property string draggingAddress: ""
 
+    readonly property var tiledCountByWs: {
+        var counts = ({})
+        if (!OverviewState.resizeEnabled) return counts
+        var clients = OverviewState.clientsByAddr || ({})
+        for (var addr in clients) {
+            var c = clients[addr]
+            if (c && !c.floating && c.workspace && c.workspace.id >= 0) {
+                var wid = c.workspace.id
+                counts[wid] = (counts[wid] || 0) + 1
+            }
+        }
+        return counts
+    }
+
+    function tiledCountForWs(wsId) {
+        return tiledCountByWs[wsId] || 0
+    }
+
     property var _tiles: ({})
     property int _tilesRevision: 0
     function getTile(wsId) { return _tiles[wsId] }
 
     function freshClient(addr) {
-        if (!addr) return null
-        var a = addr.startsWith("0x") ? addr : "0x" + addr
-        return OverviewState.clientsByAddr[a] || null
+        var a = OverviewState.normalizeAddr(addr)
+        return a ? (OverviewState.clientsByAddr[a] || null) : null
+    }
+
+    function resetDragging() {
+        draggingFromWs = -1
+        draggingTargetWs = -1
+        draggingAddress = ""
+    }
+
+    Connections {
+        target: OverviewState
+        function onVisibleChanged() {
+            if (!OverviewState.visible) root.resetDragging()
+        }
     }
 
     Flow {
         id: canvas
         z: 0
-        width: root.width > 0 ? root.width : (root.cols * root.tileWidth + (root.cols - 1) * root.spacing)
+        width: root.width > 0 ? root.width : root.implicitWidth
         spacing: root.spacing
 
         // Un Item por workspace: únicamente backplate + drop target
@@ -75,8 +111,14 @@ Item {
                 readonly property var monObj: HyprlandEvents.getMonitor(monitorName) || (root.targetScreen ? HyprlandEvents.getMonitor(root.targetScreen) : null) || Hyprland.focusedMonitor
                 
                 readonly property real monScale: (monObj && monObj.scale > 0) ? monObj.scale : 1.0
-                readonly property real monW: ((monObj && monObj.width) ? monObj.width : 1920) / monScale
-                readonly property real monH: ((monObj && monObj.height) ? monObj.height : 1080) / monScale
+                readonly property int monTransform: (monObj && monObj.lastIpcObject && typeof monObj.lastIpcObject.transform === "number")
+                    ? monObj.lastIpcObject.transform
+                    : 0
+                readonly property bool _isRotated: (monTransform % 2) === 1
+                readonly property real _rawW: ((monObj && monObj.width) ? monObj.width : 1920) / monScale
+                readonly property real _rawH: ((monObj && monObj.height) ? monObj.height : 1080) / monScale
+                readonly property real monW: _isRotated ? _rawH : _rawW
+                readonly property real monH: _isRotated ? _rawW : _rawH
                 readonly property real monX: (monObj && monObj.x !== undefined) ? monObj.x : 0
                 readonly property real monY: (monObj && monObj.y !== undefined) ? monObj.y : 0
                 
@@ -121,11 +163,7 @@ Item {
                 id: tileClipWrapper
                 required property var modelData
 
-                readonly property string addrKey: {
-                    var raw = (modelData && modelData.address) ? modelData.address : ""
-                    if (!raw) return ""
-                    return raw.startsWith("0x") ? raw : "0x" + raw
-                }
+                readonly property string addrKey: OverviewState.normalizeAddr((modelData && modelData.address) ? modelData.address : "")
                 readonly property var fresh: addrKey ? (OverviewState.clientsByAddr[addrKey] || null) : null
                 readonly property int thumbWsId: (fresh && fresh.workspace)
                     ? fresh.workspace.id
@@ -150,11 +188,7 @@ Item {
                 width: targetTile ? targetTile.width : 0
                 height: targetTile ? targetTile.height : 0
 
-                clip: targetTile !== null && (
-                    root.draggingAddress === ""
-                    || root.draggingTargetWs === tileClipWrapper.thumbWsId
-                    || (root.draggingFromWs === tileClipWrapper.thumbWsId && root.draggingTargetWs === -1)
-                )
+                clip: targetTile !== null && !thumb.Drag.active && !thumb.isResizing
 
                 visible: shouldShowThumb
 
