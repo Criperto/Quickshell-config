@@ -180,21 +180,37 @@ FOOT_CONF="$XDG_CFG/foot/foot.ini"
 if [[ -f "$FOOT_CONF" ]]; then
     tmp_foot=$(mktemp)
     awk -v op="$TERM_OPACITY" '
+        function flush_pending() {
+            if (sec == "[colors-dark]" && !done_dark) { print "alpha=" op; done_dark = 1 }
+            if (sec == "[colors-light]" && !done_light) { print "alpha=" op; done_light = 1 }
+        }
         /^\[/ {
-            if (sec == "[colors]" && !done_op) print "alpha=" op
+            flush_pending()
             sec = $0
             sub(/[[:space:]]*#.*/, "", sec)
             gsub(/[[:space:]]+/, "", sec)
+            if (sec == "[colors]") {
+                sec = "[colors-dark]"
+                $0 = "[colors-dark]"
+            }
+            if (sec == "[colors-dark]") seen_dark = 1
+            if (sec == "[colors-light]") seen_light = 1
         }
-        sec == "[colors]" && /^[[:space:]]*alpha[[:space:]]*=/ {
+        sec == "[colors-dark]" && /^[[:space:]]*alpha[[:space:]]*=/ {
             print "alpha=" op
-            done_op = 1
+            done_dark = 1
+            next
+        }
+        sec == "[colors-light]" && /^[[:space:]]*alpha[[:space:]]*=/ {
+            print "alpha=" op
+            done_light = 1
             next
         }
         { print }
         END {
-            if (sec == "[colors]" && !done_op) print "alpha=" op
-            else if (!done_op) { print "\n[colors]\nalpha=" op }
+            flush_pending()
+            if (!seen_dark) { print "\n[colors-dark]\nalpha=" op }
+            if (!seen_light) { print "\n[colors-light]\nalpha=" op }
         }
     ' "$FOOT_CONF" > "$tmp_foot" && mv -f "$tmp_foot" "$FOOT_CONF" || rm -f "$tmp_foot"
 fi
