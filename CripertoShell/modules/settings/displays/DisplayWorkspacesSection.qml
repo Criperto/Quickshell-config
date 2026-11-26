@@ -185,11 +185,11 @@ ColumnLayout {
 
                                 Behavior on idealX {
                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
-                                    SpringAnimation { spring: 8.5; damping: 0.90; mass: 0.45; epsilon: 0.35 }
+                                    SpringAnimation { spring: 4.5; damping: 0.35; mass: 0.65; epsilon: 0.25 }
                                 }
                                 Behavior on idealWidth {
                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
-                                    SpringAnimation { spring: 8.5; damping: 0.90; mass: 0.45; epsilon: 0.35 }
+                                    SpringAnimation { spring: 4.5; damping: 0.35; mass: 0.65; epsilon: 0.25 }
                                 }
                             }
 

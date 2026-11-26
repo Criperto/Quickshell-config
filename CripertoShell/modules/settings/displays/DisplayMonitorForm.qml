@@ -46,10 +46,10 @@ ColumnLayout {
         property var labels: []
         property var currentValue: null
         property bool useMarquee: false
-        property real springVal: 8.5
-        property real dampingVal: 0.90
-        property real massVal: 0.45
-        property real epsilonVal: 0.35
+        property real springVal: 4.5
+        property real dampingVal: 0.35
+        property real massVal: 0.65
+        property real epsilonVal: 0.25
         property int _animVersion: 0
         property var segmentRefs: []
         property bool isLoaded: false
