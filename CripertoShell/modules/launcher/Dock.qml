@@ -36,7 +36,7 @@ Scope {
     Connections {
         target: HyprlandEvents
         enabled: DockConfig.enabled
-        function onWindowChanged() {
+        function onWindowStructureChanged() {
             _refreshDebounce.restart()
         }
     }
@@ -232,21 +232,36 @@ Scope {
     // Poll periódico mientras autoHide=true para detectar arrastres de
     // ventanas flotantes (no disparan valuesChanged → necesario refresh
     // continuo de at/size en _clientsMap).
-    // Optimización: Solo corre si realmente hay ventanas flotantes activas.
+    // Optimización: Solo corre si realmente hay ventanas flotantes en un workspace actualmente visible.
     readonly property bool _hasFloatingWindows: {
+        var _wv = HyprlandEvents.workspacesVersion
+        var _mv = HyprlandEvents.monitorsVersion
+        var activeWsIds = ({})
+        var hasAnyActiveWs = false
+        var mons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
+        for (var m = 0; m < mons.length; m++) {
+            if (mons[m] && mons[m].activeWorkspace && mons[m].activeWorkspace.id !== undefined) {
+                activeWsIds[mons[m].activeWorkspace.id] = true
+                hasAnyActiveWs = true
+            }
+        }
         var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
         for (var i = 0; i < tls.length; i++) {
             var addr = tls[i].address || ""
             if (addr && !addr.startsWith("0x")) addr = "0x" + addr
             var c = root._clientsMap[addr] || tls[i].lastIpcObject
-            if (c && c.floating) return true
+            if (c && c.floating) {
+                if (!hasAnyActiveWs) return true
+                var wsId = (c.workspace && c.workspace.id !== undefined) ? c.workspace.id : undefined
+                if (wsId !== undefined && activeWsIds[wsId]) return true
+            }
         }
         return false
     }
 
     Timer {
         id: _autohidePoll
-        interval: 2000
+        interval: 2500
         repeat: true
         running: DockConfig.autoHide && DockConfig.enabled && root._hasFloatingWindows
         onTriggered: {

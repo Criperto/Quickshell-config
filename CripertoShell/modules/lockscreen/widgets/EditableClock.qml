@@ -280,7 +280,7 @@ WidgetWrapper {
 
     SequentialAnimation {
         id: trackMarqueeAnim
-        running: root.trackTextOverflows && !LockEnv.gamemodeActive
+        running: root.trackTextOverflows && root.visible && LockEnv.animationsAllowed
         loops: Animation.Infinite
 
         PauseAnimation { duration: 2500 }

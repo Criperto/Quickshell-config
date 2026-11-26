@@ -317,11 +317,11 @@ Rectangle {
                 }
             }
 
-            SpringAnimation { target: cardRoot; property: "x"; to: cardRoot.collapsedX; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-            SpringAnimation { target: cardRoot; property: "y"; to: cardRoot.collapsedY; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-            SpringAnimation { target: cardRoot; property: "width"; to: cardRoot.collapsedWidth; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-            SpringAnimation { target: cardRoot; property: "height"; to: cardRoot.collapsedHeight; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-            SpringAnimation { target: cardRoot; property: "radius"; to: cardRoot.collapsedRadius; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: cardRoot; property: "x"; to: cardRoot.collapsedX; spring: 6.0; damping: 0.45; epsilon: 0.25 }
+            SpringAnimation { target: cardRoot; property: "y"; to: cardRoot.collapsedY; spring: 6.0; damping: 0.45; epsilon: 0.25 }
+            SpringAnimation { target: cardRoot; property: "width"; to: cardRoot.collapsedWidth; spring: 6.0; damping: 0.45; epsilon: 0.25 }
+            SpringAnimation { target: cardRoot; property: "height"; to: cardRoot.collapsedHeight; spring: 6.0; damping: 0.45; epsilon: 0.25 }
+            SpringAnimation { target: cardRoot; property: "radius"; to: cardRoot.collapsedRadius; spring: 6.0; damping: 0.45; epsilon: 0.25 }
 
             NumberAnimation {
                 target: cardRoot.fadeOutToZeroOnClose ? cardRoot : dummyAnimTarget

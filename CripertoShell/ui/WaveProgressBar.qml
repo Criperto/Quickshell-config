@@ -24,19 +24,21 @@ Item {
 
     // Estado interno
     property real phase: 0
-    property real amplitude: (playing && !dragging) ? amplitudeMax : 0
+    readonly property bool _animAllowed: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+    property real amplitude: (playing && !dragging && _animAllowed) ? amplitudeMax : 0
     Behavior on amplitude {
-        enabled: Theme.animationsEnabled
-         NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        enabled: root._animAllowed
+        NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+    }
 
     // Avance de fase con timer — sobrevive a pause/resume sin saltos visibles.
     Timer {
         id: phaseTimer
-        interval: 16
+        interval: 33
         repeat:   true
-        running:  root.playing && !root.dragging && root.visible && root.opacity > 0.01 && root.amplitude > 0.01 && (root.Window.window ? root.Window.window.visible : false)
+        running:  root._animAllowed && root.playing && !root.dragging && root.visible && root.opacity > 0.01 && root.amplitude > 0.01 && (root.Window.window ? root.Window.window.visible : false)
         onTriggered: {
-            var step = (2 * Math.PI) * (16 / root.cycleMs)
+            var step = (2 * Math.PI) * (interval / Math.max(1, root.cycleMs))
             root.phase = (root.phase + step) % (2 * Math.PI)
         }
     }

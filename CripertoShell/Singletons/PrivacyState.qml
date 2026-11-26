@@ -268,15 +268,59 @@ Singleton {
         sshDebounceTimer.restart()
     }
 
-    // 1. CAMARA — inotifywait reactivo sobre /dev/ + query de app real
+    // 1. CAMARA — inotifywait reactivo sobre /dev/video* + hotplug create/delete en /dev/ + query V4L2
+    property var _v4l2CamApps: []
+    property var _pwCamApps:   []
+
+    function _syncCombinedCameraModel() {
+        var merged = []
+        var i
+        for (i = 0; i < root._v4l2CamApps.length; i++) {
+            if (merged.indexOf(root._v4l2CamApps[i]) === -1)
+                merged.push(root._v4l2CamApps[i])
+        }
+        for (i = 0; i < root._pwCamApps.length; i++) {
+            if (merged.indexOf(root._pwCamApps[i]) === -1)
+                merged.push(root._pwCamApps[i])
+        }
+        root._syncModelWithHysteresis(cameraAppsModel, merged, "appName", root._pendingCamRemovals, "Cámara")
+        root._flushPendingRemovals()
+    }
+
+    Timer {
+        id: camHotplugRestartTimer
+        interval: 150
+        repeat: false
+        onTriggered: {
+            if (camEventProc.running) camEventProc.running = false
+            camEventProc.running = true
+        }
+    }
+
     Process {
         id: camEventProc
-        command: ["sh", "-c",
-            "exec inotifywait -m -e open -e close -e delete -e create --format '%e:%f' --include 'video[0-9]' /dev/ 2>/dev/null"]
+        command: ["bash", "-c",
+            "shopt -s nullglob; devs=(/dev/video[0-9]*); " +
+            "[ ${#devs[@]} -gt 0 ] && exec inotifywait -m -e open -e close --format '%e:%f' \"${devs[@]}\" 2>/dev/null"]
         running: true
         stdout: SplitParser {
             onRead: line => {
                 root._scheduleCamQuery()
+                root._schedulePwQuery()
+            }
+        }
+    }
+
+    Process {
+        id: camHotplugProc
+        command: ["sh", "-c",
+            "exec inotifywait -m -e create -e delete --format '%e:%f' --include 'video[0-9]' /dev/ 2>/dev/null"]
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                camHotplugRestartTimer.restart()
+                root._scheduleCamQuery()
+                root._schedulePwQuery()
             }
         }
     }
@@ -300,9 +344,9 @@ Singleton {
                 return
             }
 
-            // Sincronizar modelo con histéresis anti-parpadeo
-            root._syncModelWithHysteresis(cameraAppsModel, tempCamBuf, "appName", root._pendingCamRemovals, "Cámara")
-            root._flushPendingRemovals()
+            // Sincronizar modelo combinado (V4L2 + PipeWire) con histéresis anti-parpadeo
+            root._v4l2CamApps = tempCamBuf.slice()
+            root._syncCombinedCameraModel()
             tempCamBuf = []
 
             if (root._camDirty) {
@@ -333,6 +377,7 @@ Singleton {
         id: pwQueryProc
         property var tempMicBuf:  []
         property var tempCastBuf: []
+        property var tempCamBuf:  []
         command: ["sh", "-c",
             "pw-dump 2>/dev/null | jq -r '" +
             ". as $data | " +
@@ -342,7 +387,10 @@ Singleton {
             "($data | map(select((.type // \"\" | contains(\"Node\")) and (.info.state? == \"running\" or .info.state? == \"idle\") and (.info.props[\"media.class\"]? as $mc | $mc == \"Stream/Output/Video\" or $mc == \"Video/Source\") and ((.info.props[\"application.name\"]? // \"\" | ascii_downcase | contains(\"portal\")) or (.info.props[\"node.name\"]? // \"\" | ascii_downcase | (contains(\"xdpw\") or contains(\"screencast\"))))) | .id)) as $portal_ids | " +
             "($data | map(select((.type // \"\" | contains(\"Link\")) and (.info[\"output-node-id\"]? as $out | $portal_ids | contains([$out]))) | .info[\"input-node-id\"]?)) as $consumer_ids | " +
             "($data | map(select((.type // \"\" | contains(\"Node\")) and (.id as $id | $consumer_ids | contains([$id]))) | (.info.props[\"application.name\"]? // .info.props[\"node.name\"]?)) | unique) as $casts | " +
-            "(($mics[]? | \"MIC:\" + .), ($casts[]? | \"CAST:\" + .))" +
+            "($data | map(select((.type // \"\" | contains(\"Node\")) and (.info.props[\"media.class\"]? == \"Video/Source\")) | .id)) as $cam_srcs | " +
+            "($data | map(select((.type // \"\" | contains(\"Link\")) and (.info[\"output-node-id\"]? as $out | $cam_srcs | contains([$out]))) | .info[\"input-node-id\"]?)) as $cam_links | " +
+            "($data | map(select((.type // \"\" | contains(\"Node\")) and (.id as $id | $cam_links | contains([$id]))) | (.info.props[\"application.name\"]? // .info.props[\"node.name\"]?)) | unique) as $cams | " +
+            "(($mics[]? | \"MIC:\" + .), ($casts[]? | \"CAST:\" + .), ($cams[]? | \"CAM:\" + .))" +
             "'"]
         running: false
         stdout: SplitParser {
@@ -356,6 +404,10 @@ Singleton {
                 } else if (name.indexOf("CAST:") === 0) {
                     if (!RecordingState.recording)
                         pwQueryProc.tempCastBuf.push(name.substring(5))
+                } else if (name.indexOf("CAM:") === 0) {
+                    var camName = name.substring(4)
+                    if (camName && camName !== "null" && pwQueryProc.tempCamBuf.indexOf(camName) === -1)
+                        pwQueryProc.tempCamBuf.push(camName)
                 }
             }
         }
@@ -363,21 +415,24 @@ Singleton {
             if (running) {
                 tempMicBuf = []
                 tempCastBuf = []
+                tempCamBuf = []
                 return
             }
 
             // Sincronizar modelos con histéresis anti-parpadeo
             root._syncModelWithHysteresis(micAppsModel,  tempMicBuf,  "appName", root._pendingMicRemovals, "Micrófono")
             root._syncModelWithHysteresis(castAppsModel, tempCastBuf, "appName", root._pendingCastRemovals)
-            root._flushPendingRemovals()
+            root._pwCamApps = tempCamBuf.slice()
+            root._syncCombinedCameraModel()
 
             if (!root._pwInitialized) {
                 root._pwInitialized = true
-                console.log("✓ pw-dump inicializado (mic + cast)")
+                console.log("✓ pw-dump inicializado (mic + cast + cam)")
             }
 
             tempMicBuf = []
             tempCastBuf = []
+            tempCamBuf = []
 
             // Re-ejecutar si llegaron más eventos mientras pw-dump corría
             if (root._pwDirty) {
@@ -467,7 +522,9 @@ Singleton {
             }
         }
 
+        camHotplugRestartTimer.stop()
         if (camEventProc.running)     camEventProc.running     = false
+        if (camHotplugProc.running)   camHotplugProc.running   = false
         if (camQueryProc.running)     camQueryProc.running     = false
         if (pwSubscribeProc.running)  pwSubscribeProc.running  = false
         if (pwQueryProc.running)      pwQueryProc.running      = false
@@ -475,16 +532,22 @@ Singleton {
         if (sshQueryProc.running)     sshQueryProc.running     = false
     }
 
-    // Sondeo de respaldo (10 segundos) para reconciliación y limpieza
+    // Sondeo de respaldo (10 segundos) para reconciliación y limpieza (solo con indicadores activos)
     Timer {
         interval: 10000
         repeat: true
-        running: true
+        running: root.iconCount > 0
         triggeredOnStart: false
         onTriggered: {
-            root._scheduleCamQuery()
-            root._schedulePwQuery()
-            root._scheduleSshQuery()
+            if (root.cameraActive) {
+                root._scheduleCamQuery()
+                root._schedulePwQuery()
+            } else if (root.micActive || root.castActive) {
+                root._schedulePwQuery()
+            }
+            if (root.sshActive) {
+                root._scheduleSshQuery()
+            }
         }
     }
 }

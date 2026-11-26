@@ -1284,6 +1284,11 @@ Singleton {
             sunsetGamma = 20;
         else if (sunsetGamma > 100)
             sunsetGamma = 100;
+        if (!root._isParsing) {
+            OsdManager.showSoftwareBrightness(sunsetGamma);
+        } else {
+            OsdManager.syncSoftwareBrightness(sunsetGamma);
+        }
     }
     onSunsetStartHourChanged: {
         if (sunsetStartHour < 0)

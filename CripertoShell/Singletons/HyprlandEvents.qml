@@ -12,7 +12,9 @@
 // • workspaceChanged() — "workspace>>" o "workspacev2>>"
 // • focusedMonChanged() — "focusedmon>>"
 // • monitorChanged() — "monitor>>" (add/remove/change)
-// • windowChanged() — "activewindow>>", "openwindow>>", "closewindow>>", etc.
+// • windowStructureChanged() — "openwindow>>", "closewindow>>", "movewindow>>", "movewindowv2>>", "changefloatingmode>>"
+// • activeWindowChanged() — "activewindow>>", "activewindowv2>>"
+// • windowChanged() — alias legado emitido en cambios de estructura de ventanas
 //   • activelayout(keyboard, layout) — "activelayout>>kb,layout"
 //
 // Helpers compartidos:
@@ -38,6 +40,8 @@ Singleton {
     signal monitorChanged()
     signal configReloaded()
     signal windowChanged()
+    signal windowStructureChanged()
+    signal activeWindowChanged()
     signal windowOpened(string address, string workspace, string windowClass, string title)
     signal activelayout(string keyboard, string layout)
 
@@ -269,6 +273,7 @@ Singleton {
                 root.saveState()
             }
             else if (name === "openwindow") {
+                root.windowStructureChanged()
                 root.windowChanged()
                 var d = event.data || ""
                 var parts = d.split(",")
@@ -287,16 +292,23 @@ Singleton {
                 } else {
                     root.activeWindowAddress = ""
                 }
-                root.windowChanged()
+                root.activeWindowChanged()
             }
             else if (name === "closewindow") {
                 var closedAddr = (event.data || "").trim()
                 if (closedAddr && (root.activeWindowAddress === closedAddr || root.activeWindowAddress === "0x" + closedAddr)) {
                     root.activeWindowAddress = ""
                 }
+                root.windowStructureChanged()
                 root.windowChanged()
             }
-            else if (name === "activewindow" || name === "movewindow" || name === "movewindowv2") root.windowChanged()
+            else if (name === "activewindow") {
+                root.activeWindowChanged()
+            }
+            else if (name === "movewindow" || name === "movewindowv2" || name === "changefloatingmode") {
+                root.windowStructureChanged()
+                root.windowChanged()
+            }
             else if (name === "activelayout") {
                 // data: "keyboard_name,layout_name" (coma como separador)
                 var data = event.data || ""

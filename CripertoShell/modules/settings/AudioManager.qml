@@ -931,8 +931,8 @@ Item {
                         onWidthChanged:    if (!overflows) offset = 0
 
                         SequentialAnimation on offset {
-                            running: appNameClip.overflows
-                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                            running: appNameClip.overflows && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            loops: Animation.Infinite
                             PauseAnimation { duration: 1500 }
                             NumberAnimation {
                                 from: 0; to: -appNameClip.stride

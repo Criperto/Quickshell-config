@@ -16,7 +16,33 @@ Item {
 
     // Estado del componente
     property var shortcutsList: []
+    property var shortcutsByCategory: ({})
     property string searchText: ""
+
+    function _rebuildShortcutsByCategory() {
+        var grouped = {};
+        var list = root.shortcutsList || [];
+        for (var i = 0; i < list.length; i++) {
+            var s = list[i];
+            if (!s) continue;
+            s._searchName = getShortcutDisplayText(s.id, s.action_expr, s.custom_name).toLowerCase();
+            s._searchCmd = (s.app_command || s.action_expr || "").toLowerCase();
+            s._searchKeys = (s.keys || []).join(" ").toLowerCase();
+            var cat = s.category || "";
+            if (!grouped[cat]) grouped[cat] = [];
+            grouped[cat].push(s);
+        }
+        root.shortcutsByCategory = grouped;
+    }
+
+    onShortcutsListChanged: _rebuildShortcutsByCategory()
+
+    Connections {
+        target: I18n
+        function onCurrentLanguageChanged() {
+            root._rebuildShortcutsByCategory();
+        }
+    }
     
     // Estado de Edición de Atajo
     readonly property bool isEditingShortcut: editModalShell.isOpen
@@ -643,6 +669,7 @@ Item {
 
     Component.onCompleted: refreshShortcuts()
     Component.onDestruction: {
+        searchDebounceTimer.stop();
         focusTimer.stop();
         listShortcutsProc.running = false;
         setShortcutProc.running = false;
@@ -733,8 +760,26 @@ Item {
                         selectByMouse: true
                         clip: true
                         CustomTextCursor {}
-                        
-                        onTextChanged: root.searchText = text.trim().toLowerCase()
+
+                        Timer {
+                            id: searchDebounceTimer
+                            interval: 120
+                            repeat: false
+                            onTriggered: {
+                                var q = searchInput.text.trim().toLowerCase();
+                                if (root.searchText !== q) root.searchText = q;
+                            }
+                        }
+
+                        onTextChanged: {
+                            var q = text.trim().toLowerCase();
+                            if (q === "") {
+                                searchDebounceTimer.stop();
+                                if (root.searchText !== "") root.searchText = "";
+                            } else {
+                                searchDebounceTimer.restart();
+                            }
+                        }
 
                         Text {
                             text: "Buscar atajo..."
@@ -767,20 +812,16 @@ Item {
 
                     property string catId: modelData
                     property var filteredShortcuts: {
+                        var catItems = root.shortcutsByCategory[catId] || [];
+                        if (root.searchText === "") return catItems;
                         var list = [];
-                        for (var i = 0; i < root.shortcutsList.length; i++) {
-                            var s = root.shortcutsList[i];
-                            if (s.category !== catId) continue;
-                            
-                            if (root.searchText !== "") {
-                                var nameText = getShortcutDisplayText(s.id, s.action_expr, s.custom_name).toLowerCase();
-                                var cmdText = (s.app_command || s.action_expr || "").toLowerCase();
-                                var keyText = (s.keys || []).join(" ").toLowerCase();
-                                if (nameText.indexOf(root.searchText) === -1 && cmdText.indexOf(root.searchText) === -1 && keyText.indexOf(root.searchText) === -1) {
-                                    continue;
-                                }
+                        for (var i = 0; i < catItems.length; i++) {
+                            var s = catItems[i];
+                            if (s._searchName.indexOf(root.searchText) !== -1
+                                || s._searchCmd.indexOf(root.searchText) !== -1
+                                || s._searchKeys.indexOf(root.searchText) !== -1) {
+                                list.push(s);
                             }
-                            list.push(s);
                         }
                         return list;
                     }
@@ -865,7 +906,7 @@ Item {
                                             property real offset: 0
 
                                             SequentialAnimation on offset {
-                                                running: nameClip.overflows && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                running: nameClip.overflows && cardHov.hovered && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                 loops: Animation.Infinite
                                                 PauseAnimation { duration: 1200 }
                                                 NumberAnimation {
@@ -907,7 +948,7 @@ Item {
                                             property real offset: 0
 
                                             SequentialAnimation on offset {
-                                                running: subClip.overflows && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                running: subClip.overflows && cardHov.hovered && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                 loops: Animation.Infinite
                                                 PauseAnimation { duration: 1200 }
                                                 NumberAnimation {

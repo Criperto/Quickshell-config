@@ -259,8 +259,16 @@ Singleton {
     // Notificaciones de progreso activas ocultadas por el usuario (se difiere notif.dismiss()
     // para evitar flood de nuevos IDs con --replace-id; se restaura 1 sola vez si hay update).
     property var _hiddenProgress: ({})  // nid (int) → { notif, hiddenAt }
+    property int _activeTrackedCount: 0
     property var _frozenOsdIds:   ({})  // nid (int) → true (pausada por expand/drag en OSD)
     property var _dirtyNotifs:    ({})  // String(nid) → { nid, timeoutChanged }
+
+    function _updateActiveTrackedCount() {
+        var next = Object.keys(root.liveObjects).length + Object.keys(root._hiddenProgress).length
+        if (root._activeTrackedCount !== next) root._activeTrackedCount = next
+    }
+
+    onLiveObjectsChanged: root._updateActiveTrackedCount()
 
     // Señales
     // Emitida por removeFromOsd() para que el OSD limpie su estado visual
@@ -451,6 +459,7 @@ Singleton {
 
         if (_hiddenProgress[nid]) {
             delete _hiddenProgress[nid]
+            _updateActiveTrackedCount()
             _syncPersistedHiddenProgress(false)
         }
 
@@ -466,6 +475,7 @@ Singleton {
         //    como barra de progreso activa, mantenerla oculta hasta el próximo update real.
         if (fromLastGen && _persistedHiddenProgress.indexOf(parseInt(nid, 10)) !== -1) {
             _hiddenProgress[nid] = { "notif": notif, "hiddenAt": Date.now() }
+            _updateActiveTrackedCount()
             if (!liveConns[nid]) {
                 var hConn = notifConnComp.createObject(root, { "targetNotif": notif, "nid": nid })
                 liveConns[nid] = hConn; liveConnsChanged()
@@ -620,7 +630,7 @@ Singleton {
 
     Timer {
         interval: 60000
-        running: true
+        running: root._activeTrackedCount > 0
         repeat: true
         onTriggered: root.cleanupOrphanedNotifications()
     }
@@ -650,6 +660,7 @@ Singleton {
         delete _frozenOsdIds[nid]
         delete _dirtyNotifs[String(nid)]
         _hiddenProgress[nid] = { "notif": notifObj, "hiddenAt": Date.now() }
+        _updateActiveTrackedCount()
         _syncPersistedHiddenProgress(false)
 
         if (liveObjects[nid] !== undefined) {
@@ -683,6 +694,7 @@ Singleton {
 
         if (_hiddenProgress[nid] !== undefined) {
             delete _hiddenProgress[nid]
+            _updateActiveTrackedCount()
             _syncPersistedHiddenProgress(false)
         }
         delete _dirtyNotifs[String(nid)]
@@ -1294,6 +1306,7 @@ Singleton {
             if (hiddenEntry && hiddenEntry.notif) {
                 var hNotif = hiddenEntry.notif
                 delete _hiddenProgress[nid]
+                _updateActiveTrackedCount()
                 _syncPersistedHiddenProgress(false)
                 if (!hNotif.tracked) continue
                 _restoreHiddenProgress(hNotif)

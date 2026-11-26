@@ -15,6 +15,7 @@ Item {
     readonly property color contentTextColor: morphingCard ? morphingCard.contentTextColor : Theme.textOn(activeVolColor)
     readonly property color contentMutedColor: Qt.rgba(contentTextColor.r, contentTextColor.g, contentTextColor.b, 0.72)
     readonly property color accentReadableColor: Theme.readableOn(Theme.accent, activeVolColor, 4.0)
+    readonly property bool _effectivelyVisible: root.visible && (root.Window.window ? root.Window.window.visible : false)
 
     // Mantener nodos PipeWire vivos
     PwObjectTracker { objects: [ Pipewire.defaultAudioSink, Pipewire.defaultAudioSource ] }
@@ -71,7 +72,7 @@ Item {
         PwNodePeakMonitor {
             id: peakMonitor
             node: mixerRoot.node
-            enabled: root.visible
+            enabled: root._effectivelyVisible
         }
 
         Layout.fillWidth: true
@@ -109,7 +110,7 @@ Item {
                     pixelSize: Theme.fontSizeBody
                     bold: true
                     textOpacity: (mixerRoot.node && mixerRoot.node.audio) ? (mixerRoot.node.audio.muted ? 0.45 : 1.0) : 1.0
-                    active: root.visible
+                    active: root._effectivelyVisible
                     pauseDuration: 1500
                     msPerPx: 12
                     minDuration: 0
@@ -140,7 +141,7 @@ Item {
                     maxVolume: AudioConfig.maxAppBoost
                     enableWheel: true
                     showPeakMonitor: true
-                    peakEnabled: root.visible
+                    peakEnabled: root._effectivelyVisible
                     trackHeight: 6
                     railHeight: 6
                     thumbWidth: 6
@@ -258,7 +259,7 @@ Item {
                             pixelSize: Theme.fontSizeSubheading
                             bold: true
                             gap: 36
-                            active: root.visible
+                            active: root._effectivelyVisible
                             pauseDuration: 1500
                             msPerPx: 14
                             minDuration: 2000
@@ -383,7 +384,7 @@ Item {
                                             pixelSize: Theme.fontSizeBody
                                             bold: sinkItemDel.isCurrent
                                             gap: 36
-                                            active: root.sinkMenuOpen
+                                            active: root.sinkMenuOpen && root._effectivelyVisible
                                             pauseDuration: 1500
                                             msPerPx: 14
                                             minDuration: 2000
@@ -423,7 +424,7 @@ Item {
                 node: Pipewire.defaultAudioSink
                 enableWheel: true
                 showPeakMonitor: true
-                peakEnabled: root.visible
+                peakEnabled: root._effectivelyVisible
                 percentageWidth: 40
                 percentageColor: root.contentTextColor
                 percentagePixelSize: Theme.fontSizeSubheading

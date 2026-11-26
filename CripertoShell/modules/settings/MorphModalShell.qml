@@ -14,6 +14,7 @@ Item {
     property bool isFromButton: false
     readonly property bool modalActive: isOpen || isClosing
     readonly property bool isShowing: isOpen && !isClosing
+    readonly property bool _animEnabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
     property Item originButtonItem: null
     property var contextMenu: null
@@ -126,15 +127,8 @@ Item {
         isOpen = true;
         isClosing = false;
 
-        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
-            card.x = Math.round((shellRoot.width - targetWidth) / 2);
-            card.y = Math.round((shellRoot.height - targetHeight) / 2);
-            card.width = targetWidth;
-            card.height = targetHeight;
-            card.radius = 16;
-            cardBtnContent.opacity = 0.0;
-            modalBgGroup.opacity = 1.0;
-            modalContentLayout.opacity = 1.0;
+        if (!shellRoot._animEnabled) {
+            _applyOpenFinalState();
             Qt.callLater(() => { modalFocusScope.forceActiveFocus(); });
             return;
         }
@@ -163,6 +157,48 @@ Item {
         Qt.callLater(() => { modalFocusScope.forceActiveFocus(); });
     }
 
+    function _applyOpenFinalState() {
+        card.x = Math.round((shellRoot.width - targetWidth) / 2);
+        card.y = Math.round((shellRoot.height - targetHeight) / 2);
+        card.width = targetWidth;
+        card.height = targetHeight;
+        card.radius = 16;
+        cardBtnContent.opacity = 0.0;
+        modalBgGroup.opacity = 1.0;
+        modalContentLayout.opacity = 1.0;
+    }
+
+    function _finishClose() {
+        shellRoot.isOpen = false;
+        shellRoot.isClosing = false;
+        shellRoot._releaseOrigin();
+        shellRoot.closed();
+    }
+
+    function _applyCloseFinalState() {
+        card.x = shellRoot.originRect.x;
+        card.y = shellRoot.originRect.y;
+        card.width = (shellRoot.originRect.width > 0 ? shellRoot.originRect.width : 38);
+        card.height = (shellRoot.originRect.height > 0 ? shellRoot.originRect.height : 38);
+        card.radius = 8;
+        _finishClose();
+    }
+
+    on_AnimEnabledChanged: {
+        if (!_animEnabled) {
+            if (openCardAnim.running || fadeOpenAnim.running) {
+                openCardAnim.stop();
+                fadeOpenAnim.stop();
+                _applyOpenFinalState();
+            }
+            if (closeCardAnim.running || fadeCloseAnim.running) {
+                closeCardAnim.stop();
+                fadeCloseAnim.stop();
+                _applyCloseFinalState();
+            }
+        }
+    }
+
     function close() {
         if (contextMenu && contextMenu.visible) {
             contextMenu.close();
@@ -178,11 +214,8 @@ Item {
             }
         }
 
-        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
-            isOpen = false;
-            isClosing = false;
-            shellRoot._releaseOrigin();
-            closed();
+        if (!shellRoot._animEnabled) {
+            _finishClose();
             return;
         }
 
@@ -197,68 +230,53 @@ Item {
     }
 
     ParallelAnimation {
+        id: fadeOpenAnim
+        NumberAnimation { target: modalBgGroup; property: "opacity"; to: 1.0; duration: shellRoot._animEnabled ? 150 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: modalContentLayout; property: "opacity"; to: 1.0; duration: shellRoot._animEnabled ? 150 : 0; easing.type: Easing.OutCubic }
+    }
+
+    ParallelAnimation {
+        id: fadeCloseAnim
+        NumberAnimation { target: modalBgGroup; property: "opacity"; to: 0.0; duration: shellRoot._animEnabled ? 120 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: modalContentLayout; property: "opacity"; to: 0.0; duration: shellRoot._animEnabled ? 120 : 0; easing.type: Easing.OutCubic }
+        onFinished: shellRoot._finishClose()
+    }
+
+    ParallelAnimation {
         id: openCardAnim
 
         SpringAnimation { target: card; property: "x"; to: Math.round((shellRoot.width - shellRoot.targetWidth) / 2); spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
         SpringAnimation { target: card; property: "y"; to: Math.round((shellRoot.height - shellRoot.targetHeight) / 2); spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
         SpringAnimation { target: card; property: "width"; to: shellRoot.targetWidth; spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
         SpringAnimation { target: card; property: "height"; to: shellRoot.targetHeight; spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
-        NumberAnimation { target: card; property: "radius"; to: 16; duration: 200; easing.type: Easing.OutCubic }
-        NumberAnimation { target: cardBtnContent; property: "opacity"; to: 0.0; duration: 100; easing.type: Easing.OutCubic }
-        NumberAnimation { target: modalBgGroup; property: "opacity"; to: 1.0; duration: 200; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "radius"; to: 16; duration: shellRoot._animEnabled ? 200 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: cardBtnContent; property: "opacity"; to: 0.0; duration: shellRoot._animEnabled ? 100 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: modalBgGroup; property: "opacity"; to: 1.0; duration: shellRoot._animEnabled ? 200 : 0; easing.type: Easing.OutCubic }
 
         SequentialAnimation {
-            PauseAnimation { duration: 60 }
-            NumberAnimation { target: modalContentLayout; property: "opacity"; to: 1.0; duration: 160; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: shellRoot._animEnabled ? 60 : 0 }
+            NumberAnimation { target: modalContentLayout; property: "opacity"; to: 1.0; duration: shellRoot._animEnabled ? 160 : 0; easing.type: Easing.OutCubic }
         }
     }
 
     ParallelAnimation {
         id: closeCardAnim
 
-        NumberAnimation { target: modalContentLayout; property: "opacity"; to: 0.0; duration: 80; easing.type: Easing.OutCubic }
-        NumberAnimation { target: modalBgGroup; property: "opacity"; to: 0.0; duration: 200; easing.type: Easing.OutCubic }
+        NumberAnimation { target: modalContentLayout; property: "opacity"; to: 0.0; duration: shellRoot._animEnabled ? 80 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: modalBgGroup; property: "opacity"; to: 0.0; duration: shellRoot._animEnabled ? 200 : 0; easing.type: Easing.OutCubic }
 
         SpringAnimation { target: card; property: "x"; to: shellRoot.originRect.x; spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
         SpringAnimation { target: card; property: "y"; to: shellRoot.originRect.y; spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
         SpringAnimation { target: card; property: "width"; to: (shellRoot.originRect.width > 0 ? shellRoot.originRect.width : 38); spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
         SpringAnimation { target: card; property: "height"; to: (shellRoot.originRect.height > 0 ? shellRoot.originRect.height : 38); spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
-        NumberAnimation { target: card; property: "radius"; to: 8; duration: 180; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "radius"; to: 8; duration: shellRoot._animEnabled ? 180 : 0; easing.type: Easing.OutCubic }
 
         SequentialAnimation {
-            PauseAnimation { duration: 60 }
-            NumberAnimation { target: cardBtnContent; property: "opacity"; to: 1.0; duration: 130; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: shellRoot._animEnabled ? 60 : 0 }
+            NumberAnimation { target: cardBtnContent; property: "opacity"; to: 1.0; duration: shellRoot._animEnabled ? 130 : 0; easing.type: Easing.OutCubic }
         }
 
-        onFinished: {
-            card.x = shellRoot.originRect.x;
-            card.y = shellRoot.originRect.y;
-            card.width = (shellRoot.originRect.width > 0 ? shellRoot.originRect.width : 38);
-            card.height = (shellRoot.originRect.height > 0 ? shellRoot.originRect.height : 38);
-            card.radius = 8;
-            shellRoot.isOpen = false;
-            shellRoot.isClosing = false;
-            shellRoot._releaseOrigin();
-            shellRoot.closed();
-        }
-    }
-
-    ParallelAnimation {
-        id: fadeOpenAnim
-        NumberAnimation { target: modalBgGroup; property: "opacity"; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
-        NumberAnimation { target: modalContentLayout; property: "opacity"; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
-    }
-
-    ParallelAnimation {
-        id: fadeCloseAnim
-        NumberAnimation { target: modalBgGroup; property: "opacity"; to: 0.0; duration: 120; easing.type: Easing.OutCubic }
-        NumberAnimation { target: modalContentLayout; property: "opacity"; to: 0.0; duration: 120; easing.type: Easing.OutCubic }
-        onFinished: {
-            shellRoot.isOpen = false;
-            shellRoot.isClosing = false;
-            shellRoot._releaseOrigin();
-            shellRoot.closed();
-        }
+        onFinished: shellRoot._applyCloseFinalState()
     }
 
     onWidthChanged: {

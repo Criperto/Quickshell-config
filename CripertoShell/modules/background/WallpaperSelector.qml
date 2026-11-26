@@ -196,7 +196,7 @@ PanelWindow {
                     }
 
                     SequentialAnimation {
-                        running: WallpaperConfig.selectorItems.length === 0 && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        running: WallpaperConfig.selectorItems.length === 0 && selectorWin.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         loops: Animation.Infinite
                         NumberAnimation {
                             target: selectorLoadingIcon

@@ -433,12 +433,70 @@ Item {
 
             // Hitbox del Mouse para interactuar con el Slider (Click + Drag + Scroll)
             MouseArea {
+                id: osdSliderMouseArea
                 anchors.fill: parent
                 anchors.topMargin: -Math.max(0, Math.round((BarStyleConfig.barHeight - workspacesRoot.pillH) / 2))
                 anchors.bottomMargin: -Math.max(0, Math.round((BarStyleConfig.barHeight - workspacesRoot.pillH) / 2))
                 enabled: isSliderOsd
                 cursorShape: Qt.PointingHandCursor
                 hoverEnabled: true
+
+                property int _lastSentBrightness: -1
+                property int _pendingBrightness: -1
+                property int _pendingGammaPct: -1
+
+                Timer {
+                    id: brightnessThrottleTimer
+                    interval: 35
+                    repeat: false
+                    onTriggered: {
+                        var pct = osdSliderMouseArea._pendingBrightness;
+                        if (pct >= 0 && pct !== osdSliderMouseArea._lastSentBrightness) {
+                            osdSliderMouseArea._lastSentBrightness = pct;
+                            Quickshell.execDetached(["brightnessctl", "set", pct + "%"]);
+                        }
+                    }
+                }
+
+                Timer {
+                    id: gammaPersistDebounce
+                    interval: 300
+                    repeat: false
+                    onTriggered: {
+                        if (osdSliderMouseArea._pendingGammaPct >= 0) {
+                            DisplaysState.persistGamma(osdSliderMouseArea._pendingGammaPct);
+                            osdSliderMouseArea._pendingGammaPct = -1;
+                        }
+                    }
+                }
+
+                Component.onDestruction: {
+                    brightnessThrottleTimer.stop();
+                    if (gammaPersistDebounce.running && osdSliderMouseArea._pendingGammaPct >= 0) {
+                        gammaPersistDebounce.stop();
+                        DisplaysState.persistGamma(osdSliderMouseArea._pendingGammaPct);
+                        osdSliderMouseArea._pendingGammaPct = -1;
+                    }
+                }
+
+                function sendBrightnessThrottled(pct) {
+                    if (pct === _lastSentBrightness) return;
+                    _pendingBrightness = pct;
+                    if (!brightnessThrottleTimer.running) {
+                        _lastSentBrightness = pct;
+                        Quickshell.execDetached(["brightnessctl", "set", pct + "%"]);
+                        brightnessThrottleTimer.start();
+                    }
+                }
+
+                function commitBrightness(pct) {
+                    brightnessThrottleTimer.stop();
+                    _pendingBrightness = pct;
+                    if (pct !== _lastSentBrightness) {
+                        _lastSentBrightness = pct;
+                        Quickshell.execDetached(["brightnessctl", "set", pct + "%"]);
+                    }
+                }
 
                 function applyMouseFraction(mx) {
                     var frac = Math.max(0.0, Math.min(1.0, mx / Math.max(1, trackContainer.width)));
@@ -448,10 +506,11 @@ Item {
                             sink.audio.volume = AudioConfig.clampVolume(frac);
                         }
                     } else if (osdType === "brightness") {
+                        var pct = Math.round(frac * 100);
                         if (OsdManager.hasPhysicalBacklight) {
-                            Quickshell.execDetached(["brightnessctl", "set", Math.round(frac * 100) + "%"]);
+                            sendBrightnessThrottled(pct);
                         } else {
-                            DisplaysState.updateGammaLive(Math.round(frac * 100));
+                            DisplaysState.updateGammaLive(pct);
                         }
                     }
                     OsdManager.show(osdType);
@@ -462,9 +521,16 @@ Item {
                     if (pressed) applyMouseFraction(mouse.x);
                 }
                 onReleased: mouse => {
-                    if (osdType === "brightness" && !OsdManager.hasPhysicalBacklight) {
+                    if (osdType === "brightness") {
                         var frac = Math.max(0.0, Math.min(1.0, mouse.x / Math.max(1, trackContainer.width)));
-                        DisplaysState.persistGamma(Math.round(frac * 100));
+                        var pct = Math.round(frac * 100);
+                        if (OsdManager.hasPhysicalBacklight) {
+                            commitBrightness(pct);
+                        } else {
+                            gammaPersistDebounce.stop();
+                            _pendingGammaPct = -1;
+                            DisplaysState.persistGamma(pct);
+                        }
                     }
                 }
                 onWheel: wheel => {
@@ -484,11 +550,13 @@ Item {
                         var nextB = (wheel.angleDelta.y > 0)
                             ? Math.min(1.0, curB + 0.05)
                             : Math.max(0.05, curB - 0.05);
+                        var pct = Math.round(nextB * 100);
                         if (OsdManager.hasPhysicalBacklight) {
-                            Quickshell.execDetached(["brightnessctl", "set", Math.round(nextB * 100) + "%"]);
+                            sendBrightnessThrottled(pct);
                         } else {
-                            DisplaysState.updateGammaLive(Math.round(nextB * 100));
-                            DisplaysState.persistGamma(Math.round(nextB * 100));
+                            DisplaysState.updateGammaLive(pct);
+                            _pendingGammaPct = pct;
+                            gammaPersistDebounce.restart();
                         }
                     } else {
                         wheel.accepted = false;

@@ -203,10 +203,11 @@ ColumnLayout {
                     color: root.isWallpaperBlurred ? Theme.warning : (root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : Theme.muted))
 
                     SequentialAnimation on opacity {
-                        running: root.isGenerating
+                        running: root.isGenerating && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         loops: Animation.Infinite
                         NumberAnimation { from: 1.0; to: 0.3; duration: 600; easing.type: Easing.InOutQuad }
                         NumberAnimation { from: 0.3; to: 1.0; duration: 600; easing.type: Easing.InOutQuad }
+                        onStopped: if (parent) parent.opacity = 1.0
                     }
                 }
 
@@ -323,7 +324,7 @@ ColumnLayout {
                     color: Theme.warning
 
                     SequentialAnimation on x {
-                        running: root.isGenerating
+                        running: root.isGenerating && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         loops: Animation.Infinite
                         NumberAnimation { from: -progBar.width; to: progBar.parent ? progBar.parent.width : 300; duration: 1200; easing.type: Easing.InOutQuad }
                     }

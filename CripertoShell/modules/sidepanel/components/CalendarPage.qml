@@ -18,8 +18,23 @@ Item {
     property int pendingMonth: 0
     property int pendingYear: 0
     property int slideDir: 1
-    property string clockHHMM: Qt.formatTime(today, "HH:mm")
-    property string clockSS: Qt.formatTime(today, "ss")
+    property string clockHHMM: Qt.formatTime(new Date(), "HH:mm")
+    property string clockSS: Qt.formatTime(new Date(), "ss")
+
+    function _updateClock() {
+        var now = new Date();
+        var hhmm = Qt.formatTime(now, "HH:mm");
+        var ss = Qt.formatTime(now, "ss");
+        if (root.clockHHMM !== hhmm)
+            root.clockHHMM = hhmm;
+        if (root.clockSS !== ss)
+            root.clockSS = ss;
+        if (now.getDate() !== root.today.getDate()
+            || now.getMonth() !== root.today.getMonth()
+            || now.getFullYear() !== root.today.getFullYear()) {
+            root.today = now;
+        }
+    }
     property string todayFullLabel: {
         var days = I18n.tArr("common.calendar.days_long");
         var months = I18n.tArr("common.calendar.months_long");
@@ -89,7 +104,8 @@ Item {
         if (nm === displayMonth && ny === displayYear)
             return ;
 
-        today = t;
+        if (t.getDate() !== today.getDate() || t.getMonth() !== today.getMonth() || t.getFullYear() !== today.getFullYear())
+            today = t;
         slideDir = (ny > displayYear || (ny === displayYear && nm > displayMonth)) ? 1 : -1;
         pendingMonth = nm;
         pendingYear = ny;
@@ -105,7 +121,11 @@ Item {
         interval: 1000
         running: root.visible && (root.Window.window ? root.Window.window.visible : false)
         repeat: true
-        onTriggered: root.today = new Date()
+        onRunningChanged: {
+            if (running)
+                root._updateClock();
+        }
+        onTriggered: root._updateClock()
     }
 
     SequentialAnimation {

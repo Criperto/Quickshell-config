@@ -311,8 +311,8 @@ Item {
                 }
 
                 SequentialAnimation on opacity {
-                    running:   recordMenu.recording
-                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                    running:   recordMenu.recording && recordMenu.visible && (recordMenu.Window.window ? recordMenu.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    loops:     Animation.Infinite
                     NumberAnimation { to: 0.2; duration: 500 }
                     NumberAnimation { to: 1.0; duration: 500 }
                     onStopped: statusIndicator.opacity = 1.0
@@ -383,8 +383,8 @@ Item {
                             color:  "black"
 
                             SequentialAnimation on opacity {
-                                running:   recordMenu.recording && !recordMenu.paused
-                                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                                running:   recordMenu.recording && !recordMenu.paused && recordMenu.visible && (recordMenu.Window.window ? recordMenu.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                loops:     Animation.Infinite
                                 NumberAnimation { to: 0.25; duration: 500 }
                                 NumberAnimation { to: 1.00; duration: 500 }
                                 onStopped: recDot.opacity = 1.0

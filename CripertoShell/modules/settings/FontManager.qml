@@ -18,11 +18,21 @@ Item {
 
     // List of system font families
     readonly property var allFonts: Qt.fontFamilies().sort()
+    readonly property var _allFontsLower: {
+        var out = [];
+        for (var i = 0; i < allFonts.length; i++) {
+            out.push(allFonts[i].toLowerCase());
+        }
+        return out;
+    }
     readonly property var filteredFonts: {
-        if (searchText.trim() === "") return allFonts;
-        return allFonts.filter(function(family) {
-            return family.toLowerCase().indexOf(searchText.toLowerCase()) !== -1;
-        });
+        var q = searchText.trim().toLowerCase();
+        if (q === "") return allFonts;
+        var out = [];
+        for (var i = 0; i < allFonts.length; i++) {
+            if (_allFontsLower[i].indexOf(q) !== -1) out.push(allFonts[i]);
+        }
+        return out;
     }
 
     // Temporary variables for Quickshell changes before applying
@@ -67,7 +77,13 @@ Item {
 
     onActiveTabChanged: {
         activeSlot = 0;
-        searchText = "";
+        searchDebounceTimer.stop();
+        if (searchInput && searchInput.text !== "") {
+            searchInput.text = "";
+        }
+        if (root.searchText !== "") {
+            root.searchText = "";
+        }
         // Sync pending changes with current saved state on tab switch
         pendingFamily = FontConfig.fontFamily;
         pendingFamilyDisplay = FontConfig.fontFamilyDisplay;
@@ -305,8 +321,28 @@ Item {
                                 font.pixelSize: Theme.fontSizeBody
                                 font.family: Theme.fontFamily
                                 CustomTextCursor {}
-                                text: root.searchText
-                                onTextChanged: root.searchText = text
+
+                                Timer {
+                                    id: searchDebounceTimer
+                                    interval: 120
+                                    repeat: false
+                                    onTriggered: {
+                                        if (root.searchText !== searchInput.text)
+                                            root.searchText = searchInput.text;
+                                    }
+                                }
+
+                                Component.onDestruction: searchDebounceTimer.stop()
+
+                                onTextChanged: {
+                                    if (text.trim() === "") {
+                                        searchDebounceTimer.stop();
+                                        if (root.searchText !== "")
+                                            root.searchText = "";
+                                    } else {
+                                        searchDebounceTimer.restart();
+                                    }
+                                }
 
                                 Text {
                                     anchors.fill: parent
@@ -445,8 +481,8 @@ Item {
                              property real offset: 0
 
                              SequentialAnimation on offset {
-                                 running: fontTitleClip.overflows
-                                 loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                                 running: fontTitleClip.overflows && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                 loops: Animation.Infinite
                                  PauseAnimation { duration: 1500 }
                                  NumberAnimation {
                                      from: 0

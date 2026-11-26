@@ -87,7 +87,7 @@ Scope {
 
     // Timer principal (solo corre cuando hay Wi-Fi disponible y conectado para actualizar señal)
     Timer {
-        interval:         30000
+        interval:         120000
         running:          WifiState.wifiAvailable && WifiState.wifiEnabled && WifiState.isConnected
         repeat:           true
         onTriggered: {

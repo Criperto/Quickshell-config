@@ -28,7 +28,10 @@ fi
 # Sincronizar iconos personalizados de buscar y menú (...) al tema de iconos activo (GTK3/GTK4/Qt)
 _resolve_active_icon_dir() {
     local theme=""
-    if [ -r "$HOME/.cache/qs-icon-theme.txt" ]; then
+    local qs_theme_cache="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/qs-icon-theme.txt"
+    if [ -r "$qs_theme_cache" ]; then
+        theme=$(head -n1 "$qs_theme_cache" 2>/dev/null | tr -d '[:space:]')
+    elif [ -r "$HOME/.cache/qs-icon-theme.txt" ]; then
         theme=$(head -n1 "$HOME/.cache/qs-icon-theme.txt" 2>/dev/null | tr -d '[:space:]')
     fi
     if [ -z "$theme" ] && command -v gsettings >/dev/null 2>&1; then

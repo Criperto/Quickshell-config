@@ -135,8 +135,8 @@ ColumnLayout {
                         }
 
                         SequentialAnimation on offset {
-                            running: segmentTextClip.overflows
-                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                            running: segmentTextClip.overflows && ef.visible && segmentTextClip.visible && (segmentTextClip.Window.window ? segmentTextClip.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            loops: Animation.Infinite
                             PauseAnimation { duration: 1500 }
                             NumberAnimation { from: 0; to: -segmentTextClip.stride; duration: segmentTextClip.stride * 16; easing.type: Easing.Linear }
                         }

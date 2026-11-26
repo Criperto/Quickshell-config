@@ -1028,7 +1028,27 @@ Scope {
                                         font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
                                         CustomTextCursor {}
 
-                                        onTextChanged: ConfigAppState.searchQuery = text
+                                        Timer {
+                                            id: searchDebounceTimer
+                                            interval: 120
+                                            repeat: false
+                                            onTriggered: {
+                                                if (ConfigAppState.searchQuery !== searchInput.text)
+                                                    ConfigAppState.searchQuery = searchInput.text
+                                            }
+                                        }
+
+                                        Component.onDestruction: searchDebounceTimer.stop()
+
+                                        onTextChanged: {
+                                            if (text === "") {
+                                                searchDebounceTimer.stop()
+                                                if (ConfigAppState.searchQuery !== "")
+                                                    ConfigAppState.searchQuery = ""
+                                            } else {
+                                                searchDebounceTimer.restart()
+                                            }
+                                        }
 
                                         Text {
                                             text: I18n.t("config.schema.search_placeholder")
