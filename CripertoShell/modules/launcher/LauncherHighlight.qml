@@ -22,11 +22,9 @@ Rectangle {
     readonly property real targetY: Math.max(0, Math.min(maxTargetY, itemTop - (listView ? listView.targetContentY : 0)))
     readonly property real targetW: listView ? (listView.width - scrollbarReservedSpace) : 0
 
-    readonly property real distY: Math.abs(targetY - y)
+    property real _lastJumpDist: 0
     readonly property real maxAnimatedDist: defaultRowHeight * 8
-    readonly property bool isInstantJump: distY > maxAnimatedDist || Boolean(listView && listView._isWrapJump)
-    readonly property real effectiveSpring: 8.5 + Math.min(1.0, (distY || 0) / 320) * 2.5
-    readonly property real effectiveDamping: 0.65 + Math.min(1.0, (distY || 0) / 320) * 0.08
+    readonly property bool isInstantJump: _lastJumpDist > maxAnimatedDist || Boolean(listView && listView._isWrapJump)
     readonly property bool isAtBottom: Boolean(listView && listView.count > 0 && curIdx >= 0 && (targetY + targetH >= Math.floor(containerHeight - 4)))
     readonly property real targetBottomRadius: (isAtBottom && baseRadius < expandedRadius)
         ? expandedRadius
@@ -39,7 +37,12 @@ Rectangle {
         && !isInstantJump
         && !cardAnimating
 
-    y: targetY
+    onTargetYChanged: {
+        _lastJumpDist = Math.abs(targetY - y)
+        y = targetY
+    }
+    Component.onCompleted: y = targetY
+
     width: targetW
     height: targetH
     topLeftRadius: baseRadius
@@ -60,28 +63,28 @@ Rectangle {
     Behavior on y {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: (root.effectiveSpring !== undefined && !isNaN(root.effectiveSpring)) ? root.effectiveSpring : 8.5
-            damping: (root.effectiveDamping !== undefined && !isNaN(root.effectiveDamping)) ? root.effectiveDamping : 0.65
-            mass: 0.75
-            epsilon: 0.50
+            spring: 8.5
+            damping: 0.88
+            mass: 0.48
+            epsilon: 0.30
         }
     }
     Behavior on height {
         enabled: root._animEnabled
         SpringAnimation {
             spring: 8.5
-            damping: 0.65
-            mass: 0.75
-            epsilon: 0.50
+            damping: 0.88
+            mass: 0.48
+            epsilon: 0.30
         }
     }
     Behavior on width {
         enabled: root._animEnabled
         SpringAnimation {
             spring: 8.5
-            damping: 0.65
-            mass: 0.75
-            epsilon: 0.50
+            damping: 0.88
+            mass: 0.48
+            epsilon: 0.30
         }
     }
     Behavior on currentBottomRadius {

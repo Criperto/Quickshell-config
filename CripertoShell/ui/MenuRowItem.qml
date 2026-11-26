@@ -81,8 +81,8 @@ Item {
             property real offset: 0
 
             SequentialAnimation on offset {
-                running: textClip.overflows && rowRoot.isItemActive
-                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                running: textClip.overflows && rowRoot.isItemActive && rowRoot.visible && rowRoot.menuWindow.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                loops: Animation.Infinite
                 PauseAnimation { duration: 1000 }
                 NumberAnimation {
                     from: 0

@@ -6,11 +6,11 @@ import CripertoShell 1.0
 Item {
     id: statsMenu
     visible: parent ? parent.visible : false
-    property int currentInterval: statsMenu.visible ? 1 : 5
-
-    onVisibleChanged: {
-        statsProc.running = false
-        statsProc.running = true
+    readonly property int currentInterval: 1
+    readonly property bool _isTargetScreen: {
+        var win = statsMenu.Window.window
+        if (!win) return false
+        return (win["isTargetScreen"] !== undefined) ? Boolean(win["isTargetScreen"]) : true
     }
 
     // Metadata
@@ -176,11 +176,8 @@ Item {
                     fi
                 fi
             done
-            gt=0
-            if [ "$GPU_TYPE" = "nvidia" ]; then
-                g=$(nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1)
-                [ -n "$g" ] && gt=$g
-            elif [ "$GPU_TYPE" = "amd" ]; then
+            if [ "$GPU_TYPE" = "amd" ]; then
+                gt=0
                 for hwmon in /sys/class/hwmon/hwmon*; do
                     n=$(cat "$hwmon/name" 2>/dev/null)
                     if [ "$n" = "amdgpu" ]; then
@@ -194,10 +191,16 @@ Item {
             fi
         }
         read_gpu() {
-            gpu=0; ga=1
+            gpu=0; ga=1; gt=0
             if [ "$GPU_TYPE" = "nvidia" ]; then
-                g=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1)
-                if [ -n "$g" ]; then gpu=$g; fi
+                nv=$(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1)
+                if [ -n "$nv" ]; then
+                    IFS=',' read -r g_util g_temp <<< "$nv"
+                    g_util=\${g_util// /}
+                    g_temp=\${g_temp// /}
+                    [[ "$g_util" =~ ^[0-9]+([.][0-9]+)?$ ]] && gpu=$g_util
+                    [[ "$g_temp" =~ ^[0-9]+([.][0-9]+)?$ ]] && gt=$g_temp
+                fi
             else
                 for f in /sys/class/drm/card*/device/gpu_busy_percent; do
                     [ -r "$f" ] || continue
@@ -226,8 +229,9 @@ Item {
         read_temps
         echo "CPU=0 GPU=$gpu RAM=$ram ZRAM=$zram_pct DSK=$dsk_pct GA=$ga ZA=$za DA=$da RU=$ru RT=$rt ZU=$zu_mb ZT=$zt_mb DSU=$dsu_mb DST=$dst_mb RX=0 TX=0 CPUTEMP=$ct GPUTEMP=$gt"
 
+        exec {sleep_fd}<> <(:)
         while :; do
-            sleep $1
+            read -t "$1" -u "$sleep_fd" || :
             cur=$(read_cpu)
             t1=\${prev% *}; i1=\${prev#* }
             t2=\${cur% *};  i2=\${cur#* }
@@ -267,7 +271,7 @@ Item {
     // Proceso único: corre de fondo continuamente con intervalo dinámico
     Process {
         id: statsProc
-        running: statsMenu.visible && (statsMenu.Window.window ? statsMenu.Window.window.visible : false)
+        running: statsMenu.visible && (statsMenu.Window.window ? statsMenu.Window.window.visible : false) && statsMenu._isTargetScreen
         Component.onDestruction: running = false
         command: statsMenu.statsCommand.concat([statsMenu.currentInterval.toString()])
         stdout: SplitParser {

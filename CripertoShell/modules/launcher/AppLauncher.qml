@@ -251,6 +251,7 @@ Scope {
     property var  emojiFilteredItems:  []
     property int  emojiSelectedIndex:  0
     property var  emojiRecentList:     []
+    property var  _emojiSearchIndex:   []
     readonly property string emojiRecentFile: (Quickshell.env("XDG_CACHE_HOME") || ((Quickshell.env("HOME") || "") + "/.cache")) + "/quickshell/emoji_recent.txt"
 
     readonly property var skinToneNames: root.emojiMode ? [
@@ -306,6 +307,7 @@ Scope {
         repeat: false
         onTriggered: {
             if (!root.emojiMode) {
+                root._emojiSearchIndex = []
                 I18n.unloadEmojiData()
             }
         }
@@ -316,6 +318,7 @@ Scope {
         active: root.emojiMode
         sourceComponent: EmojiData {}
         onLoaded: {
+            root._rebuildEmojiIndex()
             if (root.emojiMode && shell) {
                 root.emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
             }
@@ -327,6 +330,9 @@ Scope {
             emojiUnloadTimer.stop()
             I18n.ensureEmojiLoaded()
             emojiRecentFileView.reload()
+            if (emojiDataLoader.item && root._emojiSearchIndex.length === 0) {
+                root._rebuildEmojiIndex()
+            }
             emojiSelectedIndex = 0
             selectedActionIndex = 0
             emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
@@ -340,11 +346,13 @@ Scope {
         enabled: root.emojiMode
         function on_AEmojiChanged() {
             if (!root.emojiMode) return
+            root._rebuildEmojiIndex()
             emojiRecentFileView.reload()
             emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
         }
         function on_FEmojiChanged() {
             if (!root.emojiMode) return
+            root._rebuildEmojiIndex()
             emojiRecentFileView.reload()
             emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
         }
@@ -385,6 +393,37 @@ Scope {
         }
     }
 
+    function _rebuildEmojiIndex() {
+        var ed = emojiDataLoader.item
+        if (!ed || !ed.emojiByCategory) {
+            root._emojiSearchIndex = []
+            return
+        }
+        var activeItems = (I18n.strings && I18n.strings.emoji && I18n.strings.emoji.items) ? I18n.strings.emoji.items : {}
+        var enItems = (I18n.stringsFallback && I18n.stringsFallback.emoji && I18n.stringsFallback.emoji.items) ? I18n.stringsFallback.emoji.items : {}
+        var catKeys = ["smileys","animals","food","activities","travel","objects","symbols","flags"]
+        var idx = []
+        for (var c = 0; c < catKeys.length; c++) {
+            var emList = ed.emojiByCategory[catKeys[c]] || []
+            for (var i = 0; i < emList.length; i++) {
+                var ch = emList[i]
+                var entry = activeItems[ch] || enItems[ch] || {}
+                var trRaw = entry.name || (enItems[ch] ? enItems[ch].name : "") || ""
+                var origRaw = entry.orig || (enItems[ch] ? enItems[ch].orig : "") || ""
+                var kwsRaw = Array.isArray(entry.kw) ? entry.kw : (enItems[ch] && Array.isArray(enItems[ch].kw) ? enItems[ch].kw : [])
+                idx.push({
+                    ch: ch,
+                    item: null,
+                    trNorm: cleanEmojiQuery(trRaw),
+                    origNorm: cleanEmojiQuery(origRaw),
+                    origLower: origRaw ? String(origRaw).toLowerCase() : "",
+                    kwNorms: kwsRaw.map(cleanEmojiQuery)
+                })
+            }
+        }
+        root._emojiSearchIndex = idx
+    }
+
     function emojiFilterItems(query) {
         if (resultsList) resultsList.mouseNavActive = false
         var ed = emojiDataLoader.item
@@ -415,65 +454,71 @@ Scope {
             return
         }
 
-        var activeItems = (I18n.strings && I18n.strings.emoji && I18n.strings.emoji.items) ? I18n.strings.emoji.items : {}
-        var enItems = (I18n.stringsFallback && I18n.stringsFallback.emoji && I18n.stringsFallback.emoji.items) ? I18n.stringsFallback.emoji.items : {}
+        if (root._emojiSearchIndex.length === 0) {
+            root._rebuildEmojiIndex()
+        }
+
         var tokens = q.split(/\s+/).filter(t => t.length > 0)
         var scored = []
-        var catKeys = ["smileys","animals","food","activities","travel","objects","symbols","flags"]
+        var idx = root._emojiSearchIndex
 
-        for (var c = 0; c < catKeys.length; c++) {
-            var emList = (ed.emojiByCategory && ed.emojiByCategory[catKeys[c]]) ? ed.emojiByCategory[catKeys[c]] : []
-            for (var i = 0; i < emList.length; i++) {
-                var ch = emList[i]
-                var entry = activeItems[ch] || enItems[ch] || {}
-                var trName = cleanEmojiQuery(entry.name || (enItems[ch] ? enItems[ch].name : "") || "")
-                var origName = cleanEmojiQuery(entry.orig || (enItems[ch] ? enItems[ch].orig : "") || "")
-                var kws = (Array.isArray(entry.kw) ? entry.kw : []).map(cleanEmojiQuery)
+        for (var i = 0; i < idx.length; i++) {
+            var entry = idx[i]
+            var trName = entry.trNorm
+            var origName = entry.origNorm
+            var origLower = entry.origLower
+            var kws = entry.kwNorms
 
-                var score = 0
-                var match = true
-                for (var t = 0; t < tokens.length; t++) {
-                    var tok = tokens[t]
-                    var tokScore = 0
-                    if (kws.indexOf(tok) !== -1) {
-                        tokScore += 2500
-                    }
-                    if (origName === tok || (entry.orig && entry.orig.toLowerCase() === tok)) {
-                        tokScore += 2000
-                    }
-                    if (trName === tok) {
-                        tokScore += 2000
-                    }
-                    if (trName.indexOf(tok) === 0) {
-                        tokScore += 1000
-                    } else if (trName.indexOf(tok) !== -1) {
-                        tokScore += 500
-                    }
-                    if (origName.indexOf(tok) === 0) {
-                        tokScore += 800
-                    } else if (origName.indexOf(tok) !== -1) {
-                        tokScore += 400
-                    }
-                    for (var k = 0; k < kws.length; k++) {
-                        if (kws[k].indexOf(tok) === 0) {
-                            tokScore += 600
-                        } else if (kws[k].indexOf(tok) !== -1) {
-                            tokScore += 200
-                        }
-                    }
-                    if (tokScore === 0) {
-                        match = false
-                        break
-                    }
-                    score += tokScore
+            var score = 0
+            var match = true
+            for (var t = 0; t < tokens.length; t++) {
+                var tok = tokens[t]
+                var tokScore = 0
+                if (kws.indexOf(tok) !== -1) {
+                    tokScore += 2500
                 }
-                if (match) {
-                    scored.push({ item: buildEmojiItem(ch), score: score })
+                if (origName === tok || origLower === tok) {
+                    tokScore += 2000
                 }
+                if (trName === tok) {
+                    tokScore += 2000
+                }
+                if (trName.indexOf(tok) === 0) {
+                    tokScore += 1000
+                } else if (trName.indexOf(tok) !== -1) {
+                    tokScore += 500
+                }
+                if (origName.indexOf(tok) === 0) {
+                    tokScore += 800
+                } else if (origName.indexOf(tok) !== -1) {
+                    tokScore += 400
+                }
+                for (var k = 0; k < kws.length; k++) {
+                    if (kws[k].indexOf(tok) === 0) {
+                        tokScore += 600
+                    } else if (kws[k].indexOf(tok) !== -1) {
+                        tokScore += 200
+                    }
+                }
+                if (tokScore === 0) {
+                    match = false
+                    break
+                }
+                score += tokScore
+            }
+            if (match) {
+                scored.push({ idxEntry: entry, score: score })
             }
         }
         scored.sort((a, b) => b.score - a.score)
-        emojiFilteredItems = scored.map(s => s.item)
+        var limit = Math.min(scored.length, 100)
+        var topItems = []
+        for (var j = 0; j < limit; j++) {
+            var idxEntry = scored[j].idxEntry
+            if (!idxEntry.item) idxEntry.item = buildEmojiItem(idxEntry.ch)
+            if (idxEntry.item) topItems.push(idxEntry.item)
+        }
+        emojiFilteredItems = topItems
         emojiSelectedIndex = 0
         emojiFilteredItemsChanged()
     }
@@ -621,6 +666,8 @@ Scope {
         root._lockEpoch++;
         lockWatcher.running = false;
         lockCheck.running = false;
+        searchDebounceTimer.stop();
+        root._pendingSearchText = "";
         calcDebounce.stop();
         if (qalcProc.running) qalcProc.running = false;
         calcQuery = "";
@@ -724,6 +771,8 @@ Scope {
     // Filtrar apps
     function filterApps(query) {
         calcResult = "";
+        searchDebounceTimer.stop();
+        root._pendingSearchText = "";
         calcDebounce.stop();
         if (resultsList) {
             resultsList.mouseNavActive = false;
@@ -791,12 +840,22 @@ Scope {
                 for (var i = 0; i < AppService.apps.length; i++) {
                     var app = AppService.apps[i];
                     var score = 0;
-                    var appName = cleanText(app.name || "");
-                    var appComment = cleanText(app.comment || "");
-                    var appExec = cleanText(app.exec || "");
-                    var meta = (app && app.id && AppService.appMeta) ? (AppService.appMeta[app.id] || {}) : {};
-                    var appGeneric = cleanText(meta.generic || app.generic || "");
-                    var appKw = cleanText((meta.kw || []).join(" "));
+                    var idxEntry = (app && app.id && AppService.appSearchIndex) ? AppService.appSearchIndex[app.id] : null;
+                    var appName, appComment, appExec, appGeneric, appKw;
+                    if (idxEntry) {
+                        appName = idxEntry._normName;
+                        appComment = idxEntry._normComment;
+                        appExec = idxEntry._normExec;
+                        appGeneric = idxEntry._normGeneric;
+                        appKw = idxEntry._normKeywords;
+                    } else {
+                        var meta = (app && app.id && AppService.appMeta) ? (AppService.appMeta[app.id] || {}) : {};
+                        appName = cleanText(app.name || "");
+                        appComment = cleanText(app.comment || "");
+                        appExec = cleanText(app.exec || "");
+                        appGeneric = cleanText(meta.generic || app.generic || "");
+                        appKw = cleanText((meta.kw || []).join(" "));
+                    }
                     
                     var match = true;
                     for (var t = 0; t < tokens.length; t++) {
@@ -1100,14 +1159,44 @@ Scope {
         }
     }
 
+    property string _pendingSearchText: ""
+
+    Timer {
+        id: searchDebounceTimer
+        interval: 45
+        repeat: false
+        onTriggered: root._applySearchText(root._pendingSearchText)
+    }
+
+    function _applySearchText(text) {
+        if (text.startsWith(";")) {
+            root.emojiFilterItems(text.slice(1))
+        } else if (text.startsWith(":")) {
+            root.clipFilterItems(text.slice(1))
+        } else {
+            root.filterApps(text)
+        }
+    }
+
+    function _flushSearchDebounce() {
+        if (searchDebounceTimer.running) {
+            searchDebounceTimer.stop()
+            root._applySearchText(root._pendingSearchText)
+        }
+    }
+
     Connections {
         target: root.shell
         enabled: root._ownsShell
 
         function onEscapePressed() { root.hide(); }
-        function onSendClicked() { root.emojiMode ? root.emojiLaunchSelected() : (root.clipMode ? root.clipLaunchSelected() : root.launchSelected()); }
+        function onSendClicked() {
+            root._flushSearchDebounce()
+            root.emojiMode ? root.emojiLaunchSelected() : (root.clipMode ? root.clipLaunchSelected() : root.launchSelected())
+        }
 
         function onSearchTextChanged(text) {
+            root._pendingSearchText = text
             if (text.startsWith(";")) {
                 root.emojiMode = true
                 root.clipMode = false
@@ -1115,7 +1204,12 @@ Scope {
                 root.currentBangMatch = null
                 calcDebounce.stop()
                 root.calcResult = ""
-                root.emojiFilterItems(text.slice(1))
+                if (text === ";") {
+                    searchDebounceTimer.stop()
+                    root.emojiFilterItems("")
+                } else {
+                    searchDebounceTimer.restart()
+                }
             } else if (text.startsWith(":")) {
                 root.clipMode = true
                 root.emojiMode = false
@@ -1123,15 +1217,26 @@ Scope {
                 root.currentBangMatch = null
                 calcDebounce.stop()
                 root.calcResult = ""
-                root.clipFilterItems(text.slice(1))
+                if (text === ":") {
+                    searchDebounceTimer.stop()
+                    root.clipFilterItems("")
+                } else {
+                    searchDebounceTimer.restart()
+                }
             } else {
                 root.emojiMode = false
                 root.clipMode = false
-                root.filterApps(text)
+                if (text === "") {
+                    searchDebounceTimer.stop()
+                    root.filterApps("")
+                } else {
+                    searchDebounceTimer.restart()
+                }
             }
         }
 
         function onReturnPressed() {
+            root._flushSearchDebounce()
             if (root.emojiMode) { root.emojiLaunchSelected() }
             else if (root.clipMode) { root.clipLaunchSelected() }
             else if (root.selectedActionIndex > 0 && root.filteredApps.length > 0) {
@@ -2006,6 +2111,7 @@ Scope {
     }
 
     Component.onDestruction: {
+        searchDebounceTimer.stop()
         emojiUnloadTimer.stop()
         if (qalcProc.running)        qalcProc.running        = false
         if (lockCheck.running)       lockCheck.running       = false

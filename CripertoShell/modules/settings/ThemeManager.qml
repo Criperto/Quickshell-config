@@ -231,8 +231,8 @@ Item {
                             from: 0
                             to: 360
                             duration: 1000
-                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                            running: ThemeConfig.applying
+                            loops: Animation.Infinite
+                            running: ThemeConfig.applying && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         }
 
                         layer.effect: MultiEffect {

@@ -73,7 +73,7 @@ Item {
         id: dbusRefreshTimer
         interval: 5000
         repeat: true
-        running: root.currentApp !== null && root.visible
+        running: root.currentApp !== null && root.visible && (root.Window.window ? root.Window.window.visible : false)
         onTriggered: {
             var targetMenu = root.navStack.length > 0
                 ? root.navStack[root.navStack.length - 1]
@@ -206,7 +206,7 @@ Item {
                                     anchors.centerIn: parent
                                     width: Math.round(iconGridView.tileSize * 0.5)
                                     height: width
-                                    source: modelData.icon || (modelData.iconName ? "image://icon/" + modelData.iconName : "")
+                                    source: modelData ? (modelData.icon || (modelData.iconName && IconResolver.hasIcon(modelData.iconName) ? ("image://icon/" + modelData.iconName) : "")) : ""
                                     sourceSize: Qt.size(width, height)
                                 }
 

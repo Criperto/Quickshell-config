@@ -153,8 +153,8 @@ ColumnLayout {
                         }
 
                         SequentialAnimation on offset {
-                            running: segClip.overflows
-                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                            running: segClip.overflows && formRoot.visible && segClip.visible && (segClip.Window.window ? segClip.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            loops: Animation.Infinite
                             PauseAnimation { duration: 1500 }
                             NumberAnimation { from: 0; to: -segClip.stride; duration: segClip.stride * 16; easing.type: Easing.Linear }
                         }

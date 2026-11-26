@@ -13,7 +13,7 @@ RowLayout {
     property bool unmuteOnlyOnIncrease: false
     property bool enableWheel: false
     property bool showPeakMonitor: false
-    property bool peakEnabled: root.visible
+    property bool peakEnabled: root.visible && (root.Window.window ? root.Window.window.visible : false)
 
     // Modo externo genérico (ej. brillo) para reutilizar exactamente el mismo slider visual e interacción
     property bool externalMode: false
@@ -100,7 +100,7 @@ RowLayout {
     PwNodePeakMonitor {
         id: peakMonitor
         node: root.showPeakMonitor ? root.node : null
-        enabled: root.showPeakMonitor && root.peakEnabled && root.node !== null
+        enabled: root.showPeakMonitor && root.peakEnabled && root.visible && (root.Window.window ? root.Window.window.visible : false) && root.node !== null
     }
 
     Text {

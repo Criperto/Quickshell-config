@@ -82,6 +82,7 @@ done
     property var xdgHiddenIds: ({})
     property var appActions: ({})
     property var appMeta: ({})
+    property var appSearchIndex: ({})
     property int appsVersion: 0
     property int iconRevision: 0
     property string lastUpdateReason: "init"
@@ -645,12 +646,12 @@ done
         }
         // Último recurso: provider QIconLoader. Solo si no se obtuvieron rutas file://
         // directas en disco para evitar advertencias de QIconLoader si no existe en el tema Qt.
-        if (!hasFileCands) {
+        if (!hasFileCands && (typeof IconResolver === "undefined" || IconResolver.ready)) {
             var bl = base.toLowerCase()
             var lastDot = bl.lastIndexOf(".")
             var lastSeg = (lastDot !== -1 && lastDot < bl.length - 1)
                          ? bl.substring(lastDot + 1) : ""
-            var canQueryTheme = (typeof IconResolver === "undefined" || !IconResolver.ready)
+            var canQueryTheme = (typeof IconResolver === "undefined")
             if (canQueryTheme || IconResolver.hasIcon(base)) {
                 out.push("image://icon/" + base)
             }
@@ -1113,6 +1114,14 @@ done
         return vEntries
     }
 
+    function cleanSearchText(str) {
+        if (!str) return ""
+        return String(str).normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .toLowerCase()
+                  .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "")
+    }
+
     function _buildAppList() {
         var all = DesktopEntries.applications.values
         var map  = ({})
@@ -1205,6 +1214,7 @@ done
         }
 
         var list = []
+        var searchIdx = ({})
         var seenInList = ({})
         for (var k in map) {
             var mItem = map[k]
@@ -1212,9 +1222,18 @@ done
             if (!seenInList[primaryId]) {
                 seenInList[primaryId] = true
                 list.push(mItem)
+                var mMeta = root.appMeta[primaryId] || root.appMeta[primaryId.toLowerCase()] || {}
+                searchIdx[primaryId] = {
+                    _normName: root.cleanSearchText(mItem.name || ""),
+                    _normGeneric: root.cleanSearchText(mMeta.generic || mItem.generic || ""),
+                    _normKeywords: root.cleanSearchText((mMeta.kw || []).join(" ")),
+                    _normComment: root.cleanSearchText(mItem.comment || ""),
+                    _normExec: root.cleanSearchText(mItem.exec || "")
+                }
             }
         }
         list.sort((a, b) => (a.name || "").toLowerCase().localeCompare((b.name || "").toLowerCase()))
+        root.appSearchIndex = searchIdx
         root.apps   = list
         root.appMap = map
         root.appNameMap = nameMap

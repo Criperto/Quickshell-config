@@ -22,7 +22,7 @@ Singleton {
 
     // Estado de Brillo
     property bool hasPhysicalBacklight: false
-    property real brightness: hasPhysicalBacklight ? 0.5 : (DisplaysState.sunsetGamma / 100)
+    property real brightness: hasPhysicalBacklight ? 0.5 : 1.0
     property real maxBrightness: 255
 
     // Estado de CapsLock
@@ -346,40 +346,34 @@ Singleton {
         onTriggered: ready = true
     }
 
-    Connections {
-        target: DisplaysState
-        enabled: !root.hasPhysicalBacklight && startupTimer.ready
-        ignoreUnknownSignals: true
+    function syncSoftwareBrightness(gammaPercent) {
+        if (root.hasPhysicalBacklight) return
+        var num = Number(gammaPercent)
+        if (!isFinite(num)) return
+        root.brightness = Math.max(0.05, num / 100)
+    }
 
-        function onSunsetGammaChanged() {
-            root.brightness = Math.max(0.05, DisplaysState.sunsetGamma / 100)
+    function showSoftwareBrightness(gammaPercent) {
+        if (root.hasPhysicalBacklight) return
+        syncSoftwareBrightness(gammaPercent)
+        if (startupTimer.ready) {
             root.show("brightness")
         }
     }
 
-    // CapsLock Sysfs Polling
+    // CapsLock Sysfs One-Shot Probe (sin polling continuo; disparado al arranque + IPC bindrn)
     Process {
-        id: capsWatcher
+        id: capsReadProc
         command: ["bash", "-c",
-            "exec {sleep_fd}<> <(:); prev=\"\"; path=\"\"; " +
-            "while true; do " +
-            "  if [ -z \"$path\" ] || [ ! -r \"$path\" ]; then " +
-            "    path=\"\"; " +
-            "    for d in /sys/class/leds/*capslock*/brightness /sys/class/leds/*CapsLock*/brightness; do " +
-            "      [ -r \"$d\" ] && path=\"$d\" && break; " +
-            "    done; " +
-            "  fi; " +
-            "  if [ -n \"$path\" ]; then " +
-            "    read -r cur < \"$path\" 2>/dev/null; " +
-            "    if [ -n \"$cur\" ] && [ \"$cur\" != \"$prev\" ]; then " +
-            "      echo \"$cur\"; " +
-            "      prev=\"$cur\"; " +
-            "    fi; " +
-            "  fi; " +
-            "  read -t 0.2 -u $sleep_fd || :; " +
-            "done"]
-        running: true
-        Component.onDestruction: running = false
+            "found=0; val=0; " +
+            "for d in /sys/class/leds/*capslock*/brightness /sys/class/leds/*CapsLock*/brightness; do " +
+            "  [ -r \"$d\" ] || continue; " +
+            "  read -r cur < \"$d\" 2>/dev/null || continue; " +
+            "  found=1; " +
+            "  [ \"$cur\" = \"1\" ] && val=1 && break; " +
+            "done; " +
+            "[ \"$found\" -eq 1 ] && echo \"$val\" || true"]
+        running: false
         stdout: SplitParser {
             onRead: data => {
                 var val = data.trim()
@@ -396,6 +390,27 @@ Singleton {
                     }
                 }
             }
+        }
+    }
+
+    Timer {
+        id: capsProbeTimer
+        interval: 30
+        repeat: false
+        onTriggered: {
+            if (capsReadProc.running) capsReadProc.running = false
+            capsReadProc.running = true
+        }
+    }
+
+    function checkCapsLock() {
+        capsProbeTimer.restart()
+    }
+
+    IpcHandler {
+        target: "osd"
+        function checkCapsLock() {
+            root.checkCapsLock()
         }
     }
 
@@ -483,8 +498,13 @@ Singleton {
         }
     }
 
+    Component.onCompleted: {
+        capsReadProc.running = true
+    }
+
     Component.onDestruction: {
-        if (capsWatcher.running)          capsWatcher.running          = false
+        capsProbeTimer.stop()
+        if (capsReadProc.running)         capsReadProc.running         = false
         if (brightnessPathFinder.running) brightnessPathFinder.running = false
         if (initLayout.running)           initLayout.running           = false
     }

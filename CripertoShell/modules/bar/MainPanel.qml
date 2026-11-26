@@ -12,6 +12,37 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import CripertoShell 1.0
 
+Scope {
+    id: root
+
+    readonly property bool _hasAnyFloatingWindow: {
+        var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
+        for (var i = 0; i < tls.length; i++) {
+            var t = tls[i]
+            var c = t ? t.lastIpcObject : null
+            if (c && c.floating) return true
+        }
+        return false
+    }
+
+    Connections {
+        target: HyprlandEvents
+        enabled: BarStyleConfig.autoHide
+        function onWindowChanged() {
+            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
+        }
+    }
+
+    // Poll periódico único (multi-monitor) para detectar movimientos de flotantes solo en modo autohide.
+    Timer {
+        interval: 1000
+        repeat: true
+        running: BarStyleConfig.autoHide && root._hasAnyFloatingWindow
+        onTriggered: {
+            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
+        }
+    }
+
 Variants {
     model: Quickshell.screens
 
@@ -104,18 +135,6 @@ Scope {
     Component.onDestruction: {
         if (screenScope.modelData && screenScope.modelData.name) {
             BarStyleConfig.setScreenBarVisibility(screenScope.modelData.name, false)
-        }
-    }
-
-
-
-    // Poll periódico para detectar movimientos de flotantes solo en modo autohide.
-    Timer {
-        interval: 1000
-        repeat: true
-        running: BarStyleConfig.autoHide
-        onTriggered: {
-            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
         }
     }
 
@@ -696,8 +715,8 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
 
                     SequentialAnimation on opacity {
-                        running: RecordingState.recording && !RecordingState.paused
-                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                        running: RecordingState.recording && !RecordingState.paused && recPillDot.visible && (recPillDot.Window.window ? recPillDot.Window.window.visible : false) && screenScope._isBarVisibleToUser && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        loops: Animation.Infinite
                         NumberAnimation { to: 0.25; duration: 500 }
                         NumberAnimation { to: 1.00; duration: 500 }
                         onStopped: recPillDot.opacity = 1.0
@@ -1227,5 +1246,6 @@ PanelWindow {
 }
 Loader { id: barLoaderA; active: screenScope._aActive; sourceComponent: mainBarComponent }
 Loader { id: barLoaderB; active: screenScope._bActive; sourceComponent: mainBarComponent }
+}
 }
 }

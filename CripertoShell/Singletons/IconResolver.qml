@@ -39,7 +39,7 @@ Singleton {
     signal resolvedChanged()
 
     function hasIcon(name) {
-        if (!ready) return true // fallback to safe true during loading
+        if (!ready) return false
         if (!name) return false
         var nameLower = name.toLowerCase().trim()
         nameLower = nameLower.replace(/\.(svg|png|jpg|jpeg|xpm|ico)$/i, "")
@@ -174,7 +174,7 @@ Singleton {
     //
     // Se re-ejecuta cuando el watcher (themeConfigWatcher) detecta un
     // cambio en qt6ct.conf / qt5ct.conf / kdeglobals / gtk-3.0/settings.ini
-    // o en ~/.cache/qs-icon-theme.txt (que el Config App escribe al
+    // o en ~/.cache/quickshell/qs-icon-theme.txt (que el Config App escribe al
     // aplicar un tema via su UI). Si el theme resuelto no cambió, no
     // re-escaneamos iconos.
     Process {
@@ -191,8 +191,9 @@ if [ -n "$QS_ICON_THEME" ]; then
     echo "$QS_ICON_THEME"; exit 0
 fi
 
-if [ -s "$HOME/.cache/qs-icon-theme.txt" ]; then
-    cat "$HOME/.cache/qs-icon-theme.txt"; exit 0
+CACHE_QS="\${XDG_CACHE_HOME:-$HOME/.cache}/quickshell"
+if [ -s "$CACHE_QS/qs-icon-theme.txt" ]; then
+    cat "$CACHE_QS/qs-icon-theme.txt"; exit 0
 fi
 
 case "$QT_QPA_PLATFORMTHEME" in
@@ -237,7 +238,7 @@ echo hicolor
 
     // Watcher de archivos de config de tema
     // Detecta cambios en qt6ct.conf, qt5ct.conf, kdeglobals,
-    // gtk-3.0/settings.ini y ~/.cache/qs-icon-theme.txt (este último es
+    // gtk-3.0/settings.ini y ~/.cache/quickshell/qs-icon-theme.txt (este último es
     // el que escribe el Config App al aplicar un tema via UI).
     //
     // Por qué vigilar DIRECTORIOS y no los archivos: `sed -i`, los
@@ -270,9 +271,10 @@ echo hicolor
             // gtk-3.0/settings.ini) y NO el sync cache del Config App,
             // invalidar el sync cache: tiene prioridad 1 en la detección
             // y un valor stale enmascararía el cambio real.
-            // El sync cache está en ~/.cache/qs-icon-theme.txt.
+            // El sync cache está en ~/.cache/quickshell/qs-icon-theme.txt.
             if (root._lastWatchedBase !== "qs-icon-theme.txt") {
-                var syncCache = (Quickshell.env("HOME") ?? "") + "/.cache/qs-icon-theme.txt"
+                var cacheRoot = Quickshell.env("XDG_CACHE_HOME") || ((Quickshell.env("HOME") ?? "") + "/.cache")
+                var syncCache = cacheRoot + "/quickshell/qs-icon-theme.txt"
                 Quickshell.execDetached(["/bin/rm", "-f", syncCache])
             }
             // Re-detectar el theme. El onStreamFinished de themeDetectProc
@@ -293,7 +295,8 @@ echo hicolor
     Process {
         id: themeConfigWatcher
         command: ["/bin/sh", "-c", `
-mkdir -p "$HOME/.cache/quickshell"
+CACHE_QS="\${XDG_CACHE_HOME:-$HOME/.cache}/quickshell"
+mkdir -p "$CACHE_QS"
 # touch los archivos a vigilar si no existen (para que inotifywait los
 # pueda ver; inotifywait no vigila inodes que no existen)
 [ -f "$HOME/.config/qt6ct/qt6ct.conf" ]      || touch "$HOME/.config/qt6ct/qt6ct.conf"
@@ -301,7 +304,7 @@ mkdir -p "$HOME/.cache/quickshell"
 [ -f "$HOME/.config/kdeglobals" ]            || touch "$HOME/.config/kdeglobals"
 mkdir -p "$HOME/.config/gtk-3.0"
 [ -f "$HOME/.config/gtk-3.0/settings.ini" ]  || touch "$HOME/.config/gtk-3.0/settings.ini"
-[ -f "$HOME/.cache/qs-icon-theme.txt" ]      || touch "$HOME/.cache/qs-icon-theme.txt"
+[ -f "$CACHE_QS/qs-icon-theme.txt" ]         || touch "$CACHE_QS/qs-icon-theme.txt"
 mkdir -p "$HOME/.local/share/icons/hicolor/scalable/apps"
 PACMAN_WATCH=""
 [ -f "/var/log/pacman.log" ] && PACMAN_WATCH="/var/log/pacman.log"
@@ -314,7 +317,7 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
     "$HOME/.config/qt5ct/" \
     "$HOME/.config/" \
     "$HOME/.config/gtk-3.0/" \
-    "$HOME/.cache/" \
+    "$CACHE_QS/" \
     "$HOME/.local/share/icons/hicolor/scalable/apps/" \
     $PACMAN_WATCH 2>/dev/null
         `]

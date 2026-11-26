@@ -173,9 +173,9 @@ Scope {
         }
     }
 
-    // Polling defensivo cada 30s mientras esté encendido
+    // Polling defensivo cada 120s mientras esté encendido
     Timer {
-        interval: 30000
+        interval: 120000
         running: BluetoothState.enabled
         repeat: true
         onTriggered: monitor.scheduleSync(0)

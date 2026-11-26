@@ -430,7 +430,10 @@ Item {
                         from: 0; to: 360
                         loops: Animation.Infinite
                         running: StorageInfo._removableLoading
+                            && root.visible
+                            && (root.Window.window ? root.Window.window.visible : false)
                             && Theme.animationsEnabled
+                            && !GamemodeService.gamemodeActive
                         duration: 1200
                     }
                 }

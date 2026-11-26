@@ -27,7 +27,7 @@ if command -v gsettings >/dev/null 2>&1; then
 fi
 
 # Cache que usa IconResolver del shell
-mkdir -p "$XDG_CACHE"
-printf '%s\n' "$THEME" > "$XDG_CACHE/qs-icon-theme.txt"
+mkdir -p "$XDG_CACHE/quickshell"
+printf '%s\n' "$THEME" > "$XDG_CACHE/quickshell/qs-icon-theme.txt"
 
 echo "OK: tema de iconos aplicado → $THEME"

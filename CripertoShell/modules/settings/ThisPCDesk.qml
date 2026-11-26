@@ -946,17 +946,16 @@ Item {
         root.applyWindowShakeImpulse(impX, impY)
     }
 
-    readonly property bool winTrackingEnabled: root.visible && ConfigAppState.visible && (ConfigAppState.activeModuleId === "thispc") && root.tokensReady && root.windowShakeEnabled
+    readonly property bool winTrackingEnabled: root.visible && (root.Window.window ? root.Window.window.visible : false) && ConfigAppState.visible && (ConfigAppState.activeModuleId === "thispc") && root.tokensReady && root.windowShakeEnabled
     property bool winTrackingActive: false
 
     onWinTrackingEnabledChanged: {
         if (winTrackingEnabled) {
             root.winIdleCount = 0
             root.winTrackingActive = true
-            if (winTrackerProc.running) {
-                winTrackerProc.running = false
+            if (!winTrackerProc.running) {
+                winTrackerProc.running = true
             }
-            winTrackerProc.running = true
         } else {
             root.winTrackingActive = false
             winTrackerProc.running = false
@@ -969,7 +968,7 @@ Item {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!root.visible || !ConfigAppState.visible) return
+                if (!root.visible || !ConfigAppState.visible || !(root.Window.window ? root.Window.window.visible : false)) return
                 root.processWindowPos(text)
             }
         }
@@ -977,18 +976,16 @@ Item {
 
     Timer {
         id: winTrackerTimer
-        interval: (root.winIdleCount < 5) ? 33 : 140
+        interval: (root.winIdleCount < 5) ? 120 : 140
         repeat: true
-        running: root.winTrackingActive && root.winTrackingEnabled
+        running: root.winTrackingActive && root.winTrackingEnabled && root.visible && (root.Window.window ? root.Window.window.visible : false)
         onTriggered: {
             // Suspender el sondeo cuando la ventana permanece inmóvil durante 10 ticks sucesivos
             if (root.winIdleCount >= 10) {
                 root.winTrackingActive = false
                 return
             }
-            if (winTrackerProc.running) {
-                winTrackerProc.running = false
-            }
+            if (winTrackerProc.running) return
             winTrackerProc.running = true
         }
     }
@@ -1002,9 +999,7 @@ Item {
                 if (!root.winTrackingActive) {
                     root.winTrackingActive = true
                 }
-                if (winTrackerProc.running) {
-                    winTrackerProc.running = false
-                }
+                if (winTrackerProc.running) return
                 winTrackerProc.running = true
             }
         }
