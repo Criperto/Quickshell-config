@@ -10,6 +10,27 @@ import Quickshell.Widgets
 Scope {
     id: root
 
+    property var sharedShell: null
+    readonly property string ownerId: "custom"
+    readonly property var shell: root.sharedShell ? root.sharedShell : localShellLoader.item
+    readonly property bool _ownsShell: Boolean(root.shell && root.shell.activeOwnerId === root.ownerId)
+    property real _bodyOpacity: 1.0
+    property bool _fadingOut: false
+
+    Behavior on _bodyOpacity {
+        id: bodyFadeAnim
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 150 }
+    }
+
+    Loader {
+        id: localShellLoader
+        active: !root.sharedShell
+        sourceComponent: LauncherCardShell {
+            layerNamespace: root.effectiveBgOpacity < 0.50 ? "qsf-custom-launcher" : "qs-custom-launcher"
+        }
+    }
+
     property bool standaloneMode: false
     property bool _destroyed: false
     property bool _socketArmed: false
@@ -27,8 +48,8 @@ Scope {
     signal aboutToOpen()
     signal closedDone()
 
-    readonly property bool active: shell.active
-    readonly property bool _windowVisible: shell.windowVisible
+    readonly property bool active: Boolean(root.shell && root.shell.active && root._ownsShell)
+    readonly property bool _windowVisible: Boolean(root.shell && root.shell.windowVisible && (root._ownsShell || root._fadingOut))
 
     readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
     readonly property string socketPath: _xdgDir + "/qs-custom-launcher.sock"
@@ -65,7 +86,7 @@ Scope {
     property bool   isFadingOut:     false
 
     onResultsHeightChanged: {
-        if (resultsHeight > 0 && !shell.scrollbarReady) {
+        if (resultsHeight > 0 && shell && !shell.scrollbarReady) {
             shell.restartScrollbarCooldown();
         }
     }
@@ -144,14 +165,14 @@ Scope {
     readonly property bool showHighlightIndicator: _overrideShowHighlightIndicator >= 0 ? (_overrideShowHighlightIndicator === 1) : confShowHighlightIndicator
     readonly property bool adaptiveHighlightContrast: _overrideAdaptiveHighlightContrast >= 0 ? (_overrideAdaptiveHighlightContrast === 1) : confAdaptiveHighlightContrast
     readonly property bool highContrastHighlight: _overrideHighContrastHighlight >= 0 ? (_overrideHighContrastHighlight === 1) : confHighContrastHighlight
-    readonly property bool effectiveHighContrast: shell.effectiveHighContrast
+    readonly property bool effectiveHighContrast: shell ? shell.effectiveHighContrast : false
 
     function selectionFgColor(baseColor) {
-        return shell.selectionFgColor(baseColor);
+        return shell ? shell.selectionFgColor(baseColor) : baseColor;
     }
 
     function cleanText(str) {
-        return shell.cleanText(str, root.ignoreAccents);
+        return shell ? shell.cleanText(str, root.ignoreAccents) : "";
     }
 
     // Líneas crudas para poder reparsear si el protocolo Rofi cambia delimitadores en vivo
@@ -524,15 +545,19 @@ Scope {
     }
 
     function closeLauncher() {
-        if (shell.isClosing || !shell.active) return;
+        if (!shell || shell.isClosing || !shell.active || !root._ownsShell) return;
         shell.closeShell();
     }
 
     function forceHideImmediate() {
-        shell.forceHideImmediate();
+        if (shell && root._ownsShell) shell.forceHideImmediate();
     }
 
     function _doClose() {
+        root._fadingOut = false;
+        bodyFadeAnim.enabled = false;
+        root._bodyOpacity = 1.0;
+        bodyFadeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
         fadeOutTimer.stop();
         fadeOutTimer.pendingData = null;
         isFadingOut = false;
@@ -556,7 +581,9 @@ Scope {
         selectedIndex = 0;
         resultsHeight = 0;
         listLoadComplete = false;
-        shell.resetSearchInput();
+        if (shell && root._ownsShell) {
+            shell.resetSearchInput();
+        }
         _flushWaitSockets("DONE");
         root.closedDone();
     }
@@ -784,43 +811,59 @@ Scope {
     }
 
     function openFromData(data) {
-        if (root.active && !shell.isClosing) {
+        if (!shell) return;
+        if (root.active && !shell.isClosing && root._ownsShell) {
             refreshFromData(data);
             return;
         }
 
+        var isHandover = shell.active && !shell.isClosing && !root._ownsShell;
         root.aboutToOpen();
-        fadeOutTimer.stop();
-        fadeOutTimer.pendingData = null;
-        isFadingOut = false;
-        filterDebounce.stop();
-        if (listProc.running) listProc.running = false;
-        if (searchProc.running) searchProc.running = false;
+        shell.requestOpen(root.ownerId, function() {
+            root._fadingOut = false;
+            fadeOutTimer.stop();
+            fadeOutTimer.pendingData = null;
+            isFadingOut = false;
+            filterDebounce.stop();
+            if (listProc.running) listProc.running = false;
+            if (searchProc.running) searchProc.running = false;
 
-        prevItems = [];
-        prevPlaceholder = "";
-        prevIcon = "";
-        prevMesgText = "";
-        prevAnim.enabled = false;
-        prevOpacity = 0.0;
-        prevAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
-        activeAnim.enabled = false;
-        activeOpacity = 1.0;
-        activeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
+            prevItems = [];
+            prevPlaceholder = "";
+            prevIcon = "";
+            prevMesgText = "";
+            prevAnim.enabled = false;
+            prevOpacity = 0.0;
+            prevAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
+            activeAnim.enabled = false;
+            activeOpacity = 1.0;
+            activeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
 
-        allItems = [];
-        filteredItems = [];
-        _rawLines = [];
-        selectedValues = [];
-        selectedIndex = 0;
-        resultsHeight = 0;
-        shell.resetSearchInput();
+            allItems = [];
+            filteredItems = [];
+            _rawLines = [];
+            selectedValues = [];
+            selectedIndex = 0;
+            resultsHeight = 0;
+            shell.resetSearchInput();
 
-        applyConfigData(data);
-        shell.openShell(true);
+            if (isHandover) {
+                bodyFadeAnim.enabled = false;
+                root._bodyOpacity = 0.0;
+                bodyFadeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
+                root._bodyOpacity = 1.0;
+            } else {
+                bodyFadeAnim.enabled = false;
+                root._bodyOpacity = 1.0;
+                bodyFadeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
+            }
+
+            applyConfigData(data);
+        });
     }
 
     function refreshFromData(data) {
+        if (!shell) return;
         var focused = shell.resolveFocusedScreen();
         if (shell.isDifferentMonitor(focused)) {
             shell.migrateToMonitor(focused);
@@ -843,6 +886,13 @@ Scope {
             activeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
 
             prevOpacity = 0.0;
+
+            if (root._ownsShell) {
+                shell.prevIconSource = customIcon !== "" ? Theme.iconsPath + customIcon : "";
+                shell.prevPlaceholderText = placeholder;
+                shell.setSearchOpacityImmediate(0.0, 1.0);
+                shell.prevOpacity = 0.0;
+            }
         }
 
         if (listProc.running) listProc.running = false;
@@ -870,7 +920,12 @@ Scope {
             root._rawLines = [];
             root.selectedValues = [];
             root.selectedIndex = 0;
-            shell.resetSearchInput();
+            if (root.shell && root._ownsShell) {
+                root.shell.resetSearchInput();
+                root.shell.prevIconSource = "";
+                root.shell.prevPlaceholderText = "";
+                root.shell.activeOpacity = 1.0;
+            }
 
             var nextData = pendingData;
             pendingData = null;
@@ -991,71 +1046,90 @@ Scope {
         }
     }
 
-    // ── Ventana compartida con AppLauncher ────────────────────────────────────
+    // ── Bindings y conexión hacia el cascarón compartido ─────────────────────
     readonly property int _mesgH: root.mesgText !== "" ? 22 : 0
 
-    LauncherCardShell {
-        id: shell
-
-        layerNamespace: root.effectiveBgOpacity < 0.50 ? "qsf-custom-launcher" : "qs-custom-launcher"
-        pillWidth: root.customWidth
-        pillHeight: 52
-        pillAnchor: root.customAnchor
-        marginTop: root.marginTop
-        marginBottom: root.marginBottom
-        bodyHeight: root._mesgH + root.resultsHeight
-        expanded: root.resultsHeight > 0
-        bgOpacity: root.effectiveBgOpacity
-        compactRadius: root.effectiveCompactRadius
-        expandedRadius: root.effectiveExpandedRadius
-        adaptiveHighlightContrast: root.adaptiveHighlightContrast
-        highContrastHighlight: root.highContrastHighlight
-        backdropTriggerKey: shell.searchInput.text + "|" + Math.round(shell.cardHeight)
-
-        iconSource: root.customIcon !== "" ? Theme.iconsPath + root.customIcon : ""
-        prevIconSource: root.prevIcon !== "" ? Theme.iconsPath + root.prevIcon : ""
-        iconColor: Theme.text
-        iconOpacity: 0.5
-        iconMipmap: true
-        placeholderText: root.placeholder
-        prevPlaceholderText: root.prevPlaceholder
-        showPlaceholder: shell.searchInput.text.length === 0
-        activeOpacity: root.activeOpacity
-        prevOpacity: root.prevOpacity
-        passwordMode: root.passwordMode
-        sendActive:
-            root.customFormat === "f"
+    Binding { target: root.shell; property: "pillWidth"; value: root.customWidth; when: root._ownsShell }
+    Binding { target: root.shell; property: "pillHeight"; value: 52; when: root._ownsShell }
+    Binding { target: root.shell; property: "pillAnchor"; value: root.customAnchor; when: root._ownsShell }
+    Binding { target: root.shell; property: "marginTop"; value: root.marginTop; when: root._ownsShell }
+    Binding { target: root.shell; property: "marginBottom"; value: root.marginBottom; when: root._ownsShell }
+    Binding { target: root.shell; property: "bodyHeight"; value: root._mesgH + root.resultsHeight; when: root._ownsShell }
+    Binding { target: root.shell; property: "expanded"; value: root.resultsHeight > 0; when: root._ownsShell }
+    Binding { target: root.shell; property: "bgOpacity"; value: root.effectiveBgOpacity; when: root._ownsShell }
+    Binding { target: root.shell; property: "compactRadius"; value: root.effectiveCompactRadius; when: root._ownsShell }
+    Binding { target: root.shell; property: "expandedRadius"; value: root.effectiveExpandedRadius; when: root._ownsShell }
+    Binding { target: root.shell; property: "adaptiveHighlightContrast"; value: root.adaptiveHighlightContrast; when: root._ownsShell }
+    Binding { target: root.shell; property: "highContrastHighlight"; value: root.highContrastHighlight; when: root._ownsShell }
+    Binding { target: root.shell; property: "backdropTriggerKey"; value: (root.shell ? root.shell.searchInput.text : "") + "|" + Math.round(root.shell ? root.shell.cardHeight : 0); when: root._ownsShell }
+    Binding { target: root.shell; property: "iconSource"; value: root.customIcon !== "" ? Theme.iconsPath + root.customIcon : ""; when: root._ownsShell }
+    Binding { target: root.shell; property: "iconColor"; value: Theme.text; when: root._ownsShell }
+    Binding { target: root.shell; property: "iconOpacity"; value: 0.5; when: root._ownsShell }
+    Binding { target: root.shell; property: "iconMipmap"; value: true; when: root._ownsShell }
+    Binding { target: root.shell; property: "placeholderText"; value: root.placeholder; when: root._ownsShell }
+    Binding { target: root.shell; property: "showPlaceholder"; value: root.shell ? root.shell.searchInput.text.length === 0 : true; when: root._ownsShell }
+    Binding { target: root.shell; property: "passwordMode"; value: root.passwordMode; when: root._ownsShell }
+    Binding {
+        target: root.shell
+        property: "sendActive"
+        value: root.customFormat === "f"
             || root.filteredItems.length > 0
-            || (root.noMatchExec && shell.searchInput.text !== "")
+            || (root.noMatchExec && root.shell && root.shell.searchInput.text !== "")
             || (root.multiSelect && root.selectedValues.length > 0)
-        resultsListItem: resultsList
+        when: root._ownsShell
+    }
+    Binding { target: root.shell; property: "resultsListItem"; value: resultsList; when: root._ownsShell }
 
-        onClosed: root._doClose()
-        onEscapePressed: root.closeLauncher()
-        onSendClicked: root.launchSelected()
+    Connections {
+        target: root.shell
+        function onClosed() {
+            if (root._ownsShell || root._fadingOut || root.allItems.length > 0 || root.prevItems.length > 0) {
+                root._doClose();
+            }
+        }
+        function onHandoverFadeOut(outgoingOwnerId) {
+            if (outgoingOwnerId === root.ownerId) {
+                root._fadingOut = true;
+                bodyFadeAnim.enabled = true;
+                root._bodyOpacity = 0.0;
+            }
+        }
+        function onHandoverCleanup(outgoingOwnerId) {
+            if (outgoingOwnerId === root.ownerId) {
+                root._doClose();
+            }
+        }
+    }
 
-        onSearchTextChanged: (text) => {
+    Connections {
+        target: root.shell
+        enabled: root._ownsShell
+
+        function onEscapePressed() { root.closeLauncher(); }
+        function onSendClicked() { root.launchSelected(); }
+
+        function onSearchTextChanged(text) {
             if (root.debounceMs <= 0) root.filterItems(text);
             else { filterDebounce.interval = root.debounceMs; filterDebounce.restart(); }
         }
 
-        onReturnPressed: root.launchSelected()
+        function onReturnPressed() { root.launchSelected(); }
 
-        onUpPressed: {
+        function onUpPressed() {
             resultsList.registerNavKey();
             if (root.filteredItems.length > 0) {
                 root.selectedIndex = root.selectedIndex <= 0 ? root.filteredItems.length - 1 : root.selectedIndex - 1;
             }
         }
 
-        onDownPressed: {
+        function onDownPressed() {
             resultsList.registerNavKey();
             if (root.filteredItems.length > 0) {
                 root.selectedIndex = root.selectedIndex >= root.filteredItems.length - 1 ? 0 : root.selectedIndex + 1;
             }
         }
 
-        onTabPressed: (event) => {
+        function onTabPressed(event) {
             if (root.multiSelect && root.filteredItems.length > 0) {
                 var idx = Math.max(0, root.selectedIndex);
                 var val = root.filteredItems[idx].value;
@@ -1069,7 +1143,7 @@ Scope {
             }
         }
 
-        onKeyPressed: (event) => {
+        function onKeyPressed(event) {
             if ((event.modifiers & Qt.ControlModifier)
                 && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
                 var n = event.key - Qt.Key_0;
@@ -1160,6 +1234,14 @@ Scope {
                 return;
             }
         }
+    }
+
+    Item {
+        id: customBody
+        parent: root.shell ? root.shell.bodyParent : null
+        anchors.fill: parent
+        visible: (root._ownsShell || root._fadingOut) && opacity > 0.001
+        opacity: root._bodyOpacity
 
         // ── Mensaje secundario (CUSTOM_MESG) ─────────────────────────────────
         Text {
@@ -1242,7 +1324,7 @@ Scope {
                     gap: 3
                     thumbOpacity: 0.65
                     interactive: false
-                    suppressed: !shell.scrollbarReady
+                    suppressed: !(shell && shell.scrollbarReady)
                 }
 
                 delegate: Rectangle {
@@ -1338,7 +1420,7 @@ Scope {
                 baseRadius: root.effectiveHighlightRadius
                 expandedRadius: root.effectiveExpandedRadius
                 showIndicator: root.showHighlightIndicator
-                cardAnimating: shell.cardHeightAnimating
+                cardAnimating: Boolean(shell && shell.cardHeightAnimating)
                 highContrastMode: root.effectiveHighContrast
             }
 
@@ -1350,7 +1432,7 @@ Scope {
                 model: root.filteredItems
                 currentIndex: root.selectedIndex
                 defaultRowHeight: 44
-                scrollbarSuppressed: !shell.scrollbarReady
+                scrollbarSuppressed: !(shell && shell.scrollbarReady)
 
                 itemTopProvider: function(idx) {
                     var top = 0;
@@ -1532,7 +1614,7 @@ Scope {
                 z: 10
                 opacity: Math.max(0, Math.min(1.0, resultsList.contentY / 14))
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: shell.cardColor }
+                    GradientStop { position: 0.0; color: shell ? shell.cardColor : "transparent" }
                     GradientStop { position: 1.0; color: "transparent" }
                 }
                 Behavior on opacity {
@@ -1555,7 +1637,7 @@ Scope {
                 opacity: Math.max(0, Math.min(1.0, (maxScroll - resultsList.contentY) / 14))
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: shell.cardColor }
+                    GradientStop { position: 1.0; color: shell ? shell.cardColor : "transparent" }
                 }
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive

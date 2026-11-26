@@ -122,7 +122,7 @@ exec_main() {
 
     case "$sel" in
         apps)
-            close_launcher
+            [ -f "$LOCKFILE" ] && rm -f "$LOCKFILE"
             qs -c CripertoShell ipc call panel launcher
             ;;
         file_explorer)
@@ -145,7 +145,7 @@ exec_main() {
             bash "$SCRIPT" show_qs_control
             ;;
         emoji_picker)
-            close_launcher
+            [ -f "$LOCKFILE" ] && rm -f "$LOCKFILE"
             qs -c CripertoShell ipc call panel emoji
             ;;
         shortcuts)
