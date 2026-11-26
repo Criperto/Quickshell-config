@@ -133,11 +133,11 @@ Scope {
                 }
 
                 readonly property real maxAvailHeight: Math.max(120, parent.height - 100)
-                readonly property real maxStageWidth:  Math.max(Math.min(parent.width - 48, 420), Math.min(parent.width * 0.78, 1500))
+                readonly property real maxStageWidth:  Math.floor(Math.max(Math.min(parent.width - 48, 420), Math.min(parent.width * 0.78, 1500)))
                 readonly property real searchBarWidth: Math.min(420, maxStageWidth)
                 readonly property real desiredHeight:  searchBar.height + mainLayout.spacing + grid.implicitHeight
-                readonly property real targetWidth:    Math.min(maxStageWidth, Math.max(searchBarWidth, grid.implicitWidth) + vbar.reservedSpace)
-                readonly property real targetHeight:   Math.min(desiredHeight, maxAvailHeight)
+                readonly property real targetWidth:    Math.ceil(Math.min(maxStageWidth, Math.max(searchBarWidth, grid.implicitWidth) + vbar.reservedSpace))
+                readonly property real targetHeight:   Math.ceil(Math.min(desiredHeight, maxAvailHeight))
 
                 width:  targetWidth
                 height: targetHeight
@@ -180,19 +180,19 @@ Scope {
                 Behavior on scale {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 8.5
-                        damping: 0.88
-                        mass: 0.48
+                        spring: 10.00
+                        damping: 0.65
+                        mass: 1.00
                         epsilon: 0.005
                     }
                 }
                 Behavior on y {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 8.5
-                        damping: 0.88
-                        mass: 0.48
-                        epsilon: 0.25
+                        spring: 10.00
+                        damping: 0.65
+                        mass: 1.00
+                        epsilon: 1.00
                     }
                 }
 
