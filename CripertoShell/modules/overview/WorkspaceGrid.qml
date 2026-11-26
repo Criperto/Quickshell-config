@@ -33,7 +33,7 @@ Item {
 
     readonly property real baseTileWidth: 260
     readonly property real tileWidth: maxWidth > 0
-        ? Math.min(baseTileWidth, Math.max(80, (maxWidth - spacing * (effectiveCols - 1)) / effectiveCols))
+        ? Math.floor(Math.min(baseTileWidth, Math.max(80, (maxWidth - spacing * (effectiveCols - 1)) / effectiveCols)))
         : baseTileWidth
 
     // Estado global del drag
@@ -81,10 +81,10 @@ Item {
         }
     }
 
-    Flow {
+    Grid {
         id: canvas
         z: 0
-        width: root.width > 0 ? root.width : root.implicitWidth
+        columns: root.effectiveCols
         spacing: root.spacing
 
         // Un Item por workspace: únicamente backplate + drop target
