@@ -26,39 +26,28 @@ import Quickshell.Hyprland
 Scope {
     id: root
 
-    // Soporte Multi-Monitor Dinámico
-    property alias targetScreen: monitorTracker.targetScreen
-    property alias monitorOpacity: monitorTracker.monitorOpacity
-    property bool _windowVisible: false
-    readonly property bool hasFullscreenWindow: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
+    signal aboutToOpen()
 
-    onHasFullscreenWindowChanged: {
-        if (_windowVisible && searchInput) {
-            searchInput.forceActiveFocus();
-        }
-    }
+    // Soporte Multi-Monitor Dinámico y ciclo de vida delegado en LauncherCardShell
+    readonly property bool active: shell.active
+    readonly property bool _windowVisible: shell.windowVisible
+    property alias targetScreen: shell.targetScreen
+    property alias monitorOpacity: shell.monitorOpacity
 
     function resolveFocusedScreen(): ShellScreen {
-        return monitorTracker.resolveFocusedScreen();
+        return shell.resolveFocusedScreen();
     }
 
     function isDifferentMonitor(focused: ShellScreen): bool {
-        return monitorTracker.isDifferentMonitor(focused);
+        return shell.isDifferentMonitor(focused);
     }
 
     function migrateToMonitor(screen: ShellScreen) {
-        monitorTracker.migrateToMonitor(screen);
+        shell.migrateToMonitor(screen);
     }
 
-    LauncherMonitorTracker {
-        id: monitorTracker
-        active: root.active
-        searchInputItem: searchInput
-        resultsListItem: resultsList
-        onHideForMigrate: root._windowVisible = false
-        onShowAfterMigrate: {
-            if (root.active) root._windowVisible = true;
-        }
+    function forceHideImmediate() {
+        shell.forceHideImmediate();
     }
 
     // Ícono de ítem de lista: usa la cadena COMPLETA de candidatos de
@@ -76,58 +65,18 @@ Scope {
 
     // Normaliza el texto quitando acentos y signos de puntuación comunes
     function cleanText(str) {
-        if (!str) return "";
-        return str.normalize("NFD")
-                  .replace(/[\u0300-\u036f]/g, "")
-                  .toLowerCase()
-                  .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "");
+        return shell.cleanText(str, true);
     }
 
-
-    // Calculadora y búsqueda (estado local del launcher)
-
-    // ── Visibilidad: toggle vía IPC ───────────────────────────────────────────
-    property bool active: false
-    // ── Pop animation state ──────────────────────────────────────────────────
-    property real _popScale:   0.75
-    property real _popOpacity: 0.0
-    property bool _isClosing:  false
-
-    // ── Cooldown del scrollbar en la animación inicial de apertura/expansión ──
-    property bool _scrollbarReady: false
-
-    Timer {
-        id: scrollbarCooldownTimer
-        interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 350 : 0
-        repeat: false
-        onTriggered: {
-            if (!cardHeightAnim.running) {
-                root._scrollbarReady = true;
-            }
-        }
-    }
-
-    onActiveChanged: {
-        if (active) {
-            root._scrollbarReady = false;
-            scrollbarCooldownTimer.restart();
-        } else {
-            root._scrollbarReady = false;
-            scrollbarCooldownTimer.stop();
-        }
-    }
-
-    // ── Lockfiles para exclusión mutua con otros launchers ────────────────────
+    // ── Lockfiles para exclusión mutua con fallback standalone ────────────────
     readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
     readonly property string lockFile: _xdgDir + "/qs-app-launcher.lock"
     readonly property string otherLockFile: _xdgDir + "/qs-custom-launcher.lock"
 
-    readonly property bool effectiveHighContrast: AppService.adaptive_highlight_contrast
-        ? backdropDetector.isBrightBackdrop
-        : AppService.high_contrast_highlight
+    readonly property bool effectiveHighContrast: shell.effectiveHighContrast
 
     function selectionFgColor(baseColor) {
-        return effectiveHighContrast ? Theme.textOn(Theme.accent) : baseColor
+        return shell.selectionFgColor(baseColor);
     }
     // ── Estado Apps ───────────────────────────────────────────────────────────
     property var baseFiltered: []
@@ -339,7 +288,7 @@ Scope {
             emojiRecentFileView.reload()
             emojiSelectedIndex = 0
             selectedActionIndex = 0
-            emojiFilterItems(searchInput.text.startsWith(";") ? searchInput.text.slice(1) : "")
+            emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
         }
     }
 
@@ -349,12 +298,12 @@ Scope {
         function on_AEmojiChanged() {
             if (!root.emojiMode) return
             emojiRecentFileView.reload()
-            emojiFilterItems(searchInput.text.startsWith(";") ? searchInput.text.slice(1) : "")
+            emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
         }
         function on_FEmojiChanged() {
             if (!root.emojiMode) return
             emojiRecentFileView.reload()
-            emojiFilterItems(searchInput.text.startsWith(";") ? searchInput.text.slice(1) : "")
+            emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
         }
     }
 
@@ -516,15 +465,15 @@ Scope {
 
     function showEmoji(prefill) {
         var focused = resolveFocusedScreen();
-        if (active) {
+        if (shell.active) {
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
             }
             if (clipMode) {
-                var current = searchInput.text;
-                searchInput.text = ";" + (current.startsWith(":") ? current.slice(1) : current);
+                var current = shell.searchInput.text;
+                shell.searchInput.text = ";" + (current.startsWith(":") ? current.slice(1) : current);
             } else if (!emojiMode) {
-                searchInput.text = ";" + searchInput.text;
+                shell.searchInput.text = ";" + shell.searchInput.text;
             } else {
                 hide();
                 return;
@@ -544,10 +493,10 @@ Scope {
     Connections {
         target: AppService
         function onEnable_calculatorChanged() {
-            if (root.active && !root.clipMode && !root.emojiMode) root.filterApps(searchInput.text)
+            if (root.active && !root.clipMode && !root.emojiMode) root.filterApps(shell.searchInput.text)
         }
         function onEnable_bangsChanged() {
-            if (root.active && !root.clipMode && !root.emojiMode) root.filterApps(searchInput.text)
+            if (root.active && !root.clipMode && !root.emojiMode) root.filterApps(shell.searchInput.text)
         }
     }
 
@@ -555,92 +504,51 @@ Scope {
         target: I18n
         function onCurrentLanguageChanged() {
             if (root.emojiMode) {
-                root.emojiFilterItems(searchInput.text.startsWith(";") ? searchInput.text.slice(1) : "")
+                root.emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
             }
         }
     }
 
     function show(prefill) {
         var focused = resolveFocusedScreen();
-        if (active) {
-            if (_isClosing) {
-                // Abort close animation, re-open
-                _isClosing = false;
-                _closeAnimTimer.stop();
-                _popScale = 1.0;
-                _popOpacity = 1.0;
+        if (shell.active) {
+            if (shell.isClosing) {
+                shell.openShell(false);
                 return;
             }
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
                 if (typeof prefill === "string" && prefill !== "")
-                    Qt.callLater(() => { searchInput.text = prefill });
+                    Qt.callLater(() => { shell.searchInput.text = prefill });
                 return;
             }
             // Ya abierto en el mismo monitor: si está en clipMode o emojiMode, quitar el prefijo para ir a modo apps
             if (clipMode) {
-                var current = searchInput.text;
-                searchInput.text = current.startsWith(":") ? current.slice(1) : current;
+                var current = shell.searchInput.text;
+                shell.searchInput.text = current.startsWith(":") ? current.slice(1) : current;
             } else if (emojiMode) {
-                var current = searchInput.text;
-                searchInput.text = current.startsWith(";") ? current.slice(1) : current;
+                var current2 = shell.searchInput.text;
+                shell.searchInput.text = current2.startsWith(";") ? current2.slice(1) : current2;
             }
             // Si ya está en modo apps, no hacer nada
             return;
         }
-        targetScreen = focused;
-        monitorOpacity = 1.0;
-        _isClosing = false;
+        root.aboutToOpen();
         // Aplicar prefill de forma síncrona ANTES de hacer visible la ventana o evaluar geometrías
         if (typeof prefill === "string") {
-            searchInput.text = prefill;
+            shell.searchInput.text = prefill;
         }
-        // Set initial pop state BEFORE making visible
-        _popScale = 0.75;
-        _popOpacity = 0.0;
-        active = true;
-        _windowVisible = true;
-        // Trigger spring to final values on next frame
-        Qt.callLater(function() {
-            _popScale = 1.0;
-            _popOpacity = 1.0;
-            if (searchInput) searchInput.forceActiveFocus();
-        });
-        if (resultsList) {
-            resultsList.mouseNavActive = false;
-            resultsList.lastGlobalX = -1;
-            resultsList.lastGlobalY = -1;
-        }
+        shell.openShell(false);
         lockCheck.running = false;
         lockCheck.running = true;
     }
 
     function hide() {
-        if (_isClosing) return;
-        if (!active) return;
-        _isClosing = true;
-        // Trigger close animation
-        _popScale = 0.75;
-        _popOpacity = 0.0;
-        _closeAnimTimer.restart();
-    }
-
-    // Timer that waits for the close animation to (roughly) finish, then does the real cleanup
-    Timer {
-        id: _closeAnimTimer
-        interval: 280
-        repeat: false
-        onTriggered: root._doHide()
+        shell.closeShell();
     }
 
     function _doHide() {
-        _isClosing = false;
-        active = false;
-        _windowVisible = false;
-        monitorTracker.stopMigration();
-        monitorTracker.pendingTargetScreen = null;
-        monitorOpacity = 1.0;
-        searchInput.text = "";
+        shell.resetSearchInput();
         selectedIndex = 0;
         selectedActionIndex = 0;
         clipMode = false;
@@ -654,18 +562,13 @@ Scope {
         activePreviewSource = "";
         if (clipPreviewDecoder.running) clipPreviewDecoder.running = false;
         // Preservar clipAllItems y clipFilteredItems en memoria para apertura caliente e instantánea
-        if (resultsList) {
-            resultsList.mouseNavActive = false;
-            resultsList.lastGlobalX = -1;
-            resultsList.lastGlobalY = -1;
-        }
         lockWatcher.running = false;
         Quickshell.execDetached(["rm", "-f", lockFile]);
     }
 
     function toggle() {
         var focused = resolveFocusedScreen();
-        if (active) {
+        if (shell.active) {
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
                 return;
@@ -678,16 +581,16 @@ Scope {
 
     function showClipboard(prefill) {
         var focused = resolveFocusedScreen();
-        if (active) {
+        if (shell.active) {
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
             }
             // Ya abierto: si está en modo emoji, cambiar ";" por ":" para ir a clipboard
             if (emojiMode) {
-                var current = searchInput.text;
-                searchInput.text = ":" + (current.startsWith(";") ? current.slice(1) : current);
+                var current = shell.searchInput.text;
+                shell.searchInput.text = ":" + (current.startsWith(";") ? current.slice(1) : current);
             } else if (!clipMode) {
-                searchInput.text = ":" + searchInput.text;
+                shell.searchInput.text = ":" + shell.searchInput.text;
             } else {
                 // Si ya está en clipMode, refrescar novedades de cliphist en background
                 if (!clipListProc.running) clipListProc.running = true;
@@ -981,14 +884,14 @@ Scope {
                 // pintar de inmediato las primeras 16 filas para respuesta visual instantánea.
                 if (root.clipAllItems.length === 0 && clipListProc._incomingBuffer.length === 16) {
                     root.clipAllItems = clipListProc._incomingBuffer.slice()
-                    root.clipFilterItems(searchInput.text.startsWith(":") ? searchInput.text.slice(1) : "")
+                    root.clipFilterItems(shell.searchInput.text.startsWith(":") ? shell.searchInput.text.slice(1) : "")
                 }
             }
         }
         onExited: {
             if (_incomingBuffer.length > 0) {
                 root.clipAllItems = _incomingBuffer
-                root.clipFilterItems(searchInput.text.startsWith(":") ? searchInput.text.slice(1) : "")
+                root.clipFilterItems(shell.searchInput.text.startsWith(":") ? shell.searchInput.text.slice(1) : "")
             }
             _incomingBuffer = []
 
@@ -1021,468 +924,734 @@ Scope {
     }
 
 
-    // Ventana
-    PanelWindow {
-        id: win
-
-        screen: root.targetScreen ?? root.resolveFocusedScreen()
-        visible: root._windowVisible
-        // Overlay: siempre encima de todo, visible en todos los workspaces
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: (root._windowVisible && !root._isClosing) ? (root.hasFullscreenWindow ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
-        WlrLayershell.namespace: AppService.effectiveBgOpacity < 0.50 ? "qsf-app-launcher" : "qs-app-launcher"
-        exclusionMode: ExclusionMode.Ignore
-        color: "transparent"
-
-        LauncherBackdropDetector {
-            id: backdropDetector
-            enabled: AppService.adaptive_highlight_contrast
-            active: root._windowVisible
-            targetScreen: win.screen
-            pillX: pill.x
-            pillY: pill.y
-            pillWidth: pill.width
-            pillHeight: card.height
-            bgOpacity: AppService.effectiveBgOpacity
-            cardColor: card.color
-            triggerKey: searchInput.text + "|" + Math.round(card.height)
+    readonly property int _maxVisible: 8
+    readonly property int _itemH: 48
+    readonly property int _emojiCatBarH: 42
+    readonly property int _activeLen: clipMode ? clipFilteredItems.length : (emojiMode ? emojiFilteredItems.length : filteredApps.length)
+    readonly property int _activeRowH: clipMode ? clipRowH : _itemH
+    readonly property int _resultsH: {
+        if (emojiMode) {
+            var count = Math.min(Math.max(_activeLen, 1), _maxVisible)
+            return _emojiCatBarH + count * _activeRowH + 16
         }
-        // Focus al input cada vez que se muestra
-        onVisibleChanged: {
-            if (visible) {
-                searchInput.forceActiveFocus();
-                Qt.callLater(function() {
-                    if (searchInput) searchInput.forceActiveFocus();
-                });
+        if (_activeLen > 0) {
+            return Math.min(_activeLen, clipMode ? clipMaxVisible : _maxVisible) * _activeRowH + (clipMode && _clipConf.showShortcutHint ? 38 : 16)
+        }
+        return 0
+    }
+
+    // Ventana compartida
+    LauncherCardShell {
+        id: shell
+
+        layerNamespace: AppService.effectiveBgOpacity < 0.50 ? "qsf-app-launcher" : "qs-app-launcher"
+        pillWidth: 560
+        pillHeight: 56
+        bodyHeight: root._resultsH
+        expanded: root._activeLen > 0 || root.emojiMode
+        bgOpacity: AppService.effectiveBgOpacity
+        compactRadius: AppService.effectiveCompactRadius
+        expandedRadius: AppService.effectiveExpandedRadius
+        adaptiveHighlightContrast: AppService.adaptive_highlight_contrast
+        highContrastHighlight: AppService.high_contrast_highlight
+        backdropTriggerKey: shell.searchInput.text + "|" + Math.round(shell.cardHeight)
+
+        iconSource: Theme.iconsPath + (root.emojiMode ? "smile.svg" : (root.clipMode ? "clipboard.svg" : (root.bangMode ? "travel-explore.svg" : "search.svg")))
+        iconColor: (root.emojiMode || root.clipMode) ? Theme.accent : (root.bangMode ? Theme.color2 : Theme.text)
+        iconOpacity: (root.emojiMode || root.clipMode) ? 1.0 : 0.5
+        showPlaceholder: root.emojiMode ? shell.searchInput.text === ";" : (root.clipMode ? shell.searchInput.text === ":" : shell.searchInput.text.length === 0)
+        placeholderText: root.emojiMode
+            ? I18n.t("emoji.search_placeholder", "Buscar…")
+            : (root.clipMode
+                ? I18n.t("launcher.clip_placeholder")
+                : (_deCount > 0 ? I18n.t("launcher.search_placeholder") + " (" + _deCount + " " + I18n.t("launcher.apps", "apps") + ")" : I18n.t("launcher.search_placeholder")))
+        sendActive: root._activeLen > 0
+        resultsListItem: resultsList
+
+        onClosed: root._doHide()
+        onEscapePressed: root.hide()
+        onSendClicked: root.emojiMode ? root.emojiLaunchSelected() : (root.clipMode ? root.clipLaunchSelected() : root.launchSelected())
+
+        onSearchTextChanged: (text) => {
+            if (text.startsWith(";")) {
+                root.emojiMode = true
+                root.clipMode = false
+                root.bangMode = false
+                root.currentBangMatch = null
+                calcDebounce.stop()
+                root.calcResult = ""
+                root.emojiFilterItems(text.slice(1))
+            } else if (text.startsWith(":")) {
+                root.clipMode = true
+                root.emojiMode = false
+                root.bangMode = false
+                root.currentBangMatch = null
+                calcDebounce.stop()
+                root.calcResult = ""
+                root.clipFilterItems(text.slice(1))
             } else {
-                if (win.activeFocusItem) {
-                    win.activeFocusItem.focus = false;
+                root.emojiMode = false
+                root.clipMode = false
+                root.filterApps(text)
+            }
+        }
+
+        onReturnPressed: {
+            if (root.emojiMode) { root.emojiLaunchSelected() }
+            else if (root.clipMode) { root.clipLaunchSelected() }
+            else if (root.selectedActionIndex > 0 && root.filteredApps.length > 0) {
+                AppService.launchAction(root.filteredApps[root.selectedIndex].id, root.selectedActionIndex - 1)
+                root.hide()
+            } else { root.launchSelected() }
+        }
+
+        onUpPressed: {
+            resultsList.registerNavKey()
+            if (root.emojiMode) {
+                if (root.emojiFilteredItems.length > 0) {
+                    root.emojiSelectedIndex = root.emojiSelectedIndex <= 0 ? root.emojiFilteredItems.length - 1 : root.emojiSelectedIndex - 1
+                    root.selectedActionIndex = 0
+                }
+            } else if (root.clipMode) {
+                if (root.clipFilteredItems.length > 0)
+                    root.clipSelectedIndex = root.clipSelectedIndex <= 0 ? root.clipFilteredItems.length - 1 : root.clipSelectedIndex - 1
+            } else {
+                if (root.filteredApps.length > 0) {
+                    root.selectedIndex = root.selectedIndex <= 0 ? root.filteredApps.length - 1 : root.selectedIndex - 1
+                    root.selectedActionIndex = 0
                 }
             }
         }
 
-        // Pantalla completa transparente → permite detectar clic fuera
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-
-        // Fondo: clic fuera de la píldora cierra el launcher
-        MouseArea {
-            anchors.fill: parent
-            onClicked: {
-                if (sharedContextMenu.visible) {
-                    sharedContextMenu.close()
-                } else {
-                    root.hide()
+        onDownPressed: {
+            resultsList.registerNavKey()
+            if (root.emojiMode) {
+                if (root.emojiFilteredItems.length > 0) {
+                    root.emojiSelectedIndex = root.emojiSelectedIndex >= root.emojiFilteredItems.length - 1 ? 0 : root.emojiSelectedIndex + 1
+                    root.selectedActionIndex = 0
+                }
+            } else if (root.clipMode) {
+                if (root.clipFilteredItems.length > 0)
+                    root.clipSelectedIndex = root.clipSelectedIndex >= root.clipFilteredItems.length - 1 ? 0 : root.clipSelectedIndex + 1
+            } else {
+                if (root.filteredApps.length > 0) {
+                    root.selectedIndex = root.selectedIndex >= root.filteredApps.length - 1 ? 0 : root.selectedIndex + 1
+                    root.selectedActionIndex = 0
                 }
             }
         }
 
-        // Píldora centrada
+        onTabPressed: (event) => {
+            if (root.emojiMode && emojiData.categories && emojiData.categories.length > 0) {
+                root.emojiActiveCategory = (root.emojiActiveCategory + 1) % emojiData.categories.length
+                root.selectedActionIndex = 0
+                shell.searchInput.text = ";"
+                root.emojiFilterItems("")
+                event.accepted = true
+            }
+        }
+
+        onBacktabPressed: (event) => {
+            if (root.emojiMode && emojiData.categories && emojiData.categories.length > 0) {
+                root.emojiActiveCategory = (root.emojiActiveCategory - 1 + emojiData.categories.length) % emojiData.categories.length
+                root.selectedActionIndex = 0
+                shell.searchInput.text = ";"
+                root.emojiFilterItems("")
+                event.accepted = true
+            }
+        }
+
+        onLeftPressed: (event) => {
+            if (root.emojiMode) {
+                var currentItem = (root.emojiFilteredItems && root.emojiSelectedIndex >= 0 && root.emojiSelectedIndex < root.emojiFilteredItems.length) ? root.emojiFilteredItems[root.emojiSelectedIndex] : null
+                if (currentItem && currentItem.supportsSkinTone) {
+                    root.selectedActionIndex = root.selectedActionIndex <= 0 ? 5 : root.selectedActionIndex - 1
+                    event.accepted = true
+                    return
+                }
+            } else if (!root.clipMode && root.filteredApps.length > 0) {
+                var actCount = AppService.getActions(root.filteredApps[root.selectedIndex].id).length
+                if (actCount > 0) { root.selectedActionIndex = root.selectedActionIndex <= 0 ? actCount : root.selectedActionIndex - 1; event.accepted = true; return }
+            }
+        }
+
+        onRightPressed: (event) => {
+            if (root.emojiMode) {
+                var currentItem = (root.emojiFilteredItems && root.emojiSelectedIndex >= 0 && root.emojiSelectedIndex < root.emojiFilteredItems.length) ? root.emojiFilteredItems[root.emojiSelectedIndex] : null
+                if (currentItem && currentItem.supportsSkinTone) {
+                    root.selectedActionIndex = root.selectedActionIndex >= 5 ? 0 : root.selectedActionIndex + 1
+                    event.accepted = true
+                    return
+                }
+            } else if (!root.clipMode && root.filteredApps.length > 0) {
+                var actCount = AppService.getActions(root.filteredApps[root.selectedIndex].id).length
+                if (actCount > 0) { root.selectedActionIndex = root.selectedActionIndex >= actCount ? 0 : root.selectedActionIndex + 1; event.accepted = true; return }
+            }
+        }
+
+        onKeyPressed: (event) => {
+            if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_1) {
+                if (root.clipMode) { root.clipDeleteSelected(); event.accepted = true }
+            } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_2) {
+                if (root.clipMode) { root.clipWipeAll(); event.accepted = true }
+            }
+        }
+
+        // Barra de categorías de emojis
         Item {
-            id: pill
-
-            anchors.centerIn: parent
-            width: 560
-            height: card.height
-            opacity: root.monitorOpacity * root._popOpacity
-            scale: root._popScale
-
-            Behavior on scale {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                SpringAnimation {
-                    spring:  10.00
-                    damping: 0.65
-                    mass:    1.00
-                    epsilon: 0.01
-                }
-            }
-
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation {
-                    duration: 180
-                    easing.type: Easing.OutCubic
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                z: -1
-                onClicked: {
-                    if (sharedContextMenu.visible) {
-                        sharedContextMenu.close()
-                    }
-                }
+            id: emojiCategoryBar
+            visible: root.emojiMode
+            height: visible ? 42 : 0
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                leftMargin: 16
+                rightMargin: 16
             }
 
             Rectangle {
-                id: card
+                id: catPill
+                readonly property int catCount: (emojiData && emojiData.categories) ? emojiData.categories.length : 9
+                readonly property real btnWidth: catCount > 0 ? Math.floor((catRow.width - catRow.spacing * (catCount - 1)) / catCount) : 0
+                y: 4
+                x: root.emojiActiveCategory * (btnWidth + catRow.spacing)
+                width: btnWidth
+                height: 34
+                radius: 8
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
 
-                readonly property int pillH: 56
-                readonly property int maxVisible: 8
-                readonly property int itemH: 48
-                readonly property int emojiCatBarH: 42
-                readonly property int activeLen: clipMode ? clipFilteredItems.length : (emojiMode ? emojiFilteredItems.length : filteredApps.length)
-                readonly property int activeRowH: clipMode ? clipRowH : itemH
-                readonly property int resultsH: {
-                    if (emojiMode) {
-                        var count = Math.min(Math.max(activeLen, 1), maxVisible)
-                        return emojiCatBarH + count * activeRowH + 16
+                Behavior on x {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        spring: 10.8
+                        damping: 0.70
+                        mass: 0.90
+                        epsilon: 0.85
                     }
-                    if (activeLen > 0) {
-                        return Math.min(activeLen, clipMode ? clipMaxVisible : maxVisible) * activeRowH + (clipMode && _clipConf.showShortcutHint ? 38 : 16)
-                    }
-                    return 0
                 }
-                readonly property int verticalGap: Math.round(win.height / 8)
-                readonly property int maxCardH: Math.max(200, win.height - 2 * verticalGap)
+            }
 
-                width: parent.width
-                height: Math.min(pillH + resultsH, maxCardH)
-                radius: (card.activeLen > 0 || emojiMode) ? AppService.effectiveExpandedRadius : AppService.effectiveCompactRadius
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.07),
-                               AppService.effectiveBgOpacity)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
-                border.width: 1
+            Row {
+                id: catRow
+                anchors.fill: parent
+                spacing: 3
 
-                // Barra de búsqueda
-                Item {
-                    id: searchRow
+                Repeater {
+                    model: emojiData.categories
 
-                    height: card.pillH
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        readonly property bool isActive: root.emojiActiveCategory === index
 
-                    anchors {
-                        top: parent.top
-                        left: parent.left
-                        right: parent.right
-                    }
+                        width: catPill.btnWidth
+                        height: 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: 8
+                        color: (!isActive && catHov.hovered)
+                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                            : "transparent"
 
-                    // Ícono: lupa (apps), clipboard (clip mode) o smile (emoji mode)
-                    Item {
-                        id: searchIco
-                        anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter }
-                        width: 20; height: 20
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 120 }
+                        }
 
-                        Image {
-                            anchors.fill: parent
-                            source: Theme.iconsPath + (emojiMode ? "smile.svg" : (clipMode ? "clipboard.svg" : (bangMode ? "travel-explore.svg" : "search.svg")))
-                            sourceSize: Qt.size(20, 20)
-                            opacity: (emojiMode || clipMode) ? 1.0 : 0.5
-                            smooth: true; mipmap: false
-                            layer.enabled: root._windowVisible
-                            layer.effect: MultiEffect {
-                                colorization: 1
-                                colorizationColor: (emojiMode || clipMode) ? Theme.accent : (bangMode ? Theme.color2 : Theme.text)
+                        HoverHandler { id: catHov }
+
+                        Rectangle {
+                            visible: isActive
+                            anchors {
+                                bottom: parent.bottom
+                                horizontalCenter: parent.horizontalCenter
+                                bottomMargin: 3
                             }
-                            Behavior on opacity {
-                                enabled: Theme.animationsEnabled
-                                 NumberAnimation { duration: 160 } }
-                        }
-                    }
-
-                    Text {
-                        visible: emojiMode ? searchInput.text === ";" : (clipMode ? searchInput.text === ":" : searchInput.text.length === 0)
-                        text: emojiMode
-                            ? I18n.t("emoji.search_placeholder", "Buscar…")
-                            : (clipMode
-                                ? I18n.t("launcher.clip_placeholder")
-                                : (_deCount > 0 ? I18n.t("launcher.search_placeholder") + " (" + _deCount + " " + I18n.t("launcher.apps", "apps") + ")" : I18n.t("launcher.search_placeholder")))
-                        color: Theme.muted
-                        opacity: 0.6
-                        anchors {
-                            left: searchIco.right; leftMargin: 13
-                            right: sendIco.left;   rightMargin: 13
-                            verticalCenter: parent.verticalCenter
-                        }
-                        font { pixelSize: 15; family: Theme.fontFamily }
-                    }
-
-                    TextInput {
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.RightButton
-                            onClicked: (mouse) => {
-                                if (mouse.button === Qt.RightButton) {
-                                    sharedContextMenu.open(parent)
-                                }
-                            }
-                        }
-                        id: searchInput
-                        clip: true
-                        color: Theme.text
-                        verticalAlignment: TextInput.AlignVCenter
-                        selectByMouse: true
-                        focus: true
-                        anchors {
-                            left: searchIco.right; leftMargin: 13
-                            right: sendIco.left;   rightMargin: 13
-                            verticalCenter: parent.verticalCenter
-                        }
-                        font { pixelSize: 15; family: Theme.fontFamily }
-                        CustomTextCursor {}
-
-                        onTextChanged: {
-                            if (text.startsWith(";")) {
-                                emojiMode = true
-                                clipMode = false
-                                bangMode = false
-                                currentBangMatch = null
-                                calcDebounce.stop()
-                                calcResult = ""
-                                emojiFilterItems(text.slice(1))
-                            } else if (text.startsWith(":")) {
-                                clipMode = true
-                                emojiMode = false
-                                bangMode = false
-                                currentBangMatch = null
-                                calcDebounce.stop()
-                                calcResult = ""
-                                clipFilterItems(text.slice(1))
-                            } else {
-                                emojiMode = false
-                                clipMode = false
-                                filterApps(text)
-                            }
-                        }
-
-                        Keys.onReturnPressed: {
-                            if (emojiMode) { emojiLaunchSelected() }
-                            else if (clipMode) { clipLaunchSelected() }
-                            else if (selectedActionIndex > 0 && filteredApps.length > 0) {
-                                AppService.launchAction(filteredApps[selectedIndex].id, selectedActionIndex - 1)
-                                root.hide()
-                            } else { launchSelected() }
-                        }
-                        Keys.onEnterPressed: {
-                            if (emojiMode) { emojiLaunchSelected() }
-                            else if (clipMode) { clipLaunchSelected() }
-                            else if (selectedActionIndex > 0 && filteredApps.length > 0) {
-                                AppService.launchAction(filteredApps[selectedIndex].id, selectedActionIndex - 1)
-                                root.hide()
-                            } else { launchSelected() }
-                        }
-                        Keys.onEscapePressed: root.hide()
-                        Keys.onUpPressed: {
-                            resultsList.registerNavKey()
-                            if (emojiMode) {
-                                if (emojiFilteredItems.length > 0) {
-                                    emojiSelectedIndex = emojiSelectedIndex <= 0 ? emojiFilteredItems.length - 1 : emojiSelectedIndex - 1
-                                    selectedActionIndex = 0
-                                }
-                            } else if (clipMode) {
-                                if (clipFilteredItems.length > 0)
-                                    clipSelectedIndex = clipSelectedIndex <= 0 ? clipFilteredItems.length - 1 : clipSelectedIndex - 1
-                            } else {
-                                if (filteredApps.length > 0) {
-                                    selectedIndex = selectedIndex <= 0 ? filteredApps.length - 1 : selectedIndex - 1
-                                    selectedActionIndex = 0
-                                }
-                            }
-                        }
-                        Keys.onDownPressed: {
-                            resultsList.registerNavKey()
-                            if (emojiMode) {
-                                if (emojiFilteredItems.length > 0) {
-                                    emojiSelectedIndex = emojiSelectedIndex >= emojiFilteredItems.length - 1 ? 0 : emojiSelectedIndex + 1
-                                    selectedActionIndex = 0
-                                }
-                            } else if (clipMode) {
-                                if (clipFilteredItems.length > 0)
-                                    clipSelectedIndex = clipSelectedIndex >= clipFilteredItems.length - 1 ? 0 : clipSelectedIndex + 1
-                            } else {
-                                if (filteredApps.length > 0) {
-                                    selectedIndex = selectedIndex >= filteredApps.length - 1 ? 0 : selectedIndex + 1
-                                    selectedActionIndex = 0
-                                }
-                            }
-                        }
-                        Keys.onTabPressed: (event) => {
-                            if (emojiMode && emojiData.categories && emojiData.categories.length > 0) {
-                                emojiActiveCategory = (emojiActiveCategory + 1) % emojiData.categories.length
-                                selectedActionIndex = 0
-                                searchInput.text = ";"
-                                emojiFilterItems("")
-                                event.accepted = true
-                            } else {
-                                event.accepted = false
-                            }
-                        }
-                        Keys.onBacktabPressed: (event) => {
-                            if (emojiMode && emojiData.categories && emojiData.categories.length > 0) {
-                                emojiActiveCategory = (emojiActiveCategory - 1 + emojiData.categories.length) % emojiData.categories.length
-                                selectedActionIndex = 0
-                                searchInput.text = ";"
-                                emojiFilterItems("")
-                                event.accepted = true
-                            } else {
-                                event.accepted = false
-                            }
-                        }
-                        Keys.onLeftPressed: (event) => {
-                            if (emojiMode) {
-                                var currentItem = (emojiFilteredItems && emojiSelectedIndex >= 0 && emojiSelectedIndex < emojiFilteredItems.length) ? emojiFilteredItems[emojiSelectedIndex] : null
-                                if (currentItem && currentItem.supportsSkinTone) {
-                                    selectedActionIndex = selectedActionIndex <= 0 ? 5 : selectedActionIndex - 1
-                                    event.accepted = true
-                                    return
-                                }
-                            } else if (!clipMode && filteredApps.length > 0) {
-                                var actCount = AppService.getActions(filteredApps[selectedIndex].id).length
-                                if (actCount > 0) { selectedActionIndex = selectedActionIndex <= 0 ? actCount : selectedActionIndex - 1; event.accepted = true; return }
-                            }
-                            event.accepted = false
-                        }
-                        Keys.onRightPressed: (event) => {
-                            if (emojiMode) {
-                                var currentItem = (emojiFilteredItems && emojiSelectedIndex >= 0 && emojiSelectedIndex < emojiFilteredItems.length) ? emojiFilteredItems[emojiSelectedIndex] : null
-                                if (currentItem && currentItem.supportsSkinTone) {
-                                    selectedActionIndex = selectedActionIndex >= 5 ? 0 : selectedActionIndex + 1
-                                    event.accepted = true
-                                    return
-                                }
-                            } else if (!clipMode && filteredApps.length > 0) {
-                                var actCount = AppService.getActions(filteredApps[selectedIndex].id).length
-                                if (actCount > 0) { selectedActionIndex = selectedActionIndex >= actCount ? 0 : selectedActionIndex + 1; event.accepted = true; return }
-                            }
-                            event.accepted = false
-                        }
-                        Keys.onPressed: (event) => {
-                            if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_1) {
-                                if (clipMode) { clipDeleteSelected(); event.accepted = true }
-                            } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_2) {
-                                if (clipMode) { clipWipeAll(); event.accepted = true }
-                            }
-                        }
-                    }
-
-                    Item {
-                        id: sendIco
-
-                        width: 22
-                        height: 22
-
-                        anchors {
-                            right: parent.right
-                            rightMargin: 20
-                            verticalCenter: parent.verticalCenter
+                            width: 14
+                            height: 2
+                            radius: 1
+                            color: Theme.accent
                         }
 
                         Image {
-                            anchors.fill: parent
-                            source: Theme.iconsPath + "send.svg"
-                            sourceSize: Qt.size(22, 22)
-                            opacity: card.activeLen > 0 ? 1 : 0.3
+                            anchors.centerIn: parent
+                            width: 18
+                            height: 18
+                            source: Theme.iconsPath + modelData.icon
+                            sourceSize: Qt.size(18, 18)
                             layer.enabled: root._windowVisible
-                            Behavior on opacity {
-                                enabled: Theme.animationsEnabled
-                                 NumberAnimation { duration: 160 } }
                             layer.effect: MultiEffect {
-                                colorization: 1
-                                colorizationColor: card.activeLen > 0 ? Theme.accent : Theme.muted
+                                colorization: 1.0
+                                colorizationColor: isActive ? Theme.accent : Theme.muted
                             }
                         }
+
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: emojiMode ? emojiLaunchSelected() : (clipMode ? clipLaunchSelected() : launchSelected())
+                            onClicked: {
+                                root.emojiActiveCategory = index
+                                root.selectedActionIndex = 0
+                                shell.searchInput.text = ";"
+                                root.emojiFilterItems("")
+                                shell.focusInput()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            visible: root.emojiMode ? AppService.show_separator : (root._activeLen > 0 && AppService.show_separator)
+            opacity: (root.emojiMode ? AppService.show_separator : (root._activeLen > 0 && AppService.show_separator)) ? 1 : 0
+            height: 1
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+            anchors {
+                top: root.emojiMode ? emojiCategoryBar.bottom : parent.top
+                left: parent.left; leftMargin: 16
+                right: parent.right; rightMargin: 16
+            }
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 150 }
+            }
+        }
+
+        Text {
+            id: clipHintBar
+            visible: root.clipMode && _clipConf.showShortcutHint && root._activeLen > 0
+            anchors { top: parent.top; left: parent.left; leftMargin: 20; right: parent.right; rightMargin: 20 }
+            height: visible ? 22 : 0
+            verticalAlignment: Text.AlignVCenter
+            text: "Enter: copiar  ·  Ctrl+1: borrar  ·  Ctrl+2: wipe"
+            color: Theme.muted
+            font { pixelSize: 12; family: Theme.fontFamily }
+            elide: Text.ElideRight
+        }
+
+        Item {
+            id: resultsContainer
+            visible: root._activeLen > 0 || root.emojiMode
+            clip: true
+            anchors {
+                top: root.emojiMode ? emojiCategoryBar.bottom : ((root.clipMode && _clipConf.showShortcutHint) ? clipHintBar.bottom : parent.top)
+                topMargin: root.emojiMode ? 6 : 8
+                left: parent.left;   leftMargin:   8
+                right: parent.right; rightMargin:  8
+                bottom: parent.bottom; bottomMargin: 8
+            }
+
+            Text {
+                anchors.centerIn: parent
+                visible: root.emojiMode && root.emojiFilteredItems.length === 0
+                text: !root.emojiMode ? "" : ((root.emojiActiveCategory === 0 && shell.searchInput.text.trim() === ";")
+                    ? I18n.t("emoji.empty.no_recents", "No hay emojis recientes")
+                    : I18n.t("emoji.empty.no_results", "Sin resultados").replace("%1", shell.searchInput.text.slice(1).trim()))
+                color: Theme.muted
+                font { pixelSize: 14; family: Theme.fontFamily }
+            }
+
+            LauncherHighlight {
+                id: hlRect
+                listView: resultsList
+                containerHeight: resultsContainer.height
+                scrollbarReservedSpace: resultsList.reservedSpace
+                itemTop: curIdx >= 0 ? curIdx * (root.clipMode ? root.clipRowH : root._itemH) : 0
+                itemHeight: root.clipMode ? root.clipRowH : root._itemH
+                defaultRowHeight: root.clipMode ? root.clipRowH : root._itemH
+                baseRadius: AppService.effectiveHighlightRadius
+                expandedRadius: AppService.effectiveExpandedRadius
+                showIndicator: AppService.show_highlight_indicator
+                cardAnimating: shell.cardHeightAnimating
+                highContrastMode: root.effectiveHighContrast
+            }
+
+            LauncherResultsList {
+                id: resultsList
+                anchors.fill: parent
+                model: root.clipMode ? root.clipFilteredItems : (root.emojiMode ? root.emojiFilteredItems : root.filteredApps)
+                currentIndex: root.clipMode ? root.clipSelectedIndex : (root.emojiMode ? root.emojiSelectedIndex : root.selectedIndex)
+                defaultRowHeight: root.clipMode ? root.clipRowH : root._itemH
+                scrollbarSuppressed: !shell.scrollbarReady
+
+                onItemHovered: function(idx) {
+                    if (root.emojiMode) {
+                        if (root.emojiSelectedIndex !== idx) {
+                            root.emojiSelectedIndex = idx
+                            root.selectedActionIndex = 0
+                        }
+                    } else if (root.clipMode) {
+                        root.clipSelectedIndex = idx
+                        root.clipHoveredIndex = idx
+                    } else {
+                        root.selectedIndex = idx
+                        root.selectedActionIndex = 0
+                    }
+                }
+
+                onWheelSelectIndex: function(idx) {
+                    if (root.emojiMode) {
+                        root.emojiSelectedIndex = idx
+                        root.selectedActionIndex = 0
+                    } else if (root.clipMode) {
+                        root.clipSelectedIndex = idx
+                        root.clipHoveredIndex = idx
+                    } else {
+                        root.selectedIndex = idx
+                        root.selectedActionIndex = 0
+                    }
+                }
+
+                onHorizontalWheel: function(deltaX) {
+                    if (root.emojiMode) {
+                        var currentItem = (root.emojiFilteredItems && root.emojiSelectedIndex >= 0 && root.emojiSelectedIndex < root.emojiFilteredItems.length) ? root.emojiFilteredItems[root.emojiSelectedIndex] : null
+                        if (currentItem && currentItem.supportsSkinTone) {
+                            if (deltaX < 0) {
+                                root.selectedActionIndex = root.selectedActionIndex >= 5 ? 0 : root.selectedActionIndex + 1
+                            } else {
+                                root.selectedActionIndex = root.selectedActionIndex <= 0 ? 5 : root.selectedActionIndex - 1
+                            }
+                        }
+                    } else if (!root.clipMode && root.filteredApps.length > 0) {
+                        var app = root.filteredApps[root.selectedIndex]
+                        if (app && app.id) {
+                            var actCount = AppService.getActions(app.id).length
+                            if (actCount > 0) {
+                                if (deltaX < 0) {
+                                    root.selectedActionIndex = root.selectedActionIndex >= actCount ? 0 : root.selectedActionIndex + 1
+                                } else {
+                                    root.selectedActionIndex = root.selectedActionIndex <= 0 ? actCount : root.selectedActionIndex - 1
+                                }
+                            }
+                        }
+                    }
+                }
+
+            delegate: Rectangle {
+                id: rowDelegate
+                required property var modelData
+                required property int index
+                readonly property int rowIndex: index
+                readonly property bool isSel: root.emojiMode ? (index === root.emojiSelectedIndex) : (root.clipMode ? (index === root.clipSelectedIndex) : (index === root.selectedIndex))
+                readonly property bool isLastItem: index === resultsList.count - 1
+                width: resultsList.width - resultsList.reservedSpace
+                height: root.clipMode ? root.clipRowH : root._itemH
+                topLeftRadius: AppService.effectiveHighlightRadius
+                topRightRadius: AppService.effectiveHighlightRadius
+                bottomLeftRadius: (isLastItem && AppService.effectiveHighlightRadius < AppService.effectiveExpandedRadius)
+                    ? AppService.effectiveExpandedRadius
+                    : AppService.effectiveHighlightRadius
+                bottomRightRadius: (isLastItem && AppService.effectiveHighlightRadius < AppService.effectiveExpandedRadius)
+                    ? AppService.effectiveExpandedRadius
+                    : AppService.effectiveHighlightRadius
+                color: (!isSel && resultsList.mouseNavActive && rowHov.containsMouse) ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
+                Behavior on color {
+                    enabled: Theme.animationsEnabled
+                     ColorAnimation { duration: 100 } }
+                HoverHandler {
+                    id: rowHov
+                    onHoveredChanged: {
+                        if (root.clipMode) {
+                            if (rowHov.hovered) root.clipHoveredIndex = index
+                            else if (root.clipHoveredIndex === index) root.clipHoveredIndex = -1
+                        }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    hoverEnabled: true
+                    onPositionChanged: (mouse) => resultsList.handleItemHover(index, mouse, this)
+                    onExited: {
+                        if (root.clipMode && root.clipHoveredIndex === index) root.clipHoveredIndex = -1
+                    }
+                    onClicked: {
+                        if (root.emojiMode) {
+                            root.selectedActionIndex = 0
+                            root.emojiSelectedIndex = index
+                            root.emojiLaunchSelected()
+                        }
+                        else if (root.clipMode) { root.clipSelectedIndex = index; root.clipLaunchSelected() }
+                        else { root.selectedIndex = index; root.launchSelected() }
+                    }
+                }
+                Item {
+                    visible: root.clipMode
+                    anchors.fill: parent
+                    Text {
+                        visible: modelData.isImage === true
+                        anchors { left: parent.left; leftMargin: 16; right: clipDelBtn.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        text: "[IMAGEN  ·  " + root.formatImageMeta(modelData.meta || "") + "]"
+                        color: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent; font { pixelSize: 13; family: Theme.fontFamily; italic: true }
+                        elide: Text.ElideRight; opacity: isSel ? 1.0 : 0.80
+                    }
+                    MenuMarqueeText {
+                        visible: modelData.isImage !== true
+                        anchors { left: parent.left; leftMargin: 16; right: clipDelBtn.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                        height: implicitHeight
+                        text: modelData.display || ""
+                        color: isSel ? root.selectionFgColor(Theme.accent) : Theme.text
+                        pixelSize: 14
+                        active: isSel && root._windowVisible
+                        pauseDuration: 1500
+                        msPerPx: 12
+                        minDuration: 0
+                        animateColor: true
+                    }
+                    Item {
+                        id: clipDelBtn; z: 1
+                        anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                        width: 22; height: 22
+                        HoverHandler { id: delHov }
+                        Image {
+                            anchors.fill: parent; source: Theme.iconsPath + "delete.svg"; sourceSize: Qt.size(22,22)
+                            opacity: (isSel || delHov.hovered) ? 1.0 : 0.30
+                            Behavior on opacity {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 160 }
+                            }
+                            layer.enabled: root._windowVisible && root.clipMode && !GamemodeService.gamemodeActive
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: isSel ? root.selectionFgColor(Theme.accent) : (delHov.hovered ? Theme.accent : Theme.muted) }
+                        }
+                        MouseArea {
+                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            onClicked: { root.clipSelectedIndex = index; root.clipDeleteSelected() }
+                        }
+                    }
+                }
+                RowLayout {
+                    visible: !root.clipMode
+                    spacing: 12
+
+                    anchors {
+                        fill: parent
+                        leftMargin: 14
+                        rightMargin: 14
+                    }
+
+                    ClippingRectangle {
+                        visible: !modelData.isCalc && !modelData.isBang && !modelData.isEmoji
+                        width: 28
+                        height: 28
+                        radius: GeneralConfig.iconRadius * width / 200
+                        color: "transparent"
+
+                        Image {
+                            id: appIco
+
+                            anchors.fill: parent
+                            asynchronous: true
+                            cache: true
+                            smooth: true
+                            mipmap: false
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(64, 64)
+                            source: root.resolveAppIcon(modelData)
+                            visible: status === Image.Ready && paintedWidth > 0
+                        }
+
+                        Rectangle {
+                            // fallback: sin source, nulo, o error
+                            visible: appIco.source === "" || appIco.status === Image.Null || appIco.status === Image.Error || (appIco.status === Image.Ready && appIco.paintedWidth === 0)
+                            anchors.fill: parent
+                            radius: GeneralConfig.iconRadius * width / 200
+                            color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.name ? modelData.name.charAt(0).toUpperCase() : "?"
+                                color: Theme.accent
+
+                                font {
+                                    pixelSize: 13
+                                    bold: true
+                                    family: Theme.fontFamily
+                                }
+
+                            }
+
                         }
 
                     }
 
-                }
+                    // Ícono de Emoji
+                    Item {
+                        visible: modelData.isEmoji === true
+                        width: 28
+                        height: 28
+                        Layout.alignment: Qt.AlignVCenter
 
-                // Barra de categorías de emojis
-                Item {
-                    id: emojiCategoryBar
-                    visible: emojiMode
-                    height: visible ? 42 : 0
-                    anchors {
-                        top: searchRow.bottom
-                        left: parent.left
-                        right: parent.right
-                        leftMargin: 16
-                        rightMargin: 16
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.emoji || ""
+                            font.pixelSize: 22
+                        }
                     }
 
-                    Rectangle {
-                        id: catPill
-                        readonly property int catCount: (emojiData && emojiData.categories) ? emojiData.categories.length : 9
-                        readonly property real btnWidth: catCount > 0 ? Math.floor((catRow.width - catRow.spacing * (catCount - 1)) / catCount) : 0
-                        y: 4
-                        x: emojiActiveCategory * (btnWidth + catRow.spacing)
-                        width: btnWidth
-                        height: 34
-                        radius: 8
-                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                    // Ícono de Bang (favicon cacheado)
+                    ClippingRectangle {
+                        id: bangIcoItem
+                        visible: (modelData.isBang || false) && !modelData.isEmoji
+                        width: 28
+                        height: 28
+                        radius: GeneralConfig.iconRadius * width / 200
+                        color: "transparent"
 
-                        Behavior on x {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            SpringAnimation {
-                                spring: 10.8
-                                damping: 0.70
-                                mass: 0.90
-                                epsilon: 0.85
+                        // El source sólo se actualiza cuando el prefijo o la versión cambia
+                        readonly property string _stableSource: {
+                            if (!modelData.isBang || !modelData.bangIconPath) return ""
+                            return "file://" + modelData.bangIconPath + "?v=" + AppService.faviconVersion
+                        }
+
+                        Image {
+                            id: bangIco
+                            anchors.fill: parent
+                            asynchronous: true
+                            cache: true
+                            smooth: true
+                            fillMode: Image.PreserveAspectCrop
+                            sourceSize: Qt.size(28, 28)
+                            source: bangIcoItem._stableSource
+                            visible: status === Image.Ready && paintedWidth > 0
+                        }
+
+                        Rectangle {
+                            visible: !bangIco.visible
+                            anchors.fill: parent
+                            radius: GeneralConfig.iconRadius * width / 200
+                            color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.bangData ? modelData.bangData.bang.name.charAt(0).toUpperCase() : "B"
+                                color: Theme.accent
+                                font { pixelSize: 13; bold: true; family: Theme.fontFamily }
                             }
                         }
                     }
 
+                    Image {
+                        visible: (modelData.isCalc || false) && !modelData.isEmoji
+                        width: 28
+                        height: 28
+                        source: Theme.iconsPath + "calculate.svg"
+                        sourceSize: Qt.size(28, 28)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: false
+                        layer.enabled: root._windowVisible
+
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent
+                        }
+
+                    }
+
+                    MenuMarqueeText {
+                        Layout.fillWidth: true
+                        text: modelData.name || ""
+                        color: isSel ? root.selectionFgColor(Theme.accent) : Theme.text
+                        pixelSize: 14
+                        active: isSel && root._windowVisible
+                        pauseDuration: 1500
+                        msPerPx: 12
+                        minDuration: 0
+                        animateColor: true
+                    }
+
                     Row {
-                        id: catRow
-                        anchors.fill: parent
-                        spacing: 3
+                        visible: !!modelData && !modelData.isCalc && !modelData.isBang && !modelData.isEmoji
+                        spacing: 8
+                        Layout.alignment: Qt.AlignVCenter
 
                         Repeater {
-                            model: emojiData.categories
-
+                            model: (modelData && modelData.id) ? AppService.getActions(modelData.id) : []
                             delegate: Rectangle {
+                                id: actionBtn
                                 required property var modelData
                                 required property int index
-                                readonly property bool isActive: emojiActiveCategory === index
+                                readonly property bool isFocused: isSel && root.selectedActionIndex === (index + 1)
+                                readonly property bool isActive: actionHov.hovered || isFocused
+                                readonly property color pillFg: (isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : (actionBtn.isActive ? Theme.accent : Theme.text)
 
-                                width: catPill.btnWidth
-                                height: 34
-                                anchors.verticalCenter: parent.verticalCenter
-                                radius: 8
-                                color: (!isActive && catHov.hovered)
-                                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                    : "transparent"
+                                height: 24
+                                width: isActive ? Math.min(220, 24 + actionNameText.implicitWidth + 14) : 24
+                                radius: Math.min(12, AppService.effectiveHighlightRadius)
+                                color: (isSel && root.effectiveHighContrast)
+                                    ? Qt.rgba(pillFg.r, pillFg.g, pillFg.b, isActive ? 0.24 : 0.14)
+                                    : (isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
+                                clip: true
 
+                                Behavior on width {
+                                    enabled: Theme.animationsEnabled
+                                    SpringAnimation {
+                                        spring: 6.5
+                                        damping: 0.65
+                                        mass: 0.50
+                                        epsilon: 0.25
+                                    }
+                                }
                                 Behavior on color {
                                     enabled: Theme.animationsEnabled
-                                    ColorAnimation { duration: 120 }
+                                    ColorAnimation { duration: 150 }
                                 }
 
-                                HoverHandler { id: catHov }
+                                HoverHandler { id: actionHov }
 
-                                Rectangle {
-                                    visible: isActive
+                                Row {
+                                    id: actionContent
                                     anchors {
-                                        bottom: parent.bottom
-                                        horizontalCenter: parent.horizontalCenter
-                                        bottomMargin: 3
+                                        left: parent.left
+                                        leftMargin: 5
+                                        verticalCenter: parent.verticalCenter
                                     }
-                                    width: 14
-                                    height: 2
-                                    radius: 1
-                                    color: Theme.accent
-                                }
+                                    spacing: 6
 
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 18
-                                    height: 18
-                                    source: Theme.iconsPath + modelData.icon
-                                    sourceSize: Qt.size(18, 18)
-                                    layer.enabled: root._windowVisible
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: isActive ? Theme.accent : Theme.muted
+                                    Item {
+                                        width: 14; height: 14
+                                        anchors.verticalCenter: parent.verticalCenter
+
+                                        Image {
+                                            anchors.fill: parent
+                                            source: Theme.iconsPath + "play.svg"
+                                            sourceSize: Qt.size(14, 14)
+                                            opacity: actionBtn.isActive ? 1.0 : 0.65
+                                            Behavior on opacity {
+                                                enabled: Theme.animationsEnabled
+                                                NumberAnimation { duration: 150 }
+                                            }
+                                            layer.enabled: root._windowVisible
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: actionBtn.pillFg
+                                            }
+                                        }
+
+                                        Text {
+                                            anchors.bottom: parent.bottom
+                                            anchors.right: parent.right
+                                            anchors.bottomMargin: -4
+                                            anchors.rightMargin: -1
+                                            text: (index + 1).toString()
+                                            font { pixelSize: 9; bold: true; family: Theme.fontFamily }
+                                            color: actionBtn.pillFg
+                                            Behavior on color {
+                                                enabled: Theme.animationsEnabled
+                                                ColorAnimation { duration: 150 }
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        id: actionNameText
+                                        visible: actionBtn.width > 28
+                                        opacity: Math.max(0.0, Math.min(1.0, (actionBtn.width - 24) / 36))
+                                        text: modelData.name || ""
+                                        color: (isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : Theme.accent
+                                        font { pixelSize: 12; family: Theme.fontFamily; bold: true }
+                                        elide: Text.ElideRight
+                                        anchors.verticalCenter: parent.verticalCenter
                                     }
                                 }
 
@@ -1490,704 +1659,205 @@ Scope {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        emojiActiveCategory = index
-                                        selectedActionIndex = 0
-                                        searchInput.text = ";"
-                                        emojiFilterItems("")
-                                        searchInput.forceActiveFocus()
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    visible: emojiMode ? AppService.show_separator : (card.activeLen > 0 && AppService.show_separator)
-                    opacity: (emojiMode ? AppService.show_separator : (card.activeLen > 0 && AppService.show_separator)) ? 1 : 0
-                    height: 1
-                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                    anchors {
-                        top: emojiMode ? emojiCategoryBar.bottom : searchRow.bottom
-                        left: parent.left; leftMargin: 16
-                        right: parent.right; rightMargin: 16
-                    }
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled
-                        NumberAnimation { duration: 150 }
-                    }
-                }
-
-                Text {
-                    id: clipHintBar
-                    visible: clipMode && _clipConf.showShortcutHint && card.activeLen > 0
-                    anchors { top: searchRow.bottom; left: parent.left; leftMargin: 20; right: parent.right; rightMargin: 20 }
-                    height: visible ? 22 : 0
-                    verticalAlignment: Text.AlignVCenter
-                    text: "Enter: copiar  ·  Ctrl+1: borrar  ·  Ctrl+2: wipe"
-                    color: Theme.muted
-                    font { pixelSize: 12; family: Theme.fontFamily }
-                    elide: Text.ElideRight
-                }
-
-                Item {
-                    id: resultsContainer
-                    visible: card.activeLen > 0 || emojiMode
-                    clip: true
-                    anchors {
-                        top: emojiMode ? emojiCategoryBar.bottom : ((clipMode && _clipConf.showShortcutHint) ? clipHintBar.bottom : searchRow.bottom)
-                        topMargin: emojiMode ? 6 : 8
-                        left: parent.left;   leftMargin:   8
-                        right: parent.right; rightMargin:  8
-                        bottom: parent.bottom; bottomMargin: 8
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        visible: emojiMode && emojiFilteredItems.length === 0
-                        text: !emojiMode ? "" : ((emojiActiveCategory === 0 && searchInput.text.trim() === ";")
-                            ? I18n.t("emoji.empty.no_recents", "No hay emojis recientes")
-                            : I18n.t("emoji.empty.no_results", "Sin resultados").replace("%1", searchInput.text.slice(1).trim()))
-                        color: Theme.muted
-                        font { pixelSize: 14; family: Theme.fontFamily }
-                    }
-
-                    LauncherHighlight {
-                        id: hlRect
-                        listView: resultsList
-                        containerHeight: resultsContainer.height
-                        scrollbarReservedSpace: resultsList.reservedSpace
-                        itemTop: curIdx >= 0 ? curIdx * (clipMode ? clipRowH : card.itemH) : 0
-                        itemHeight: clipMode ? clipRowH : card.itemH
-                        defaultRowHeight: clipMode ? clipRowH : card.itemH
-                        baseRadius: AppService.effectiveHighlightRadius
-                        expandedRadius: AppService.effectiveExpandedRadius
-                        showIndicator: AppService.show_highlight_indicator
-                        cardAnimating: cardHeightAnim.running
-                        highContrastMode: root.effectiveHighContrast
-                    }
-
-                    LauncherResultsList {
-                        id: resultsList
-                        anchors.fill: parent
-                        model: clipMode ? clipFilteredItems : (emojiMode ? emojiFilteredItems : filteredApps)
-                        currentIndex: clipMode ? clipSelectedIndex : (emojiMode ? emojiSelectedIndex : selectedIndex)
-                        defaultRowHeight: clipMode ? clipRowH : card.itemH
-                        scrollbarSuppressed: !root._scrollbarReady
-
-                        onItemHovered: function(idx) {
-                            if (emojiMode) {
-                                if (emojiSelectedIndex !== idx) {
-                                    emojiSelectedIndex = idx
-                                    selectedActionIndex = 0
-                                }
-                            } else if (clipMode) {
-                                clipSelectedIndex = idx
-                                clipHoveredIndex = idx
-                            } else {
-                                selectedIndex = idx
-                                selectedActionIndex = 0
-                            }
-                        }
-
-                        onWheelSelectIndex: function(idx) {
-                            if (emojiMode) {
-                                emojiSelectedIndex = idx
-                                selectedActionIndex = 0
-                            } else if (clipMode) {
-                                clipSelectedIndex = idx
-                                clipHoveredIndex = idx
-                            } else {
-                                selectedIndex = idx
-                                selectedActionIndex = 0
-                            }
-                        }
-
-                        onHorizontalWheel: function(deltaX) {
-                            if (emojiMode) {
-                                var currentItem = (emojiFilteredItems && emojiSelectedIndex >= 0 && emojiSelectedIndex < emojiFilteredItems.length) ? emojiFilteredItems[emojiSelectedIndex] : null
-                                if (currentItem && currentItem.supportsSkinTone) {
-                                    if (deltaX < 0) {
-                                        selectedActionIndex = selectedActionIndex >= 5 ? 0 : selectedActionIndex + 1
-                                    } else {
-                                        selectedActionIndex = selectedActionIndex <= 0 ? 5 : selectedActionIndex - 1
-                                    }
-                                }
-                            } else if (!clipMode && filteredApps.length > 0) {
-                                var app = filteredApps[selectedIndex]
-                                if (app && app.id) {
-                                    var actCount = AppService.getActions(app.id).length
-                                    if (actCount > 0) {
-                                        if (deltaX < 0) {
-                                            selectedActionIndex = selectedActionIndex >= actCount ? 0 : selectedActionIndex + 1
-                                        } else {
-                                            selectedActionIndex = selectedActionIndex <= 0 ? actCount : selectedActionIndex - 1
+                                        if (rowDelegate.modelData && rowDelegate.modelData.id) {
+                                            AppService.launchAction(rowDelegate.modelData.id, actionBtn.index);
+                                            root.hide();
                                         }
                                     }
                                 }
                             }
                         }
+                    }
 
-                    delegate: Rectangle {
-                        id: rowDelegate
-                        required property var modelData
-                        required property int index
-                        readonly property int rowIndex: index
-                        readonly property bool isSel: emojiMode ? (index === emojiSelectedIndex) : (clipMode ? (index === clipSelectedIndex) : (index === selectedIndex))
-                        readonly property bool isLastItem: index === resultsList.count - 1
-                        width: resultsList.width - resultsList.reservedSpace
-                        height: clipMode ? clipRowH : card.itemH
-                        topLeftRadius: AppService.effectiveHighlightRadius
-                        topRightRadius: AppService.effectiveHighlightRadius
-                        bottomLeftRadius: (isLastItem && AppService.effectiveHighlightRadius < AppService.effectiveExpandedRadius)
-                            ? AppService.effectiveExpandedRadius
-                            : AppService.effectiveHighlightRadius
-                        bottomRightRadius: (isLastItem && AppService.effectiveHighlightRadius < AppService.effectiveExpandedRadius)
-                            ? AppService.effectiveExpandedRadius
-                            : AppService.effectiveHighlightRadius
-                        color: (!isSel && resultsList.mouseNavActive && rowHov.containsMouse) ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                             ColorAnimation { duration: 100 } }
-                        HoverHandler {
-                            id: rowHov
-                            onHoveredChanged: {
-                                if (clipMode) {
-                                    if (rowHov.hovered) clipHoveredIndex = index
-                                    else if (clipHoveredIndex === index) clipHoveredIndex = -1
-                                }
-                            }
-                        }
-                        MouseArea {
-                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                            hoverEnabled: true
-                            onPositionChanged: (mouse) => resultsList.handleItemHover(index, mouse, this)
-                            onExited: {
-                                if (clipMode && clipHoveredIndex === index) clipHoveredIndex = -1
-                            }
-                            onClicked: {
-                                if (emojiMode) {
-                                    selectedActionIndex = 0
-                                    emojiSelectedIndex = index
-                                    emojiLaunchSelected()
-                                }
-                                else if (clipMode) { clipSelectedIndex = index; clipLaunchSelected() }
-                                else { selectedIndex = index; launchSelected() }
-                            }
-                        }
-                        Item {
-                            visible: clipMode
-                            anchors.fill: parent
-                            Text {
-                                visible: modelData.isImage === true
-                                anchors { left: parent.left; leftMargin: 16; right: clipDelBtn.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                                text: "[IMAGEN  ·  " + formatImageMeta(modelData.meta || "") + "]"
-                                color: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent; font { pixelSize: 13; family: Theme.fontFamily; italic: true }
-                                elide: Text.ElideRight; opacity: isSel ? 1.0 : 0.80
-                            }
-                            MenuMarqueeText {
-                                visible: modelData.isImage !== true
-                                anchors { left: parent.left; leftMargin: 16; right: clipDelBtn.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                                height: implicitHeight
-                                text: modelData.display || ""
-                                color: isSel ? root.selectionFgColor(Theme.accent) : Theme.text
-                                pixelSize: 14
-                                active: isSel && root._windowVisible
-                                pauseDuration: 1500
-                                msPerPx: 12
-                                minDuration: 0
-                                animateColor: true
-                            }
-                            Item {
-                                id: clipDelBtn; z: 1
-                                anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                                width: 22; height: 22
-                                HoverHandler { id: delHov }
-                                Image {
-                                    anchors.fill: parent; source: Theme.iconsPath + "delete.svg"; sourceSize: Qt.size(22,22)
-                                    opacity: (isSel || delHov.hovered) ? 1.0 : 0.30
-                                    Behavior on opacity {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        NumberAnimation { duration: 160 }
+                    Row {
+                        visible: !!modelData && modelData.isEmoji === true && modelData.supportsSkinTone === true
+                        spacing: 6
+                        Layout.alignment: Qt.AlignVCenter
+
+                        Repeater {
+                            model: emojiData ? emojiData.skinToneModifiers : []
+                            delegate: Rectangle {
+                                id: skinBtn
+                                required property var modelData
+                                required property int index
+                                readonly property string variantEmoji: (emojiData && rowDelegate.modelData && rowDelegate.modelData.emoji)
+                                    ? emojiData.applySkinTone(rowDelegate.modelData.emoji, modelData)
+                                    : ""
+                                readonly property string skinName: (root.skinToneNames && index < root.skinToneNames.length) ? root.skinToneNames[index] : ""
+                                readonly property bool isFocused: rowDelegate.isSel && root.selectedActionIndex === (index + 1)
+                                readonly property bool isActive: skinHov.hovered || isFocused
+                                readonly property color skinFg: (rowDelegate.isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : Theme.accent
+
+                                height: 24
+                                width: isActive ? Math.min(160, 26 + skinNameText.implicitWidth + 14) : 26
+                                radius: Math.min(12, AppService.effectiveHighlightRadius)
+                                color: (rowDelegate.isSel && root.effectiveHighContrast)
+                                    ? Qt.rgba(skinFg.r, skinFg.g, skinFg.b, isActive ? 0.24 : 0.14)
+                                    : (isActive
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
+                                clip: true
+
+                                Behavior on width {
+                                    enabled: Theme.animationsEnabled
+                                    SpringAnimation {
+                                        spring: 6.5
+                                        damping: 0.65
+                                        mass: 0.50
+                                        epsilon: 0.25
                                     }
-                                    layer.enabled: root._windowVisible && clipMode && !GamemodeService.gamemodeActive
-                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: isSel ? root.selectionFgColor(Theme.accent) : (delHov.hovered ? Theme.accent : Theme.muted) }
                                 }
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled
+                                     ColorAnimation { duration: 150 }
+                                }
+
+                                HoverHandler { id: skinHov }
+
+                                Row {
+                                    id: skinContent
+                                    anchors {
+                                        left: parent.left
+                                        leftMargin: 4
+                                        verticalCenter: parent.verticalCenter
+                                    }
+                                    spacing: 4
+
+                                    Item {
+                                        width: 18
+                                        height: 18
+                                        anchors.verticalCenter: parent.verticalCenter
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: skinBtn.variantEmoji
+                                            font.pixelSize: 13
+                                        }
+                                    }
+
+                                    Text {
+                                        id: skinNameText
+                                        visible: skinBtn.width > 28
+                                        opacity: Math.max(0.0, Math.min(1.0, (skinBtn.width - 26) / 30))
+                                        text: skinBtn.skinName
+                                        color: skinBtn.skinFg
+                                        font { pixelSize: 11; family: Theme.fontFamily; bold: true }
+                                        elide: Text.ElideRight
+                                        anchors.verticalCenter: parent.verticalCenter
+                                    }
+                                }
+
                                 MouseArea {
-                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                    onClicked: { clipSelectedIndex = index; clipDeleteSelected() }
-                                }
-                            }
-                        }
-                        RowLayout {
-                            visible: !clipMode
-                            spacing: 12
-
-                            anchors {
-                                fill: parent
-                                leftMargin: 14
-                                rightMargin: 14
-                            }
-
-                            ClippingRectangle {
-                                visible: !modelData.isCalc && !modelData.isBang && !modelData.isEmoji
-                                width: 28
-                                height: 28
-                                radius: GeneralConfig.iconRadius * width / 200
-                                color: "transparent"
-
-                                Image {
-                                    id: appIco
-
                                     anchors.fill: parent
-                                    asynchronous: true
-                                    cache: true
-                                    smooth: true
-                                    mipmap: false
-                                    fillMode: Image.PreserveAspectFit
-                                    sourceSize: Qt.size(64, 64)
-                                    source: resolveAppIcon(modelData)
-                                    visible: status === Image.Ready && paintedWidth > 0
-                                }
-
-                                Rectangle {
-                                    // fallback: sin source, nulo, o error
-                                    visible: appIco.source === "" || appIco.status === Image.Null || appIco.status === Image.Error || (appIco.status === Image.Ready && appIco.paintedWidth === 0)
-                                    anchors.fill: parent
-                                    radius: GeneralConfig.iconRadius * width / 200
-                                    color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: modelData.name ? modelData.name.charAt(0).toUpperCase() : "?"
-                                        color: Theme.accent
-
-                                        font {
-                                            pixelSize: 13
-                                            bold: true
-                                            family: Theme.fontFamily
-                                        }
-
-                                    }
-
-                                }
-
-                            }
-
-                            // Ícono de Emoji
-                            Item {
-                                visible: modelData.isEmoji === true
-                                width: 28
-                                height: 28
-                                Layout.alignment: Qt.AlignVCenter
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: modelData.emoji || ""
-                                    font.pixelSize: 22
-                                }
-                            }
-
-                            // Ícono de Bang (favicon cacheado)
-                            ClippingRectangle {
-                                id: bangIcoItem
-                                visible: (modelData.isBang || false) && !modelData.isEmoji
-                                width: 28
-                                height: 28
-                                radius: GeneralConfig.iconRadius * width / 200
-                                color: "transparent"
-
-                                // El source sólo se actualiza cuando el prefijo o la versión cambia
-                                readonly property string _stableSource: {
-                                    if (!modelData.isBang || !modelData.bangIconPath) return ""
-                                    return "file://" + modelData.bangIconPath + "?v=" + AppService.faviconVersion
-                                }
-
-                                Image {
-                                    id: bangIco
-                                    anchors.fill: parent
-                                    asynchronous: true
-                                    cache: true
-                                    smooth: true
-                                    fillMode: Image.PreserveAspectCrop
-                                    sourceSize: Qt.size(28, 28)
-                                    source: bangIcoItem._stableSource
-                                    visible: status === Image.Ready && paintedWidth > 0
-                                }
-
-                                Rectangle {
-                                    visible: !bangIco.visible
-                                    anchors.fill: parent
-                                    radius: GeneralConfig.iconRadius * width / 200
-                                    color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: modelData.bangData ? modelData.bangData.bang.name.charAt(0).toUpperCase() : "B"
-                                        color: Theme.accent
-                                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.emojiSelectedIndex = rowDelegate.rowIndex
+                                        root.emojiLaunchSelected(skinBtn.variantEmoji)
                                     }
                                 }
-                            }
-
-                            Image {
-                                visible: (modelData.isCalc || false) && !modelData.isEmoji
-                                width: 28
-                                height: 28
-                                source: Theme.iconsPath + "calculate.svg"
-                                sourceSize: Qt.size(28, 28)
-                                fillMode: Image.PreserveAspectFit
-                                smooth: true
-                                mipmap: false
-                                layer.enabled: root._windowVisible
-
-                                layer.effect: MultiEffect {
-                                    colorization: 1
-                                    colorizationColor: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent
-                                }
-
-                            }
-
-                            MenuMarqueeText {
-                                Layout.fillWidth: true
-                                text: modelData.name || ""
-                                color: isSel ? root.selectionFgColor(Theme.accent) : Theme.text
-                                pixelSize: 14
-                                active: isSel && root._windowVisible
-                                pauseDuration: 1500
-                                msPerPx: 12
-                                minDuration: 0
-                                animateColor: true
-                            }
-
-                            Row {
-                                visible: !!modelData && !modelData.isCalc && !modelData.isBang && !modelData.isEmoji
-                                spacing: 8
-                                Layout.alignment: Qt.AlignVCenter
-
-                                Repeater {
-                                    model: (modelData && modelData.id) ? AppService.getActions(modelData.id) : []
-                                    delegate: Rectangle {
-                                        id: actionBtn
-                                        readonly property bool isFocused: isSel && selectedActionIndex === (index + 1)
-                                        readonly property bool isActive: actionHov.hovered || isFocused
-                                        readonly property color pillFg: (isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : (actionBtn.isActive ? Theme.accent : Theme.text)
-
-                                        height: 24
-                                        width: isActive ? Math.min(220, 24 + actionNameText.implicitWidth + 14) : 24
-                                        radius: Math.min(12, AppService.effectiveHighlightRadius)
-                                        color: (isSel && root.effectiveHighContrast)
-                                            ? Qt.rgba(pillFg.r, pillFg.g, pillFg.b, isActive ? 0.24 : 0.14)
-                                            : (isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
-                                        clip: true
-
-                                        Behavior on width {
-                                            enabled: Theme.animationsEnabled
-                                            SpringAnimation {
-                                                spring: 6.5
-                                                damping: 0.65
-                                                mass: 0.50
-                                                epsilon: 0.25
-                                            }
-                                        }
-                                        Behavior on color {
-                                            enabled: Theme.animationsEnabled
-                                            ColorAnimation { duration: 150 }
-                                        }
-
-                                        HoverHandler { id: actionHov }
-
-                                        Row {
-                                            id: actionContent
-                                            anchors {
-                                                left: parent.left
-                                                leftMargin: 5
-                                                verticalCenter: parent.verticalCenter
-                                            }
-                                            spacing: 6
-
-                                            Item {
-                                                width: 14; height: 14
-                                                anchors.verticalCenter: parent.verticalCenter
-
-                                                Image {
-                                                    anchors.fill: parent
-                                                    source: Theme.iconsPath + "play.svg"
-                                                    sourceSize: Qt.size(14, 14)
-                                                    opacity: actionBtn.isActive ? 1.0 : 0.65
-                                                    Behavior on opacity {
-                                                        enabled: Theme.animationsEnabled
-                                                        NumberAnimation { duration: 150 }
-                                                    }
-                                                    layer.enabled: root._windowVisible
-                                                    layer.effect: MultiEffect {
-                                                        colorization: 1.0
-                                                        colorizationColor: actionBtn.pillFg
-                                                    }
-                                                }
-
-                                                Text {
-                                                    anchors.bottom: parent.bottom
-                                                    anchors.right: parent.right
-                                                    anchors.bottomMargin: -4
-                                                    anchors.rightMargin: -1
-                                                    text: (index + 1).toString()
-                                                    font { pixelSize: 9; bold: true; family: Theme.fontFamily }
-                                                    color: actionBtn.pillFg
-                                                    Behavior on color {
-                                                        enabled: Theme.animationsEnabled
-                                                        ColorAnimation { duration: 150 }
-                                                    }
-                                                }
-                                            }
-
-                                            Text {
-                                                id: actionNameText
-                                                visible: actionBtn.width > 28
-                                                opacity: Math.max(0.0, Math.min(1.0, (actionBtn.width - 24) / 36))
-                                                text: modelData.name || ""
-                                                color: (isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : Theme.accent
-                                                font { pixelSize: 12; family: Theme.fontFamily; bold: true }
-                                                elide: Text.ElideRight
-                                                anchors.verticalCenter: parent.verticalCenter
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                AppService.launchAction(appData.id, index);
-                                                root.hide();
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            Row {
-                                visible: !!modelData && modelData.isEmoji === true && modelData.supportsSkinTone === true
-                                spacing: 6
-                                Layout.alignment: Qt.AlignVCenter
-
-                                Repeater {
-                                    model: emojiData ? emojiData.skinToneModifiers : []
-                                    delegate: Rectangle {
-                                        id: skinBtn
-                                        required property var modelData
-                                        required property int index
-                                        readonly property string variantEmoji: (emojiData && rowDelegate.modelData && rowDelegate.modelData.emoji)
-                                            ? emojiData.applySkinTone(rowDelegate.modelData.emoji, modelData)
-                                            : ""
-                                        readonly property string skinName: (root.skinToneNames && index < root.skinToneNames.length) ? root.skinToneNames[index] : ""
-                                        readonly property bool isFocused: rowDelegate.isSel && selectedActionIndex === (index + 1)
-                                        readonly property bool isActive: skinHov.hovered || isFocused
-                                        readonly property color skinFg: (rowDelegate.isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : Theme.accent
-
-                                        height: 24
-                                        width: isActive ? Math.min(160, 26 + skinNameText.implicitWidth + 14) : 26
-                                        radius: Math.min(12, AppService.effectiveHighlightRadius)
-                                        color: (rowDelegate.isSel && root.effectiveHighContrast)
-                                            ? Qt.rgba(skinFg.r, skinFg.g, skinFg.b, isActive ? 0.24 : 0.14)
-                                            : (isActive
-                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
-                                        clip: true
-
-                                        Behavior on width {
-                                            enabled: Theme.animationsEnabled
-                                            SpringAnimation {
-                                                spring: 6.5
-                                                damping: 0.65
-                                                mass: 0.50
-                                                epsilon: 0.25
-                                            }
-                                        }
-                                        Behavior on color {
-                                            enabled: Theme.animationsEnabled
-                                             ColorAnimation { duration: 150 }
-                                        }
-
-                                        HoverHandler { id: skinHov }
-
-                                        Row {
-                                            id: skinContent
-                                            anchors {
-                                                left: parent.left
-                                                leftMargin: 4
-                                                verticalCenter: parent.verticalCenter
-                                            }
-                                            spacing: 4
-
-                                            Item {
-                                                width: 18
-                                                height: 18
-                                                anchors.verticalCenter: parent.verticalCenter
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: skinBtn.variantEmoji
-                                                    font.pixelSize: 13
-                                                }
-                                            }
-
-                                            Text {
-                                                id: skinNameText
-                                                visible: skinBtn.width > 28
-                                                opacity: Math.max(0.0, Math.min(1.0, (skinBtn.width - 26) / 30))
-                                                text: skinBtn.skinName
-                                                color: skinBtn.skinFg
-                                                font { pixelSize: 11; family: Theme.fontFamily; bold: true }
-                                                elide: Text.ElideRight
-                                                anchors.verticalCenter: parent.verticalCenter
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                emojiSelectedIndex = rowDelegate.rowIndex
-                                                emojiLaunchSelected(skinBtn.variantEmoji)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                    }
-
-                }
-
-                }
-
-                Behavior on height {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation {
-                        id: cardHeightAnim
-                        spring:  10.00
-                        damping: 0.65
-                        mass:    1.00
-                        epsilon: 2.00
-                        onRunningChanged: {
-                            if (!running && !scrollbarCooldownTimer.running) {
-                                root._scrollbarReady = true;
                             }
                         }
                     }
                 }
 
-                Behavior on radius {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation {
-                        spring:  10.00
-                        damping: 0.65
-                        mass:    1.00
-                        epsilon: 2.00
-                    }
-                }
+            }
 
             }
 
         }
 
         // Preview de imagen (solo modo clipboard)
-        Rectangle {
-            id: previewPopup
-            readonly property int   prevW: _clipConf.previewWidth
-            readonly property int   prevH: _clipConf.previewHeight
-            readonly property string pos:  _clipConf.previewPosition
-            property bool _ready: false
+        overlayData: [
+            Rectangle {
+                id: previewPopup
+                readonly property int   prevW: _clipConf.previewWidth
+                readonly property int   prevH: _clipConf.previewHeight
+                readonly property string pos:  _clipConf.previewPosition
+                property bool _ready: false
 
-            Timer {
-                id: clipCooldownTimer
-                interval: 1000
-                repeat: false
-                onTriggered: previewPopup._ready = true
-            }
+                Timer {
+                    id: clipCooldownTimer
+                    interval: 1000
+                    repeat: false
+                    onTriggered: previewPopup._ready = true
+                }
 
-            Connections {
-                target: root
-                function onClipModeChanged() {
-                    if (root.clipMode) {
-                        previewPopup._ready = false
-                        clipCooldownTimer.restart()
-                    } else {
-                        clipCooldownTimer.stop()
-                        previewPopup._ready = false
+                Connections {
+                    target: root
+                    function onClipModeChanged() {
+                        if (root.clipMode) {
+                            previewPopup._ready = false
+                            clipCooldownTimer.restart()
+                        } else {
+                            clipCooldownTimer.stop()
+                            previewPopup._ready = false
+                        }
                     }
                 }
-            }
 
-            width:  prevW
-            height: prevH
-            radius: 14
-            x: {
-                switch (pos) {
-                    case "left":   return Math.max(8, pill.x - prevW - 16)
-                    case "top":
-                    case "bottom": return pill.x + (pill.width - prevW) / 2
-                    default:       return Math.min(win.width - prevW - 8, pill.x + pill.width + 16)
+                width:  prevW
+                height: prevH
+                radius: 14
+                x: {
+                    switch (pos) {
+                        case "left":   return Math.max(8, shell.pillX - prevW - 16)
+                        case "top":
+                        case "bottom": return shell.pillX + (shell.pillWidth - prevW) / 2
+                        default:       return Math.min(shell.windowWidth - prevW - 8, shell.pillX + shell.pillWidth + 16)
+                    }
+                }
+                y: {
+                    switch (pos) {
+                        case "top":    return Math.max(8, shell.pillY - prevH - 16)
+                        case "bottom": return Math.min(shell.windowHeight - prevH - 8, shell.pillY + shell.cardHeight + 16)
+                        default:       return Math.max(8, Math.min(shell.windowHeight - prevH - 8, shell.pillY + shell.cardHeight/2 - prevH/2))
+                    }
+                }
+                Behavior on x {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        spring: 8.0
+                        damping: 0.88
+                        mass: 0.50
+                        epsilon: 0.5
+                    }
+                }
+                Behavior on y {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        spring: 8.0
+                        damping: 0.88
+                        mass: 0.50
+                        epsilon: 0.5
+                    }
+                }
+                visible: opacity > 0.001
+                opacity: _ready && root.clipMode && root.activePreviewSource !== "" ? 1.0 : 0.0
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+                }
+                color: Qt.hsva(Theme.surface.hsvHue,
+                               Math.min(1, Theme.surface.hsvSaturation),
+                               Math.min(1, Theme.surface.hsvValue + 0.07),
+                               Math.min(1.0, AppService.effectiveBgOpacity + 0.15))
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                border.width: 1
+                layer.enabled: root._windowVisible && root.clipMode && root.activePreviewSource !== "" && opacity > 0.001 && !GamemodeService.gamemodeActive
+                layer.effect: MultiEffect {
+                    shadowEnabled: false; shadowColor: "#C0000000"
+                    shadowBlur: 0.75; shadowVerticalOffset: 10; shadowHorizontalOffset: 0
+                }
+                Image {
+                    anchors.fill: parent; anchors.margins: 10
+                    source: root.clipMode && root.activePreviewSource !== "" ? root.activePreviewSource : ""
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true; mipmap: false; asynchronous: true
+                    cache: false
+                    sourceSize: width > 0 && height > 0 ? Qt.size(width, height) : Qt.size(prevW, prevH)
                 }
             }
-            y: {
-                switch (pos) {
-                    case "top":    return Math.max(8, pill.y - prevH - 16)
-                    case "bottom": return Math.min(win.height - prevH - 8, pill.y + card.height + 16)
-                    default:       return Math.max(8, Math.min(win.height - prevH - 8, pill.y + card.height/2 - prevH/2))
-                }
-            }
-            Behavior on x {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                SpringAnimation {
-                    spring: 8.0
-                    damping: 0.88
-                    mass: 0.50
-                    epsilon: 0.5
-                }
-            }
-            Behavior on y {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                SpringAnimation {
-                    spring: 8.0
-                    damping: 0.88
-                    mass: 0.50
-                    epsilon: 0.5
-                }
-            }
-            visible: opacity > 0.001
-            opacity: _ready && clipMode && activePreviewSource !== "" ? 1.0 : 0.0
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
-            }
-            color: Qt.hsva(Theme.surface.hsvHue,
-                           Math.min(1, Theme.surface.hsvSaturation),
-                           Math.min(1, Theme.surface.hsvValue + 0.07),
-                           Math.min(1.0, AppService.effectiveBgOpacity + 0.15))
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
-            border.width: 1
-            layer.enabled: root._windowVisible && clipMode && activePreviewSource !== "" && opacity > 0.001 && !GamemodeService.gamemodeActive
-            layer.effect: MultiEffect {
-                shadowEnabled: false; shadowColor: "#C0000000"
-                shadowBlur: 0.75; shadowVerticalOffset: 10; shadowHorizontalOffset: 0
-            }
-            Image {
-                anchors.fill: parent; anchors.margins: 10
-                source: clipMode && activePreviewSource !== "" ? activePreviewSource : ""
-                fillMode: Image.PreserveAspectFit
-                smooth: true; mipmap: false; asynchronous: true
-                cache: false
-                sourceSize: width > 0 && height > 0 ? Qt.size(width, height) : Qt.size(prevW, prevH)
-            }
-        }
-
-    }
-
-
-    ContextMenu {
-        id: sharedContextMenu
+        ]
     }
 
     Component.onDestruction: {

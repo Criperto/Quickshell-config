@@ -1,0 +1,661 @@
+// LauncherCardShell.qml ─── Cascarón visual compartido para AppLauncher y CustomLauncher
+import CripertoShell 1.0
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+
+Scope {
+    id: root
+
+    // Estado público del ciclo de vida
+    property bool active: false
+    property bool _windowVisible: false
+    property bool _isClosing: false
+    property real _popScale: 0.75
+    property real _popOpacity: 0.0
+    property bool _scrollbarReady: false
+
+    readonly property bool windowVisible: root._windowVisible
+    readonly property bool isClosing: root._isClosing
+    readonly property bool scrollbarReady: root._scrollbarReady
+
+    // Soporte Multi-Monitor Dinámico
+    property alias targetScreen: monitorTracker.targetScreen
+    property alias monitorOpacity: monitorTracker.monitorOpacity
+    readonly property bool hasFullscreenWindow: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
+
+    // Configuración de ventana y geometría
+    property string layerNamespace: "qs-app-launcher"
+    property int pillWidth: 560
+    property int pillHeight: 56
+    property string pillAnchor: "center"
+    property int marginTop: 80
+    property int marginBottom: 80
+    property int bodyHeight: 0
+    property bool expanded: false
+
+    // Apariencia y contraste
+    property real bgOpacity: AppService.effectiveBgOpacity
+    property int compactRadius: AppService.effectiveCompactRadius
+    property int expandedRadius: AppService.effectiveExpandedRadius
+    property bool adaptiveHighlightContrast: AppService.adaptive_highlight_contrast
+    property bool highContrastHighlight: AppService.high_contrast_highlight
+    property string backdropTriggerKey: ""
+
+    readonly property bool isBrightBackdrop: backdropDetector.isBrightBackdrop
+    readonly property bool effectiveHighContrast: root.adaptiveHighlightContrast
+        ? backdropDetector.isBrightBackdrop
+        : root.highContrastHighlight
+
+    function selectionFgColor(baseColor) {
+        return effectiveHighContrast ? Theme.textOn(Theme.accent) : baseColor;
+    }
+
+    // Barra de búsqueda
+    property string iconSource: ""
+    property string prevIconSource: ""
+    property color iconColor: Theme.text
+    property real iconOpacity: 0.5
+    property bool iconMipmap: false
+    property string placeholderText: ""
+    property string prevPlaceholderText: ""
+    property bool showPlaceholder: searchInput.text.length === 0
+    property real activeOpacity: 1.0
+    property real prevOpacity: 0.0
+    property bool passwordMode: false
+    property bool sendActive: false
+
+    Behavior on iconOpacity {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 160 }
+    }
+
+    // Referencia al ListView hijo para resetear hover/mouseNav al migrar o reabrir
+    property var resultsListItem: null
+
+    // Alias y métricas expuestas a los hijos
+    readonly property alias searchInput: searchInput
+    readonly property alias contextMenu: sharedContextMenu
+    readonly property alias windowItem: win
+    readonly property alias pillItem: pill
+    readonly property alias cardItem: card
+    readonly property color cardColor: card.color
+    readonly property bool cardHeightAnimating: cardHeightAnim.running
+    readonly property real windowWidth: win.width
+    readonly property real windowHeight: win.height
+    readonly property real pillX: pill.x
+    readonly property real pillY: pill.y
+    readonly property real cardHeight: card.height
+
+    default property alias bodyData: bodySlot.data
+    property alias overlayData: overlaySlot.data
+
+    // Señales hacia el controlador (AppLauncher / CustomLauncher)
+    signal closed()
+    signal searchTextChanged(string text)
+    signal returnPressed()
+    signal escapePressed()
+    signal upPressed()
+    signal downPressed()
+    signal leftPressed(var event)
+    signal rightPressed(var event)
+    signal tabPressed(var event)
+    signal backtabPressed(var event)
+    signal keyPressed(var event)
+    signal sendClicked()
+
+    onHasFullscreenWindowChanged: {
+        if (root._windowVisible && searchInput) {
+            searchInput.forceActiveFocus();
+        }
+    }
+
+    function resolveFocusedScreen(): ShellScreen {
+        return monitorTracker.resolveFocusedScreen();
+    }
+
+    function isDifferentMonitor(focused: ShellScreen): bool {
+        return monitorTracker.isDifferentMonitor(focused);
+    }
+
+    function migrateToMonitor(screen: ShellScreen) {
+        monitorTracker.migrateToMonitor(screen);
+    }
+
+    function restartScrollbarCooldown() {
+        root._scrollbarReady = false;
+        scrollbarCooldownTimer.restart();
+    }
+
+    function resetSearchInput() {
+        searchInput.text = "";
+        searchInput.prevLength = 0;
+    }
+
+    function focusInput() {
+        if (searchInput) {
+            searchInput.forceActiveFocus();
+        }
+    }
+
+    function cleanText(str, ignoreAccents) {
+        if (!str) return "";
+        if (ignoreAccents === false) return String(str).toLowerCase();
+        return String(str).normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .toLowerCase()
+                  .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "");
+    }
+
+    function openShell(forceReopen) {
+        var focused = resolveFocusedScreen();
+        if (root.active && root._isClosing) {
+            root._isClosing = false;
+            _closeAnimTimer.stop();
+            if (!forceReopen) {
+                root._popScale = 1.0;
+                root._popOpacity = 1.0;
+                focusInput();
+                return;
+            }
+        }
+        targetScreen = focused;
+        monitorOpacity = 1.0;
+        root._isClosing = false;
+        root._scrollbarReady = false;
+        scrollbarCooldownTimer.restart();
+        root._popScale = 0.75;
+        root._popOpacity = 0.0;
+        root.active = true;
+        root._windowVisible = true;
+        Qt.callLater(function() {
+            root._popScale = 1.0;
+            root._popOpacity = 1.0;
+            if (searchInput) searchInput.forceActiveFocus();
+        });
+        if (root.resultsListItem && typeof root.resultsListItem.resetMouseNav === "function") {
+            root.resultsListItem.resetMouseNav();
+        }
+    }
+
+    function closeShell() {
+        if (root._isClosing || !root.active) return;
+        root._isClosing = true;
+        root._scrollbarReady = false;
+        scrollbarCooldownTimer.stop();
+        root._popScale = 0.75;
+        root._popOpacity = 0.0;
+        _closeAnimTimer.restart();
+    }
+
+    function finishClose() {
+        var wasActive = root.active || root._windowVisible || root._isClosing;
+        _closeAnimTimer.stop();
+        scrollbarCooldownTimer.stop();
+        root._isClosing = false;
+        root.active = false;
+        root._windowVisible = false;
+        root._scrollbarReady = false;
+        root._popScale = 0.75;
+        root._popOpacity = 0.0;
+        monitorTracker.stopMigration();
+        monitorTracker.pendingTargetScreen = null;
+        monitorOpacity = 1.0;
+        if (root.resultsListItem && typeof root.resultsListItem.resetMouseNav === "function") {
+            root.resultsListItem.resetMouseNav();
+        }
+        if (sharedContextMenu.visible) {
+            sharedContextMenu.close();
+        }
+        if (wasActive) {
+            root.closed();
+        }
+    }
+
+    function forceHideImmediate() {
+        finishClose();
+    }
+
+    LauncherMonitorTracker {
+        id: monitorTracker
+        active: root.active
+        searchInputItem: searchInput
+        resultsListItem: root.resultsListItem
+        onHideForMigrate: root._windowVisible = false
+        onShowAfterMigrate: {
+            if (root.active) root._windowVisible = true;
+        }
+    }
+
+    Timer {
+        id: scrollbarCooldownTimer
+        interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 350 : 0
+        repeat: false
+        onTriggered: {
+            if (!cardHeightAnim.running) {
+                root._scrollbarReady = true;
+            }
+        }
+    }
+
+    Timer {
+        id: _closeAnimTimer
+        interval: 280
+        repeat: false
+        onTriggered: root.finishClose()
+    }
+
+    PanelWindow {
+        id: win
+
+        screen: root.targetScreen ?? root.resolveFocusedScreen()
+        visible: root._windowVisible
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: (root._windowVisible && !root._isClosing)
+            ? (root.hasFullscreenWindow ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand)
+            : WlrKeyboardFocus.None
+        WlrLayershell.namespace: root.layerNamespace
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+
+        LauncherBackdropDetector {
+            id: backdropDetector
+            enabled: root.adaptiveHighlightContrast
+            active: root._windowVisible
+            targetScreen: win.screen
+            pillX: pill.x
+            pillY: pill.y
+            pillWidth: pill.width
+            pillHeight: card.height
+            bgOpacity: root.bgOpacity
+            cardColor: card.color
+            triggerKey: root.backdropTriggerKey
+        }
+
+        onVisibleChanged: {
+            if (visible) {
+                searchInput.forceActiveFocus();
+                Qt.callLater(function() {
+                    if (searchInput) searchInput.forceActiveFocus();
+                });
+            } else if (win.activeFocusItem) {
+                win.activeFocusItem.focus = false;
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                if (sharedContextMenu.visible) {
+                    sharedContextMenu.close();
+                } else {
+                    root.escapePressed();
+                }
+            }
+        }
+
+        Item {
+            id: pill
+
+            width: root.pillWidth
+            height: card.height
+            opacity: root.monitorOpacity * root._popOpacity
+            scale: root._popScale
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter:   root.pillAnchor === "center" ? parent.verticalCenter : undefined
+            anchors.top:              root.pillAnchor === "top"    ? parent.top            : undefined
+            anchors.topMargin:        root.marginTop
+            anchors.bottom:           root.pillAnchor === "bottom" ? parent.bottom         : undefined
+            anchors.bottomMargin:     root.marginBottom
+
+            Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation {
+                    spring:  10.00
+                    damping: 0.65
+                    mass:    1.00
+                    epsilon: 0.01
+                }
+            }
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation {
+                    duration: 180
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                z: -1
+                onClicked: {
+                    if (sharedContextMenu.visible) {
+                        sharedContextMenu.close();
+                    }
+                }
+            }
+
+            Rectangle {
+                id: card
+
+                readonly property int verticalGap: Math.round(win.height / 8)
+                readonly property int maxCardH: Math.max(200, win.height - 2 * verticalGap)
+
+                width: parent.width
+                height: Math.min(root.pillHeight + root.bodyHeight, maxCardH)
+                radius: root.expanded ? root.expandedRadius : root.compactRadius
+                color: Qt.hsva(Theme.surface.hsvHue,
+                               Math.min(1, Theme.surface.hsvSaturation),
+                               Math.min(1, Theme.surface.hsvValue + 0.07),
+                               root.bgOpacity)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
+                border.width: 1
+
+                Behavior on height {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        id: cardHeightAnim
+                        spring:  10.00
+                        damping: 0.65
+                        mass:    1.00
+                        epsilon: 2.00
+                        onRunningChanged: {
+                            if (!running && !scrollbarCooldownTimer.running) {
+                                root._scrollbarReady = true;
+                            }
+                        }
+                    }
+                }
+
+                Behavior on radius {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        spring:  10.00
+                        damping: 0.65
+                        mass:    1.00
+                        epsilon: 2.00
+                    }
+                }
+
+                Item {
+                    id: searchRow
+                    height: root.pillHeight
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                    }
+
+                    Item {
+                        id: searchIco
+                        readonly property bool hasIcon: root.iconSource !== "" || (root.prevIconSource !== "" && root.prevOpacity > 0.001)
+                        anchors {
+                            left: parent.left
+                            leftMargin: hasIcon ? 20 : 0
+                            verticalCenter: parent.verticalCenter
+                        }
+                        width: hasIcon ? 20 : 0
+                        height: 20
+
+                        Image {
+                            anchors.fill: parent
+                            source: root.iconSource
+                            sourceSize: Qt.size(20, 20)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: root.iconMipmap
+                            opacity: root.iconOpacity * root.activeOpacity
+                            layer.enabled: root._windowVisible && root.iconSource !== ""
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: root.iconColor
+                            }
+                        }
+
+                        Image {
+                            visible: root.prevIconSource !== "" && root.prevOpacity > 0.001
+                            anchors.fill: parent
+                            source: root.prevIconSource
+                            sourceSize: Qt.size(20, 20)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: root.iconMipmap
+                            opacity: root.iconOpacity * root.prevOpacity
+                            layer.enabled: root._windowVisible && root.prevIconSource !== "" && root.prevOpacity > 0.001
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: root.iconColor
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: root.showPlaceholder
+                        anchors {
+                            left: searchIco.right
+                            leftMargin: searchIco.hasIcon ? 13 : 20
+                            right: sendIco.left
+                            rightMargin: 13
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: root.placeholderText
+                        color: Theme.muted
+                        opacity: 0.6 * root.activeOpacity
+                        font { pixelSize: 15; family: Theme.fontFamily }
+                    }
+
+                    Text {
+                        visible: root.showPlaceholder && root.prevPlaceholderText !== "" && root.prevOpacity > 0.001
+                        anchors {
+                            left: searchIco.right
+                            leftMargin: searchIco.hasIcon ? 13 : 20
+                            right: sendIco.left
+                            rightMargin: 13
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: root.prevPlaceholderText
+                        color: Theme.muted
+                        opacity: 0.6 * root.prevOpacity
+                        font { pixelSize: 15; family: Theme.fontFamily }
+                    }
+
+                    TextInput {
+                        id: searchInput
+                        property int prevLength: 0
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent);
+                                }
+                            }
+                        }
+
+                        clip: true
+                        color: Theme.text
+                        verticalAlignment: TextInput.AlignVCenter
+                        selectByMouse: true
+                        focus: true
+                        anchors {
+                            left: searchIco.right
+                            leftMargin: searchIco.hasIcon ? 13 : 20
+                            right: sendIco.left
+                            rightMargin: 13
+                            verticalCenter: parent.verticalCenter
+                        }
+                        font { pixelSize: 15; family: Theme.fontFamily }
+                        CustomTextCursor {}
+
+                        opacity: (root.passwordMode ? 0 : 1) * root.activeOpacity
+                        echoMode: root.passwordMode ? TextInput.Password : TextInput.Normal
+                        passwordCharacter: "•"
+
+                        onTextChanged: {
+                            root.searchTextChanged(text);
+                            Qt.callLater(function() {
+                                searchInput.prevLength = searchInput.text.length;
+                            });
+                        }
+
+                        Keys.onReturnPressed: root.returnPressed()
+                        Keys.onEnterPressed:  root.returnPressed()
+                        Keys.onEscapePressed: (event) => {
+                            event.accepted = true;
+                            if (sharedContextMenu.visible) {
+                                sharedContextMenu.close();
+                            } else {
+                                root.escapePressed();
+                            }
+                        }
+                        Keys.onUpPressed: root.upPressed()
+                        Keys.onDownPressed: root.downPressed()
+                        Keys.onLeftPressed: (event) => {
+                            event.accepted = false;
+                            root.leftPressed(event);
+                        }
+                        Keys.onRightPressed: (event) => {
+                            event.accepted = false;
+                            root.rightPressed(event);
+                        }
+                        Keys.onTabPressed: (event) => {
+                            event.accepted = false;
+                            root.tabPressed(event);
+                        }
+                        Keys.onBacktabPressed: (event) => {
+                            event.accepted = false;
+                            root.backtabPressed(event);
+                        }
+                        Keys.onPressed: (event) => {
+                            event.accepted = false;
+                            root.keyPressed(event);
+                        }
+                    }
+
+                    Item {
+                        id: pwdDotsClip
+                        visible: root.passwordMode && searchInput.text.length > 0
+                        clip: true
+                        opacity: root.activeOpacity
+                        anchors {
+                            left: searchIco.right
+                            leftMargin: searchIco.hasIcon ? 13 : 20
+                            right: sendIco.left
+                            rightMargin: 13
+                            verticalCenter: parent.verticalCenter
+                        }
+                        height: 12
+
+                        Row {
+                            id: pwdRow
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: Math.min(0, pwdDotsClip.width - implicitWidth)
+                            spacing: 3
+
+                            Repeater {
+                                model: searchInput.text.length
+                                delegate: Rectangle {
+                                    id: pwdDot
+                                    required property int index
+
+                                    readonly property bool isNew:
+                                        index === searchInput.text.length - 1 &&
+                                        searchInput.text.length > searchInput.prevLength
+
+                                    width: 12
+                                    height: 12
+                                    radius: 6
+                                    color: Theme.text
+                                    scale: isNew ? 0 : 1
+
+                                    Component.onCompleted: {
+                                        if (isNew) {
+                                            if (GamemodeService.gamemodeActive) pwdDot.scale = 1;
+                                            else pwdDotAnim.start();
+                                        }
+                                    }
+
+                                    NumberAnimation {
+                                        id: pwdDotAnim
+                                        target: pwdDot
+                                        property: "scale"
+                                        from: 0
+                                        to: 1
+                                        duration: 220
+                                        easing.type: Easing.OutBack
+                                        easing.overshoot: 2.5
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: sendIco
+                        width: 22
+                        height: 22
+                        anchors {
+                            right: parent.right
+                            rightMargin: 20
+                            verticalCenter: parent.verticalCenter
+                        }
+
+                        Image {
+                            anchors.fill: parent
+                            source: Theme.iconsPath + "send.svg"
+                            sourceSize: Qt.size(22, 22)
+                            opacity: root.sendActive ? 1.0 : 0.30
+                            layer.enabled: root._windowVisible
+                            Behavior on opacity {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 160 }
+                            }
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: root.sendActive ? Theme.accent : Theme.muted
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.sendClicked()
+                        }
+                    }
+                }
+
+                Item {
+                    id: bodySlot
+                    anchors {
+                        top: searchRow.bottom
+                        left: parent.left
+                        right: parent.right
+                        bottom: parent.bottom
+                    }
+                }
+            }
+        }
+
+        Item {
+            id: overlaySlot
+            anchors.fill: parent
+        }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
+    }
+}

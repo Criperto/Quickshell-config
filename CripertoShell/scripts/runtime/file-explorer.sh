@@ -12,6 +12,8 @@ XDG_DIR="${XDG_RUNTIME_DIR:-/dev/shm}"
 LOCKFILE="$XDG_DIR/qs-custom-launcher.lock"
 
 QS_LAUNCHER="$SHELL_ROOT/modules/launcher/custom-launcher.qml"
+QS_HELPER="$SHELL_ROOT/bin/qs-helper"
+[ -x "$QS_HELPER" ] || QS_HELPER="$(command -v qs-helper 2>/dev/null || true)"
 OPEN_FOLDER_LABEL="$(qs_t "launcher.file_explorer.open_folder")"
 
 export CUSTOM_ICON="folder.svg"
@@ -66,19 +68,31 @@ case \"\$sel\" in
         nohup setsid bash $(printf %q "$SCRIPT") $(printf %q "$(dirname "$EXPLORE_PATH")") &>/dev/null &
         ;;
     $(printf %q "$OPEN_FOLDER_LABEL"))
-        rm -f $(printf %q "$LOCKFILE")
+        if [ -n $(printf %q "$QS_HELPER") ] && [ -x $(printf %q "$QS_HELPER") ]; then
+            $(printf %q "$QS_HELPER") custom-launcher --close
+        else
+            rm -f $(printf %q "$LOCKFILE")
+        fi
         xdg-open $(printf %q "$EXPLORE_PATH") 2>/dev/null &
         ;;
     */)
         nohup setsid bash $(printf %q "$SCRIPT") $(printf %q "$EXPLORE_PATH")/\${sel%%/} &>/dev/null &
         ;;
     *)
-        rm -f $(printf %q "$LOCKFILE")
+        if [ -n $(printf %q "$QS_HELPER") ] && [ -x $(printf %q "$QS_HELPER") ]; then
+            $(printf %q "$QS_HELPER") custom-launcher --close
+        else
+            rm -f $(printf %q "$LOCKFILE")
+        fi
         xdg-open $(printf %q "$EXPLORE_PATH")/\$sel 2>/dev/null &
         ;;
 esac"
 
-# Si ya hay un launcher de quickshell activo, actualizamos su contenido por IPC
+if [ -n "$QS_HELPER" ] && [ -x "$QS_HELPER" ]; then
+    exec "$QS_HELPER" custom-launcher
+fi
+
+# Fallback si qs-helper no está disponible
 if qs ipc -p "$QS_LAUNCHER" show &>/dev/null; then
     JSON_DATA=$(jq -nc 'env | with_entries(select(.key | startswith("CUSTOM_")))')
     qs ipc -p "$QS_LAUNCHER" call custom-launcher refresh "$JSON_DATA"

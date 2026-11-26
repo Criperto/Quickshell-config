@@ -1,0 +1,17 @@
+#!/bin/sh
+# qs-custom-launcher — Wrapper para CustomLauncher residente (vía qs-helper)
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+QS_HELPER="$SCRIPT_DIR/../../bin/qs-helper"
+
+if [ ! -x "$QS_HELPER" ]; then
+    QS_HELPER="$(command -v qs-helper 2>/dev/null || true)"
+fi
+
+if [ -n "$QS_HELPER" ] && [ -x "$QS_HELPER" ]; then
+    exec "$QS_HELPER" custom-launcher "$@"
+fi
+
+unset QS_CONFIG_NAME
+export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+exec qs -p "$SCRIPT_DIR/../../modules/launcher/custom-launcher.qml"

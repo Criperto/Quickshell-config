@@ -27,7 +27,7 @@ fi
 
 echo "==> Asegurando permisos de ejecución en scripts..."
 find "$SCRIPTS_DIR" -type f -name '*.sh' -exec chmod +x {} +
-chmod +x "$SCRIPTS_DIR/cli/qs-lock" "$SCRIPTS_DIR/cli/qs-reload" "$SCRIPTS_DIR/cli/qs-slurp"
+chmod +x "$SCRIPTS_DIR/cli/qs-lock" "$SCRIPTS_DIR/cli/qs-reload" "$SCRIPTS_DIR/cli/qs-slurp" "$SCRIPTS_DIR/cli/qs-custom-launcher"
 
 mkdir -p "$LOCAL_BIN" "$THEMES_DIR" "$WAL_CACHE"
 
@@ -37,6 +37,7 @@ echo "==> Compilando y vinculando qs-helper..."
 echo "==> Vinculando comandos en $LOCAL_BIN..."
 ln -sf "$SCRIPTS_DIR/cli/qs-reload" "$LOCAL_BIN/qs-reload"
 ln -sf "$SCRIPTS_DIR/cli/qs-slurp" "$LOCAL_BIN/qs-slurp"
+ln -sf "$SCRIPTS_DIR/cli/qs-custom-launcher" "$LOCAL_BIN/qs-custom-launcher"
 
 for theme_name in CripertoGTK CripertoBridge; do
     src_theme="$SCRIPTS_DIR/theme/gtk/$theme_name"
