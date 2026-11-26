@@ -84,6 +84,45 @@ Singleton {
     property var workspaceMonitors: ({})
     property int workspaceCount: 10 // Dinámico desde hyprctl workspacerules
 
+    readonly property string _xdgConfigHome: Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") ?? "") + "/.config")
+    readonly property var virtualDesktopMap: ({
+        "qs-config": { desktopId: "quickshell-config.desktop", fallbackKey: "config.schema.title", fallbackName: "Configuración" },
+        "qs-shortcuts-viewer": { desktopId: "quickshell-shortcuts-viewer.desktop", fallbackKey: "launcher.shortcuts_viewer.title", fallbackName: "Atajos del sistema" }
+    })
+
+    function normalizeAddr(addr) {
+        if (!addr) return ""
+        return addr.startsWith("0x") ? addr : ("0x" + addr)
+    }
+
+    function windowSearchText(windowClass, title) {
+        var cls = (windowClass || "").toString()
+        var ttl = (title || "").toString()
+        var base = ttl.toLowerCase() + " " + cls.toLowerCase()
+        var vInfo = virtualDesktopMap[ttl] || virtualDesktopMap[cls]
+        if (vInfo) {
+            var vApp = AppService.appById(vInfo.desktopId)
+            var vMeta = AppService.appMeta[vInfo.desktopId] || {}
+            var vName = (vApp && vApp.name) ? vApp.name.toLowerCase() : ""
+            var vGen = (vMeta && vMeta.generic) ? vMeta.generic.toLowerCase() : ""
+            var vKw = (vMeta && vMeta.kw) ? vMeta.kw.join(" ").toLowerCase() : ""
+            base += " " + vName + " " + vGen + " " + vKw
+        }
+        return base
+    }
+
+    function scheduleRestoreFocus(delayMs) {
+        _restoreFocusTimer.interval = (delayMs !== undefined && delayMs > 0) ? delayMs : 150
+        _restoreFocusTimer.restart()
+    }
+
+    Timer {
+        id: _restoreFocusTimer
+        interval: 150
+        repeat: false
+        onTriggered: root.exclusiveFocus = true
+    }
+
     ConfigBinder { target: root; configName: "overview" }
 
     function refreshClients() {
@@ -95,6 +134,9 @@ Singleton {
     function close()  {
         root.visible = false
         root.searchQuery = ""
+        root.interactingAddress = ""
+        _tooltipHideTimer.stop()
+        root.tooltipText = ""
     }
     function toggle() { if (root.visible) close(); else open() }
 
@@ -123,24 +165,24 @@ Singleton {
     // Reload cuando cambie el archivo de config (local/*.local.lua, lua o conf), o al iniciar.
     FileView {
         id: hyprWorkspacesLocalLuaFile
-        path: (Quickshell.env("HOME") ?? "") + "/.config/hypr/local/workspaces.local.lua"
+        path: root._xdgConfigHome + "/hypr/local/workspaces.local.lua"
         watchChanges: true
         printErrors: false
-        onFileChanged: { reload(); wsRulesRefresh.running = true }
+        onFileChanged: { reload(); wsRulesDebounce.restart() }
     }
     FileView {
         id: hyprWorkspacesLuaFile
-        path: (Quickshell.env("HOME") ?? "") + "/.config/hypr/defaults/workspaces.lua"
+        path: root._xdgConfigHome + "/hypr/defaults/workspaces.lua"
         watchChanges: true
         printErrors: false
-        onFileChanged: { reload(); wsRulesRefresh.running = true }
+        onFileChanged: { reload(); wsRulesDebounce.restart() }
     }
     FileView {
         id: hyprWorkspacesConfFile
-        path: (Quickshell.env("HOME") ?? "") + "/.config/hypr/workspaces.conf"
+        path: root._xdgConfigHome + "/hypr/workspaces.conf"
         watchChanges: true
         printErrors: false
-        onFileChanged: { reload(); wsRulesRefresh.running = true }
+        onFileChanged: { reload(); wsRulesDebounce.restart() }
     }
 
     Component.onCompleted: {
@@ -242,9 +284,11 @@ Singleton {
         }
         function onMonitorChanged() {
             wsRulesDebounce.restart()
+            if (root.visible) debounceClientsTimer.restart()
         }
         function onConfigReloaded() {
             wsRulesDebounce.restart()
+            if (root.visible) debounceClientsTimer.restart()
         }
     }
 
@@ -252,10 +296,15 @@ Singleton {
         target: Quickshell
         function onScreensChanged() {
             wsRulesDebounce.restart()
+            if (root.visible) debounceClientsTimer.restart()
         }
     }
 
     Component.onDestruction: {
+        _tooltipHideTimer.stop()
+        _restoreFocusTimer.stop()
+        debounceClientsTimer.stop()
+        wsRulesDebounce.stop()
         wsRulesRefresh.running = false
         clientsRefresh.running = false
     }
