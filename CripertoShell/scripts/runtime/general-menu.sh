@@ -12,6 +12,8 @@ source "$SHELL_ROOT/scripts/lib/i18n.sh"
 XDG_DIR="${XDG_RUNTIME_DIR:-/dev/shm}"
 LOCKFILE="$XDG_DIR/qs-custom-launcher.lock"
 QS_LAUNCHER="$SHELL_ROOT/modules/launcher/custom-launcher.qml"
+QS_HELPER="$SHELL_ROOT/bin/qs-helper"
+[ -x "$QS_HELPER" ] || QS_HELPER="$(command -v qs-helper 2>/dev/null || true)"
 SCRIPT="$SCRIPT_DIR/general-menu.sh"
 FLATPAK_CACHE="/tmp/qs-flatpak-index.tsv"
 
@@ -59,7 +61,22 @@ _log_timer_end() {
 
 # Funciones de Utilidad
 
+close_launcher() {
+    if [ -n "$QS_HELPER" ] && [ -x "$QS_HELPER" ]; then
+        "$QS_HELPER" custom-launcher --close
+    else
+        qs -c CripertoShell ipc call customLauncher close 2>/dev/null || true
+        rm -f "$LOCKFILE"
+    fi
+}
+
 refresh_or_run() {
+    if [ -n "$QS_HELPER" ] && [ -x "$QS_HELPER" ]; then
+        _log_timer_start
+        "$QS_HELPER" custom-launcher
+        _log_timer_end "qs-helper custom-launcher"
+        exit 0
+    fi
     if qs ipc -p "$QS_LAUNCHER" show &>/dev/null; then
         JSON_DATA=$(jq -nc 'env | with_entries(select(.key | startswith("CUSTOM_")))')
         _log_timer_start
@@ -105,14 +122,14 @@ exec_main() {
 
     case "$sel" in
         apps)
-            rm -f "$LOCKFILE"
+            close_launcher
             qs -c CripertoShell ipc call panel launcher
             ;;
         file_explorer)
             nohup setsid bash "$SCRIPT_DIR/file-explorer.sh" "$HOME" &>/dev/null &
             ;;
         wallpaper_selector)
-            rm -f "$LOCKFILE"
+            close_launcher
             nohup setsid qs -c CripertoShell ipc call wallpaper toggle &>/dev/null &
             ;;
         packages)
@@ -128,18 +145,18 @@ exec_main() {
             bash "$SCRIPT" show_qs_control
             ;;
         emoji_picker)
-            rm -f "$LOCKFILE"
+            close_launcher
             qs -c CripertoShell ipc call panel emoji
             ;;
         shortcuts)
-            rm -f "$LOCKFILE"
+            close_launcher
             qs -p "$SHELL_ROOT/shortcuts_viewer/shortcuts-viewer.qml" &>/dev/null &
             ;;
         config)
             bash "$SCRIPT" show_config
             ;;
         system)
-            rm -f "$LOCKFILE"
+            close_launcher
             qs -p "$SHELL_ROOT/modules/wlogout/shell.qml" &>/dev/null &
             ;;
     esac
@@ -239,7 +256,7 @@ exec_pm_actions() {
             bash "$SCRIPT" show_remove_list "$pm" "$sel"
             ;;
         update)
-            rm -f "$LOCKFILE"
+            close_launcher
             case "$pm" in
                 pacman) kitty -- sudo -A pacman -Syu & ;;
                 yay|paru) kitty -- "$pm" -Syu & ;;
@@ -247,7 +264,7 @@ exec_pm_actions() {
             esac
             ;;
         repair)
-            rm -f "$LOCKFILE"
+            close_launcher
             case "$pm" in
                 pacman|yay|paru) kitty -- sudo -A rm -f /var/lib/pacman/db.lck & ;;
                 flatpak) kitty -- sudo -A flatpak repair & ;;
@@ -371,7 +388,7 @@ exec_install() {
         return
     fi
 
-    rm -f "$LOCKFILE"
+    close_launcher
     case "$pm" in
         pacman) kitty -- sudo -A pacman -S --needed --noconfirm "$pkg" & ;;
         yay|paru) kitty -- "$pm" -S --needed --noconfirm "$pkg" & ;;
@@ -500,7 +517,7 @@ exec_remove() {
         return
     fi
 
-    rm -f "$LOCKFILE"
+    close_launcher
     case "$pm" in
         pacman)
             if [ "$action_type" = "remove_deps" ]; then
@@ -744,7 +761,7 @@ exec_config_quickshell() {
             bash "$SCRIPT" show_config
             ;;
         *)
-            rm -f "$LOCKFILE"
+            close_launcher
             qs -c CripertoShell ipc call configApp select "$sel"
             ;;
     esac
@@ -785,7 +802,7 @@ exec_config_hyprland() {
             bash "$SCRIPT" show_config
             ;;
         *)
-            rm -f "$LOCKFILE"
+            close_launcher
             local hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
             local cfg_target=""
             if [ "$sel" = "hyprland" ] && [ -f "$hypr_dir/hyprland.lua" ]; then
@@ -839,15 +856,15 @@ exec_qs_control() {
             bash "$SCRIPT" show_main
             ;;
         soft)
-            rm -f "$LOCKFILE"
+            close_launcher
             kitty -- bash "$SHELL_ROOT/scripts/cli/qs-reload" &
             ;;
         hard)
-            rm -f "$LOCKFILE"
+            close_launcher
             kitty -- bash "$SHELL_ROOT/scripts/cli/qs-reload" --hard &
             ;;
         logs)
-            rm -f "$LOCKFILE"
+            close_launcher
             kitty -- qs log &
             ;;
     esac

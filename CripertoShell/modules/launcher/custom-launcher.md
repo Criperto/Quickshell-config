@@ -2,15 +2,30 @@
 
 Lanzador genérico tipo `rofi -dmenu` para Quickshell + Wayland (wlr-layer-shell).
 
-Archivo: [`custom-launcher.qml`](custom-launcher.qml)
+Archivos:
+- Residente embebido en `shell.qml`: [`CustomLauncher.qml`](CustomLauncher.qml)
+- Cascarón UI compartido con [`AppLauncher.qml`](AppLauncher.qml): [`LauncherCardShell.qml`](LauncherCardShell.qml)
+- Fallback standalone (`ShellRoot`): [`custom-launcher.qml`](custom-launcher.qml)
+- Cliente rápido en Rust (`qs-helper` / wrapper `qs-custom-launcher`): [`custom_launcher.rs`](../../tools/qs-helper/src/custom_launcher.rs)
 
 ---
 
 ## Uso básico
 
+En ejecución normal (con `CripertoShell` corriendo), `qs-helper custom-launcher` (o `qs-custom-launcher`) abre instantáneamente el lanzador residente vía socket UNIX (`$XDG_RUNTIME_DIR/qs-custom-launcher.sock`) sin arranque en frío; si el shell no está corriendo, hace fallback automático a `qs -p custom-launcher.qml`:
+
 ```sh
-CUSTOM_LIST_CMD="..." CUSTOM_EXEC_CMD="..." qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
+CUSTOM_LIST_CMD="..." CUSTOM_EXEC_CMD="..." qs-helper custom-launcher
 ```
+
+Flags de `qs-helper custom-launcher`:
+- `--close`: cierra el lanzador activo (`customLauncher.close`) y limpia lockfile si existiera
+- `--status`: sale con `0` e imprime `active` si está abierto, `1` si no
+- `--wait`: bloquea hasta que el lanzador se cierre
+- `--standalone`: fuerza la ejecución en proceso `qs -p` independiente
+- `--json '<obj>'`: inyecta/sobreescribe claves `CUSTOM_*` vía JSON
+
+También disponible por IPC estándar: `qs -c CripertoShell ipc call customLauncher open '<json>'` / `close` / `isActive`.
 
 - **`CUSTOM_LIST_CMD`** genera la lista (un ítem por línea)
 - **`CUSTOM_EXEC_CMD`** recibe el ítem seleccionado por **stdin** (modos `s`/`i`/`d`) o como **`$N`** (modo `f`)

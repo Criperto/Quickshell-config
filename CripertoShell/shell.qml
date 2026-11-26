@@ -359,6 +359,10 @@ ShellRoot {
                 "│    launcher              Lanzador de aplicaciones          │",
                 "│    clipboard             Historial del portapapeles        │",
                 "│    emoji                 Selector de emojis                │",
+                "├─ TARGET: customLauncher ───────────────────────────────────┤",
+                "│    open / refresh        Abre o actualiza con JSON CUSTOM_*│",
+                "│    close                 Cierra el lanzador genérico       │",
+                "│    isActive              Consulta si está abierto          │",
                 "├─ TARGET: mixer ────────────────────────────────────────────┤",
                 "│    open                  Abre el mixer de audio            │",
                 "├─ Uso ──────────────────────────────────────────────────────┤",
@@ -535,6 +539,14 @@ ShellRoot {
     // Trigger: qs ipc call panel launcher
     AppLauncher {
         id: appLauncher
+        onAboutToOpen: customLauncher.forceHideImmediate()
+    }
+
+    // Lanzador genérico residente (reemplazo dmenu/rofi) — apertura instantánea
+    // vía socket UNIX ($XDG_RUNTIME_DIR/qs-custom-launcher.sock) o IPC customLauncher.
+    CustomLauncher {
+        id: customLauncher
+        onAboutToOpen: appLauncher.forceHideImmediate()
     }
 
     // Dock — apps abiertas + fijadas. Una instancia por pantalla via Variants,

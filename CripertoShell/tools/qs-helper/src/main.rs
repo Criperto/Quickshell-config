@@ -1,5 +1,6 @@
 mod bluetooth;
 mod cursors;
+mod custom_launcher;
 mod desktop;
 mod file_picker;
 mod icons;
@@ -15,7 +16,7 @@ use std::env;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Uso: qs-helper <desktop | file-picker | icons | cursors | shortcuts | slurp-call | spell | bluetooth | theme | has-alpha | wallpaper-conf> [args...]");
+        eprintln!("Uso: qs-helper <desktop | file-picker | icons | cursors | custom-launcher | shortcuts | slurp-call | spell | bluetooth | theme | has-alpha | wallpaper-conf> [args...]");
         std::process::exit(1);
     }
 
@@ -26,6 +27,7 @@ fn main() {
         "icons" => icons::run(&args[2..]),
         "pkg-catalog" => pkg_catalog::run(&args[2..]),
         "cursors" => cursors::run(&args[2..]),
+        "custom-launcher" => custom_launcher::run(&args[2..]),
         "shortcuts" => shortcuts::run(&args[2..]),
         "slurp-call" => slurp_call::run(&args[2..]),
         "spell" => spell::run(&args[2..]),
@@ -36,18 +38,19 @@ fn main() {
         "-h" | "--help" | "help" => {
             println!("qs-helper — Suite de utilidades de alto rendimiento para Quickshell");
             println!("\nSubcomandos disponibles:");
-            println!("  desktop        Escanear y parsear archivos .desktop (XDG)");
-            println!("  file-picker    Abrir selector de archivos vía XDG Desktop Portal");
-            println!("  icons          Indexar temas de iconos del sistema");
-            println!("  pkg-catalog    Consultar catálogo AppStream/pacman/AUR e iconos");
-            println!("  cursors        Extraer vistas previas de cursores X11");
-            println!("  shortcuts      Administrador de atajos para Hyprland");
-            println!("  slurp-call     Solicitar selección al applet residente vía socket UNIX");
-            println!("  spell          Gestor de diccionarios Hunspell");
-            println!("  bluetooth      Extractor y controlador de estado Bluetooth");
-            println!("  theme          Generar paleta Material You y plantillas vía Matugen");
-            println!("  has-alpha      Detectar canal alfa/transparencia en PNG/WebP/GIF");
-            println!("  wallpaper-conf Actualizar atómicamente wallpaper.conf");
+            println!("  desktop         Escanear y parsear archivos .desktop (XDG)");
+            println!("  file-picker     Abrir selector de archivos vía XDG Desktop Portal");
+            println!("  icons           Indexar temas de iconos del sistema");
+            println!("  pkg-catalog     Consultar catálogo AppStream/pacman/AUR e iconos");
+            println!("  cursors         Extraer vistas previas de cursores X11");
+            println!("  custom-launcher Abrir/cerrar CustomLauncher residente (fallback standalone)");
+            println!("  shortcuts       Administrador de atajos para Hyprland");
+            println!("  slurp-call      Solicitar selección al applet residente vía socket UNIX");
+            println!("  spell           Gestor de diccionarios Hunspell");
+            println!("  bluetooth       Extractor y controlador de estado Bluetooth");
+            println!("  theme           Generar paleta Material You y plantillas vía Matugen");
+            println!("  has-alpha       Detectar canal alfa/transparencia en PNG/WebP/GIF");
+            println!("  wallpaper-conf  Actualizar atómicamente wallpaper.conf");
         }
         unknown => {
             eprintln!("Error: Subcomando desconocido '{}'", unknown);

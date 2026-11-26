@@ -89,6 +89,8 @@ Background       1.0 modules/background/Background.qml
 WallpaperSelector 1.0 modules/background/WallpaperSelector.qml
 WallpaperCard    1.0 modules/background/WallpaperCard.qml
 AppLauncher            1.0 modules/launcher/AppLauncher.qml
+CustomLauncher         1.0 modules/launcher/CustomLauncher.qml
+LauncherCardShell      1.0 modules/launcher/LauncherCardShell.qml
 LauncherMonitorTracker 1.0 modules/launcher/LauncherMonitorTracker.qml
 LauncherHighlight      1.0 modules/launcher/LauncherHighlight.qml
 LauncherResultsList    1.0 modules/launcher/LauncherResultsList.qml
