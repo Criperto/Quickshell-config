@@ -53,18 +53,18 @@ Scope {
     Binding {
         target: SidePanelConfig
         property: "runtimePanelScreen"
-        value: (panelWin.screen && panelWin.screen.name) ? panelWin.screen.name : ""
+        value: (panelWinLoader.item && panelWinLoader.item.screen && panelWinLoader.item.screen.name) ? panelWinLoader.item.screen.name : ""
     }
 
     Binding {
         target: SidePanelConfig
         property: "runtimeNotifsObscured"
-        value: Boolean(root._windowVisible && root._panelOpen && panelCard.sidePanelContent && panelCard.sidePanelContent.notifsObscuredByPanel)
+        value: Boolean(root._windowVisible && root._panelOpen && root.sidePanelContent && root.sidePanelContent.notifsObscuredByPanel)
     }
 
     Timer {
         id: lingerUnloadTimer
-        interval: 30000
+        interval: 8000
         repeat: false
         onTriggered: root._lingerLoaded = false
     }
@@ -78,7 +78,7 @@ Scope {
         }
     }
 
-    readonly property var sidePanelContent: panelCard ? panelCard.sidePanelContent : null
+    readonly property var sidePanelContent: panelWinLoader.item ? panelWinLoader.item.sidePanelContent : null
     readonly property bool hasFullscreenWindow: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
     readonly property bool trayMenuOpen: _panelOpen && sidePanelContent !== null && sidePanelContent.trayMenuOpen
     readonly property bool barVisible: !hasFullscreenWindow
@@ -353,10 +353,15 @@ Scope {
     }
 
     // PanelWindow layer-shell con slide lateral derecho
-    PanelWindow {
-        id: panelWin
+    LazyLoader {
+        id: panelWinLoader
+        active: root._windowVisible || root._lingerLoaded
 
-        screen: root.targetScreen ?? root.resolveFocusedScreen()
+        PanelWindow {
+            id: panelWin
+            readonly property alias sidePanelContent: panelCard.sidePanelContent
+
+            screen: root.targetScreen ?? root.resolveFocusedScreen()
         visible: root._windowVisible
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.active
@@ -531,6 +536,7 @@ Scope {
             }
         }
 
+        }
     }
 
 }

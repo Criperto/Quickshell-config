@@ -17,6 +17,7 @@ Item {
     property var wallpaperItem: null
     property string wallpaperPath: ""
     property var sharedWallpaperGlassSource: null
+    property var sharedBlurredWallpaperSource: null
     property real screenWidth: 1920
     property real screenHeight: 1080
 

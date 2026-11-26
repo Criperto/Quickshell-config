@@ -119,6 +119,7 @@ Scope {
     property int  clipSelectedIndex: 0
     property int  clipHoveredIndex:  -1
     property bool _clipPendingRestart: false
+    property bool _clipPreviewDirty: false
     property string activePreviewSource: ""
     property string clipPreviewImagePath: {
         if (!clipMode) return ""
@@ -299,17 +300,38 @@ Scope {
         }
     }
 
-    EmojiData {
-        id: emojiData
+    Timer {
+        id: emojiUnloadTimer
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            if (!root.emojiMode) {
+                I18n.unloadEmojiData()
+            }
+        }
+    }
+
+    Loader {
+        id: emojiDataLoader
+        active: root.emojiMode
+        sourceComponent: EmojiData {}
+        onLoaded: {
+            if (root.emojiMode && shell) {
+                root.emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
+            }
+        }
     }
 
     onEmojiModeChanged: {
         if (emojiMode) {
+            emojiUnloadTimer.stop()
             I18n.ensureEmojiLoaded()
             emojiRecentFileView.reload()
             emojiSelectedIndex = 0
             selectedActionIndex = 0
             emojiFilterItems(shell.searchInput.text.startsWith(";") ? shell.searchInput.text.slice(1) : "")
+        } else {
+            emojiUnloadTimer.restart()
         }
     }
 
@@ -359,22 +381,29 @@ Scope {
             translatedName: trName,
             origName: origName,
             keywords: kws,
-            supportsSkinTone: emojiData ? emojiData.supportsSkinTone(cleanCh) : false
+            supportsSkinTone: (emojiDataLoader.item && emojiDataLoader.item.supportsSkinTone) ? emojiDataLoader.item.supportsSkinTone(cleanCh) : false
         }
     }
 
     function emojiFilterItems(query) {
         if (resultsList) resultsList.mouseNavActive = false
+        var ed = emojiDataLoader.item
+        if (!ed) {
+            emojiFilteredItems = []
+            emojiSelectedIndex = 0
+            emojiFilteredItemsChanged()
+            return
+        }
         var q = cleanEmojiQuery(query)
         if (q === "") {
-            var cat = (emojiData.categories && emojiActiveCategory >= 0 && emojiActiveCategory < emojiData.categories.length)
-                ? emojiData.categories[emojiActiveCategory]
+            var cat = (ed.categories && emojiActiveCategory >= 0 && emojiActiveCategory < ed.categories.length)
+                ? ed.categories[emojiActiveCategory]
                 : null
             if (cat && cat.id === "recent") {
                 emojiFilteredItems = emojiRecentList.slice()
             } else {
                 var catId = cat ? cat.id : "smileys"
-                var list = (emojiData.emojiByCategory && emojiData.emojiByCategory[catId]) ? emojiData.emojiByCategory[catId] : []
+                var list = (ed.emojiByCategory && ed.emojiByCategory[catId]) ? ed.emojiByCategory[catId] : []
                 var res = []
                 for (var i = 0; i < list.length; i++) {
                     res.push(buildEmojiItem(list[i]))
@@ -393,7 +422,7 @@ Scope {
         var catKeys = ["smileys","animals","food","activities","travel","objects","symbols","flags"]
 
         for (var c = 0; c < catKeys.length; c++) {
-            var emList = (emojiData.emojiByCategory && emojiData.emojiByCategory[catKeys[c]]) ? emojiData.emojiByCategory[catKeys[c]] : []
+            var emList = (ed.emojiByCategory && ed.emojiByCategory[catKeys[c]]) ? ed.emojiByCategory[catKeys[c]] : []
             for (var i = 0; i < emList.length; i++) {
                 var ch = emList[i]
                 var entry = activeItems[ch] || enItems[ch] || {}
@@ -457,8 +486,8 @@ Scope {
         var em = item.emoji
         if (typeof explicitEmoji === "string" && explicitEmoji !== "") {
             em = explicitEmoji
-        } else if (item.supportsSkinTone && selectedActionIndex >= 1 && selectedActionIndex <= 5) {
-            em = emojiData.applySkinTone(item.emoji, emojiData.skinToneModifiers[selectedActionIndex - 1])
+        } else if (item.supportsSkinTone && selectedActionIndex >= 1 && selectedActionIndex <= 5 && emojiDataLoader.item) {
+            em = emojiDataLoader.item.applySkinTone(item.emoji, emojiDataLoader.item.skinToneModifiers[selectedActionIndex - 1])
         }
 
         var recentItem = buildEmojiItem(em) || item
@@ -508,8 +537,6 @@ Scope {
 
     Component.onCompleted: {
         console.log("[AppLauncher] AppService ready:", AppService.ready, "apps:", AppService.apps.length)
-        // Precargar caché del portapapeles 1× al arranque del shell para apertura instantánea
-        clipListProc.running = true
     }
 
     Connections {
@@ -617,6 +644,10 @@ Scope {
         clipHoveredIndex  = -1;
         activePreviewSource = "";
         if (clipPreviewDecoder.running) clipPreviewDecoder.running = false;
+        if (root._clipPreviewDirty) {
+            root._clipPreviewDirty = false;
+            Quickshell.execDetached(["/bin/sh", "-c", "cd /tmp/qs-cliphist-preview 2>/dev/null && set -- $(ls -1t 2>/dev/null) && [ $# -gt 15 ] && shift 15 && rm -f -- \"$@\""]);
+        }
         // Preservar clipAllItems y clipFilteredItems en memoria para apertura caliente e instantánea
         Quickshell.execDetached(["rm", "-f", lockFile]);
     }
@@ -920,6 +951,7 @@ Scope {
         stdout: SplitParser {
             onRead: line => {
                 if (!line) return
+                if (clipListProc._incomingBuffer.length >= 200) return
                 var tabIdx = line.indexOf("\t")
                 if (tabIdx < 0) return
                 var id = line.substring(0, tabIdx)
@@ -933,14 +965,15 @@ Scope {
                         ext = m[0]
                     }
                 }
-                var clean = root.cleanText(content)
+                var displayStr = content.length > 240 ? (content.slice(0, 240) + "…") : content
+                var clean = root.cleanText(content.length > 512 ? content.slice(0, 512) : content)
                 clipListProc._incomingBuffer.push({
                     isImage: isImage,
                     clipId: id,
                     clipExt: ext,
                     imgPath: isImage ? ("/tmp/qs-cliphist-preview/" + id + "." + ext) : "",
-                    display: content,
-                    meta: content,
+                    display: displayStr,
+                    meta: displayStr,
                     cleanHay: clean,
                     value: line
                 })
@@ -973,6 +1006,7 @@ Scope {
 
         function decode(clipId, path) {
             if (!clipId || !path) return
+            root._clipPreviewDirty = true
             exec(["/bin/sh", "-c",
                 'mkdir -p /tmp/qs-cliphist-preview || exit 1; if [ -s "$1" ]; then printf "%s\\n" "$1"; exit 0; fi; case "$0" in *[[:space:]]*) id="${0%%[[:space:]]*}";; *) id="$0";; esac; cliphist decode "$id" > "$1"; if [ -s "$1" ]; then printf "%s\\n" "$1"; else rm -f "$1"; exit 1; fi',
                 clipId, path])
@@ -1143,8 +1177,8 @@ Scope {
         }
 
         function onTabPressed(event) {
-            if (root.emojiMode && emojiData.categories && emojiData.categories.length > 0) {
-                root.emojiActiveCategory = (root.emojiActiveCategory + 1) % emojiData.categories.length
+            if (root.emojiMode && emojiDataLoader.item && emojiDataLoader.item.categories && emojiDataLoader.item.categories.length > 0) {
+                root.emojiActiveCategory = (root.emojiActiveCategory + 1) % emojiDataLoader.item.categories.length
                 root.selectedActionIndex = 0
                 shell.searchInput.text = ";"
                 root.emojiFilterItems("")
@@ -1153,8 +1187,8 @@ Scope {
         }
 
         function onBacktabPressed(event) {
-            if (root.emojiMode && emojiData.categories && emojiData.categories.length > 0) {
-                root.emojiActiveCategory = (root.emojiActiveCategory - 1 + emojiData.categories.length) % emojiData.categories.length
+            if (root.emojiMode && emojiDataLoader.item && emojiDataLoader.item.categories && emojiDataLoader.item.categories.length > 0) {
+                root.emojiActiveCategory = (root.emojiActiveCategory - 1 + emojiDataLoader.item.categories.length) % emojiDataLoader.item.categories.length
                 root.selectedActionIndex = 0
                 shell.searchInput.text = ";"
                 root.emojiFilterItems("")
@@ -1221,7 +1255,7 @@ Scope {
 
             Rectangle {
                 id: catPill
-                readonly property int catCount: (emojiData && emojiData.categories) ? emojiData.categories.length : 9
+                readonly property int catCount: (emojiDataLoader.item && emojiDataLoader.item.categories) ? emojiDataLoader.item.categories.length : 9
                 readonly property real btnWidth: catCount > 0 ? Math.floor((catRow.width - catRow.spacing * (catCount - 1)) / catCount) : 0
                 y: 4
                 x: root.emojiActiveCategory * (btnWidth + catRow.spacing)
@@ -1247,7 +1281,7 @@ Scope {
                 spacing: 3
 
                 Repeater {
-                    model: emojiData.categories
+                    model: (emojiDataLoader.item && emojiDataLoader.item.categories) ? emojiDataLoader.item.categories : []
 
                     delegate: Rectangle {
                         required property var modelData
@@ -1784,13 +1818,13 @@ Scope {
                         Layout.alignment: Qt.AlignVCenter
 
                         Repeater {
-                            model: emojiData ? emojiData.skinToneModifiers : []
+                            model: (emojiDataLoader.item && emojiDataLoader.item.skinToneModifiers) ? emojiDataLoader.item.skinToneModifiers : []
                             delegate: Rectangle {
                                 id: skinBtn
                                 required property var modelData
                                 required property int index
-                                readonly property string variantEmoji: (emojiData && rowDelegate.modelData && rowDelegate.modelData.emoji)
-                                    ? emojiData.applySkinTone(rowDelegate.modelData.emoji, modelData)
+                                readonly property string variantEmoji: (emojiDataLoader.item && rowDelegate.modelData && rowDelegate.modelData.emoji)
+                                    ? emojiDataLoader.item.applySkinTone(rowDelegate.modelData.emoji, modelData)
                                     : ""
                                 readonly property string skinName: (root.skinToneNames && index < root.skinToneNames.length) ? root.skinToneNames[index] : ""
                                 readonly property bool isFocused: rowDelegate.isSel && root.selectedActionIndex === (index + 1)
@@ -1972,6 +2006,7 @@ Scope {
     }
 
     Component.onDestruction: {
+        emojiUnloadTimer.stop()
         if (qalcProc.running)        qalcProc.running        = false
         if (lockCheck.running)       lockCheck.running       = false
         if (lockWatcher.running)     lockWatcher.running     = false

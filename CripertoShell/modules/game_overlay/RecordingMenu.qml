@@ -667,6 +667,8 @@ Item {
                         fillMode:     Image.PreserveAspectCrop
                         smooth:       true
                         asynchronous: true
+                        cache:        false
+                        sourceSize:   Qt.size(200, 112)
                     }
                 }
 

@@ -132,7 +132,7 @@ ClippingRectangle {
         Theme.surface, 0.05, -0.04,
         (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled) ? 1.0 : 0.72)
     readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen || trayMenuOpen || powerprofileMenuOpen || wallpaperMenuOpen
-    readonly property bool notifsObscuredByPanel: activePage !== 0 || wifiMenuOpen || btMenuOpen || volMenuOpen || wallpaperMenuOpen || (trayMenuOpen && trayDetailView && trayDetailView.currentApp !== null)
+    readonly property bool notifsObscuredByPanel: activePage !== 0 || wifiMenuOpen || btMenuOpen || volMenuOpen || wallpaperMenuOpen || (trayMenuOpen && trayLoader.item && trayLoader.item.currentApp !== null)
     readonly property bool isNormalMenuVisible: visible && !notifsObscuredByPanel && !recordingMenuOpen && !powerprofileMenuOpen
     onIsNormalMenuVisibleChanged: {
         if (isNormalMenuVisible) osdDismissCheckTimer.restart()
@@ -148,7 +148,7 @@ ClippingRectangle {
             }
         }
     }
-    readonly property real mainContentTargetOpacity: (panelRoot.wallpaperMenuOpen || (panelRoot.trayMenuOpen && trayDetailView && trayDetailView.currentApp !== null)) ? 0 : (panelRoot.activePage === 0 ? 1 : 0)
+    readonly property real mainContentTargetOpacity: (panelRoot.wallpaperMenuOpen || (panelRoot.trayMenuOpen && trayLoader.item && trayLoader.item.currentApp !== null)) ? 0 : (panelRoot.activePage === 0 ? 1 : 0)
 
     property real topSectionHeight: 220
     property var  privacyGeom: ({ x: 16, y: 16, width: panelRoot.width - 32, height: 220 })
@@ -474,7 +474,7 @@ ClippingRectangle {
         height: parent.height - 44
         opacity: panelRoot.mainContentTargetOpacity
         visible: opacity > 0
-        enabled: panelRoot.activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !powerprofileMenuOpen && !wallpaperMenuOpen && !(trayMenuOpen && trayDetailView.currentApp !== null)
+        enabled: panelRoot.activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !powerprofileMenuOpen && !wallpaperMenuOpen && !(trayMenuOpen && trayLoader.item && trayLoader.item.currentApp !== null)
 
         Behavior on x {
             enabled: Theme.animationsEnabled
@@ -529,7 +529,7 @@ ClippingRectangle {
                     readonly property real _cardH: {
                         if (panelRoot.recordingMenuOpen) return morphingRecordCard.expandedHeight;
                         if (panelRoot.powerprofileMenuOpen) return morphingPowerCard.expandedHeight;
-                        if (panelRoot.trayMenuOpen && trayDetailView.currentApp === null) return morphingTrayCard.expandedHeight;
+                        if (panelRoot.trayMenuOpen && (!trayLoader.item || trayLoader.item.currentApp === null)) return morphingTrayCard.expandedHeight;
                         return 0;
                     }
                     implicitHeight: Math.max(0, _cardH - panelRoot.topSectionHeight)
@@ -766,16 +766,16 @@ ClippingRectangle {
         collapsedHeight: panelRoot.trayFromGrid ? panelRoot.trayButtonGeom.height : 4
         collapsedRadius: panelRoot.trayFromGrid ? 16 : SidePanelConfig.effectiveCornerRadius
         expandedWidth: panelRoot.width - 32
-        expandedHeight: trayDetailView.currentApp !== null
+        expandedHeight: (trayLoader.item && trayLoader.item.currentApp !== null)
             ? Math.max(400, panelRoot.height - 32)
-            : Math.max(panelRoot.topSectionHeight, trayDetailView.implicitHeight)
+            : Math.max(panelRoot.topSectionHeight, (trayLoader.item && trayLoader.item.implicitHeight > 0) ? trayLoader.item.implicitHeight : panelRoot.topSectionHeight)
         fadeFromZero: !panelRoot.trayFromGrid
         fadeOutToZeroOnClose: !panelRoot.trayFromGrid
-        fadeMainLayer: trayDetailView.currentApp !== null
+        fadeMainLayer: Boolean(trayLoader.item && trayLoader.item.currentApp !== null)
         fadeTopSection: true
         restoreMainLayerOnClose: true
-        mainLayerOpacityOnOpen: trayDetailView.currentApp !== null ? 0 : 1
-        disableMainLayerOnOpen: trayDetailView.currentApp !== null
+        mainLayerOpacityOnOpen: (trayLoader.item && trayLoader.item.currentApp !== null) ? 0 : 1
+        disableMainLayerOnOpen: Boolean(trayLoader.item && trayLoader.item.currentApp !== null)
         dynamicHeightSpring: true
         absorbClicks: true
         requirePageZeroForVisible: true
@@ -795,15 +795,20 @@ ClippingRectangle {
         }
 
         onBeforeOpen: function() {
-            if (trayDetailView.resetView)
-                trayDetailView.resetView()
+            if (trayLoader.item && trayLoader.item.resetView)
+                trayLoader.item.resetView()
         }
 
-        detailChildren: SystemTraySubmenu {
-            id: trayDetailView
+        detailChildren: Loader {
+            id: trayLoader
             anchors.fill: parent
-            panelRoot: hostPanel
-            morphingCard: morphingTrayCard
+            active: morphingTrayCard.menuOpen || morphingTrayCard.animating
+            sourceComponent: Component {
+                SystemTraySubmenu {
+                    panelRoot: hostPanel
+                    morphingCard: morphingTrayCard
+                }
+            }
         }
     }
 
@@ -908,8 +913,8 @@ ClippingRectangle {
     }
 
     // Capa página 2: reloj y calendario
-    CalendarPage {
-        id: calendarPageLayer
+    Loader {
+        id: calendarPageLoader
         z: 10
         x: panelRoot.activePage === 1 ? 16 : 16 + 60
         y: 16
@@ -918,9 +923,16 @@ ClippingRectangle {
         opacity: (panelRoot.activePage === 1 && !panelRoot.wallpaperMenuOpen) ? 1 : 0
         visible: opacity > 0
         enabled: panelRoot.activePage === 1 && !panelRoot.wallpaperMenuOpen
+        active: panelRoot.activePage === 1 || opacity > 0
 
         Behavior on x { enabled: Theme.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
         Behavior on opacity { enabled: Theme.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+
+        sourceComponent: Component {
+            CalendarPage {
+                id: calendarPageLayer
+            }
+        }
     }
 
     // Morph del botón "Fondos" hacia la topbar flotante del buscador de wallpapers

@@ -28,12 +28,14 @@ Scope {
     // basta para capturar estado final.
     Connections {
         target: Hyprland.toplevels
+        enabled: DockConfig.enabled
         function onValuesChanged() {
             _refreshDebounce.restart()
         }
     }
     Connections {
         target: HyprlandEvents
+        enabled: DockConfig.enabled
         function onWindowChanged() {
             _refreshDebounce.restart()
         }
@@ -43,11 +45,13 @@ Scope {
         interval: 40
         repeat: false
         onTriggered: {
+            if (!DockConfig.enabled) return
             _clientsProc.running = false
             _clientsProc.running = true
         }
     }
     Component.onCompleted: {
+        if (!DockConfig.enabled) return
         if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
         _clientsProc.running = true
         _pinnedReadProc.running = true
@@ -184,6 +188,17 @@ Scope {
 
     Connections {
         target: DockConfig
+        function onEnabledChanged() {
+            if (DockConfig.enabled) {
+                if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
+                _clientsProc.running = false
+                _clientsProc.running = true
+                if (!root._pinnedLoaded) {
+                    _pinnedReadProc.running = false
+                    _pinnedReadProc.running = true
+                }
+            }
+        }
         function onAutoHideChanged() {
             if (typeof HyprlandConfig !== "undefined" && HyprlandConfig.snapWindowMove) {
                 HyprlandConfig.snapWindowMove()
@@ -1457,60 +1472,69 @@ Scope {
                     }
 
                     // Edge sensor invisible
-                    PanelWindow {
-                        id: edgeSensor
-                        screen: screenScope.modelData
-                        visible: root._isReady && !WallpaperConfig.selectorActive && !DockConfig.forceHidden && DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
-                        color: "transparent"
-                        WlrLayershell.namespace: "qs-dock-edge"
-                        WlrLayershell.exclusiveZone: 0
-                        exclusionMode: ExclusionMode.Ignore
+                    LazyLoader {
+                        id: edgeSensorLoader
+                        active: root._isReady && !WallpaperConfig.selectorActive && !DockConfig.forceHidden && DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
 
-                        anchors.top:    surfaceRoot.myPosition === "top"    || !surfaceRoot.isHorizontal
-                        anchors.bottom: surfaceRoot.myPosition === "bottom" || !surfaceRoot.isHorizontal
-                        anchors.left:   surfaceRoot.myPosition === "left"   || surfaceRoot.isHorizontal
-                        anchors.right:  surfaceRoot.myPosition === "right"  || surfaceRoot.isHorizontal
+                        PanelWindow {
+                            id: edgeSensor
+                            screen: screenScope.modelData
+                            visible: true
+                            color: "transparent"
+                            WlrLayershell.namespace: "qs-dock-edge"
+                            WlrLayershell.exclusiveZone: 0
+                            exclusionMode: ExclusionMode.Ignore
 
-                        implicitWidth:  surfaceRoot.isHorizontal ? 0 : Math.max(4, DockConfig.effectiveEdgeGap + 4)
-                        implicitHeight: surfaceRoot.isHorizontal ? Math.max(4, DockConfig.effectiveEdgeGap + 4) : 0
+                            anchors.top:    surfaceRoot.myPosition === "top"    || !surfaceRoot.isHorizontal
+                            anchors.bottom: surfaceRoot.myPosition === "bottom" || !surfaceRoot.isHorizontal
+                            anchors.left:   surfaceRoot.myPosition === "left"   || surfaceRoot.isHorizontal
+                            anchors.right:  surfaceRoot.myPosition === "right"  || surfaceRoot.isHorizontal
 
-                        onVisibleChanged: {
-                            if (!visible) {
+                            implicitWidth:  surfaceRoot.isHorizontal ? 0 : Math.max(4, DockConfig.effectiveEdgeGap + 4)
+                            implicitHeight: surfaceRoot.isHorizontal ? Math.max(4, DockConfig.effectiveEdgeGap + 4) : 0
+
+                            onVisibleChanged: {
+                                if (!visible) {
+                                    screenScope.isEdgeSensorHovered = false
+                                    edgeDwellTimer.stop()
+                                }
+                            }
+                            Component.onDestruction: {
                                 screenScope.isEdgeSensorHovered = false
                                 edgeDwellTimer.stop()
                             }
-                        }
 
-                        Item {
-                            id: edgeHoverItem
-                            width:  surfaceRoot.isHorizontal ? Math.max(screenScope._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24) : parent.width
-                            height: surfaceRoot.isHorizontal ? parent.height : Math.max(screenScope._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24)
-                            anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
-                            anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
-                            anchors.verticalCenterOffset: !surfaceRoot.isHorizontal ? screenScope._verticalCenterOffset : 0
+                            Item {
+                                id: edgeHoverItem
+                                width:  surfaceRoot.isHorizontal ? Math.max(screenScope._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24) : parent.width
+                                height: surfaceRoot.isHorizontal ? parent.height : Math.max(screenScope._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24)
+                                anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
+                                anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
+                                anchors.verticalCenterOffset: !surfaceRoot.isHorizontal ? screenScope._verticalCenterOffset : 0
 
-                            HoverHandler {
-                                id: edgeHoverHandler
-                                onHoveredChanged: {
-                                    screenScope.isEdgeSensorHovered = hovered
-                                    if (hovered) {
-                                        hideDebounce.stop()
-                                        if (screenScope._hovered || screenScope._effectiveDwellInterval <= 0) {
-                                            screenScope._activateHover()
+                                HoverHandler {
+                                    id: edgeHoverHandler
+                                    onHoveredChanged: {
+                                        screenScope.isEdgeSensorHovered = hovered
+                                        if (hovered) {
+                                            hideDebounce.stop()
+                                            if (screenScope._hovered || screenScope._effectiveDwellInterval <= 0) {
+                                                screenScope._activateHover()
+                                            } else {
+                                                edgeDwellTimer.restart()
+                                            }
                                         } else {
-                                            edgeDwellTimer.restart()
+                                            edgeDwellTimer.stop()
+                                            if (!screenScope.isDockHovered && !revealGuard.running && !previewMenu.active)
+                                                hideDebounce.restart()
                                         }
-                                    } else {
-                                        edgeDwellTimer.stop()
-                                        if (!screenScope.isDockHovered && !revealGuard.running && !previewMenu.active)
-                                            hideDebounce.restart()
                                     }
                                 }
                             }
-                        }
 
-                        mask: Region {
-                            item: edgeHoverItem
+                            mask: Region {
+                                item: edgeHoverItem
+                            }
                         }
                     }
 
@@ -1876,61 +1900,66 @@ Scope {
                     }
 
                     // Capa Wayland de Render Independiente (qs-dock-icons)
-                    PanelWindow {
-                        id: dockIconsWin
-                        screen: screenScope.modelData
-                        visible: root._isReady && DockConfig.enabled && DockConfig.macosAnimation
-                                 && screenScope.visibleItems.length > 0 && dockWin.visible && !surfaceRoot._exiting
-                        color: "transparent"
-                        WlrLayershell.namespace: "qs-dock-icons"
-                        WlrLayershell.layer: WlrLayer.Top
-                        exclusionMode: ExclusionMode.Ignore
-                        WlrLayershell.exclusiveZone: -1
-                        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                    LazyLoader {
+                        id: dockIconsLoader
+                        active: DockConfig.macosAnimation && root._isReady && DockConfig.enabled
+                                && screenScope.visibleItems.length > 0 && dockWin.visible && !surfaceRoot._exiting
 
-                        mask: Region {}
+                        PanelWindow {
+                            id: dockIconsWin
+                            screen: screenScope.modelData
+                            visible: true
+                            color: "transparent"
+                            WlrLayershell.namespace: "qs-dock-icons"
+                            WlrLayershell.layer: WlrLayer.Top
+                            exclusionMode: ExclusionMode.Ignore
+                            WlrLayershell.exclusiveZone: -1
+                            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-                        anchors.top:    surfaceRoot.myPosition === "top"    || !surfaceRoot.isHorizontal
-                        anchors.bottom: surfaceRoot.myPosition === "bottom" || !surfaceRoot.isHorizontal
-                        anchors.left:   surfaceRoot.myPosition === "left"   || surfaceRoot.isHorizontal
-                        anchors.right:  surfaceRoot.myPosition === "right"  || surfaceRoot.isHorizontal
+                            mask: Region {}
 
-                        implicitWidth:  surfaceRoot.isHorizontal ? (screenScope.modelData ? screenScope.modelData.width : 1920) : screenScope._thick
-                        implicitHeight: surfaceRoot.isHorizontal ? screenScope._thick : (screenScope.modelData ? screenScope.modelData.height : 1080)
+                            anchors.top:    surfaceRoot.myPosition === "top"    || !surfaceRoot.isHorizontal
+                            anchors.bottom: surfaceRoot.myPosition === "bottom" || !surfaceRoot.isHorizontal
+                            anchors.left:   surfaceRoot.myPosition === "left"   || surfaceRoot.isHorizontal
+                            anchors.right:  surfaceRoot.myPosition === "right"  || surfaceRoot.isHorizontal
 
-                        WlrLayershell.margins.bottom: surfaceRoot.myPosition === "bottom" ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
-                        WlrLayershell.margins.top:    surfaceRoot.myPosition === "top"    ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
-                        WlrLayershell.margins.left:   surfaceRoot.myPosition === "left"   ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
-                        WlrLayershell.margins.right:  surfaceRoot.myPosition === "right"  ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                            implicitWidth:  surfaceRoot.isHorizontal ? (screenScope.modelData ? screenScope.modelData.width : 1920) : screenScope._thick
+                            implicitHeight: surfaceRoot.isHorizontal ? screenScope._thick : (screenScope.modelData ? screenScope.modelData.height : 1080)
 
-                        Item {
-                            id: overlayCard
-                            anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
-                            anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
-                            anchors.verticalCenterOffset: !surfaceRoot.isHorizontal ? screenScope._verticalCenterOffset : 0
-                            anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
-                            anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
-                            anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
-                            anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
-
-                            width:  surfaceRoot.isHorizontal ? card.width : screenScope._thick
-                            height: surfaceRoot.isHorizontal ? screenScope._thick : card.height
+                            WlrLayershell.margins.bottom: surfaceRoot.myPosition === "bottom" ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                            WlrLayershell.margins.top:    surfaceRoot.myPosition === "top"    ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                            WlrLayershell.margins.left:   surfaceRoot.myPosition === "left"   ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                            WlrLayershell.margins.right:  surfaceRoot.myPosition === "right"  ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
 
                             Item {
-                                id: overlayItemsArea
-                                anchors.fill: parent
-                                clip: screenScope._isOverflowingFloor
+                                id: overlayCard
+                                anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
+                                anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
+                                anchors.verticalCenterOffset: !surfaceRoot.isHorizontal ? screenScope._verticalCenterOffset : 0
+                                anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
+                                anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
+                                anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
+                                anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
 
-                                Repeater {
-                                    model: DockConfig.macosAnimation ? screenScope.visibleItems : []
+                                width:  surfaceRoot.isHorizontal ? card.width : screenScope._thick
+                                height: surfaceRoot.isHorizontal ? screenScope._thick : card.height
 
-                                    delegate: DockSlotItem {
-                                        overlayMode: true
-                                        dockScreenScope: screenScope
-                                        dockSurfaceRoot: surfaceRoot
-                                        dockPreviewMenu: previewMenu
-                                        dockOverlayItemsAreaObj: overlayItemsArea
-                                        cardItem: card
+                                Item {
+                                    id: overlayItemsArea
+                                    anchors.fill: parent
+                                    clip: screenScope._isOverflowingFloor
+
+                                    Repeater {
+                                        model: DockConfig.macosAnimation ? screenScope.visibleItems : []
+
+                                        delegate: DockSlotItem {
+                                            overlayMode: true
+                                            dockScreenScope: screenScope
+                                            dockSurfaceRoot: surfaceRoot
+                                            dockPreviewMenu: previewMenu
+                                            dockOverlayItemsAreaObj: overlayItemsArea
+                                            cardItem: card
+                                        }
                                     }
                                 }
                             }

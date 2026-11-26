@@ -15,8 +15,14 @@ Singleton {
     readonly property string defaultModel: "birefnet-general"
     readonly property real defaultChoke: 1.5
 
-    // Mapeo en memoria de clave (path:model:invert:choke) -> ruta absoluta de la máscara PNG
+    readonly property int maxCachedEntries: 80
+    readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper/masks"
+
+    // Mapeo en memoria de clave (path:model:invert:choke) -> ruta absoluta de la máscara PNG/WebP
     property var maskCache: ({})
+
+    // Orden LRU de claves en maskCache (índice 0 = más antiguo, final = más reciente)
+    property var _lruOrder: []
 
     // Mapeo en memoria de maskPath -> array de 288 uint32s (cuadrícula de ocupación de 128x72)
     property var maskGrids: ({})
@@ -30,12 +36,110 @@ Singleton {
     // forzando que getMaskPath() devuelva la ruta actualizada en LockSurface y otros consumidores.
     property int cacheVersion: 0
 
-    readonly property string indexPath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper/masks/index.json"
+    readonly property string indexPath: cacheDir + "/index.json"
 
     property bool isIndexReady: false
     property var _pendingRequests: []
 
     property bool _indexLoaded: false
+    property bool _initialPruneScheduled: false
+
+    function _imagePathFromKey(key) {
+        if (!key) return ""
+        var parts = key.split(":")
+        if (parts.length < 4) return ""
+        return parts.slice(0, parts.length - 3).join(":")
+    }
+
+    function _touchLru(key) {
+        if (!key) return
+        var len = _lruOrder.length
+        if (len > 0 && _lruOrder[len - 1] === key) return
+        var idx = _lruOrder.indexOf(key)
+        if (idx !== -1) _lruOrder.splice(idx, 1)
+        _lruOrder.push(key)
+    }
+
+    function _mergeAndEvictLru(cacheObj, gridsObj, modelsObj, lruList) {
+        var nc = Object.assign({}, cacheObj || {})
+        var ng = Object.assign({}, gridsObj || {})
+        var nm = Object.assign({}, modelsObj || {})
+
+        var order = []
+        var seen = ({})
+        var srcOrder = Array.isArray(lruList) ? lruList : _lruOrder
+        for (var i = 0; i < srcOrder.length; i++) {
+            var k = srcOrder[i]
+            if (k && nc[k] && !seen[k]) {
+                seen[k] = true
+                order.push(k)
+            }
+        }
+        for (var ck in nc) {
+            if (nc[ck] && !seen[ck]) {
+                seen[ck] = true
+                order.push(ck)
+            }
+        }
+
+        var evicted = false
+        while (order.length > root.maxCachedEntries) {
+            var oldKey = order.shift()
+            delete nc[oldKey]
+            evicted = true
+        }
+
+        // Mantener maskGrids acotado a las máscaras referenciadas por maskCache
+        var activeMasks = ({})
+        var activeImages = ({})
+        for (var ak in nc) {
+            if (nc[ak]) {
+                activeMasks[nc[ak]] = true
+            }
+            var imgP = _imagePathFromKey(ak)
+            if (imgP) activeImages[imgP] = true
+        }
+
+        var gridsChanged = false
+        for (var gp in ng) {
+            if (!activeMasks[gp]) {
+                delete ng[gp]
+                gridsChanged = true
+            }
+        }
+
+        // Acotar wallpaperModels a maxCachedEntries priorizando imágenes activas
+        var modelKeys = Object.keys(nm)
+        if (modelKeys.length > root.maxCachedEntries) {
+            var keptModels = ({})
+            var keptCount = 0
+            for (var mi = 0; mi < modelKeys.length && keptCount < root.maxCachedEntries; mi++) {
+                var mp = modelKeys[mi]
+                if (activeImages[mp]) {
+                    keptModels[mp] = nm[mp]
+                    keptCount++
+                }
+            }
+            for (var mj = modelKeys.length - 1; mj >= 0 && keptCount < root.maxCachedEntries; mj--) {
+                var mp2 = modelKeys[mj]
+                if (!keptModels[mp2]) {
+                    keptModels[mp2] = nm[mp2]
+                    keptCount++
+                }
+            }
+            nm = keptModels
+            evicted = true
+        }
+
+        _lruOrder = order
+        return {
+            cache: nc,
+            grids: ng,
+            models: nm,
+            evicted: evicted,
+            gridsChanged: gridsChanged
+        }
+    }
 
     function _ensureIndexLoaded() {
         if (_indexLoaded) return
@@ -52,16 +156,18 @@ Singleton {
             var txt = maskIndexFile ? maskIndexFile.text() : ""
             if (txt && txt.trim() !== "") {
                 var data = JSON.parse(txt)
-                if (data && data.cache) {
-                    root.maskCache = Object.assign({}, root.maskCache, data.cache)
-                    root.cacheVersion++
-                }
-                if (data && data.grids) {
-                    root.maskGrids = Object.assign({}, root.maskGrids, data.grids)
-                    root.gridVersion++
-                }
-                if (data && data.wallpaperModels) {
-                    root.wallpaperModels = Object.assign({}, root.wallpaperModels, data.wallpaperModels)
+                if (data) {
+                    var merged = _mergeAndEvictLru(
+                        Object.assign({}, root.maskCache, data.cache || {}),
+                        Object.assign({}, root.maskGrids, data.grids || {}),
+                        Object.assign({}, root.wallpaperModels, data.wallpaperModels || {}),
+                        Array.isArray(data.lru) ? data.lru : root._lruOrder
+                    )
+                    root.maskCache = merged.cache
+                    root.maskGrids = merged.grids
+                    root.wallpaperModels = merged.models
+                    if (data.cache || merged.evicted) root.cacheVersion++
+                    if (data.grids || merged.gridsChanged) root.gridVersion++
                 }
             }
         } catch(e) {
@@ -82,7 +188,8 @@ Singleton {
                 var obj = {
                     cache: root.maskCache,
                     grids: root.maskGrids,
-                    wallpaperModels: root.wallpaperModels
+                    wallpaperModels: root.wallpaperModels,
+                    lru: root._lruOrder
                 }
                 maskIndexFile.setText(JSON.stringify(obj, null, 2))
             } catch(e) {
@@ -103,36 +210,48 @@ Singleton {
             if (txt && txt.trim() !== "") {
                 try {
                     var data = JSON.parse(txt)
-                    if (data && data.cache) {
-                        var updated = false
+                    if (data) {
                         var nc = Object.assign({}, root.maskCache)
-                        for (var k in data.cache) {
-                            if (!nc[k]) {
-                                nc[k] = data.cache[k]
-                                updated = true
+                        var updated = false
+                        if (data.cache) {
+                            for (var k in data.cache) {
+                                if (!nc[k]) {
+                                    nc[k] = data.cache[k]
+                                    updated = true
+                                }
                             }
                         }
-                        if (updated) {
-                            root.maskCache = nc
-                            root.cacheVersion++
-                        }
-                    }
-                    if (data && data.grids) {
                         var ng = Object.assign({}, root.maskGrids)
                         var gUpdated = false
-                        for (var gp in data.grids) {
-                            if (!ng[gp]) {
-                                ng[gp] = data.grids[gp]
-                                gUpdated = true
+                        if (data.grids) {
+                            for (var gp in data.grids) {
+                                if (!ng[gp]) {
+                                    ng[gp] = data.grids[gp]
+                                    gUpdated = true
+                                }
                             }
                         }
-                        if (gUpdated) {
-                            root.maskGrids = ng
+                        var nm = data.wallpaperModels
+                            ? Object.assign({}, root.wallpaperModels, data.wallpaperModels)
+                            : root.wallpaperModels
+                        var merged = root._mergeAndEvictLru(
+                            nc,
+                            ng,
+                            nm,
+                            Array.isArray(data.lru) ? data.lru : root._lruOrder
+                        )
+                        if (updated || merged.evicted) {
+                            root.maskCache = merged.cache
+                            root.cacheVersion++
+                        }
+                        if (gUpdated || merged.gridsChanged) {
+                            root.maskGrids = merged.grids
                             root.gridVersion++
                         }
-                    }
-                    if (data && data.wallpaperModels) {
-                        root.wallpaperModels = Object.assign({}, root.wallpaperModels, data.wallpaperModels)
+                        root.wallpaperModels = merged.models
+                        if (merged.evicted || merged.gridsChanged) {
+                            root._saveIndexDebounced()
+                        }
                     }
                 } catch(e) {
                     console.warn("[WallpaperMaskService] Error parseando index.json:", e)
@@ -140,6 +259,10 @@ Singleton {
             }
             root.isIndexReady = true
             root._flushPendingRequests()
+            if (!root._initialPruneScheduled) {
+                root._initialPruneScheduled = true
+                pruneDiskTimer.restart()
+            }
         }
         onLoadFailed: function(error) {
             root.isIndexReady = true
@@ -165,6 +288,10 @@ Singleton {
         if (!maskPath || !gridInts || !Array.isArray(gridInts)) return
         var ng = Object.assign({}, maskGrids)
         ng[maskPath] = gridInts
+        if (Object.keys(ng).length > root.maxCachedEntries) {
+            var merged = _mergeAndEvictLru(root.maskCache, ng, root.wallpaperModels, root._lruOrder)
+            ng = merged.grids
+        }
         maskGrids = ng
         gridVersion++
         root._saveIndexDebounced()
@@ -317,7 +444,10 @@ Singleton {
         var c = (choke !== undefined && choke !== null) ? choke : defaultChoke
         var key = makeKey(p, m, inv, c)
 
-        if (maskCache[key] && maskCache[key] !== "") return
+        if (maskCache[key] && maskCache[key] !== "") {
+            _touchLru(key)
+            return
+        }
         requestGeneration(p, m, inv, false, c, screenName)
     }
 
@@ -348,6 +478,7 @@ Singleton {
             "key:", key)
 
         if (!force && maskCache[key]) {
+            _touchLru(key)
             console.log("[WallpaperMaskService] ✓ Ya en caché (skip):", maskCache[key])
             return
         }
@@ -453,6 +584,29 @@ Singleton {
         }
     }
 
+    function _commitMaskResult(task, maskPath, gridInts) {
+        var newCache = Object.assign({}, root.maskCache)
+        newCache[task.key] = maskPath
+        root._touchLru(task.key)
+        var merged = root._mergeAndEvictLru(newCache, root.maskGrids, root.wallpaperModels, root._lruOrder)
+        root.maskCache = merged.cache
+        root.cacheVersion++
+        if (merged.gridsChanged) {
+            root.maskGrids = merged.grids
+            root.gridVersion++
+        }
+        if (merged.evicted) {
+            root.wallpaperModels = merged.models
+            pruneDiskTimer.restart()
+        }
+        root._saveIndexDebounced()
+        if (gridInts && gridInts.length > 0) {
+            root.registerMaskGrid(maskPath, gridInts)
+        }
+        root._syncMonitorMaskCache(task.imagePath, maskPath)
+        root.maskReady(task.imagePath, task.model, task.invert, maskPath)
+    }
+
     // Proceso 1: Comprobación ultra-rápida de hash y existencia en disco
     Process {
         id: hashProc
@@ -474,17 +628,7 @@ Singleton {
                         // ¡Ya existe en disco! Registrar y notificar sin inferencia
                         console.log("[WallpaperMaskService] ✓ Hash check: máscara encontrada en disco:",
                             data.mask_path, "para:", root._currentTask.imagePath)
-                        var k = root._currentTask.key
-                        var newCache = Object.assign({}, root.maskCache)
-                        newCache[k] = data.mask_path
-                        root.maskCache = newCache
-                        root.cacheVersion++
-                        root._saveIndexDebounced()
-                        if (data.grid_ints && data.grid_ints.length > 0) {
-                            root.registerMaskGrid(data.mask_path, data.grid_ints)
-                        }
-                        root._syncMonitorMaskCache(root._currentTask.imagePath, data.mask_path)
-                        root.maskReady(root._currentTask.imagePath, root._currentTask.model, root._currentTask.invert, data.mask_path)
+                        root._commitMaskResult(root._currentTask, data.mask_path, data.grid_ints)
                         root._processNextQueue()
                         return
                     } else {
@@ -533,17 +677,8 @@ Singleton {
                         var data = JSON.parse(txt)
                         if (data.status === "success" && data.mask_path) {
                             console.log("[WallpaperMaskService] ✓ Inferencia exitosa para:", task.imagePath, "-> mask:", data.mask_path)
-                            var newCache = Object.assign({}, root.maskCache)
-                            newCache[task.key] = data.mask_path
-                            root.maskCache = newCache
-                            root.cacheVersion++
-                            root._saveIndexDebounced()
                             root.lastError = ""
-                            if (data.grid_ints && data.grid_ints.length > 0) {
-                                root.registerMaskGrid(data.mask_path, data.grid_ints)
-                            }
-                            root._syncMonitorMaskCache(task.imagePath, data.mask_path)
-                            root.maskReady(task.imagePath, task.model, task.invert, data.mask_path)
+                            root._commitMaskResult(task, data.mask_path, data.grid_ints)
                         } else {
                             root.lastError = data.message || "Error desconocido en recorte"
                             console.error("[WallpaperMaskService] Error en respuesta:", root.lastError)
@@ -569,6 +704,109 @@ Singleton {
         }
     }
 
+    // Poda asíncrona de entradas huérfanas (fuente o máscara borrada) y exceso de archivos .webp en caché
+    Timer {
+        id: pruneDiskTimer
+        interval: 3000
+        repeat: false
+        onTriggered: root._runDiskPrune()
+    }
+
+    function _runDiskPrune() {
+        if (root.isGenerating || pruneProc.running) {
+            pruneDiskTimer.restart()
+            return
+        }
+        var cmd = [
+            "/bin/bash", "-c",
+            "CACHE_DIR=\"$1\"; MAX_ENTRIES=\"$2\"; shift 2; " +
+            "[ -d \"$CACHE_DIR\" ] || exit 0; " +
+            "declare -A KEEP_MASKS=(); " +
+            "for entry in \"$@\"; do " +
+            "  IFS=$'\\t' read -r k img msk <<< \"$entry\"; " +
+            "  if [ -z \"$img\" ] || [ -z \"$msk\" ] || [ ! -e \"$img\" ] || [ ! -e \"$msk\" ]; then " +
+            "    printf 'DEAD\\t%s\\n' \"$k\"; " +
+            "  else " +
+            "    KEEP_MASKS[\"$msk\"]=1; " +
+            "  fi; " +
+            "done; " +
+            "find \"$CACHE_DIR\" -maxdepth 1 -name '.lock_*' -type f -mmin +60 -delete 2>/dev/null || true; " +
+            "while IFS= read -r f; do " +
+            "  if [ -z \"${KEEP_MASKS[$f]+x}\" ]; then rm -f \"$f\"; fi; " +
+            "done < <(find \"$CACHE_DIR\" -maxdepth 1 -name 'mask_*.png' -type f -mmin +1 2>/dev/null); " +
+            "total_webp=0; unreferenced=(); " +
+            "while IFS=$'\\t' read -r _ts f; do " +
+            "  [ -n \"$f\" ] || continue; " +
+            "  total_webp=$((total_webp + 1)); " +
+            "  if [ -z \"${KEEP_MASKS[$f]+x}\" ]; then unreferenced+=(\"$f\"); fi; " +
+            "done < <(find \"$CACHE_DIR\" -maxdepth 1 -name 'mask_*.webp' -type f -mmin +1 -printf '%T@\\t%p\\n' 2>/dev/null | sort -n); " +
+            "if [ \"$total_webp\" -gt \"$MAX_ENTRIES\" ]; then " +
+            "  excess=$((total_webp - MAX_ENTRIES)); " +
+            "  for f in \"${unreferenced[@]}\"; do " +
+            "    [ \"$excess\" -le 0 ] && break; " +
+            "    rm -f \"$f\" \"${f%.webp}.meta.json\"; " +
+            "    excess=$((excess - 1)); " +
+            "  done; " +
+            "fi; " +
+            "while IFS= read -r mf; do " +
+            "  stem=\"${mf%.meta.json}\"; " +
+            "  if [ ! -e \"${stem}.webp\" ] && [ ! -e \"${stem}.png\" ]; then rm -f \"$mf\"; fi; " +
+            "done < <(find \"$CACHE_DIR\" -maxdepth 1 -name 'mask_*.meta.json' -type f -mmin +1 2>/dev/null)",
+            "_",
+            root.cacheDir,
+            String(root.maxCachedEntries)
+        ]
+        for (var k in root.maskCache) {
+            var msk = root.maskCache[k]
+            var img = root._imagePathFromKey(k)
+            cmd.push(k + "\t" + img + "\t" + (msk || ""))
+        }
+        pruneProc._deadKeys = []
+        pruneProc.command = cmd
+        pruneProc.running = true
+    }
+
+    Process {
+        id: pruneProc
+        property var _deadKeys: []
+        running: false
+
+        stdout: SplitParser {
+            onRead: (line) => {
+                if (line && line.indexOf("DEAD\t") === 0) {
+                    pruneProc._deadKeys.push(line.substring(5))
+                }
+            }
+        }
+
+        onExited: (code, status) => {
+            var dead = pruneProc._deadKeys
+            pruneProc._deadKeys = []
+            if (code !== 0 || !dead || dead.length === 0) return
+
+            var nc = Object.assign({}, root.maskCache)
+            var removed = false
+            for (var i = 0; i < dead.length; i++) {
+                var dk = dead[i]
+                if (dk in nc) {
+                    delete nc[dk]
+                    removed = true
+                }
+            }
+            if (!removed) return
+
+            var merged = root._mergeAndEvictLru(nc, root.maskGrids, root.wallpaperModels, root._lruOrder)
+            root.maskCache = merged.cache
+            root.cacheVersion++
+            if (merged.gridsChanged) {
+                root.maskGrids = merged.grids
+                root.gridVersion++
+            }
+            root.wallpaperModels = merged.models
+            root._saveIndexDebounced()
+        }
+    }
+
     function _syncMonitorMaskCache(imagePath, maskPath) {
         if (!imagePath || !maskPath) return
         var home = Quickshell.env("HOME")
@@ -589,7 +827,8 @@ Singleton {
     }
 
     Component.onDestruction: {
-        if (hashProc.running) hashProc.running = false
-        if (genProc.running)  genProc.running  = false
+        if (hashProc.running)  hashProc.running  = false
+        if (genProc.running)   genProc.running   = false
+        if (pruneProc.running) pruneProc.running = false
     }
 }

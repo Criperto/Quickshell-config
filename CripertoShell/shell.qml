@@ -9,6 +9,7 @@ import "./modules/wlogout"
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.SystemTray
 
 ShellRoot {
     id: shellRoot
@@ -482,8 +483,8 @@ ShellRoot {
     }
 
 
-    // Registra el StatusNotifierWatcher en DBus desde el arranque vía SidePanel
-    // (SystemTraySubmenu referencia SystemTray.items al instanciarse con SidePanel).
+    // Registra el StatusNotifierWatcher en DBus desde el arranque sin instanciar SidePanel.
+    readonly property int _trayBootCount: SystemTray.items.values ? SystemTray.items.values.length : 0
 
     // Applets
 

@@ -707,12 +707,11 @@ Item {
                             source: Theme.iconsPath + "world-map.svg"
                             fillMode: Image.PreserveAspectFit
                             smooth: true
-                            asynchronous: false
+                            asynchronous: true
                             cache: false
-                            // Rasterizar el SVG exactamente al tamaño visual en pantalla → sin pixelado
-                            sourceSize.width:  Math.ceil(width)
-                            sourceSize.height: Math.ceil(height)
-                            layer.enabled: true
+                            // Rasterizar el SVG a tamaño fijo acotado para evitar re-rasterización sincrónica por frame en zoom
+                            sourceSize: Qt.size(1600, 800)
+                            layer.enabled: visible && !GamemodeService.gamemodeActive
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.color7 }
                         }
 

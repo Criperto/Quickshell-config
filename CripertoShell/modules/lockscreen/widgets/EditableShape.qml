@@ -505,42 +505,56 @@ WidgetWrapper {
     Loader {
         id: frostedGlassLoader
         anchors.fill: parent
-        active: !root.isMask && root.objBlurEnabled && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
+        active: !root.isMask && root.objBlurEnabled && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive && (root.sharedBlurredWallpaperSource !== null || root.wallpaperPath !== "" || root.wallpaperItem !== null)
         sourceComponent: Item {
             anchors.fill: parent
 
-            Item {
-                id: wallpaperSourceItem
+            Loader {
+                id: standaloneBlurLoader
                 anchors.fill: parent
-                width: root.screenWidth
-                height: root.screenHeight
-                visible: false
-                layer.enabled: true
-                layer.smooth: true
-                clip: true
+                active: root.sharedBlurredWallpaperSource === null
+                sourceComponent: Item {
+                    anchors.fill: parent
+                    readonly property alias effectItem: blurredWallpaper
 
-                Image {
-                    source: root.wallpaperPath !== "" ? root.wallpaperPath : (root.wallpaperItem ? root.wallpaperItem.source : "")
-                    fillMode: Image.PreserveAspectCrop
-                    smooth: true
-                    x: root.wallpaperItem ? root.wallpaperItem.x : 0
-                    y: root.wallpaperItem ? root.wallpaperItem.y : 0
-                    width: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
-                    height: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
-                    sourceSize: root.wallpaperItem ? root.wallpaperItem.sourceSize : Qt.size(Math.ceil(root.screenWidth * 1.15), Math.ceil(root.screenHeight * 1.15))
+                    Item {
+                        id: wallpaperSourceItem
+                        anchors.fill: parent
+                        width: root.screenWidth
+                        height: root.screenHeight
+                        visible: false
+                        layer.enabled: true
+                        layer.smooth: true
+                        clip: true
+
+                        Image {
+                            source: root.wallpaperPath !== "" ? root.wallpaperPath : (root.wallpaperItem ? root.wallpaperItem.source : "")
+                            fillMode: Image.PreserveAspectCrop
+                            smooth: true
+                            asynchronous: true
+                            cache: false
+                            x: root.wallpaperItem ? root.wallpaperItem.x : 0
+                            y: root.wallpaperItem ? root.wallpaperItem.y : 0
+                            width: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
+                            height: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
+                            sourceSize: (root.wallpaperItem && root.wallpaperItem.sourceSize.width > 0)
+                                ? root.wallpaperItem.sourceSize
+                                : Qt.size(Math.ceil(root.screenWidth * 1.15), Math.ceil(root.screenHeight * 1.15))
+                        }
+                    }
+
+                    MultiEffect {
+                        id: blurredWallpaper
+                        anchors.fill: parent
+                        width: root.screenWidth
+                        height: root.screenHeight
+                        visible: false
+                        source: wallpaperSourceItem
+                        blurEnabled: true
+                        blur: root.objBlurAmount
+                        blurMax: root.objBlurMax
+                    }
                 }
-            }
-
-            MultiEffect {
-                id: blurredWallpaper
-                anchors.fill: parent
-                width: root.screenWidth
-                height: root.screenHeight
-                visible: false
-                source: wallpaperSourceItem
-                blurEnabled: true
-                blur: root.objBlurAmount
-                blurMax: root.objBlurMax
             }
 
             Item {
@@ -551,6 +565,10 @@ WidgetWrapper {
                 visible: false
                 layer.enabled: true
                 layer.smooth: true
+                layer.textureSize: Qt.size(
+                    Math.min(2048, Math.max(1, Math.round(root.screenWidth))),
+                    Math.min(2048, Math.max(1, Math.round(root.screenHeight)))
+                )
 
                 Item {
                     id: stencilInnerContainer
@@ -653,7 +671,9 @@ WidgetWrapper {
                 anchors.fill: parent
                 width: root.screenWidth
                 height: root.screenHeight
-                source: blurredWallpaper
+                source: root.sharedBlurredWallpaperSource !== null
+                    ? root.sharedBlurredWallpaperSource
+                    : (standaloneBlurLoader.item ? standaloneBlurLoader.item.effectItem : null)
                 maskSource: shapeStencilMask
                 maskEnabled: true
             }

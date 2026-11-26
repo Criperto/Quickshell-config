@@ -293,12 +293,12 @@ Item {
                 property bool _hasLoadedOnce: false
 
                 anchors.fill: parent
-                asynchronous: false
+                asynchronous: true
                 cache: true
                 smooth: true
-                mipmap: true
+                mipmap: root.renderScale > 1.0
                 fillMode: Image.PreserveAspectFit
-                sourceSize: Qt.size(256, 256)
+                sourceSize: root.renderScale > 1.0 ? Qt.size(256, 256) : Qt.size(64, 64)
 
                 function _resolveCandidates() {
                     if (!root.item) return []

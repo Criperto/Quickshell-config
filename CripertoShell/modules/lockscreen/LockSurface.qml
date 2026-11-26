@@ -1053,9 +1053,9 @@ Item {
                 source: root.monitorWallpaperPath
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
-                asynchronous: root.isEditMode || root.isTestMode
-                cache: true
-                sourceSize.width: Math.round(root.sWidth * (root.effectiveParallaxEnabled ? 1.5 : 1.1) * (root.zoomPercent > 100 ? root.zoomPercent / 100 : 1.0))
+                asynchronous: true
+                cache: false
+                sourceSize.width: Math.max(1, Math.round(root.sWidth * (root.effectiveParallaxEnabled ? 1.15 : 1.0) * (root.zoomPercent / 100.0)))
 
                 layer.enabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
@@ -1177,7 +1177,7 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
                 asynchronous: true
-                cache: true
+                cache: false
                 sourceSize.width: Math.round(secArtboard.width > 0 ? secArtboard.width : 1920)
 
                 layer.enabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive

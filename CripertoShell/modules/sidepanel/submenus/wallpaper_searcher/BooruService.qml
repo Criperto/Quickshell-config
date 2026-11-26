@@ -335,6 +335,7 @@ Singleton {
                     root.errorMessage = I18n.t("wallpaper_searcher.error.no_response", "Sin respuesta (¿sin red?)")
                 } else {
                     const arr = JSON.parse(txt)
+                    postsProc._buf = ""
                     let items = []
                     if (Array.isArray(arr)) {
                         items = arr
@@ -425,6 +426,8 @@ Singleton {
                 root.posts = []
                 root.errorMessage = I18n.t("wallpaper_searcher.error.parse", "Error parseando respuesta")
                 console.warn("BooruService parse error:", e, postsProc._buf.substring(0, 200))
+            } finally {
+                postsProc._buf = ""
             }
             root.loading = false
         }
@@ -462,12 +465,15 @@ Singleton {
             if (running) return
             try {
                 const arr = JSON.parse(tagsProc._buf.trim() || "[]")
+                tagsProc._buf = ""
                 root.tagSuggestions = (Array.isArray(arr) ? arr : [])
                     .map(t => ({ name: t.name, count: t.count || 0 }))
                     .filter(t => typeof t.name === "string" && t.name.length > 0)
                     .slice(0, 10)
             } catch (e) {
                 root.tagSuggestions = []
+            } finally {
+                tagsProc._buf = ""
             }
         }
     }

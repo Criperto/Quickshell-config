@@ -237,6 +237,8 @@ Item {
                     fillMode: Image.PreserveAspectFit
                     smooth: true
                     asynchronous: true
+                    cache: false
+                    sourceSize: Qt.size(1280, 720)
                 }
             }
 
@@ -254,8 +256,8 @@ Item {
                     anchors.rightMargin: 16
 
                     Text {
-                        text: (previewImg.sourceSize.width > 0)
-                            ? (previewImg.sourceSize.width + " × " + previewImg.sourceSize.height + " px")
+                        text: (previewImg.status === Image.Ready && previewImg.implicitWidth > 0)
+                            ? (previewImg.implicitWidth + " × " + previewImg.implicitHeight + " px")
                             : "Cargando recorte..."
                         color: Theme.accent
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }

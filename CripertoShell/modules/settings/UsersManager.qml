@@ -345,6 +345,8 @@ Item {
                                             fillMode: Image.PreserveAspectCrop
                                             smooth: true
                                             asynchronous: true
+                                            cache: false
+                                            sourceSize: Qt.size(128, 128)
                                             visible: status === Image.Ready
                                         }
 
@@ -602,6 +604,8 @@ Item {
                                     fillMode: Image.PreserveAspectCrop
                                     smooth: true
                                     asynchronous: true
+                                    cache: false
+                                    sourceSize: Qt.size(128, 128)
                                     visible: status === Image.Ready
                                 }
 

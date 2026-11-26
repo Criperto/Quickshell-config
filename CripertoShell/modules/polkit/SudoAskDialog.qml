@@ -2,6 +2,7 @@
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
 
@@ -12,6 +13,7 @@ Item {
     property string promptText: I18n.t("common.auth.sudo")
     property string fifoPath: ""
     property var requestQueue: []
+    property bool _authVisible: false
 
     function processNextRequest() {
         if (requestQueue.length > 0) {
@@ -20,24 +22,28 @@ Item {
             promptText = nextReq.prompt;
             fifoPath = nextReq.fifo;
 
-            authShell.visible = true;
-            authShell.resetAndFocus();
+            _authVisible = true;
+            if (authShellLoader.item) {
+                authShellLoader.item.resetAndFocus();
+            }
         } else {
             currentUser = "";
             promptText = I18n.t("common.auth.sudo");
             fifoPath = "";
-            authShell.visible = false;
+            _authVisible = false;
         }
     }
 
     function closeWith(pass) {
-        authShell.stopFocusTimer();
+        if (authShellLoader.item) {
+            authShellLoader.item.stopFocusTimer();
+        }
         if (fifoPath !== "") {
             fifoWriter.command = ["sh", "-c", "head -n 1 > \"$1\"", "sh", fifoPath];
             fifoWriter.running = true;
             fifoWriter.write(pass + "\n");
         } else {
-            authShell.visible = false;
+            _authVisible = false;
         }
     }
 
@@ -74,33 +80,39 @@ Item {
         if (fifoWriter.running) fifoWriter.running = false;
     }
 
-    AuthDialogShell {
-        id: authShell
+    LazyLoader {
+        id: authShellLoader
+        active: sudoRoot._authVisible
 
-        namespaceName: "qs-asksudo"
-        titleText: sudoRoot.promptText
-        elideTitle: true
-        clearOnSubmit: false
+        AuthDialogShell {
+            id: authShell
+            visible: sudoRoot._authVisible
 
-        onSubmitted: password => sudoRoot.closeWith(password)
-        onCancelled: sudoRoot.closeWith("")
+            namespaceName: "qs-asksudo"
+            titleText: sudoRoot.promptText
+            elideTitle: true
+            clearOnSubmit: false
 
-        headerExtra: Rectangle {
-            visible: sudoRoot.currentUser !== ""
-            implicitWidth: userText.implicitWidth + 20
-            implicitHeight: 28
-            radius: 10
-            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-            border.width: 1
+            onSubmitted: password => sudoRoot.closeWith(password)
+            onCancelled: sudoRoot.closeWith("")
 
-            Text {
-                id: userText
-                anchors.centerIn: parent
-                text: sudoRoot.currentUser
-                color: Theme.accent
-                elide: Text.ElideRight
-                font { pixelSize: 11; bold: true; family: Theme.fontFamily }
+            headerExtra: Rectangle {
+                visible: sudoRoot.currentUser !== ""
+                implicitWidth: userText.implicitWidth + 20
+                implicitHeight: 28
+                radius: 10
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                border.width: 1
+
+                Text {
+                    id: userText
+                    anchors.centerIn: parent
+                    text: sudoRoot.currentUser
+                    color: Theme.accent
+                    elide: Text.ElideRight
+                    font { pixelSize: 11; bold: true; family: Theme.fontFamily }
+                }
             }
         }
     }

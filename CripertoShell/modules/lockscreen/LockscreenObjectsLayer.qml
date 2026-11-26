@@ -64,6 +64,133 @@ Item {
         textureSize: Qt.size(Math.round(layerRoot.sWidth), Math.round(layerRoot.sHeight))
     }
     readonly property var sharedWallpaperGlassSource: sharedWallpaperGlassSourceItem
+
+    // Fuente compartida única de wallpaper desenfocado por pantalla (instanciada solo si algún widget visible usa blur)
+    readonly property var _activeBlurParams: {
+        var _mr = editorState ? editorState.metaRevision : 0
+        if (typeof HyprlandConfig !== "undefined" && !HyprlandConfig.blurEnabled) return { active: false, amount: 0.85, max: 48.0 }
+        if (typeof LockEnv !== "undefined" && LockEnv.gamemodeActive) return { active: false, amount: 0.85, max: 48.0 }
+        if (!layerRoot.wallpaperItem) return { active: false, amount: 0.85, max: 48.0 }
+        var objs = editorState ? editorState.objects : null
+        if (!objs || !objs.length) return { active: false, amount: 0.85, max: 48.0 }
+        var found = false
+        var maxAmount = 0.0
+        var maxRadius = 0.0
+        for (var i = 0; i < objs.length; ++i) {
+            var o = objs[i]
+            if (!o || o.isMask) continue
+            var isSel = editorState.selectedObjectId === o.id
+            var vis = isSel ? (editorState.visible ?? true) : (o.visible !== false)
+            if (!vis) continue
+            var lq = isSel ? (editorState.liquidGlassEnabled ?? false) : (o.liquidGlassEnabled ?? false)
+            if (lq) continue
+            var bl = isSel ? (editorState.blurEnabled ?? false) : (o.blurEnabled ?? false)
+            if (!bl) continue
+            if (!isSel && !layerRoot.isObjectMatchingThisScreen(o)) continue
+            if (isSel && !layerRoot.isScreenTargetMatch(editorState.targetScreen ?? o.targetScreen)) continue
+            found = true
+            var rawAmt = isSel ? (editorState.blurAmount ?? 0.85) : (o.blurAmount ?? 0.85)
+            var amt = rawAmt > 1.0 ? Math.max(0.0, Math.min(1.0, rawAmt / 100.0)) : Math.max(0.0, Math.min(1.0, rawAmt))
+            var rad = Math.max(1.0, isSel ? (editorState.blurMax ?? 48.0) : (o.blurMax ?? 48.0))
+            if (amt > maxAmount) maxAmount = amt
+            if (rad > maxRadius) maxRadius = rad
+        }
+        return found ? { active: true, amount: maxAmount, max: maxRadius } : { active: false, amount: 0.85, max: 48.0 }
+    }
+    readonly property bool hasActiveFrostedBlur: _activeBlurParams.active
+    readonly property real sharedBlurAmount: _activeBlurParams.amount
+    readonly property real sharedBlurMax: _activeBlurParams.max
+
+    Loader {
+        id: sharedBlurredWallpaperLoader
+        active: layerRoot.hasActiveFrostedBlur
+        sourceComponent: Component {
+            Item {
+                id: sharedBlurRoot
+                width: layerRoot.sWidth
+                height: layerRoot.sHeight
+                visible: false
+
+                readonly property alias blurredSource: sharedBlurOut
+
+                Timer {
+                    id: syncBlurOutTimer
+                    interval: 16
+                    repeat: false
+                    onTriggered: sharedBlurOut.scheduleUpdate()
+                }
+
+                function refresh() {
+                    if (layerRoot.wallpaperItem) {
+                        sharedWallCropSource.scheduleUpdate()
+                    }
+                    syncBlurOutTimer.restart()
+                }
+
+                Connections {
+                    target: layerRoot.wallpaperItem
+                    ignoreUnknownSignals: true
+                    function onStatusChanged() { sharedBlurRoot.refresh() }
+                    function onXChanged() { sharedBlurRoot.refresh() }
+                    function onYChanged() { sharedBlurRoot.refresh() }
+                    function onWidthChanged() { sharedBlurRoot.refresh() }
+                    function onHeightChanged() { sharedBlurRoot.refresh() }
+                }
+
+                Connections {
+                    target: layerRoot
+                    function onElementsReadyChanged() {
+                        if (layerRoot.elementsReady) sharedBlurRoot.refresh()
+                    }
+                    function onSharedBlurAmountChanged() { sharedBlurRoot.refresh() }
+                    function onSharedBlurMaxChanged() { sharedBlurRoot.refresh() }
+                }
+
+                Component.onCompleted: sharedBlurRoot.refresh()
+
+                ShaderEffectSource {
+                    id: sharedWallCropSource
+                    visible: false
+                    live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive && (!layerRoot.elementsReady || layerRoot._isLiveWallpaperSource)
+                    smooth: true
+                    sourceItem: layerRoot.wallpaperItem
+                    sourceRect: layerRoot.wallpaperItem
+                        ? Qt.rect(-layerRoot.wallpaperItem.x, -layerRoot.wallpaperItem.y, layerRoot.sWidth, layerRoot.sHeight)
+                        : Qt.rect(0, 0, layerRoot.sWidth, layerRoot.sHeight)
+                    width: layerRoot.sWidth
+                    height: layerRoot.sHeight
+                    textureSize: Qt.size(
+                        Math.min(2048, Math.max(1, Math.round(layerRoot.sWidth))),
+                        Math.min(2048, Math.max(1, Math.round(layerRoot.sHeight)))
+                    )
+                }
+
+                MultiEffect {
+                    id: sharedBlurredEffect
+                    anchors.fill: parent
+                    visible: false
+                    source: sharedWallCropSource
+                    blurEnabled: true
+                    blur: layerRoot.sharedBlurAmount
+                    blurMax: layerRoot.sharedBlurMax
+                }
+
+                ShaderEffectSource {
+                    id: sharedBlurOut
+                    anchors.fill: parent
+                    visible: false
+                    live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive && (!layerRoot.elementsReady || layerRoot._isLiveWallpaperSource)
+                    smooth: true
+                    sourceItem: sharedBlurredEffect
+                    textureSize: Qt.size(
+                        Math.min(2048, Math.max(1, Math.round(layerRoot.sWidth))),
+                        Math.min(2048, Math.max(1, Math.round(layerRoot.sHeight)))
+                    )
+                }
+            }
+        }
+    }
+    readonly property var sharedBlurredWallpaperSource: sharedBlurredWallpaperLoader.item ? sharedBlurredWallpaperLoader.item.blurredSource : null
     readonly property real wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
     readonly property real wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
     readonly property real wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
@@ -466,7 +593,7 @@ Item {
                 sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
                 smooth: true
                 asynchronous: true
-                cache: true
+                cache: false
                 source: wpFeatherEntry.isActiveCache ? layerRoot.resolveWpMaskPath(wpFeatherEntry.modelData) : ""
                 onStatusChanged: if (status === Image.Ready) {
                     if (featherFxLoader.item) featherFxLoader.item.scheduleUpdate()
@@ -687,7 +814,7 @@ Item {
                 sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
                 smooth: true
                 asynchronous: true
-                cache: true
+                cache: false
                 source: (stencilItem.isWpMask && !stencilItem.useSharedFeather) ? layerRoot.resolveWpMaskPath(stencilItem.modelData) : ""
             }
 
@@ -1293,8 +1420,8 @@ Item {
                     layer.enabled: itemContainer.isMaskEffectivelyActive
                     layer.smooth: true
                     layer.textureSize: Qt.size(
-                        Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom)),
-                        Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom))
+                        Math.min(2048, Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom))),
+                        Math.min(2048, Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom)))
                     )
 
                     Item {
@@ -1316,8 +1443,8 @@ Item {
                     layer.enabled: itemContainer.isMaskEffectivelyActive
                     layer.smooth: true
                     layer.textureSize: Qt.size(
-                        Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom)),
-                        Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom))
+                        Math.min(2048, Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom))),
+                        Math.min(2048, Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom)))
                     )
                     layer.effect: LockAlphaMaskEffect {
                         maskSource: maskStencilContainer
@@ -1354,6 +1481,7 @@ Item {
                         Binding { target: itemLoader.item; property: "wallpaperItem"; value: layerRoot.wallpaperItem; when: itemLoader.item !== null }
                         Binding { target: itemLoader.item; property: "wallpaperPath"; value: layerRoot.wallpaperPath; when: itemLoader.item !== null }
                         Binding { target: itemLoader.item; property: "sharedWallpaperGlassSource"; value: layerRoot.sharedWallpaperGlassSource; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "sharedBlurredWallpaperSource"; value: layerRoot.sharedBlurredWallpaperSource; when: itemLoader.item !== null }
                         Binding { target: itemLoader.item; property: "screenWidth"; value: layerRoot.sWidth; when: itemLoader.item !== null }
                         Binding { target: itemLoader.item; property: "screenHeight"; value: layerRoot.sHeight; when: itemLoader.item !== null }
                         Binding { target: itemLoader.item; property: "monitorScaleFactor"; value: layerRoot.monitorScaleFactor; when: itemLoader.item !== null }
@@ -1408,7 +1536,7 @@ Item {
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
                         asynchronous: true
-                        cache: true
+                        cache: false
                         opacity: (layerRoot.isEditMode || status === Image.Ready) ? 1.0 : 0.0
                         Behavior on opacity {
                             enabled: !layerRoot.isEditMode && LockEnv.animationsAllowed && !GamemodeService.gamemodeActive
@@ -1507,6 +1635,7 @@ Item {
             wallpaperItem: layerRoot.wallpaperItem
             wallpaperPath: layerRoot.wallpaperPath
             sharedWallpaperGlassSource: layerRoot.sharedWallpaperGlassSource
+            sharedBlurredWallpaperSource: layerRoot.sharedBlurredWallpaperSource
             screenWidth: layerRoot.sWidth
             screenHeight: layerRoot.sHeight
             monitorScaleFactor: layerRoot.monitorScaleFactor
@@ -1564,8 +1693,8 @@ Item {
                     layer.enabled: frontItemContainer.isActive && frontItemContainer.hasShapeMasks
                     layer.smooth: true
                     layer.textureSize: Qt.size(
-                        Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom)),
-                        Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom))
+                        Math.min(2048, Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom))),
+                        Math.min(2048, Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom)))
                     )
 
                     Item {
@@ -1587,8 +1716,8 @@ Item {
                     layer.enabled: frontItemContainer.isActive && frontItemContainer.hasShapeMasks
                     layer.smooth: true
                     layer.textureSize: Qt.size(
-                        Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom)),
-                        Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom))
+                        Math.min(2048, Math.max(32, Math.ceil(width * layerRoot.targetMaskZoom))),
+                        Math.min(2048, Math.max(32, Math.ceil(height * layerRoot.targetMaskZoom)))
                     )
                     layer.effect: LockAlphaMaskEffect {
                         maskSource: frontStencilContainer

@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Services.Polkit
 import CripertoShell 1.0
 
@@ -11,6 +12,7 @@ Item {
 
     property bool identityMenuOpen: false
     property bool showFailureText: false
+    property bool _authVisible: false
 
     PolkitAgent {
         id: polkitAgent
@@ -18,13 +20,17 @@ Item {
         onAuthenticationRequestStarted: {
             identityMenuOpen = false;
             showFailureText = false;
-            authShell.visible = true;
-            authShell.resetAndFocus();
+            polkitRoot._authVisible = true;
+            if (authShellLoader.item) {
+                authShellLoader.item.resetAndFocus();
+            }
         }
         onFlowChanged: {
             if (flow === null) {
-                authShell.visible = false;
-                authShell.stopFocusTimer();
+                if (authShellLoader.item) {
+                    authShellLoader.item.stopFocusTimer();
+                }
+                polkitRoot._authVisible = false;
             }
         }
     }
@@ -45,13 +51,15 @@ Item {
         }
 
         function onAuthenticationFailed() {
-            authShell.triggerShake();
+            if (authShellLoader.item) {
+                authShellLoader.item.triggerShake();
+            }
             polkitRoot.showFailureText = true;
             failureTimer.restart();
         }
 
         function onAuthenticationRequestCancelled() {
-            authShell.visible = false;
+            polkitRoot._authVisible = false;
         }
     }
 
@@ -59,31 +67,41 @@ Item {
         id: successTimer
         interval: 600
         repeat: false
-        onTriggered: authShell.visible = false
+        onTriggered: polkitRoot._authVisible = false
     }
 
-    AuthDialogShell {
-        id: authShell
+    Component.onDestruction: {
+        failureTimer.stop();
+        successTimer.stop();
+    }
 
-        namespaceName: "qs-polkit"
-        titleText: I18n.t("common.auth.required")
-        showFailureText: polkitRoot.showFailureText
-        responseVisible: polkitAgent.flow !== null && polkitAgent.flow.responseVisible
-        acceptSucceeded: polkitAgent.flow !== null && polkitAgent.flow.isCompleted && polkitAgent.flow.isSuccessful
-        clearOnSubmit: true
+    LazyLoader {
+        id: authShellLoader
+        active: polkitRoot._authVisible
 
-        onPasswordEdited: polkitRoot.showFailureText = false
-        onSubmitted: password => {
-            if (polkitAgent.flow) {
-                polkitAgent.flow.submit(password);
+        AuthDialogShell {
+            id: authShell
+            visible: polkitRoot._authVisible
+
+            namespaceName: "qs-polkit"
+            titleText: I18n.t("common.auth.required")
+            showFailureText: polkitRoot.showFailureText
+            responseVisible: polkitAgent.flow !== null && polkitAgent.flow.responseVisible
+            acceptSucceeded: polkitAgent.flow !== null && polkitAgent.flow.isCompleted && polkitAgent.flow.isSuccessful
+            clearOnSubmit: true
+
+            onPasswordEdited: polkitRoot.showFailureText = false
+            onSubmitted: password => {
+                if (polkitAgent.flow) {
+                    polkitAgent.flow.submit(password);
+                }
             }
-        }
-        onCancelled: {
-            if (polkitAgent.flow) {
-                polkitAgent.flow.cancelAuthenticationRequest();
+            onCancelled: {
+                if (polkitAgent.flow) {
+                    polkitAgent.flow.cancelAuthenticationRequest();
+                }
+                polkitRoot._authVisible = false;
             }
-            authShell.visible = false;
-        }
 
         headerExtra: Rectangle {
             visible: polkitAgent.flow !== null && polkitAgent.flow.identities.length > 1
@@ -300,5 +318,6 @@ Item {
             Layout.fillWidth: true
             font { pixelSize: 12; family: Theme.fontFamily }
         }
+    }
     }
 }

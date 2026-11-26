@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const CACHE_TTL_SECS: u64 = 86400; // 24 hours
+const CACHE_VERSION: u32 = 2;
 const RELEVANT_CATEGORIES: &[&str] = &[
     "apps",
     "categories",
@@ -15,20 +16,34 @@ const RELEVANT_CATEGORIES: &[&str] = &[
     "status",
     "emblems",
 ];
-const ICON_EXTS: &[&str] = &[".png", ".svg", ".xpm", ".svgz"];
+const ICON_EXTS: &[&str] = &[".svg", ".svgz", ".png", ".xpm"];
 
 #[derive(Serialize, Deserialize)]
 struct CacheData {
+    version: u32,
     theme: String,
     timestamp: u64,
-    urls: HashMap<String, bool>,
-    names: HashMap<String, bool>,
+    urls: Vec<String>,
+    names: Vec<String>,
 }
 
 #[derive(Serialize)]
 struct IconOutput<'a> {
-    urls: &'a HashMap<String, bool>,
-    names: &'a HashMap<String, bool>,
+    urls: &'a [String],
+    names: &'a [String],
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct UrlRank {
+    theme_idx: usize,
+    size_rank: u8,
+    ext_rank: u8,
+    base_idx: usize,
+}
+
+struct BestUrl {
+    rank: UrlRank,
+    url: String,
 }
 
 fn get_bases() -> Vec<PathBuf> {
@@ -127,10 +142,52 @@ fn parse_theme_directories(theme_dir: &Path) -> HashSet<String> {
     declared
 }
 
+fn size_rank_from_path(path: &Path) -> u8 {
+    let mut best = 21u8;
+    for comp in path.components() {
+        let s = match comp.as_os_str().to_str() {
+            Some(v) => v,
+            None => continue,
+        };
+        let r = match s {
+            "scalable" => 0,
+            "512x512@2" => 1,
+            "512x512" | "512" => 2,
+            "256x256@2" => 3,
+            "256x256" | "256" => 4,
+            "128x128@2" => 5,
+            "128x128" | "128" => 6,
+            "96x96@2" => 7,
+            "96x96" | "96" => 8,
+            "64x64@2" => 9,
+            "64x64" | "64" => 10,
+            "48x48@2" => 11,
+            "48x48" | "48" => 12,
+            "32x32@2" => 13,
+            "32x32" | "32" => 14,
+            "24x24@2" => 15,
+            "24x24" | "24" => 16,
+            "22x22@2" => 17,
+            "22x22" | "22" => 18,
+            "16x16@2" => 19,
+            "16x16" | "16" => 20,
+            "symbolic" => 22,
+            _ => 255,
+        };
+        if r != 255 && r < best {
+            best = r;
+        }
+    }
+    best
+}
+
 fn scan_subdir(
     subdir_path: &Path,
-    urls: &mut HashMap<String, bool>,
-    names: &mut HashMap<String, bool>,
+    theme_idx: usize,
+    base_idx: usize,
+    collect_urls: bool,
+    best_urls: &mut HashMap<(usize, String), BestUrl>,
+    names: &mut HashSet<String>,
 ) {
     for entry in walkdir::WalkDir::new(subdir_path).follow_links(true).into_iter().flatten() {
         if !entry.file_type().is_file() {
@@ -142,16 +199,39 @@ fn scan_subdir(
             None => continue,
         };
 
-        for &ext in ICON_EXTS {
+        for (ext_idx, &ext) in ICON_EXTS.iter().enumerate() {
             if fname_str.ends_with(ext) {
-                let stem = fname_str[..fname_str.len() - ext.len()].to_lowercase();
-                urls.insert(format!("file://{}", p.to_string_lossy()), true);
+                let exact_stem = &fname_str[..fname_str.len() - ext.len()];
+                let stem = exact_stem.to_lowercase();
+
+                if collect_urls {
+                    let rank = UrlRank {
+                        theme_idx,
+                        size_rank: size_rank_from_path(p),
+                        ext_rank: ext_idx as u8,
+                        base_idx,
+                    };
+                    let key = (theme_idx, exact_stem.to_string());
+                    let replace = match best_urls.get(&key) {
+                        Some(existing) => rank < existing.rank,
+                        None => true,
+                    };
+                    if replace {
+                        best_urls.insert(
+                            key,
+                            BestUrl {
+                                rank,
+                                url: format!("file://{}", p.to_string_lossy()),
+                            },
+                        );
+                    }
+                }
 
                 if stem.ends_with("-symbolic") {
                     let stripped = stem[..stem.len() - "-symbolic".len()].to_string();
-                    names.insert(stripped, true);
+                    names.insert(stripped);
                 }
-                names.insert(stem, true);
+                names.insert(stem);
                 break;
             }
         }
@@ -160,9 +240,10 @@ fn scan_subdir(
 
 fn scan_theme(
     theme_name: &str,
+    theme_idx: usize,
     bases: &[PathBuf],
-    urls: &mut HashMap<String, bool>,
-    names: &mut HashMap<String, bool>,
+    best_urls: &mut HashMap<(usize, String), BestUrl>,
+    names: &mut HashSet<String>,
 ) {
     let mut declared = HashSet::new();
     for base in bases {
@@ -184,7 +265,7 @@ fn scan_theme(
         }
     }
 
-    for base in bases {
+    for (base_idx, base) in bases.iter().enumerate() {
         let theme_dir = base.join(theme_name);
         if !theme_dir.is_dir() {
             continue;
@@ -212,24 +293,34 @@ fn scan_theme(
             }
         }
 
+        let mut scanned_dirs: HashSet<PathBuf> = HashSet::new();
         for sub in effective_declared {
             let parts: Vec<&str> = sub.split('/').collect();
             if parts.len() < 2 {
                 continue;
             }
-            let a = parts[0];
-            let b = parts[1];
-            if !RELEVANT_CATEGORIES.contains(&a) && !RELEVANT_CATEGORIES.contains(&b) {
+            let has_cat = parts.iter().any(|p| RELEVANT_CATEGORIES.contains(p));
+            if !has_cat {
                 continue;
             }
+            let is_apps = parts.iter().any(|&p| p == "apps");
 
-            let path_ab = theme_dir.join(a).join(b);
-            let path_ba = theme_dir.join(b).join(a);
+            if parts.len() == 2 {
+                let a = parts[0];
+                let b = parts[1];
+                let path_ab = theme_dir.join(a).join(b);
+                let path_ba = theme_dir.join(b).join(a);
 
-            if path_ab.is_dir() {
-                scan_subdir(&path_ab, urls, names);
-            } else if path_ba.is_dir() {
-                scan_subdir(&path_ba, urls, names);
+                if path_ab.is_dir() && scanned_dirs.insert(path_ab.clone()) {
+                    scan_subdir(&path_ab, theme_idx, base_idx, is_apps, best_urls, names);
+                } else if path_ba.is_dir() && scanned_dirs.insert(path_ba.clone()) {
+                    scan_subdir(&path_ba, theme_idx, base_idx, is_apps, best_urls, names);
+                }
+            } else {
+                let deep_path = theme_dir.join(&sub);
+                if deep_path.is_dir() && scanned_dirs.insert(deep_path.clone()) {
+                    scan_subdir(&deep_path, theme_idx, base_idx, is_apps, best_urls, names);
+                }
             }
         }
     }
@@ -268,7 +359,9 @@ pub fn run(args: &[String]) {
     if !no_cache && !cache_path.is_empty() && Path::new(&cache_path).is_file() {
         if let Ok(data) = fs::read_to_string(&cache_path) {
             if let Ok(cache) = serde_json::from_str::<CacheData>(&data) {
-                if cache.theme == theme && now_secs.saturating_sub(cache.timestamp) < CACHE_TTL_SECS
+                if cache.version == CACHE_VERSION
+                    && cache.theme == theme
+                    && now_secs.saturating_sub(cache.timestamp) < CACHE_TTL_SECS
                 {
                     if let Ok(out_json) = serde_json::to_string(&IconOutput {
                         urls: &cache.urls,
@@ -290,17 +383,24 @@ pub fn run(args: &[String]) {
         themes.push("hicolor".to_string());
     }
 
-    let mut existing_urls: HashMap<String, bool> = HashMap::new();
-    let mut existing_names: HashMap<String, bool> = HashMap::new();
+    let mut best_urls: HashMap<(usize, String), BestUrl> = HashMap::new();
+    let mut existing_names: HashSet<String> = HashSet::new();
 
-    for t in &themes {
-        scan_theme(t, &bases, &mut existing_urls, &mut existing_names);
+    for (theme_idx, t) in themes.iter().enumerate() {
+        scan_theme(t, theme_idx, &bases, &mut best_urls, &mut existing_names);
     }
 
     let pixmaps_dir = Path::new("/usr/share/pixmaps");
     if pixmaps_dir.is_dir() {
-        scan_subdir(pixmaps_dir, &mut existing_urls, &mut existing_names);
+        scan_subdir(pixmaps_dir, themes.len(), 0, true, &mut best_urls, &mut existing_names);
     }
+
+    let mut ranked_urls: Vec<BestUrl> = best_urls.into_values().collect();
+    ranked_urls.sort_by(|a, b| a.rank.cmp(&b.rank).then_with(|| a.url.cmp(&b.url)));
+    let urls: Vec<String> = ranked_urls.into_iter().map(|b| b.url).collect();
+
+    let mut names: Vec<String> = existing_names.into_iter().collect();
+    names.sort_unstable();
 
     // ── Save Cache ────────────────────────────────────────────────────
     if !cache_path.is_empty() {
@@ -310,10 +410,11 @@ pub fn run(args: &[String]) {
         }
 
         let payload = CacheData {
+            version: CACHE_VERSION,
             theme: theme.clone(),
             timestamp: now_secs,
-            urls: existing_urls.clone(),
-            names: existing_names.clone(),
+            urls: urls.clone(),
+            names: names.clone(),
         };
 
         if let Ok(cache_json) = serde_json::to_string(&payload) {
@@ -329,8 +430,8 @@ pub fn run(args: &[String]) {
     }
 
     if let Ok(out_json) = serde_json::to_string(&IconOutput {
-        urls: &existing_urls,
-        names: &existing_names,
+        urls: &urls,
+        names: &names,
     }) {
         println!("{}", out_json);
     }

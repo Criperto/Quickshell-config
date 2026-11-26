@@ -6,10 +6,10 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import CripertoShell 1.0
 
-PanelWindow {
+Scope {
     id: menuWindow
-    visible: false
-    color: "transparent"
+    property bool visible: false
+    property bool _preparing: false
 
     property var target: null
     property var extraItems: []
@@ -24,7 +24,7 @@ PanelWindow {
     property bool isClosing: false
     property ShellScreen targetScreen: null
     readonly property real targetMenuWidth: 272
-    readonly property real targetMenuHeight: menuLayout.implicitHeight + 12
+    readonly property real targetMenuHeight: (winLoader.item && winLoader.item.menuLayoutHeight > 0) ? (winLoader.item.menuLayoutHeight + 12) : 12
     readonly property int windowRadius: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : 12
     property int highlightRadius: 6
     readonly property real edgeMargin: Math.max(8, (typeof HyprlandConfig !== "undefined" && HyprlandConfig.gapsOut > 0) ? HyprlandConfig.gapsOut : 10)
@@ -48,6 +48,7 @@ PanelWindow {
     function open(targetInput, customItems) {
         closeTimer.stop()
         isClosing = false
+        _preparing = true
         highlightedNavIndex = -1
         target = targetInput
         extraItems = (customItems && Array.isArray(customItems)) ? customItems : []
@@ -163,6 +164,7 @@ PanelWindow {
         if (!targetInput) return;
         closeTimer.stop();
         isClosing = false;
+        _preparing = true;
         highlightedNavIndex = -1;
         target = targetInput;
         extraItems = (customItems && Array.isArray(customItems)) ? customItems : [];
@@ -200,6 +202,7 @@ PanelWindow {
 
     function forceClose() {
         closeTimer.stop()
+        _preparing = false
         isClosing = false
         isExpanded = false
         visible = false
@@ -214,6 +217,7 @@ PanelWindow {
         interval: 280
         repeat: false
         onTriggered: {
+            menuWindow._preparing = false
             menuWindow.visible = false
             menuWindow.target = null
             menuWindow.targetScreen = null
@@ -223,20 +227,18 @@ PanelWindow {
         }
     }
 
-    screen: targetScreen ?? resolveFocusedScreen()
-
     Connections {
-        target: menuWindow.target && menuWindow.target.Window.window ? menuWindow.target.Window.window : null
-        enabled: menuWindow.target !== null && menuWindow.target.Window.window !== null
+        target: (menuWindow.target && menuWindow.target.Window && menuWindow.target.Window.window) ? menuWindow.target.Window.window : null
+        enabled: menuWindow.target !== null && menuWindow.target.Window !== undefined && menuWindow.target.Window.window !== null
         ignoreUnknownSignals: true
 
         function onActiveChanged() {
-            if (menuWindow.target && menuWindow.target.Window.window && !menuWindow.target.Window.window.active) {
+            if (menuWindow.target && menuWindow.target.Window && menuWindow.target.Window.window && !menuWindow.target.Window.window.active) {
                 menuWindow.forceClose()
             }
         }
         function onVisibleChanged() {
-            if (menuWindow.target && menuWindow.target.Window.window && !menuWindow.target.Window.window.visible) {
+            if (menuWindow.target && menuWindow.target.Window && menuWindow.target.Window.window && !menuWindow.target.Window.window.visible) {
                 menuWindow.forceClose()
             }
         }
@@ -260,24 +262,8 @@ PanelWindow {
         }
     }
 
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-    WlrLayershell.namespace: {
-        var isTransparent = false
-        if (target && target.Window.window && typeof target.Window.window.exclusionMode !== 'undefined') {
-            isTransparent = AppService.effectiveBgOpacity < 0.49
-        }
-        return isTransparent ? "qsf-contextmenu" : "qs-contextmenu"
-    }
-
-    anchors.top: true
-    anchors.bottom: true
-    anchors.left: true
-    anchors.right: true
-    exclusionMode: ExclusionMode.Ignore
-
     Component.onDestruction: {
+        closeTimer.stop()
         cursorposProc.running = false
         activeWinPosProc.running = false
     }
@@ -355,11 +341,15 @@ PanelWindow {
         if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
             menuWindow.isExpanded = true
             menuWindow.visible = true
+            menuWindow._preparing = false
         } else {
             menuWindow.isExpanded = false
             menuWindow.visible = true
+            menuWindow._preparing = false
             Qt.callLater(function() {
-                menuWindow.isExpanded = true
+                if (menuWindow.visible && !menuWindow.isClosing) {
+                    menuWindow.isExpanded = true
+                }
             })
         }
     }
@@ -370,13 +360,18 @@ PanelWindow {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!target) return
+                if (!menuWindow.target) {
+                    menuWindow._preparing = false
+                    return
+                }
                 var output = text.trim()
                 var parts = output.split(",")
                 if (parts.length === 2) {
                     var gx = parseInt(parts[0].trim())
                     var gy = parseInt(parts[1].trim())
                     menuWindow._applyCoordinates(gx, gy)
+                } else {
+                    menuWindow._preparing = false
                 }
             }
         }
@@ -388,7 +383,10 @@ PanelWindow {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!target) return
+                if (!menuWindow.target) {
+                    menuWindow._preparing = false
+                    return
+                }
                 try {
                     var info = JSON.parse(text)
                     var winX = (info.at && info.at.length > 0) ? info.at[0] : 0
@@ -405,11 +403,40 @@ PanelWindow {
         }
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onClicked: menuWindow.close()
-    }
+    LazyLoader {
+        id: winLoader
+        active: menuWindow.visible || menuWindow.isClosing || menuWindow._preparing
+
+        PanelWindow {
+            id: panelWin
+            readonly property real menuLayoutHeight: menuLayout.implicitHeight
+
+            screen: menuWindow.targetScreen ?? menuWindow.resolveFocusedScreen()
+            visible: menuWindow.visible
+            color: "transparent"
+
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+            WlrLayershell.namespace: {
+                var isTransparent = false
+                if (menuWindow.target && menuWindow.target.Window && menuWindow.target.Window.window && typeof menuWindow.target.Window.window.exclusionMode !== 'undefined') {
+                    isTransparent = AppService.effectiveBgOpacity < 0.49
+                }
+                return isTransparent ? "qsf-contextmenu" : "qs-contextmenu"
+            }
+
+            anchors.top: true
+            anchors.bottom: true
+            anchors.left: true
+            anchors.right: true
+            exclusionMode: ExclusionMode.Ignore
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: menuWindow.close()
+            }
 
     Rectangle {
         id: menuBox
@@ -457,7 +484,7 @@ PanelWindow {
 
         color: {
             var opacityVal = 0.90
-            if (target && target.Window.window && typeof target.Window.window.exclusionMode !== 'undefined') {
+            if (menuWindow.target && menuWindow.target.Window && menuWindow.target.Window.window && typeof menuWindow.target.Window.window.exclusionMode !== 'undefined') {
                 opacityVal = AppService.effectiveBgOpacity
             }
             if (GamemodeService.gamemodeActive) {
@@ -627,12 +654,12 @@ PanelWindow {
                 menuWindow: menuWindow
                 menuLayout: menuLayout
                 actionId: "undo"
-                visible: target ? !target.readOnly : false
-                enabled: target ? target.canUndo : false
+                visible: menuWindow.target ? !menuWindow.target.readOnly : false
+                enabled: menuWindow.target ? menuWindow.target.canUndo : false
                 iconSource: Theme.iconsPath + "undo.svg"
                 labelText: I18n.t("common.actions.undo", "Deshacer")
                 shortcutText: "Ctrl+Z"
-                onTriggered: if (target) target.undo()
+                onTriggered: if (menuWindow.target) menuWindow.target.undo()
             }
 
             MenuRowItem {
@@ -640,12 +667,12 @@ PanelWindow {
                 menuWindow: menuWindow
                 menuLayout: menuLayout
                 actionId: "redo"
-                visible: target ? !target.readOnly : false
-                enabled: target ? target.canRedo : false
+                visible: menuWindow.target ? !menuWindow.target.readOnly : false
+                enabled: menuWindow.target ? menuWindow.target.canRedo : false
                 iconSource: Theme.iconsPath + "redo.svg"
                 labelText: I18n.t("common.actions.redo", "Rehacer")
                 shortcutText: "Ctrl+Shift+Z"
-                onTriggered: if (target) target.redo()
+                onTriggered: if (menuWindow.target) menuWindow.target.redo()
             }
 
             Rectangle {
@@ -664,12 +691,12 @@ PanelWindow {
                 menuWindow: menuWindow
                 menuLayout: menuLayout
                 actionId: "cut"
-                visible: target ? !target.readOnly : false
-                enabled: target ? target.selectedText !== "" : false
+                visible: menuWindow.target ? !menuWindow.target.readOnly : false
+                enabled: menuWindow.target ? menuWindow.target.selectedText !== "" : false
                 iconSource: Theme.iconsPath + "content-cut.svg"
                 labelText: I18n.t("common.actions.cut", "Cortar")
                 shortcutText: "Ctrl+X"
-                onTriggered: if (target) target.cut()
+                onTriggered: if (menuWindow.target) menuWindow.target.cut()
             }
 
             MenuRowItem {
@@ -677,11 +704,11 @@ PanelWindow {
                 menuWindow: menuWindow
                 menuLayout: menuLayout
                 actionId: "copy"
-                enabled: target ? target.selectedText !== "" : false
+                enabled: menuWindow.target ? menuWindow.target.selectedText !== "" : false
                 iconSource: Theme.iconsPath + "content-copy.svg"
                 labelText: I18n.t("common.actions.copy", "Copiar")
                 shortcutText: "Ctrl+C"
-                onTriggered: if (target) target.copy()
+                onTriggered: if (menuWindow.target) menuWindow.target.copy()
             }
 
             MenuRowItem {
@@ -689,12 +716,12 @@ PanelWindow {
                 menuWindow: menuWindow
                 menuLayout: menuLayout
                 actionId: "paste"
-                visible: target ? !target.readOnly : false
-                enabled: target ? target.canPaste : false
+                visible: menuWindow.target ? !menuWindow.target.readOnly : false
+                enabled: menuWindow.target ? menuWindow.target.canPaste : false
                 iconSource: Theme.iconsPath + "content-paste.svg"
                 labelText: I18n.t("common.actions.paste", "Pegar")
                 shortcutText: "Ctrl+V"
-                onTriggered: if (target) target.paste()
+                onTriggered: if (menuWindow.target) menuWindow.target.paste()
             }
 
             MenuRowItem {
@@ -702,13 +729,13 @@ PanelWindow {
                 menuWindow: menuWindow
                 menuLayout: menuLayout
                 actionId: "delete"
-                visible: target ? !target.readOnly : false
-                enabled: target ? target.selectedText !== "" : false
+                visible: menuWindow.target ? !menuWindow.target.readOnly : false
+                enabled: menuWindow.target ? menuWindow.target.selectedText !== "" : false
                 iconSource: Theme.iconsPath + "delete-red.svg"
                 iconBaseColor: "#ff6b6b"
                 labelText: I18n.t("common.actions.delete", "Borrar")
                 shortcutText: "Supr"
-                onTriggered: if (target) target.remove(target.selectionStart, target.selectionEnd)
+                onTriggered: if (menuWindow.target) menuWindow.target.remove(menuWindow.target.selectionStart, menuWindow.target.selectionEnd)
             }
 
             Rectangle {
@@ -727,14 +754,16 @@ PanelWindow {
                 menuWindow: menuWindow
                 menuLayout: menuLayout
                 actionId: "selectAll"
-                enabled: target ? target.text !== "" : false
+                enabled: menuWindow.target ? menuWindow.target.text !== "" : false
                 iconSource: Theme.iconsPath + "select-all.svg"
                 labelText: I18n.t("common.actions.select_all", "Seleccionar todo")
                 shortcutText: "Ctrl+A"
-                onTriggered: if (target) target.selectAll()
+                onTriggered: if (menuWindow.target) menuWindow.target.selectAll()
             }
         }
     }
 }
+    }
+        }
     }
 }
