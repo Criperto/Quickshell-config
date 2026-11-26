@@ -424,20 +424,16 @@ ColumnLayout {
             }
 
             add: Transition {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 }
-            }
-            remove: Transition {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { property: "opacity"; to: 0; duration: 250 }
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutCubic }
             }
             addDisplaced: Transition {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic }
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutCubic }
             }
             removeDisplaced: Transition {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic }
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutCubic }
             }
 
             // Delegate de tarjeta con agrupación y arrastre
@@ -537,7 +533,7 @@ ColumnLayout {
                         spring:  10.00
                         damping: 0.65
                         mass:    1.00
-                        epsilon: 2.00
+                        epsilon: 0.25
                     }
                 }
 

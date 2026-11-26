@@ -70,9 +70,12 @@ Singleton {
     // reutilizamos el timestamp original en lugar de generar uno nuevo, y
     // marcamos la entrada como "replay" para que NotificationOsd no la
     // muestre de nuevo en el toast.
-    property var _persistedTs: ({})        // { String(nid) → { ts: "hh:mm", unread: bool } }
+    property var _persistedTs: ({})             // { String(nid) → { ts: "hh:mm", unread: bool } }
     on_PersistedTsChanged: recalculateUnreadCount()
-    property var _persistedDismissed: []   // [ int ]
+    property var _persistedDismissed: []        // [ int ]
+    property var _persistedHiddenProgress: []   // [ int ]
+    property bool _wasReload: false
+    property bool _tsFileLoadedOk: false
     property bool tsLoaded: false
 
     readonly property string dndFilePath: {
@@ -118,11 +121,21 @@ Singleton {
             root._tsPath
         ]
         running: true
-        onExited: tsFile.path = root._tsPath
+        stdout: SplitParser {
+            onRead: function(line) {
+                if (line.trim() === "reload") root._wasReload = true
+            }
+        }
+        onExited: {
+            if (tsFile.path === root._tsPath) tsFile.reload()
+            else tsFile.path = root._tsPath
+        }
     }
 
     FileView {
         id: tsFile
+        preload: true
+        atomicWrites: true
         printErrors: false
 
         onLoaded: {
@@ -131,11 +144,8 @@ Singleton {
                 if (obj && typeof obj === "object") {
                     if (obj.active && typeof obj.active === "object") {
                         root._persistedTs = obj.active
-                        if (Array.isArray(obj.dismissed)) {
-                            root._persistedDismissed = obj.dismissed
-                        } else {
-                            root._persistedDismissed = []
-                        }
+                        root._persistedDismissed = Array.isArray(obj.dismissed) ? obj.dismissed : []
+                        root._persistedHiddenProgress = Array.isArray(obj.hiddenProgress) ? obj.hiddenProgress : []
                     } else {
                         // Migración desde el formato antiguo plano { nid: ts }
                         var migrated = {}
@@ -144,20 +154,28 @@ Singleton {
                         }
                         root._persistedTs = migrated
                         root._persistedDismissed = []
+                        root._persistedHiddenProgress = []
                     }
+                    root._tsFileLoadedOk = true
                 } else {
                     root._persistedTs = ({})
                     root._persistedDismissed = []
+                    root._persistedHiddenProgress = []
+                    root._tsFileLoadedOk = false
                 }
             } catch(e) {
                 root._persistedTs = ({})
                 root._persistedDismissed = []
+                root._persistedHiddenProgress = []
+                root._tsFileLoadedOk = false
             }
             root.tsLoaded = true
         }
         onLoadFailed: {
             root._persistedTs = ({})
             root._persistedDismissed = []
+            root._persistedHiddenProgress = []
+            root._tsFileLoadedOk = false
             root.tsLoaded = true
         }
     }
@@ -167,17 +185,31 @@ Singleton {
         try {
             var data = {
                 "active": root._persistedTs,
-                "dismissed": root._persistedDismissed
+                "dismissed": root._persistedDismissed,
+                "hiddenProgress": root._persistedHiddenProgress
             }
             tsFile.setText(JSON.stringify(data))
         } catch(e) {}
     }
 
+    function _syncPersistedHiddenProgress(save) {
+        var keys = Object.keys(root._hiddenProgress)
+        var arr = []
+        for (var i = 0; i < keys.length; i++) {
+            var n = parseInt(keys[i], 10)
+            if (!isNaN(n)) arr.push(n)
+        }
+        root._persistedHiddenProgress = arr
+        if (save !== false) root._saveTs()
+    }
+
     function _addDismissed(nid, save) {
         if (save === undefined) save = true
+        var numId = parseInt(nid, 10)
+        var normId = isNaN(numId) ? nid : numId
         var arr = root._persistedDismissed.slice()
-        if (arr.indexOf(nid) === -1) {
-            arr.push(nid)
+        if (arr.indexOf(normId) === -1) {
+            arr.push(normId)
             if (arr.length > 500) arr.shift()
             root._persistedDismissed = arr
             if (save) root._saveTs()
@@ -185,7 +217,9 @@ Singleton {
     }
 
     function isDismissed(nid) {
-        return root._persistedDismissed.indexOf(nid) !== -1
+        var numId = parseInt(nid, 10)
+        var normId = isNaN(numId) ? nid : numId
+        return root._persistedDismissed.indexOf(normId) !== -1
     }
 
     // Badge de no leídas
@@ -391,16 +425,58 @@ Singleton {
     // data : { appIcon, imgSrc, progressValue, buttons, defaultIdentifier, bodyPlain }
     // Retorna "replay" si la notif venía de keepOnReload (no mostrar OSD),
     // "new" si es legítimamente nueva, "update" si es replace-id sobre una existente.
+    function _evictOldestStored() {
+        while (storedModel.count > 30) {
+            var lastIdx = storedModel.count - 1
+            var evictedNid = storedModel.get(lastIdx).notifId
+            storedModel.remove(lastIdx)
+            root._storeIdxCache = ({})
+            if (!root._isInOsd(evictedNid)) {
+                var evObj = root.liveObjects[evictedNid]
+                var evConn = root.liveConns[evictedNid]
+                if (evConn) evConn._dismissing = true
+                if (evObj && evObj.tracked) {
+                    try { evObj.dismiss() } catch(e) {}
+                }
+                root._addDismissed(evictedNid, false)
+                root._removeInternal(evictedNid, false, false)
+            }
+        }
+    }
+
     function addToStore(notif, data) {
         var nid    = notif.id
         var nidKey = String(nid)
+        var fromLastGen = !!notif.lastGeneration
 
         if (_hiddenProgress[nid]) {
             delete _hiddenProgress[nid]
+            _syncPersistedHiddenProgress(false)
         }
 
         // 1. Si está en la lista de descartados, ignorarla y cerrarla D-Bus
         if (isDismissed(nid)) {
+            if (notif && notif.tracked) {
+                try { notif.dismiss() } catch(e) {}
+            }
+            return "dismissed"
+        }
+
+        // 2. Si viene de keepOnReload (lastGeneration) y estaba oculta por el usuario
+        //    como barra de progreso activa, mantenerla oculta hasta el próximo update real.
+        if (fromLastGen && _persistedHiddenProgress.indexOf(parseInt(nid, 10)) !== -1) {
+            _hiddenProgress[nid] = { "notif": notif, "hiddenAt": Date.now() }
+            if (!liveConns[nid]) {
+                var hConn = notifConnComp.createObject(root, { "targetNotif": notif, "nid": nid })
+                liveConns[nid] = hConn; liveConnsChanged()
+            }
+            return "replay"
+        }
+
+        // 3. Si viene de keepOnReload tras un reload con JSON válido pero ya no existía en active,
+        //    fue eliminada o desalojada (>30) antes del reload: cerrarla para no resucitarla.
+        if (fromLastGen && _wasReload && _tsFileLoadedOk && (_persistedTs[nidKey] === undefined) && !notif.transient) {
+            _addDismissed(nid, true)
             if (notif && notif.tracked) {
                 try { notif.dismiss() } catch(e) {}
             }
@@ -433,13 +509,14 @@ Singleton {
         }
 
         // Detectar replay (keepOnReload re-entregando una notif viva).
-        // Si el nid está en el mapa persistido pero NO en el storedModel (que
-        // se recrea junto al singleton), es una re-entrega del server.
-        var isReplay  = tsLoaded && (_persistedTs[nidKey] !== undefined)
+        // `notif.lastGeneration` es la fuente autoritativa de Quickshell C++; el mapa
+        // persistido conserva el timestamp original y estado de lectura.
+        var hasSavedTs = tsLoaded && (_persistedTs[nidKey] !== undefined)
+        var isReplay   = fromLastGen || hasSavedTs
         var timestamp
-        var isUnread = true
+        var isUnread = !fromLastGen
 
-        if (isReplay) {
+        if (hasSavedTs) {
             var saved = _persistedTs[nidKey]
             if (saved && typeof saved === "object") {
                 timestamp = saved.ts
@@ -481,14 +558,7 @@ Singleton {
             root._storeIdxCache = ({})
 
             // Limitar tamaño máximo del historial en memoria a 30 notificaciones (Bounded Buffer)
-            while (storedModel.count > 30) {
-                var lastIdx = storedModel.count - 1
-                var evictedNid = storedModel.get(lastIdx).notifId
-                storedModel.remove(lastIdx)
-                if (!root._isInOsd(evictedNid)) {
-                    root._removeInternal(evictedNid, false, true)
-                }
-            }
+            _evictOldestStored()
 
             // Re-persistir timestamp y unread status
             _persistedTs[nidKey] = { "ts": timestamp, "unread": isUnread }
@@ -580,6 +650,7 @@ Singleton {
         delete _frozenOsdIds[nid]
         delete _dirtyNotifs[String(nid)]
         _hiddenProgress[nid] = { "notif": notifObj, "hiddenAt": Date.now() }
+        _syncPersistedHiddenProgress(false)
 
         if (liveObjects[nid] !== undefined) {
             delete liveObjects[nid]
@@ -587,6 +658,7 @@ Singleton {
         }
 
         _clearPersistedTsEntry(nid, saveTs)
+        if (saveTs) _saveTs()
         _removeStoredEntry(nid)
         _removeFromOsdModelOnly(nid)
         osdItemRemoved(nid)
@@ -609,7 +681,10 @@ Singleton {
             liveObjectsChanged()
         }
 
-        delete _hiddenProgress[nid]
+        if (_hiddenProgress[nid] !== undefined) {
+            delete _hiddenProgress[nid]
+            _syncPersistedHiddenProgress(false)
+        }
         delete _dirtyNotifs[String(nid)]
         delete _frozenOsdIds[nid]
 
@@ -1151,14 +1226,7 @@ Singleton {
             })
             root._storeIdxCache = ({})
 
-            while (storedModel.count > 30) {
-                var lastIdx = storedModel.count - 1
-                var evictedNid = storedModel.get(lastIdx).notifId
-                storedModel.remove(lastIdx)
-                if (!root._isInOsd(evictedNid)) {
-                    root._removeInternal(evictedNid, false, true)
-                }
-            }
+            _evictOldestStored()
 
             _persistedTs[nidKey] = { "ts": ts, "unread": true }
             _persistedTsChanged()
@@ -1226,6 +1294,7 @@ Singleton {
             if (hiddenEntry && hiddenEntry.notif) {
                 var hNotif = hiddenEntry.notif
                 delete _hiddenProgress[nid]
+                _syncPersistedHiddenProgress(false)
                 if (!hNotif.tracked) continue
                 _restoreHiddenProgress(hNotif)
                 continue
@@ -1305,6 +1374,7 @@ Singleton {
 
     // Limpieza al destruir el singleton (evita orfanatos en soft-reload)
     Component.onDestruction: {
+        try { tsFile.waitForJob() } catch(e) {}
         if (dndFileWatcher.running)         dndFileWatcher.running         = false
         if (pidCheckProc.running)           pidCheckProc.running           = false
         if (dndReadProcess.running)         dndReadProcess.running         = false

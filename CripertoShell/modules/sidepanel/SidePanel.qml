@@ -44,6 +44,24 @@ Scope {
         value: root._windowVisible || root._panelOpen
     }
 
+    Binding {
+        target: SidePanelConfig
+        property: "runtimePanelOpen"
+        value: root._windowVisible && root._panelOpen
+    }
+
+    Binding {
+        target: SidePanelConfig
+        property: "runtimePanelScreen"
+        value: (panelWin.screen && panelWin.screen.name) ? panelWin.screen.name : ""
+    }
+
+    Binding {
+        target: SidePanelConfig
+        property: "runtimeNotifsObscured"
+        value: Boolean(root._windowVisible && root._panelOpen && panelCard.sidePanelContent && panelCard.sidePanelContent.notifsObscuredByPanel)
+    }
+
     Timer {
         id: lingerUnloadTimer
         interval: 30000
@@ -496,10 +514,21 @@ Scope {
             }
         }
 
-        // Input mask: limita los eventos de mouse al backdrop y panelCard.
-        // La zona del MainPanel queda fuera de la máscara para permitir interacción libre (workspaces, etc.)
+        // Input mask: limita los eventos de mouse al backdrop y panelCard,
+        // excluyendo el área activa del OSD para permitir interacción directa cuando el OSD se desplaza.
         mask: Region {
             item: backdropMouseArea
+            Region {
+                readonly property bool hasOsdMask: SidePanelConfig.runtimeOsdW > 0
+                    && SidePanelConfig.runtimeOsdH > 0
+                    && panelWin.screen !== null
+                    && SidePanelConfig.runtimePanelScreen === panelWin.screen.name
+                intersection: Intersection.Subtract
+                x: hasOsdMask ? SidePanelConfig.runtimeOsdX : 0
+                y: hasOsdMask ? SidePanelConfig.runtimeOsdY : 0
+                width: hasOsdMask ? SidePanelConfig.runtimeOsdW : 0
+                height: hasOsdMask ? SidePanelConfig.runtimeOsdH : 0
+            }
         }
 
     }

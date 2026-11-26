@@ -393,6 +393,15 @@ Singleton {
     signal requestOpenWithSubmenu(string name, string param)
     signal requestToggle()
 
+    // Estado runtime compartido entre SidePanel y NotificationOsd (no persistido)
+    property bool runtimePanelOpen: false
+    property string runtimePanelScreen: ""
+    property bool runtimeNotifsObscured: false
+    property int runtimeOsdX: 0
+    property int runtimeOsdY: 0
+    property int runtimeOsdW: 0
+    property int runtimeOsdH: 0
+
     function openWithSubmenu(name, param) {
         requestOpenWithSubmenu(name || "", param || "")
     }

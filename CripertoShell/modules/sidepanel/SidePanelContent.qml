@@ -132,7 +132,8 @@ ClippingRectangle {
         Theme.surface, 0.05, -0.04,
         (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled) ? 1.0 : 0.72)
     readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen || trayMenuOpen || powerprofileMenuOpen || wallpaperMenuOpen
-    readonly property bool isNormalMenuVisible: visible && activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !powerprofileMenuOpen && !wallpaperMenuOpen && !(trayMenuOpen && trayDetailView && trayDetailView.currentApp !== null)
+    readonly property bool notifsObscuredByPanel: activePage !== 0 || wifiMenuOpen || btMenuOpen || volMenuOpen || wallpaperMenuOpen || (trayMenuOpen && trayDetailView && trayDetailView.currentApp !== null)
+    readonly property bool isNormalMenuVisible: visible && !notifsObscuredByPanel && !recordingMenuOpen && !powerprofileMenuOpen
     onIsNormalMenuVisibleChanged: {
         if (isNormalMenuVisible) osdDismissCheckTimer.restart()
         else osdDismissCheckTimer.stop()

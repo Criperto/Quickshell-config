@@ -20,14 +20,15 @@ Scope {
         return HyprlandEvents.resolveFocusedScreen();
     }
 
+    function _cleanBodyRaw(raw: string): string {
+        if (!raw) return "";
+        return String(raw).replace(/^(?:\s|<br\s*\/?>)+|(?:\s|<br\s*\/?>)+$/gi, "");
+    }
+
     readonly property ShellScreen currentFocusedScreen: resolveFocusedScreen()
     readonly property bool isLeftSide: SidePanelConfig.position === "izquierda"
     readonly property bool barAtBottom: BarStyleConfig.barAtBottom
-    readonly property bool barVisible: !(Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen)
     readonly property real sideMargin: HyprlandConfig.gapsOut
-    readonly property real verticalGap: (barVisible && !BarStyleConfig.autoHide)
-        ? (BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
-        : HyprlandConfig.gapsOut
     readonly property color accentTextColor: Theme.readableOn(Theme.accent, BarStyleConfig.appletBgColor, 4.5)
 
     property int draggingNid: -1
@@ -47,6 +48,43 @@ Scope {
         Scope {
             id: screenScope
             required property ShellScreen modelData
+
+            property int _fsTick: 0
+            Connections {
+                target: HyprlandEvents
+                function onFullscreenChanged() { screenScope._fsTick++; }
+            }
+
+            readonly property var screenMonitor: {
+                var _t = HyprlandEvents.monitorsVersion + screenScope._fsTick;
+                return screenScope.modelData ? HyprlandEvents.getMonitor(screenScope.modelData) : null;
+            }
+
+            readonly property bool screenHasFullscreen: {
+                var _t = HyprlandEvents.workspacesVersion + HyprlandEvents.monitorsVersion + screenScope._fsTick;
+                var mon = screenScope.screenMonitor;
+                if (mon && mon.activeWorkspace) {
+                    return !!mon.activeWorkspace.hasFullscreen;
+                }
+                if (screenScope.modelData && root.currentFocusedScreen
+                    && screenScope.modelData.name === root.currentFocusedScreen.name) {
+                    return !!(Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen);
+                }
+                return false;
+            }
+
+            readonly property bool barVisible: !screenScope.screenHasFullscreen
+                && !BarStyleConfig.forceHidden
+                && !BarStyleConfig.autoHide
+
+            property real verticalGap: barVisible
+                ? (BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
+                : HyprlandConfig.gapsOut
+
+            Behavior on verticalGap {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 0.25 }
+            }
 
             readonly property bool isTargetScreen: {
                 if (!screenScope.modelData) return false;
@@ -83,6 +121,7 @@ Scope {
                 active: screenScope.isTargetScreen && (NotificationStore.osdModel.count > 0 || screenScope._osdLinger)
 
                 PanelWindow {
+                    id: osdWin
                     screen:                      screenScope.modelData
                     WlrLayershell.namespace:     "notif_osd"
                     WlrLayershell.layer:         WlrLayer.Overlay
@@ -92,6 +131,36 @@ Scope {
                     exclusiveZone: -1
                     exclusionMode: ExclusionMode.Ignore
                     color: "transparent"
+
+                    readonly property bool _reportOsdRect: NotificationStore.osdModel.count > 0
+                        && SidePanelConfig.runtimePanelOpen
+                        && screenScope.modelData
+                        && SidePanelConfig.runtimePanelScreen === screenScope.modelData.name
+
+                    Binding {
+                        target: SidePanelConfig
+                        property: "runtimeOsdX"
+                        value: Math.round(cardList.x)
+                        when: osdWin._reportOsdRect
+                    }
+                    Binding {
+                        target: SidePanelConfig
+                        property: "runtimeOsdY"
+                        value: Math.round(cardList.y)
+                        when: osdWin._reportOsdRect
+                    }
+                    Binding {
+                        target: SidePanelConfig
+                        property: "runtimeOsdW"
+                        value: Math.round(cardList.width)
+                        when: osdWin._reportOsdRect
+                    }
+                    Binding {
+                        target: SidePanelConfig
+                        property: "runtimeOsdH"
+                        value: Math.round(cardList.height)
+                        when: osdWin._reportOsdRect
+                    }
 
                     ListView {
                         id: cardList
@@ -104,22 +173,40 @@ Scope {
                                     : (SidePanelConfig.panelWidth - 32)
                             )
                         )
+                        readonly property bool shiftAsideForPanel: SidePanelConfig.runtimePanelOpen
+                            && SidePanelConfig.runtimeNotifsObscured
+                            && screenScope.modelData
+                            && SidePanelConfig.runtimePanelScreen === screenScope.modelData.name
+                        readonly property real panelOffset: SidePanelConfig.effectiveMargin
+                            + SidePanelConfig.panelWidth
+                            + HyprlandConfig.gapsOut
+                        readonly property real baseX: root.isLeftSide
+                            ? root.sideMargin
+                            : (parent.width - width - root.sideMargin)
+                        readonly property real shiftedX: root.isLeftSide
+                            ? panelOffset
+                            : (parent.width - width - panelOffset)
+                        readonly property real minX: root.sideMargin
+                        readonly property real maxX: Math.max(root.sideMargin, parent.width - width - root.sideMargin)
+                        readonly property real targetX: Math.max(minX, Math.min(maxX, shiftAsideForPanel ? shiftedX : baseX))
+
                         width:       targetCardWidth
                         height:      contentHeight
                         clip:        false
-                        spacing:     NotifOsdConfig.pillSpacing
+                        spacing:     0
                         model:       NotificationStore.osdModel
-                        x:           root.isLeftSide ? root.sideMargin : (parent.width - width - root.sideMargin)
+                        x:           targetX
                         y:           root.barAtBottom
-                            ? (parent.height - contentHeight - root.verticalGap)
-                            : root.verticalGap
+                            ? (parent.height - contentHeight - screenScope.verticalGap)
+                            : screenScope.verticalGap
                         interactive: false
 
-                        addDisplaced: Transition {
+                        Behavior on x {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            NumberAnimation { property: "y"; duration: 150; easing.type: Easing.OutCubic }
+                            SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 0.25 }
                         }
-                        removeDisplaced: Transition {
+
+                        addDisplaced: Transition {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { property: "y"; duration: 150; easing.type: Easing.OutCubic }
                         }
@@ -149,13 +236,25 @@ Scope {
                             }
 
                             readonly property real slideDist: cardList.width + root.sideMargin + 24
+                            readonly property int modelIndex: index
+                            property int _lastValidIndex: modelIndex >= 0 ? modelIndex : 0
+                            readonly property int effectiveIndex: modelIndex >= 0 ? modelIndex : _lastValidIndex
+                            property real animatedGap: (effectiveIndex > 0) ? NotifOsdConfig.pillSpacing : 0
                             property real collapseFactor: 1.0
                             property real entryOffsetX:   root.isLeftSide ? -slideDist : slideDist
                             property real exitOffsetX:    0
+                            property bool wasSwiped:      false
+
+                            onModelIndexChanged: if (modelIndex >= 0) _lastValidIndex = modelIndex
+
+                            Behavior on animatedGap {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                            }
 
                             opacity: 0
                             width:   cardList.width
-                            height:  card.height * collapseFactor
+                            height:  (card.height + animatedGap) * collapseFactor
 
                             Component.onCompleted: addAnim.start()
                             ListView.onAdd: if (!addAnim.running && opacity < 1) addAnim.start()
@@ -191,22 +290,22 @@ Scope {
                                         target: del
                                         property: "opacity"
                                         from: del.opacity; to: 0
-                                        duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 220 : 0
+                                        duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive && !del.wasSwiped) ? 200 : 0
                                         easing.type: Easing.InCubic
                                     }
                                     NumberAnimation {
                                         target: del
                                         property: "collapseFactor"
                                         from: 1; to: 0
-                                        duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 240 : 0
-                                        easing.type: Easing.InCubic
+                                        duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? (del.wasSwiped ? 150 : 220) : 0
+                                        easing.type: del.wasSwiped ? Easing.OutCubic : Easing.InCubic
                                     }
                                     NumberAnimation {
                                         target: del
                                         property: "exitOffsetX"
                                         from: 0
-                                        to: root.isLeftSide ? -del.slideDist : del.slideDist
-                                        duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 240 : 0
+                                        to: del.wasSwiped ? 0 : (root.isLeftSide ? -del.slideDist : del.slideDist)
+                                        duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive && !del.wasSwiped) ? 220 : 0
                                         easing.type: Easing.InCubic
                                     }
                                 }
@@ -217,6 +316,7 @@ Scope {
 
                                 property real dragX: 0
 
+                                y:      del.animatedGap * del.collapseFactor
                                 width:  del.width
                                 height: cardContent.implicitHeight + 16
                                 radius: HyprlandConfig.rounding
@@ -231,7 +331,7 @@ Scope {
                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                              && (typeof dragHandler !== "undefined" && !dragHandler.active)
                                              && !dismissSwipeAnim.running
-                                    SpringAnimation { spring: 8.5; damping: 0.88; mass: 0.45; epsilon: 0.25 }
+                                    SpringAnimation { spring: 7.0; damping: 0.80; mass: 1.0; epsilon: 0.25 }
                                 }
 
                                 color: Qt.rgba(
@@ -296,7 +396,10 @@ Scope {
                                     property: "dragX"
                                     duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 200 : 0
                                     easing.type: Easing.OutCubic
-                                    onFinished: NotificationStore.removeFromOsd(del.nid, false)
+                                    onFinished: {
+                                        del.wasSwiped = true
+                                        NotificationStore.removeFromOsd(del.nid, false)
+                                    }
                                 }
 
                                 MouseArea {
@@ -408,12 +511,12 @@ Scope {
 
                                     Text {
                                         width: parent.width
-                                        text: del.bodyRaw
+                                        text: root._cleanBodyRaw(del.bodyRaw)
                                         textFormat: Text.StyledText
                                         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.72)
                                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
                                         wrapMode: Text.WordWrap
-                                        visible: del.bodyRaw !== ""
+                                        visible: text !== ""
                                         onLinkActivated: Qt.openUrlExternally(link)
                                     }
 
