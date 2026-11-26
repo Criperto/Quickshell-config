@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # seed-lockscreen-presets.sh
-# Si no existen presets de usuario en CripertoShell/presets/lockscreens/,
+# Si no existen presets de usuario en ~/.config/cripertoshell/presets/lockscreens/,
 # duplica modules/lockscreen/presets/default.json con el nombre localizado
 # en minúsculas/guion bajo según el idioma activo (i18n.conf o $LANG),
 # crea el symlink active.json y actualiza activePreset en lockscreen.conf.
@@ -10,7 +10,7 @@ XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 QS_DIR="${1:-$XDG_CFG/quickshell/CripertoShell}"
 CFG_DIR="${2:-$XDG_CFG/cripertoshell}"
 
-PRESETS_DIR="$QS_DIR/presets/lockscreens"
+PRESETS_DIR="$CFG_DIR/presets/lockscreens"
 FALLBACK_DEFAULT="$QS_DIR/modules/lockscreen/presets/default.json"
 LOCK_CONF="$CFG_DIR/lockscreen.conf"
 I18N_CONF="$CFG_DIR/i18n.conf"

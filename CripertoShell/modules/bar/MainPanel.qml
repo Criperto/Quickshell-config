@@ -1,7 +1,6 @@
 // Barra de estado superior
 
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Bluetooth
@@ -12,9 +11,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import CripertoShell 1.0
-import "./modules/overview"
-import "./modules/bar"
-import "./modules/bar/widgets"
 
 Variants {
     model: Quickshell.screens
@@ -89,11 +85,7 @@ Scope {
         screen: screenScope.modelData
     }
 
-    readonly property var _monitor: overlapController.monitor
-    readonly property int _activeWsId: overlapController.activeWsId
-    readonly property var _currentWsToplevels: overlapController.currentWsToplevels
     readonly property bool _hasFullscreenWindow: overlapController.hasFullscreenWindow
-    readonly property rect _barRect: overlapController.barRect
     readonly property bool _anyOverlap: overlapController.anyOverlap
     readonly property bool _isBarVisibleToUser: screenScope._barShown && !screenScope._hasFullscreenWindow
 

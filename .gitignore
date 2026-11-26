@@ -10,10 +10,9 @@ quickshell
 Designs/
 
 # Archivos dinámicos y temporales de CripertoShell
-CripertoShell/wallpaper_searcher/state.json
 **/__pycache__/
 
-# Presets de lockscreen personalizados del usuario (locales)
+# Obsoleto: los presets de lockscreen del usuario ahora residen en $XDG_CONFIG_HOME/cripertoshell/presets/lockscreens/
 CripertoShell/presets/lockscreens/
 
 # Diccionarios ortográficos descargados dinámicamente (se preserva es_AR por defecto)
@@ -26,6 +25,6 @@ CripertoShell/languages/spellcheck/.dicts_stamp
 CripertoShell/tools/qs-helper/target/
 CripertoShell/bin/
 bin/
-CripertoShell/scripts/quickshell-deps/pkg/
-CripertoShell/scripts/quickshell-deps/src/
+CripertoShell/scripts/setup/quickshell-deps/pkg/
+CripertoShell/scripts/setup/quickshell-deps/src/
 *.pkg.tar.*

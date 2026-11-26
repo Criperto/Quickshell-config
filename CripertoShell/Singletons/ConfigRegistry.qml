@@ -6,7 +6,6 @@
 // del singleton → onXChanged → saveConfig() → .conf escrito → hot-reload
 // del resto de consumidores via FileView.watchChanges.
 import CripertoShell 1.0
-import "."
 import QtQuick
 import Quickshell
 pragma Singleton

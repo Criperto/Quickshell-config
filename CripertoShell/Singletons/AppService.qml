@@ -849,7 +849,7 @@ done
     function launchShortcutsViewer() {
         var home = Quickshell.env("HOME") || ""
         var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
-        var svPath = shellRoot + "/shortcuts_viewer/shortcuts-viewer.qml"
+        var svPath = shellRoot + "/modules/shortcuts_viewer/shortcuts-viewer.qml"
 
         var isRunning = false
         if (root.isHyprland) {
@@ -1022,7 +1022,7 @@ done
         var home = Quickshell.env("HOME") || ""
         var shellRoot = Quickshell.shellDir ? Quickshell.shellDir.toString().replace("file://", "") : ((Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/quickshell/CripertoShell")
         var qmlImport = home + "/.config/quickshell:" + home + "/.config"
-        var svPath = shellRoot + "/shortcuts_viewer/shortcuts-viewer.qml"
+        var svPath = shellRoot + "/modules/shortcuts_viewer/shortcuts-viewer.qml"
         var svName = I18n.t("launcher.shortcuts_viewer.title", "Atajos del sistema")
         var svGeneric = I18n.t("launcher.shortcuts_viewer.subtitle", "Visor de atajos de teclado")
         var svComment = I18n.t("launcher.shortcuts_viewer.comment", "Visualizador interactivo de atajos de teclado del sistema")

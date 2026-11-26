@@ -7,7 +7,7 @@ import CripertoShell 1.0
 Scope {
     id: root
 
-    readonly property string sideFilePath: Qt.resolvedUrl("side.conf").toString().replace("file://", "")
+    readonly property string sideFilePath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/game_overlay.conf"
     readonly property string lastMenuCachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-gameoverlay-lastmenu.txt"
 
     property string side: "left"

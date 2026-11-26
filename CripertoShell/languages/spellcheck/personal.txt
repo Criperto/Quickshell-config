@@ -1,3 +1,0 @@
-quickshell
-lockscreen
-Hyprland

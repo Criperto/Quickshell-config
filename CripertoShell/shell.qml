@@ -1,5 +1,4 @@
 // shell.qml — Raíz del shell de Quickshell
-//import "./keyboard_layout"
 
 import CripertoShell 1.0
 import "./modules/overview"
@@ -8,14 +7,8 @@ import "./modules/game_overlay"
 import "./modules/lockscreen"
 import "./modules/wlogout"
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
-import Quickshell.Services.Pipewire
-import Quickshell.Services.SystemTray
-import Quickshell.Wayland
-import Quickshell.Widgets
 
 ShellRoot {
     id: shellRoot
@@ -24,13 +17,6 @@ ShellRoot {
     // El reload ahora se realiza exclusivamente vía IPC (qs-reload o qs ipc call shell reload)
     settings.watchFiles: false
 
-    // Tracking de applets ya abiertos (carga diferida con _openedOnce)
-    // Los applets poco usados (Calendar/Privacy/Recording/Bluetooth) se
-    // instancian en un Loader que se activa la primera vez que se abren y
-    // permanece activo tras cerrarse (cacheado en RAM para segunda apertura
-    // instantánea). Ahorra los Process/Timer/bindings que viven en sus Scopes
-    // durante el idle inicial. Mapa nombre→bool.
-    property var _openedApplets: ({})
     property string _blockedReloadMode: ""
     property bool _welcomeBootChecked: false
 
@@ -397,9 +383,6 @@ ShellRoot {
             sidePanel.openWithSubmenu("wifi");
         }
 
-        function tray() {
-        }
-
         function battery() {
             sidePanel.openWithSubmenu("battery");
         }
@@ -499,11 +482,8 @@ ShellRoot {
     }
 
 
-    // Registra el StatusNotifierWatcher en DBus desde el arranque.
-    // Antes había un Scope vacío con `readonly property int _trayCount: SystemTray.items.values.length`
-    // para forzar la instanciación del servicio SystemTray. Ya no hace falta:
-    // SystemTrayApplet (que referencia SystemTray.items) se carga al arranque y
-    // dispara la instanciación del servicio por sí solo.
+    // Registra el StatusNotifierWatcher en DBus desde el arranque vía SidePanel
+    // (SystemTraySubmenu referencia SystemTray.items al instanciarse con SidePanel).
 
     // Applets
 
@@ -532,9 +512,9 @@ ShellRoot {
     Background {
     }
 
-    // Subcarpetas internas (primera letra mayúscula): Singletons/, Applets/,
-    // Services/, Overview/, modules/ (bar, launcher, osd, polkit, overview, sidepanel).
-    // También MainPanel.qml y Theme.qml en raíz.
+    // Subcarpetas internas: Singletons/, Services/, ui/,
+    // modules/ (bar, launcher, osd, polkit, overview, sidepanel, settings,
+    // game_overlay, lockscreen, wlogout, background, shortcuts_viewer, slurp, welcome).
 
     // Cascarón visual único compartido entre AppLauncher y CustomLauncher:
     // permite cambiar entre apps/clipboard/emoji y menús custom sin cerrar ni
@@ -570,7 +550,7 @@ ShellRoot {
     PolkitDialog {
     }
 
-    // Askpass GUI para sudo — disparado por SUDO_ASKPASS=~/.config/quickshell/modules/polkit/asksudo.
+    // Askpass GUI para sudo — disparado por SUDO_ASKPASS=~/.config/quickshell/CripertoShell/modules/polkit/asksudo.
     SudoAskDialog {
     }
 

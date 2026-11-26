@@ -1,0 +1,8 @@
+{
+  "name": "CripertoShell",
+  "version": "0.2.0",
+  "schemaVersion": 1,
+  "qsHelperVersion": "0.1.0",
+  "channel": "stable",
+  "repo": "https://github.com/Criperto/Quickshell-config"
+}

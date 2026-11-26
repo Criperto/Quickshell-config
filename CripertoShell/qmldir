@@ -4,7 +4,7 @@ module CripertoShell
 
 
 # Singletons globales
-singleton Theme              1.0 Theme.qml
+singleton Theme              1.0 Singletons/Theme.qml
 singleton I18n               1.0 Singletons/I18n.qml
 singleton WifiState          1.0 Singletons/WifiState.qml
 singleton BluetoothState     1.0 Singletons/BluetoothState.qml
@@ -54,8 +54,6 @@ singleton WeatherService        1.0 Singletons/WeatherService.qml
 singleton LockscreenConfig      1.0 Singletons/LockscreenConfig.qml
 singleton WallpaperMaskService  1.0 Singletons/WallpaperMaskService.qml
 singleton BooruService          1.0 modules/sidepanel/submenus/wallpaper_searcher/BooruService.qml
-singleton SpellConfig           1.0 Singletons/SpellConfig.qml
-singleton SpellService          1.0 Singletons/SpellService.qml
 singleton EnergyConfig          1.0 Singletons/EnergyConfig.qml
 singleton PowerManagementService 1.0 Singletons/PowerManagementService.qml
 singleton DesktopHideService    1.0 Singletons/DesktopHideService.qml
@@ -84,7 +82,7 @@ SettingsSpinBox      1.0 modules/settings/SettingsSpinBox.qml
 SettingsTabPill      1.0 modules/settings/SettingsTabPill.qml
 SettingsActionButton 1.0 modules/settings/SettingsActionButton.qml
 PathPickerField      1.0 modules/settings/PathPickerField.qml
-MainPanel        1.0 MainPanel.qml
+MainPanel        1.0 modules/bar/MainPanel.qml
 Background       1.0 modules/background/Background.qml
 WallpaperSelector 1.0 modules/background/WallpaperSelector.qml
 WallpaperCard    1.0 modules/background/WallpaperCard.qml
@@ -102,15 +100,15 @@ MenuMarqueeText  1.0 modules/launcher/MenuMarqueeText.qml
 PolkitDialog     1.0 modules/polkit/PolkitDialog.qml
 SudoAskDialog    1.0 modules/polkit/SudoAskDialog.qml
 AuthDialogShell  1.0 modules/polkit/AuthDialogShell.qml
-BatteryPill        1.0 Services/BatteryPill.qml
-RecordingToggles   1.0 Services/RecordingToggles.qml
-MediaCoverBackdrop 1.0 Services/MediaCoverBackdrop.qml
-MediaIconButton    1.0 Services/MediaIconButton.qml
-VolumeSliderRow          1.0 Services/VolumeSliderRow.qml
-DeviceSelector           1.0 Services/DeviceSelector.qml
-NotificationIconBadge    1.0 Services/NotificationIconBadge.qml
-NotificationProgressBar  1.0 Services/NotificationProgressBar.qml
-NotificationActionButton 1.0 Services/NotificationActionButton.qml
+BatteryPill        1.0 modules/bar/widgets/BatteryPill.qml
+RecordingToggles   1.0 modules/sidepanel/components/RecordingToggles.qml
+MediaCoverBackdrop 1.0 modules/bar/widgets/MediaCoverBackdrop.qml
+MediaIconButton    1.0 modules/bar/widgets/MediaIconButton.qml
+VolumeSliderRow          1.0 modules/sidepanel/components/VolumeSliderRow.qml
+DeviceSelector           1.0 modules/sidepanel/components/DeviceSelector.qml
+NotificationIconBadge    1.0 modules/osd/NotificationIconBadge.qml
+NotificationProgressBar  1.0 modules/osd/NotificationProgressBar.qml
+NotificationActionButton 1.0 modules/osd/NotificationActionButton.qml
 
 MediaPlayer        1.0 modules/bar/MediaPlayer.qml
 
@@ -122,14 +120,14 @@ UnifiedOsd       1.0 modules/osd/UnifiedOsd.qml
 WifiMonitor          1.0 Services/WifiMonitor.qml
 BluetoothMonitor     1.0 Services/BluetoothMonitor.qml
 UsbMonitor           1.0 Services/UsbMonitor.qml
-AppIcon              1.0 Services/AppIcon.qml
-WaveProgressBar      1.0 Services/WaveProgressBar.qml
+AppIcon              1.0 ui/AppIcon.qml
+WaveProgressBar      1.0 ui/WaveProgressBar.qml
 ScreencopyScheduler  1.0 Services/ScreencopyScheduler.qml
 
-ContextMenu          1.0 Services/ContextMenu.qml
-MenuRowItem          1.0 Services/MenuRowItem.qml
-CustomScrollBar      1.0 Services/CustomScrollBar.qml
-CustomTextCursor     1.0 Services/CustomTextCursor.qml
+ContextMenu          1.0 ui/ContextMenu.qml
+MenuRowItem          1.0 ui/MenuRowItem.qml
+CustomScrollBar      1.0 ui/CustomScrollBar.qml
+CustomTextCursor     1.0 ui/CustomTextCursor.qml
 BarOverlapController 1.0 modules/bar/BarOverlapController.qml
 PrivacyDotWindow     1.0 modules/bar/PrivacyDotWindow.qml
 WorkspacesWidget     1.0 modules/bar/widgets/WorkspacesWidget.qml
@@ -160,7 +158,7 @@ SourceChips      1.0 modules/sidepanel/submenus/wallpaper_searcher/SourceChips.q
 GameOverlaySessionState 1.0 modules/game_overlay/GameOverlaySessionState.qml
 GameOverlayApplet 1.0 modules/game_overlay/GameOverlayApplet.qml
 GameOverlay      1.0 modules/game_overlay/GameOverlay.qml
-SlurpOverlay     1.0 Services/SlurpOverlay.qml
+SlurpOverlay     1.0 modules/slurp/SlurpOverlay.qml
 SlurpApplet      1.0 modules/slurp/SlurpApplet.qml
 
 
