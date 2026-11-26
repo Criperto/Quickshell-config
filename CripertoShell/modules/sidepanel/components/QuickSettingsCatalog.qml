@@ -466,8 +466,7 @@ QtObject {
         }
         if (id === "powermenu") {
             if (p) p.closeRequested();
-            var qmlImport = (Quickshell.env("HOME") || "") + "/.config/quickshell:" + (Quickshell.env("HOME") || "") + "/.config";
-            Quickshell.execDetached(["env", "-u", "QS_CONFIG_NAME", "QML_IMPORT_PATH=" + qmlImport, "/usr/bin/qs", "--no-duplicate", "-p", ConfigIO.shellDir + "/modules/wlogout/shell.qml"]);
+            SidePanelConfig.triggerWlogout();
             return;
         }
 

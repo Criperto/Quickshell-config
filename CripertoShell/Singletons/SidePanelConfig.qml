@@ -392,6 +392,7 @@ Singleton {
     // Señales y Métodos de Control Unidireccional
     signal requestOpenWithSubmenu(string name, string param)
     signal requestToggle()
+    signal requestWlogout()
 
     // Estado runtime compartido entre SidePanel y NotificationOsd (no persistido)
     property bool runtimePanelOpen: false
@@ -408,6 +409,10 @@ Singleton {
 
     function toggle() {
         requestToggle()
+    }
+
+    function triggerWlogout() {
+        requestWlogout()
     }
 
     ConfigBinder { target: root; configName: "sidepanel" }

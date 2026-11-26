@@ -157,7 +157,8 @@ exec_main() {
             ;;
         system)
             close_launcher
-            qs -p "$SHELL_ROOT/modules/wlogout/shell.qml" &>/dev/null &
+            qs -c CripertoShell ipc call wlogout open >/dev/null 2>&1 \
+                || qs -p "$SHELL_ROOT/modules/wlogout/shell.qml" &>/dev/null &
             ;;
     esac
 }
