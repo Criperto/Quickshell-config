@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# qs-files — Wrapper Nivel 3 para el explorador rápido de archivos de CripertoShell.
+
+unset QS_CONFIG_NAME
+SCRIPT_DIR="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" && pwd)"
+SHELL_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+QS_BASE="$(cd "$SHELL_DIR/.." && pwd)"
+CFG_BASE="$(cd "$QS_BASE/.." && pwd)"
+export QML_IMPORT_PATH="${QS_BASE}:${CFG_BASE}"
+
+exec bash "$SHELL_DIR/scripts/runtime/file-explorer.sh" "$@"

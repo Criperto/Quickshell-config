@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# qs-shortcuts — Wrapper Nivel 3 para abrir el visor de atajos de CripertoShell.
+
+unset QS_CONFIG_NAME
+SCRIPT_DIR="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" && pwd)"
+SHELL_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+QS_BASE="$(cd "$SHELL_DIR/.." && pwd)"
+CFG_BASE="$(cd "$QS_BASE/.." && pwd)"
+export QML_IMPORT_PATH="${QS_BASE}:${CFG_BASE}"
+
+TARGET_QML="$SHELL_DIR/modules/shortcuts_viewer/shortcuts-viewer.qml"
+[[ -f "$TARGET_QML" ]] || TARGET_QML="$SHELL_DIR/shortcuts_viewer/shortcuts-viewer.qml"
+
+exec qs -p "$TARGET_QML" "$@"

@@ -15,8 +15,6 @@ PowerButtonSection 1.0 PowerButtonSection.qml
 PresetsTab 1.0 PresetsTab.qml
 ShapeGeometrySection 1.0 ShapeGeometrySection.qml
 StateSimTab 1.0 StateSimTab.qml
-StyleTab 1.0 StyleTab.qml
-TransformTab 1.0 TransformTab.qml
 TypographySection 1.0 TypographySection.qml
 WallpaperMaskSection 1.0 WallpaperMaskSection.qml
 ObjectDesignTab 1.0 ObjectDesignTab.qml

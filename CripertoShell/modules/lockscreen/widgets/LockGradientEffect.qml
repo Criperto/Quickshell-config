@@ -44,5 +44,5 @@ ShaderEffect {
     property vector4d c6: _packed.c6
     property vector4d c7: _packed.c7
 
-    fragmentShader: Qt.resolvedUrl("shaders/gradient_fill.frag.qsb")
+    fragmentShader: Qt.resolvedUrl("../../../Services/shaders/gradient_fill.frag.qsb")
 }

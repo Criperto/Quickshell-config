@@ -258,7 +258,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
     if [[ -f "$REMBG_SCRIPT" && ! -f "$CACHE_DIR/rembg.disabled" ]]; then
         REMBG_MODEL=""
         REMBG_CHOKE="1.5"
-        ACTIVE_PRESET="$SHELL_ROOT/presets/lockscreens/active.json"
+        ACTIVE_PRESET="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/presets/lockscreens/active.json"
         [[ -f "$ACTIVE_PRESET" ]] || ACTIVE_PRESET="$SHELL_ROOT/modules/lockscreen/presets/default.json"
         MASK_INDEX="$CACHE_DIR/masks/index.json"
 
@@ -326,7 +326,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
                 local rembg_py="${XDG_DATA_HOME:-$HOME/.local/share}/quickshell/rembg_venv/bin/python3"
                 [[ -x "$rembg_py" ]] || rembg_py="python3"
                 [[ -n "$TARGET_MON" ]] && mon_opt=("--monitor" "$TARGET_MON")
-                out_json=$(nice -n 19 "$rembg_py" "$REMBG_SCRIPT" --image "$ABS_WALL_PATH" --model "$REMBG_MODEL" --choke "$REMBG_CHOKE" "${mon_opt[@]}" 2>>"$CACHE_DIR/rembg.log" || echo "{}")
+                out_json=$(nice -n 19 "$rembg_py" -B "$REMBG_SCRIPT" --image "$ABS_WALL_PATH" --model "$REMBG_MODEL" --choke "$REMBG_CHOKE" "${mon_opt[@]}" 2>>"$CACHE_DIR/rembg.log" || echo "{}")
                 local bg_mask
                 bg_mask=$(echo "$out_json" | jq -r '.mask_path // empty' 2>/dev/null || echo "")
                 if [[ -n "$bg_mask" && -f "$bg_mask" ]]; then

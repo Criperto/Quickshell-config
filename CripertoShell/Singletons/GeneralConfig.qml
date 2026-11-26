@@ -88,8 +88,8 @@ Singleton {
         return Math.max(0, osdEdgeGap)
     }
 
-    // Sincronización bidireccional con side.conf del Game Overlay
-    readonly property string sideConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/modules/game_overlay/side.conf"
+    // Sincronización bidireccional con game_overlay.conf del Game Overlay
+    readonly property string sideConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/game_overlay.conf"
     property bool _syncingSideConf: false
 
     FileView {
@@ -132,6 +132,7 @@ Singleton {
         if (root._syncingSideConf) return
         var sideStr = isRight ? "right" : "left"
         var cmd = "FILE='" + root.sideConfPath + "'; " +
+            "mkdir -p \"$(dirname \"$FILE\")\"; " +
             "if [ -f \"$FILE\" ]; then " +
             "  sed -i 's/^side[[:space:]]*=.*/side = " + sideStr + "/' \"$FILE\"; " +
             "else " +

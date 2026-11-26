@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # bootstrap-shell.sh — Prepara CripertoShell para ejecutarse de forma autosuficiente
-# Compila qs-helper, vincula comandos en ~/.local/bin, instala temas GTK locales si faltan
+# Compila qs-helper, delega permisos/symlinks/temas/migraciones a post-update.sh
 # y genera una paleta matugen inicial usando assets/default-wallpaper.jpg.
 
 SETUP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -10,7 +10,6 @@ SHELL_ROOT="$(cd "$SETUP_DIR/../.." && pwd)"
 SCRIPTS_DIR="$SHELL_ROOT/scripts"
 DEFAULT_WP="$SHELL_ROOT/assets/default-wallpaper.jpg"
 LOCAL_BIN="${HOME}/.local/bin"
-THEMES_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/themes"
 WAL_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/wal"
 
 missing=()
@@ -25,32 +24,14 @@ if (( ${#missing[@]} > 0 )); then
     exit 1
 fi
 
-echo "==> Asegurando permisos de ejecución en scripts..."
-find "$SCRIPTS_DIR" -type f -name '*.sh' -exec chmod +x {} +
-chmod +x "$SCRIPTS_DIR/cli/qs-lock" "$SCRIPTS_DIR/cli/qs-reload" "$SCRIPTS_DIR/cli/qs-slurp" "$SCRIPTS_DIR/cli/qs-custom-launcher" "$SCRIPTS_DIR/cli/qs-wlogout"
-
-mkdir -p "$LOCAL_BIN" "$THEMES_DIR" "$WAL_CACHE"
+mkdir -p "$WAL_CACHE"
 
 echo "==> Compilando y vinculando qs-helper..."
 "$SCRIPTS_DIR/setup/build-helper.sh"
 
-echo "==> Vinculando comandos en $LOCAL_BIN..."
-ln -sf "$SCRIPTS_DIR/cli/qs-reload" "$LOCAL_BIN/qs-reload"
-ln -sf "$SCRIPTS_DIR/cli/qs-slurp" "$LOCAL_BIN/qs-slurp"
-ln -sf "$SCRIPTS_DIR/cli/qs-custom-launcher" "$LOCAL_BIN/qs-custom-launcher"
-ln -sf "$SCRIPTS_DIR/cli/qs-wlogout" "$LOCAL_BIN/qs-wlogout"
-
-for theme_name in CripertoGTK CripertoBridge; do
-    src_theme="$SCRIPTS_DIR/theme/gtk/$theme_name"
-    dst_theme="$THEMES_DIR/$theme_name"
-    if [[ -d "$src_theme" ]]; then
-        if [[ -L "$dst_theme" || ! -d "$dst_theme" ]]; then
-            rm -rf "$dst_theme"
-            cp -a "$src_theme" "$dst_theme"
-            echo "==> Tema instalado: $dst_theme"
-        fi
-    fi
-done
+echo "==> Ejecutando post-update.sh (permisos, symlinks CLI, temas y migraciones)..."
+chmod +x "$SCRIPTS_DIR/setup/post-update.sh"
+"$SCRIPTS_DIR/setup/post-update.sh" "$SHELL_ROOT"
 
 if [[ ! -s "$WAL_CACHE/colors.json" ]] && [[ -f "$DEFAULT_WP" ]]; then
     echo "==> Generando paleta inicial matugen con default-wallpaper.jpg..."

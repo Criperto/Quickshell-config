@@ -7,7 +7,6 @@ mod icons;
 mod pkg_catalog;
 mod shortcuts;
 mod slurp_call;
-mod spell;
 mod theme;
 mod utils;
 
@@ -16,7 +15,7 @@ use std::env;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Uso: qs-helper <desktop | file-picker | icons | cursors | custom-launcher | shortcuts | slurp-call | spell | bluetooth | theme | has-alpha | wallpaper-conf> [args...]");
+        eprintln!("Uso: qs-helper <desktop | file-picker | icons | cursors | custom-launcher | shortcuts | slurp-call | bluetooth | theme | has-alpha | wallpaper-conf | --version> [args...]");
         std::process::exit(1);
     }
 
@@ -30,11 +29,13 @@ fn main() {
         "custom-launcher" => custom_launcher::run(&args[2..]),
         "shortcuts" => shortcuts::run(&args[2..]),
         "slurp-call" => slurp_call::run(&args[2..]),
-        "spell" => spell::run(&args[2..]),
         "bluetooth" => bluetooth::run(&args[2..]),
         "theme" => theme::run_theme(&args[2..]),
         "has-alpha" => theme::run_has_alpha(&args[2..]),
         "wallpaper-conf" => theme::run_wallpaper_conf(&args[2..]),
+        "-V" | "--version" | "version" => {
+            println!("{{\"version\":\"{}\"}}", env!("CARGO_PKG_VERSION"));
+        }
         "-h" | "--help" | "help" => {
             println!("qs-helper — Suite de utilidades de alto rendimiento para Quickshell");
             println!("\nSubcomandos disponibles:");
@@ -46,11 +47,11 @@ fn main() {
             println!("  custom-launcher Abrir/cerrar CustomLauncher residente (fallback standalone)");
             println!("  shortcuts       Administrador de atajos para Hyprland");
             println!("  slurp-call      Solicitar selección al applet residente vía socket UNIX");
-            println!("  spell           Gestor de diccionarios Hunspell");
             println!("  bluetooth       Extractor y controlador de estado Bluetooth");
             println!("  theme           Generar paleta Material You y plantillas vía Matugen");
             println!("  has-alpha       Detectar canal alfa/transparencia en PNG/WebP/GIF");
             println!("  wallpaper-conf  Actualizar atómicamente wallpaper.conf");
+            println!("  version         Mostrar versión en formato JSON (-V, --version)");
         }
         unknown => {
             eprintln!("Error: Subcomando desconocido '{}'", unknown);

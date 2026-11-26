@@ -13,9 +13,9 @@ QtObject {
     readonly property string shellDir: {
         if (Quickshell.shellDir) {
             var p = Quickshell.shellDir.toString().replace("file://", "");
-            var modIdx = p.indexOf("/modules");
+            var modIdx = p.lastIndexOf("/modules");
             if (modIdx > 0) p = p.substring(0, modIdx);
-            while (p.endsWith("/Singletons") || p.endsWith("/Services") || p.endsWith("/shortcuts_viewer")) {
+            while (p.endsWith("/Singletons") || p.endsWith("/Services")) {
                 p = p.substring(0, p.lastIndexOf("/"));
             }
             if (p) return p;

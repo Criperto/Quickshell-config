@@ -15,7 +15,7 @@ Singleton {
             "type": "string",
             "default": "default",
             "label": "Active Preset",
-            "comment": "Preset activo del lockscreen guardado en presets/lockscreens/"
+            "comment": "Preset activo del lockscreen guardado en ~/.config/cripertoshell/presets/lockscreens/"
         },
         {
             "key": "requirePowerAuth",
@@ -99,7 +99,7 @@ Singleton {
     // Gestión y Descubrimiento de Presets
     readonly property string shellRoot: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell"
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell"
-    readonly property string presetsDir: shellRoot + "/presets/lockscreens"
+    readonly property string presetsDir: configDir + "/presets/lockscreens"
     readonly property string fallbackPresetsDir: shellRoot + "/modules/lockscreen/presets"
     readonly property string seedScriptPath: shellRoot + "/scripts/settings/seed-lockscreen-presets.sh"
     readonly property var builtinPresets: ["default", "default_liquidglass"]

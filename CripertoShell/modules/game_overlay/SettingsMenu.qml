@@ -161,6 +161,7 @@ Item {
 
     function _writeSide(side) {
         var cmd = "FILE='" + settingsMenu.sideFilePath + "'; " +
+            "mkdir -p \"$(dirname \"$FILE\")\"; " +
             "if [ -f \"$FILE\" ]; then " +
             "  sed -i 's/^side[[:space:]]*=.*/side = " + side + "/' \"$FILE\"; " +
             "else " +

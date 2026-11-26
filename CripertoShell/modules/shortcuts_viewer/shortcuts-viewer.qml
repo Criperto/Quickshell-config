@@ -766,7 +766,7 @@ ShellRoot {
                                 BorderImage {
                                     id: shadowLayer
                                     anchors.fill: parent
-                                    source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_shadow.svg"
+                                    source: shellRoot.shellRootPath + "/modules/shortcuts_viewer/assets/keycap_shadow.svg"
                                     border { left: 5; top: 5; right: 5; bottom: 8 }
                                     horizontalTileMode: BorderImage.Stretch
                                     verticalTileMode: BorderImage.Stretch
@@ -784,7 +784,7 @@ ShellRoot {
                                     anchors.fill: parent
                                     anchors.topMargin: kcp.isKeycapPressed ? 3 : 0
                                     anchors.bottomMargin: kcp.isKeycapPressed ? -3 : 0
-                                    source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
+                                    source: shellRoot.shellRootPath + "/modules/shortcuts_viewer/assets/keycap_body.svg"
                                     border { left: 5; top: 5; right: 5; bottom: 8 }
                                     horizontalTileMode: BorderImage.Stretch
                                     verticalTileMode: BorderImage.Stretch
@@ -819,16 +819,16 @@ ShellRoot {
                                             if (!modelData) return "";
                                             var k = modelData.toString().toLowerCase();
                                             if (k === "super" || k === "win") {
-                                                return DistroInfo.logoPath !== "" ? DistroInfo.logoPath : (shellRoot.shellRootPath + "/shortcuts_viewer/assets/win_logo.svg");
+                                                return DistroInfo.logoPath !== "" ? DistroInfo.logoPath : (shellRoot.shellRootPath + "/modules/shortcuts_viewer/assets/win_logo.svg");
                                             }
                                             if (k === "up" || k === "down" || k === "left" || k === "right") {
                                                 return Theme.iconsPath + "chevron-down.svg";
                                             }
                                             if (k === "click l") {
-                                                return shellRoot.shellRootPath + "/shortcuts_viewer/assets/mouse_l.svg";
+                                                return shellRoot.shellRootPath + "/modules/shortcuts_viewer/assets/mouse_l.svg";
                                             }
                                             if (k === "click r") {
-                                                return shellRoot.shellRootPath + "/shortcuts_viewer/assets/mouse_r.svg";
+                                                return shellRoot.shellRootPath + "/modules/shortcuts_viewer/assets/mouse_r.svg";
                                             }
                                             
                                             // Mapeo de teclas de hardware XF86 a íconos vectoriales
@@ -847,7 +847,7 @@ ShellRoot {
                                                 "xf86tools": "tools.svg"
                                             };
                                             if (xf86Map[k] !== undefined) {
-                                                return shellRoot.shellRootPath + "/shortcuts_viewer/assets/" + xf86Map[k];
+                                                return shellRoot.shellRootPath + "/modules/shortcuts_viewer/assets/" + xf86Map[k];
                                             }
                                             return "";
                                         }

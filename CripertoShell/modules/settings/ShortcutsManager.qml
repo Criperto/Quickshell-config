@@ -157,7 +157,7 @@ Item {
         BorderImage {
             id: shadowLayer
             anchors.fill: parent
-            source: "../../shortcuts_viewer/assets/keycap_shadow.svg"
+            source: "../shortcuts_viewer/assets/keycap_shadow.svg"
             border { left: 5; top: 5; right: 5; bottom: 8 }
             horizontalTileMode: BorderImage.Stretch
             verticalTileMode: BorderImage.Stretch
@@ -175,7 +175,7 @@ Item {
             anchors.fill: parent
             anchors.topMargin: kcp.isKeycapPressed ? 3 : 0
             anchors.bottomMargin: kcp.isKeycapPressed ? -3 : 0
-            source: "../../shortcuts_viewer/assets/keycap_body.svg"
+            source: "../shortcuts_viewer/assets/keycap_body.svg"
             border { left: 5; top: 5; right: 5; bottom: 8 }
             horizontalTileMode: BorderImage.Stretch
             verticalTileMode: BorderImage.Stretch
@@ -210,16 +210,16 @@ Item {
                     if (!kcp.keyName) return "";
                     var k = kcp.keyName.toLowerCase();
                     if (k === "super" || k === "win") {
-                        return DistroInfo.logoPath !== "" ? DistroInfo.logoPath : "../../shortcuts_viewer/assets/win_logo.svg";
+                        return DistroInfo.logoPath !== "" ? DistroInfo.logoPath : "../shortcuts_viewer/assets/win_logo.svg";
                     }
                     if (k === "up" || k === "down" || k === "left" || k === "right") {
                         return Theme.iconsPath + "chevron-down.svg";
                     }
                     if (k === "click l") {
-                        return "../../shortcuts_viewer/assets/mouse_l.svg";
+                        return "../shortcuts_viewer/assets/mouse_l.svg";
                     }
                     if (k === "click r") {
-                        return "../../shortcuts_viewer/assets/mouse_r.svg";
+                        return "../shortcuts_viewer/assets/mouse_r.svg";
                     }
                     
                     var xf86Map = {
@@ -237,7 +237,7 @@ Item {
                         "xf86tools": "tools.svg"
                     };
                     if (xf86Map[k] !== undefined) {
-                        return "../../shortcuts_viewer/assets/" + xf86Map[k];
+                        return "../shortcuts_viewer/assets/" + xf86Map[k];
                     }
                     return "";
                 }

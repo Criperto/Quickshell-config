@@ -114,4 +114,4 @@ if [ -S "$SOCK_PATH" ]; then
     fi
 fi
 
-NO_COLOR=1 qs -p "$SHELL_DIR/Services/slurp.qml" 2>/dev/null | grep -oP '(?<=SELECTION:).*' | head -n 1
+NO_COLOR=1 qs -p "$SHELL_DIR/modules/slurp/shell.qml" 2>/dev/null | grep -oP '(?<=SELECTION:).*' | head -n 1

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S python3 -B
 """
 Descarga y simplifica los polígonos de zonas horarias desde timezone-boundary-builder.
-Salida: ~/.config/quickshell/assets/tz-boundaries.json
+Salida: scripts/dev/tz-boundaries.json (junto a este script)
 """
 import sys
 sys.dont_write_bytecode = True
@@ -64,7 +64,7 @@ def download(url):
     return bytes(data)
 
 def main():
-    out_dir  = os.path.expanduser('~/.config/quickshell/assets')
+    out_dir  = os.path.dirname(os.path.abspath(__file__))
     out_file = os.path.join(out_dir, 'tz-boundaries.json')
     os.makedirs(out_dir, exist_ok=True)
 

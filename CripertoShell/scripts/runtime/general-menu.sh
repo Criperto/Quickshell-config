@@ -150,7 +150,7 @@ exec_main() {
             ;;
         shortcuts)
             close_launcher
-            qs -p "$SHELL_ROOT/shortcuts_viewer/shortcuts-viewer.qml" &>/dev/null &
+            qs -p "$SHELL_ROOT/modules/shortcuts_viewer/shortcuts-viewer.qml" &>/dev/null &
             ;;
         config)
             bash "$SCRIPT" show_config

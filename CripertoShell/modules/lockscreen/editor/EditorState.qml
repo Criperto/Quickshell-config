@@ -72,7 +72,7 @@ Item {
         if (home && home.trim() !== "") return home.trim() + "/.config"
         return "/etc/xdg"
     }
-    readonly property string presetsDir: root._configDir + "/quickshell/CripertoShell/presets/lockscreens"
+    readonly property string presetsDir: root._configDir + "/cripertoshell/presets/lockscreens"
     readonly property string fallbackPresetsDir: root._configDir + "/quickshell/CripertoShell/modules/lockscreen/presets"
     readonly property string lockscreenConfPath: root._configDir + "/cripertoshell/lockscreen.conf"
     property var availablePresets: []

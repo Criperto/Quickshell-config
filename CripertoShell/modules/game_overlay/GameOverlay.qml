@@ -79,7 +79,7 @@ PanelWindow {
         }).join(",")
         saveProc.command = [
             "bash", "-c",
-            "printf '# Game Overlay config\\nside = " + w.side + "\\norder = " + order + "\\n' > '" + w.sideFilePath + "'"
+            "mkdir -p \"$(dirname '" + w.sideFilePath + "')\" && printf '# Game Overlay config\\nside = " + w.side + "\\norder = " + order + "\\n' > '" + w.sideFilePath + "'"
         ]
         saveProc.running = true
     }

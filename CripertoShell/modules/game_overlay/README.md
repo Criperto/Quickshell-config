@@ -1,19 +1,14 @@
 # GameOverlay
 
-Overlay para juegos invocado con `qs -p`. No modifica la config principal de Quickshell.
-
-## Instalación
-
-```bash
-# Ejecutar overlay standalone
-qs -p ~/.config/quickshell/modules/game_overlay
-```
+Overlay para juegos integrado en CripertoShell (`GameOverlayApplet`), invocado vía IPC sin lanzar una instancia separada.
 
 ## Uso
 
 ```bash
-# Abrir el overlay
-qs -p ~/.config/quickshell/modules/game_overlay
+# Abrir / alternar el overlay
+qs -c CripertoShell ipc call gameOverlay toggle
+qs -c CripertoShell ipc call gameOverlay show
+qs -c CripertoShell ipc call gameOverlay hide
 
 # Cerrar
 ESC  →  cierra menú abierto (si hay), o cierra el overlay
@@ -24,7 +19,7 @@ Enter  →  abrir primer menú si ninguno está activo
 
 ## Posición del sidebar
 
-Editar `side.conf` y poner `side = left` o `side = right` (por defecto `left`).
+Configurable desde Ajustes → General → Game Overlay (`GeneralConfig.gameOverlaySide`, `left` o `right`, por defecto `left`) y persistido en `~/.config/cripertoshell/`.
 
 ## Íconos requeridos
 
@@ -96,12 +91,12 @@ Cuando hay dos elementos en la misma fila (ej. slider + botón mute), se puede n
 
 ## Agregar un nuevo menú
 
-1. Crear `MiMenu.qml` **en la raíz** de gameoverlay/ (los subdir no acceden al singleton Theme).
-2. Agregar una entrada en `GameOverlay.qml` dentro de `menuItems`:
+1. Crear `MiMenu.qml` dentro de `modules/game_overlay/` usando `import CripertoShell 1.0`.
+2. Registrarlo en `modules/game_overlay/qmldir` y agregar una entrada en `GameOverlay.qml` dentro de `menuItems`:
    ```qml
    { icon: "mi-icono", label: "Mi Menú", source: Qt.resolvedUrl("MiMenu.qml") }
    ```
-3. Guardar → qs recarga automáticamente (si está en modo watch).
+3. Recargar el shell (`qs-reload`).
 
 ## Input de teclado en un .qml hijo
 
@@ -202,10 +197,15 @@ Keys.onPressed: event => {
 ## Estructura
 
 ```
-gameoverlay/
-├── shell.qml         ← entry point (qs -p apunta aquí)
-├── Theme.qml         ← symlink a ../Theme.qml  ← OBLIGATORIO
-├── GameOverlay.qml   ← ventana principal (sidebar + panel)
-├── PowerMenu.qml     ← selector de modo de energía (power-profiles-daemon)
-└── side.conf         ← side = left | right
+modules/game_overlay/
+├── qmldir                      ← registro de componentes del módulo
+├── GameOverlayApplet.qml       ← ciclo de vida, LazyLoader e IpcHandler ("gameOverlay")
+├── GameOverlaySessionState.qml ← estado de sesión, pantalla objetivo y orden de menús
+├── GameOverlay.qml             ← ventana principal (sidebar + panel)
+├── AudioMenu.qml               ← control de audio
+├── MultimediaMenu.qml          ← controles multimedia MPRIS
+├── PowerMenu.qml               ← selector de modo de energía (power-profiles-daemon)
+├── RecordingMenu.qml           ← grabación de pantalla
+├── SettingsMenu.qml            ← ajustes rápidos del overlay
+└── StatsMenu.qml               ← estadísticas de rendimiento
 ```

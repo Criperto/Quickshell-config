@@ -34,7 +34,7 @@ Singleton {
     }
 
     // Ruta de íconos (punto único de cambio)
-    readonly property string iconsPath: "file://" + homeDir + "/.config/quickshell/CripertoShell/icons/"
+    readonly property string iconsPath: Qt.resolvedUrl("../icons/").toString()
 
     // Colores especiales
     readonly property var _special: (pywal && pywal.special) ? pywal.special : null
