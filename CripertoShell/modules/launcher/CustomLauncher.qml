@@ -14,8 +14,20 @@ Scope {
     readonly property string ownerId: "custom"
     readonly property var shell: root.sharedShell ? root.sharedShell : localShellLoader.item
     readonly property bool _ownsShell: Boolean(root.shell && root.shell.activeOwnerId === root.ownerId)
+    property bool _sessionOpen: false
+    property int  _loadSeq: 0
+    property bool _holdingBodyHeight: false
+    property int  _heldBodyHeight: 0
+    property bool _heldExpanded: false
     property real _bodyOpacity: 1.0
     property bool _fadingOut: false
+
+    Timer {
+        id: holdBodyHeightTimer
+        interval: 280
+        repeat: false
+        onTriggered: root._holdingBodyHeight = false
+    }
 
     Behavior on _bodyOpacity {
         id: bodyFadeAnim
@@ -275,7 +287,7 @@ Scope {
     }
 
     function pushItem(line) {
-        if (line === "") return;
+        if (!root._sessionOpen || root._destroyed || line === "") return;
         if (line.charCodeAt(0) === 0) {
             parseProtocolHeader(line.substring(1));
             return;
@@ -286,6 +298,11 @@ Scope {
 
         if (allItems.length === 16) {
             flushLoadedItems();
+            if (root._holdingBodyHeight) {
+                root.resultsHeight = root.calculateResultsHeight();
+                root._holdingBodyHeight = false;
+                holdBodyHeightTimer.stop();
+            }
         }
     }
 
@@ -323,19 +340,32 @@ Scope {
     // ── Procesos de carga y búsqueda ──────────────────────────────────────────
     Process {
         id: listProc
+        property int activeSeq: 0
         running: false
         stdout: SplitParser {
             splitMarker: root.itemSep
-            onRead: line => root.pushItem(line)
+            onRead: line => {
+                if (!root._sessionOpen || root._destroyed || root.isFadingOut || listProc.activeSeq !== root._loadSeq) return;
+                root.pushItem(line);
+            }
         }
         onRunningChanged: {
             if (!running) {
+                if (!root._sessionOpen || root._destroyed || root.isFadingOut || listProc.activeSeq !== root._loadSeq) return;
                 root.flushLoadedItems();
                 root.listLoadComplete = true;
+                root.resultsHeight = root.calculateResultsHeight();
+                root._holdingBodyHeight = false;
+                holdBodyHeightTimer.stop();
                 root.activeOpacity = 1.0;
                 if (root.autoSelect && root.filteredItems.length === 1 && root.customFormat !== "f") {
                     root.selectedIndex = 0;
-                    Qt.callLater(root.launchSelected);
+                    var seq = root._loadSeq;
+                    Qt.callLater(function() {
+                        if (root._sessionOpen && root._ownsShell && root._loadSeq === seq) {
+                            root.launchSelected();
+                        }
+                    });
                 }
             }
         }
@@ -343,15 +373,23 @@ Scope {
 
     Process {
         id: searchProc
+        property int activeSeq: 0
         running: false
         stdout: SplitParser {
             splitMarker: root.itemSep
-            onRead: line => root.pushItem(line)
+            onRead: line => {
+                if (!root._sessionOpen || root._destroyed || root.isFadingOut || searchProc.activeSeq !== root._loadSeq) return;
+                root.pushItem(line);
+            }
         }
         onRunningChanged: {
             if (!running) {
+                if (!root._sessionOpen || root._destroyed || root.isFadingOut || searchProc.activeSeq !== root._loadSeq) return;
                 root.flushLoadedItems();
                 root.listLoadComplete = true;
+                root.resultsHeight = root.calculateResultsHeight();
+                root._holdingBodyHeight = false;
+                holdBodyHeightTimer.stop();
                 root.activeOpacity = 1.0;
             }
         }
@@ -424,14 +462,11 @@ Scope {
             resultsList.mouseNavActive = false;
         }
         if (execSearchCmd !== "") {
-            if (searchProc.running) searchProc.running = false;
-            allItems = [];
-            filteredItems = [];
-            _rawLines = [];
-            allItemsChanged();
-            filteredItemsChanged();
-            var cdPart = customCwd !== "" ? ("if [ -n \"$2\" ]; then cd \"$2\" 2>/dev/null || true; fi; ") : "";
-            searchProc.command = ["/bin/sh", "-c", cdPart + "eval \"$0\"", execSearchCmd, query, customCwd];
+            root._loadSeq++;
+            listProc.running = false;
+            searchProc.activeSeq = root._loadSeq;
+            var cdPartS = customCwd !== "" ? ("if [ -n \"$2\" ]; then cd \"$2\" 2>/dev/null || true; fi; ") : "";
+            searchProc.command = ["/bin/sh", "-c", cdPartS + "eval \"$0\"", execSearchCmd, query, customCwd];
             searchProc.running = true;
             selectedIndex = customFormat === "f" ? -1 : 0;
             return;
@@ -491,6 +526,7 @@ Scope {
     }
 
     function launchSelected(execCmdOverride) {
+        if (!root._sessionOpen || !root._ownsShell) return;
         var resolved = (execCmdOverride !== undefined && execCmdOverride !== "")
                        ? execCmdOverride
                        : null;
@@ -554,6 +590,10 @@ Scope {
     }
 
     function _doClose() {
+        root._sessionOpen = false;
+        root._loadSeq++;
+        root._holdingBodyHeight = false;
+        holdBodyHeightTimer.stop();
         root._fadingOut = false;
         bodyFadeAnim.enabled = false;
         root._bodyOpacity = 1.0;
@@ -785,24 +825,37 @@ Scope {
             shell.searchInput.cursorPosition = initialQuery.length;
         }
 
+        root._loadSeq++;
+        var seq = root._loadSeq;
         if (execSearchCmd !== "") {
             listProc.running = false;
-            Qt.callLater(function() { root.filterItems(shell.searchInput.text); });
+            Qt.callLater(function() {
+                if (root._sessionOpen && !root._destroyed && root._loadSeq === seq) {
+                    root.filterItems(shell.searchInput.text);
+                }
+            });
         } else if (customListCmd !== "") {
             listProc.running = false;
+            listProc.activeSeq = seq;
             var cdPart = customCwd !== "" ? ("if [ -n \"$1\" ]; then cd \"$1\" 2>/dev/null || true; fi; ") : "";
             listProc.command = ["/bin/sh", "-c",
                 cdPart +
                 "_f=$(mktemp \"" + _xdgDir + "/qs-list-XXXXXX.sh\"); " +
                 "printf '%s' \"$0\" > \"$_f\"; sh \"$_f\"; rm -f \"$_f\"",
                 customListCmd, customCwd];
-            Qt.callLater(function() { listProc.running = true; });
+            Qt.callLater(function() {
+                if (root._sessionOpen && !root._destroyed && root._loadSeq === seq) {
+                    listProc.running = true;
+                }
+            });
         } else {
             listProc.running = false;
             allItems = [];
             filteredItems = [];
             _rawLines = [];
             resultsHeight = 0;
+            root._holdingBodyHeight = false;
+            holdBodyHeightTimer.stop();
             listLoadComplete = true;
             activeOpacity = 1.0;
         }
@@ -818,8 +871,14 @@ Scope {
         }
 
         var isHandover = shell.active && !shell.isClosing && !root._ownsShell;
+        var payloadObj = (data && typeof data === "object") ? data : {};
+        var hasAsyncList = (payloadObj.CUSTOM_EXEC_SEARCH_CMD !== undefined && String(payloadObj.CUSTOM_EXEC_SEARCH_CMD) !== "")
+            || (payloadObj.CUSTOM_LIST_CMD !== undefined && String(payloadObj.CUSTOM_LIST_CMD) !== "");
+
         root.aboutToOpen();
-        shell.requestOpen(root.ownerId, function() {
+        shell.requestOpen(root.ownerId, function(prevBodyH, prevExp) {
+            root._sessionOpen = true;
+            root._loadSeq++;
             root._fadingOut = false;
             fadeOutTimer.stop();
             fadeOutTimer.pendingData = null;
@@ -847,6 +906,16 @@ Scope {
             resultsHeight = 0;
             shell.resetSearchInput();
 
+            if (isHandover && prevBodyH > 0 && hasAsyncList) {
+                root._heldBodyHeight = prevBodyH;
+                root._heldExpanded = prevExp;
+                root._holdingBodyHeight = true;
+                holdBodyHeightTimer.restart();
+            } else {
+                root._holdingBodyHeight = false;
+                holdBodyHeightTimer.stop();
+            }
+
             if (isHandover) {
                 bodyFadeAnim.enabled = false;
                 root._bodyOpacity = 0.0;
@@ -858,7 +927,7 @@ Scope {
                 bodyFadeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
             }
 
-            applyConfigData(data);
+            applyConfigData(payloadObj);
         });
     }
 
@@ -895,11 +964,12 @@ Scope {
             }
         }
 
+        root._loadSeq++;
+        isFadingOut = true;
         if (listProc.running) listProc.running = false;
         if (searchProc.running) searchProc.running = false;
         filterDebounce.stop();
 
-        isFadingOut = true;
         fadeOutTimer.pendingData = data;
         fadeOutTimer.restart();
     }
@@ -1054,8 +1124,8 @@ Scope {
     Binding { target: root.shell; property: "pillAnchor"; value: root.customAnchor; when: root._ownsShell }
     Binding { target: root.shell; property: "marginTop"; value: root.marginTop; when: root._ownsShell }
     Binding { target: root.shell; property: "marginBottom"; value: root.marginBottom; when: root._ownsShell }
-    Binding { target: root.shell; property: "bodyHeight"; value: root._mesgH + root.resultsHeight; when: root._ownsShell }
-    Binding { target: root.shell; property: "expanded"; value: root.resultsHeight > 0; when: root._ownsShell }
+    Binding { target: root.shell; property: "bodyHeight"; value: root._holdingBodyHeight ? root._heldBodyHeight : (root._mesgH + root.resultsHeight); when: root._ownsShell }
+    Binding { target: root.shell; property: "expanded"; value: root._holdingBodyHeight ? root._heldExpanded : (root.resultsHeight > 0); when: root._ownsShell }
     Binding { target: root.shell; property: "bgOpacity"; value: root.effectiveBgOpacity; when: root._ownsShell }
     Binding { target: root.shell; property: "compactRadius"; value: root.effectiveCompactRadius; when: root._ownsShell }
     Binding { target: root.shell; property: "expandedRadius"; value: root.effectiveExpandedRadius; when: root._ownsShell }
@@ -1083,7 +1153,7 @@ Scope {
     Connections {
         target: root.shell
         function onClosed() {
-            if (root._ownsShell || root._fadingOut || root.allItems.length > 0 || root.prevItems.length > 0) {
+            if (root._sessionOpen || root._ownsShell || root._fadingOut || root.allItems.length > 0 || root.prevItems.length > 0) {
                 root._doClose();
             }
         }
@@ -1092,6 +1162,13 @@ Scope {
                 root._fadingOut = true;
                 bodyFadeAnim.enabled = true;
                 root._bodyOpacity = 0.0;
+            }
+        }
+        function onHandoverAborted(ownerId) {
+            if (ownerId === root.ownerId) {
+                root._fadingOut = false;
+                bodyFadeAnim.enabled = true;
+                root._bodyOpacity = 1.0;
             }
         }
         function onHandoverCleanup(outgoingOwnerId) {

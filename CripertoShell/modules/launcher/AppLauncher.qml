@@ -30,6 +30,8 @@ Scope {
     readonly property string ownerId: "app"
     readonly property var shell: root.sharedShell ? root.sharedShell : localShellLoader.item
     readonly property bool _ownsShell: Boolean(root.shell && root.shell.activeOwnerId === root.ownerId)
+    property bool _sessionOpen: false
+    property int  _lockEpoch: 0
     property real _bodyOpacity: 1.0
     property bool _fadingOut: false
 
@@ -552,8 +554,12 @@ Scope {
         }
 
         var isHandover = shell.active && !shell.isClosing && !root._ownsShell;
-        shell.requestOpen(root.ownerId, function() {
+        shell.requestOpen(root.ownerId, function(prevBodyH, prevExp) {
+            root._sessionOpen = true;
             root._fadingOut = false;
+            root._lockEpoch++;
+            lockWatcher.running = false;
+            lockCheck.running = false;
             if (isHandover) {
                 bodyFadeAnim.enabled = false;
                 root._bodyOpacity = 0.0;
@@ -564,11 +570,16 @@ Scope {
                 root._bodyOpacity = 1.0;
                 bodyFadeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
             }
-            // Aplicar prefill de forma síncrona ANTES de evaluar geometrías
-            if (typeof prefill === "string") {
+            // Aplicar prefill de forma síncrona y asegurar estado limpio de filtros
+            if (typeof prefill === "string" && prefill !== "") {
                 shell.searchInput.text = prefill;
+            } else {
+                shell.resetSearchInput();
+                root.clipMode = false;
+                root.emojiMode = false;
+                root.filterApps("");
             }
-            lockCheck.running = false;
+            lockCheck.epoch = root._lockEpoch;
             lockCheck.running = true;
         });
     }
@@ -578,11 +589,22 @@ Scope {
     }
 
     function _doHide() {
+        root._sessionOpen = false;
         root._fadingOut = false;
+        root._lockEpoch++;
+        lockWatcher.running = false;
+        lockCheck.running = false;
+        calcDebounce.stop();
+        if (qalcProc.running) qalcProc.running = false;
+        calcQuery = "";
+        calcResult = "";
         bodyFadeAnim.enabled = false;
         root._bodyOpacity = 1.0;
         bodyFadeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
         if (shell && root._ownsShell) shell.resetSearchInput();
+        baseFiltered = [];
+        filteredApps = [];
+        filteredAppsChanged();
         selectedIndex = 0;
         selectedActionIndex = 0;
         clipMode = false;
@@ -596,7 +618,6 @@ Scope {
         activePreviewSource = "";
         if (clipPreviewDecoder.running) clipPreviewDecoder.running = false;
         // Preservar clipAllItems y clipFilteredItems en memoria para apertura caliente e instantánea
-        lockWatcher.running = false;
         Quickshell.execDetached(["rm", "-f", lockFile]);
     }
 
@@ -842,6 +863,7 @@ Scope {
 
         stdout: SplitParser {
             onRead: (line) => {
+                if (!root._sessionOpen || root.clipMode || root.emojiMode) return;
                 var r = line.trim();
                 if (r !== "" && /[\d.]/.test(r) && !/error|undefined|warning/i.test(r)) {
                     calcResult = r;
@@ -856,14 +878,16 @@ Scope {
     Process {
         id: lockCheck
 
-        command: ["/bin/sh", "-c", "rm -f " + lockFile + "; touch " + lockFile + "; rm -f " + otherLockFile + "; echo new"]
+        property int epoch: 0
+        command: ["/bin/sh", "-c", "touch " + lockFile + "; rm -f " + otherLockFile + "; echo new"]
         running: false
 
         stdout: SplitParser {
             onRead: (line) => {
-                if (line.trim() === "new")
+                if (line.trim() === "new" && root._sessionOpen && root.active && lockCheck.epoch === root._lockEpoch) {
+                    lockWatcher.epoch = lockCheck.epoch;
                     lockWatcher.running = true;
-
+                }
             }
         }
 
@@ -871,9 +895,14 @@ Scope {
 
     Process {
         id: lockWatcher
+        property int epoch: 0
         command: ["/bin/sh", "-c", "exec inotifywait -e delete_self " + lockFile + " 2>/dev/null"]
         running: false
-        onExited: (code, status) => { if (root.active) root.hide() }
+        onExited: (code, status) => {
+            if (root._sessionOpen && root.active && !root._fadingOut && lockWatcher.epoch === root._lockEpoch) {
+                root.hide();
+            }
+        }
     }
 
     // Procesos Clipboard
@@ -1012,7 +1041,7 @@ Scope {
     Connections {
         target: root.shell
         function onClosed() {
-            if (root._ownsShell || root._fadingOut || root.clipMode || root.emojiMode || root.filteredApps.length > 0) {
+            if (root._sessionOpen || root._ownsShell || root._fadingOut || root.clipMode || root.emojiMode || root.filteredApps.length > 0) {
                 root._doHide();
             }
         }
@@ -1021,6 +1050,13 @@ Scope {
                 root._fadingOut = true;
                 bodyFadeAnim.enabled = true;
                 root._bodyOpacity = 0.0;
+            }
+        }
+        function onHandoverAborted(ownerId) {
+            if (ownerId === root.ownerId) {
+                root._fadingOut = false;
+                bodyFadeAnim.enabled = true;
+                root._bodyOpacity = 1.0;
             }
         }
         function onHandoverCleanup(outgoingOwnerId) {

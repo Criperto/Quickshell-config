@@ -113,6 +113,7 @@ Scope {
     // Señales hacia el controlador activo (AppLauncher / CustomLauncher)
     signal closed()
     signal handoverFadeOut(string outgoingOwnerId)
+    signal handoverAborted(string ownerId)
     signal handoverCleanup(string outgoingOwnerId)
     signal searchTextChanged(string text)
     signal returnPressed()
@@ -182,9 +183,19 @@ Scope {
     }
 
     function requestOpen(ownerId, onReadyCallback) {
-        // Caso 1: Ya abierto y en el mismo dueño -> delega directamente (ej. submenu cross-fade o toggle prefijo)
-        if (root.active && !root._isClosing && root.activeOwnerId === ownerId && !handoverTimer.running) {
-            if (typeof onReadyCallback === "function") onReadyCallback();
+        // Caso 1: Ya abierto y en el mismo dueño
+        if (root.active && !root._isClosing && root.activeOwnerId === ownerId) {
+            if (handoverTimer.running) {
+                // Volvió al dueño actual antes de que terminara el fade-out: abortar handover
+                handoverTimer.stop();
+                handoverTimer.pendingOwnerId = "";
+                handoverTimer.pendingCallback = null;
+                root.prevIconSource = "";
+                root.prevPlaceholderText = "";
+                setSearchOpacityImmediate(1.0, 0.0);
+                root.handoverAborted(ownerId);
+            }
+            if (typeof onReadyCallback === "function") onReadyCallback(root.bodyHeight, root.expanded);
             return;
         }
 
@@ -200,23 +211,13 @@ Scope {
                 return;
             }
 
-            if (root.activeOwnerId === ownerId && handoverTimer.running) {
-                // Volvió al dueño actual antes de que terminara el fade-out: abortar handover
-                handoverTimer.stop();
-                handoverTimer.pendingOwnerId = "";
-                handoverTimer.pendingCallback = null;
-                root.prevIconSource = "";
-                root.prevPlaceholderText = "";
-                setSearchOpacityImmediate(1.0, 0.0);
-                if (typeof onReadyCallback === "function") onReadyCallback();
-                return;
-            }
-
             if (!handoverTimer.running) {
                 root.prevIconSource = root.iconSource;
                 root.prevPlaceholderText = root.placeholderText;
                 setSearchOpacityImmediate(0.0, 1.0);
                 root.prevOpacity = 0.0;
+                handoverTimer.capturedBodyHeight = root.bodyHeight;
+                handoverTimer.capturedExpanded = root.expanded;
                 root.handoverFadeOut(root.activeOwnerId);
             }
 
@@ -230,6 +231,8 @@ Scope {
         handoverTimer.stop();
         handoverTimer.pendingOwnerId = "";
         handoverTimer.pendingCallback = null;
+        handoverTimer.capturedBodyHeight = 0;
+        handoverTimer.capturedExpanded = false;
 
         if (root.activeOwnerId !== "" && root.activeOwnerId !== ownerId) {
             var oldOwner = root.activeOwnerId;
@@ -237,13 +240,14 @@ Scope {
             root.handoverCleanup(oldOwner);
         }
 
+        root.resetSearchInput();
         root.prevIconSource = "";
         root.prevPlaceholderText = "";
         setSearchOpacityImmediate(1.0, 0.0);
         root.activeOwnerId = ownerId;
 
         if (typeof onReadyCallback === "function") {
-            onReadyCallback();
+            onReadyCallback(0, false);
         }
         openShell(true);
     }
@@ -342,12 +346,18 @@ Scope {
         repeat: false
         property string pendingOwnerId: ""
         property var pendingCallback: null
+        property int capturedBodyHeight: 0
+        property bool capturedExpanded: false
         onTriggered: {
             var oldOwner = root.activeOwnerId;
             var nextOwner = pendingOwnerId;
             var cb = pendingCallback;
+            var prevH = capturedBodyHeight;
+            var prevExp = capturedExpanded;
             pendingOwnerId = "";
             pendingCallback = null;
+            capturedBodyHeight = 0;
+            capturedExpanded = false;
 
             root.activeOwnerId = "";
             if (oldOwner !== "" && oldOwner !== nextOwner) {
@@ -362,7 +372,7 @@ Scope {
 
             root.activeOwnerId = nextOwner;
             if (typeof cb === "function") {
-                cb();
+                cb(prevH, prevExp);
             }
             root.activeOpacity = 1.0;
             Qt.callLater(function() {
