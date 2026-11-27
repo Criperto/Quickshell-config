@@ -34,6 +34,8 @@ WidgetWrapper {
 
     readonly property string iconName: (effectiveData && effectiveData.iconName) ? effectiveData.iconName : "send.svg"
     readonly property bool hoverPressEffects: effectiveData ? (effectiveData.hoverPressEffects ?? true) : true
+    isInteractivelyHovered: !root.isEditMode && !root.hasActions && btnArea.containsMouse
+    isInteractivelyPressed: !root.isEditMode && !root.hasActions && btnArea.pressed
 
     readonly property color effectiveColor: {
         if (!effectiveData) return Theme.accent
@@ -140,7 +142,7 @@ WidgetWrapper {
                 mipmap: true
 
                 scale: (root.isRuntimeInteractive && root.hoverPressEffects)
-                    ? (btnArea.pressed ? 0.90 : (btnArea.containsMouse ? 1.08 : 1.0))
+                    ? (root.isWidgetPressed ? 0.90 : (root.isWidgetHovered ? 1.08 : 1.0))
                     : 1.0
                 Behavior on scale {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -157,7 +159,7 @@ WidgetWrapper {
                     MultiEffect {
                         colorization: 1.0
                         colorizationColor: root.effectiveColor
-                        brightness: (root.isRuntimeInteractive && root.hoverPressEffects && btnArea.containsMouse) ? 0.15 : 0.0
+                        brightness: (root.isRuntimeInteractive && root.hoverPressEffects && root.isWidgetHovered) ? 0.15 : 0.0
                     }
                 }
                 Component {
@@ -172,8 +174,8 @@ WidgetWrapper {
         MouseArea {
             id: btnArea
             anchors.fill: parent
-            enabled: root.isRuntimeInteractive
-            hoverEnabled: root.isRuntimeInteractive && root.hoverPressEffects
+            enabled: root.isRuntimeInteractive && !root.hasActions
+            hoverEnabled: enabled && (root.hoverPressEffects || root.hasInteractiveExpr)
             cursorShape: Qt.PointingHandCursor
             onClicked: {
                 root.submitClicked()

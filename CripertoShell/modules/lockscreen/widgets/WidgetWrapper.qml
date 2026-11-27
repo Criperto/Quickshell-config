@@ -757,7 +757,17 @@ Item {
         return false
     }
 
-    readonly property bool hitboxEnabled: hitboxData ? (hitboxData.enabled !== false) : (wrapper.isEditMode ? true : hasActions)
+    readonly property bool hasInteractiveExpr: {
+        var ex = effectiveData ? effectiveData.expressions : null
+        if (!ex || typeof ex !== "object") return false
+        for (var k in ex) {
+            var v = ex[k]
+            if (typeof v === "string" && (v.indexOf("hover(") !== -1 || v.indexOf("press(") !== -1)) return true
+        }
+        return false
+    }
+
+    readonly property bool hitboxEnabled: hitboxData ? (hitboxData.enabled !== false) : (wrapper.isEditMode ? true : (hasActions || hasInteractiveExpr))
     readonly property string hitboxMode: hitboxData && hitboxData.mode ? hitboxData.mode : "auto"
     readonly property real hitboxPadding: hitboxData && hitboxData.padding !== undefined ? Number(hitboxData.padding) : 0
     readonly property real effHitboxOffsetX: {
