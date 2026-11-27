@@ -25,6 +25,8 @@ Rectangle {
     property real _lastJumpDist: 0
     readonly property real maxAnimatedDist: defaultRowHeight * 8
     readonly property bool isInstantJump: _lastJumpDist > maxAnimatedDist || Boolean(listView && listView._isWrapJump)
+    readonly property real _jumpSpring: 8.5 + Math.min(1.0, (_lastJumpDist || 0) / 320) * 2.5
+    readonly property real _jumpDamping: 0.65 + Math.min(1.0, (_lastJumpDist || 0) / 320) * 0.08
     readonly property bool isAtBottom: Boolean(listView && listView.count > 0 && curIdx >= 0 && (targetY + targetH >= Math.floor(containerHeight - 4)))
     readonly property real targetBottomRadius: (isAtBottom && baseRadius < expandedRadius)
         ? expandedRadius
@@ -63,28 +65,28 @@ Rectangle {
     Behavior on y {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 8.5
-            damping: 0.88
-            mass: 0.48
-            epsilon: 0.30
+            spring: root._jumpSpring
+            damping: root._jumpDamping
+            mass: 0.75
+            epsilon: 0.50
         }
     }
     Behavior on height {
         enabled: root._animEnabled
         SpringAnimation {
             spring: 8.5
-            damping: 0.88
-            mass: 0.48
-            epsilon: 0.30
+            damping: 0.65
+            mass: 0.75
+            epsilon: 0.50
         }
     }
     Behavior on width {
         enabled: root._animEnabled
         SpringAnimation {
             spring: 8.5
-            damping: 0.88
-            mass: 0.48
-            epsilon: 0.30
+            damping: 0.65
+            mass: 0.75
+            epsilon: 0.50
         }
     }
     Behavior on currentBottomRadius {
