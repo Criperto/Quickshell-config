@@ -268,7 +268,7 @@ Item {
             text:           I18n.t("gameoverlay.recording.title", "Grabación de pantalla")
             color:          Theme.foreground
             font.family:    Theme.fontFamily
-            font.pixelSize: Theme.fontSizeTitle
+            font.pixelSize: Math.round(19 * Theme.fontSizeScale)
             font.weight:    Font.DemiBold
             bottomPadding:  4
         }
@@ -330,7 +330,7 @@ Item {
                     ? "#ffcc33"
                     : (recordMenu.recording ? "#ff4444" : Theme.muted)
                 font.family:    Theme.fontFamily
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSizeSubheading
                 Behavior on color {
                     enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 300 } }
@@ -415,7 +415,7 @@ Item {
                             : I18n.t("gameoverlay.recording.start", "Iniciar grabación")
                         color: recordMenu.recording ? "black" : Theme.foreground
                         font.family:    Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeBody
+                        font.pixelSize: Theme.fontSizeTitleLarge
                         font.weight:    Font.Medium
                         Behavior on color {
                             enabled: Theme.animationsEnabled
@@ -535,7 +535,7 @@ Item {
             text:           I18n.t("gameoverlay.recording.recent", "Grabaciones recientes")
             color:          Theme.foreground
             font.family:    Theme.fontFamily
-            font.pixelSize: Theme.fontSizeBody
+            font.pixelSize: Theme.fontSizeTitleLarge
             font.weight:    Font.DemiBold
         }
 
@@ -609,7 +609,7 @@ Item {
         text:        I18n.t("gameoverlay.recording.none_in_prefix", "Sin grabaciones en") + "\n" + recordMenu.outputDir
         color:       Theme.muted
         font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: Theme.fontSizeSubheading
         lineHeight:  1.4
     }
 
@@ -682,7 +682,7 @@ Item {
                         text:           modelData.name.replace(/\.[^.]+$/, "")
                         color:          Theme.foreground
                         font.family:    Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Theme.fontSizeSubheading
                         font.weight:    Font.Medium
                         elide:          Text.ElideRight
                     }
@@ -691,7 +691,7 @@ Item {
                         text:           recordMenu.fmtDate(modelData.ts)
                         color:          Theme.muted
                         font.family:    Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeCaption
+                        font.pixelSize: Theme.fontSizeBody
                     }
 
                     Row {
@@ -700,13 +700,13 @@ Item {
                             text:           recordMenu.fmtDur(modelData.dur)
                             color:          Theme.muted
                             font.family:    Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeCaption
+                            font.pixelSize: Theme.fontSizeBody
                         }
                         Text {
                             text:           recordMenu.fmtSize(modelData.size)
                             color:          Theme.muted
                             font.family:    Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeCaption
+                            font.pixelSize: Theme.fontSizeBody
                         }
                     }
                 }

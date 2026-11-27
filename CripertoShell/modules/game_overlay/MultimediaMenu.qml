@@ -376,7 +376,7 @@ Item {
                 text:           I18n.t("gameoverlay.multimedia.title", "Multimedia")
                 color:          Theme.foreground
                 font.family:    Theme.fontFamily
-                font.pixelSize: Theme.fontSizeTitle
+                font.pixelSize: Math.round(19 * Theme.fontSizeScale)
                 font.weight:    Font.DemiBold
                 bottomPadding:  12
             }
@@ -397,7 +397,7 @@ Item {
                     text:           I18n.t("gameoverlay.multimedia.no_player", "Sin reproductor activo")
                     color:          Theme.muted
                     font.family:    Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSizeSubheading
                 }
             }
 
@@ -459,7 +459,7 @@ Item {
                                     ? (multimediaMenu.mediaPlayer.trackTitle || I18n.t("common.states.untitled", "Sin título"))
                                     : ""
                                 color: Theme.foreground
-                                pixelSize: Theme.fontSizeSubheading
+                                pixelSize: Math.round(17 * Theme.fontSizeScale)
                                 fontWeight: Font.DemiBold
                                 gap: 48
                                 active: multimediaMenu.hasPlayer && multimediaMenu.visible
@@ -478,7 +478,7 @@ Item {
                                 color:          Theme.foreground
                                 opacity:        0.60
                                 font.family:    Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeSmall
+                                font.pixelSize: Theme.fontSizeSubheading
                                 elide:          Text.ElideRight
                             }
 
@@ -604,7 +604,7 @@ Item {
                                     color:          Theme.foreground
                                     opacity:        0.55
                                     font.family:    Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeBadge
+                                    font.pixelSize: Theme.fontSizeBodySecondary
                                 }
                                 Text {
                                     anchors.right:          parent.right
@@ -618,7 +618,7 @@ Item {
                                     color:          Theme.foreground
                                     opacity:        0.55
                                     font.family:    Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeBadge
+                                    font.pixelSize: Theme.fontSizeBodySecondary
                                 }
                             }
                         }
@@ -992,7 +992,7 @@ Item {
                 }
                 color:          Theme.muted
                 font.family:    Theme.fontFamily
-                font.pixelSize: Theme.fontSizeCaption
+                font.pixelSize: Theme.fontSizeBody
                 font.weight:    Font.DemiBold
             }
         }
@@ -1050,7 +1050,7 @@ Item {
                         text: (modelData && modelData.text) ? modelData.text : ""
                         wrapMode: Text.WordWrap
                         font.family: Theme.fontFamily
-                        font.pixelSize: isCurrent ? Math.round(15 * Theme.fontSizeScale) : Theme.fontSizeSubheading
+                        font.pixelSize: isCurrent ? Math.round(20 * Theme.fontSizeScale) : Math.round(17 * Theme.fontSizeScale)
                         font.weight:    Font.Bold
                         color: isCurrent
                             ? (multimediaMenu.hasCover ? MediaColors.accentColor : Theme.accent)
@@ -1253,7 +1253,7 @@ Item {
             text:           I18n.t("gameoverlay.common.adjust_hint", "↵ ajustar con ←→")
             color:          Theme.muted
             font.family:    Theme.fontFamily
-            font.pixelSize: Theme.fontSizeCaption
+            font.pixelSize: Theme.fontSizeBody
         }
     }
 }

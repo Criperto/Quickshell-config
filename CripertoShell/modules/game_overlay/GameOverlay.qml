@@ -379,7 +379,7 @@ PanelWindow {
                 text: clockBox.timeStr
                 color: Theme.text
                 font.family: Theme.fontFamilyDisplay
-                font.pixelSize: Math.round(128 * Theme.fontSizeScale)
+                font.pixelSize: Math.round(171 * Theme.fontSizeScale)
                 font.weight: Font.Medium
             }
 
@@ -388,7 +388,7 @@ PanelWindow {
                 anchors.top: clockText.bottom
                 anchors.topMargin: -12
                 anchors.horizontalCenter: parent.horizontalCenter
-                font.pixelSize: Math.round(26 * Theme.fontSizeScale)
+                font.pixelSize: Math.round(35 * Theme.fontSizeScale)
                 font.family: Theme.fontFamily
                 color: Theme.text
                 opacity: 0.75
@@ -424,7 +424,7 @@ PanelWindow {
             text: w.windowTitle
             color: Theme.text
             textOpacity: 0.75
-            pixelSize: Theme.fontSizeHeader
+            pixelSize: Math.round(24 * Theme.fontSizeScale)
             gap: 64
             active: w.visible
             pauseDuration: 2000
