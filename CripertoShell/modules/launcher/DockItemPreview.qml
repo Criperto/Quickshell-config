@@ -1040,7 +1040,7 @@ Scope {
                                         height: 18
                                         radius: 4
                                         color: closeHov.hovered
-                                            ? Qt.rgba(1, 0.2, 0.2, 0.8)
+                                            ? Theme.danger
                                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
                                         Behavior on color {
                                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -1050,7 +1050,7 @@ Scope {
                                         Text {
                                             anchors.centerIn: parent
                                             text: "×"
-                                            color: closeHov.hovered ? "white" : Theme.text
+                                            color: closeHov.hovered ? Theme.textOn(Theme.danger) : Theme.text
                                             font { pixelSize: 13; family: Theme.fontFamily; bold: true }
                                         }
 
@@ -1236,7 +1236,7 @@ Scope {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 32
                     radius: 8
-                    readonly property color _dangerColor: "#e05555"
+                    readonly property color _dangerColor: Theme.danger
                     color: killHov.hovered
                         ? Qt.rgba(_dangerColor.r, _dangerColor.g, _dangerColor.b, 0.22)
                         : "transparent"
@@ -1248,7 +1248,7 @@ Scope {
                     MenuMarqueeText {
                         anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
                         text: I18n.t("launcher.dock.force_close", "Forzar cierre")
-                        color: "#e05555"
+                        color: Theme.danger
                         bold: true
                         isHovered: killHov.hovered
                     }

@@ -322,7 +322,7 @@ Item {
                 text:           I18n.t("gameoverlay.audio.title", "Audio")
                 color:          Theme.foreground
                 font.family:    Theme.fontFamily
-                font.pointSize: 14
+                font.pixelSize: Theme.fontSizeTitle
                 font.weight:    Font.DemiBold
                 bottomPadding:  6
             }
@@ -378,7 +378,7 @@ Item {
                         text:            I18n.t("gameoverlay.audio.speakers_label", "ALTAVOCES")
                         color:           Theme.muted
                         font.family:     Theme.fontFamily
-                        font.pointSize:  8
+                        font.pixelSize:  Theme.fontSizeBadge
                         font.weight:     Font.Medium
                         font.letterSpacing: 1.4
                     }
@@ -425,7 +425,7 @@ Item {
                     unmuteOnlyOnIncrease: true
                     percentageWidth: 36
                     percentageOpacity: 0.55
-                    percentagePointSize: 10
+                    percentagePixelSize: Theme.fontSizeSmall
                     percentageBold: false
                     thumbColor: sinkVolumeRow.kbFocused
                         ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
@@ -483,7 +483,7 @@ Item {
                         text:               I18n.t("gameoverlay.audio.mic_label", "MICRÓFONO")
                         color:              Theme.muted
                         font.family:        Theme.fontFamily
-                        font.pointSize:     8
+                        font.pixelSize:     Theme.fontSizeBadge
                         font.weight:        Font.Medium
                         font.letterSpacing: 1.4
                     }
@@ -528,7 +528,7 @@ Item {
                     unmuteOnChange: false
                     percentageWidth: 36
                     percentageOpacity: 0.55
-                    percentagePointSize: 10
+                    percentagePixelSize: Theme.fontSizeSmall
                     percentageBold: false
                     mutedProgressColor: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.12)
                     thumbColor: micVolumeRow.kbFocused
@@ -576,7 +576,7 @@ Item {
                     text:               I18n.t("gameoverlay.audio.apps_label", "APLICACIONES")
                     color:              Theme.muted
                     font.family:        Theme.fontFamily
-                    font.pointSize:     8
+                    font.pixelSize:     Theme.fontSizeBadge
                     font.weight:        Font.Medium
                     font.letterSpacing: 1.4
                 }
@@ -625,7 +625,7 @@ Item {
                             color:              Theme.foreground
                             opacity:            appMuted ? 0.3 : 0.6
                             font.family:        Theme.fontFamily
-                            font.pointSize:     8
+                            font.pixelSize:     Theme.fontSizeBadge
                             font.weight:        Font.Medium
                             font.letterSpacing: 0.8
                             elide:              Text.ElideRight
@@ -653,7 +653,7 @@ Item {
                             unmuteOnChange: false
                             percentageWidth: 36
                             percentageOpacity: 0.55
-                            percentagePointSize: 10
+                            percentagePixelSize: Theme.fontSizeSmall
                             percentageBold: false
                             thumbColor: kbFocused
                                 ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
@@ -700,7 +700,7 @@ Item {
             text:           I18n.t("gameoverlay.common.adjust_hint", "↵ ajustar con ←→")
             color:          Theme.muted
             font.family:    Theme.fontFamily
-            font.pointSize: 9
+            font.pixelSize: Theme.fontSizeCaption
         }
     }
 }

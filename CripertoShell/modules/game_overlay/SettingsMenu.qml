@@ -247,7 +247,7 @@ Item {
                 ? Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.92)
                 : Qt.rgba(Theme.color8.r,  Theme.color8.g,  Theme.color8.b,  0.80)
             font.family: Theme.fontFamily
-            font.pointSize: 11
+            font.pixelSize: Theme.fontSizeBodySecondary
             font.weight: rowRoot.isOn ? Font.Medium : Font.Normal
             Behavior on color {
                 enabled: Theme.animationsEnabled
@@ -304,7 +304,7 @@ Item {
             text: I18n.t("gameoverlay.settings.title", "Configuración")
             color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.92)
             font.family: Theme.fontFamily
-            font.pointSize: 13
+            font.pixelSize: Theme.fontSizeSubheading
             font.weight: Font.Medium
         }
 
@@ -315,7 +315,7 @@ Item {
             text: I18n.t("gameoverlay.settings.subtitle", "Ajustes rápidos")
             color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.80)
             font.family: Theme.fontFamily
-            font.pointSize: 9.5
+            font.pixelSize: Theme.fontSizeCaption
             font.weight: Font.Normal
         }
 

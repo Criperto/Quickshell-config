@@ -9,7 +9,9 @@ Item {
     property bool _isCharging: BatteryState.state === 1
     property bool showHealth: false
     property bool clickOnlyWhenCharging: false
-    property int healthFontPixelSize: Theme.fontSizeCaption
+    property real healthFontPixelSize: Theme.fontSizeCaption
+    property string displayMode: "health" // "health" | "percentage"
+    signal clicked()
 
     implicitWidth: 58
     implicitHeight: 28
@@ -23,11 +25,14 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        readonly property bool canClick: BatteryState.healthPercentage > 0 && (!pillItem.clickOnlyWhenCharging || pillItem._isCharging)
+        readonly property bool isPercentageMode: pillItem.displayMode === "percentage"
+        readonly property bool canClick: isPercentageMode || (BatteryState.healthPercentage > 0 && (!pillItem.clickOnlyWhenCharging || pillItem._isCharging))
         cursorShape: canClick ? Qt.PointingHandCursor : Qt.ArrowCursor
         enabled: canClick
         onClicked: {
-            if (pillItem.clickOnlyWhenCharging) {
+            if (isPercentageMode) {
+                pillItem.clicked();
+            } else if (pillItem.clickOnlyWhenCharging) {
                 pillItem.showHealth = true;
                 healthRevertTimer.restart();
             } else {
@@ -43,9 +48,13 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            color: pillItem._isCharging
-                ? Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue * 0.5, 1)
-                : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.4, 1)
+            readonly property color baseColor: pillItem._isCharging ? Theme.color1 : Theme.color15
+            color: Qt.hsva(
+                baseColor.hsvHue < 0 ? 0.0 : baseColor.hsvHue,
+                baseColor.hsvSaturation,
+                baseColor.hsvValue * (pillItem._isCharging ? 0.5 : 0.4),
+                1
+            )
 
             Behavior on color {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -75,7 +84,12 @@ Item {
             id: splitZone
             property real fillW: pillFillRect.width
             property color fillColor: pillItem._isCharging ? Theme.color1 : Theme.color15
-            property color emptyColor: Qt.hsva(fillColor.hsvHue, fillColor.hsvSaturation, fillColor.hsvValue * (pillItem._isCharging ? 0.5 : 0.4), 1)
+            property color emptyColor: Qt.hsva(
+                fillColor.hsvHue < 0 ? 0.0 : fillColor.hsvHue,
+                fillColor.hsvSaturation,
+                fillColor.hsvValue * (pillItem._isCharging ? 0.5 : 0.4),
+                1
+            )
             property color colorOnFill: Theme.textOn(fillColor)
             property color colorOnEmpty: Theme.textOn(emptyColor)
 
@@ -101,9 +115,9 @@ Item {
                         height: 14
                         sourceSize: Qt.size(14, 14)
                         source: Theme.iconsPath + "bolt.svg"
-                        opacity: pillItem._isCharging && !pillItem.showHealth ? 1 : 0
+                        opacity: pillItem.displayMode === "health" && pillItem._isCharging && !pillItem.showHealth ? 1 : 0
                         visible: opacity > 0
-                        layer.enabled: !GamemodeService.gamemodeActive
+                        layer.enabled: visible
 
                         Behavior on opacity {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -117,10 +131,11 @@ Item {
                     }
 
                     Row {
+                        id: healthRow
                         x: (splitZone.width - implicitWidth) / 2 - parent.x
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
-                        opacity: (pillItem.showHealth || !pillItem._isCharging) && BatteryState.healthPercentage > 0 ? 1 : 0
+                        opacity: pillItem.displayMode === "health" && (pillItem.showHealth || !pillItem._isCharging) && BatteryState.healthPercentage > 0 ? 1 : 0
                         visible: opacity > 0
 
                         Behavior on opacity {
@@ -134,7 +149,8 @@ Item {
                             sourceSize: Qt.size(10, 10)
                             source: Theme.iconsPath + "battery_plus.svg"
                             anchors.verticalCenter: parent.verticalCenter
-                            layer.enabled: !GamemodeService.gamemodeActive
+                            visible: healthRow.visible
+                            layer.enabled: visible
                             layer.effect: MultiEffect {
                                 colorization: 1
                                 colorizationColor: modelData.fg
@@ -150,6 +166,27 @@ Item {
                                 pixelSize: pillItem.healthFontPixelSize
                                 bold: true
                             }
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 400 }
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: pillItem.displayMode === "percentage"
+                        x: (splitZone.width - implicitWidth) / 2 - parent.x
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Math.round(BatteryState.percentage)
+                        color: modelData.fg
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Math.max(Theme.fontSizeBadge, Math.round(pillItem.height * 0.68))
+                            bold: true
+                        }
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 400 }
                         }
                     }
                 }

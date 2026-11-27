@@ -13,7 +13,7 @@ ColumnLayout {
     property int topSpacing: 8
     property int bottomSpacing: 4
     property real lineAlpha: lineOnly ? 0.07 : 0.08
-    property int titlePixelSize: 11
+    property real titlePixelSize: Theme.fontSizeBodySecondary
 
     Layout.fillWidth: true
     spacing: 0
@@ -37,7 +37,7 @@ ColumnLayout {
             height: 13
             sourceSize: Qt.size(13, 13)
             source: hdr.icon !== "" ? (Theme.iconsPath + hdr.icon) : ""
-            layer.enabled: visible && !GamemodeService.gamemodeActive
+            layer.enabled: visible
             layer.effect: MultiEffect {
                 colorization: 1.0
                 colorizationColor: Theme.muted
@@ -48,7 +48,7 @@ ColumnLayout {
             text: hdr.title
             color: hdr.icon !== "" ? Theme.muted : Theme.accent
             font {
-                pixelSize: hdr.icon !== "" ? 9 : hdr.titlePixelSize
+                pixelSize: hdr.icon !== "" ? Theme.fontSizeCaption : hdr.titlePixelSize
                 bold: true
                 family: Theme.fontFamily
                 capitalization: Font.AllUppercase
@@ -75,7 +75,7 @@ ColumnLayout {
             text: hdr.title
             color: Theme.muted
             font {
-                pixelSize: 9
+                pixelSize: Theme.fontSizeCaption
                 bold: true
                 family: Theme.fontFamily
                 capitalization: Font.AllUppercase

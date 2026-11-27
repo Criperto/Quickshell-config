@@ -92,14 +92,9 @@ PanelWindow {
         clip: true
 
         opacity: (win.showWindow && !win.closing) ? 1.0 : 0.0
-        color: Qt.hsva(
-            Theme.surface.hsvHue < 0 ? 0.0 : Theme.surface.hsvHue,
-            Math.min(1.0, Theme.surface.hsvSaturation),
-            Math.min(1.0, Theme.surface.hsvValue + 0.06),
-            GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity
-        )
+        color: Theme.elevatedSurface(Theme.surface, 0.06, -0.04, GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
         border.width: 1
-        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+        border.color: Theme.borderSubtle
 
         Behavior on opacity {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -205,14 +200,13 @@ PanelWindow {
             }
             height: Math.max(laterBtn.implicitHeight, nextBtn.implicitHeight)
 
-            SettingsActionButton {
+            QsButton {
                 id: laterBtn
+                variant: "ghost"
                 implicitHeight: 36
                 horizontalPadding: 24
-                fontSize: Theme.fontSizeBody
                 text: I18n.t("welcome.actions.later", "Hacerlo más tarde")
-                btnColor: Theme.accent
-                active: !(previewCard.currentStep === 3 && appsPage.isInstalling)
+                enabled: !(previewCard.currentStep === 3 && appsPage.isInstalling)
                 anchors.verticalCenter: parent.verticalCenter
                 x: previewCard.currentStep === 0
                     ? Math.max(0, footerBar.width - nextBtn.width - 12 - width)
@@ -270,17 +264,15 @@ PanelWindow {
                     }
                 }
 
-                SettingsActionButton {
+                QsButton {
                     id: backBtn
+                    variant: "secondary"
                     anchors.fill: parent
                     implicitHeight: 36
                     horizontalPadding: 20
-                    fontSize: Theme.fontSizeBody
                     text: I18n.t("welcome.actions.back", "Atrás")
-                    iconSource: Theme.iconsPath + "chevron-left.svg"
-                    iconSize: 14
-                    btnColor: Theme.accent
-                    active: !(previewCard.currentStep === 3 && appsPage.isInstalling)
+                    icon: Theme.iconsPath + "chevron-left.svg"
+                    enabled: !(previewCard.currentStep === 3 && appsPage.isInstalling)
                     onClicked: {
                         if (previewCard.currentStep > 0) {
                             previewCard.currentStep--
@@ -289,8 +281,9 @@ PanelWindow {
                 }
             }
 
-            SettingsActionButton {
+            QsButton {
                 id: nextBtn
+                variant: "solid"
                 readonly property bool isAppsStep: previewCard.currentStep === 3
                 readonly property bool isFinalStep: previewCard.currentStep >= previewCard.totalSteps - 1
                 anchors {
@@ -299,8 +292,7 @@ PanelWindow {
                 }
                 implicitHeight: 36
                 horizontalPadding: 24
-                fontSize: Theme.fontSizeBody
-                active: !(isAppsStep && appsPage.isInstalling)
+                enabled: !(isAppsStep && appsPage.isInstalling)
                 iconSpin: isAppsStep && appsPage.isInstalling
                 text: {
                     if (isAppsStep) {
@@ -311,15 +303,13 @@ PanelWindow {
                         ? I18n.t("welcome.actions.finish", "Finalizar")
                         : I18n.t("welcome.actions.continue", "Continuar")
                 }
-                iconSource: {
+                icon: {
                     if (isAppsStep) {
                         if (appsPage.isInstalling) return Theme.iconsPath + "loading.svg"
                         if (appsPage.hasPendingInstall) return Theme.iconsPath + "download.svg"
                     }
                     return Theme.iconsPath + (isFinalStep ? "check.svg" : "chevron-right.svg")
                 }
-                iconSize: 14
-                btnColor: Theme.accent
                 onClicked: {
                     if (isAppsStep) {
                         appsPage.commitAndProceed()

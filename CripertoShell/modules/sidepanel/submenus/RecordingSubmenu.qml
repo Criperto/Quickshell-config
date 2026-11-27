@@ -13,8 +13,8 @@ Item {
     readonly property bool recording: RecordingState.recording
     readonly property bool paused: RecordingState.paused
     readonly property string elapsedFormatted: RecordingState.elapsedFormatted
-    // Color de contenido (blanco si grabando en fondo rojo, o color de texto contrastado sobre wifiOffColor)
-    readonly property color contentColor: recording ? "#ffffff" : ((panelRoot && panelRoot.wifiOffTextColor !== undefined) ? panelRoot.wifiOffTextColor : Theme.text)
+    // Color de contenido (contrastado sobre Theme.recording, o color de texto contrastado sobre wifiOffColor)
+    readonly property color contentColor: recording ? Theme.textOn(Theme.recording) : ((panelRoot && panelRoot.wifiOffTextColor !== undefined) ? panelRoot.wifiOffTextColor : Theme.text)
     readonly property real targetCardWidth: (morphingCard && morphingCard.expandedWidth > 0)
         ? morphingCard.expandedWidth
         : ((panelRoot && panelRoot.width > 0) ? Math.max(300, panelRoot.width - 32) : 388)
@@ -53,7 +53,7 @@ Item {
                     return I18n.t("applets.recording.recording_label", "Grabando") + "  " + root.elapsedFormatted
                 return I18n.t("applets.recording.ready_to_record", "Listo para grabar")
             }
-            subtitleColor: root.recording ? (root.paused ? "#ffcc33" : "#ffffff") : Theme.muted
+            subtitleColor: root.recording ? (root.paused ? Theme.paused : root.contentColor) : Theme.muted
             subtitlePixelSize: Theme.fontSizeSmall
             onBackClicked: {
                 if (root.panelRoot && typeof root.panelRoot.closeRecordingMenu === "function")
@@ -150,7 +150,7 @@ Item {
                 Layout.preferredWidth: 46
                 Layout.fillHeight: true
                 radius: 12
-                color: root.paused ? (pauseMa.containsMouse ? Qt.rgba(1, 0.85, 0.3, 0.95) : Qt.rgba(1, 0.8, 0.2, 0.85)) : (pauseMa.containsMouse ? Qt.rgba(0, 0, 0, 0.4) : Qt.rgba(0, 0, 0, 0.3))
+                color: root.paused ? (pauseMa.containsMouse ? Theme.tint(Theme.paused, 0.95) : Theme.tint(Theme.paused, 0.85)) : (pauseMa.containsMouse ? Qt.rgba(0, 0, 0, 0.4) : Qt.rgba(0, 0, 0, 0.3))
                 border.color: Qt.rgba(1, 1, 1, 0.4)
                 border.width: 1.5
 
@@ -164,7 +164,7 @@ Item {
 
                     layer.effect: MultiEffect {
                         colorization: 1
-                        colorizationColor: root.paused ? "#000000" : "#ffffff"
+                        colorizationColor: root.paused ? Theme.textOn(Theme.paused) : Theme.textOn(pauseBtn.color)
                     }
 
                 }
@@ -201,7 +201,7 @@ Item {
             text: I18n.t("applets.recording.manage", "Gestionar grabación")
             configSection: "recording"
             baseColor: root.recording ? root.contentColor : Theme.accent
-            contentColor: root.recording ? Qt.rgba(0.92, 0.15, 0.15, 1.0) : Theme.textOn(Theme.accent)
+            contentColor: root.recording ? Theme.recording : Theme.textOn(Theme.accent)
             fontPixelSize: Theme.fontSizeBody
             solidContrastMode: true
             activeContrast: root.recording

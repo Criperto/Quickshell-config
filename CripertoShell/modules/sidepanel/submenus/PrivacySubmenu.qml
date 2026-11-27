@@ -15,8 +15,8 @@ Item {
     readonly property var micApps: PrivacyState.micApps
     readonly property var sshSessions: PrivacyState.sshSessions
     readonly property var castApps: PrivacyState.castApps
-    // Color de contenido (oscuro para alto contraste sobre fondos verde/naranja)
-    readonly property color contentColor: "#0F172A"
+    // Color de contenido (alto contraste sobre fondos verde/naranja de privacidad)
+    readonly property color contentColor: Theme.textOn(PrivacyState.sshActive ? Theme.privacySsh : Theme.privacyCamMic)
 
     implicitHeight: mainLayout.implicitHeight + 28
 

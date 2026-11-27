@@ -12,7 +12,7 @@ import Quickshell.Io
 import Quickshell.Services.SystemTray
 
 ShellRoot {
-    id: shellRoot
+    id: root
 
     // Desactivar el auto-reload automático al modificar archivos .qml
     // El reload ahora se realiza exclusivamente vía IPC (qs-reload o qs ipc call shell reload)
@@ -20,6 +20,39 @@ ShellRoot {
 
     property string _blockedReloadMode: ""
     property bool _welcomeBootChecked: false
+
+    readonly property alias sidePanelRef: sidePanel
+    readonly property alias wlogoutAppletRef: wlogoutApplet
+    readonly property alias appLauncherRef: appLauncher
+    readonly property alias configAppRef: configApp
+
+    function reload(): string {
+        if (lockscreenApplet.isLocked) {
+            root._blockedReloadMode = "reload";
+            console.warn("[Shell] No se puede recargar con la pantalla bloqueada.");
+            return "No se puede recargar con la pantalla bloqueada, esperar.";
+        }
+        Quickshell.reload(false);
+        return "OK";
+    }
+
+    function hardReload(): string {
+        if (lockscreenApplet.isLocked) {
+            root._blockedReloadMode = "hardReload";
+            console.warn("[Shell] No se puede recargar con la pantalla bloqueada.");
+            return "No se puede recargar con la pantalla bloqueada, esperar.";
+        }
+        Quickshell.reload(true);
+        return "OK";
+    }
+
+    function notifyBlockedReload(mode: string): string {
+        if (lockscreenApplet.isLocked) {
+            root._blockedReloadMode = (mode && mode !== "") ? mode : "reload";
+            return "queued";
+        }
+        return "unlocked";
+    }
 
     Timer {
         id: welcomeAutoLaunchTimer
@@ -31,8 +64,8 @@ ShellRoot {
     }
 
     function _maybeLaunchWelcome() {
-        if (shellRoot._welcomeBootChecked || !WelcomeConfig.ready) return;
-        shellRoot._welcomeBootChecked = true;
+        if (root._welcomeBootChecked || !WelcomeConfig.ready) return;
+        root._welcomeBootChecked = true;
         if (WelcomeConfig.showOnBoot && Quickshell.env("QS_DISABLE_WELCOME") !== "1") {
             welcomeAutoLaunchTimer.restart();
         }
@@ -41,12 +74,12 @@ ShellRoot {
     Connections {
         target: WelcomeConfig
         function onReadyChanged() {
-            shellRoot._maybeLaunchWelcome();
+            root._maybeLaunchWelcome();
         }
     }
 
     Component.onCompleted: {
-        shellRoot._maybeLaunchWelcome();
+        root._maybeLaunchWelcome();
     }
 
     Timer {
@@ -54,9 +87,9 @@ ShellRoot {
         interval: 400
         repeat: false
         onTriggered: {
-            if (lockscreenApplet.isLocked || shellRoot._blockedReloadMode === "") return;
-            var mode = shellRoot._blockedReloadMode;
-            shellRoot._blockedReloadMode = "";
+            if (lockscreenApplet.isLocked || root._blockedReloadMode === "") return;
+            var mode = root._blockedReloadMode;
+            root._blockedReloadMode = "";
             blockedReloadNotifyProc.running = false;
             blockedReloadNotifyProc.pendingMode = mode;
             blockedReloadNotifyProc.selectedAction = "";
@@ -99,371 +132,13 @@ ShellRoot {
         }
     }
 
-    Process {
-        id: welcomePidWatcher
-        property int watchedPid: 0
-        running: false
-        onExited: (code, status) => {
-            var deadPid = welcomePidWatcher.watchedPid;
-            welcomePidWatcher.watchedPid = 0;
-            if (deadPid <= 0) return;
-
-            if (BarStyleConfig.forceHidden) BarStyleConfig.forceHidden = false;
-            if (DockConfig.forceHidden) DockConfig.forceHidden = false;
-            if (DesktopHideService.windowsHidden) DesktopHideService.restoreWindows();
-
-            var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");
-            var lockPath = runtimeDir
-                ? (runtimeDir + "/qs-welcome.lock")
-                : ("/dev/shm/qs-welcome-" + (Quickshell.env("USER") || "user") + ".lock");
-            Quickshell.execDetached([
-                "/bin/sh", "-c",
-                "L='$1'; P='$2'; if [ -f \"$L\" ] && [ \"$(cat \"$L\" 2>/dev/null)\" = \"$P\" ]; then rm -f \"$L\"; fi",
-                "_", lockPath, String(deadPid)
-            ]);
-        }
-    }
-
-    function _stopWelcomeMode() {
-        welcomePidWatcher.watchedPid = 0;
-        if (welcomePidWatcher.running) welcomePidWatcher.running = false;
-        if (BarStyleConfig.forceHidden) BarStyleConfig.forceHidden = false;
-        if (DockConfig.forceHidden) DockConfig.forceHidden = false;
-        if (DesktopHideService.windowsHidden) DesktopHideService.restoreWindows();
-    }
-
     Component.onDestruction: {
         blockedReloadNotifyProc.running = false;
-        welcomePidWatcher.watchedPid = 0;
-        welcomePidWatcher.running = false;
     }
 
-    // Reload manual via IPC: qs-reload | qs-reload --hard
-    IpcHandler {
-        function reload(): string {
-            if (lockscreenApplet.isLocked) {
-                shellRoot._blockedReloadMode = "reload";
-                console.warn("[Shell] No se puede recargar con la pantalla bloqueada.");
-                return "No se puede recargar con la pantalla bloqueada, esperar.";
-            }
-            Quickshell.reload(false);
-            return "OK";
-        }
-
-        function hardReload(): string {
-            if (lockscreenApplet.isLocked) {
-                shellRoot._blockedReloadMode = "hardReload";
-                console.warn("[Shell] No se puede recargar con la pantalla bloqueada.");
-                return "No se puede recargar con la pantalla bloqueada, esperar.";
-            }
-            Quickshell.reload(true);
-            return "OK";
-        }
-
-        function notifyBlockedReload(mode: string): string {
-            if (lockscreenApplet.isLocked) {
-                shellRoot._blockedReloadMode = (mode && mode !== "") ? mode : "reload";
-                return "queued";
-            }
-            return "unlocked";
-        }
-
-        function clearAllNotifications() {
-            NotificationStore.clearAll();
-        }
-
-        function toggleDnd() {
-            NotificationStore.doNotDisturb = !NotificationStore.doNotDisturb;
-        }
-
-        function getDndActive(): bool {
-            return NotificationStore.doNotDisturb;
-        }
-
-        function getNotificationState(): string {
-            var dnd = NotificationStore.doNotDisturb;
-            var unread = NotificationStore.unreadCount;
-            
-            function colorToHex(c) {
-                var r = Math.round(c.r * 255).toString(16).padStart(2, '0');
-                var g = Math.round(c.g * 255).toString(16).padStart(2, '0');
-                var b = Math.round(c.b * 255).toString(16).padStart(2, '0');
-                return "#" + r + g + b;
-            }
-
-            var accent = colorToHex(Theme.accent);
-            var muted = colorToHex(Theme.muted);
-            var text = colorToHex(Theme.text);
-
-            return JSON.stringify({
-                "doNotDisturb": dnd,
-                "unreadCount": unread,
-                "accentColor": accent,
-                "mutedColor": muted,
-                "textColor": text
-            });
-        }
-
-        function getConfigModules(): string {
-            var result = [];
-            var categories = ConfigRegistry.categories;
-            for (var i = 0; i < categories.length; i++) {
-                var mods = categories[i].modules;
-                for (var j = 0; j < mods.length; j++) {
-                    var m = mods[j];
-                    result.push({
-                        "id": m.id,
-                        "title": m.title || m.id,
-                        "icon": m.icon || "settings.svg"
-                    });
-                }
-            }
-            return JSON.stringify(result);
-        }
-
-        function selectConfigModule(moduleId: string) {
-            ConfigAppState.select(moduleId);
-        }
-
-        function setCpuGovernor(governor: string) {
-            CpuPowerService.setGovernor(governor);
-        }
-
-        function getCpuGovernor(): string {
-            return CpuPowerService.currentGovernor;
-        }
-
-        function setPowerProfile(profile: string) {
-            CpuPowerService.setProfile(profile);
-        }
-
-        function getPowerProfile(): string {
-            return CpuPowerService.currentProfile;
-        }
-
-        function getAvailablePowerProfiles(): string {
-            return JSON.stringify(CpuPowerService.availableProfiles);
-        }
-
-        // Uso: qs ipc call shell toggleBlueLightFilter
-        function toggleBlueLightFilter() {
-            DisplaysState.toggleBlueLightFilter();
-        }
-
-        // Oculta/muestra temporalmente barra y dock ignorando autoHide (runtime-only; vuelve a false en reload/reinicio).
-        // Uso: qs ipc call shell setBarAndDockHidden true|false
-        function setBarAndDockHidden(hidden: bool) {
-            var h = (hidden === true || hidden === "true" || hidden === 1 || hidden === "1");
-            if (BarStyleConfig.forceHidden !== h) BarStyleConfig.forceHidden = h;
-            if (DockConfig.forceHidden !== h) DockConfig.forceHidden = h;
-        }
-
-        // Fija una app en el dock desde módulos externos (ej. WelcomeAppsPage).
-        // Uso: qs -c CripertoShell ipc call shell pinDockApp <desktopIdSinExtension>
-        function pinDockApp(appId: string): bool {
-            if (!appId || appId.trim() === "") return false;
-            var cleanId = appId.trim().replace(/\.desktop$/i, "");
-            if (DockConfig.isPinned(cleanId)) return true;
-            return DockConfig.pin(cleanId);
-        }
-
-        // Reemplaza en el dock cualquiera de los IDs previos (CSV) por el nuevo ID, o lo fija si no estaba.
-        // Uso: qs -c CripertoShell ipc call shell replaceOrPinDockApp "org.gnome.Nautilus,thunar" "org.kde.dolphin"
-        function replaceOrPinDockApp(oldIdsCsv: string, newAppId: string): bool {
-            if (!newAppId || newAppId.trim() === "") return false;
-            var oldIds = (oldIdsCsv && oldIdsCsv.trim() !== "")
-                ? oldIdsCsv.split(",").map(function(s) { return s.trim(); }).filter(function(s) { return s !== ""; })
-                : [];
-            return DockConfig.replaceOrPin(oldIds, newAppId.trim());
-        }
-
-        function getBarAndDockHidden(): bool {
-            return BarStyleConfig.forceHidden && DockConfig.forceHidden;
-        }
-
-        // Oculta/restaura temporalmente las ventanas reutilizando DesktopHideService (mismo patrón que WallpaperSelector).
-        function setWindowsHidden(hidden: bool) {
-            var h = (hidden === true || hidden === "true" || hidden === 1 || hidden === "1");
-            if (h) DesktopHideService.hideWindows();
-            else DesktopHideService.restoreWindows();
-        }
-
-        // Modo completo para `modules/welcome`: oculta barra, dock y ventanas, y vigila el PID para restaurar todo aunque muera por kill.
-        function setWelcomeMode(active: bool, ownerPid: int) {
-            var a = (active === true || active === "true" || active === 1 || active === "1");
-            if (a) {
-                if (!BarStyleConfig.forceHidden) BarStyleConfig.forceHidden = true;
-                if (!DockConfig.forceHidden) DockConfig.forceHidden = true;
-                DesktopHideService.hideWindows();
-                if (ownerPid > 1) {
-                    welcomePidWatcher.watchedPid = 0;
-                    welcomePidWatcher.running = false;
-                    welcomePidWatcher.watchedPid = ownerPid;
-                    welcomePidWatcher.command = ["tail", "--pid=" + String(ownerPid), "-f", "/dev/null"];
-                    welcomePidWatcher.running = true;
-                }
-            } else {
-                shellRoot._stopWelcomeMode();
-            }
-        }
-
-        // Marca el asistente de bienvenida como completado en welcome.conf (showOnBoot = false).
-        function markWelcomeDone() {
-            WelcomeConfig.markCompleted();
-        }
-
-        // Uso: qs ipc call shell help
-        function help(): string {
-            return [
-                "╭─ QS IPC CALLS ─────────────────────────────────────────────╮",
-                "│                                                            │",
-                "├─ TARGET: shell ────────────────────────────────────────────┤",
-                "│    help                  Muestra esta ayuda                │",
-                "│    reload                Recarga el shell (suave)          │",
-                "│    hardReload            Recarga el shell (completa)       │",
-                "│    clearAllNotifications Limpia todas las notificaciones   │",
-                "│    toggleDnd             Activa/desactiva No Molestar      │",
-                "│    selectConfigModule    Abre un módulo del Config App     │",
-                "│    toggleBlueLightFilter Activa/desactiva filtro luz azul  │",
-                "│    setBarAndDockHidden   Oculta/muestra barra y dock       │",
-                "│    getBarAndDockHidden   Consulta si barra/dock ocultos    │",
-                "│    setPowerProfile       Fija perfil (power-saver/balanced)│",
-                "│    getPowerProfile       Consulta perfil de energía activo │",
-                "│    getAvailablePowerProfiles Lista perfiles soportados     │",
-                "├─ TARGET: panel ────────────────────────────────────────────┤",
-                "│    volume                Applet de volumen                 │",
-                "│    bluetooth             Applet de Bluetooth               │",
-                "│    wifi                  Applet de WiFi                    │",
-                "│    tray                  System Tray                       │",
-                "│    battery               Applet de batería                 │",
-                "│    calendar              Calendario                        │",
-                "│    privacy               Applet de privacidad              │",
-                "│    mediaplayer           Reproductor de medios             │",
-                "│    recording             Applet de grabación               │",
-                "│    notifications         Notificaciones (marca como leídas)│",
-                "│    sidepanel             Alterna SidePanel (vuelve a menú) │",
-                "│    sidepanelToggle       Alterna SidePanel (directo)       │",
-                "│    wlogout               Menú de sesión                    │",
-                "│    launcher              Lanzador de aplicaciones          │",
-                "│    clipboard             Historial del portapapeles        │",
-                "│    emoji                 Selector de emojis                │",
-                "├─ TARGET: wlogout ──────────────────────────────────────────┤",
-                "│    open / close / toggle Abre, cierra o alterna menú sesión│",
-                "│    isOpen                Consulta si está abierto          │",
-                "├─ TARGET: customLauncher ───────────────────────────────────┤",
-                "│    open / refresh        Abre o actualiza con JSON CUSTOM_*│",
-                "│    close                 Cierra el lanzador genérico       │",
-                "│    isActive              Consulta si está abierto          │",
-                "├─ TARGET: mixer ────────────────────────────────────────────┤",
-                "│    open                  Abre el mixer de audio            │",
-                "├─ Uso ──────────────────────────────────────────────────────┤",
-                "│  qs ipc call <target> <función> [args]                     │",
-                "╰────────────────────────────────────────────────────────────╯"
-            ].join("\n");
-        }
-
-        target: "shell"
-    }
-
-    // IPC: simular click en cada ícono del MainPanel
-    // Uso: qs ipc call panel <funcion>
-    //   volume | bluetooth | wifi | tray | notifications | battery
-    //   calendar | privacy | mediaplayer | recording | wlogout
-    // Handlers IPC para controlar la barra y el sidepanel desde scripts/teclas.
-    IpcHandler {
-        function volume() {
-            sidePanel.openWithSubmenu("volume");
-            NotificationStore.markAllRead();
-        }
-
-        function bluetooth() {
-            sidePanel.openWithSubmenu("bluetooth");
-        }
-
-        function wifi() {
-            sidePanel.openWithSubmenu("wifi");
-        }
-
-        function battery() {
-            sidePanel.openWithSubmenu("battery");
-        }
-
-        function calendar() {
-            sidePanel.openWithSubmenu("calendar");
-        }
-
-        function privacy() {
-            sidePanel.openWithSubmenu("privacy");
-        }
-
-        function mediaplayer() {
-            MediaPlayerState.toggle();
-        }
-
-        function recording() {
-            sidePanel.openWithSubmenu("recording");
-            NotificationStore.markAllRead();
-        }
-
-        function notifications() {
-            sidePanel.openWithSubmenu("notifications");
-            NotificationStore.markAllRead();
-        }
-
-        function wlogout() {
-            wlogoutApplet.toggle();
-        }
-
-        function launcher() {
-            appLauncher.show("")
-        }
-
-        function clipboard() {
-            appLauncher.showClipboard("")
-        }
-
-        function emoji() {
-            appLauncher.showEmoji("")
-        }
-
-        function sidepanel() {
-            sidePanel.toggle()
-            NotificationStore.markAllRead()
-        }
-
-        function sidepanelToggle() {
-            sidePanel.toggleDirect()
-            NotificationStore.markAllRead()
-        }
-
-        function sidepanelWifi() { sidePanel.openWithSubmenu("wifi"); NotificationStore.markAllRead() }
-        function sidepanelBluetooth() { sidePanel.openWithSubmenu("bluetooth"); NotificationStore.markAllRead() }
-        function sidepanelVolume() { sidePanel.openWithSubmenu("volume"); NotificationStore.markAllRead() }
-        function sidepanelPrivacy() { sidePanel.openWithSubmenu("privacy"); NotificationStore.markAllRead() }
-        function sidepanelCalendar() { sidePanel.openWithSubmenu("calendar"); NotificationStore.markAllRead() }
-        function sidepanelRecording() { sidePanel.openWithSubmenu("recording"); NotificationStore.markAllRead() }
-        function sidepanelTray() { sidePanel.openWithSubmenu("tray"); NotificationStore.markAllRead() }
-        function sidepanelWallpapers() { sidePanel.openWithSubmenu("wallpapers"); NotificationStore.markAllRead() }
-        function sidepanelWallpapersWithProvider(provider: string) { sidePanel.openWithSubmenu("wallpapers", provider); NotificationStore.markAllRead() }
-        function setSuperPressed(pressed: bool) { BarStyleConfig.setSuperPressed(pressed); }
-
-        target: "panel"
-    }
-
-    // IPC: abre mixer según preferencia
-    // Uso: qs ipc call mixer open
-    // La lógica de apertura ConfigApp está en configApp.openMixer()
-    IpcHandler {
-        target: "mixer"
-
-        function open() {
-            if (!AudioConfig.useConfigAppForMixer) {
-                sidePanel.openWithSubmenu("volume")
-                NotificationStore.markAllRead()
-                return
-            }
-            configApp.openMixer()
-        }
+    ShellIpcRouter {
+        id: ipcRouter
+        shellRoot: root
     }
 
     // Barra superior
@@ -567,7 +242,7 @@ ShellRoot {
     LockscreenApplet {
         id: lockscreenApplet
         onIsLockedChanged: {
-            if (!isLocked && shellRoot._blockedReloadMode !== "") {
+            if (!isLocked && root._blockedReloadMode !== "") {
                 blockedReloadNotifyTimer.restart();
             } else if (isLocked) {
                 blockedReloadNotifyTimer.stop();

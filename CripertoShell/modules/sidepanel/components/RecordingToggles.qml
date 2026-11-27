@@ -50,7 +50,7 @@ RowLayout {
 
             color: {
                 if (root.overlayStyle) {
-                    return isActive ? Theme.color2 : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14);
+                    return isActive ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14);
                 }
                 if (isActive) {
                     return root.recording ? Qt.rgba(1, 1, 1, 0.35) : Theme.accent;
@@ -63,7 +63,7 @@ RowLayout {
             border.color: {
                 if (root.overlayStyle) {
                     if (isKeyFocused) return Theme.accent;
-                    return isActive ? Theme.color2 : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35);
+                    return isActive ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35);
                 }
                 if (isActive) {
                     return root.recording ? Qt.rgba(1, 1, 1, 0.6) : Theme.accent;

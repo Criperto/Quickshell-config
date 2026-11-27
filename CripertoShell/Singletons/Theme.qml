@@ -73,10 +73,64 @@ Singleton {
     readonly property color primary: accent   // alias semántico de compatibilidad
     readonly property color success: color2   // conectado, activo, positivo
     readonly property color warning: color3   // advertencia, workspace inactivo con ventanas
-    readonly property color danger:  color1   // peligro / error / delete
+    readonly property color danger: {
+        var h = accent.hsvHue >= 0 ? accent.hsvHue : 0.0
+        var s = accent.hsvSaturation
+        var nearRed = (s > 0.25) && (h <= 0.06 || h >= 0.94)
+        var base = isDark ? Qt.rgba(0.937, 0.325, 0.314, 1.0) : Qt.rgba(0.827, 0.184, 0.184, 1.0)
+        if (!nearRed)
+            return base
+        var harmonized = isDark ? Qt.rgba(0.957, 0.247, 0.369, 1.0) : Qt.rgba(0.745, 0.071, 0.235, 1.0)
+        var dist = Math.abs(harmonized.r - accent.r) + Math.abs(harmonized.g - accent.g) + Math.abs(harmonized.b - accent.b)
+        if (dist < 0.15)
+            return isDark ? Qt.rgba(1.0, 0.302, 0.427, 1.0) : Qt.rgba(0.624, 0.071, 0.224, 1.0)
+        return harmonized
+    }
+    readonly property color recording:     "#eb3b3b"
+    readonly property color paused:        "#f5b82e"
+    readonly property color privacyCamMic: "#3ddc84"
+    readonly property color privacySsh:    "#ff8c00"
     readonly property color muted:   Qt.rgba(text.r, text.g, text.b, 0.6) // texto secundario, placeholders
     readonly property color text:    color15  // texto principal
     readonly property color surface: color0   // fondo de tarjetas / paneles
+
+    // Superficies y bordes (seguros para temas claros y oscuros)
+    readonly property color surfaceBase:   surface
+    readonly property color surfaceRaised: elevatedSurface(surface, 0.06, -0.04, panelOpacity)
+    readonly property color surfaceCard:   elevatedSurface(surface, 0.12, -0.08, 1.0)
+    readonly property color surfaceInput:  elevatedSurface(surface, -0.04, -0.05, 0.75)
+    readonly property color borderSubtle:  Qt.rgba(text.r, text.g, text.b, 0.08)
+    readonly property color borderDefault: Qt.rgba(text.r, text.g, text.b, 0.12)
+    readonly property color borderFocus:   accent
+
+    // Radios y espaciado
+    readonly property int radiusSm:   6
+    readonly property int radiusMd:   10
+    readonly property int radiusLg:   16
+    readonly property int radiusPill: 999
+    readonly property int spaceXs:    4
+    readonly property int spaceSm:    8
+    readonly property int spaceMd:    12
+    readonly property int spaceLg:    16
+    readonly property int spaceXl:    24
+
+    // Helpers interactivos y constantes de movimiento
+    readonly property real accentRest:      0.24
+    readonly property real accentHover:     0.38
+    readonly property real accentPress:     0.54
+    readonly property real ghostHover:      0.08
+    readonly property real ghostPress:      0.14
+    readonly property real disabledOpacity: 0.45
+    readonly property real springStiffness: 8.5
+    readonly property real springDamping:   0.90
+    readonly property real springMass:      0.48
+    readonly property int animFast:         120
+    readonly property int animNormal:       180
+
+    function tint(c, a) {
+        if (!c) return Qt.rgba(0, 0, 0, a !== undefined ? a : 1.0)
+        return Qt.rgba(c.r, c.g, c.b, a)
+    }
 
     // Tipografía
     // Cambiá acá para migrar fuentes globalmente (ej. de "Google Sans" a "Google Sans").
@@ -178,177 +232,13 @@ Singleton {
         var dDark = (darkDelta !== undefined) ? darkDelta : 0.14
         var dLight = (lightDelta !== undefined) ? lightDelta : -0.09
         var v = isDark
-            ? Math.min(1.0, base.hsvValue + dDark)
-            : Math.max(0.0, base.hsvValue + dLight)
+            ? Math.max(0.0, Math.min(1.0, base.hsvValue + dDark))
+            : Math.max(0.0, Math.min(1.0, base.hsvValue + dLight))
         var a = (alpha !== undefined) ? alpha : base.a
         var h = base.hsvHue < 0 ? 0.0 : base.hsvHue
         return Qt.hsva(h, Math.min(1.0, base.hsvSaturation), v, a)
     }
 
-    // Helper para íconos de dispositivos Bluetooth según Class of Device (CoD) / Icon / Nombre
-    function getBtDeviceIcon(device) {
-        if (!device) return iconsPath + "bluetooth.svg"
-
-        var rawIcon = (device.icon || "").toLowerCase()
-        var name = (device.name || "").toLowerCase()
-
-        // 1. Auriculares / Audio Sink / Headsets / Earbuds
-        if (rawIcon.indexOf("headset") !== -1 || rawIcon.indexOf("headphone") !== -1 || rawIcon.indexOf("audio-card") !== -1 ||
-            name.indexOf("headphone") !== -1 || name.indexOf("headset") !== -1 || name.indexOf("auricul") !== -1 ||
-            name.indexOf("airpod") !== -1 || name.indexOf("buds") !== -1 || name.indexOf("wh-") !== -1 || name.indexOf("wf-") !== -1 ||
-            name.indexOf("freebuds") !== -1 || name.indexOf("earphone") !== -1 || name.indexOf("earbud") !== -1) {
-            return iconsPath + "headphones.svg"
-        }
-
-        // 2. Altavoces / Parlantes / Speakers
-        if (rawIcon.indexOf("speaker") !== -1 || rawIcon.indexOf("audio-speakers") !== -1 ||
-            name.indexOf("speaker") !== -1 || name.indexOf("parlante") !== -1 || name.indexOf("altavoz") !== -1 ||
-            name.indexOf("soundbar") !== -1 || name.indexOf("boombox") !== -1 || name.indexOf("jbl") !== -1) {
-            return iconsPath + "speaker.svg"
-        }
-
-        // 3. Micrófonos
-        if (rawIcon.indexOf("microphone") !== -1 || name.indexOf("mic") !== -1 || name.indexOf("microfono") !== -1) {
-            return iconsPath + "microphone.svg"
-        }
-
-        // 4. Teclados
-        if (rawIcon.indexOf("keyboard") !== -1 || name.indexOf("keyboard") !== -1 || name.indexOf("teclado") !== -1 || name.indexOf("keychron") !== -1) {
-            return iconsPath + "keyboard.svg"
-        }
-
-        // 5. Ratón / Pointer / Trackpad
-        if (rawIcon.indexOf("mouse") !== -1 || rawIcon.indexOf("pointing") !== -1 || rawIcon.indexOf("tablet") !== -1 ||
-            name.indexOf("mouse") !== -1 || name.indexOf("raton") !== -1 || name.indexOf("trackpad") !== -1 || name.indexOf("touchpad") !== -1 || name.indexOf("mx master") !== -1) {
-            return iconsPath + "mouse.svg"
-        }
-
-        // 6. Gaming / Mandos / Controllers / Joysticks / Toys
-        if (rawIcon.indexOf("gaming") !== -1 || rawIcon.indexOf("joystick") !== -1 || rawIcon.indexOf("gamepad") !== -1 || rawIcon.indexOf("toy") !== -1 ||
-            name.indexOf("controller") !== -1 || name.indexOf("gamepad") !== -1 || name.indexOf("joystick") !== -1 || name.indexOf("dualsense") !== -1 || name.indexOf("dualshock") !== -1 || name.indexOf("xbox") !== -1 || name.indexOf("switch") !== -1) {
-            return iconsPath + "toy.svg"
-        }
-
-        // 7. Teléfonos / Smartphone / Celulares
-        if (rawIcon.indexOf("phone") !== -1 || rawIcon.indexOf("cellular") !== -1 ||
-            name.indexOf("phone") !== -1 || name.indexOf("iphone") !== -1 || name.indexOf("android") !== -1 || name.indexOf("galaxy") !== -1 || name.indexOf("pixel") !== -1) {
-            return iconsPath + "phone.svg"
-        }
-
-        // 8. Computadoras / Laptops / Desktop
-        if (rawIcon.indexOf("computer") !== -1 || rawIcon.indexOf("desktop") !== -1 || rawIcon.indexOf("laptop") !== -1 ||
-            name.indexOf("pc") !== -1 || name.indexOf("laptop") !== -1 || name.indexOf("desktop") !== -1 || name.indexOf("macbook") !== -1 || name.indexOf("thinkpad") !== -1) {
-            return iconsPath + "computer.svg"
-        }
-
-        // 9. Pantallas / Monitores / TV
-        if (rawIcon.indexOf("display") !== -1 || rawIcon.indexOf("monitor") !== -1 || rawIcon.indexOf("tv") !== -1 ||
-            name.indexOf("tv") !== -1 || name.indexOf("monitor") !== -1 || name.indexOf("display") !== -1) {
-            return iconsPath + "monitor.svg"
-        }
-
-        // 10. Relojes / Wearables
-        if (rawIcon.indexOf("watch") !== -1 || rawIcon.indexOf("wearable") !== -1 ||
-            name.indexOf("watch") !== -1 || name.indexOf("reloj") !== -1 || name.indexOf("band") !== -1 || name.indexOf("garmin") !== -1) {
-            return iconsPath + "watch.svg"
-        }
-
-        // 11. Vehículos / Autos
-        if (rawIcon.indexOf("car") !== -1 || rawIcon.indexOf("automotive") !== -1 ||
-            name.indexOf("car") !== -1 || name.indexOf("auto") !== -1 || name.indexOf("carplay") !== -1) {
-            return iconsPath + "car.svg"
-        }
-
-        // 12. Cámaras / Video
-        if (rawIcon.indexOf("camera") !== -1 || rawIcon.indexOf("camcorder") !== -1 ||
-            name.indexOf("camera") !== -1 || name.indexOf("camara") !== -1 || name.indexOf("webcam") !== -1) {
-            return iconsPath + "videocam.svg"
-        }
-
-        // 13. Impresoras / Escáneres
-        if (rawIcon.indexOf("printer") !== -1 || rawIcon.indexOf("scanner") !== -1 ||
-            name.indexOf("printer") !== -1 || name.indexOf("impresora") !== -1) {
-            return iconsPath + "print.svg"
-        }
-
-        // 14. Salud / Médico
-        if (rawIcon.indexOf("health") !== -1 || name.indexOf("health") !== -1 || name.indexOf("thermometer") !== -1) {
-            return iconsPath + "health-and-safety.svg"
-        }
-
-        // Fallback genérico a bluetooth.svg
-        return iconsPath + "bluetooth.svg"
-    }
-
-    // Helper estándar USB-IF + subsistemas kernel sysfs para íconos USB (sin hardcodear marcas/modelos)
-    function getUsbDeviceIcon(props) {
-        if (!props) return iconsPath + "cable.svg"
-
-        var ifaces = (props.interfaces || "").toLowerCase()
-        var devType = (props.type || "").toLowerCase()
-        var caps = (props.caps || "").toLowerCase()
-
-        // 1. HID Boot Keyboard (03/01/01)
-        if (ifaces.indexOf(":030101:") !== -1) {
-            return iconsPath + "keyboard.svg"
-        }
-
-        // 2. HID Boot Mouse (03/01/02)
-        if (ifaces.indexOf(":030102:") !== -1) {
-            return iconsPath + "mouse.svg"
-        }
-
-        // 3. Joystick / Gamepad reportado por sysfs/udev
-        if (caps.indexOf("joystick") !== -1 || props.isJoystick) {
-            return iconsPath + "toy.svg"
-        }
-
-        // 4. Wireless Controller / Adaptador Bluetooth (sysfs bluetooth o e0/01/01 == 224/1/1)
-        if (caps.indexOf("bluetooth") !== -1 || devType.indexOf("224/1/1") === 0 || ifaces.indexOf(":e00101:") !== -1) {
-            return iconsPath + "bluetooth.svg"
-        }
-
-        // 5. Video / Cámara (sysfs video4linux, V4L2 o USB Video Class 0e)
-        if (caps.indexOf("video") !== -1 || props.isVideo || ifaces.indexOf(":0e") !== -1) {
-            return iconsPath + "videocam.svg"
-        }
-
-        // 6. Adaptador Wi-Fi (sysfs net/*/wireless o phy80211)
-        if (caps.indexOf("wifi") !== -1) {
-            return iconsPath + "wifi-3.svg"
-        }
-
-        // 7. Ethernet / CDC / RNDIS (sysfs net o clases 02, 0a, e0/01/03)
-        if (caps.indexOf("net") !== -1 || ifaces.indexOf(":02") !== -1 || ifaces.indexOf(":0a") !== -1 || ifaces.indexOf(":e00103:") !== -1) {
-            return iconsPath + "ethernet.svg"
-        }
-
-        // 8. Impresora (sysfs usbmisc/lp* o USB Printer Class 07)
-        if (caps.indexOf("printer") !== -1 || ifaces.indexOf(":07") !== -1) {
-            return iconsPath + "print.svg"
-        }
-
-        // 9. USB Mass Storage Class (08 - pendrives, discos externos, lectores)
-        if (ifaces.indexOf(":08") !== -1) {
-            return iconsPath + "usb.svg"
-        }
-
-        // 10. PTP/MTP/ADB (teléfonos, cámaras digitales: 06/01/01, ff/42/01)
-        if (props.isMtp || ifaces.indexOf(":060101:") !== -1 || ifaces.indexOf(":ff4201:") !== -1) {
-            return iconsPath + "phone.svg"
-        }
-
-        // 11. Micrófono dedicado (ALSA capture sin playback)
-        if (caps.indexOf("mic") !== -1) {
-            return iconsPath + "microphone.svg"
-        }
-
-        // 12. USB Audio Class (01 - auriculares, DACs, parlantes)
-        if (caps.indexOf("audio") !== -1 || ifaces.indexOf(":01") !== -1) {
-            return iconsPath + "headphones.svg"
-        }
-
-        // Fallback genérico estándar (hubs, adaptadores vendor-specific, cables/serial)
-        return iconsPath + "cable.svg"
-    }
+    function getBtDeviceIcon(device) { return DeviceIconResolver.getBtDeviceIcon(device); }
+    function getUsbDeviceIcon(props) { return DeviceIconResolver.getUsbDeviceIcon(props); }
 }

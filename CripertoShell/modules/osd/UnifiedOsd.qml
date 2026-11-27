@@ -102,12 +102,7 @@ Scope {
 
                 width: targetContentWidth + 32
 
-                color: Qt.hsva(
-                    Theme.surface.hsvHue,
-                    Math.min(1.0, Theme.surface.hsvSaturation),
-                    Math.min(1.0, Theme.surface.hsvValue + 0.1),
-                    GeneralConfig.osdOpacity / 100
-                )
+                color: Theme.elevatedSurface(Theme.surface, 0.10, -0.06, GeneralConfig.osdOpacity / 100)
 
                 // Fade-in / Fade-out del contenedor
                 opacity: OsdManager.active !== "" ? 1.0 : 0.0
@@ -141,39 +136,33 @@ Scope {
                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
 
-                        IconImage {
-                            implicitSize: 30
-                            Image {
-                                id: volumeIcon
-                                anchors.fill: parent
-                                source:       OsdManager.volumeIconSource()
-                                sourceSize:   Qt.size(30, 30)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: Theme.accent
-                                }
-                            }
+                        QsIcon {
+                            Layout.preferredWidth: 30
+                            Layout.preferredHeight: 30
+                            width: 30
+                            height: 30
+                            source: OsdManager.volumeIconSource()
+                            color: Theme.accent
                         }
 
                         Rectangle {
                             implicitWidth:  200
                             implicitHeight: 10
                             radius:         20
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
+                            color: Theme.tint(Theme.accent, 0.5)
 
                             Rectangle {
                                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                                 implicitWidth: parent.width * OsdManager.volume
                                 radius: parent.radius
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 1.0)
+                                color: Theme.accent
                             }
                         }
 
                         Text {
                             text:  Math.round(OsdManager.volume * 100) + "%"
-                            color: Theme.color1
-                            font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                            color: Theme.accent
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
                             Layout.preferredWidth: 42
                             horizontalAlignment: Text.AlignRight
                         }
@@ -193,39 +182,33 @@ Scope {
                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
 
-                        IconImage {
-                            implicitSize: 30
-                            Image {
-                                id: brightnessIcon
-                                anchors.fill: parent
-                                source:       OsdManager.brightnessIconSource()
-                                sourceSize:   Qt.size(30, 30)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: Theme.accent
-                                }
-                            }
+                        QsIcon {
+                            Layout.preferredWidth: 30
+                            Layout.preferredHeight: 30
+                            width: 30
+                            height: 30
+                            source: OsdManager.brightnessIconSource()
+                            color: Theme.accent
                         }
 
                         Rectangle {
                             implicitWidth:  200
                             implicitHeight: 10
                             radius:         20
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
+                            color: Theme.tint(Theme.accent, 0.5)
 
                             Rectangle {
                                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                                 implicitWidth: parent.width * OsdManager.brightness
                                 radius: parent.radius
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 1.0)
+                                color: Theme.accent
                             }
                         }
 
                         Text {
                             text:  Math.round(OsdManager.brightness * 100) + "%"
-                            color: Theme.color1
-                            font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                            color: Theme.accent
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
                             Layout.preferredWidth: 42
                             horizontalAlignment: Text.AlignRight
                         }
@@ -245,22 +228,19 @@ Scope {
                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
 
-                        Image {
-                            width:      26
-                            height:     26
-                            source:     Theme.iconsPath + "keyboard.svg"
-                            sourceSize: Qt.size(26, 26)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization:      1.0
-                                colorizationColor: OsdManager.capsOn ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue * 0.45, Theme.accent.a)
-                            }
+                        QsIcon {
+                            Layout.preferredWidth: 26
+                            Layout.preferredHeight: 26
+                            width: 26
+                            height: 26
+                            source: Theme.iconsPath + "keyboard.svg"
+                            color: OsdManager.capsOn ? Theme.accent : Theme.tint(Theme.accent, 0.45)
                         }
 
                         Text {
                             text:              OsdManager.capsOn ? I18n.t("osd.capslock_on") : I18n.t("osd.capslock_off")
                             color:             Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 15; bold: true }
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
                             verticalAlignment: Text.AlignVCenter
                         }
                     }
@@ -279,22 +259,19 @@ Scope {
                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
 
-                        Image {
-                            width:      26
-                            height:     26
-                            source:     Theme.iconsPath + "keyboard.svg"
-                            sourceSize: Qt.size(26, 26)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization:      1.0
-                                colorizationColor: Theme.accent
-                            }
+                        QsIcon {
+                            Layout.preferredWidth: 26
+                            Layout.preferredHeight: 26
+                            width: 26
+                            height: 26
+                            source: Theme.iconsPath + "keyboard.svg"
+                            color: Theme.accent
                         }
 
                         Text {
                             text:              OsdManager.translateLayout(OsdManager.currentLayout)
                             color:             Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 15; bold: true }
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
                             verticalAlignment: Text.AlignVCenter
                         }
                     }
@@ -313,22 +290,19 @@ Scope {
                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
 
-                        Image {
-                            width:      26
-                            height:     26
-                            source:     OsdManager.btDeviceIcon
-                            sourceSize: Qt.size(26, 26)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization:      1.0
-                                colorizationColor: OsdManager.btConnected ? Theme.accent : Theme.muted
-                            }
+                        QsIcon {
+                            Layout.preferredWidth: 26
+                            Layout.preferredHeight: 26
+                            width: 26
+                            height: 26
+                            source: OsdManager.btDeviceIcon
+                            color: OsdManager.btConnected ? Theme.accent : Theme.muted
                         }
 
                         Text {
                             text:              OsdManager.btText
                             color:             Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 15; bold: true }
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
                             verticalAlignment: Text.AlignVCenter
                         }
                     }
@@ -347,22 +321,19 @@ Scope {
                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
 
-                        Image {
-                            width:      26
-                            height:     26
-                            source:     OsdManager.usbDeviceIcon
-                            sourceSize: Qt.size(26, 26)
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization:      1.0
-                                colorizationColor: OsdManager.usbConnected ? Theme.accent : Theme.muted
-                            }
+                        QsIcon {
+                            Layout.preferredWidth: 26
+                            Layout.preferredHeight: 26
+                            width: 26
+                            height: 26
+                            source: OsdManager.usbDeviceIcon
+                            color: OsdManager.usbConnected ? Theme.accent : Theme.muted
                         }
 
                         Text {
                             text:              OsdManager.usbText
                             color:             Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 15; bold: true }
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
                             verticalAlignment: Text.AlignVCenter
                         }
                     }

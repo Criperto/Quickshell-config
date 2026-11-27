@@ -46,7 +46,7 @@ RowLayout {
     property color progressColor: Theme.accent
     property color mutedProgressColor: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.3)
     property color peakColor: Theme.accent
-    property color thumbColor: Theme.color2
+    property color thumbColor: Theme.accent
 
     property bool showMuteButton: false
     property int muteButtonSize: 32
@@ -54,9 +54,9 @@ RowLayout {
     property int muteIconSize: 16
     property string unmutedIcon: "audio-volume-medium.svg"
     property string mutedIcon: "audio-volume-muted.svg"
-    property color muteActiveBg: Theme.color2
+    property color muteActiveBg: Theme.accent
     property color muteInactiveBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-    property color muteActiveBorder: Theme.color2
+    property color muteActiveBorder: Theme.accent
     property color muteInactiveBorder: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
     property color muteKbFocusBorder: Theme.accent
     property bool muteKbFocused: false
@@ -111,8 +111,7 @@ RowLayout {
         color: root.percentageColor
         opacity: root.percentageOpacity
         font.family: Theme.fontFamily
-        font.pixelSize: root.percentagePointSize > 0 ? -1 : root.percentagePixelSize
-        font.pointSize: root.percentagePointSize > 0 ? root.percentagePointSize : -1
+        font.pixelSize: root.percentagePointSize > 0 ? Math.round(root.percentagePointSize * Theme.fontSizeScale) : root.percentagePixelSize
         font.bold: root.percentageBold
         Layout.preferredWidth: root.percentageWidth
     }

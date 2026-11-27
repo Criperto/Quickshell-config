@@ -64,7 +64,7 @@ Rectangle {
                     source: cardRoot.iconName !== "" ? (Theme.iconsPath + cardRoot.iconName) : ""
                     sourceSize: Qt.size(13, 13)
                     opacity: cardRoot.expanded ? 0.95 : 0.65
-                    layer.enabled: cardRoot.visible && cardRoot.iconName !== "" && !GamemodeService.gamemodeActive
+                    layer.enabled: cardRoot.visible && cardRoot.iconName !== ""
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: cardRoot.expanded ? Theme.accent : Theme.muted
@@ -80,7 +80,7 @@ Rectangle {
                         color: Theme.text
                         font {
                             family: Theme.fontFamily
-                            pixelSize: 11
+                            pixelSize: Theme.fontSizeBodySecondary
                             bold: true
                         }
                         elide: Text.ElideRight
@@ -93,7 +93,7 @@ Rectangle {
                         color: Theme.muted
                         font {
                             family: Theme.fontFamily
-                            pixelSize: 9
+                            pixelSize: Theme.fontSizeCaption
                         }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -120,7 +120,7 @@ Rectangle {
                         color: cardRoot.badgeAccent ? Theme.accent : Theme.muted
                         font {
                             family: Theme.fontFamily
-                            pixelSize: 9
+                            pixelSize: Theme.fontSizeCaption
                             bold: cardRoot.badgeAccent
                         }
                     }
@@ -137,7 +137,7 @@ Rectangle {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
                     }
-                    layer.enabled: cardRoot.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: cardRoot.visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: Theme.muted

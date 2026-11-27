@@ -18,8 +18,8 @@ Rectangle {
     implicitWidth:  420
     implicitHeight: 42
     radius: 21
-    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.85)
-    border.color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.10)
+    color: Theme.tint(Theme.surface, 0.85)
+    border.color: Theme.borderDefault
     border.width: 1
 
     // Workspace-number detection
@@ -77,11 +77,13 @@ Rectangle {
         anchors.rightMargin: 16
         spacing: 10
 
-        Image {
-            Layout.preferredWidth:  16
+        QsIcon {
+            Layout.preferredWidth: 16
             Layout.preferredHeight: 16
+            width: 16
+            height: 16
             source: Theme.iconsPath + "search.svg"
-            sourceSize: Qt.size(16, 16)
+            color: Theme.muted
             opacity: 0.7
         }
 

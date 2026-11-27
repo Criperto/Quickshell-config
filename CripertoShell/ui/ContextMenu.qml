@@ -490,10 +490,7 @@ Scope {
             if (GamemodeService.gamemodeActive) {
                 opacityVal = 1.0
             }
-            var hue = Theme.surface ? Theme.surface.hsvHue : 0
-            var sat = Theme.surface ? Theme.surface.hsvSaturation : 0
-            var val = Theme.surface ? Math.min(1, Theme.surface.hsvValue + 0.05) : 0.2
-            return Qt.hsva(hue, sat, val, opacityVal)
+            return Theme.surface ? Theme.elevatedSurface(Theme.surface, 0.05, -0.05, opacityVal) : Qt.hsva(0, 0, 0.2, opacityVal)
         }
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
         border.width: 1
@@ -558,7 +555,7 @@ Scope {
                         verticalAlignment: Text.AlignVCenter
                         text: (itemData && itemData.text) ? itemData.text : ""
                         font.family: Theme.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.fontSizeBodySecondary
                         font.bold: true
                         color: Theme.muted
                         elide: Text.ElideRight
@@ -604,7 +601,7 @@ Scope {
                             Layout.fillWidth: true
                             text: (itemData && itemData.text) ? itemData.text : (typeof itemData === "string" ? itemData : "")
                             font.family: Theme.fontFamily
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fontSizeSubheading
                             font.bold: !!(itemData && itemData.bold)
                             color: extraDelegate.isItemActive ? Theme.accent : Theme.text
                             elide: Text.ElideRight
@@ -615,7 +612,7 @@ Scope {
                             text: (itemData && itemData.shortcut) ? itemData.shortcut : ""
                             color: extraDelegate.isItemActive ? Theme.accent : Theme.muted
                             font.family: Theme.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.fontSizeBodySecondary
                             visible: text !== ""
                         }
                     }
@@ -732,7 +729,7 @@ Scope {
                 visible: menuWindow.target ? !menuWindow.target.readOnly : false
                 enabled: menuWindow.target ? menuWindow.target.selectedText !== "" : false
                 iconSource: Theme.iconsPath + "delete-red.svg"
-                iconBaseColor: "#ff6b6b"
+                iconBaseColor: Theme.danger
                 labelText: I18n.t("common.actions.delete", "Borrar")
                 shortcutText: "Supr"
                 onTriggered: if (menuWindow.target) menuWindow.target.remove(menuWindow.target.selectionStart, menuWindow.target.selectionEnd)

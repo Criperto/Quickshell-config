@@ -11,15 +11,38 @@ Rectangle {
     property int pillHeight: elastic ? 22 : 20
     property int animDuration: elastic ? 220 : 200
 
+    readonly property bool hovered: swHov.hovered
+
     signal toggled()
 
     width: pillWidth
     height: pillHeight
     radius: pillHeight / 2
-    opacity: sw.enabled ? 1.0 : 0.45
+    opacity: sw.enabled ? 1.0 : Theme.disabledOpacity
+    activeFocusOnTab: sw.enabled
     color: sw.checked
-        ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, elastic ? 0.7 : 0.75)
-        : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, elastic ? 0.35 : 0.4)
+        ? Theme.tint(Theme.success, swHov.hovered && sw.enabled ? (elastic ? 0.84 : 0.88) : (elastic ? 0.7 : 0.75))
+        : Theme.tint(Theme.muted, swHov.hovered && sw.enabled ? (elastic ? 0.48 : 0.52) : (elastic ? 0.35 : 0.4))
+
+    // Focus ring
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -3
+        radius: width / 2
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.borderFocus
+        visible: sw.activeFocus
+    }
+
+    // Hover subtle border highlight
+    Rectangle {
+        anchors.fill: parent
+        radius: sw.radius
+        color: "transparent"
+        border.width: 1
+        border.color: swHov.hovered && sw.enabled ? Theme.borderDefault : "transparent"
+    }
 
     Rectangle {
         id: thumb
@@ -45,12 +68,25 @@ Rectangle {
         }
     }
 
+    HoverHandler {
+        id: swHov
+        enabled: sw.enabled
+    }
+
     MouseArea {
         id: swMouse
         anchors.fill: parent
         cursorShape: sw.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         enabled: sw.enabled
         onClicked: sw.toggled()
+    }
+
+    Keys.onPressed: event => {
+        if (!sw.enabled) return
+        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            sw.toggled()
+            event.accepted = true
+        }
     }
 
     Behavior on color {

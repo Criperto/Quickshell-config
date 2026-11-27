@@ -201,11 +201,8 @@ Scope {
                     anchors.fill: parent
                     anchors.margins: -16
                     radius: 16
-                    color: Qt.hsva(Theme.surface.hsvHue,
-                                   Math.min(1, Theme.surface.hsvSaturation),
-                                   Math.min(1, Theme.surface.hsvValue + 0.1),
-                                   OverviewState.effectiveBgOpacity)
-                    border.color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.10)
+                    color: Theme.elevatedSurface(Theme.surface, 0.10, -0.06, OverviewState.effectiveBgOpacity)
+                    border.color: Theme.borderDefault
                     border.width: 1
                 }
 
@@ -292,9 +289,8 @@ Scope {
                 y: Math.max(0, Math.min(parent.height - height, OverviewState.tooltipY - height - 12))
                 radius: 8
                 z: 1000
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
-                               Theme.surface.hsvValue + 0.12, 0.92)
-                border.color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.15)
+                color: Theme.elevatedSurface(Theme.surface, 0.12, -0.08, 0.92)
+                border.color: Theme.borderDefault
                 border.width: 1
 
                 Behavior on opacity {

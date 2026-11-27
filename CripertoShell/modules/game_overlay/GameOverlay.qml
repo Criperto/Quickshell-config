@@ -17,7 +17,7 @@ PanelWindow {
     property string targetScreenName: ""
     readonly property bool isTargetScreen: targetScreenName !== ""
         ? (screen && screen.name === targetScreenName)
-        : (screen === Quickshell.screens[0])
+        : (Quickshell.screens && Quickshell.screens.length > 0 && screen === Quickshell.screens[0])
     readonly property bool isPrimary: isTargetScreen
 
     property string initialMenuName: ""
@@ -379,7 +379,7 @@ PanelWindow {
                 text: clockBox.timeStr
                 color: Theme.text
                 font.family: Theme.fontFamilyDisplay
-                font.pointSize: 128
+                font.pixelSize: Math.round(128 * Theme.fontSizeScale)
                 font.weight: Font.Medium
             }
 
@@ -388,7 +388,7 @@ PanelWindow {
                 anchors.top: clockText.bottom
                 anchors.topMargin: -12
                 anchors.horizontalCenter: parent.horizontalCenter
-                font.pointSize: 26
+                font.pixelSize: Math.round(26 * Theme.fontSizeScale)
                 font.family: Theme.fontFamily
                 color: Theme.text
                 opacity: 0.75
@@ -424,7 +424,7 @@ PanelWindow {
             text: w.windowTitle
             color: Theme.text
             textOpacity: 0.75
-            pointSize: 18
+            pixelSize: Theme.fontSizeHeader
             gap: 64
             active: w.visible
             pauseDuration: 2000

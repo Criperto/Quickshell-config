@@ -346,7 +346,6 @@ FocusScope {
 
                 CustomTextCursor {
                     id: headerCursor
-                    selectedTextColor: Theme.accent
                     multiSelectionMode: cardRoot.pinned && cardRoot.hasSelection
                     showStartBoundary: 0 === cardRoot._activeStartSeg
                     showEndBoundary: 0 === cardRoot._activeEndSeg
@@ -399,7 +398,6 @@ FocusScope {
 
                     CustomTextCursor {
                         id: labelCursor
-                        selectedTextColor: Theme.text
                         multiSelectionMode: cardRoot.pinned && cardRoot.hasSelection
                         showStartBoundary: rowItem.labelSegIdx === cardRoot._activeStartSeg
                         showEndBoundary: rowItem.labelSegIdx === cardRoot._activeEndSeg
@@ -425,7 +423,6 @@ FocusScope {
 
                     CustomTextCursor {
                         id: valCursor
-                        selectedTextColor: Theme.text
                         multiSelectionMode: cardRoot.pinned && cardRoot.hasSelection
                         showStartBoundary: rowItem.valSegIdx === cardRoot._activeStartSeg
                         showEndBoundary: rowItem.valSegIdx === cardRoot._activeEndSeg

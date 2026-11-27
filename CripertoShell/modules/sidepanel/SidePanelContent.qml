@@ -731,7 +731,7 @@ ClippingRectangle {
         dynamicHeightSpring: true
         absorbClicks: true
         detailMargins: 0
-        color: PrivacyState.sshActive ? "#FF8C00" : "#3DDC84"
+        color: PrivacyState.sshActive ? Theme.privacySsh : Theme.privacyCamMic
 
         detailViewItem.implicitHeight: privacyLoader.item ? privacyLoader.item.implicitHeight : 0
         Connections {

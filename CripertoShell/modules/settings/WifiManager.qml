@@ -55,8 +55,16 @@ Item {
     property bool _pendingProfileRefresh: false
     property string activeWifiUuid: ""
     property string activeWifiDevice: ""
+    property bool _destroyed: false
 
     // Funciones de control
+
+    function _scheduleSavedListRefresh() {
+        Qt.callLater(() => {
+            if (!root._destroyed && !savedListProc.running)
+                savedListProc.running = true;
+        });
+    }
 
     function showStatus(msg, ok) {
         if (ok) {
@@ -80,9 +88,7 @@ Item {
         if (!WifiState.isConnected || WifiState.currentSsid === "") return;
         Quickshell.execDetached(["env", "LC_ALL=C", "nmcli", "connection", "down", String(WifiState.currentSsid)]);
         root.showStatus(I18n.t("config.wifi.disconnected", "Desconectado."), true);
-        Qt.callLater(() => {
-            savedListProc.running = true;
-        });
+        root._scheduleSavedListRefresh();
     }
 
     function connectSaved(name) {
@@ -95,19 +101,18 @@ Item {
         if (hotspotToggleProc.running) return;
 
         if (root.hotspotActive) {
-            hotspotToggleProc.environment = { "WSSID": String(root.hotspotSsid) };
-            hotspotToggleProc.command = ["/bin/sh", "-c", 'LC_ALL=C nmcli connection down "$WSSID" 2>&1 || LC_ALL=C nmcli connection down Hotspot 2>&1'];
+            hotspotToggleProc.isDisabling = true;
+            var target = root.hotspotSsid !== "" ? String(root.hotspotSsid) : "Hotspot";
+            hotspotToggleProc.triedHotspotFallback = (target === "Hotspot");
+            hotspotToggleProc.command = ["env", "LC_ALL=C", "nmcli", "connection", "down", target];
         } else {
             if (root.hotspotIface === "") return;
             var ssid = ConfigAppState.hotspotEditSsid !== "" ? ConfigAppState.hotspotEditSsid : "Quickshell-Hotspot";
             var pass = ConfigAppState.hotspotEditPass !== "" ? ConfigAppState.hotspotEditPass : _randomHexPass();
             ConfigAppState.hotspotEditPass = pass;
-            hotspotToggleProc.environment = {
-                "WIFACE": String(root.hotspotIface),
-                "WSSID": String(ssid),
-                "WPASS": String(pass)
-            };
-            hotspotToggleProc.command = ["/bin/sh", "-c", 'LC_ALL=C nmcli device wifi hotspot ifname "$WIFACE" ssid "$WSSID" password "$WPASS" 2>&1'];
+            hotspotToggleProc.isDisabling = false;
+            hotspotToggleProc.triedHotspotFallback = false;
+            hotspotToggleProc.command = ["env", "LC_ALL=C", "nmcli", "device", "wifi", "hotspot", "ifname", String(root.hotspotIface), "ssid", String(ssid), "password", String(pass)];
         }
         hotspotToggleProc.running = true;
     }
@@ -122,10 +127,8 @@ Item {
     function p2pStartScan() {
         if (root.p2pScanning || root.hotspotIface === "") return;
         root.p2pScanning = true;
-        p2pScanProc.environment = { "WIFACE": String(root.hotspotIface) };
-        p2pScanProc.command = ["/bin/sh", "-c", 'wpa_cli -i "$WIFACE" p2p_find 15 2>&1 >/dev/null'];
-        p2pPeersProc.environment = { "WIFACE": String(root.hotspotIface) };
-        p2pPeersProc.command = ["/bin/sh", "-c", 'wpa_cli -i "$WIFACE" p2p_peers 2>/dev/null'];
+        p2pScanProc.command = ["wpa_cli", "-i", String(root.hotspotIface), "p2p_find", "15"];
+        p2pPeersProc.command = ["wpa_cli", "-i", String(root.hotspotIface), "p2p_peers"];
         p2pScanProc.running = true;
     }
 
@@ -177,18 +180,13 @@ Item {
     }
 
     function tryConnect(ssid, password) {
-        var env = { "WSSID": String(ssid) };
-        var cmd;
         if (isSaved(ssid)) {
-            cmd = 'LC_ALL=C nmcli connection up "$WSSID" 2>&1';
+            connectProc.command = ["env", "LC_ALL=C", "nmcli", "connection", "up", String(ssid)];
         } else if (password && password !== "") {
-            env.WPASS = String(password);
-            cmd = 'LC_ALL=C nmcli dev wifi connect "$WSSID" password "$WPASS" 2>&1';
+            connectProc.command = ["env", "LC_ALL=C", "nmcli", "dev", "wifi", "connect", String(ssid), "password", String(password)];
         } else {
-            cmd = 'LC_ALL=C nmcli dev wifi connect "$WSSID" 2>&1';
+            connectProc.command = ["env", "LC_ALL=C", "nmcli", "dev", "wifi", "connect", String(ssid)];
         }
-        connectProc.environment = env;
-        connectProc.command = ["/bin/sh", "-c", cmd];
         connectProc.running = true;
     }
 
@@ -203,6 +201,8 @@ Item {
     function _syncWifiHardwareState() {
         if (root.wifiAvailable) {
             savedListProc.running = true;
+            hotspotStatusProc.phase = "iface";
+            hotspotStatusProc.command = ["env", "LC_ALL=C", "nmcli", "-t", "-g", "DEVICE,TYPE", "device"];
             hotspotStatusProc.running = true;
             p2pProbeProc.running = true;
             if (root.wifiEnabled) {
@@ -249,6 +249,7 @@ Item {
     }
 
     Component.onDestruction: {
+        root._destroyed = true;
         profileRefreshTimer.stop();
         rescanDelayTimer.stop();
         connectTimeoutTimer.stop();
@@ -324,7 +325,7 @@ Item {
 
     Process {
         id: connectProc
-        command: ["/bin/sh", "-c", "echo"]
+        command: []
         running: false
         onRunningChanged: {
             if (running) {
@@ -336,7 +337,6 @@ Item {
             } else {
                 connectTimeoutTimer.stop();
                 root.connecting = false;
-                connectProc.environment = ({});
                 if (root.connectTimedOut) {
                     root.connectTimedOut = false;
                     root.connectError = I18n.t("config.wifi.connect_timeout", "Tiempo de espera agotado al conectar");
@@ -348,7 +348,7 @@ Item {
                     root.needsPassword = false;
                     successClearTimer.restart();
                     Qt.callLater(() => {
-                        profileRefreshTimer.restart();
+                        if (!root._destroyed) profileRefreshTimer.restart();
                     });
                 } else {
                     root.verifying = true;
@@ -357,6 +357,9 @@ Item {
             }
         }
         stdout: SplitParser {
+            onRead: (line) => { root.connectOutput += line + "\n"; }
+        }
+        stderr: SplitParser {
             onRead: (line) => { root.connectOutput += line + "\n"; }
         }
     }
@@ -538,9 +541,10 @@ Item {
         id: forgetProc
         property string targetName: ""
         property string out: ""
-        command: ["/bin/sh", "-c", "echo"]
+        command: []
         running: false
         onExited: (code, status) => {
+            if (root._destroyed) return;
             if (code === 0) {
                 root.showStatus(I18n.t("config.wifi.network_removed", "Red eliminada: {ssid}").replace("{ssid}", forgetProc.targetName), true);
                 if (WifiState.currentSsid === forgetProc.targetName) {
@@ -560,9 +564,7 @@ Item {
                 root.showStatus(I18n.t("config.wifi.forget_error", "No se pudo eliminar la red."), false);
             }
             forgetProc.out = "";
-            Qt.callLater(() => {
-                savedListProc.running = true;
-            });
+            root._scheduleSavedListRefresh();
         }
         stdout: SplitParser {
             onRead: (line) => { forgetProc.out += line + "\n"; }
@@ -571,16 +573,15 @@ Item {
 
     Process {
         id: connectSavedProc
-        command: ["/bin/sh", "-c", "echo"]
+        command: []
         running: false
         onExited: (code, status) => {
+            if (root._destroyed) return;
             if (code === 0)
                 root.showStatus(I18n.t("config.wifi.connected", "Conectado."), true);
             else
                 root.showStatus(I18n.t("config.wifi.connect_error", "No se pudo conectar."), false);
-            Qt.callLater(() => {
-                savedListProc.running = true;
-            });
+            root._scheduleSavedListRefresh();
         }
     }
 
@@ -589,33 +590,81 @@ Item {
     Process {
         id: hotspotStatusProc
         property string buf: ""
-        command: ["/bin/sh", "-c", "IFACE=$(LC_ALL=C nmcli -t -g DEVICE,TYPE device 2>/dev/null | awk -F: '$2==\"wifi\"{print $1; exit}'); " + "echo \"IFACE:$IFACE\"; " + "ACTIVE=$(LC_ALL=C nmcli -t -f NAME,TYPE,STATE connection show --active 2>/dev/null | " + "  awk -F: '$2==\"802-11-wireless\" && $3==\"activated\"{print $1}'); " + "for c in $ACTIVE; do " + "  MODE=$(LC_ALL=C nmcli -t -g 802-11-wireless.mode connection show id \"$c\" 2>/dev/null); " + "  if [ \"$MODE\" = \"ap\" ]; then " + "    SSID=$(LC_ALL=C nmcli -t -g 802-11-wireless.ssid connection show id \"$c\" 2>/dev/null); " + "    PSK=$(LC_ALL=C nmcli -s -t -g 802-11-wireless-security.psk connection show id \"$c\" 2>/dev/null); " + "    echo \"HOTSPOT:$c:$SSID:$PSK\"; " + "  fi; " + "done"]
+        property string phase: "iface"
+        property var pendingActiveConns: []
+        property bool foundHotspot: false
+        property string foundSsid: ""
+        property string foundPass: ""
+        command: ["env", "LC_ALL=C", "nmcli", "-t", "-g", "DEVICE,TYPE", "device"]
         running: false
         onRunningChanged: {
-            if (running) {
-                buf = "";
-            } else {
+            if (running) buf = "";
+        }
+        onExited: (code, status) => {
+            if (root._destroyed || !root.wifiAvailable) {
+                phase = "iface";
+                command = ["env", "LC_ALL=C", "nmcli", "-t", "-g", "DEVICE,TYPE", "device"];
+                return;
+            }
+            if (phase === "iface") {
                 var lines = buf.split("\n");
-                var foundHotspot = false;
+                var iface = "";
                 for (var i = 0; i < lines.length; i++) {
-                    var l = lines[i];
-                    if (l.indexOf("IFACE:") === 0) {
-                        root.hotspotIface = l.substring(6).trim();
-                    } else if (l.indexOf("HOTSPOT:") === 0) {
-                        var parts = l.substring(8).split(":");
-                        if (parts.length >= 3) {
-                            root.hotspotSsid = parts[1];
-                            root.hotspotPass = parts.slice(2).join(":");
-                            foundHotspot = true;
-                        }
+                    var parts = lines[i].split(":");
+                    if (parts.length >= 2 && parts[1].trim() === "wifi") {
+                        iface = parts[0].trim();
+                        break;
                     }
                 }
-                root.hotspotActive = foundHotspot;
-                if (!foundHotspot) {
-                    root.hotspotSsid = "";
-                    root.hotspotPass = "";
+                root.hotspotIface = iface;
+                phase = "active";
+                command = ["env", "LC_ALL=C", "nmcli", "-t", "-f", "NAME,TYPE,STATE", "connection", "show", "--active"];
+                Qt.callLater(() => { if (!root._destroyed && root.wifiAvailable) hotspotStatusProc.running = true; });
+            } else if (phase === "active") {
+                var actLines = buf.split("\n");
+                var queue = [];
+                for (var j = 0; j < actLines.length; j++) {
+                    var l = actLines[j].trim();
+                    if (l === "") continue;
+                    var p = l.split(":");
+                    if (p.length >= 3 && p[p.length - 1] === "activated" && p[p.length - 2] === "802-11-wireless") {
+                        queue.push(p.slice(0, p.length - 2).join(":"));
+                    }
+                }
+                pendingActiveConns = queue;
+                foundHotspot = false;
+                foundSsid = "";
+                foundPass = "";
+                if (queue.length > 0) {
+                    var nextConn = pendingActiveConns.shift();
+                    phase = "inspect";
+                    command = ["env", "LC_ALL=C", "nmcli", "-s", "-t", "-g", "802-11-wireless.mode,802-11-wireless.ssid,802-11-wireless-security.psk", "connection", "show", "id", nextConn];
+                    Qt.callLater(() => { if (!root._destroyed && root.wifiAvailable) hotspotStatusProc.running = true; });
+                } else {
+                    _finishHotspotStatus();
+                }
+            } else if (phase === "inspect") {
+                var inspLines = buf.split("\n");
+                if (inspLines.length >= 1 && inspLines[0].trim() === "ap") {
+                    foundHotspot = true;
+                    foundSsid = inspLines.length >= 2 ? inspLines[1].trim() : "";
+                    foundPass = inspLines.length >= 3 ? inspLines[2].trim() : "";
+                }
+                if (!foundHotspot && pendingActiveConns.length > 0) {
+                    var connId = pendingActiveConns.shift();
+                    command = ["env", "LC_ALL=C", "nmcli", "-s", "-t", "-g", "802-11-wireless.mode,802-11-wireless.ssid,802-11-wireless-security.psk", "connection", "show", "id", connId];
+                    Qt.callLater(() => { if (!root._destroyed && root.wifiAvailable) hotspotStatusProc.running = true; });
+                } else {
+                    _finishHotspotStatus();
                 }
             }
+        }
+        function _finishHotspotStatus() {
+            phase = "iface";
+            command = ["env", "LC_ALL=C", "nmcli", "-t", "-g", "DEVICE,TYPE", "device"];
+            root.hotspotActive = foundHotspot;
+            root.hotspotSsid = foundHotspot ? foundSsid : "";
+            root.hotspotPass = foundHotspot ? foundPass : "";
         }
         stdout: SplitParser {
             onRead: (line) => { hotspotStatusProc.buf += line + "\n"; }
@@ -624,11 +673,25 @@ Item {
 
     Process {
         id: hotspotToggleProc
-        command: ["/bin/sh", "-c", "echo"]
+        property bool isDisabling: false
+        property bool triedHotspotFallback: false
+        command: []
         running: false
         onExited: (code, status) => {
-            hotspotToggleProc.environment = ({});
-            Qt.callLater(() => { hotspotStatusProc.running = true; });
+            if (root._destroyed) return;
+            if (isDisabling && code !== 0 && !triedHotspotFallback) {
+                triedHotspotFallback = true;
+                command = ["env", "LC_ALL=C", "nmcli", "connection", "down", "Hotspot"];
+                Qt.callLater(() => { if (!root._destroyed) hotspotToggleProc.running = true; });
+                return;
+            }
+            Qt.callLater(() => {
+                if (!root._destroyed) {
+                    hotspotStatusProc.phase = "iface";
+                    hotspotStatusProc.command = ["env", "LC_ALL=C", "nmcli", "-t", "-g", "DEVICE,TYPE", "device"];
+                    hotspotStatusProc.running = true;
+                }
+            });
             if (code === 0)
                 root.showStatus(root.hotspotActive ? I18n.t("config.wifi.hotspot_disabled", "Hotspot desactivado.") : I18n.t("config.wifi.hotspot_enabled", "Hotspot activado."), true);
             else
@@ -666,9 +729,10 @@ Item {
 
     Process {
         id: p2pScanProc
-        command: ["/bin/sh", "-c", "echo"]
+        command: []
         running: false
         onExited: (code, status) => {
+            if (root._destroyed) return;
             if (code === 0) {
                 p2pPeersDelayTimer.restart();
             } else {
@@ -681,7 +745,7 @@ Item {
     Process {
         id: p2pPeersProc
         property string buf: ""
-        command: ["/bin/sh", "-c", "echo"]
+        command: []
         running: false
         onRunningChanged: {
             if (running) {

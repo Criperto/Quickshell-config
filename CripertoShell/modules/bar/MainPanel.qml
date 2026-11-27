@@ -3,8 +3,6 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
-import Quickshell.Bluetooth
-import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import QtQuick
@@ -405,10 +403,8 @@ PanelWindow {
         ? Math.round(BarStyleConfig.effectiveFloatingMargin * 1.5 + Math.max(14, BarStyleConfig.effectiveFloatingRadius + 4))
         : 14
 
-    property color computedBgColor: Qt.hsva(Theme.surface.hsvHue,
-                                            Math.min(1, Theme.surface.hsvSaturation),
-                                            Math.min(1, Theme.surface.hsvValue + 0.1),
-                                            BarStyleConfig.effectiveBgOpacity)
+    readonly property color _elevatedBg: Theme.elevatedSurface(Theme.surface, 0.10, -0.06, 1.0)
+    property color computedBgColor: Theme.tint(_elevatedBg, BarStyleConfig.effectiveBgOpacity)
 
 
 
@@ -421,44 +417,6 @@ PanelWindow {
                 autoHideTimer.restart()
             }
         }
-    }
-
-    readonly property var _btAdapter: Bluetooth.defaultAdapter
-    readonly property bool _btAvailable: BluetoothState.available || (Bluetooth.defaultAdapter != null)
-    readonly property bool _btEnabled: BluetoothState.enabled || (_btAdapter ? _btAdapter.enabled : false)
-
-    function networkIconSource() {
-        if (WifiState.ethernetConnected)    return Theme.iconsPath + "ethernet.svg"
-        if (!WifiState.isConnected)         return Theme.iconsPath + "wifi-off.svg"
-        if (WifiState.signalLevel === 1)    return Theme.iconsPath + "wifi-1.svg"
-        if (WifiState.signalLevel === 2)    return Theme.iconsPath + "wifi-2.svg"
-        return Theme.iconsPath + "wifi-3.svg"
-    }
-
-    function bluetoothIconSource() {
-        if (!_btAvailable || !_btEnabled)
-            return Theme.iconsPath + "bluetooth-off.svg"
-        if (BluetoothState.hasConnectedDevice)
-            return Theme.iconsPath + "bluetooth-connected.svg"
-        var devs = _btAdapter ? _btAdapter.devices : null
-        if (devs && devs.values) {
-            var arr = devs.values
-            for (var i = 0; i < arr.length; i++) {
-                if (arr[i] && arr[i].connected)
-                    return Theme.iconsPath + "bluetooth-connected.svg"
-            }
-        }
-        return Theme.iconsPath + "bluetooth.svg"
-    }
-
-    function volumeIconSource() {
-        var sink = Pipewire.defaultAudioSink
-        if (!sink || !sink.audio) return Theme.iconsPath + "audio-volume-high.svg"
-        var v = sink.audio.volume
-        if (v <= 0.0)  return Theme.iconsPath + "audio-volume-low.svg"
-        if (v <= 0.33) return Theme.iconsPath + "audio-volume-low.svg"
-        if (v <= 0.66) return Theme.iconsPath + "audio-volume-medium.svg"
-        return Theme.iconsPath + "audio-volume-high.svg"
     }
 
     // REPRODUCTOR DE MEDIOS — referencia al player activo
@@ -506,84 +464,13 @@ PanelWindow {
         }
 
     // FONDO CURVO (solo en modo bar-curved)
-    // Canvas pinta la barra principal + dos pies de cuarto de círculo en
-    // las esquinas inferiores, creando el efecto de curvas internas.
-    Canvas {
+    CurvedBarBackground {
         id: curvedBgCanvas
         anchors.fill: parent
         visible: BarStyleConfig.barStyle === "bar-curved"
         z: -1
-
-        readonly property color bgColor: mainBar.computedBgColor
-        readonly property int curveR: mainBar.barCurveR
-
-        onBgColorChanged: requestPaint()
-        onCurveRChanged:  requestPaint()
-        onVisibleChanged: if (visible) requestPaint()
-        onWidthChanged:   requestPaint()
-        onHeightChanged:  requestPaint()
-
-        onPaint: {
-            var ctx = getContext("2d")
-            var bH  = BarStyleConfig.barHeight
-            var r   = mainBar.barCurveR
-            var atBottom = BarStyleConfig.barPosition === "bottom"
-
-            ctx.clearRect(0, 0, width, height)
-            ctx.fillStyle = Qt.rgba(bgColor.r, bgColor.g, bgColor.b, bgColor.a)
-
-            if (r <= 0) {
-                ctx.fillRect(0, atBottom ? (height - bH) : 0, width, bH)
-                return
-            }
-
-            if (!atBottom) {
-                // Barra en TOP: barra principal en los primeros 30px,
-                // pies de cuarto de círculo en esquinas inferiores.
-                ctx.fillRect(0, 0, width, bH)
-
-                // Pie izquierdo: arco cóncavo CCW 270°→180°
-                ctx.beginPath()
-                ctx.moveTo(0, bH)
-                ctx.lineTo(r, bH)
-                ctx.arc(r, bH + r, r, Math.PI * 1.5, Math.PI, true)
-                ctx.lineTo(0, bH)
-                ctx.closePath()
-                ctx.fill()
-
-                // Pie derecho: arco cóncavo CCW 0°→270°
-                ctx.beginPath()
-                ctx.moveTo(width - r, bH)
-                ctx.lineTo(width, bH)
-                ctx.lineTo(width, bH + r)
-                ctx.arc(width - r, bH + r, r, 0, Math.PI * 1.5, true)
-                ctx.closePath()
-                ctx.fill()
-            } else {
-                // Barra en BOTTOM: barra principal en los últimos 30px,
-                // pies de cuarto de círculo en esquinas superiores.
-                var bY = height - bH
-                ctx.fillRect(0, bY, width, bH)
-
-                // Oreja izquierda: arco cóncavo CW 90°→0° (esquina superior-izquierda)
-                ctx.beginPath()
-                ctx.moveTo(0, bY)
-                ctx.lineTo(0, bY - r)
-                ctx.arc(r, bY - r, r, Math.PI, Math.PI * 0.5, true)
-                ctx.lineTo(r, bY)
-                ctx.closePath()
-                ctx.fill()
-
-                // Oreja derecha: arco cóncavo CW 90°→180° (esquina superior-derecha)
-                ctx.beginPath()
-                ctx.moveTo(width, bY)
-                ctx.lineTo(width - r, bY)
-                ctx.arc(width - r, bY - r, r, Math.PI * 0.5, 0, true)
-                ctx.lineTo(width, bY - r)
-                ctx.closePath()
-                ctx.fill()
-            }
-        }
+        bgColor: mainBar.computedBgColor
+        curveR: mainBar.barCurveR
     }
 
     // FONDO FLOTANTE (solo en modo floating)
@@ -622,10 +509,14 @@ PanelWindow {
             id: wlogoutBtn
             width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
             height: BarStyleConfig.barHeight
-            color:  "transparent"
+            radius: Theme.radiusSm
+            color:  wlogoutMouse.containsMouse ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent"
             anchors.verticalCenter: parent.verticalCenter
 
-
+            Behavior on color {
+                enabled: Theme.animationsEnabled
+                ColorAnimation { duration: Theme.animFast }
+            }
 
             Image {
                 width:      Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
@@ -633,7 +524,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 source:     Theme.iconsPath + "apps.svg"
                 sourceSize: Qt.size(width, height)
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization:      1
                     colorizationColor: Theme.text
@@ -641,7 +532,9 @@ PanelWindow {
             }
 
             MouseArea {
+                id: wlogoutMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: Quickshell.execDetached(["bash", Theme.homeDir + "/.config/quickshell/CripertoShell/scripts/runtime/general-menu.sh"])
             }
@@ -668,85 +561,8 @@ PanelWindow {
 
 
         // Píldora de grabación
-        // Solo visible mientras el script de grabación corre.
-        // Fondo rojo, texto oscuro, punto parpadeante + tiempo (m:s o h:m:s).
-        ClippingRectangle {
-            id:                     recordingPill
-            anchors.verticalCenter: parent.verticalCenter
-            height:                 Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
-            radius:                 height / 2
-
-            color: RecordingState.paused
-                ? Qt.rgba(1.0, 0.75, 0.10, 1.0)
-                : Qt.rgba(0.92, 0.15, 0.15, 1.0)
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 200 } }
-
-            // dot + spacing + text + padding lateral
-            readonly property int targetW: RecordingState.recording
-                ? Math.ceil(recText.implicitWidth + recPillDot.width + 6 + (height * 0.9))
-                : 0
-
-            width: targetW
-            Behavior on width {
-                enabled: Theme.animationsEnabled
-                
-                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
-
-            opacity: RecordingState.recording ? 1 : 0
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                
-                NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
-            }
-
-            Row {
-                anchors.centerIn: parent
-                spacing:          6
-
-                Rectangle {
-                    id:     recPillDot
-                    width:  Math.max(4, Math.round(recordingPill.height * 0.4))
-                    height: width
-                    radius: width / 2
-                    color:  "#000000"
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    SequentialAnimation on opacity {
-                        running: RecordingState.recording && !RecordingState.paused && recPillDot.visible && (recPillDot.Window.window ? recPillDot.Window.window.visible : false) && screenScope._isBarVisibleToUser && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.25; duration: 500 }
-                        NumberAnimation { to: 1.00; duration: 500 }
-                        onStopped: recPillDot.opacity = 1.0
-                    }
-                }
-
-                Text {
-                    id: recText
-                    anchors.verticalCenter: parent.verticalCenter
-                    text:  RecordingState.elapsedFormatted
-                    color: "#000000"
-                    font { family: Theme.fontFamilyRounded; pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0))); bold: true }
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape:  Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onPressed: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        ConfigAppState.select("recording")
-                    }
-                }
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.LeftButton) {
-                        SidePanelConfig.openWithSubmenu("recording")
-                    }
-                }
-            }
+        RecordingPill {
+            barVisibleToUser: screenScope._isBarVisibleToUser
         }
 
         // Separador tras la píldora (solo cuando visible)
@@ -755,7 +571,8 @@ PanelWindow {
             height: 1
             Behavior on width {
                 enabled: Theme.animationsEnabled
-                 NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
+                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
+            }
         }
 
         // ÍCONO SYSTEM TRAY (flecha abajo)
@@ -763,11 +580,17 @@ PanelWindow {
             id:     trayBtn
             width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
             height: BarStyleConfig.barHeight
-            color:  "transparent"
+            radius: Theme.radiusSm
+            color:  trayMouse.containsMouse ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent"
             anchors.verticalCenter: parent.verticalCenter
 
+            Behavior on color {
+                enabled: Theme.animationsEnabled
+                ColorAnimation { duration: Theme.animFast }
+            }
+
             property real arrowAngle: 0
-            property bool trayOpen: sidePanel.trayMenuOpen
+            property bool trayOpen: typeof sidePanel !== "undefined" && sidePanel ? sidePanel.trayMenuOpen : false
             property bool _ready:   false
             Component.onCompleted: {
                 _ready = true
@@ -775,6 +598,12 @@ PanelWindow {
 
             onTrayOpenChanged: {
                 if (!_ready) return
+                if (!Theme.animationsEnabled) {
+                    openAnim.stop()
+                    closeAnim.stop()
+                    arrowAngle = trayOpen ? 180 : 0
+                    return
+                }
                 if (trayOpen) {
                     closeAnim.stop()
                     arrowAngle = 0
@@ -792,7 +621,7 @@ PanelWindow {
                 property:    "arrowAngle"
                 from:        0
                 to:          180
-                duration:    220
+                duration:    Theme.animationsEnabled ? 220 : 0
                 easing.type: Easing.InOutQuad
             }
 
@@ -802,7 +631,7 @@ PanelWindow {
                 property:    "arrowAngle"
                 from:        180
                 to:          360
-                duration:    220
+                duration:    Theme.animationsEnabled ? 220 : 0
                 easing.type: Easing.InOutQuad
                 onFinished:  trayBtn.arrowAngle = 0
             }
@@ -815,7 +644,7 @@ PanelWindow {
                 sourceSize:       Qt.size(width, height)
                 rotation:         trayBtn.arrowAngle
 
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization:      1.0
                     colorizationColor: Theme.text
@@ -823,7 +652,9 @@ PanelWindow {
             }
 
             MouseArea {
+                id: trayMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
                     SidePanelConfig.openWithSubmenu("tray")
@@ -832,283 +663,23 @@ PanelWindow {
         }
 
         // CLUSTER DE ESTADO UNIFICADO (Notificaciones, Volumen, Bluetooth, Red)
-        Item {
-            id: statusCluster
-            height: BarStyleConfig.barHeight
-            width: statusClusterRow.implicitWidth
-            anchors.verticalCenter: parent.verticalCenter
-
-            Row {
-                id: statusClusterRow
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 3
-
-                // Ícono notificaciones
-                Rectangle {
-                    id:     notifBtn
-                    width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-                    height: BarStyleConfig.barHeight
-                    color:  "transparent"
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    property color iconColor: {
-                        if (NotificationStore.doNotDisturb) return Theme.muted
-                        if (NotificationStore.unreadCount > 0) return Theme.accent
-                        return Theme.text
-                    }
-                    Behavior on iconColor {
-                        enabled: Theme.animationsEnabled
-                         ColorAnimation { duration: 120 } }
-
-                    Image {
-                        id:               notifIcon
-                        width:            Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
-                        height:           width
-                        anchors.centerIn: parent
-                        source: NotificationStore.doNotDisturb
-                            ? Theme.iconsPath + "notifications-off.svg"
-                            : (NotificationStore.unreadCount > 0
-                                ? Theme.iconsPath + "notifications-unread.svg"
-                                : Theme.iconsPath + "notifications.svg")
-                        sourceSize:       Qt.size(width, height)
-
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization:      1.0
-                            colorizationColor: notifBtn.iconColor
-                        }
-
-                        property real _prevUnread: 0
-                        Connections {
-                            target: NotificationStore
-                            function onUnreadCountChanged() {
-                                if (NotificationStore.unreadCount > notifIcon._prevUnread
-                                    && !NotificationStore.doNotDisturb) {
-                                    notifPop.restart()
-                                }
-                                notifIcon._prevUnread = NotificationStore.unreadCount
-                            }
-                        }
-                        SequentialAnimation {
-                            id: notifPop
-                            NumberAnimation { target: notifIcon; property: "scale"; to: 1.35; duration: 100; easing.type: Easing.OutQuad }
-                            NumberAnimation { target: notifIcon; property: "scale"; to: 1.0;  duration: 160; easing.type: Easing.InOutQuad }
-                        }
-                    }
-                }
-
-                // Ícono volumen
-                Rectangle {
-                    id: volumeBtn
-                    width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-                    height: BarStyleConfig.barHeight
-                    color:  "transparent"
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
-
-                    Image {
-                        width:      Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
-                        height:     width
-                        anchors.centerIn: parent
-                        source:     mainBar.volumeIconSource()
-                        sourceSize: Qt.size(width, height)
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization:      1
-                            colorizationColor: Theme.text
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        propagateComposedEvents: true
-                        onWheel: (wheel) => {
-                            var sink = Pipewire.defaultAudioSink
-                            if (sink && sink.audio && wheel.angleDelta.y !== 0) {
-                                var delta = wheel.angleDelta.y / 120
-                                sink.audio.volume = AudioConfig.clampVolume(sink.audio.volume + delta * 0.01)
-                            } else {
-                                wheel.accepted = false
-                            }
-                        }
-                    }
-                }
-
-                // Ícono bluetooth
-                Rectangle {
-                    id: bluetoothBtn
-                    visible: mainBar._btAvailable
-                    width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-                    height: BarStyleConfig.barHeight
-                    color:  "transparent"
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Image {
-                        width:      Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
-                        height:     width
-                        anchors.centerIn: parent
-                        source:     mainBar.bluetoothIconSource()
-                        sourceSize: Qt.size(width, height)
-                        opacity:    mainBar._btEnabled ? 1.0 : 0.45
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization:      1
-                            colorizationColor: Theme.text
-                        }
-                    }
-                }
-
-                // Ícono de red
-                Rectangle {
-                    id: networkBtn
-                    visible: WifiState.wifiAvailable || WifiState.ethernetConnected
-                    width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-                    height: BarStyleConfig.barHeight
-                    color:  "transparent"
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Image {
-                        width:      Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
-                        height:     width
-                        anchors.centerIn: parent
-                        source:     mainBar.networkIconSource()
-                        sourceSize: Qt.size(width, height)
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization:      1
-                            colorizationColor: Theme.text
-                        }
-                    }
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape:  Qt.PointingHandCursor
-                onClicked: {
-                    SidePanelConfig.toggle()
-                }
-            }
+        StatusCluster {
         }
 
         // Batería
-        ClippingRectangle {
-            id: batteryBtn
-            visible:                BatteryState.hasBattery
+        BatteryPill {
+            visible: BatteryState.hasBattery
             anchors.verticalCenter: parent.verticalCenter
-            height:                 Math.max(12, Math.round(BarStyleConfig.barHeight * (16.0 / 30.0)))
-            width:                  Math.max(20, Math.round(BarStyleConfig.barHeight * (26.0 / 30.0)))
-            radius:                 height / 2
-
-            // Fondo: parte sin cargar
-            Rectangle {
-                anchors.fill: parent
-                color: BatteryState.state === 1
-                    ? Qt.hsva(Theme.color1.hsvHue,  Theme.color1.hsvSaturation,  Theme.color1.hsvValue  * 0.50, 1)
-                    : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
-                Behavior on color {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 400 } }
-            }
-
-            // Relleno izquierda → derecha según porcentaje
-            Rectangle {
-                width:        Math.max(0, Math.min(parent.width, parent.width * (BatteryState.percentage / 100)))
-                height:       parent.height
-                anchors.left: parent.left
-                color: BatteryState.state === 1 ? Theme.color1 : Theme.color15
-                Behavior on width {
-                    enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
-                Behavior on color {
-                    enabled: Theme.animationsEnabled
-                     ColorAnimation { duration: 400 } }
-            }
-
-            // Número centrado — contraste por píxel
-            // Dos copias idénticas del texto, cada una recortada a su zona:
-            //   · izquierda (sobre el relleno) → color que contraste con fillColor
-            // · derecha (sobre el vacío) → color que contraste con bgColor
-            // Así cada carácter (o mitad de carácter) tiene el color correcto
-            // sin importar dónde cae la frontera del relleno.
-            Item {
-                anchors.fill: parent
-
-                // Ancho animado del relleno, sincronizado con el Rectangle de relleno
-                property real fillW: Math.max(0, Math.min(parent.width,
-                                        parent.width * (BatteryState.percentage / 100)))
-                Behavior on fillW {
-                    enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
-
-                // Colores de fondo en cada zona
-                property color fillColor:  BatteryState.state === 1 ? Theme.color1 : Theme.color15
-                property color emptyColor: Qt.hsva(fillColor.hsvHue, fillColor.hsvSaturation,
-                                               fillColor.hsvValue * (BatteryState.state === 1 ? 0.50 : 0.40), 1)
-
-                // Color de texto que contraste con cada zona (luminancia ITU-R BT.601)
-                property color colorOnFill:  (0.299*fillColor.r  + 0.587*fillColor.g  + 0.114*fillColor.b)  > 0.5
-                                             ? "#111111" : "#ffffff"
-                property color colorOnEmpty: (0.299*emptyColor.r + 0.587*emptyColor.g + 0.114*emptyColor.b) > 0.5
-                                             ? "#111111" : "#ffffff"
-
-                // — Zona izquierda: sobre el relleno —
-                Item {
-                    clip:   true
-                    x:      0
-                    width:  parent.fillW
-                    height: parent.height
-
-                    Text {
-                        // Posicionado como si estuviera centrado en el padre completo
-                        x:                    (parent.parent.width - implicitWidth) / 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: Math.round(BatteryState.percentage)
-                        color: parent.parent.colorOnFill
-                        font { pixelSize: Math.max(8, Math.round(batteryBtn.height * 0.68)); bold: true; family: Theme.fontFamilyRounded }
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                             ColorAnimation { duration: 400 } }
-                    }
-                }
-
-                // — Zona derecha: sobre el vacío —
-                Item {
-                    clip:   true
-                    x:      parent.fillW
-                    width:  parent.width - parent.fillW
-                    height: parent.height
-
-                    Text {
-                        // Mismo centro absoluto; se descuenta el offset de este Item
-                        x:                    (parent.parent.width - implicitWidth) / 2 - parent.x
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: Math.round(BatteryState.percentage)
-                        color: parent.parent.colorOnEmpty
-                        font { pixelSize: Math.max(8, Math.round(batteryBtn.height * 0.68)); bold: true; family: Theme.fontFamilyRounded }
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                             ColorAnimation { duration: 400 } }
-                    }
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape:  Qt.PointingHandCursor
-                onClicked: {
-                    SidePanelConfig.toggle()
-                }
-            }
+            height: Math.max(12, Math.round(BarStyleConfig.barHeight * (16.0 / 30.0)))
+            width:  Math.max(20, Math.round(BarStyleConfig.barHeight * (26.0 / 30.0)))
+            displayMode: "percentage"
+            onClicked: SidePanelConfig.toggle()
         }
 
         // Reloj modular
         ClockWidget {
             modelData: modelData
         }
-
-
 
         // Píldora de privacidad
         Item {
@@ -1117,110 +688,11 @@ PanelWindow {
             height: 1
             Behavior on width {
                 enabled: Theme.animationsEnabled
-                
                 NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
             }
         }
 
-        // ClippingRectangle: clip correcto con radius
-        ClippingRectangle {
-            id:                     privacyPill
-            visible:                PrivacyState.iconCount > 0 || width > 0
-            anchors.verticalCenter: parent.verticalCenter
-            height:                 Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
-            radius:                 height / 2
-
-
-
-            readonly property int iconSize: Math.max(9, Math.round(height * 0.65))
-            readonly property int iconItemWidth: Math.round(height * 1.2)
-            width: PrivacyState.iconCount > 0 ? Math.ceil(height * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0
-            Behavior on width {
-                enabled: Theme.animationsEnabled
-                
-                NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
-            }
-
-            opacity: PrivacyState.iconCount > 0 ? 1 : 0
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                
-                NumberAnimation { duration: 120; easing.type: Easing.InOutQuad }
-            }
-
-            color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 200 } }
-
-            Row {
-                anchors.centerIn: parent
-                spacing:          5
-
-                // Ícono cámara
-                Image {
-                    visible:    PrivacyState.cameraActive
-                    width:      privacyPill.iconSize
-                    height:     privacyPill.iconSize
-                    source:     Theme.iconsPath + "camera.svg"
-                    sourceSize: Qt.size(width, height)
-                    layer.enabled: visible
-                    layer.effect: MultiEffect {
-                        colorization:      1.0
-                        colorizationColor: "#000000"
-                    }
-                }
-
-                // Ícono micrófono
-                Image {
-                    visible:    PrivacyState.micActive
-                    width:      13
-                    height:     13
-                    source:     Theme.iconsPath + "microphone.svg"
-                    sourceSize: Qt.size(13, 13)
-                    layer.enabled: visible
-                    layer.effect: MultiEffect {
-                        colorization:      1.0
-                        colorizationColor: "#000000"
-                    }
-                }
-
-                // Ícono cast (pantalla compartida)
-                Image {
-                    visible:    PrivacyState.castActive
-                    width:      13
-                    height:     13
-                    source:     Theme.iconsPath + "cast.svg"
-                    sourceSize: Qt.size(13, 13)
-                    layer.enabled: visible
-                    layer.effect: MultiEffect {
-                        colorization:      1.0
-                        colorizationColor: "#000000"
-                    }
-                }
-
-                // Ícono SSH (terminal)
-                Image {
-                    visible:    PrivacyState.sshActive
-                    width:      13
-                    height:     13
-                    source:     Theme.iconsPath + "terminal.svg"
-                    sourceSize: Qt.size(13, 13)
-                    layer.enabled: visible
-                    layer.effect: MultiEffect {
-                        colorization:      1.0
-                        colorizationColor: "#000000"
-                    }
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape:  Qt.PointingHandCursor
-                onClicked: {
-                    SidePanelConfig.openWithSubmenu("privacy")
-                }
-            }
+        PrivacyPill {
         }
     }
 
