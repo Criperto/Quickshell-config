@@ -109,62 +109,42 @@ PanelWindow {
         return null
     }
 
-    // Descubrimiento dinámico de menús
-    // Cada .qml con menuIcon / menuLabel al nivel raíz es detectado automáticamente.
+    // Catálogo modular de submenús (orden predeterminado antes de aplicar savedOrder)
+    readonly property var _menuCatalog: [
+        { icon: "screen-record",     label: I18n.t("gameoverlay.recording.menu_label", "Grabación"),    source: Qt.resolvedUrl("RecordingMenu.qml") },
+        { icon: "audio-volume-high", label: I18n.t("gameoverlay.audio.menu_label", "Audio"),            source: Qt.resolvedUrl("AudioMenu.qml") },
+        { icon: "music-note",        label: I18n.t("gameoverlay.media.menu_label", "Multimedia"),       source: Qt.resolvedUrl("MultimediaMenu.qml") },
+        { icon: "stats",             label: I18n.t("gameoverlay.stats.menu_label", "Estadísticas"),     source: Qt.resolvedUrl("StatsMenu.qml") },
+        { icon: "battery",           label: I18n.t("gameoverlay.power.menu_label", "Energía"),          source: Qt.resolvedUrl("PowerMenu.qml") },
+        { icon: "settings",          label: I18n.t("gameoverlay.settings.menu_label", "Configuración"), source: Qt.resolvedUrl("SettingsMenu.qml") }
+    ]
     property var menuItems: []
 
-    readonly property string scanScript: Qt.resolvedUrl("scan_menus.sh").toString().replace("file://", "")
-
-    // Acumulador temporal — evita reasignar w.menuItems en cada línea (O(n²))
-    property var _scanBuffer: []
-
-    Process {
-        id: scanProc
-        command: ["bash", w.scanScript]
-        running: true
-        stdout: SplitParser {
-            onRead: (line) => {
-                try {
-                    var meta = JSON.parse(line.trim())
-                    if (!meta.icon) return
-                    w._scanBuffer.push({
-                        icon:   meta.icon,
-                        label:  meta.label,
-                        source: Qt.resolvedUrl(meta.file)
-                    })
-                } catch(e) {}
-            }
-        }
-        onExited: {
-            // Asignación única tras todas las líneas
-            var items = w._scanBuffer
-            w._scanBuffer = []
-
-            // Aplicar el orden guardado una vez que el scan terminó
-            if (w.savedOrder && w.savedOrder.length > 0) {
-                var ordered   = []
-                var remaining = items.slice()
-                for (var i = 0; i < w.savedOrder.length; i++) {
-                    var fname = w.savedOrder[i]
-                    for (var j = 0; j < remaining.length; j++) {
-                        var src  = remaining[j].source.toString()
-                        var base = src.substring(src.lastIndexOf("/") + 1)
-                        if (base === fname) {
-                            ordered.push(remaining[j])
-                            remaining.splice(j, 1)
-                            break
-                        }
+    function _buildMenuItems() {
+        var items = w._menuCatalog.slice()
+        if (w.savedOrder && w.savedOrder.length > 0) {
+            var ordered   = []
+            var remaining = items.slice()
+            for (var i = 0; i < w.savedOrder.length; i++) {
+                var fname = w.savedOrder[i]
+                for (var j = 0; j < remaining.length; j++) {
+                    var src  = remaining[j].source.toString()
+                    var base = src.substring(src.lastIndexOf("/") + 1)
+                    if (base === fname) {
+                        ordered.push(remaining[j])
+                        remaining.splice(j, 1)
+                        break
                     }
                 }
-                items = ordered.concat(remaining)
             }
-            w.menuItems = items
-
-            // Restaurar submenú previo guardado en RAM
-            w.applyInitialMenu()
-            w._initialized = true
+            items = ordered.concat(remaining)
         }
+        w.menuItems = items
+        w.applyInitialMenu()
+        w._initialized = true
     }
+
+    onSavedOrderChanged: if (!w.reorderMode) w._buildMenuItems()
 
     // Título de la ventana activa (reactivo via Hyprland.activeToplevel)
     property string windowTitle: ""
@@ -178,7 +158,10 @@ PanelWindow {
         }
     }
 
-    Component.onCompleted: _syncActiveWindowTitle()
+    Component.onCompleted: {
+        w._buildMenuItems()
+        _syncActiveWindowTitle()
+    }
 
     onVisibleChanged: {
         if (visible && w.isTargetScreen) {
@@ -726,6 +709,5 @@ PanelWindow {
 
     Component.onDestruction: {
         if (saveProc.running) saveProc.running = false
-        if (scanProc.running) scanProc.running = false
     }
 }
