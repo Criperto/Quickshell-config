@@ -1249,8 +1249,8 @@ Item {
 
                             implicitWidth: 80
                             implicitHeight: 36
-                            radius: 6
-                            color: hovSave.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue - 0.05, 1) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 1)
+                            radius: Theme.radiusSm
+                            color: hovSave.hovered ? Theme.elevatedSurface(Theme.accent, -0.05, -0.05, 1.0) : Theme.accent
 
                             Text {
                                 anchors.centerIn: parent
@@ -1258,7 +1258,7 @@ Item {
                                 color: Theme.textOn(Theme.accent)
 
                                 font {
-                                    pixelSize: 12
+                                    pixelSize: Theme.fontSizeBody
                                     bold: true
                                     family: Theme.fontFamily
                                 }
@@ -1300,19 +1300,19 @@ Item {
 
                             implicitWidth: (ThemeConfig.activePreset !== "") ? 80 : 0
                             implicitHeight: 36
-                            radius: 6
-                            color: hovDelete.hovered ? "#d32f2f" : "#f44336"
+                            radius: Theme.radiusSm
+                            color: hovDelete.hovered ? Theme.elevatedSurface(Theme.danger, -0.06, -0.06, 1.0) : Theme.danger
                             clip: true
                             visible: implicitWidth > 0.1
 
                             Text {
                                 anchors.centerIn: parent
                                 text: I18n.t("config.theme.delete", "Eliminar")
-                                color: "#ffffff"
+                                color: Theme.textOn(Theme.danger)
                                 opacity: deleteBtn.implicitWidth > 40 ? 1 : 0
 
                                 font {
-                                    pixelSize: 12
+                                    pixelSize: Theme.fontSizeBody
                                     bold: true
                                     family: Theme.fontFamily
                                 }

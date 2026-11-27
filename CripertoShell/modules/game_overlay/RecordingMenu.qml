@@ -268,7 +268,7 @@ Item {
             text:           I18n.t("gameoverlay.recording.title", "Grabación de pantalla")
             color:          Theme.foreground
             font.family:    Theme.fontFamily
-            font.pointSize: 14
+            font.pixelSize: Theme.fontSizeTitle
             font.weight:    Font.DemiBold
             bottomPadding:  4
         }
@@ -330,7 +330,7 @@ Item {
                     ? "#ffcc33"
                     : (recordMenu.recording ? "#ff4444" : Theme.muted)
                 font.family:    Theme.fontFamily
-                font.pointSize: 10
+                font.pixelSize: Theme.fontSizeSmall
                 Behavior on color {
                     enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 300 } }
@@ -415,7 +415,7 @@ Item {
                             : I18n.t("gameoverlay.recording.start", "Iniciar grabación")
                         color: recordMenu.recording ? "black" : Theme.foreground
                         font.family:    Theme.fontFamily
-                        font.pointSize: 12
+                        font.pixelSize: Theme.fontSizeBody
                         font.weight:    Font.Medium
                         Behavior on color {
                             enabled: Theme.animationsEnabled
@@ -535,7 +535,7 @@ Item {
             text:           I18n.t("gameoverlay.recording.recent", "Grabaciones recientes")
             color:          Theme.foreground
             font.family:    Theme.fontFamily
-            font.pointSize: 12
+            font.pixelSize: Theme.fontSizeBody
             font.weight:    Font.DemiBold
         }
 
@@ -609,7 +609,7 @@ Item {
         text:        I18n.t("gameoverlay.recording.none_in_prefix", "Sin grabaciones en") + "\n" + recordMenu.outputDir
         color:       Theme.muted
         font.family: Theme.fontFamily
-        font.pointSize: 10
+        font.pixelSize: Theme.fontSizeSmall
         lineHeight:  1.4
     }
 
@@ -682,7 +682,7 @@ Item {
                         text:           modelData.name.replace(/\.[^.]+$/, "")
                         color:          Theme.foreground
                         font.family:    Theme.fontFamily
-                        font.pointSize: 10
+                        font.pixelSize: Theme.fontSizeSmall
                         font.weight:    Font.Medium
                         elide:          Text.ElideRight
                     }
@@ -691,7 +691,7 @@ Item {
                         text:           recordMenu.fmtDate(modelData.ts)
                         color:          Theme.muted
                         font.family:    Theme.fontFamily
-                        font.pointSize: 9
+                        font.pixelSize: Theme.fontSizeCaption
                     }
 
                     Row {
@@ -700,13 +700,13 @@ Item {
                             text:           recordMenu.fmtDur(modelData.dur)
                             color:          Theme.muted
                             font.family:    Theme.fontFamily
-                            font.pointSize: 9
+                            font.pixelSize: Theme.fontSizeCaption
                         }
                         Text {
                             text:           recordMenu.fmtSize(modelData.size)
                             color:          Theme.muted
                             font.family:    Theme.fontFamily
-                            font.pointSize: 9
+                            font.pixelSize: Theme.fontSizeCaption
                         }
                     }
                 }

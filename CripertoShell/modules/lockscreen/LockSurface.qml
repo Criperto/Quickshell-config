@@ -1057,9 +1057,9 @@ Item {
                 cache: false
                 sourceSize.width: Math.max(1, Math.round(root.sWidth * (root.effectiveParallaxEnabled ? 1.15 : 1.0) * (root.zoomPercent / 100.0)))
 
-                layer.enabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive
+                layer.enabled: root.isWallpaperBlurred && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
-                    blurEnabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive
+                    blurEnabled: root.isWallpaperBlurred && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     blur: 1.0
                     blurMax: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.quickshellBlurMax > 0) ? HyprlandConfig.quickshellBlurMax : 48.0
                 }
@@ -1180,9 +1180,9 @@ Item {
                 cache: false
                 sourceSize.width: Math.round(secArtboard.width > 0 ? secArtboard.width : 1920)
 
-                layer.enabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive
+                layer.enabled: root.isWallpaperBlurred && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
-                    blurEnabled: root.isWallpaperBlurred && !GamemodeService.gamemodeActive
+                    blurEnabled: root.isWallpaperBlurred && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     blur: 1.0
                     blurMax: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.quickshellBlurMax > 0) ? HyprlandConfig.quickshellBlurMax : 48.0
                 }
@@ -1362,7 +1362,7 @@ Item {
         id: zoomWheelHandler
         enabled: root.isEditMode
         target: null
-        acceptedModifiers: Qt.KeyboardModifierMask
+        acceptedModifiers: Qt.NoModifier | Qt.ControlModifier | Qt.ShiftModifier
         onWheel: event => {
             if (!editorState) { event.accepted = false; return }
 
@@ -1420,6 +1420,8 @@ Item {
         width: 1
         height: 1
         anchors.centerIn: parent
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.fontSizeBody
         echoMode: TextInput.Password
         inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
         focus: visible && enabled && root.isActiveScreen

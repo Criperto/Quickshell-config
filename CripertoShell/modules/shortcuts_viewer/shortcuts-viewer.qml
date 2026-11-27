@@ -445,13 +445,10 @@ ShellRoot {
             Rectangle {
                 id: cardBg
                 anchors.fill: parent
-                radius: 16
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.03),
-                               GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
+                radius: Theme.radiusLg
+                color: Theme.elevatedSurface(Theme.surface, 0.03, -0.03, GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
                 
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.color: Theme.borderSubtle
                 border.width: 1
 
                 layer.enabled: !GamemodeService.gamemodeActive
@@ -517,12 +514,12 @@ ShellRoot {
                         Text {
                             text: I18n.t("config.shortcuts", "Atajos de Teclado")
                             color: Theme.text
-                            font { pixelSize: 18; bold: true; family: Theme.fontFamilyDisplay }
+                            font { pixelSize: Theme.fontSizeHeader; bold: true; family: Theme.fontFamilyDisplay }
                         }
                         Text {
                             text: I18n.t("launcher.shortcuts_viewer.subtitle", "Listado dinámico y buscador en tiempo real")
                             color: Theme.muted
-                            font { pixelSize: 11; family: Theme.fontFamily }
+                            font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
                         }
                     }
 
@@ -533,14 +530,14 @@ ShellRoot {
                         id: searchContainer
                         Layout.preferredWidth: 320
                         Layout.preferredHeight: 38
-                        radius: 10
-                        color: searchField.activeFocus 
-                            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.05, 0.5)
-                            : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.02, 0.3)
+                        radius: Theme.radiusMd
+                        color: searchField.activeFocus
+                            ? Theme.surfaceInput
+                            : Theme.elevatedSurface(Theme.surface, -0.02, -0.02, 0.35)
                         
-                        border.color: searchField.activeFocus 
-                            ? Theme.accent 
-                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                        border.color: searchField.activeFocus
+                            ? Theme.borderFocus
+                            : Theme.borderDefault
                         border.width: 1.5
 
                         Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 150 } }
@@ -576,7 +573,7 @@ ShellRoot {
                                 Layout.fillWidth: true
                                 placeholderText: I18n.t("common.actions.search", "Buscar...")
                                 color: Theme.text
-                                font { pixelSize: 13; family: Theme.fontFamily }
+                                font { pixelSize: Theme.fontSizeSubheading; family: Theme.fontFamily }
                                 background: Item {} // Remove default background
                                 CustomTextCursor {}
                                 selectByMouse: true
@@ -648,8 +645,8 @@ ShellRoot {
             width: mainContainer.calculateCardWidth(categoryKey, height)
             height: categoriesListView.height - 12
             radius: 12
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.01, 0.25)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+            color: Theme.elevatedSurface(Theme.surface, -0.01, -0.02, 0.25)
+            border.color: Theme.tint(Theme.text, 0.05)
             border.width: 1
 
             readonly property string categoryKey: modelData
@@ -667,7 +664,7 @@ ShellRoot {
                     Text {
                         text: I18n.t(categoryKey).toUpperCase()
                         color: Theme.accent
-                        font { pixelSize: 12; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.5 }
+                        font { pixelSize: Theme.fontSizeBody; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.5 }
                     }
 
                     Rectangle {
@@ -888,7 +885,7 @@ ShellRoot {
                                             return modelData.toString();
                                         }
                                         color: Theme.color15
-                                        font { pixelSize: 10; bold: true; family: Theme.fontFamilyMonospace }
+                                        font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamilyMonospace }
                                     }
                                 }
                             }
@@ -896,7 +893,7 @@ ShellRoot {
                             Text {
                                 text: "+"
                                 color: Theme.muted
-                                font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
+                                font { pixelSize: Theme.fontSizeSubheading; bold: true; family: Theme.fontFamilyDisplay }
                                 anchors.verticalCenter: parent.verticalCenter
                                 anchors.verticalCenterOffset: -2
                                 visible: index < (shortcutData.keys.length - 1)
@@ -919,7 +916,7 @@ ShellRoot {
                         elide: Text.ElideRight
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
-                        font { pixelSize: 13; family: Theme.fontFamily }
+                        font { pixelSize: Theme.fontSizeSubheading; family: Theme.fontFamily }
                     }
 
                     Text {
@@ -928,12 +925,12 @@ ShellRoot {
                         color: Theme.muted
                         elide: Text.ElideRight
                         Layout.fillWidth: true
-                        font { pixelSize: 10; family: Theme.fontFamilyMonospace }
+                        font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamilyMonospace }
                         opacity: hoverHandler.hovered ? 0.8 : 0.0
                         visible: opacity > 0.0
 
                         Behavior on opacity {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 150 }
                         }
                     }

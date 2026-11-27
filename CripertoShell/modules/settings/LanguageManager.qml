@@ -630,68 +630,14 @@ Item {
 
                                     Repeater {
                                         model: I18n.availableLanguages
-                                        delegate: Item {
-                                             Layout.preferredHeight: 34
-                                             Layout.fillWidth: true
-
-                                             // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
-                                             Rectangle {
-                                                 anchors {
-                                                     fill: parent
-                                                     leftMargin: 4
-                                                     rightMargin: 4
-                                                     topMargin: 2
-                                                     bottomMargin: 2
-                                                 }
-                                                 radius: 6
-                                                 color: uiItemMA.containsMouse
-                                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                                     : "transparent"
-                                                 border.color: uiItemMA.containsMouse
-                                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                                     : "transparent"
-                                                 border.width: 1
-
-                                                 Behavior on color {
-                                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                     ColorAnimation { duration: 80 }
-                                                 }
-                                                 Behavior on border.color {
-                                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                     ColorAnimation { duration: 80 }
-                                                 }
-                                             }
-
-                                             Text {
-                                                 anchors.fill: parent
-                                                 anchors.leftMargin: 16
-                                                 verticalAlignment: Text.AlignVCenter
-                                                 text: (modelData.name || modelData.code) + "  ·  " + (modelData.nameEn || modelData.code)
-                                                 color: uiItemMA.containsMouse ? Theme.accent : Theme.text
-                                                 font { family: Theme.fontFamily; pixelSize: 13 }
-                                             }
-
-                                             Rectangle {
-                                                 anchors.right: parent.right
-                                                 anchors.rightMargin: 16
-                                                 anchors.verticalCenter: parent.verticalCenter
-                                                 width: 8; height: 8
-                                                 radius: 4
-                                                 color: Theme.accent
-                                                 visible: root.pendingLanguage === modelData.code
-                                             }
-
-                                             MouseArea {
-                                                 id: uiItemMA
-                                                 anchors.fill: parent
-                                                 hoverEnabled: true
-                                                 cursorShape: Qt.PointingHandCursor
-                                                 onClicked: {
-                                                     root.pendingLanguage = modelData.code
-                                                     root.uiLangMenuOpen = false
-                                                 }
-                                             }
-                                         }
+                                        delegate: LanguageRowDelegate {
+                                            titleText: (modelData.name || modelData.code) + "  ·  " + (modelData.nameEn || modelData.code)
+                                            selected: root.pendingLanguage === modelData.code
+                                            onClicked: {
+                                                root.pendingLanguage = modelData.code
+                                                root.uiLangMenuOpen = false
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -885,73 +831,19 @@ Item {
 
                                     Repeater {
                                         model: systemLocalesModel
-                                        delegate: Item {
-                                             // Simple javascript filter:
-                                             visible: {
-                                                 var s = root.sysLangSearchText.trim().toLowerCase()
-                                                 return !s || locale.toLowerCase().indexOf(s) !== -1 || charset.toLowerCase().indexOf(s) !== -1
-                                             }
-                                             Layout.preferredHeight: visible ? 34 : 0
-                                             Layout.fillWidth: true
-
-                                             // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
-                                             Rectangle {
-                                                 anchors {
-                                                     fill: parent
-                                                     leftMargin: 4
-                                                     rightMargin: 4
-                                                     topMargin: 2
-                                                     bottomMargin: 2
-                                                 }
-                                                 radius: 6
-                                                 color: sysItemMA.containsMouse
-                                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                                     : "transparent"
-                                                 border.color: sysItemMA.containsMouse
-                                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                                     : "transparent"
-                                                 border.width: 1
-
-                                                 Behavior on color {
-                                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                     ColorAnimation { duration: 80 }
-                                                 }
-                                                 Behavior on border.color {
-                                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                     ColorAnimation { duration: 80 }
-                                                 }
-                                             }
-
-                                             Text {
-                                                 anchors.fill: parent
-                                                 anchors.leftMargin: 16
-                                                 verticalAlignment: Text.AlignVCenter
-                                                 text: locale + " (" + charset + ")"
-                                                 color: sysItemMA.containsMouse ? Theme.accent : Theme.text
-                                                 font { family: Theme.fontFamily; pixelSize: 13 }
-                                             }
-
-                                             Rectangle {
-                                                 anchors.right: parent.right
-                                                 anchors.rightMargin: 16
-                                                 anchors.verticalCenter: parent.verticalCenter
-                                                 width: 8; height: 8
-                                                 radius: 4
-                                                 color: Theme.accent
-                                                 visible: root.pendingSystemLocale === locale
-                                             }
-
-                                             MouseArea {
-                                                 id: sysItemMA
-                                                 anchors.fill: parent
-                                                 hoverEnabled: true
-                                                 cursorShape: Qt.PointingHandCursor
-                                                 onClicked: {
-                                                     root.pendingSystemLocale = locale
-                                                     root.sysLangMenuOpen = false
-                                                 }
-                                             }
-                                         }
+                                        delegate: LanguageRowDelegate {
+                                            // Simple javascript filter:
+                                            visible: {
+                                                var s = root.sysLangSearchText.trim().toLowerCase()
+                                                return !s || locale.toLowerCase().indexOf(s) !== -1 || charset.toLowerCase().indexOf(s) !== -1
+                                            }
+                                            titleText: locale + " (" + charset + ")"
+                                            selected: root.pendingSystemLocale === locale
+                                            onClicked: {
+                                                root.pendingSystemLocale = locale
+                                                root.sysLangMenuOpen = false
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1419,59 +1311,16 @@ Item {
 
                                     Repeater {
                                         model: root.commonKbdLayouts
-                                        delegate: Item {
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 32
-
-                                            // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
-                                            Rectangle {
-                                                anchors {
-                                                    fill: parent
-                                                    leftMargin: 4
-                                                    rightMargin: 4
-                                                    topMargin: 2
-                                                    bottomMargin: 2
-                                                }
-                                                radius: 6
-                                                color: commonItemMA.containsMouse
-                                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                                    : "transparent"
-                                                border.color: commonItemMA.containsMouse
-                                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                                    : "transparent"
-                                                border.width: 1
-
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 80 }
-                                                }
-                                                Behavior on border.color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 80 }
-                                                }
+                                        delegate: LanguageRowDelegate {
+                                            rowHeight: 32
+                                            titlePixelSize: Theme.fontSizeBody
+                                            titleText: {
+                                                var name = I18n.t("config.language.layouts." + modelData.code)
+                                                return name + " (" + modelData.code + ")"
                                             }
-
-                                            Text {
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 16
-                                                verticalAlignment: Text.AlignVCenter
-                                                text: {
-                                                    var name = I18n.t("config.language.layouts." + modelData.code)
-                                                    return name + " (" + modelData.code + ")"
-                                                }
-                                                color: commonItemMA.containsMouse ? Theme.accent : Theme.text
-                                                font { family: Theme.fontFamily; pixelSize: 12 }
-                                            }
-
-                                            MouseArea {
-                                                id: commonItemMA
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    root.selectedCommonKbdCode = modelData.code
-                                                    root.commonKbdMenuOpen = false
-                                                }
+                                            onClicked: {
+                                                root.selectedCommonKbdCode = modelData.code
+                                                root.commonKbdMenuOpen = false
                                             }
                                         }
                                     }
@@ -1616,140 +1465,32 @@ Item {
                                     spacing: 0
 
                                     // Option for default (empty string)
-                                    Item {
+                                    LanguageRowDelegate {
                                         visible: {
                                             var s = root.modelSearchText.trim().toLowerCase()
                                             var defText = I18n.t("config.language.keyboard_model_default").toLowerCase()
                                             return !s || defText.indexOf(s) !== -1 || "default".indexOf(s) !== -1
                                         }
-                                        Layout.preferredHeight: visible ? 34 : 0
-                                        Layout.fillWidth: true
-
-                                        // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
-                                        Rectangle {
-                                            anchors {
-                                                fill: parent
-                                                leftMargin: 4
-                                                rightMargin: 4
-                                                topMargin: 2
-                                                bottomMargin: 2
-                                            }
-                                            radius: 6
-                                            color: defModelMA.containsMouse
-                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                                : "transparent"
-                                            border.color: defModelMA.containsMouse
-                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                                : "transparent"
-                                            border.width: 1
-
-                                            Behavior on color {
-                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                ColorAnimation { duration: 80 }
-                                            }
-                                            Behavior on border.color {
-                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                ColorAnimation { duration: 80 }
-                                            }
-                                        }
-
-                                        Text {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 16
-                                            verticalAlignment: Text.AlignVCenter
-                                            text: I18n.t("config.language.keyboard_model_default_generic")
-                                            color: defModelMA.containsMouse ? Theme.accent : Theme.text
-                                            font { family: Theme.fontFamily; pixelSize: 13 }
-                                        }
-
-                                        Rectangle {
-                                            anchors.right: parent.right
-                                            anchors.rightMargin: 16
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 8; height: 8
-                                            radius: 4
-                                            color: Theme.accent
-                                            visible: root.pendingKeyboardModel === ""
-                                        }
-
-                                        MouseArea {
-                                            id: defModelMA
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.pendingKeyboardModel = ""
-                                                root.modelMenuOpen = false
-                                            }
+                                        titleText: I18n.t("config.language.keyboard_model_default_generic")
+                                        selected: root.pendingKeyboardModel === ""
+                                        onClicked: {
+                                            root.pendingKeyboardModel = ""
+                                            root.modelMenuOpen = false
                                         }
                                     }
 
                                     Repeater {
                                         model: kbdModelsModel
-                                        delegate: Item {
+                                        delegate: LanguageRowDelegate {
                                             visible: {
                                                 var s = root.modelSearchText.trim().toLowerCase()
                                                 return !s || code.toLowerCase().indexOf(s) !== -1
                                             }
-                                            Layout.preferredHeight: visible ? 34 : 0
-                                            Layout.fillWidth: true
-
-                                            // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
-                                            Rectangle {
-                                                anchors {
-                                                    fill: parent
-                                                    leftMargin: 4
-                                                    rightMargin: 4
-                                                    topMargin: 2
-                                                    bottomMargin: 2
-                                                }
-                                                radius: 6
-                                                color: modelItemMA.containsMouse
-                                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                                    : "transparent"
-                                                border.color: modelItemMA.containsMouse
-                                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                                    : "transparent"
-                                                border.width: 1
-
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 80 }
-                                                }
-                                                Behavior on border.color {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    ColorAnimation { duration: 80 }
-                                                }
-                                            }
-
-                                            Text {
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 16
-                                                verticalAlignment: Text.AlignVCenter
-                                                text: code
-                                                color: modelItemMA.containsMouse ? Theme.accent : Theme.text
-                                                font { family: Theme.fontFamily; pixelSize: 13 }
-                                            }
-
-                                            Rectangle {
-                                                anchors.right: parent.right
-                                                anchors.rightMargin: 16
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                width: 8; height: 8
-                                                radius: 4
-                                                color: Theme.accent
-                                                visible: root.pendingKeyboardModel === code
-                                            }
-
-                                            MouseArea {
-                                                id: modelItemMA
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    root.pendingKeyboardModel = code
-                                                    root.modelMenuOpen = false
-                                                }
+                                            titleText: code
+                                            selected: root.pendingKeyboardModel === code
+                                            onClicked: {
+                                                root.pendingKeyboardModel = code
+                                                root.modelMenuOpen = false
                                             }
                                         }
                                     }
@@ -1918,74 +1659,26 @@ Item {
 
                 Repeater {
                     model: kbdVariantsModel
-                    delegate: Item {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 28
-
-                        // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
-                        Rectangle {
-                            anchors {
-                                fill: parent
-                                leftMargin: 4
-                                rightMargin: 4
-                                topMargin: 1
-                                bottomMargin: 1
-                            }
-                            radius: 5
-                            color: varItemMA.containsMouse
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                : "transparent"
-                            border.color: varItemMA.containsMouse
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                : "transparent"
-                            border.width: 1
-
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 80 }
-                            }
-                            Behavior on border.color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 80 }
-                            }
+                    delegate: LanguageRowDelegate {
+                        rowHeight: 28
+                        horizontalPadding: 12
+                        pillMarginV: 1
+                        pillRadius: 5
+                        dotSize: 6
+                        dotMarginRight: 8
+                        titleText: code === "" ? I18n.t("config.language.keyboard_variant_default") : code
+                        selected: {
+                            if (variantPopup.targetLayoutIndex === -1) return false
+                            var currentVar = root.pendingKeyboardVariants[variantPopup.targetLayoutIndex]
+                            return (currentVar === code) || (code === "" && !currentVar)
                         }
-
-                        Text {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            verticalAlignment: Text.AlignVCenter
-                            text: code === "" ? I18n.t("config.language.keyboard_variant_default") : code
-                            color: varItemMA.containsMouse ? Theme.accent : Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 13 }
-                        }
-
-                        Rectangle {
-                            anchors.right: parent.right
-                            anchors.rightMargin: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 6; height: 6
-                            radius: 3
-                            color: Theme.accent
-                            visible: {
-                                if (variantPopup.targetLayoutIndex === -1) return false
-                                var currentVar = root.pendingKeyboardVariants[variantPopup.targetLayoutIndex]
-                                return (currentVar === code) || (code === "" && !currentVar)
+                        onClicked: {
+                            if (variantPopup.targetLayoutIndex !== -1) {
+                                var newVars = root.pendingKeyboardVariants.slice()
+                                newVars[variantPopup.targetLayoutIndex] = code
+                                root.pendingKeyboardVariants = newVars
                             }
-                        }
-
-                        MouseArea {
-                            id: varItemMA
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (variantPopup.targetLayoutIndex !== -1) {
-                                    var newVars = root.pendingKeyboardVariants.slice()
-                                    newVars[variantPopup.targetLayoutIndex] = code
-                                    root.pendingKeyboardVariants = newVars
-                                }
-                                variantPopup.close()
-                            }
+                            variantPopup.close()
                         }
                     }
                 }

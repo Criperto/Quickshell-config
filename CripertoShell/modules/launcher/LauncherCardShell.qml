@@ -491,9 +491,9 @@ Scope {
             Behavior on scale {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 SpringAnimation {
-                    spring:  10.00
-                    damping: 0.65
-                    mass:    1.00
+                    spring:  Theme.springStiffness
+                    damping: Theme.springDamping
+                    mass:    Theme.springMass
                     epsilon: 0.01
                 }
             }
@@ -525,10 +525,7 @@ Scope {
                 width: parent.width
                 height: Math.min(root.pillHeight + root.bodyHeight, maxCardH)
                 radius: root.expanded ? root.expandedRadius : root.compactRadius
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.07),
-                               root.bgOpacity)
+                color: Theme.elevatedSurface(Theme.surface, 0.07, -0.07, root.bgOpacity)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
                 border.width: 1
 
@@ -536,10 +533,10 @@ Scope {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         id: cardHeightAnim
-                        spring:  10.00
-                        damping: 0.65
-                        mass:    1.00
-                        epsilon: 2.00
+                        spring:  Theme.springStiffness
+                        damping: Theme.springDamping
+                        mass:    Theme.springMass
+                        epsilon: 0.35
                         onRunningChanged: {
                             if (!running && !scrollbarCooldownTimer.running) {
                                 root._scrollbarReady = true;
@@ -551,10 +548,10 @@ Scope {
                 Behavior on radius {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring:  10.00
-                        damping: 0.65
-                        mass:    1.00
-                        epsilon: 2.00
+                        spring:  Theme.springStiffness
+                        damping: Theme.springDamping
+                        mass:    Theme.springMass
+                        epsilon: 0.35
                     }
                 }
 
@@ -621,8 +618,8 @@ Scope {
                         }
                         text: root.placeholderText
                         color: Theme.muted
-                        opacity: 0.6 * root.activeOpacity
-                        font { pixelSize: 15; family: Theme.fontFamily }
+                        opacity: 1.0 * root.activeOpacity
+                        font { pixelSize: Theme.fontSizeTitle; family: Theme.fontFamily }
                     }
 
                     Text {
@@ -636,8 +633,8 @@ Scope {
                         }
                         text: root.prevPlaceholderText
                         color: Theme.muted
-                        opacity: 0.6 * root.prevOpacity
-                        font { pixelSize: 15; family: Theme.fontFamily }
+                        opacity: 1.0 * root.prevOpacity
+                        font { pixelSize: Theme.fontSizeTitle; family: Theme.fontFamily }
                     }
 
                     TextInput {
@@ -666,7 +663,7 @@ Scope {
                             rightMargin: 13
                             verticalCenter: parent.verticalCenter
                         }
-                        font { pixelSize: 15; family: Theme.fontFamily }
+                        font { pixelSize: Theme.fontSizeTitle; family: Theme.fontFamily }
                         CustomTextCursor {}
 
                         opacity: (root.passwordMode ? 0 : 1) * root.activeOpacity

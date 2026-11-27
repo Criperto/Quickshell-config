@@ -46,9 +46,7 @@ PanelWindow {
         shakeAnim.start();
     }
 
-    function triggerAcceptFlash() {
-        animFlashAccept.restart();
-    }
+    function triggerAcceptFlash() {}
 
     visible: false
     WlrLayershell.layer: WlrLayer.Overlay
@@ -98,8 +96,12 @@ PanelWindow {
 
         Rectangle {
             anchors.fill: parent
-            radius: 16
-            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), GamemodeService.gamemodeActive ? 1.0 : 0.90)
+            radius: Theme.radiusLg
+            color: GamemodeService.gamemodeActive
+                ? Theme.elevatedSurface(Theme.surface, 0.06, -0.04, 1.0)
+                : Theme.surfaceRaised
+            border.width: 1
+            border.color: Theme.borderDefault
             layer.enabled: shellWin.visible && !GamemodeService.gamemodeActive
 
             layer.effect: MultiEffect {
@@ -125,7 +127,7 @@ PanelWindow {
                 radius: 160
                 x: globalMouseTracker.mouseX - 160
                 y: globalMouseTracker.mouseY - 160
-                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
+                color: Theme.tint(Theme.accent, 0.04)
                 opacity: globalMouseTracker.containsMouse ? 1 : 0
 
                 Behavior on opacity {
@@ -174,7 +176,7 @@ PanelWindow {
                     source: Theme.iconsPath + "shield-lock.svg"
                     sourceSize: Qt.size(32, 32)
                     Layout.alignment: Qt.AlignTop
-                    layer.enabled: !GamemodeService.gamemodeActive
+                    layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: Theme.accent
@@ -188,7 +190,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter
                     font {
-                        pixelSize: 16
+                        pixelSize: Theme.fontSizeTitleLarge
                         bold: true
                         family: Theme.fontFamily
                     }
@@ -214,8 +216,10 @@ PanelWindow {
                 id: passwordPill
                 Layout.fillWidth: true
                 implicitHeight: 42
-                radius: 100
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.1), 0.75)
+                radius: Theme.radiusPill
+                color: Theme.surfaceInput
+                border.width: 1
+                border.color: passwordInput.activeFocus ? Theme.borderFocus : Theme.borderSubtle
                 clip: true
 
                 Text {
@@ -224,8 +228,8 @@ PanelWindow {
                     anchors.leftMargin: 16
                     visible: passwordInput.text === ""
                     text: shellWin.showFailureText ? shellWin.failurePlaceholderText : shellWin.placeholderText
-                    color: shellWin.showFailureText ? Qt.hsva(0, 0.8, 0.9, 1) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
-                    font { family: Theme.fontFamily; pixelSize: 14 }
+                    color: shellWin.showFailureText ? Theme.danger : Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle }
 
                     Behavior on color {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -235,11 +239,7 @@ PanelWindow {
 
                 TextInput {
                     id: passwordInput
-                    property int prevLength: 0
 
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                    selectedTextColor: Theme.text
-                    cursorDelegate: CustomTextCursor {}
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: parent.left
                     anchors.leftMargin: 16
@@ -249,7 +249,9 @@ PanelWindow {
                     opacity: 0
                     color: Theme.text
                     focus: true
-                    font { family: Theme.fontFamily; pixelSize: 14 }
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle }
+
+                    CustomTextCursor {}
 
                     MouseArea {
                         anchors.fill: parent
@@ -263,9 +265,6 @@ PanelWindow {
 
                     onTextChanged: {
                         shellWin.passwordEdited();
-                        Qt.callLater(function() {
-                            prevLength = text.length;
-                        });
                     }
 
                     onAccepted: {
@@ -277,47 +276,13 @@ PanelWindow {
                     }
                 }
 
-                // Puntos animados
-                Row {
+                QsPasswordDots {
                     anchors.left: parent.left
                     anchors.leftMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 3
                     visible: !shellWin.responseVisible && passwordInput.text.length > 0
-
-                    Repeater {
-                        model: passwordInput.text.length
-
-                        delegate: Rectangle {
-                            id: pwDot
-                            required property int index
-                            readonly property bool isNew: index === passwordInput.text.length - 1 && passwordInput.text.length > passwordInput.prevLength
-
-                            width: 12
-                            height: 12
-                            radius: 6
-                            color: Theme.text
-                            scale: isNew ? 0 : 1
-                            Component.onCompleted: {
-                                if (isNew && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
-                                    pwDotAnim.start();
-                                } else {
-                                    scale = 1;
-                                }
-                            }
-
-                            NumberAnimation {
-                                id: pwDotAnim
-                                target: pwDot
-                                property: "scale"
-                                from: 0
-                                to: 1
-                                duration: 220
-                                easing.type: Easing.OutBack
-                                easing.overshoot: 2.5
-                            }
-                        }
-                    }
+                    length: passwordInput.text.length
+                    errorState: shellWin.showFailureText
                 }
 
                 Text {
@@ -327,7 +292,7 @@ PanelWindow {
                     anchors.leftMargin: 16
                     text: passwordInput.text
                     color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: 14 }
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle }
                 }
             }
 
@@ -336,115 +301,36 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 8
 
-                Rectangle {
+                QsButton {
                     id: btnCancel
+                    variant: "secondary"
                     Layout.fillWidth: true
                     implicitHeight: 36
-                    radius: 10
-                    color: cancelMa.pressed
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Math.min(1, Theme.accent.hsvValue + 0.10), 0.28)
-                        : cancelHov.containsMouse
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.18)
-                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.10)
-                    scale: cancelMa.pressed ? 0.94 : 1.0
-
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        ColorAnimation { duration: 100 }
-                    }
-                    Behavior on scale {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 200; easing.type: Easing.OutBack }
-                    }
-
-                    HoverHandler { id: cancelHov }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: I18n.t("common.actions.cancel")
-                        color: cancelHov.containsMouse ? Theme.text : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation * 0.3, Theme.text.hsvValue, 0.85)
-                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            ColorAnimation { duration: 100 }
-                        }
-                    }
-
-                    MouseArea {
-                        id: cancelMa
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: shellWin.cancelled()
-                    }
+                    text: I18n.t("common.actions.cancel")
+                    onClicked: shellWin.cancelled()
                 }
 
-                Rectangle {
+                QsButton {
                     id: btnAccept
+                    variant: "primary"
                     Layout.fillWidth: true
                     implicitHeight: 36
-                    radius: 10
-                    opacity: passwordInput.text.length > 0 ? 1.0 : 0.5
-                    color: {
-                        if (shellWin.acceptSucceeded) {
-                            return Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.7);
+                    enabled: passwordInput.text.length > 0 || shellWin.acceptSucceeded
+                    text: shellWin.acceptSucceeded ? "✓" : I18n.t("common.actions.accept")
+                    onClicked: {
+                        if (passwordInput.text !== "") {
+                            var submittedText = passwordInput.text;
+                            if (shellWin.clearOnSubmit) passwordInput.text = "";
+                            shellWin.submitted(submittedText);
                         }
-                        return acceptMa.pressed
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
-                            : acceptHov.containsMouse
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24);
-                    }
-                    scale: acceptMa.pressed ? 0.92 : 1.0
-
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        ColorAnimation { duration: 100 }
-                    }
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 100 }
-                    }
-                    Behavior on scale {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 250; easing.type: Easing.OutBack }
                     }
 
-                    HoverHandler { id: acceptHov }
-
-                    Rectangle {
-                        id: flashAccept
-                        anchors.fill: parent
-                        radius: 10
-                        color: Theme.accent
-                        opacity: 0
-                    }
-
-                    SequentialAnimation {
-                        id: animFlashAccept
-                        NumberAnimation { target: flashAccept; property: "opacity"; to: 0.35; duration: 60 }
-                        NumberAnimation { target: flashAccept; property: "opacity"; to: 0; duration: 200 }
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: shellWin.acceptSucceeded ? "✓" : I18n.t("common.actions.accept")
-                        color: shellWin.acceptSucceeded ? Theme.text : Theme.accent
-                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
-                    }
-
-                    MouseArea {
-                        id: acceptMa
-                        anchors.fill: parent
-                        cursorShape: passwordInput.text.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: {
-                            if (passwordInput.text !== "") {
-                                animFlashAccept.restart();
-                                var submittedText = passwordInput.text;
-                                if (shellWin.clearOnSubmit) passwordInput.text = "";
-                                shellWin.submitted(submittedText);
-                            }
-                        }
+                    Binding {
+                        target: btnAccept
+                        property: "color"
+                        value: Theme.tint(Theme.success, 0.7)
+                        when: shellWin.acceptSucceeded
+                        restoreMode: Binding.RestoreBindingOrValue
                     }
                 }
             }

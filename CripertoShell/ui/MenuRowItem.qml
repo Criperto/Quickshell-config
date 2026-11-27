@@ -106,7 +106,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: rowRoot.labelText
                 color: rowRoot.isItemActive ? Theme.accent : Theme.text
-                font { family: Theme.fontFamily; pixelSize: 13 }
+                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading }
             }
 
             Text {
@@ -115,14 +115,14 @@ Item {
                 visible: textClip.overflows
                 text: primaryLabel.text
                 color: primaryLabel.color
-                font: primaryLabel.font
+                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading }
             }
         }
 
         Text {
             text: rowRoot.shortcutText
             color: rowRoot.isItemActive ? Theme.accent : Theme.muted
-            font { family: Theme.fontFamily; pixelSize: 11 }
+            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
         }
     }
 

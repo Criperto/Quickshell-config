@@ -11,8 +11,8 @@ Rectangle {
     property bool bordered: true
     property bool hoverHighlight: false
     property bool clickable: false
-    property int titlePixelSize: 13
-    property int commentPixelSize: 11
+    property real titlePixelSize: Theme.fontSizeSubheading
+    property real commentPixelSize: Theme.fontSizeBodySecondary
 
     signal clicked()
 
@@ -24,12 +24,12 @@ Rectangle {
         : (comment !== "" ? 44 : 36)
     radius: bordered ? 8 : 0
     color: (hoverHighlight && rowHov.hovered)
-        ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.20)
+        ? Theme.tint(Theme.surface, 0.20)
         : "transparent"
     border.color: bordered
         ? ((hoverHighlight && rowHov.hovered)
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06))
+            ? Theme.tint(Theme.accent, 0.25)
+            : Theme.tint(Theme.text, 0.06))
         : "transparent"
     border.width: bordered ? 1 : 0
     opacity: active ? 1.0 : 0.45

@@ -316,11 +316,7 @@ Scope {
             ? 1.0
             : BarStyleConfig.effectiveAppletOpacity
 
-        color: Qt.hsva(
-            Theme.surface.hsvHue,
-            Math.min(1.0, Theme.surface.hsvSaturation),
-            Math.min(1.0, Theme.surface.hsvValue + 0.2),
-            currentBgOpacity)
+        color: Theme.elevatedSurface(Theme.surface, 0.2, -0.12, currentBgOpacity)
 
         Behavior on color {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive

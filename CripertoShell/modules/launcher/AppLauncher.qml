@@ -1521,7 +1521,7 @@ Scope {
             verticalAlignment: Text.AlignVCenter
             text: "Enter: copiar  ·  Ctrl+1: borrar  ·  Ctrl+2: wipe"
             color: Theme.muted
-            font { pixelSize: 12; family: Theme.fontFamily }
+            font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
             elide: Text.ElideRight
         }
 
@@ -1544,7 +1544,7 @@ Scope {
                     ? I18n.t("emoji.empty.no_recents", "No hay emojis recientes")
                     : I18n.t("emoji.empty.no_results", "Sin resultados").replace("%1", shell.searchInput.text.slice(1).trim()))
                 color: Theme.muted
-                font { pixelSize: 14; family: Theme.fontFamily }
+                font { pixelSize: Theme.fontSizeTitle; family: Theme.fontFamily }
             }
 
             LauncherHighlight {
@@ -1677,7 +1677,7 @@ Scope {
                         visible: modelData.isImage === true
                         anchors { left: parent.left; leftMargin: 16; right: clipDelBtn.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         text: "[IMAGEN  ·  " + root.formatImageMeta(modelData.meta || "") + "]"
-                        color: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent; font { pixelSize: 13; family: Theme.fontFamily; italic: true }
+                        color: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent; font { pixelSize: Theme.fontSizeSubheading; family: Theme.fontFamily; italic: true }
                         elide: Text.ElideRight; opacity: isSel ? 1.0 : 0.80
                     }
                     MenuMarqueeText {
@@ -1686,7 +1686,7 @@ Scope {
                         height: implicitHeight
                         text: modelData.display || ""
                         color: isSel ? root.selectionFgColor(Theme.accent) : Theme.text
-                        pixelSize: 14
+                        pixelSize: Theme.fontSizeTitle
                         active: isSel && root._windowVisible
                         pauseDuration: 1500
                         msPerPx: 12
@@ -1758,7 +1758,7 @@ Scope {
                                 color: Theme.accent
 
                                 font {
-                                    pixelSize: 13
+                                    pixelSize: Theme.fontSizeSubheading
                                     bold: true
                                     family: Theme.fontFamily
                                 }
@@ -1779,7 +1779,7 @@ Scope {
                         Text {
                             anchors.centerIn: parent
                             text: modelData.emoji || ""
-                            font.pixelSize: 22
+                            font { pixelSize: Theme.fontSizeDisplay; family: Theme.fontFamily }
                         }
                     }
 
@@ -1820,7 +1820,7 @@ Scope {
                                 anchors.centerIn: parent
                                 text: modelData.bangData ? modelData.bangData.bang.name.charAt(0).toUpperCase() : "B"
                                 color: Theme.accent
-                                font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                                font { pixelSize: Theme.fontSizeSubheading; bold: true; family: Theme.fontFamily }
                             }
                         }
                     }
@@ -1847,7 +1847,7 @@ Scope {
                         Layout.fillWidth: true
                         text: modelData.name || ""
                         color: isSel ? root.selectionFgColor(Theme.accent) : Theme.text
-                        pixelSize: 14
+                        pixelSize: Theme.fontSizeTitle
                         active: isSel && root._windowVisible
                         pauseDuration: 1500
                         msPerPx: 12
@@ -1929,7 +1929,7 @@ Scope {
                                             anchors.bottomMargin: -4
                                             anchors.rightMargin: -1
                                             text: (index + 1).toString()
-                                            font { pixelSize: 9; bold: true; family: Theme.fontFamily }
+                                            font { pixelSize: Theme.fontSizeCaption; bold: true; family: Theme.fontFamily }
                                             color: actionBtn.pillFg
                                             Behavior on color {
                                                 enabled: Theme.animationsEnabled
@@ -1944,7 +1944,7 @@ Scope {
                                         opacity: Math.max(0.0, Math.min(1.0, (actionBtn.width - 24) / 36))
                                         text: modelData.name || ""
                                         color: (isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : Theme.accent
-                                        font { pixelSize: 12; family: Theme.fontFamily; bold: true }
+                                        font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily; bold: true }
                                         elide: Text.ElideRight
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
@@ -2026,7 +2026,7 @@ Scope {
                                         Text {
                                             anchors.centerIn: parent
                                             text: skinBtn.variantEmoji
-                                            font.pixelSize: 13
+                                            font { pixelSize: Theme.fontSizeSubheading; family: Theme.fontFamily }
                                         }
                                     }
 
@@ -2036,7 +2036,7 @@ Scope {
                                         opacity: Math.max(0.0, Math.min(1.0, (skinBtn.width - 26) / 30))
                                         text: skinBtn.skinName
                                         color: skinBtn.skinFg
-                                        font { pixelSize: 11; family: Theme.fontFamily; bold: true }
+                                        font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily; bold: true }
                                         elide: Text.ElideRight
                                         anchors.verticalCenter: parent.verticalCenter
                                     }

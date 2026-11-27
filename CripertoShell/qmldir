@@ -59,12 +59,14 @@ singleton PowerManagementService 1.0 Singletons/PowerManagementService.qml
 singleton DesktopHideService    1.0 Singletons/DesktopHideService.qml
 singleton WelcomeConfig         1.0 Singletons/WelcomeConfig.qml
 singleton DependencyService     1.0 Singletons/DependencyService.qml
+singleton DeviceIconResolver    1.0 Singletons/DeviceIconResolver.qml
 
 
 
 
 
 # Componentes raíz
+ShellIpcRouter       1.0 ShellIpcRouter.qml
 ConfigBinder         1.0 Singletons/ConfigBinder.qml
 ConfigApp            1.0 modules/settings/ConfigApp.qml
 SchemaForm           1.0 modules/settings/SchemaForm.qml
@@ -102,6 +104,10 @@ PolkitDialog     1.0 modules/polkit/PolkitDialog.qml
 SudoAskDialog    1.0 modules/polkit/SudoAskDialog.qml
 AuthDialogShell  1.0 modules/polkit/AuthDialogShell.qml
 BatteryPill        1.0 modules/bar/widgets/BatteryPill.qml
+CurvedBarBackground 1.0 modules/bar/widgets/CurvedBarBackground.qml
+RecordingPill      1.0 modules/bar/widgets/RecordingPill.qml
+StatusCluster      1.0 modules/bar/widgets/StatusCluster.qml
+PrivacyPill        1.0 modules/bar/widgets/PrivacyPill.qml
 RecordingToggles   1.0 modules/sidepanel/components/RecordingToggles.qml
 MediaCoverBackdrop 1.0 modules/bar/widgets/MediaCoverBackdrop.qml
 MediaIconButton    1.0 modules/bar/widgets/MediaIconButton.qml
@@ -130,6 +136,15 @@ ContextMenu          1.0 ui/ContextMenu.qml
 MenuRowItem          1.0 ui/MenuRowItem.qml
 CustomScrollBar      1.0 ui/CustomScrollBar.qml
 CustomTextCursor     1.0 ui/CustomTextCursor.qml
+QsIcon               1.0 ui/QsIcon.qml
+QsTooltip            1.0 ui/QsTooltip.qml
+QsButton             1.0 ui/QsButton.qml
+QsSwitch             1.0 ui/QsSwitch.qml
+QsSlider             1.0 ui/QsSlider.qml
+QsTextField          1.0 ui/QsTextField.qml
+QsSearchField        1.0 ui/QsSearchField.qml
+QsPanelSurface       1.0 ui/QsPanelSurface.qml
+QsPasswordDots       1.0 ui/QsPasswordDots.qml
 BarOverlapController 1.0 modules/bar/BarOverlapController.qml
 PrivacyDotWindow     1.0 modules/bar/PrivacyDotWindow.qml
 WorkspacesWidget     1.0 modules/bar/widgets/WorkspacesWidget.qml

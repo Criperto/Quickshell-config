@@ -13,17 +13,17 @@ ColumnLayout {
     property string currentValue: ""
     property bool active: true
     property var supportedList: []
-    property int labelPixelSize: 11
+    property real labelPixelSize: Theme.fontSizeBodySecondary
     property color unselectedColor: Theme.muted
     property color unselectedHoverColor: Theme.muted
-    property color containerColor: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
-    property color containerBorderColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+    property color containerColor: Theme.elevatedSurface(Theme.surface, 0.04, -0.04, 1.0)
+    property color containerBorderColor: Theme.borderSubtle
     property color indicatorColor: active
-        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-        : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.08)
+        ? Theme.tint(Theme.accent, 0.14)
+        : Theme.tint(Theme.muted, 0.08)
     property color indicatorBorderColor: active
-        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+        ? Theme.tint(Theme.accent, 0.25)
+        : Theme.tint(Theme.text, 0.10)
 
     signal selected(string value)
 
@@ -110,18 +110,18 @@ ColumnLayout {
             Behavior on idealX {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
                 SpringAnimation {
-                    spring: 4.5
-                    damping: 0.35
-                    mass: 0.65
+                    spring: Theme.springStiffness
+                    damping: Theme.springDamping
+                    mass: Theme.springMass
                     epsilon: 0.25
                 }
             }
             Behavior on idealWidth {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
                 SpringAnimation {
-                    spring: 4.5
-                    damping: 0.35
-                    mass: 0.65
+                    spring: Theme.springStiffness
+                    damping: Theme.springDamping
+                    mass: Theme.springMass
                     epsilon: 0.25
                 }
             }

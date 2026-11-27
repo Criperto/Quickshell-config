@@ -72,7 +72,7 @@ PanelWindow {
         height: privacyDotWindow.isExpanded ? privacyDotWindow.dotExpandedH : Math.max(6, Math.round(BarStyleConfig.barHeight * (8.0 / 30.0)))
         radius: height / 2
 
-        color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
+        color: PrivacyState.sshActive ? Theme.privacySsh : Theme.privacyCamMic
 
         opacity: privacyDotWindow.closing ? 0.0 : 1.0
         scale:   privacyDotWindow.closing ? 0.0 : 1.0

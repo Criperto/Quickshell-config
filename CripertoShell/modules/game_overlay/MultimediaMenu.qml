@@ -376,7 +376,7 @@ Item {
                 text:           I18n.t("gameoverlay.multimedia.title", "Multimedia")
                 color:          Theme.foreground
                 font.family:    Theme.fontFamily
-                font.pointSize: 14
+                font.pixelSize: Theme.fontSizeTitle
                 font.weight:    Font.DemiBold
                 bottomPadding:  12
             }
@@ -397,7 +397,7 @@ Item {
                     text:           I18n.t("gameoverlay.multimedia.no_player", "Sin reproductor activo")
                     color:          Theme.muted
                     font.family:    Theme.fontFamily
-                    font.pointSize: 10
+                    font.pixelSize: Theme.fontSizeSmall
                 }
             }
 
@@ -459,7 +459,7 @@ Item {
                                     ? (multimediaMenu.mediaPlayer.trackTitle || I18n.t("common.states.untitled", "Sin título"))
                                     : ""
                                 color: Theme.foreground
-                                pointSize: 13
+                                pixelSize: Theme.fontSizeSubheading
                                 fontWeight: Font.DemiBold
                                 gap: 48
                                 active: multimediaMenu.hasPlayer && multimediaMenu.visible
@@ -478,7 +478,7 @@ Item {
                                 color:          Theme.foreground
                                 opacity:        0.60
                                 font.family:    Theme.fontFamily
-                                font.pointSize: 10
+                                font.pixelSize: Theme.fontSizeSmall
                                 elide:          Text.ElideRight
                             }
 
@@ -604,7 +604,7 @@ Item {
                                     color:          Theme.foreground
                                     opacity:        0.55
                                     font.family:    Theme.fontFamily
-                                    font.pointSize: 8
+                                    font.pixelSize: Theme.fontSizeBadge
                                 }
                                 Text {
                                     anchors.right:          parent.right
@@ -618,7 +618,7 @@ Item {
                                     color:          Theme.foreground
                                     opacity:        0.55
                                     font.family:    Theme.fontFamily
-                                    font.pointSize: 8
+                                    font.pixelSize: Theme.fontSizeBadge
                                 }
                             }
                         }
@@ -992,7 +992,7 @@ Item {
                 }
                 color:          Theme.muted
                 font.family:    Theme.fontFamily
-                font.pointSize: 9
+                font.pixelSize: Theme.fontSizeCaption
                 font.weight:    Font.DemiBold
             }
         }
@@ -1050,7 +1050,7 @@ Item {
                         text: (modelData && modelData.text) ? modelData.text : ""
                         wrapMode: Text.WordWrap
                         font.family: Theme.fontFamily
-                        font.pointSize: isCurrent ? 15 : 13
+                        font.pixelSize: isCurrent ? Math.round(15 * Theme.fontSizeScale) : Theme.fontSizeSubheading
                         font.weight:    Font.Bold
                         color: isCurrent
                             ? (multimediaMenu.hasCover ? MediaColors.accentColor : Theme.accent)
@@ -1059,7 +1059,7 @@ Item {
                         Behavior on opacity         {
                             enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 200 } }
-                        Behavior on font.pointSize  {
+                        Behavior on font.pixelSize  {
                             enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 150 } }
                         Behavior on color           {
@@ -1253,7 +1253,7 @@ Item {
             text:           I18n.t("gameoverlay.common.adjust_hint", "↵ ajustar con ←→")
             color:          Theme.muted
             font.family:    Theme.fontFamily
-            font.pointSize: 9
+            font.pixelSize: Theme.fontSizeCaption
         }
     }
 }

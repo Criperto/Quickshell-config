@@ -57,7 +57,7 @@ ColumnLayout {
             Text {
                 text: sl.title
                 color: Theme.text
-                font { pixelSize: 13; family: Theme.fontFamily }
+                font { pixelSize: Theme.fontSizeSubheading; family: Theme.fontFamily }
             }
             Text {
                 visible: sl.comment !== "" && sl.snapValues.length === 0
@@ -65,7 +65,7 @@ ColumnLayout {
                 color: Theme.muted
                 elide: Text.ElideRight
                 Layout.fillWidth: true
-                font { pixelSize: 11; family: Theme.fontFamily }
+                font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
             }
         }
         Text {
@@ -85,7 +85,7 @@ ColumnLayout {
                 return (sl.isInt ? currentVal.toString() : sl.value.toFixed(sl.decimals)) + sl.suffix;
             }
             color: sl.active ? Theme.accent : Theme.muted
-            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+            font { pixelSize: Theme.fontSizeBody; bold: true; family: Theme.fontFamily }
         }
     }
 
@@ -106,7 +106,7 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             height: 6
             radius: 3
-            color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
+            color: Theme.tint(Theme.muted, 0.16)
         }
 
         Rectangle {
@@ -134,7 +134,7 @@ ColumnLayout {
                     radius: 1
                     color: sl.value === modelData
                         ? (sl.active ? Theme.accent : Theme.muted)
-                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                        : Theme.tint(Theme.text, 0.15)
                 }
 
                 Text {
@@ -144,8 +144,8 @@ ColumnLayout {
                     text: modelData.toString()
                     color: sl.value === modelData
                         ? (sl.active ? Theme.accent : Theme.muted)
-                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
-                    font { pixelSize: 9; family: Theme.fontFamily; bold: sl.value === modelData }
+                        : Theme.tint(Theme.text, 0.35)
+                    font { pixelSize: Theme.fontSizeCaption; family: Theme.fontFamily; bold: sl.value === modelData }
                 }
             }
         }
@@ -158,7 +158,7 @@ ColumnLayout {
             radius: 4
             anchors.verticalCenter: parent.verticalCenter
             x: track.frac * track.width - 4
-            color: sl.active ? Theme.color2 : Theme.muted
+            color: sl.active ? Theme.accent : Theme.muted
             scale: kDrag.active ? 1.3 : (hKnob.hovered ? 1.15 : 1.0)
 
             Behavior on scale {
@@ -205,6 +205,6 @@ ColumnLayout {
         color: Theme.muted
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        font { pixelSize: 11; family: Theme.fontFamily }
+        font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
     }
 }

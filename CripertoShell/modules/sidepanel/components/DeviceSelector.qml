@@ -97,12 +97,7 @@ Column {
         clip: true
         z: 10
         radius: 8
-        color: Qt.hsva(
-            Theme.surface.hsvHue,
-            Theme.surface.hsvSaturation,
-            Math.max(0.0, Math.min(1.0, Theme.surface.hsvValue + (Theme.isDark ? 0.04 : -0.04))),
-            0.97
-        )
+        color: Theme.elevatedSurface(Theme.surface, 0.04, -0.04, 0.97)
         border.color: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.10)
         border.width: 1
         height: root.menuOpen ? dropdownInner.implicitHeight : 0
@@ -140,7 +135,7 @@ Column {
                     color: kbFocused
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
                         : (isCurrent
-                            ? Qt.rgba(Theme.color2.r, Theme.color2.g, Theme.color2.b, 0.12)
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
                             : (itemHov.containsMouse
                                 ? Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.07)
                                 : "transparent"))
@@ -161,7 +156,7 @@ Column {
                             width: 6
                             height: 6
                             radius: 3
-                            color: isCurrent ? Theme.color2 : "transparent"
+                            color: isCurrent ? Theme.accent : "transparent"
                             border.color: isCurrent ? "transparent"
                                 : Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.3)
                             border.width: 1
@@ -170,7 +165,7 @@ Column {
                         Text {
                             Layout.fillWidth: true
                             text: root._formatLabel(modelData)
-                            color: isCurrent ? Theme.color2 : Theme.foreground
+                            color: isCurrent ? Theme.accent : Theme.foreground
                             font.family: Theme.fontFamily
                             font.pointSize: 10
                             font.bold: isCurrent

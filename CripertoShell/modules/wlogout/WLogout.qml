@@ -276,9 +276,22 @@ Variants {
 						id: buttonItem
 						width: w.cardSize
 						height: cardBox.height + w.labelGap + labelText.implicitHeight
+						activeFocusOnTab: root.open && w.isCurrentScreen
 
 						readonly property bool isHovered: root.open && btnHover.containsMouse
+						readonly property bool isPressed: root.open && btnHover.pressed
 						readonly property var btnData: modelData
+
+						Keys.onPressed: event => {
+							if (!root.open) return;
+							if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+								if (btnData) {
+									btnData.exec();
+									root.requestClose();
+								}
+								event.accepted = true;
+							}
+						}
 
 						Rectangle {
 							id: cardBox
@@ -287,14 +300,18 @@ Variants {
 							anchors.top: parent.top
 							anchors.horizontalCenter: parent.horizontalCenter
 							radius: w.scaledRadius
-							color: buttonItem.isHovered ? Theme.accent : Theme.color0
+							color: buttonItem.isHovered ? Theme.accent : Theme.surfaceCard
+							border.width: buttonItem.activeFocus ? 2 : 0
+							border.color: buttonItem.activeFocus
+								? (buttonItem.isHovered ? Theme.textOn(Theme.accent) : Theme.borderFocus)
+								: "transparent"
 
 							Behavior on color {
 								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 								ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
 							}
 
-							scale: buttonItem.isHovered ? 1.08 : 1.0
+							scale: buttonItem.isPressed ? 0.95 : (buttonItem.isHovered ? 1.08 : 1.0)
 							Behavior on scale {
 								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 								SpringAnimation {
@@ -324,7 +341,7 @@ Variants {
 									source: btnIcon
 									anchors.fill: btnIcon
 									colorization: 1.0
-									colorizationColor: buttonItem.isHovered ? Theme.color0 : Theme.foreground
+									colorizationColor: buttonItem.isHovered ? Theme.textOn(Theme.accent) : Theme.foreground
 									Behavior on colorizationColor {
 										enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 										ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
@@ -381,9 +398,20 @@ Variants {
 			anchors.horizontalCenter: parent.horizontalCenter
 			anchors.bottom: parent.bottom
 			anchors.bottomMargin: w.bottomEdgeGap
+			activeFocusOnTab: root.open && w.isCurrentScreen && taskBtn !== null
 
 			readonly property var taskBtn: root.specialButton
 			readonly property bool isHovered: root.open && taskHover.containsMouse
+			readonly property bool isPressed: root.open && taskHover.pressed
+
+			Keys.onPressed: event => {
+				if (!root.open || !taskBtn) return;
+				if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+					taskBtn.exec();
+					root.requestClose();
+					event.accepted = true;
+				}
+			}
 
 			visible: taskBtn !== null && opacity > 0.001
 			opacity: (w.isCurrentScreen && root.open && taskBtn !== null) ? 1.0 : 0.0
@@ -401,14 +429,18 @@ Variants {
 				id: taskPill
 				anchors.fill: parent
 				radius: Math.min(height / 2, w.scaledRadius)
-				color: taskManagerContainer.isHovered ? Theme.accent : Theme.color0
+				color: taskManagerContainer.isHovered ? Theme.accent : Theme.surfaceCard
+				border.width: taskManagerContainer.activeFocus ? 2 : 0
+				border.color: taskManagerContainer.activeFocus
+					? (taskManagerContainer.isHovered ? Theme.textOn(Theme.accent) : Theme.borderFocus)
+					: "transparent"
 
 				Behavior on color {
 					enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 					ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
 				}
 
-				scale: taskManagerContainer.isHovered ? 1.05 : 1.0
+				scale: taskManagerContainer.isPressed ? 0.95 : (taskManagerContainer.isHovered ? 1.05 : 1.0)
 				Behavior on scale {
 					enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 					SpringAnimation {
@@ -443,7 +475,7 @@ Variants {
 							source: taskIcon
 							anchors.fill: taskIcon
 							colorization: 1.0
-							colorizationColor: taskManagerContainer.isHovered ? Theme.color0 : Theme.foreground
+							colorizationColor: taskManagerContainer.isHovered ? Theme.textOn(Theme.accent) : Theme.foreground
 							Behavior on colorizationColor {
 								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 								ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
@@ -456,7 +488,7 @@ Variants {
 						width: Math.min(implicitWidth, Math.max(80, Math.round(w.screenW * 0.92) - w.taskPadX * 2 - w.taskIconSize - w.taskSpacing))
 						elide: Text.ElideRight
 						text: (taskManagerContainer.taskBtn ? taskManagerContainer.taskBtn.text : "") + (taskManagerContainer.taskBtn && taskManagerContainer.taskBtn.keybind !== null ? " [" + String.fromCharCode(taskManagerContainer.taskBtn.keybind).toUpperCase() + "]" : "")
-						color: taskManagerContainer.isHovered ? Theme.color0 : Theme.foreground
+						color: taskManagerContainer.isHovered ? Theme.textOn(Theme.accent) : Theme.foreground
 						font.family: Theme.fontFamily
 						font.pixelSize: w.taskFontSize
 						font.weight: Font.Medium

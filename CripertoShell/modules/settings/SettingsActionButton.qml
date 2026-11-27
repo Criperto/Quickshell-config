@@ -17,7 +17,7 @@ Rectangle {
     readonly property real _safeS: btnColor.hsvSaturation
     readonly property real _safeV: btnColor.hsvValue
     property color textColor: btnColor
-    property int fontSize: 12
+    property real fontSize: Theme.fontSizeBody
     property int iconSize: text !== "" ? 14 : 15
     property int horizontalPadding: -1
     readonly property int _pad: horizontalPadding >= 0 ? horizontalPadding : (implicitHeight >= 30 ? 24 : 18)
@@ -141,17 +141,17 @@ Rectangle {
         leftPadding: 12
         rightPadding: 12
         background: Rectangle {
-            radius: 8
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.1), 1.0)
+            radius: Theme.radiusSm
+            color: Theme.surfaceCard
             border.width: 1
-            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+            border.color: Theme.borderDefault
         }
         contentItem: Text {
             text: btnTip.text
             color: Theme.text
             font {
                 family: Theme.fontFamily
-                pixelSize: 12
+                pixelSize: Theme.fontSizeBody
             }
         }
     }

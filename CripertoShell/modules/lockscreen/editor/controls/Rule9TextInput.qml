@@ -20,7 +20,7 @@ Rectangle {
     Layout.fillWidth: true
     height: 32
     radius: 8
-    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.85)
+    color: Theme.surfaceInput
     border.color: tInput.activeFocus ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
     border.width: tInput.activeFocus ? 1.5 : 1
 
@@ -57,7 +57,7 @@ Rectangle {
                 elide: Text.ElideRight
                 text: r9Root.placeholder
                 color: Theme.muted
-                opacity: 0.65
+                opacity: 1.0
                 font: tInput.font
                 visible: tInput.text === "" && !tInput.activeFocus
             }
@@ -91,7 +91,7 @@ Rectangle {
                 width: 10; height: 10
                 source: Theme.iconsPath + "close.svg"
                 sourceSize: Qt.size(10, 10)
-                layer.enabled: r9Root.showClearBtn && tInput.text !== "" && !GamemodeService.gamemodeActive
+                layer.enabled: r9Root.showClearBtn && tInput.text !== ""
                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
             }
             MouseArea {

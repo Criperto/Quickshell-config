@@ -11,7 +11,7 @@ Item {
     property bool active: isHovered
     property bool bold: false
     property int fontWeight: bold ? Font.Bold : Font.Normal
-    property int pixelSize: 13
+    property int pixelSize: Theme.fontSizeSubheading
     property int pointSize: -1
     property string fontFamily: Theme.fontFamily
     property int textFormat: Text.PlainText
@@ -66,6 +66,9 @@ Item {
         font {
             weight: labelRoot.fontWeight
             family: labelRoot.fontFamily
+            pixelSize: labelRoot.pointSize > 0
+                ? Math.round(labelRoot.pointSize * Theme.fontSizeScale)
+                : labelRoot.pixelSize
         }
         elide: (labelRoot.elideWhenInactive && labelRoot.overflows && !labelRoot.active)
             ? Text.ElideRight
@@ -73,20 +76,6 @@ Item {
         width: (labelRoot.elideWhenInactive && labelRoot.overflows && !labelRoot.active)
             ? parent.width
             : undefined
-
-        Binding {
-            target: mainText
-            property: "font.pixelSize"
-            value: labelRoot.pixelSize
-            when: labelRoot.pointSize <= 0
-        }
-
-        Binding {
-            target: mainText
-            property: "font.pointSize"
-            value: labelRoot.pointSize
-            when: labelRoot.pointSize > 0
-        }
 
         Behavior on color {
             enabled: labelRoot.animateColor && Theme.animationsEnabled && !GamemodeService.gamemodeActive

@@ -138,9 +138,7 @@ ColumnLayout {
                     family: Theme.fontFamily
                 }
 
-                CustomTextCursor {
-                    selectedTextColor: fieldRoot.multiPath ? "transparent" : Theme.text
-                }
+                CustomTextCursor {}
 
                 onTextEdited: {
                     if (fieldRoot.value !== text) {

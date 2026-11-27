@@ -1053,7 +1053,7 @@ Scope {
                                         Text {
                                             text: I18n.t("config.schema.search_placeholder")
                                             color: Theme.muted
-                                            opacity: 0.65
+                                            opacity: 1.0
                                             visible: searchInput.text === ""
                                             font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
                                             anchors.verticalCenter: parent.verticalCenter
