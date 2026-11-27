@@ -491,9 +491,9 @@ Scope {
             Behavior on scale {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 SpringAnimation {
-                    spring:  Theme.springStiffness
-                    damping: Theme.springDamping
-                    mass:    Theme.springMass
+                    spring:  10.00
+                    damping: 0.65
+                    mass:    1.00
                     epsilon: 0.01
                 }
             }
@@ -533,10 +533,10 @@ Scope {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         id: cardHeightAnim
-                        spring:  Theme.springStiffness
-                        damping: Theme.springDamping
-                        mass:    Theme.springMass
-                        epsilon: 0.35
+                        spring:  10.00
+                        damping: 0.65
+                        mass:    1.00
+                        epsilon: 2.00
                         onRunningChanged: {
                             if (!running && !scrollbarCooldownTimer.running) {
                                 root._scrollbarReady = true;
@@ -548,10 +548,10 @@ Scope {
                 Behavior on radius {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring:  Theme.springStiffness
-                        damping: Theme.springDamping
-                        mass:    Theme.springMass
-                        epsilon: 0.35
+                        spring:  10.00
+                        damping: 0.65
+                        mass:    1.00
+                        epsilon: 2.00
                     }
                 }
 
