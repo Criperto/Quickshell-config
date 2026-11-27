@@ -35,10 +35,14 @@ Item {
     readonly property var _emptyObj: ({ id: "", type: "shape", visible: false, isMask: false })
 
     readonly property bool hasActiveLiquidGlass: {
+        var _mr = editorState ? editorState.metaRevision : 0
         var objs = editorState ? editorState.objects : null
         if (!objs || !objs.length) return false
         for (var i = 0; i < objs.length; ++i) {
-            if (objs[i] && objs[i].liquidGlassEnabled) return true
+            var o = objs[i]
+            if (!o) continue
+            var isSel = editorState.selectedObjectId === o.id
+            if (isSel ? (editorState.liquidGlassEnabled ?? false) : !!o.liquidGlassEnabled) return true
         }
         return false
     }
@@ -54,7 +58,7 @@ Item {
     ShaderEffectSource {
         id: sharedWallpaperGlassSourceItem
         visible: false
-        live: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive && !layerRoot.elementsReady
+        live: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive && (!layerRoot.elementsReady || layerRoot._isLiveWallpaperSource)
         mipmap: true
         smooth: true
         sourceItem: layerRoot.wallpaperItem
@@ -1535,9 +1539,9 @@ Item {
                         sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
-                        asynchronous: true
+                        asynchronous: layerRoot.isEditMode || layerRoot.isTestMode
                         cache: false
-                        opacity: (layerRoot.isEditMode || status === Image.Ready) ? 1.0 : 0.0
+                        opacity: (layerRoot.isEditMode || (status === Image.Ready && (!layerRoot.wallpaperItem || layerRoot.wallpaperItem.status === Image.Ready))) ? 1.0 : 0.0
                         Behavior on opacity {
                             enabled: !layerRoot.isEditMode && LockEnv.animationsAllowed && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
