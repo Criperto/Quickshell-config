@@ -62,7 +62,7 @@ Column {
                 text: root._formatLabel(root.currentNode)
                 color: Theme.foreground
                 font.family: Theme.fontFamily
-                font.pointSize: 11
+                font.pixelSize: Theme.fontSizeBodySecondary
                 elide: Text.ElideRight
             }
 
@@ -76,7 +76,7 @@ Column {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
                 }
-                layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                layer.enabled: root.visible
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: Theme.muted
@@ -167,7 +167,7 @@ Column {
                             text: root._formatLabel(modelData)
                             color: isCurrent ? Theme.accent : Theme.foreground
                             font.family: Theme.fontFamily
-                            font.pointSize: 10
+                            font.pixelSize: Theme.fontSizeSmall
                             font.bold: isCurrent
                             elide: Text.ElideRight
                         }
