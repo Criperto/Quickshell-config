@@ -58,7 +58,7 @@ Item {
     ShaderEffectSource {
         id: sharedWallpaperGlassSourceItem
         visible: false
-        live: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive && (!layerRoot.elementsReady || layerRoot._isLiveWallpaperSource)
+        live: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive
         mipmap: true
         smooth: true
         sourceItem: layerRoot.wallpaperItem
@@ -155,7 +155,7 @@ Item {
                 ShaderEffectSource {
                     id: sharedWallCropSource
                     visible: false
-                    live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive && (!layerRoot.elementsReady || layerRoot._isLiveWallpaperSource)
+                    live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive
                     smooth: true
                     sourceItem: layerRoot.wallpaperItem
                     sourceRect: layerRoot.wallpaperItem
@@ -183,7 +183,7 @@ Item {
                     id: sharedBlurOut
                     anchors.fill: parent
                     visible: false
-                    live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive && (!layerRoot.elementsReady || layerRoot._isLiveWallpaperSource)
+                    live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive
                     smooth: true
                     sourceItem: sharedBlurredEffect
                     textureSize: Qt.size(
