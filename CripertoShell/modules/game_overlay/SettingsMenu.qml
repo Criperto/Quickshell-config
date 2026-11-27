@@ -42,9 +42,9 @@ Item {
     readonly property color rowBorder:      Qt.rgba(Theme.color1.r, Theme.color1.g, Theme.color1.b, 0.50)
     readonly property color rowBorderFocus: Qt.rgba(Theme.color1.r, Theme.color1.g, Theme.color1.b, 0.80)
     readonly property color toggleOn:       Qt.rgba(Theme.color1.r, Theme.color1.g, Theme.color1.b, 1.0)
-    readonly property color toggleOff:      Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
+    readonly property color toggleOff:      Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.22)
     readonly property color iconOn:         Qt.rgba(Theme.color1.r, Theme.color1.g, Theme.color1.b, 1.0)
-    readonly property color iconOff:        Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.55)
+    readonly property color iconOff:        Theme.tint(Theme.text, 0.65)
 
     // Backend: Filtro de luz azul (hyprsunset)
     // Lee el hyprsunset.conf generado por DisplaysState para sincronizar el estado.
@@ -245,9 +245,9 @@ Item {
             text: rowRoot.labelText
             color: rowRoot.isOn
                 ? Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.92)
-                : Qt.rgba(Theme.color8.r,  Theme.color8.g,  Theme.color8.b,  0.80)
+                : Theme.tint(Theme.text, 0.72)
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeBodySecondary
+            font.pixelSize: Math.round(15 * Theme.fontSizeScale)
             font.weight: rowRoot.isOn ? Font.Medium : Font.Normal
             Behavior on color {
                 enabled: Theme.animationsEnabled
@@ -304,7 +304,7 @@ Item {
             text: I18n.t("gameoverlay.settings.title", "Configuración")
             color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.92)
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeSubheading
+            font.pixelSize: Math.round(17 * Theme.fontSizeScale)
             font.weight: Font.Medium
         }
 
@@ -313,9 +313,9 @@ Item {
         Text {
             width: parent.width
             text: I18n.t("gameoverlay.settings.subtitle", "Ajustes rápidos")
-            color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.80)
+            color: Theme.muted
             font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeCaption
+            font.pixelSize: Theme.fontSizeSubheading
             font.weight: Font.Normal
         }
 

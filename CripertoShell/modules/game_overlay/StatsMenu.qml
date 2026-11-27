@@ -313,7 +313,7 @@ Item {
             text:           card.statName
             color:          Theme.foreground
             font.family:    Theme.fontFamily
-            font.pixelSize: Theme.fontSizeBodySecondary
+            font.pixelSize: Math.round(15 * Theme.fontSizeScale)
             font.weight:    Font.Medium
         }
 
@@ -324,7 +324,7 @@ Item {
             text:           card.valueText.length > 0 ? card.valueText : card.statPct.toFixed(0) + "%"
             color:          Theme.foreground
             font.family:    Theme.fontFamily
-            font.pixelSize: card.valueText.length > 0 ? Theme.fontSizeCaption : Theme.fontSizeBodySecondary
+            font.pixelSize: card.valueText.length > 0 ? Theme.fontSizeBody : Math.round(15 * Theme.fontSizeScale)
             font.weight:    Font.DemiBold
             Behavior on color {
                 enabled: Theme.animationsEnabled
@@ -341,7 +341,7 @@ Item {
             text:           card.subtitle
             color:          Theme.muted
             font.family:    Theme.fontFamily
-            font.pixelSize: Theme.fontSizeBadge
+            font.pixelSize: Theme.fontSizeBodySecondary
         }
 
         // Contenedor del gráfico
@@ -453,7 +453,7 @@ Item {
                 text:           I18n.t("gameoverlay.stats.title", "Estadísticas de uso")
                 color:          Theme.foreground
                 font.family:    Theme.fontFamily
-                font.pixelSize: Theme.fontSizeTitle
+                font.pixelSize: Math.round(19 * Theme.fontSizeScale)
                 font.weight:    Font.DemiBold
                 bottomPadding:  4
             }

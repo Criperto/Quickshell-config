@@ -414,7 +414,7 @@ Item {
                 text:           Math.round(BatteryState.percentage) + "%"
                 color:          Theme.foreground
                 font.family:    Theme.fontFamily
-                font.pixelSize: Theme.fontSizeDisplay
+                font.pixelSize: Math.round(32 * Theme.fontSizeScale)
                 font.bold:      true
             }
 
@@ -458,7 +458,7 @@ Item {
             }
             color:          Theme.muted
             font.family:    Theme.fontFamily
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: Theme.fontSizeSubheading
         }
 
         Item { height: 10 }
@@ -481,7 +481,7 @@ Item {
             text:           I18n.t("gameoverlay.power.title", "Modo de energía")
             color:          Theme.foreground
             font.family:    Theme.fontFamily
-            font.pixelSize: Theme.fontSizeTitle
+            font.pixelSize: Math.round(19 * Theme.fontSizeScale)
             font.weight:    Font.DemiBold
             bottomPadding:  6
         }
@@ -492,7 +492,7 @@ Item {
             text:           I18n.t("gameoverlay.power.current", "Actual: %1").arg(powerMenu.currentGovernor)
             color:          Theme.muted
             font.family:    Theme.fontFamily
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: Theme.fontSizeSubheading
             bottomPadding:  20
         }
 
@@ -560,7 +560,7 @@ Item {
                         color:          (powerMenu.currentGovernor === modelData.key || powerMenu.currentGovernor === modelData.legacyKey)
                             ? Theme.accent : Theme.foreground
                         font.family:    Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeBody
+                        font.pixelSize: Theme.fontSizeTitleLarge
                         font.weight:    Font.Medium
                         Behavior on color {
                             enabled: Theme.animationsEnabled
@@ -613,7 +613,7 @@ Item {
                     text:           I18n.t("gameoverlay.power.tdp_title", "Límite de potencia")
                     color:          Theme.foreground
                     font.family:    Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeTitle
+                    font.pixelSize: Math.round(19 * Theme.fontSizeScale)
                     font.weight:    Font.DemiBold
                     bottomPadding:  6
                 }
@@ -623,7 +623,7 @@ Item {
                     text:           I18n.t("gameoverlay.power.tdp_status", "STAPM %1W · Slow %2W · Fast %3W").arg(powerMenu.stapmW).arg(powerMenu.slowW).arg(powerMenu.fastW)
                     color:          Theme.muted
                     font.family:    Theme.fontFamily
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Theme.fontSizeSubheading
                     bottomPadding:  14
                 }
 
@@ -681,7 +681,7 @@ Item {
                                 anchors.rightMargin: 6
                                 text: presetLabel
                                 color: active ? Theme.accent : Theme.foreground
-                                pixelSize: Theme.fontSizeBodySecondary
+                                pixelSize: Math.round(15 * Theme.fontSizeScale)
                                 fontWeight: Font.Medium
                                 gap: 20
                                 active: powerMenu.visible
@@ -725,7 +725,7 @@ Item {
                         text:           I18n.t("gameoverlay.power.tdp_custom", "Custom")
                         color:          tdpSliderRow.kbFocused ? Theme.accent : Theme.muted
                         font.family:    Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Theme.fontSizeSubheading
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 130 } }
@@ -737,7 +737,7 @@ Item {
                         text:           powerMenu.stapmW + " W"
                         color:          Theme.foreground
                         font.family:    Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSmall
+                        font.pixelSize: Theme.fontSizeSubheading
                         font.weight:    Font.DemiBold
                     }
 
@@ -828,7 +828,7 @@ Item {
             text:                I18n.t("gameoverlay.power.other_devices", "Otros dispositivos")
             color:               Theme.muted
             font.family:         Theme.fontFamily
-            font.pixelSize:      Theme.fontSizeSmall
+            font.pixelSize:      Theme.fontSizeSubheading
             font.capitalization: Font.AllUppercase
             font.letterSpacing:  0.8
             bottomPadding:       6
@@ -840,7 +840,7 @@ Item {
             text:           I18n.t("gameoverlay.power.no_bt_devices", "Sin dispositivos conectados con batería")
             color:          Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.6)
             font.family:    Theme.fontFamily
-            font.pixelSize: Theme.fontSizeSmall
+            font.pixelSize: Theme.fontSizeSubheading
             bottomPadding:  8
         }
 
@@ -953,7 +953,7 @@ Item {
                                     text:           modelData.name
                                     color:          Theme.foreground
                                     font.family:    Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeBody
+                                    font.pixelSize: Theme.fontSizeTitleLarge
                                     font.weight:    Font.Medium
 
                                     // Marquee: solo si el texto supera el contenedor
@@ -982,7 +982,7 @@ Item {
                                 text:           I18n.t("gameoverlay.power.battery_status", "Batería: %1%").arg(modelData.battery)
                                 color:          Theme.muted
                                 font.family:    Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeCaption
+                                font.pixelSize: Theme.fontSizeBody
                             }
                         }
                     }
@@ -1091,7 +1091,7 @@ Item {
                                 text:           I18n.t("gameoverlay.power.disconnect", "Desconectar")
                                 color:          (disconnArea.containsMouse || disconnRect.kbOnDisconn) ? Theme.warning : Theme.muted
                                 font.family:    Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeBodySecondary
+                                font.pixelSize: Math.round(15 * Theme.fontSizeScale)
                                 font.weight:    Font.Medium
                                 Behavior on color {
                                     enabled: Theme.animationsEnabled
@@ -1140,7 +1140,7 @@ Item {
                 : I18n.t("gameoverlay.common.adjust_hint", "↵ ajustar con ←→")
             color:          Theme.muted
             font.family:    Theme.fontFamily
-            font.pixelSize: Theme.fontSizeCaption
+            font.pixelSize: Theme.fontSizeBody
         }
     }
 
