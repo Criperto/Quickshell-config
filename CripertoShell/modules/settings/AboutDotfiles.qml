@@ -1,7 +1,7 @@
 // AboutDotfiles.qml — vista "Acerca de → Dotfiles".
-// Muestra enlaces reales, versión leída desde version.json y el easter-egg de
-// 5 clics para DevMode sobre el logo, adoptando el banner superior con
-// Theme.color1 como fallback y botones de ancho completo sin tarjeta derecha.
+// Mantiene enlaces oficiales y el easter-egg de 5 clics para DevMode sobre el
+// logo, adoptando el banner superior con Theme.color1 como fallback y botones
+// de ancho completo sin tarjeta derecha.
 
 import "."
 import CripertoShell 1.0
@@ -16,12 +16,11 @@ Item {
 
     property int leftClickCount: 0
     property int rightClickCount: 0
-    property string shellVersion: "0.2.0"
     readonly property string name: "CripertoShell"
-    readonly property string homeUrl: "https://github.com/Criperto/Quickshell-config"
-    readonly property string docsUrl: "https://github.com/Criperto/Quickshell-config#readme"
-    readonly property string issuesUrl: "https://github.com/Criperto/Quickshell-config/issues"
-    readonly property string discussionsUrl: "https://github.com/Criperto/Quickshell-config/discussions"
+    readonly property string homeUrl: "https://criperto.github.io/CripertoShellWeb/"
+    readonly property string docsUrl: "https://github.com/Criperto/CripertoShell"
+    readonly property string issuesUrl: "https://github.com/Criperto/CripertoShell/issues"
+    readonly property string discussionsUrl: "https://github.com/Criperto/CripertoShell/discussions"
     readonly property string donateUrl: ""
 
     readonly property color baseBtnColor: "#FF5912"
@@ -67,21 +66,6 @@ Item {
         onExited: running = false
     }
 
-    FileView {
-        id: versionFile
-
-        path: Quickshell.shellDir + "/version.json"
-        preload: true
-        printErrors: false
-        onLoaded: {
-            try {
-                var parsed = JSON.parse(text());
-                if (parsed && typeof parsed.version === "string" && parsed.version.trim() !== "")
-                    root.shellVersion = parsed.version.trim();
-            } catch (e) {}
-        }
-    }
-
     Component.onDestruction: {
         notifyProc.running = false;
     }
@@ -108,42 +92,14 @@ Item {
                 Layout.bottomMargin: 4
                 spacing: 4
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
+                Text {
+                    text: I18n.t("config.about.dotfiles_title", "Dotfiles")
+                    color: Theme.text
 
-                    Text {
-                        text: I18n.t("config.about.dotfiles_title", "Dotfiles")
-                        color: Theme.text
-
-                        font {
-                            pixelSize: 22
-                            bold: true
-                            family: Theme.fontFamilyDisplay
-                        }
-                    }
-
-                    Rectangle {
-                        implicitWidth: versionLabel.implicitWidth + 14
-                        implicitHeight: versionLabel.implicitHeight + 6
-                        radius: height / 2
-                        color: Qt.rgba(root.baseBtnColor.r, root.baseBtnColor.g, root.baseBtnColor.b, 0.18)
-                        border.width: 1
-                        border.color: Qt.rgba(root.baseBtnColor.r, root.baseBtnColor.g, root.baseBtnColor.b, 0.35)
-
-                        Text {
-                            id: versionLabel
-
-                            anchors.centerIn: parent
-                            text: "v" + root.shellVersion
-                            color: root.baseBtnColor
-
-                            font {
-                                pixelSize: Theme.fontSizeBodySecondary
-                                bold: true
-                                family: Theme.fontFamilyMonospace
-                            }
-                        }
+                    font {
+                        pixelSize: Theme.fontSizeDisplay
+                        bold: true
+                        family: Theme.fontFamilyDisplay
                     }
                 }
 
@@ -152,7 +108,7 @@ Item {
                     color: Theme.muted
 
                     font {
-                        pixelSize: 12
+                        pixelSize: Theme.fontSizeBody
                         family: Theme.fontFamily
                     }
                 }
