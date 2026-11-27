@@ -100,8 +100,7 @@ Singleton {
         root.existingIcons = iconsMap
         root.existingNames = namesMap
         root._bestByName = byName
-        root._candidatesCache = ({})
-        root._candidatesCacheCount = 0
+        root._clearCandidatesCache()
         root.ready = true
         root.resolvedChanged()
     }
@@ -397,19 +396,26 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
         }
     }
 
-    property var _candidatesCache: ({})
-    property int _candidatesCacheCount: 0
+    // Almacén interno no-reactivo para evitar binding loops al cachear desde bindings de Image.source
+    readonly property var _candidatesStore: ({ map: {}, order: [] })
     readonly property int _maxCandidatesCache: 500
 
+    function _clearCandidatesCache() {
+        var m = root._candidatesStore.map
+        for (var k in m) delete m[k]
+        root._candidatesStore.order.length = 0
+    }
+
     function _cacheCandidates(key, val) {
-        if (!(key in root._candidatesCache)) {
-            if (root._candidatesCacheCount >= root._maxCandidatesCache) {
-                root._candidatesCache = ({})
-                root._candidatesCacheCount = 0
+        var store = root._candidatesStore
+        if (!(key in store.map)) {
+            if (store.order.length >= root._maxCandidatesCache) {
+                var oldest = store.order.shift()
+                if (oldest !== undefined) delete store.map[oldest]
             }
-            root._candidatesCacheCount++
+            store.order.push(key)
         }
-        root._candidatesCache[key] = val
+        store.map[key] = val
     }
 
     // Devuelve lista de URLs candidatas para `name`.
@@ -417,8 +423,9 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
     function candidates(name) {
         if (!name) return []
         var cacheKey = name.toString().trim()
-        if (cacheKey in root._candidatesCache) {
-            return root._candidatesCache[cacheKey]
+        var cacheMap = root._candidatesStore.map
+        if (cacheKey in cacheMap) {
+            return cacheMap[cacheKey]
         }
         if (!root.ready) return []
 

@@ -1265,8 +1265,8 @@ Singleton {
         root.appNameMap = nameMap
         root.appLowerMap = lowerMap
         root.startupWmClassMap = wmMap
-        root._windowClassCache = ({})
-        root._iconCandidatesCache = ({})
+        root._clearCacheStore(root._windowClassCacheStore)
+        root._clearCacheStore(root._iconCandidatesCacheStore)
         root.appsVersion++
         root.iconRevision++
         root.ready  = true
@@ -1317,8 +1317,8 @@ Singleton {
         target: IconResolver
         function onResolvedChanged() {
             root.lastUpdateReason = "theme"
-            root._iconCandidatesCache = ({})
-            root._windowClassCache = ({})
+            root._clearCacheStore(root._iconCandidatesCacheStore)
+            root._clearCacheStore(root._windowClassCacheStore)
             root.iconRevision++
             root.appsVersion++
             root.appsReady()
@@ -1427,8 +1427,24 @@ Singleton {
     return out
 }
 
-    property var _windowClassCache: ({})
-    property var _iconCandidatesCache: ({})
+    readonly property var _windowClassCacheStore: ({ map: {}, order: [] })
+    readonly property var _iconCandidatesCacheStore: ({ map: {}, order: [] })
+
+    function _clearCacheStore(store) {
+        for (var k in store.map) delete store.map[k]
+        store.order.length = 0
+    }
+
+    function _putCacheStore(store, key, val, maxEntries) {
+        if (!(key in store.map)) {
+            if (store.order.length >= maxEntries) {
+                var oldest = store.order.shift()
+                if (oldest !== undefined) delete store.map[oldest]
+            }
+            store.order.push(key)
+        }
+        store.map[key] = val
+    }
 
     function appByWindowClass(cls, title) {
         if (!cls && !title) return null
@@ -1442,16 +1458,12 @@ Singleton {
         }
         var clsLower = cStr.toLowerCase()
 
-        if (clsLower in root._windowClassCache) {
-            return root._windowClassCache[clsLower]
-        }
-
-        if (Object.keys(root._windowClassCache).length > 200) {
-            root._windowClassCache = ({})
+        if (clsLower in root._windowClassCacheStore.map) {
+            return root._windowClassCacheStore.map[clsLower]
         }
 
         var result = _resolveAppByWindowClass(clsLower, cStr)
-        root._windowClassCache[clsLower] = result
+        root._putCacheStore(root._windowClassCacheStore, clsLower, result, 200)
         return result
     }
 
@@ -1557,15 +1569,12 @@ Singleton {
             : classOrId.toString()
         if (!query) return []
         var key = query.toLowerCase()
-        if (key in root._iconCandidatesCache) {
-            return root._iconCandidatesCache[key]
-        }
-        if (Object.keys(root._iconCandidatesCache).length > 100) {
-            root._iconCandidatesCache = ({})
+        if (key in root._iconCandidatesCacheStore.map) {
+            return root._iconCandidatesCacheStore.map[key]
         }
         var res = _resolveIconCandidates(query)
         if (typeof IconResolver !== "undefined" && IconResolver.ready) {
-            root._iconCandidatesCache[key] = res
+            root._putCacheStore(root._iconCandidatesCacheStore, key, res, 400)
         }
         return res
     }
