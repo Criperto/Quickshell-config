@@ -28,7 +28,9 @@ Item {
     readonly property int  pausedAcc:      RecordingState.pausedAcc
     readonly property int  pausedSince:    RecordingState.pausedSince
     readonly property int  elapsed:        RecordingState.elapsed
-    property var  videoModel:     []
+    ListModel {
+        id: videoListModel
+    }
     property int  _refreshGen:    0
 
     // Toggles de flags
@@ -52,7 +54,7 @@ Item {
     }
 
     Keys.onPressed: event => {
-        var videoCount = recordMenu.videoModel.length
+        var videoCount = videoListModel.count
         var hasVideos  = videoCount > 0
 
         if (event.key === Qt.Key_Down) {
@@ -146,9 +148,12 @@ Item {
                 recordMenu.overlayCloseRequested()
             } else {
                 var vi = keyIndex - 5
-                if (vi < recordMenu.videoModel.length) {
-                    Quickshell.execDetached(["xdg-open", recordMenu.outputDir + "/" + recordMenu.videoModel[vi].name])
-                    recordMenu.overlayCloseRequested()
+                if (vi >= 0 && vi < videoListModel.count) {
+                    var item = videoListModel.get(vi)
+                    if (item && item.name) {
+                        Quickshell.execDetached(["xdg-open", recordMenu.outputDir + "/" + item.name])
+                        recordMenu.overlayCloseRequested()
+                    }
                 }
             }
             event.accepted = true
@@ -172,7 +177,7 @@ Item {
     }
 
     function refreshVideos() {
-        recordMenu.videoModel = [];
+        videoListModel.clear();
         recordMenu._refreshGen++;
         if (recordMenu.outputDir.length > 0) {
             listProc.running = false;
@@ -216,11 +221,14 @@ Item {
                 var gen = recordMenu._refreshGen
                 try {
                     var v = JSON.parse(line.trim())
-                    if (!v.name) return
+                    if (!v || !v.name) return
                     if (gen !== recordMenu._refreshGen) return
-                    var items = recordMenu.videoModel.slice()
-                    items.push(v)
-                    recordMenu.videoModel = items
+                    videoListModel.append({
+                        name: String(v.name),
+                        ts: Number(v.ts) || 0,
+                        dur: Number(v.dur) || 0,
+                        size: Number(v.size) || 0
+                    })
                 } catch(e) {}
             }
         }
@@ -597,7 +605,7 @@ Item {
     }
 
     Text {
-        visible: recordMenu.videoModel.length === 0
+        visible: videoListModel.count === 0
         anchors {
             top:         listHeader.bottom
             left:        parent.left
@@ -624,7 +632,7 @@ Item {
         }
         clip:       true
         reuseItems: true
-        model:      recordMenu.videoModel
+        model:      videoListModel
         spacing:    2
 
         delegate: Rectangle {
@@ -663,7 +671,7 @@ Item {
 
                     Image {
                         anchors.fill: parent
-                        source:       "file://" + recordMenu.thumbDir + "/" + modelData.name + ".jpg"
+                        source:       model.name ? ("file://" + recordMenu.thumbDir + "/" + model.name + ".jpg") : ""
                         fillMode:     Image.PreserveAspectCrop
                         smooth:       true
                         asynchronous: true
@@ -679,7 +687,7 @@ Item {
 
                     Text {
                         width:          parent.width
-                        text:           modelData.name.replace(/\.[^.]+$/, "")
+                        text:           (model.name || "").replace(/\.[^.]+$/, "")
                         color:          Theme.foreground
                         font.family:    Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSubheading
@@ -688,7 +696,7 @@ Item {
                     }
 
                     Text {
-                        text:           recordMenu.fmtDate(modelData.ts)
+                        text:           recordMenu.fmtDate(model.ts)
                         color:          Theme.muted
                         font.family:    Theme.fontFamily
                         font.pixelSize: Theme.fontSizeBody
@@ -697,13 +705,13 @@ Item {
                     Row {
                         spacing: 10
                         Text {
-                            text:           recordMenu.fmtDur(modelData.dur)
+                            text:           recordMenu.fmtDur(model.dur)
                             color:          Theme.muted
                             font.family:    Theme.fontFamily
                             font.pixelSize: Theme.fontSizeBody
                         }
                         Text {
-                            text:           recordMenu.fmtSize(modelData.size)
+                            text:           recordMenu.fmtSize(model.size)
                             color:          Theme.muted
                             font.family:    Theme.fontFamily
                             font.pixelSize: Theme.fontSizeBody
@@ -719,8 +727,10 @@ Item {
                 cursorShape:  Qt.PointingHandCursor
                 onEntered:    recordMenu.keyIndex = index + 5
                 onClicked: {
-                    Quickshell.execDetached(["xdg-open", recordMenu.outputDir + "/" + modelData.name])
-                    recordMenu.overlayCloseRequested()
+                    if (model.name) {
+                        Quickshell.execDetached(["xdg-open", recordMenu.outputDir + "/" + model.name])
+                        recordMenu.overlayCloseRequested()
+                    }
                 }
             }
         }
