@@ -62,7 +62,7 @@ Column {
                 text: root._formatLabel(root.currentNode)
                 color: Theme.foreground
                 font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSizeBodySecondary
+                font.pixelSize: Math.round(15 * Theme.fontSizeScale)
                 elide: Text.ElideRight
             }
 
@@ -167,7 +167,7 @@ Column {
                             text: root._formatLabel(modelData)
                             color: isCurrent ? Theme.accent : Theme.foreground
                             font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSizeSubheading
                             font.bold: isCurrent
                             elide: Text.ElideRight
                         }
