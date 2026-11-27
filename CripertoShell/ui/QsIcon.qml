@@ -11,8 +11,8 @@ Image {
     property bool spinning: false
     property int spinDuration: 900
 
-    implicitWidth: 16
-    implicitHeight: 16
+    width: 16
+    height: 16
     fillMode: Image.PreserveAspectFit
     smooth: true
     sourceSize: Qt.size(Math.max(1, Math.round(width)), Math.max(1, Math.round(height)))
