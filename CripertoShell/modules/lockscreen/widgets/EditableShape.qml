@@ -1012,10 +1012,20 @@ WidgetWrapper {
                 }
             }
 
-            // Indicador sutil de contorno para máscaras en Modo Edición cuando no están seleccionadas (sin relleno para no desteñir capas inferiores)
+            // Indicador sutil de contorno para máscaras en Modo Edición solo al pasar el mouse o seleccionar su grupo/objetivo
+            readonly property bool _isMaskContextActive: {
+                if (!root.isMask || !root.isEditMode || root.isSelected) return false
+                if (!root.stateRef || !root.stateRef.hudVisible) return false
+                if (root.isWidgetHovered || root.isParentGroupSelected) return true
+                var selId = root.stateRef.selectedObjectId || ""
+                if (!selId) return false
+                var targets = root.effectiveData ? (root.effectiveData.maskTargetIds || (root.effectiveData.maskTargetId ? [root.effectiveData.maskTargetId] : [])) : []
+                return targets.indexOf(selId) !== -1
+            }
+
             Rectangle {
                 anchors.fill: parent
-                visible: root.isMask && root.isEditMode && !root.isSelected && root.stateRef && root.stateRef.hudVisible
+                visible: shapeContainer._isMaskContextActive
                 color: "transparent"
                 border.width: 1
                 border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.40)
