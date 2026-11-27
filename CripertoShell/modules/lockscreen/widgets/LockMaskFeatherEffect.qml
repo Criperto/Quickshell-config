@@ -48,6 +48,6 @@ Item {
         property real featherPx: Math.max(0.0, root.featherPx)
         property real mode: root.mode
 
-        fragmentShader: Qt.resolvedUrl("../../../Services/shaders/mask_feather.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("../shaders/mask_feather.frag.qsb")
     }
 }

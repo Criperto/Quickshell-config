@@ -162,6 +162,6 @@ Item {
         property real useTintGradient: root.hasTintGradient ? 1.0 : 0.0
         property vector4d shapeParams: root.shapeParams
 
-        fragmentShader: Qt.resolvedUrl("../../../Services/shaders/liquid_glass.frag.qsb")
+        fragmentShader: Qt.resolvedUrl("../shaders/liquid_glass.frag.qsb")
     }
 }
