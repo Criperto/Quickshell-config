@@ -954,6 +954,14 @@ WidgetWrapper {
     }
 
     // 2.5. EFECTO LIQUID GLASS (Carga Diferida GPU)
+    readonly property real _lqStretchX: (!root.isViewportConstrainedText && root.effScaleY > 0) ? (root.effScaleX / root.effScaleY) : 1.0
+    readonly property real _lqMaskW: root.isViewportConstrainedText
+        ? root.contentW
+        : Math.max(20, Math.ceil(root.contentW * root._lqStretchX))
+    readonly property real _lqWorldX: root.isViewportConstrainedText
+        ? (root.objPosX - root.contentW / 2)
+        : (root.objPosX - root.contentW / 2 + root.contentW * root.objPivotX * (1.0 - root._lqStretchX))
+
     Loader {
         id: liquidGlassLoader
         anchors.fill: parent
@@ -964,12 +972,15 @@ WidgetWrapper {
             // Contenedor visible capturado vía hideSource para que charPassMaskEffectComp filtre caracteres reales en LockLiquidGlass
             Item {
                 id: lqMaskWrap
-                width: root.contentW
+                width: root._lqMaskW
                 height: root.contentH
                 clip: root.isViewportConstrainedText
 
                 Item {
-                    anchors.fill: parent
+                    x: root.isViewportConstrainedText ? 0 : (root.contentW * root.objPivotX * (root._lqStretchX - 1.0))
+                    y: 0
+                    width: root.contentW
+                    height: root.contentH
                     transform: [
                         Scale {
                             xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
@@ -1046,21 +1057,22 @@ WidgetWrapper {
 
             ShaderEffectSource {
                 id: clockLiquidMask
-                width: root.contentW
+                width: root._lqMaskW
                 height: root.contentH
                 visible: false
                 hideSource: true
                 live: true
                 smooth: true
                 mipmap: true
-                sourceRect: Qt.rect(0, 0, root.contentW, root.contentH)
+                sourceRect: Qt.rect(0, 0, root._lqMaskW, root.contentH)
                 sourceItem: lqMaskWrap
             }
 
             LockLiquidGlass {
-                x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
+                readonly property real glassX: root.isAnyTransformAnimating ? root._lqWorldX : Math.round(root._lqWorldX)
+                x: glassX
                 y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
-                width: root.contentW
+                width: root._lqMaskW
                 height: root.contentH
                 rotation: root.objRotation
                 transformOrigin: Item.Center
@@ -1069,7 +1081,7 @@ WidgetWrapper {
                 maskSource: clockLiquidMask
                 sharedSource: root.sharedWallpaperGlassSource
                 wallpaperItem: root.wallpaperItem
-                centerPos: Qt.point(root.objPosX, root.objPosY)
+                centerPos: Qt.point(glassX + root._lqMaskW / 2, root.objPosY)
                 screenSize: Qt.size(root.screenWidth, root.screenHeight)
 
                 bezel: root.objLiquidBezel
