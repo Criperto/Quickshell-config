@@ -71,6 +71,8 @@ WidgetWrapper {
     }
 
     readonly property bool hoverPressEffects: effectiveData ? (effectiveData.hoverPressEffects ?? true) : true
+    isInteractivelyHovered: !root.isEditMode && !root.hasActions && btnMouse.containsMouse
+    isInteractivelyPressed: !root.isEditMode && !root.hasActions && btnMouse.pressed
 
     readonly property color effectiveColor: {
         if (isActive) return Theme.accent
@@ -183,7 +185,7 @@ WidgetWrapper {
             id: buttonBody
             anchors.fill: parent
 
-            scale: (root.hoverPressEffects && btnMouse.pressed && root.isRuntimeInteractive) ? 0.90 : ((root.hoverPressEffects && btnMouse.containsMouse && root.isRuntimeInteractive) ? 1.08 : 1.0)
+            scale: (root.hoverPressEffects && root.isWidgetPressed && root.isRuntimeInteractive) ? 0.90 : ((root.hoverPressEffects && root.isWidgetHovered && root.isRuntimeInteractive) ? 1.08 : 1.0)
             Behavior on scale {
                 enabled: LockEnv.animationsAllowed
                 NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
@@ -253,7 +255,7 @@ WidgetWrapper {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                enabled: root.isRuntimeInteractive && root.hitboxEffectiveEnabled && root.effectiveOpacity > 0.01
+                enabled: root.isRuntimeInteractive && !root.hasActions && root.hitboxEffectiveEnabled && root.effectiveOpacity > 0.01
 
                 onClicked: root.triggerAction()
             }
