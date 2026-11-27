@@ -1,0 +1,83 @@
+{
+  "common": {
+    "adjust_hint": "↵ ปรับด้วย ←→"
+  },
+  "audio": {
+    "title": "เสียง",
+    "speakers_label": "ลำโพง",
+    "mic_label": "ไมโครโฟน",
+    "apps_label": "แอปพลิเคชัน"
+  },
+  "multimedia": {
+    "title": "มัลติมีเดีย",
+    "no_player": "ไม่มีเครื่องเล่นที่ทำงานอยู่"
+  },
+  "lyrics": {
+    "disabled": "ปิดใช้งานเนื้อเพลงแล้ว",
+    "loading": "กำลังค้นหาเนื้อเพลง…",
+    "notfound": "ไม่มีเนื้อเพลง",
+    "header": "เนื้อเพลง"
+  },
+  "power": {
+    "menu_label": "พลังงาน",
+    "title": "โหมดพลังงาน",
+    "current": "ปัจจุบัน: %1",
+    "powersave": "ประหยัดพลังงาน",
+    "schedutil": "มาตรฐาน",
+    "performance": "ประสิทธิภาพสูง",
+    "charging": "กำลังชาร์จ",
+    "charging_at": "กำลังชาร์จที่ %1W",
+    "full": "เต็ม",
+    "discharging": "กำลังใช้แบตเตอรี่",
+    "time_hm": "%1 ชม. %2 น.",
+    "time_h": "%1 ชม.",
+    "time_m": "%1 น.",
+    "charging_time": "%1 · อีก %2 เต็ม",
+    "discharging_time": "%1 · เหลือ %2",
+    "tdp_title": "ขีดจำกัดพลังงาน",
+    "tdp_status": "STAPM %1W · ช้า %2W · เร็ว %3W",
+    "tdp_preset_eco": "ประหยัด",
+    "tdp_preset_balanced": "สมดุล",
+    "tdp_preset_turbo": "เทอร์โบ",
+    "tdp_custom": "กำหนดเอง",
+    "tdp_slider_hint_active": "←→ ±1W · ↵ นำไปใช้",
+    "other_devices": "อุปกรณ์อื่น",
+    "no_bt_devices": "ไม่มีอุปกรณ์ที่เชื่อมต่อที่มีแบตเตอรี่",
+    "battery_status": "แบตเตอรี่: %1%",
+    "disconnect": "ตัดการเชื่อมต่อ"
+  },
+  "recording": {
+    "menu_label": "บันทึก",
+    "title": "บันทึกหน้าจอ",
+    "paused": "หยุดชั่วคราว",
+    "rec": "บันทึก",
+    "ready": "พร้อม",
+    "stop_prefix": "หยุด",
+    "start": "เริ่มบันทึก",
+    "recent": "การบันทึกล่าสุด",
+    "none_in_prefix": "ไม่มีการบันทึกใน"
+  },
+  "stats": {
+    "menu_label": "สถิติ",
+    "title": "สถิติการใช้งาน",
+    "cpu": "CPU",
+    "gpu": "GPU",
+    "ram": "RAM",
+    "zram": "ZRAM",
+    "swap": "Swap",
+    "net": "เครือข่าย"
+  },
+  "settings": {
+    "menu_label": "การตั้งค่า",
+    "title": "การตั้งค่า",
+    "subtitle": "การตั้งค่าด่วน",
+    "wifi_label": "Wi-Fi",
+    "bluetooth_label": "Bluetooth",
+    "blue_light_label": "ตัวกรองแสงสีฟ้า",
+    "blur_label": "เบลอ",
+    "animations_label": "แอนิเมชัน",
+    "side_left_label": "ตำแหน่ง: ซ้าย",
+    "side_right_label": "ตำแหน่ง: ขวา",
+    "gamemode_label": "โหมดประสิทธิภาพ"
+  }
+}

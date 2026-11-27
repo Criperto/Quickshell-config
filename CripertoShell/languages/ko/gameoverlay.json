@@ -1,0 +1,83 @@
+{
+  "common": {
+    "adjust_hint": "↵ 입력 후 ←→ 로 조절"
+  },
+  "audio": {
+    "title": "오디오",
+    "speakers_label": "스피커",
+    "mic_label": "마이크",
+    "apps_label": "애플리케이션"
+  },
+  "multimedia": {
+    "title": "멀티미디어",
+    "no_player": "활성 플레이어 없음"
+  },
+  "lyrics": {
+    "disabled": "가사 비활성화됨",
+    "loading": "가사 검색 중…",
+    "notfound": "사용 가능한 가사 없음",
+    "header": "가사"
+  },
+  "power": {
+    "menu_label": "전원",
+    "title": "에너지 모드",
+    "current": "현재: %1",
+    "powersave": "절전",
+    "schedutil": "표준",
+    "performance": "고성능",
+    "charging": "충전 중",
+    "charging_at": "%1W로 충전 중",
+    "full": "완충",
+    "discharging": "방전 중",
+    "time_hm": "%1시간 %2분",
+    "time_h": "%1시간",
+    "time_m": "%1분",
+    "charging_time": "%1 · 완충까지 %2",
+    "discharging_time": "%1 · %2 남음",
+    "tdp_title": "전력 제한",
+    "tdp_status": "STAPM %1W · 저속 %2W · 고속 %3W",
+    "tdp_preset_eco": "에코",
+    "tdp_preset_balanced": "균형",
+    "tdp_preset_turbo": "터보",
+    "tdp_custom": "사용자 지정",
+    "tdp_slider_hint_active": "←→ ±1W · ↵ 적용",
+    "other_devices": "기타 장치",
+    "no_bt_devices": "배터리 정보가 있는 연결된 장치 없음",
+    "battery_status": "배터리: %1%",
+    "disconnect": "연결 해제"
+  },
+  "recording": {
+    "menu_label": "녹화",
+    "title": "화면 녹화",
+    "paused": "일시 중지됨",
+    "rec": "녹화",
+    "ready": "준비됨",
+    "stop_prefix": "중지",
+    "start": "녹화 시작",
+    "recent": "최근 녹화",
+    "none_in_prefix": "다음 위치에 녹화 없음:"
+  },
+  "stats": {
+    "menu_label": "통계",
+    "title": "사용 통계",
+    "cpu": "CPU",
+    "gpu": "GPU",
+    "ram": "RAM",
+    "zram": "ZRAM",
+    "swap": "스왑",
+    "net": "네트워크"
+  },
+  "settings": {
+    "menu_label": "설정",
+    "title": "설정",
+    "subtitle": "빠른 설정",
+    "wifi_label": "Wi-Fi",
+    "bluetooth_label": "Bluetooth",
+    "blue_light_label": "블루라이트 필터",
+    "blur_label": "흐림 효과",
+    "animations_label": "애니메이션",
+    "side_left_label": "위치: 왼쪽",
+    "side_right_label": "위치: 오른쪽",
+    "gamemode_label": "고성능 모드"
+  }
+}

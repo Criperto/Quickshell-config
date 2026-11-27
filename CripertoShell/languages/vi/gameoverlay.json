@@ -1,0 +1,83 @@
+{
+  "common": {
+    "adjust_hint": "↵ điều chỉnh bằng ←→"
+  },
+  "audio": {
+    "title": "Âm thanh",
+    "speakers_label": "LOA",
+    "mic_label": "MICRÔ",
+    "apps_label": "ỨNG DỤNG"
+  },
+  "multimedia": {
+    "title": "Đa phương tiện",
+    "no_player": "Không có trình phát đang chạy"
+  },
+  "lyrics": {
+    "disabled": "Đã tắt lời bài hát",
+    "loading": "Đang tìm lời bài hát…",
+    "notfound": "Không có lời bài hát",
+    "header": "Lời bài hát"
+  },
+  "power": {
+    "menu_label": "Nguồn",
+    "title": "Chế độ năng lượng",
+    "current": "Hiện tại: %1",
+    "powersave": "Tiết kiệm pin",
+    "schedutil": "Tiêu chuẩn",
+    "performance": "Hiệu năng cao",
+    "charging": "Đang sạc",
+    "charging_at": "Đang sạc ở %1W",
+    "full": "Đầy",
+    "discharging": "Đang xả pin",
+    "time_hm": "%1 g %2 ph",
+    "time_h": "%1 g",
+    "time_m": "%1 ph",
+    "charging_time": "%1 · %2 nữa đầy",
+    "discharging_time": "%1 · còn %2",
+    "tdp_title": "Giới hạn công suất",
+    "tdp_status": "STAPM %1W · Chậm %2W · Nhanh %3W",
+    "tdp_preset_eco": "Eco",
+    "tdp_preset_balanced": "Cân bằng",
+    "tdp_preset_turbo": "Turbo",
+    "tdp_custom": "Tùy chỉnh",
+    "tdp_slider_hint_active": "←→ ±1W · ↵ áp dụng",
+    "other_devices": "Thiết bị khác",
+    "no_bt_devices": "Không có thiết bị kết nối nào có pin",
+    "battery_status": "Pin: %1%",
+    "disconnect": "Ngắt kết nối"
+  },
+  "recording": {
+    "menu_label": "Ghi hình",
+    "title": "Ghi màn hình",
+    "paused": "TẠM DỪNG",
+    "rec": "GHI",
+    "ready": "Sẵn sàng",
+    "stop_prefix": "Dừng",
+    "start": "Bắt đầu ghi hình",
+    "recent": "Bản ghi gần đây",
+    "none_in_prefix": "Không có bản ghi trong"
+  },
+  "stats": {
+    "menu_label": "Thống kê",
+    "title": "Thống kê sử dụng",
+    "cpu": "CPU",
+    "gpu": "GPU",
+    "ram": "RAM",
+    "zram": "ZRAM",
+    "swap": "Swap",
+    "net": "MẠNG"
+  },
+  "settings": {
+    "menu_label": "Cài đặt",
+    "title": "Cài đặt",
+    "subtitle": "Cài đặt nhanh",
+    "wifi_label": "Wi-Fi",
+    "bluetooth_label": "Bluetooth",
+    "blue_light_label": "Lọc ánh sáng xanh",
+    "blur_label": "Làm mờ",
+    "animations_label": "Hoạt ảnh",
+    "side_left_label": "Vị trí: Trái",
+    "side_right_label": "Vị trí: Phải",
+    "gamemode_label": "Chế độ hiệu năng"
+  }
+}

@@ -56,13 +56,17 @@ if [[ -z "$lang" ]]; then
     case "$sys_locale" in
         es_AR*|es_UY*|es_PY*|es_BO*|es_CL*|es_419*) lang="es_ar" ;;
         es*) lang="es_es" ;;
+        en_CA*) lang="en_ca" ;;
         pt*) lang="pt" ;;
         fr*) lang="fr" ;;
         de*) lang="de" ;;
         ja*) lang="ja" ;;
+        ko*) lang="ko" ;;
         ru*) lang="ru" ;;
         zh*) lang="zh" ;;
         hi*) lang="hi" ;;
+        vi*) lang="vi" ;;
+        th*) lang="th" ;;
         *)   lang="en" ;;
     esac
 fi

@@ -1,0 +1,40 @@
+{
+  "hero": {
+    "title": "CripertoShell에 오신 것을 환영합니다",
+    "subtitle": "나만의 환경으로 만들기 위해 몇 가지 설정을 진행해 보세요"
+  },
+  "hyprland": {
+    "title": "Hyprland 설정",
+    "subtitle": "기본 Hyprland 설정"
+  },
+  "actions": {
+    "later": "나중에 하기",
+    "continue": "계속",
+    "back": "뒤로",
+    "finish": "완료",
+    "install": "설치",
+    "installing": "설치 중..."
+  },
+  "shell": {
+    "title": "셸 설정",
+    "subtitle": "Quickshell 설정"
+  },
+  "apps": {
+    "title": "애플리케이션 설정",
+    "subtitle": "주요 애플리케이션을 선택하고 설치하세요",
+    "cat_browsers": "웹 브라우저",
+    "badge_installed": "설치됨",
+    "badge_default": "기본값",
+    "badge_pending": "설치 예정",
+    "badge_installing": "설치 중...",
+    "install_error": "%1을(를) 설치할 수 없습니다",
+    "test_mode": "테스트 모드 (dry-run)",
+    "cat_file_managers": "파일 관리자",
+    "cat_terminals": "터미널"
+  },
+  "config": {
+    "header": "시작 안내",
+    "show_on_boot": "시작 시 환영 도우미 표시",
+    "show_on_boot_comment": "true이면 셸 시작 시 환영 도우미를 실행하고 완료 후 false로 설정합니다"
+  }
+}

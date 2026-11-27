@@ -1,0 +1,129 @@
+{
+  "privacy": {
+    "camera": "카메라",
+    "microphone": "마이크",
+    "title": "현재 사용 중",
+    "screen_share": "화면 공유",
+    "ssh_access": "SSH 액세스",
+    "no_activity": "감지된 활동 없음",
+    "view_history": "감사 기록 보기"
+  },
+  "recording": {
+    "start": "녹화 시작",
+    "stop": "중지",
+    "paused": "일시 중지됨",
+    "recording_label": "녹화",
+    "ready_to_record": "녹화 준비 완료",
+    "app_name": "시스템",
+    "saved_title": "녹화 저장됨",
+    "saved_body": "녹화가 %1에 저장되었습니다",
+    "manage": "녹화 관리"
+  },
+  "bluetooth": {
+    "no_adapter": "Bluetooth 어댑터를 찾을 수 없습니다.",
+    "turn_on_hint": "저장된 장치를 보려면\nBluetooth를 켜세요.",
+    "title": "Bluetooth",
+    "state_unavailable": "· 사용할 수 없음",
+    "state_on": "· 켜짐",
+    "state_off": "· 꺼짐",
+    "devices_saved": "저장된 장치",
+    "no_saved_devices": "저장된 장치가 없습니다.",
+    "battery_suffix": "%",
+    "manage": "Bluetooth 관리",
+    "error_toggle": "Bluetooth 상태를 변경할 수 없습니다.",
+    "error_connect": "장치에 연결할 수 없습니다.",
+    "error_disconnect": "장치 연결을 해제할 수 없습니다."
+  },
+  "tray": {
+    "title": "시스템 트레이",
+    "submenu": "하위 메뉴",
+    "menu": "메뉴"
+  },
+  "notifications": {
+    "title": "알림",
+    "dnd": "방해 금지",
+    "empty": "알림 없음",
+    "hidden_recording": "숨겨진 알림",
+    "urgent": "긴급",
+    "dnd_disabled_title": "방해 금지 해제됨",
+    "dnd_disabled_body_singular": "방해 금지 중에 알림 1개가 도착했습니다.",
+    "dnd_disabled_body_plural": "방해 금지 중에 알림 %1개가 도착했습니다.",
+    "similar_count": "개의 유사한 알림",
+    "expand": "모두 보기",
+    "collapse": "그룹 접기"
+  },
+  "quicksettings": {
+    "title": "빠른 설정",
+    "nightlight": "야간 조명",
+    "recording": "화면 녹화",
+    "at_time": "%1에",
+    "until_time": "%1까지",
+    "tray": "트레이",
+    "dnd": "방해 금지",
+    "gamemode": "게임 모드",
+    "gamemode_locked": "절전",
+    "caffeine": "카페인",
+    "power_profile": "전원",
+    "wallpapers": "배경화면",
+    "calendar": "캘린더",
+    "settings": "설정",
+    "lock": "잠금",
+    "powermenu": "전원",
+    "rows_label": "행",
+    "custom_short": "만들기",
+    "volume_row": "볼륨 (전체 너비)",
+    "row_n": "행",
+    "pick_tile": "버튼 선택",
+    "swap_slot": "이동",
+    "swap_hint": "다른 슬롯을 눌러 위치를 바꿉니다",
+    "cols_short": "열",
+    "volume_short": "볼륨",
+    "done": "완료",
+    "min_one_required": "최소 1개의 버튼은 남아 있어야 합니다",
+    "drop_to_remove": "제거하려면 여기에 놓으세요",
+    "available_buttons": "사용 가능한 버튼",
+    "drag_or_tap_hint": "드래그 또는 탭",
+    "all_added": "모든 버튼이 이미 패널에 있습니다",
+    "brightness": "밝기",
+    "brightness_row": "밝기 (전체 너비)"
+  },
+  "volume": {
+    "manage": "볼륨 관리"
+  },
+  "wifi": {
+    "ethernet": "이더넷",
+    "title": "Wi-Fi",
+    "no_adapter": "사용 가능한 Wi-Fi 어댑터가 없습니다",
+    "disabled": "Wi-Fi 사용 안 함",
+    "scanning": "네트워크 검색 중…",
+    "no_networks": "네트워크를 찾을 수 없음",
+    "connected_no_internet": "연결됨, 인터넷 없음",
+    "saved": "저장됨",
+    "manage": "Wi-Fi 관리"
+  },
+  "calendar": {
+    "today_label": "오늘:",
+    "date_copied": "날짜 복사됨",
+    "time_copied": "시간 복사됨"
+  },
+  "battery": {
+    "charging_at": "충전 속도",
+    "charging": "충전 중",
+    "full": "완충",
+    "discharging": "방전 중",
+    "to_full": "완충까지",
+    "remaining": "남음"
+  },
+  "screenshot": {
+    "app_name": "시스템",
+    "saved_title": "스크린샷 저장됨",
+    "saved_body": "스크린샷이 %1에 저장되었습니다",
+    "area_title": "영역 스크린샷 저장됨",
+    "area_body": "선택 영역이 %1에 저장되었습니다",
+    "cancelled": "스크린샷 취소됨",
+    "error": "스크린샷 오류"
+  },
+  "powerprofile": {
+    "subtitle": "전원 모드 선택"
+  }
+}

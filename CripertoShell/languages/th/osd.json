@@ -1,0 +1,30 @@
+{
+  "capslock_on": "Caps Lock: เปิด",
+  "capslock_off": "Caps Lock: ปิด",
+  "urgency_critical": "วิกฤต",
+  "urgency_normal": "ปกติ",
+  "urgency_low": "ต่ำ",
+  "bluetooth": {
+    "connected": "เชื่อมต่อแล้ว",
+    "disconnected": "ตัดการเชื่อมต่อแล้ว"
+  },
+  "usb": {
+    "connected": "เชื่อมต่อแล้ว",
+    "disconnected": "ตัดการเชื่อมต่อแล้ว",
+    "generic_device": "อุปกรณ์ USB"
+  },
+  "kblayout": {
+    "spanish": "สเปน",
+    "english_us": "อังกฤษ (สหรัฐฯ)",
+    "english_uk": "อังกฤษ (สหราชอาณาจักร)",
+    "french": "ฝรั่งเศส",
+    "german": "เยอรมัน",
+    "italian": "อิตาลี",
+    "portuguese": "โปรตุเกส",
+    "russian": "รัสเซีย",
+    "japanese": "ญี่ปุ่น",
+    "chinese": "จีน",
+    "korean": "เกาหลี",
+    "arabic": "อาหรับ"
+  }
+}

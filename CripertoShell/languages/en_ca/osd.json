@@ -1,0 +1,30 @@
+{
+  "capslock_on": "Caps Lock: ON",
+  "capslock_off": "Caps Lock: OFF",
+  "urgency_critical": "critical",
+  "urgency_normal": "normal",
+  "urgency_low": "low",
+  "bluetooth": {
+    "connected": "Connected",
+    "disconnected": "Disconnected"
+  },
+  "usb": {
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "generic_device": "USB Device"
+  },
+  "kblayout": {
+    "spanish": "Spanish",
+    "english_us": "English (US)",
+    "english_uk": "English (UK)",
+    "french": "French",
+    "german": "German",
+    "italian": "Italian",
+    "portuguese": "Portuguese",
+    "russian": "Russian",
+    "japanese": "Japanese",
+    "chinese": "Chinese",
+    "korean": "Korean",
+    "arabic": "Arabic"
+  }
+}

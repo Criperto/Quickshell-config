@@ -1,0 +1,30 @@
+{
+  "title": "배경화면",
+  "files_count": "개 파일",
+  "loading": "배경화면 불러오는 중…",
+  "applying": "배경화면 적용 중…",
+  "no_dir_warning": "⚠  배경화면 폴더가 설정되지 않았습니다.\n설정 → 배경화면 또는 wallpaper.conf에서 wallpaperDir을 설정하세요",
+  "sort": {
+    "button": "정렬",
+    "name_asc": "이름  A → Z",
+    "name_desc": "이름  Z → A",
+    "date_desc": "최신순",
+    "date_asc": "오래된순",
+    "random": "무작위"
+  },
+  "selector_title": "배경화면 변경",
+  "selector_subtitle": "배경화면 선택",
+  "selector_comment": "대화형 배경화면 선택기",
+  "mask": {
+    "generating_title": "컷아웃 마스크 생성 중",
+    "generating_body": "%1의 컷아웃 마스크 생성 중",
+    "generating_body_monitor": "%1의 컷아웃 마스크 생성 중 (모니터 %2)",
+    "cancel_button": "취소",
+    "success_title": "컷아웃 마스크 준비 완료",
+    "success_body": "%1의 컷아웃 마스크가 성공적으로 생성되었습니다",
+    "cancelled_title": "컷아웃 취소됨",
+    "cancelled_body": "컷아웃 마스크 생성이 취소되었습니다",
+    "failed_title": "컷아웃 마스크 실패",
+    "failed_body": "컷아웃 마스크를 생성하는 동안 오류가 발생했습니다"
+  }
+}

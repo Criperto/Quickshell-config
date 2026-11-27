@@ -103,7 +103,7 @@ def main():
     if not languages:
         for item in os.listdir(languages_dir):
             item_path = os.path.join(languages_dir, item)
-            if os.path.isdir(item_path) and len(item) == 2 and item != "en":
+            if os.path.isdir(item_path) and len(item) >= 2 and not item.startswith("_") and item != "en":
                 languages[item] = item.upper()
                 
 

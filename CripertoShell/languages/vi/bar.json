@@ -1,0 +1,64 @@
+{
+  "style": {
+    "title": "Kiểu thanh trạng thái",
+    "comment": "Kiểu hiển thị của thanh trạng thái (bar | bar-curved | floating)",
+    "label_bar": "Thanh phẳng",
+    "label_curved": "Thanh bo cong",
+    "label_floating": "Thanh nổi"
+  },
+  "floating_radius": {
+    "title": "Bo góc thanh nổi",
+    "comment": "Bán kính bo góc của chế độ thanh nổi (-1 = đồng bộ với Hyprland tối đa 30 px, hoặc 0-30 px)"
+  },
+  "floating_margin": {
+    "title": "Lề màn hình thanh nổi",
+    "comment": "Khoảng cách giữa thanh nổi và mép màn hình/cửa sổ (-1 = khoảng hở ngoài Hyprland, hoặc 0-40 px)"
+  },
+  "workspace_hide": {
+    "title": "Ẩn không gian làm việc",
+    "comment": "Ẩn và vô hiệu hóa hoàn toàn không gian làm việc trên thanh"
+  },
+  "workspace_label": {
+    "title": "Kiểu không gian làm việc",
+    "comment": "Cách hiển thị số trên nút không gian làm việc (Ả Rập | La Mã | Nhật Bản)",
+    "label_numbers": "Số",
+    "label_roman": "La Mã",
+    "label_japanese": "Tiếng Nhật"
+  },
+  "workspace_hide_labels": {
+    "title": "Ẩn số không gian làm việc",
+    "comment": "Ẩn số trong chỉ báo không gian làm việc để hiển thị dạng chấm/vòng tròn"
+  },
+  "workspace_show_labels_on_super": {
+    "title": "Hiện số khi giữ phím SUPER",
+    "comment": "Hiển thị số không gian làm việc khi giữ phím Super"
+  },
+  "autohide": {
+    "title": "Tự động ẩn",
+    "comment": "Thanh sẽ ẩn đi và xuất hiện lại khi di chuột tới mép màn hình"
+  },
+  "position": {
+    "title": "Vị trí thanh",
+    "comment": "Vị trí dọc của thanh trạng thái (top | bottom)",
+    "label_top": "Trên cùng",
+    "label_bottom": "Dưới cùng"
+  },
+  "header_appearance": "Giao diện",
+  "bg_opacity": "Độ trong suốt nền",
+  "applet_opacity": "Độ trong suốt applet",
+  "bar_height": "Chiều cao thanh",
+  "bar_height_comment": "Chiều cao của thanh trạng thái theo pixel (5–50).",
+  "privacy_dot": {
+    "title": "Chấm quyền riêng tư",
+    "comment": "Hiển thị chấm báo quyền riêng tư khi thanh trạng thái bị ẩn hoặc che khuất"
+  },
+  "privacy_dot_animation": {
+    "title": "Hoạt ảnh chấm quyền riêng tư",
+    "comment": "Mở rộng chấm thành thẻ chi tiết khi có cảm biến hoạt động"
+  },
+  "notch_space": {
+    "title": "Khoảng trống tai thỏ",
+    "comment": "Khoảng tách theo pixel (0-500) để chừa chỗ cho tai thỏ (kiểu MacBook)"
+  },
+  "config_header": "Thanh trạng thái — cấu hình cố định"
+}

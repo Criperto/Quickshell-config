@@ -1,0 +1,30 @@
+{
+  "title": "Wallpapers",
+  "files_count": "files",
+  "loading": "Loading wallpapers…",
+  "applying": "Applying wallpaper…",
+  "no_dir_warning": "⚠  No wallpaper folder configured.\nSet wallpaperDir in Config → Wallpaper, or directly in wallpaper.conf",
+  "sort": {
+    "button": "Sort",
+    "name_asc": "Name  A → Z",
+    "name_desc": "Name  Z → A",
+    "date_desc": "Newest first",
+    "date_asc": "Oldest first",
+    "random": "Random"
+  },
+  "selector_title": "Change Wallpaper",
+  "selector_subtitle": "Select wallpaper",
+  "selector_comment": "Interactive wallpaper selector",
+  "mask": {
+    "generating_title": "Generating cutout mask",
+    "generating_body": "Generating cutout mask for %1",
+    "generating_body_monitor": "Generating cutout mask for %1 (Monitor %2)",
+    "cancel_button": "Cancel",
+    "success_title": "Cutout mask ready",
+    "success_body": "Cutout mask for %1 was generated successfully",
+    "cancelled_title": "Cutout cancelled",
+    "cancelled_body": "Cutout mask generation was cancelled",
+    "failed_title": "Cutout mask failed",
+    "failed_body": "An error occurred while generating the cutout mask"
+  }
+}

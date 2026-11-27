@@ -1,0 +1,30 @@
+{
+  "capslock_on": "Caps Lock: BẬT",
+  "capslock_off": "Caps Lock: TẮT",
+  "urgency_critical": "khẩn cấp",
+  "urgency_normal": "bình thường",
+  "urgency_low": "thấp",
+  "bluetooth": {
+    "connected": "Đã kết nối",
+    "disconnected": "Đã ngắt kết nối"
+  },
+  "usb": {
+    "connected": "Đã kết nối",
+    "disconnected": "Đã ngắt kết nối",
+    "generic_device": "Thiết bị USB"
+  },
+  "kblayout": {
+    "spanish": "Tiếng Tây Ban Nha",
+    "english_us": "Tiếng Anh (Mỹ)",
+    "english_uk": "Tiếng Anh (Anh)",
+    "french": "Tiếng Pháp",
+    "german": "Tiếng Đức",
+    "italian": "Tiếng Ý",
+    "portuguese": "Tiếng Bồ Đào Nha",
+    "russian": "Tiếng Nga",
+    "japanese": "Tiếng Nhật",
+    "chinese": "Tiếng Trung",
+    "korean": "Tiếng Hàn",
+    "arabic": "Tiếng Ả Rập"
+  }
+}

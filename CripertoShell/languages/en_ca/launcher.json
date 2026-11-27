@@ -1,0 +1,66 @@
+{
+  "search_placeholder": "Search application…",
+  "clip_placeholder": "Select to copy…",
+  "apps": "applications",
+  "dock": {
+    "pin": "Pin to dock",
+    "unpin": "Unpin from dock",
+    "actions_header": "Actions",
+    "force_close": "Force close",
+    "pin_limit_title": "Dock pin limit reached",
+    "pin_limit_body": "You cannot pin more than %1 applications so open apps stay visible."
+  },
+  "file_explorer": {
+    "open_folder": " Open Folder",
+    "navigation_hint": "Enter: open  ·  ..: back"
+  },
+  "general_menu": {
+    "placeholder_main": "General Menu — Select an option...",
+    "applications": "Applications",
+    "file_explorer": "File Explorer",
+    "wallpaper_selector": "Wallpaper Selector",
+    "packages": "Packages",
+    "notifications": "Notifications",
+    "energy_modes": "Energy Modes",
+    "emoji_picker": "Emoji Picker",
+    "shortcuts": "Shortcuts",
+    "configuration": "Configuration",
+    "config_quickshell": "Quickshell Configuration",
+    "config_hyprland": "Hyprland Configuration",
+    "system": "System",
+    "qs_control": "Quickshell Control",
+    "qs_soft_reload": "Soft Reload",
+    "qs_hard_reload": "Hard Reload",
+    "qs_view_logs": "Watch Logs (Real-time)",
+    "back": "Back",
+    "pacman_title": "Pacman Manager",
+    "aur_yay_title": "AUR (yay)",
+    "aur_paru_title": "AUR (paru)",
+    "flatpak_title": "Flatpak Manager",
+    "install_pkg": "Install package",
+    "remove_pkg": "Remove package",
+    "remove_pkg_deps": "Remove package and dependencies",
+    "update_system": "Update system",
+    "repair_pm": "Repair manager",
+    "toggle_dnd": "Do Not Disturb (DND)",
+    "clear_history": "Clear all history",
+    "power_save": "Power Save",
+    "balance": "Balanced",
+    "performance": "Performance",
+    "active": "Active",
+    "inactive": "Inactive",
+    "search_pkg_placeholder": "Search package in {pm}...",
+    "remove_pkg_placeholder": "Select package to remove from {pm}...",
+    "empty_search": "Type to search packages...",
+    "empty_search_installed": "Type to search installed packages..."
+  },
+  "bang": {
+    "open_in": "Open in",
+    "placeholder": "!bang + search term…"
+  },
+  "shortcuts_viewer": {
+    "title": "System Shortcuts",
+    "subtitle": "Keyboard shortcuts viewer",
+    "comment": "Interactive system keyboard shortcuts viewer"
+  }
+}

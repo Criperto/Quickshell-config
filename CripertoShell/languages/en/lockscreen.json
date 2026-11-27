@@ -157,7 +157,7 @@
   "action_auth_generic": "Unlock to continue",
   "reload_blocked": {
     "title": "Shell reload blocked",
-    "body": "A shell reload was attempted while the session was locked and was cancelled.",
+    "body": "A shell reload was attempted while the session was locked and was canceled.",
     "action": "Reload shell"
   },
   "action_auth_verbs": {

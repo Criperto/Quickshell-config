@@ -1,0 +1,40 @@
+{
+  "hero": {
+    "title": "ยินดีต้อนรับสู่ CripertoShell",
+    "subtitle": "มาปรับแต่งค่าบางอย่างให้เหมาะกับคุณกัน"
+  },
+  "hyprland": {
+    "title": "ตั้งค่า Hyprland",
+    "subtitle": "การตั้งค่าพื้นฐานของ Hyprland"
+  },
+  "actions": {
+    "later": "ทำภายหลัง",
+    "continue": "ดำเนินการต่อ",
+    "back": "ย้อนกลับ",
+    "finish": "เสร็จสิ้น",
+    "install": "ติดตั้ง",
+    "installing": "กำลังติดตั้ง..."
+  },
+  "shell": {
+    "title": "ตั้งค่า Shell",
+    "subtitle": "การตั้งค่า Quickshell"
+  },
+  "apps": {
+    "title": "ตั้งค่าแอปพลิเคชัน",
+    "subtitle": "เลือกและติดตั้งแอปพลิเคชันหลักของคุณ",
+    "cat_browsers": "เว็บเบราว์เซอร์",
+    "badge_installed": "ติดตั้งแล้ว",
+    "badge_default": "ค่าเริ่มต้น",
+    "badge_pending": "จะติดตั้ง",
+    "badge_installing": "กำลังติดตั้ง...",
+    "install_error": "ไม่สามารถติดตั้ง %1 ได้",
+    "test_mode": "โหมดทดสอบ (dry-run)",
+    "cat_file_managers": "ตัวจัดการไฟล์",
+    "cat_terminals": "เทอร์มินัล"
+  },
+  "config": {
+    "header": "ยินดีต้อนรับ",
+    "show_on_boot": "แสดงตัวช่วยต้อนรับเมื่อเริ่มต้นระบบ",
+    "show_on_boot_comment": "หากเปิดไว้ จะเปิดตัวช่วยต้อนรับเมื่อเริ่มเชลล์และตั้งค่าเป็น false เมื่อเสร็จสิ้น"
+  }
+}
