@@ -1,0 +1,40 @@
+{
+  "hero": {
+    "title": "Welcome to CripertoShell",
+    "subtitle": "Let’s configure a few things to make it yours"
+  },
+  "hyprland": {
+    "title": "Configure Hyprland",
+    "subtitle": "Basic Hyprland settings"
+  },
+  "actions": {
+    "later": "Do it later",
+    "continue": "Continue",
+    "back": "Back",
+    "finish": "Finish",
+    "install": "Install",
+    "installing": "Installing..."
+  },
+  "shell": {
+    "title": "Configure Shell",
+    "subtitle": "Quickshell settings"
+  },
+  "apps": {
+    "title": "Configure Applications",
+    "subtitle": "Choose and install your main applications",
+    "cat_browsers": "Web Browsers",
+    "badge_installed": "Installed",
+    "badge_default": "Default",
+    "badge_pending": "Will install",
+    "badge_installing": "Installing...",
+    "install_error": "Could not install %1",
+    "test_mode": "Test mode (dry-run)",
+    "cat_file_managers": "File Managers",
+    "cat_terminals": "Terminals"
+  },
+  "config": {
+    "header": "Welcome",
+    "show_on_boot": "Show welcome assistant on startup",
+    "show_on_boot_comment": "If true, launches the welcome assistant on shell startup and sets to false once completed"
+  }
+}

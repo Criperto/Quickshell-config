@@ -113,7 +113,7 @@ def load_i18n_strings() -> dict:
             pass
     elif "LANG" in os.environ:
         l_env = os.environ["LANG"].lower()
-        for code in ["en", "de", "fr", "ja", "pt", "ru", "zh"]:
+        for code in ["es_ar", "es_es", "en_ca", "en", "de", "fr", "ja", "ko", "pt", "ru", "th", "vi", "zh"]:
             if code in l_env:
                 lang = code
                 break

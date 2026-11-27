@@ -1,0 +1,66 @@
+{
+  "search_placeholder": "Tìm kiếm ứng dụng…",
+  "clip_placeholder": "Chọn để sao chép…",
+  "apps": "ứng dụng",
+  "dock": {
+    "pin": "Ghim vào dock",
+    "unpin": "Bỏ ghim khỏi dock",
+    "actions_header": "Hành động",
+    "force_close": "Buộc đóng",
+    "pin_limit_title": "Đã đạt giới hạn ghim dock",
+    "pin_limit_body": "Bạn không thể ghim quá %1 ứng dụng để các ứng dụng đang mở vẫn hiển thị."
+  },
+  "file_explorer": {
+    "open_folder": " Mở thư mục",
+    "navigation_hint": "Enter: mở  ·  ..: quay lại"
+  },
+  "general_menu": {
+    "placeholder_main": "Menu chung — Chọn một tùy chọn...",
+    "applications": "Ứng dụng",
+    "file_explorer": "Trình duyệt tệp",
+    "wallpaper_selector": "Trình chọn hình nền",
+    "packages": "Gói phần mềm",
+    "notifications": "Thông báo",
+    "energy_modes": "Chế độ năng lượng",
+    "emoji_picker": "Bộ chọn biểu tượng cảm xúc",
+    "shortcuts": "Phím tắt",
+    "configuration": "Cấu hình",
+    "config_quickshell": "Cấu hình Quickshell",
+    "config_hyprland": "Cấu hình Hyprland",
+    "system": "Hệ thống",
+    "qs_control": "Điều khiển Quickshell",
+    "qs_soft_reload": "Tải lại mềm",
+    "qs_hard_reload": "Tải lại cứng",
+    "qs_view_logs": "Xem nhật ký (Thời gian thực)",
+    "back": "Quay lại",
+    "pacman_title": "Trình quản lý Pacman",
+    "aur_yay_title": "AUR (yay)",
+    "aur_paru_title": "AUR (paru)",
+    "flatpak_title": "Trình quản lý Flatpak",
+    "install_pkg": "Cài đặt gói",
+    "remove_pkg": "Gỡ bỏ gói",
+    "remove_pkg_deps": "Gỡ bỏ gói và phần phụ thuộc",
+    "update_system": "Cập nhật hệ thống",
+    "repair_pm": "Sửa chữa trình quản lý",
+    "toggle_dnd": "Không làm phiền (DND)",
+    "clear_history": "Xóa toàn bộ lịch sử",
+    "power_save": "Tiết kiệm pin",
+    "balance": "Cân bằng",
+    "performance": "Hiệu năng cao",
+    "active": "Đang bật",
+    "inactive": "Đang tắt",
+    "search_pkg_placeholder": "Tìm gói trong {pm}...",
+    "remove_pkg_placeholder": "Chọn gói để gỡ khỏi {pm}...",
+    "empty_search": "Nhập để tìm kiếm gói...",
+    "empty_search_installed": "Nhập để tìm gói đã cài đặt..."
+  },
+  "bang": {
+    "open_in": "Mở bằng",
+    "placeholder": "!bang + từ khóa tìm kiếm…"
+  },
+  "shortcuts_viewer": {
+    "title": "Phím tắt hệ thống",
+    "subtitle": "Trình xem phím tắt",
+    "comment": "Trình xem phím tắt hệ thống tương tác"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "grid_cols": "Số cột lưới",
+  "grid_cols_comment": "Số cột lưới trong tổng quan (số hàng được tính tự động)",
+  "blur_strength": "Độ mạnh làm mờ",
+  "blur_strength_comment": "Độ làm mờ trên bản xem trước (0.0 - 1.0)",
+  "drag_follows": "Mặc định kéo theo cửa sổ",
+  "drag_follows_comment": "Hành vi khi kéo sang không gian làm việc khác (true: chuyển sang không gian đó, false: giữ nguyên).\nGiữ Shift khi thả để đảo ngược hành vi.",
+  "resize_enabled": "Đổi kích thước từ mép",
+  "resize_enabled_comment": "Cho phép đổi kích thước cửa sổ bằng cách kéo mép/góc trong Tổng quan",
+  "tab_order": "Thứ tự Alt+Tab",
+  "tab_order_comment": "xy: trái→phải, trên→dưới (đọc ngang).\nyx: trên→dưới, trái→phải (đọc dọc).\nmru: dùng gần đây nhất (kiểu Windows thực tế, focusHistoryID).",
+  "tab_reverse": "Đảo ngược hướng Alt+Tab",
+  "tab_reverse_comment": "true = Alt+Tab chuyển ngược lại như Alt+Shift+Tab",
+  "search_autofocus": "Tự động lấy nét tìm kiếm khi Alt+Tab",
+  "search_autofocus_comment": "Khi mở bằng Alt+Tab, tự động trỏ vào ô tìm kiếm (true) hoặc giữ không kích hoạt (false)",
+  "restore_cursor": "Khôi phục con trỏ khi xác nhận",
+  "restore_cursor_comment": "Khôi phục vị trí con trỏ sau mỗi lần chuyển tiêu điểm Alt+Tab.\nfalse (mặc định): chuyển tiêu điểm trực tiếp. true: giữ nguyên vị trí con trỏ.",
+  "config_header": "Tổng quan không gian làm việc — Cấu hình cố định",
+  "search_placeholder": "Tìm cửa sổ...",
+  "header_appearance": "Giao diện",
+  "bg_opacity": "Độ mờ nền"
+}

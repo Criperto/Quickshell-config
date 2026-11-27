@@ -1,0 +1,129 @@
+{
+  "privacy": {
+    "camera": "Máy ảnh",
+    "microphone": "Micrô",
+    "title": "Đang sử dụng",
+    "screen_share": "Chia sẻ màn hình",
+    "ssh_access": "Truy cập SSH",
+    "no_activity": "Không phát hiện hoạt động",
+    "view_history": "Xem nhật ký kiểm tra"
+  },
+  "recording": {
+    "start": "Bắt đầu ghi hình",
+    "stop": "Dừng",
+    "paused": "TẠM DỪNG",
+    "recording_label": "GHI",
+    "ready_to_record": "Sẵn sàng ghi hình",
+    "app_name": "Hệ thống",
+    "saved_title": "Đã lưu bản ghi",
+    "saved_body": "Bản ghi đã được lưu tại %1",
+    "manage": "Quản lý bản ghi"
+  },
+  "bluetooth": {
+    "no_adapter": "Không tìm thấy bộ điều hợp Bluetooth.",
+    "turn_on_hint": "Bật Bluetooth để xem\ncác thiết bị đã lưu.",
+    "title": "Bluetooth",
+    "state_unavailable": "· không khả dụng",
+    "state_on": "· bật",
+    "state_off": "· tắt",
+    "devices_saved": "Thiết bị đã lưu",
+    "no_saved_devices": "Không có thiết bị đã lưu.",
+    "battery_suffix": "%",
+    "manage": "Quản lý Bluetooth",
+    "error_toggle": "Không thể thay đổi trạng thái Bluetooth.",
+    "error_connect": "Không thể kết nối với thiết bị.",
+    "error_disconnect": "Không thể ngắt kết nối thiết bị."
+  },
+  "tray": {
+    "title": "Khay hệ thống",
+    "submenu": "Menu con",
+    "menu": "Menu"
+  },
+  "notifications": {
+    "title": "Thông báo",
+    "dnd": "KLM",
+    "empty": "Không có thông báo",
+    "hidden_recording": "Thông báo đã ẩn",
+    "urgent": "khẩn cấp",
+    "dnd_disabled_title": "Đã tắt Không làm phiền",
+    "dnd_disabled_body_singular": "Có 1 thông báo đến khi chế độ Không làm phiền đang bật.",
+    "dnd_disabled_body_plural": "Có %1 thông báo đến khi chế độ Không làm phiền đang bật.",
+    "similar_count": "thông báo tương tự",
+    "expand": "Xem tất cả",
+    "collapse": "Thu gọn nhóm"
+  },
+  "quicksettings": {
+    "title": "Cài đặt nhanh",
+    "nightlight": "Ánh sáng ban đêm",
+    "recording": "Ghi màn hình",
+    "at_time": "Lúc %1",
+    "until_time": "Đến %1",
+    "tray": "Khay",
+    "dnd": "Không làm phiền",
+    "gamemode": "Chế độ trò chơi",
+    "gamemode_locked": "Tiết kiệm pin",
+    "caffeine": "Caffeine",
+    "power_profile": "Nguồn điện",
+    "wallpapers": "Hình nền",
+    "calendar": "Lịch",
+    "settings": "Cài đặt",
+    "lock": "Khóa",
+    "powermenu": "Nguồn",
+    "rows_label": "hàng",
+    "custom_short": "Tạo",
+    "volume_row": "Âm lượng (toàn chiều rộng)",
+    "row_n": "Hàng",
+    "pick_tile": "Chọn nút",
+    "swap_slot": "Di chuyển",
+    "swap_hint": "Chạm vào ô khác để hoán đổi vị trí",
+    "cols_short": "cột",
+    "volume_short": "Âm",
+    "done": "Xong",
+    "min_one_required": "Phải giữ lại ít nhất 1 nút",
+    "drop_to_remove": "Thả vào đây để xóa",
+    "available_buttons": "Các nút khả dụng",
+    "drag_or_tap_hint": "Kéo hoặc chạm",
+    "all_added": "Tất cả nút đã có trên bảng điều khiển",
+    "brightness": "Độ sáng",
+    "brightness_row": "Độ sáng (toàn chiều rộng)"
+  },
+  "volume": {
+    "manage": "Quản lý âm lượng"
+  },
+  "wifi": {
+    "ethernet": "Ethernet",
+    "title": "Wi-Fi",
+    "no_adapter": "Không có bộ điều hợp Wi-Fi",
+    "disabled": "Wi-Fi đã tắt",
+    "scanning": "Đang dò tìm mạng…",
+    "no_networks": "Không tìm thấy mạng nào",
+    "connected_no_internet": "Đã kết nối, không có Internet",
+    "saved": "Đã lưu",
+    "manage": "Quản lý Wi-Fi"
+  },
+  "calendar": {
+    "today_label": "HÔM NAY:",
+    "date_copied": "Đã sao chép ngày",
+    "time_copied": "Đã sao chép giờ"
+  },
+  "battery": {
+    "charging_at": "Đang sạc ở",
+    "charging": "Đang sạc",
+    "full": "Đầy",
+    "discharging": "Đang xả pin",
+    "to_full": "đến khi đầy",
+    "remaining": "còn lại"
+  },
+  "screenshot": {
+    "app_name": "Hệ thống",
+    "saved_title": "Đã lưu ảnh chụp màn hình",
+    "saved_body": "Ảnh chụp màn hình đã lưu tại %1",
+    "area_title": "Đã lưu ảnh chụp vùng chọn",
+    "area_body": "Vùng chọn đã được lưu tại %1",
+    "cancelled": "Đã hủy chụp màn hình",
+    "error": "Lỗi chụp màn hình"
+  },
+  "powerprofile": {
+    "subtitle": "Chọn chế độ nguồn"
+  }
+}

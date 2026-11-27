@@ -1,0 +1,40 @@
+{
+  "hero": {
+    "title": "Chào mừng đến với CripertoShell",
+    "subtitle": "Hãy thiết lập một vài tùy chọn để cá nhân hóa theo ý bạn"
+  },
+  "hyprland": {
+    "title": "Cấu hình Hyprland",
+    "subtitle": "Cài đặt Hyprland cơ bản"
+  },
+  "actions": {
+    "later": "Để sau",
+    "continue": "Tiếp tục",
+    "back": "Quay lại",
+    "finish": "Hoàn tất",
+    "install": "Cài đặt",
+    "installing": "Đang cài đặt..."
+  },
+  "shell": {
+    "title": "Cấu hình Shell",
+    "subtitle": "Cài đặt Quickshell"
+  },
+  "apps": {
+    "title": "Cấu hình ứng dụng",
+    "subtitle": "Chọn và cài đặt các ứng dụng chính của bạn",
+    "cat_browsers": "Trình duyệt web",
+    "badge_installed": "Đã cài đặt",
+    "badge_default": "Mặc định",
+    "badge_pending": "Sẽ cài đặt",
+    "badge_installing": "Đang cài đặt...",
+    "install_error": "Không thể cài đặt %1",
+    "test_mode": "Chế độ thử nghiệm (dry-run)",
+    "cat_file_managers": "Trình quản lý tệp",
+    "cat_terminals": "Terminal"
+  },
+  "config": {
+    "header": "Chào mừng",
+    "show_on_boot": "Hiện trợ lý chào mừng khi khởi động",
+    "show_on_boot_comment": "Nếu bật, tự động mở trợ lý chào mừng khi khởi động shell và tắt đi sau khi hoàn tất"
+  }
+}

@@ -22,8 +22,8 @@
     "cancel_button": "Cancel",
     "success_title": "Cutout mask ready",
     "success_body": "Cutout mask for %1 was generated successfully",
-    "cancelled_title": "Cutout cancelled",
-    "cancelled_body": "Cutout mask generation was cancelled",
+    "cancelled_title": "Cutout canceled",
+    "cancelled_body": "Cutout mask generation was canceled",
     "failed_title": "Cutout mask failed",
     "failed_body": "An error occurred while generating the cutout mask"
   }

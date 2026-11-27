@@ -1,0 +1,64 @@
+{
+  "style": {
+    "title": "표시줄 스타일",
+    "comment": "상태 표시줄의 시각적 스타일 (bar | bar-curved | floating)",
+    "label_bar": "기본 표시줄",
+    "label_curved": "곡선 표시줄",
+    "label_floating": "플로팅 표시줄"
+  },
+  "floating_radius": {
+    "title": "플로팅 모서리 반경",
+    "comment": "플로팅 표시줄 모드의 모서리 반경 (-1 = Hyprland와 동기화 최대 30px, 또는 0-30px)"
+  },
+  "floating_margin": {
+    "title": "플로팅 화면 여백",
+    "comment": "플로팅 표시줄과 화면/창 가장자리 사이의 여백 (-1 = Hyprland 외부 간격, 또는 0-40px)"
+  },
+  "workspace_hide": {
+    "title": "작업 공간 숨기기",
+    "comment": "상태 표시줄에서 작업 공간을 완전히 숨기고 비활성화합니다"
+  },
+  "workspace_label": {
+    "title": "작업 공간 스타일",
+    "comment": "작업 공간 알약의 숫자 표기 방식 (아라비아 숫자 | 로마 숫자 | 일본어 숫자)",
+    "label_numbers": "숫자",
+    "label_roman": "로마 숫자",
+    "label_japanese": "일본어"
+  },
+  "workspace_hide_labels": {
+    "title": "작업 공간 번호 숨기기",
+    "comment": "작업 공간 표시기에서 숫자를 숨기고 점/원으로 표시합니다"
+  },
+  "workspace_show_labels_on_super": {
+    "title": "SUPER 키를 누를 때 번호 표시",
+    "comment": "Super 키를 누르고 있는 동안 작업 공간 번호를 표시합니다"
+  },
+  "autohide": {
+    "title": "자동 숨기기",
+    "comment": "표시줄이 숨겨지며 마우스를 가장자리로 가져가면 다시 나타납니다"
+  },
+  "position": {
+    "title": "표시줄 위치",
+    "comment": "상태 표시줄의 세로 위치 (top | bottom)",
+    "label_top": "상단",
+    "label_bottom": "하단"
+  },
+  "header_appearance": "모양",
+  "bg_opacity": "배경 투명도",
+  "applet_opacity": "애플릿 투명도",
+  "bar_height": "표시줄 높이",
+  "bar_height_comment": "상태 표시줄의 높이(픽셀, 5–50).",
+  "privacy_dot": {
+    "title": "개인정보 보호 점",
+    "comment": "상태 표시줄이 숨겨지거나 가려졌을 때 개인정보 보호 표시 점을 표시합니다"
+  },
+  "privacy_dot_animation": {
+    "title": "개인정보 보호 점 애니메이션",
+    "comment": "센서가 활성화되면 점이 상세 알약 형태로 확장됩니다"
+  },
+  "notch_space": {
+    "title": "노치 공간",
+    "comment": "노치(예: MacBook 스타일)를 피하기 위한 분리 간격(픽셀, 0-500)"
+  },
+  "config_header": "상태 표시줄 — 영구 설정"
+}

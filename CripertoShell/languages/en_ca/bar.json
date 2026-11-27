@@ -1,0 +1,64 @@
+{
+  "style": {
+    "title": "Bar style",
+    "comment": "Visual style of the status bar (bar | bar-curved | floating)",
+    "label_bar": "Bar",
+    "label_curved": "Curved bar",
+    "label_floating": "Floating bar"
+  },
+  "floating_radius": {
+    "title": "Floating corner radius",
+    "comment": "Corner radius of the floating bar mode (-1 = synced from Hyprland up to 30 px, or 0-30 px)"
+  },
+  "floating_margin": {
+    "title": "Floating screen margin",
+    "comment": "Separation margin between the floating bar and screen/window edges (-1 = Hyprland outer gap, or 0-40 px)"
+  },
+  "workspace_hide": {
+    "title": "Hide workspaces",
+    "comment": "Completely hide and disable workspaces in the bar"
+  },
+  "workspace_label": {
+    "title": "Workspace style",
+    "comment": "Representation of numbers in workspace pills (Arabic | Roman | Japanese)",
+    "label_numbers": "Numbers",
+    "label_roman": "Roman",
+    "label_japanese": "Japanese"
+  },
+  "workspace_hide_labels": {
+    "title": "Hide workspace numbers",
+    "comment": "Hide numbers in workspace indicators to show them as dots/circles"
+  },
+  "workspace_show_labels_on_super": {
+    "title": "Show numbers when holding SUPER",
+    "comment": "Show workspace numbers while holding the Super key"
+  },
+  "autohide": {
+    "title": "Auto-hide",
+    "comment": "The bar hides and reappears when the mouse moves over its edge"
+  },
+  "position": {
+    "title": "Bar position",
+    "comment": "Vertical position of the status bar (top | bottom)",
+    "label_top": "Top",
+    "label_bottom": "Bottom"
+  },
+  "header_appearance": "Appearance",
+  "bg_opacity": "Background transparency",
+  "applet_opacity": "Applet transparency",
+  "bar_height": "Bar height",
+  "bar_height_comment": "Height of the status bar in pixels (5–50).",
+  "privacy_dot": {
+    "title": "Privacy dot",
+    "comment": "Show a privacy indicator dot when the status bar is hidden or covered"
+  },
+  "privacy_dot_animation": {
+    "title": "Privacy dot animation",
+    "comment": "Expand the dot into a detailed pill when a sensor becomes active"
+  },
+  "notch_space": {
+    "title": "Notch space",
+    "comment": "Separation space in pixels (0-500) to accommodate a notch (e.g. MacBook-like)"
+  },
+  "config_header": "Status bar — persistent configuration"
+}

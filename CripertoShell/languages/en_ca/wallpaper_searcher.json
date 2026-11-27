@@ -1,0 +1,43 @@
+{
+  "header": {
+    "title": "Wallpaper Searcher",
+    "subtitle": "Interactive Online Wallpaper Explorer"
+  },
+  "search": {
+    "placeholder": "Search tags (separated by spaces)…"
+  },
+  "toggle": {
+    "nsfw": "NSFW"
+  },
+  "card": {
+    "open_original": "Open original",
+    "no_source": "No source",
+    "download": "Download",
+    "set_wallpaper": "Set as wallpaper",
+    "set_wallpaper_video_disabled": "Only available for images",
+    "nsfw_badge": "NSFW",
+    "video_badge": "VIDEO"
+  },
+  "paginator": {
+    "page": "Page"
+  },
+  "error": {
+    "no_response": "No response (no network?)",
+    "parse": "Error parsing response"
+  },
+  "notify": {
+    "downloaded_title": "Image downloaded",
+    "downloaded_body_prefix": "Saved",
+    "wallpaper_title": "Wallpaper applied",
+    "wallpaper_progress": "Downloading and applying wallpaper...",
+    "error_title": "Download error"
+  },
+  "comment": "Online wallpaper searcher and explorer (Booru / Wallhaven)",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
+  }
+}

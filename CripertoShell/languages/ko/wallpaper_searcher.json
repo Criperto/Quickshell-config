@@ -1,0 +1,43 @@
+{
+  "header": {
+    "title": "배경화면 검색기",
+    "subtitle": "대화형 온라인 배경화면 탐색기"
+  },
+  "search": {
+    "placeholder": "태그 검색 (공백으로 구분)…"
+  },
+  "toggle": {
+    "nsfw": "NSFW"
+  },
+  "card": {
+    "open_original": "원본 열기",
+    "no_source": "출처 없음",
+    "download": "다운로드",
+    "set_wallpaper": "배경화면으로 설정",
+    "set_wallpaper_video_disabled": "이미지에서만 사용 가능",
+    "nsfw_badge": "NSFW",
+    "video_badge": "동영상"
+  },
+  "paginator": {
+    "page": "페이지"
+  },
+  "error": {
+    "no_response": "응답 없음 (네트워크 연결 없음?)",
+    "parse": "응답 파싱 오류"
+  },
+  "notify": {
+    "downloaded_title": "이미지 다운로드됨",
+    "downloaded_body_prefix": "저장됨",
+    "wallpaper_title": "배경화면 적용됨",
+    "wallpaper_progress": "배경화면을 다운로드하여 적용하는 중...",
+    "error_title": "다운로드 오류"
+  },
+  "comment": "온라인 배경화면 검색기 및 탐색기 (Booru / Wallhaven)",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
+  }
+}

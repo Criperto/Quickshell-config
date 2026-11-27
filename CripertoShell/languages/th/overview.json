@@ -1,0 +1,22 @@
+{
+  "grid_cols": "คอลัมน์ตาราง",
+  "grid_cols_comment": "จำนวนคอลัมน์ในมุมมองภาพรวม (จำนวนแถวจะคำนวณอัตโนมัติ)",
+  "blur_strength": "ความแรงการเบลอ",
+  "blur_strength_comment": "ความแรงการเบลอบนภาพตัวอย่าง (0.0 - 1.0)",
+  "drag_follows": "ลากแล้วตามหน้าต่างเป็นค่าเริ่มต้น",
+  "drag_follows_comment": "พฤติกรรมเมื่อลากไปยังพื้นที่ทำงานอื่น (true: ไปยังพื้นที่ทำงานนั้น, false: ย้ายเงียบๆ)\nกด Shift ค้างไว้ขณะปล่อยเพื่อสลับพฤติกรรม",
+  "resize_enabled": "ปรับขนาดจากขอบ",
+  "resize_enabled_comment": "อนุญาตให้ปรับขนาดหน้าต่างโดยลากขอบ/มุมในมุมมองภาพรวม",
+  "tab_order": "ลำดับ Alt+Tab",
+  "tab_order_comment": "xy: ซ้าย→ขวา, บน→ล่าง (อ่านแนวนอน)\nyx: บน→ล่าง, ซ้าย→ขวา (อ่านแนวตั้ง)\nmru: ใช้ล่าสุด (สไตล์ Windows, focusHistoryID)",
+  "tab_reverse": "สลับทิศทาง Alt+Tab",
+  "tab_reverse_comment": "true = Alt+Tab วนย้อนกลับเหมือน Alt+Shift+Tab",
+  "search_autofocus": "โฟกัสช่องค้นหาอัตโนมัติเมื่อ Alt+Tab",
+  "search_autofocus_comment": "เมื่อเปิดด้วย Alt+Tab ให้โฟกัสที่ช่องค้นหา (true) หรือปล่อยไว้ไม่โฟกัส (false)",
+  "restore_cursor": "คืนตำแหน่งเคอร์เซอร์เมื่อยืนยัน",
+  "restore_cursor_comment": "คืนค่าตำแหน่งเคอร์เซอร์ทุกครั้งที่เปลี่ยนโฟกัสด้วย Alt+Tab\nfalse (ค่าเริ่มต้น): โฟกัสโดยตรง true: เคอร์เซอร์อยู่ที่เดิม",
+  "config_header": "ภาพรวมพื้นที่ทำงาน — การตั้งค่าถาวร",
+  "search_placeholder": "ค้นหาหน้าต่าง...",
+  "header_appearance": "รูปลักษณ์",
+  "bg_opacity": "ความทึบพื้นหลัง"
+}

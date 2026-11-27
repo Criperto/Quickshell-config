@@ -1,0 +1,43 @@
+{
+  "header": {
+    "title": "Tìm kiếm hình nền",
+    "subtitle": "Trình khám phá hình nền trực tuyến tương tác"
+  },
+  "search": {
+    "placeholder": "Tìm thẻ (cách nhau bằng dấu cách)…"
+  },
+  "toggle": {
+    "nsfw": "NSFW"
+  },
+  "card": {
+    "open_original": "Mở ảnh gốc",
+    "no_source": "Không có nguồn",
+    "download": "Tải xuống",
+    "set_wallpaper": "Đặt làm hình nền",
+    "set_wallpaper_video_disabled": "Chỉ khả dụng cho hình ảnh",
+    "nsfw_badge": "NSFW",
+    "video_badge": "VIDEO"
+  },
+  "paginator": {
+    "page": "Trang"
+  },
+  "error": {
+    "no_response": "Không có phản hồi (mất mạng?)",
+    "parse": "Lỗi phân tích phản hồi"
+  },
+  "notify": {
+    "downloaded_title": "Đã tải xuống ảnh",
+    "downloaded_body_prefix": "Đã lưu",
+    "wallpaper_title": "Đã áp dụng hình nền",
+    "wallpaper_progress": "Đang tải xuống và áp dụng hình nền...",
+    "error_title": "Lỗi tải xuống"
+  },
+  "comment": "Trình tìm kiếm và khám phá hình nền trực tuyến (Booru / Wallhaven)",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
+  }
+}

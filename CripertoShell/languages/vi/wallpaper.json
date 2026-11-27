@@ -1,0 +1,30 @@
+{
+  "title": "Hình nền",
+  "files_count": "tệp",
+  "loading": "Đang tải hình nền…",
+  "applying": "Đang áp dụng hình nền…",
+  "no_dir_warning": "⚠  Chưa cấu hình thư mục hình nền.\nĐặt wallpaperDir trong Cài đặt → Hình nền, hoặc trực tiếp trong wallpaper.conf",
+  "sort": {
+    "button": "Sắp xếp",
+    "name_asc": "Tên  A → Z",
+    "name_desc": "Tên  Z → A",
+    "date_desc": "Mới nhất trước",
+    "date_asc": "Cũ nhất trước",
+    "random": "Ngẫu nhiên"
+  },
+  "selector_title": "Đổi hình nền",
+  "selector_subtitle": "Chọn hình nền",
+  "selector_comment": "Trình chọn hình nền tương tác",
+  "mask": {
+    "generating_title": "Đang tạo mặt nạ tách nền",
+    "generating_body": "Đang tạo mặt nạ tách nền cho %1",
+    "generating_body_monitor": "Đang tạo mặt nạ tách nền cho %1 (Màn hình %2)",
+    "cancel_button": "Hủy",
+    "success_title": "Mặt nạ tách nền đã sẵn sàng",
+    "success_body": "Đã tạo thành công mặt nạ tách nền cho %1",
+    "cancelled_title": "Đã hủy tách nền",
+    "cancelled_body": "Đã hủy quá trình tạo mặt nạ tách nền",
+    "failed_title": "Tạo mặt nạ tách nền thất bại",
+    "failed_body": "Đã xảy ra lỗi khi tạo mặt nạ tách nền"
+  }
+}

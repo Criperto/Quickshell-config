@@ -1,0 +1,22 @@
+{
+  "grid_cols": "그리드 열 수",
+  "grid_cols_comment": "오버뷰의 그리드 열 수 (행은 자동으로 계산됨)",
+  "blur_strength": "흐림 강도",
+  "blur_strength_comment": "미리보기의 흐림 강도 (0.0 - 1.0)",
+  "drag_follows": "드래그 시 기본적으로 창 따라가기",
+  "drag_follows_comment": "다른 작업 공간으로 드래그할 때의 동작 (true: 작업 공간으로 이동, false: 조용히 이동).\n놓을 때 Shift 키를 누르면 동작이 반전됩니다.",
+  "resize_enabled": "가장자리에서 크기 조절",
+  "resize_enabled_comment": "오버뷰에서 가장자리/모서리를 드래그하여 창 크기를 조절할 수 있도록 허용",
+  "tab_order": "Alt+Tab 순서",
+  "tab_order_comment": "xy: 왼쪽→오른쪽, 위→아래 (가로 읽기).\nyx: 위→아래, 왼쪽→오른쪽 (세로 읽기).\nmru: 최근 사용 순 (Windows 스타일, focusHistoryID).",
+  "tab_reverse": "Alt+Tab 방향 반전",
+  "tab_reverse_comment": "true = Alt+Tab이 Alt+Shift+Tab처럼 역순으로 순환합니다",
+  "search_autofocus": "Alt+Tab 시 검색 자동 포커스",
+  "search_autofocus_comment": "Alt+Tab으로 열 때 검색 입력란에 포커스(true) 또는 비활성 유지(false)",
+  "restore_cursor": "확인 시 커서 복원",
+  "restore_cursor_comment": "각 Alt+Tab 포커스 전환 시 커서 위치를 복원합니다.\nfalse(기본값): 직접 포커스 전환. true: 커서가 있던 위치 유지.",
+  "config_header": "작업 공간 오버뷰 — 영구 설정",
+  "search_placeholder": "창 검색...",
+  "header_appearance": "모양",
+  "bg_opacity": "배경 불투명도"
+}

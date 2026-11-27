@@ -383,7 +383,7 @@ PanelWindow {
                     var d = clockBox.dateObj
                     var dayName = days[d.getDay()]
                     var monthName = months[d.getMonth()]
-                    if (I18n.currentLanguage === "en") {
+                    if (I18n.currentLanguage === "en" || I18n.currentLanguage === "en_ca") {
                         var monthsTitle = I18n.tArr("common.calendar.months_title")
                         if (monthsTitle.length > 0) monthName = monthsTitle[d.getMonth()]
                         return dayName + ", " + monthName + " " + d.getDate()

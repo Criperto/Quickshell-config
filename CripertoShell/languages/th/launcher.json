@@ -1,0 +1,66 @@
+{
+  "search_placeholder": "ค้นหาแอปพลิเคชัน…",
+  "clip_placeholder": "เลือกเพื่อคัดลอก…",
+  "apps": "แอปพลิเคชัน",
+  "dock": {
+    "pin": "ปักหมุดไว้ที่ dock",
+    "unpin": "เลิกปักหมุดจาก dock",
+    "actions_header": "การทำงาน",
+    "force_close": "บังคับปิด",
+    "pin_limit_title": "ถึงขีดจำกัดการปักหมุดแล้ว",
+    "pin_limit_body": "ไม่สามารถปักหมุดเกิน %1 แอป เพื่อให้แอปที่เปิดอยู่ยังคงมองเห็นได้"
+  },
+  "file_explorer": {
+    "open_folder": " เปิดโฟลเดอร์",
+    "navigation_hint": "Enter: เปิด  ·  ..: ย้อนกลับ"
+  },
+  "general_menu": {
+    "placeholder_main": "เมนูทั่วไป — เลือกตัวเลือก...",
+    "applications": "แอปพลิเคชัน",
+    "file_explorer": "ตัวจัดการไฟล์",
+    "wallpaper_selector": "ตัวเลือกวอลเปเปอร์",
+    "packages": "แพ็กเกจ",
+    "notifications": "การแจ้งเตือน",
+    "energy_modes": "โหมดพลังงาน",
+    "emoji_picker": "ตัวเลือกอิโมจิ",
+    "shortcuts": "ทางลัด",
+    "configuration": "การตั้งค่า",
+    "config_quickshell": "การตั้งค่า Quickshell",
+    "config_hyprland": "การตั้งค่า Hyprland",
+    "system": "ระบบ",
+    "qs_control": "ควบคุม Quickshell",
+    "qs_soft_reload": "โหลดซ้ำแบบนุ่มนวล",
+    "qs_hard_reload": "โหลดซ้ำแบบเต็มรูปแบบ",
+    "qs_view_logs": "ดูบันทึก (เรียลไทม์)",
+    "back": "ย้อนกลับ",
+    "pacman_title": "ตัวจัดการ Pacman",
+    "aur_yay_title": "AUR (yay)",
+    "aur_paru_title": "AUR (paru)",
+    "flatpak_title": "ตัวจัดการ Flatpak",
+    "install_pkg": "ติดตั้งแพ็กเกจ",
+    "remove_pkg": "ลบแพ็กเกจ",
+    "remove_pkg_deps": "ลบแพ็กเกจและส่วนประกอบที่เกี่ยวข้อง",
+    "update_system": "อัปเดตระบบ",
+    "repair_pm": "ซ่อมแซมตัวจัดการ",
+    "toggle_dnd": "ห้ามรบกวน (DND)",
+    "clear_history": "ล้างประวัติทั้งหมด",
+    "power_save": "ประหยัดพลังงาน",
+    "balance": "สมดุล",
+    "performance": "ประสิทธิภาพสูง",
+    "active": "เปิดใช้งาน",
+    "inactive": "ปิดใช้งาน",
+    "search_pkg_placeholder": "ค้นหาแพ็กเกจใน {pm}...",
+    "remove_pkg_placeholder": "เลือกแพ็กเกจที่จะลบออกจาก {pm}...",
+    "empty_search": "พิมพ์เพื่อค้นหาแพ็กเกจ...",
+    "empty_search_installed": "พิมพ์เพื่อค้นหาแพ็กเกจที่ติดตั้งไว้..."
+  },
+  "bang": {
+    "open_in": "เปิดใน",
+    "placeholder": "!bang + คำค้นหา…"
+  },
+  "shortcuts_viewer": {
+    "title": "ทางลัดระบบ",
+    "subtitle": "ตัวดูแป้นพิมพ์ลัด",
+    "comment": "ตัวดูแป้นพิมพ์ลัดระบบแบบโต้ตอบ"
+  }
+}

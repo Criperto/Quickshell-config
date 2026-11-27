@@ -1,0 +1,138 @@
+{
+  "title": "키친 싱크",
+  "sections": {
+    "typography": "타이포그래피",
+    "buttons": "버튼",
+    "inputs": "텍스트 필드",
+    "switches": "스위치 및 체크박스",
+    "sliders": "슬라이더 및 진행률",
+    "pills": "알약 및 배지",
+    "cards": "중첩 카드",
+    "list": "항목 목록",
+    "palette": "색상 팔레트",
+    "banners": "상태 배너",
+    "icons": "아이콘",
+    "empty": "빈 상태",
+    "charts": "대화형 실시간 텔레메트리"
+  },
+  "title_subtitle": "프리미엄 상호작용 및 UI 텔레메트리 쇼케이스",
+  "version_badge": "PRO",
+  "tabs": {
+    "controls": "컨트롤",
+    "visuals": "시각 요소",
+    "feedback": "피드백",
+    "analytics": "분석"
+  },
+  "typography": {
+    "display": "디스플레이 제목 — 22px 굵게",
+    "heading": "제목 — 16px 굵게",
+    "body": "본문 텍스트 — 13px 보통",
+    "secondary": "보조 텍스트 — 12px 흐리게",
+    "caption": "캡션 대문자 · 자간 1.5",
+    "code": "고정폭 · 코드 · 11px",
+    "sample_display": "디스플레이 헤더 굵게",
+    "sample_heading": "섹션 카테고리 헤더",
+    "sample_body": "사용자 설명을 위한 표준 인터페이스 본문입니다.",
+    "sample_caption": "흐린 대비가 적용된 보조 캡션 텍스트입니다.",
+    "sample_code": "qs-reload"
+  },
+  "buttons": {
+    "primary": "기본",
+    "secondary": "보조",
+    "destructive": "삭제/위험",
+    "action": "동작"
+  },
+  "inputs": {
+    "search_placeholder": "무엇이든 검색...",
+    "search_placeholder_v2": "시스템 설정 검색...",
+    "name_label": "이름",
+    "name_sample": "Tomas",
+    "admin_label": "관리자 ID",
+    "disabled_label": "비활성화됨",
+    "readonly_sample": "읽기 전용"
+  },
+  "switches": {
+    "on": "사용함",
+    "off": "사용 안 함",
+    "on_state": "활성 상태",
+    "off_state": "비활성 상태",
+    "option_a": "옵션 A",
+    "option_b": "옵션 B",
+    "radio_a": "라디오 A",
+    "radio_b": "라디오 B",
+    "checkbox_a": "체크박스 옵션 A",
+    "checkbox_b": "체크박스 옵션 B",
+    "radio_x": "라디오 선택 X",
+    "radio_y": "라디오 선택 Y"
+  },
+  "sliders": {
+    "volume": "볼륨",
+    "download": "다운로드",
+    "volume_v2": "시스템 볼륨",
+    "download_v2": "텔레메트리 에셋 다운로드"
+  },
+  "pills": {
+    "active": "활성",
+    "beta": "베타",
+    "connected": "연결됨",
+    "warning": "경고",
+    "archived": "보관됨",
+    "stable": "안정",
+    "pending": "대기 중",
+    "muted_lbl": "음소거"
+  },
+  "cards": {
+    "level_1": "카드 레벨 1",
+    "level_2": "카드 레벨 2 (중첩)",
+    "level_2_body": "테두리와 배경이 점진적으로 깊어져 시각적 계층 구조를 형성합니다. 각 레벨마다 배경 휘도가 낮아집니다.",
+    "tier_1": "1단계 중첩 카드",
+    "tier_2": "2단계 내장 상자",
+    "tier_2_body": "물리적 레이어링과 그림자 깊이 계층을 보여줍니다."
+  },
+  "list": {
+    "bluetooth_title": "Bluetooth",
+    "bluetooth_sub": "연결됨 · Sony WH-1000XM5",
+    "wifi_title": "Wi-Fi",
+    "wifi_sub": "HomeNetwork · 72 Mbps",
+    "notifications_title": "알림",
+    "notifications_sub": "읽지 않음 3개"
+  },
+  "banners": {
+    "success": "작업이 성공적으로 완료되었습니다.",
+    "warning": "경고: 이 작업은 되돌릴 수 없습니다.",
+    "error": "오류: 서버에 연결할 수 없습니다.",
+    "success_v2": "작업이 성공적으로 완료되었습니다. 모든 텔레메트리 패킷이 확인되었습니다.",
+    "error_v2": "연결 실패: 시스템 텔레메트리 엔드포인트에 연결할 수 없습니다."
+  },
+  "icons": {
+    "settings": "설정",
+    "notifications": "알림",
+    "bluetooth": "Bluetooth",
+    "wifi": "Wi-Fi",
+    "music": "음악",
+    "search": "검색",
+    "action": "동작",
+    "lock": "잠금",
+    "camera": "카메라",
+    "keyboard": "키보드",
+    "terminal": "터미널",
+    "loading": "불러오는 중"
+  },
+  "empty": {
+    "title": "결과 없음",
+    "hint": "다른 검색어를 시도해 보세요.",
+    "title_v2": "등록된 항목 없음",
+    "hint_v2": "데이터베이스 항목을 가져오려면 검색 필터 매개변수를 조정하세요."
+  },
+  "charts": {
+    "cpu_label": "CPU 텔레메트리",
+    "cpu_unit": "부하",
+    "temp_label": "시스템 온도",
+    "temp_unit": "안정",
+    "temp_value": "47.2°C",
+    "time_20s": "20초 전",
+    "time_10s": "10초 전",
+    "time_now": "실시간",
+    "tooltip_load": "부하"
+  }
+}

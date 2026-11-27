@@ -1,0 +1,8 @@
+{
+  "title": "Đăng xuất",
+  "buttons": {
+    "lock": "Khóa",
+    "task_manager": "Trình quản lý tác vụ"
+  },
+  "hint": "Nhấn Esc để hủy"
+}

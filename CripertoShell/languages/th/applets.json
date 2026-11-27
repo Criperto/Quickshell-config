@@ -1,0 +1,129 @@
+{
+  "privacy": {
+    "camera": "กล้อง",
+    "microphone": "ไมโครโฟน",
+    "title": "กำลังใช้งานอยู่",
+    "screen_share": "การแชร์หน้าจอ",
+    "ssh_access": "การเข้าถึง SSH",
+    "no_activity": "ไม่พบกิจกรรม",
+    "view_history": "ดูประวัติการตรวจสอบ"
+  },
+  "recording": {
+    "start": "เริ่มบันทึก",
+    "stop": "หยุด",
+    "paused": "หยุดชั่วคราว",
+    "recording_label": "บันทึก",
+    "ready_to_record": "พร้อมบันทึก",
+    "app_name": "ระบบ",
+    "saved_title": "บันทึกวิดีโอแล้ว",
+    "saved_body": "บันทึกวิดีโอไว้ที่ %1",
+    "manage": "จัดการการบันทึก"
+  },
+  "bluetooth": {
+    "no_adapter": "ไม่พบอะแดปเตอร์ Bluetooth",
+    "turn_on_hint": "เปิด Bluetooth เพื่อดู\nอุปกรณ์ที่บันทึกไว้",
+    "title": "Bluetooth",
+    "state_unavailable": "· ไม่พร้อมใช้งาน",
+    "state_on": "· เปิด",
+    "state_off": "· ปิด",
+    "devices_saved": "อุปกรณ์ที่บันทึกไว้",
+    "no_saved_devices": "ไม่มีอุปกรณ์ที่บันทึกไว้",
+    "battery_suffix": "%",
+    "manage": "จัดการ Bluetooth",
+    "error_toggle": "ไม่สามารถเปลี่ยนสถานะ Bluetooth ได้",
+    "error_connect": "ไม่สามารถเชื่อมต่ออุปกรณ์ได้",
+    "error_disconnect": "ไม่สามารถตัดการเชื่อมต่ออุปกรณ์ได้"
+  },
+  "tray": {
+    "title": "ถาดระบบ",
+    "submenu": "เมนูย่อย",
+    "menu": "เมนู"
+  },
+  "notifications": {
+    "title": "การแจ้งเตือน",
+    "dnd": "ห้ามรบกวน",
+    "empty": "ไม่มีการแจ้งเตือน",
+    "hidden_recording": "ซ่อนการแจ้งเตือนอยู่",
+    "urgent": "เร่งด่วน",
+    "dnd_disabled_title": "ปิดโหมดห้ามรบกวนแล้ว",
+    "dnd_disabled_body_singular": "มีการแจ้งเตือน 1 รายการเข้ามาขณะเปิดโหมดห้ามรบกวน",
+    "dnd_disabled_body_plural": "มีการแจ้งเตือน %1 รายการเข้ามาขณะเปิดโหมดห้ามรบกวน",
+    "similar_count": "การแจ้งเตือนที่คล้ายกัน",
+    "expand": "ดูทั้งหมด",
+    "collapse": "ยุบกลุ่ม"
+  },
+  "quicksettings": {
+    "title": "การตั้งค่าด่วน",
+    "nightlight": "แสงกลางคืน",
+    "recording": "บันทึกหน้าจอ",
+    "at_time": "เมื่อ %1",
+    "until_time": "จนถึง %1",
+    "tray": "ถาดระบบ",
+    "dnd": "ห้ามรบกวน",
+    "gamemode": "โหมดเกม",
+    "gamemode_locked": "ประหยัดพลังงาน",
+    "caffeine": "Caffeine",
+    "power_profile": "พลังงาน",
+    "wallpapers": "วอลเปเปอร์",
+    "calendar": "ปฏิทิน",
+    "settings": "การตั้งค่า",
+    "lock": "ล็อกหน้าจอ",
+    "powermenu": "พลังงาน",
+    "rows_label": "แถว",
+    "custom_short": "สร้าง",
+    "volume_row": "ระดับเสียง (เต็มความกว้าง)",
+    "row_n": "แถว",
+    "pick_tile": "เลือกปุ่ม",
+    "swap_slot": "ย้าย",
+    "swap_hint": "แตะช่องอื่นเพื่อสลับตำแหน่ง",
+    "cols_short": "คอลัมน์",
+    "volume_short": "เสียง",
+    "done": "เสร็จสิ้น",
+    "min_one_required": "ต้องเหลือปุ่มอย่างน้อย 1 ปุ่ม",
+    "drop_to_remove": "วางที่นี่เพื่อลบ",
+    "available_buttons": "ปุ่มที่ใช้ได้",
+    "drag_or_tap_hint": "ลากหรือแตะ",
+    "all_added": "ปุ่มทั้งหมดอยู่บนแผงแล้ว",
+    "brightness": "ความสว่าง",
+    "brightness_row": "ความสว่าง (เต็มความกว้าง)"
+  },
+  "volume": {
+    "manage": "จัดการระดับเสียง"
+  },
+  "wifi": {
+    "ethernet": "อีเทอร์เน็ต",
+    "title": "Wi-Fi",
+    "no_adapter": "ไม่มีอะแดปเตอร์ Wi-Fi ที่ใช้งานได้",
+    "disabled": "ปิดใช้งาน Wi-Fi แล้ว",
+    "scanning": "กำลังค้นหาเครือข่าย…",
+    "no_networks": "ไม่พบเครือข่าย",
+    "connected_no_internet": "เชื่อมต่อแล้ว ไม่มีอินเทอร์เน็ต",
+    "saved": "บันทึกไว้",
+    "manage": "จัดการ Wi-Fi"
+  },
+  "calendar": {
+    "today_label": "วันนี้:",
+    "date_copied": "คัดลอกวันที่แล้ว",
+    "time_copied": "คัดลอกเวลาแล้ว"
+  },
+  "battery": {
+    "charging_at": "กำลังชาร์จที่",
+    "charging": "กำลังชาร์จ",
+    "full": "เต็ม",
+    "discharging": "กำลังใช้แบตเตอรี่",
+    "to_full": "จนกว่าจะเต็ม",
+    "remaining": "คงเหลือ"
+  },
+  "screenshot": {
+    "app_name": "ระบบ",
+    "saved_title": "บันทึกภาพหน้าจอแล้ว",
+    "saved_body": "บันทึกภาพหน้าจอไว้ที่ %1",
+    "area_title": "บันทึกภาพพื้นที่ที่เลือกแล้ว",
+    "area_body": "บันทึกส่วนที่เลือกไว้ที่ %1",
+    "cancelled": "ยกเลิกการจับภาพหน้าจอแล้ว",
+    "error": "เกิดข้อผิดพลาดในการจับภาพหน้าจอ"
+  },
+  "powerprofile": {
+    "subtitle": "เลือกโหมดพลังงาน"
+  }
+}

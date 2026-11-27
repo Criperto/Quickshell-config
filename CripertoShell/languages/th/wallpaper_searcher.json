@@ -1,0 +1,43 @@
+{
+  "header": {
+    "title": "ค้นหาวอลเปเปอร์",
+    "subtitle": "ตัวสำรวจวอลเปเปอร์ออนไลน์แบบโต้ตอบ"
+  },
+  "search": {
+    "placeholder": "ค้นหาแท็ก (คั่นด้วยเว้นวรรค)…"
+  },
+  "toggle": {
+    "nsfw": "NSFW"
+  },
+  "card": {
+    "open_original": "เปิดต้นฉบับ",
+    "no_source": "ไม่มีแหล่งที่มา",
+    "download": "ดาวน์โหลด",
+    "set_wallpaper": "ตั้งเป็นวอลเปเปอร์",
+    "set_wallpaper_video_disabled": "ใช้ได้เฉพาะรูปภาพเท่านั้น",
+    "nsfw_badge": "NSFW",
+    "video_badge": "วิดีโอ"
+  },
+  "paginator": {
+    "page": "หน้า"
+  },
+  "error": {
+    "no_response": "ไม่มีการตอบกลับ (ไม่มีเครือข่าย?)",
+    "parse": "เกิดข้อผิดพลาดในการแยกวิเคราะห์ข้อมูล"
+  },
+  "notify": {
+    "downloaded_title": "ดาวน์โหลดรูปภาพแล้ว",
+    "downloaded_body_prefix": "บันทึกแล้ว",
+    "wallpaper_title": "ตั้งค่าวอลเปเปอร์แล้ว",
+    "wallpaper_progress": "กำลังดาวน์โหลดและตั้งค่าวอลเปเปอร์...",
+    "error_title": "ข้อผิดพลาดในการดาวน์โหลด"
+  },
+  "comment": "ตัวค้นหาและสำรวจวอลเปเปอร์ออนไลน์ (Booru / Wallhaven)",
+  "actions": {
+    "yande_re": "yande.re",
+    "konachan": "Konachan",
+    "safebooru": "Safebooru",
+    "danbooru": "Danbooru",
+    "wallhaven": "Wallhaven"
+  }
+}

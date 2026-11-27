@@ -1,0 +1,8 @@
+{
+  "title": "Logout",
+  "buttons": {
+    "lock": "Lock",
+    "task_manager": "Task manager"
+  },
+  "hint": "Esc to cancel"
+}

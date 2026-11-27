@@ -682,7 +682,7 @@
         "applying_changes": "Applying changes...",
         "ui_updated": "Interface language updated",
         "system_updated": "System language updated successfully",
-        "system_error": "Error updating system language (sudo failed or cancelled)",
+        "system_error": "Error updating system language (sudo failed or canceled)",
         "keyboard_updated": "Keyboard layout updated",
         "keyboard_error": "Error updating keyboard layout",
         "spell_title": "Spell Checker",

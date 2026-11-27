@@ -1,0 +1,138 @@
+{
+  "title": "Kitchen Sink",
+  "sections": {
+    "typography": "KIỂU CHỮ",
+    "buttons": "NÚT BẤM",
+    "inputs": "TRƯỜNG VĂN BẢN",
+    "switches": "CÔNG TẮC VÀ HỘP KIỂM",
+    "sliders": "THANH TRƯỢT VÀ TIẾN TRÌNH",
+    "pills": "THẺ VÀ HUY HIỆU",
+    "cards": "THẺ LỒNG NHAU",
+    "list": "DANH SÁCH MỤC",
+    "palette": "BẢNG MÀU",
+    "banners": "BIỂU NGỮ TRẠNG THÁI",
+    "icons": "BIỂU TƯỢNG",
+    "empty": "TRẠNG THÁI TRỐNG",
+    "charts": "ĐO LƯỜNG THỜI GIAN THỰC TƯƠNG TÁC"
+  },
+  "title_subtitle": "Trưng bày tương tác cao cấp & đo lường giao diện",
+  "version_badge": "PRO",
+  "tabs": {
+    "controls": "Điều khiển",
+    "visuals": "Hình ảnh",
+    "feedback": "Phản hồi",
+    "analytics": "Phân tích"
+  },
+  "typography": {
+    "display": "Tiêu đề hiển thị — 22px Đậm",
+    "heading": "Tiêu đề — 16px Đậm",
+    "body": "Văn bản nội dung — 13px thường",
+    "secondary": "Văn bản phụ — 12px mờ",
+    "caption": "CHÚ THÍCH IN HOA · GIÃN CHỮ 1.5",
+    "code": "đơn cách · mã · 11px",
+    "sample_display": "Tiêu đề hiển thị đậm",
+    "sample_heading": "Tiêu đề danh mục phần",
+    "sample_body": "Nội dung giao diện chuẩn cho phần mô tả người dùng.",
+    "sample_caption": "Văn bản chú thích hỗ trợ với độ tương phản dịu.",
+    "sample_code": "qs-reload"
+  },
+  "buttons": {
+    "primary": "Chính",
+    "secondary": "Phụ",
+    "destructive": "Nguy hiểm",
+    "action": "Hành động"
+  },
+  "inputs": {
+    "search_placeholder": "Tìm kiếm nội dung...",
+    "search_placeholder_v2": "Tìm kiếm cấu hình hệ thống...",
+    "name_label": "Tên",
+    "name_sample": "Tomas",
+    "admin_label": "Danh tính quản trị viên",
+    "disabled_label": "Đã tắt",
+    "readonly_sample": "Chỉ đọc"
+  },
+  "switches": {
+    "on": "Đã bật",
+    "off": "Đã tắt",
+    "on_state": "Trạng thái bật",
+    "off_state": "Trạng thái tắt",
+    "option_a": "Tùy chọn A",
+    "option_b": "Tùy chọn B",
+    "radio_a": "Nút chọn A",
+    "radio_b": "Nút chọn B",
+    "checkbox_a": "Hộp kiểm A",
+    "checkbox_b": "Hộp kiểm B",
+    "radio_x": "Lựa chọn X",
+    "radio_y": "Lựa chọn Y"
+  },
+  "sliders": {
+    "volume": "Âm lượng",
+    "download": "Tải xuống",
+    "volume_v2": "Âm lượng hệ thống",
+    "download_v2": "Tải xuống tài nguyên đo lường"
+  },
+  "pills": {
+    "active": "Hoạt động",
+    "beta": "Beta",
+    "connected": "Đã kết nối",
+    "warning": "Cảnh báo",
+    "archived": "Đã lưu trữ",
+    "stable": "Ổn định",
+    "pending": "Đang chờ",
+    "muted_lbl": "Đã tắt tiếng"
+  },
+  "cards": {
+    "level_1": "Thẻ cấp 1",
+    "level_2": "Thẻ cấp 2 (lồng nhau)",
+    "level_2_body": "Viền và nền đậm dần để tạo phân cấp thị giác. Mỗi cấp giảm độ sáng của nền.",
+    "tier_1": "Thẻ lồng nhau tầng một",
+    "tier_2": "Hộp nhúng tầng hai",
+    "tier_2_body": "Minh họa phân lớp vật lý và phân cấp độ nổi bóng đổ."
+  },
+  "list": {
+    "bluetooth_title": "Bluetooth",
+    "bluetooth_sub": "Đã kết nối · Sony WH-1000XM5",
+    "wifi_title": "Wi-Fi",
+    "wifi_sub": "HomeNetwork · 72 Mbps",
+    "notifications_title": "Thông báo",
+    "notifications_sub": "3 chưa đọc"
+  },
+  "banners": {
+    "success": "Thao tác hoàn tất thành công.",
+    "warning": "Cảnh báo: hành động này không thể hoàn tác.",
+    "error": "Lỗi: không thể kết nối tới máy chủ.",
+    "success_v2": "Nhiệm vụ hoàn tất thành công. Đã xác minh toàn bộ gói đo lường.",
+    "error_v2": "Lỗi kết nối: không thể truy cập điểm cuối đo lường hệ thống."
+  },
+  "icons": {
+    "settings": "Cài đặt",
+    "notifications": "Thông báo",
+    "bluetooth": "Bluetooth",
+    "wifi": "Wi-Fi",
+    "music": "Âm nhạc",
+    "search": "Tìm kiếm",
+    "action": "Hành động",
+    "lock": "Khóa",
+    "camera": "Máy ảnh",
+    "keyboard": "Bàn phím",
+    "terminal": "Terminal",
+    "loading": "Đang tải"
+  },
+  "empty": {
+    "title": "Không có kết quả",
+    "hint": "Thử từ khóa tìm kiếm khác.",
+    "title_v2": "Chưa có mục nào được đăng ký",
+    "hint_v2": "Điều chỉnh bộ lọc tìm kiếm để lấy dữ liệu từ cơ sở dữ liệu."
+  },
+  "charts": {
+    "cpu_label": "ĐO LƯỜNG CPU",
+    "cpu_unit": "tải",
+    "temp_label": "NHIỆT ĐỘ HỆ THỐNG",
+    "temp_unit": "ổn định",
+    "temp_value": "47.2°C",
+    "time_20s": "20 giây trước",
+    "time_10s": "10 giây trước",
+    "time_now": "Thời gian thực",
+    "tooltip_load": "Tải"
+  }
+}

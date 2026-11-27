@@ -1,0 +1,30 @@
+{
+  "capslock_on": "Caps Lock: 켜짐",
+  "capslock_off": "Caps Lock: 꺼짐",
+  "urgency_critical": "긴급",
+  "urgency_normal": "보통",
+  "urgency_low": "낮음",
+  "bluetooth": {
+    "connected": "연결됨",
+    "disconnected": "연결 끊김"
+  },
+  "usb": {
+    "connected": "연결됨",
+    "disconnected": "연결 끊김",
+    "generic_device": "USB 장치"
+  },
+  "kblayout": {
+    "spanish": "스페인어",
+    "english_us": "영어 (미국)",
+    "english_uk": "영어 (영국)",
+    "french": "프랑스어",
+    "german": "독일어",
+    "italian": "이탈리아어",
+    "portuguese": "포르투갈어",
+    "russian": "러시아어",
+    "japanese": "일본어",
+    "chinese": "중국어",
+    "korean": "한국어",
+    "arabic": "아랍어"
+  }
+}
