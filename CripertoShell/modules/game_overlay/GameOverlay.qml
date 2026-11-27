@@ -114,7 +114,7 @@ PanelWindow {
         { icon: "screen-record",     label: I18n.t("gameoverlay.recording.menu_label", "Grabación"),    source: Qt.resolvedUrl("RecordingMenu.qml") },
         { icon: "audio-volume-high", label: I18n.t("gameoverlay.audio.menu_label", "Audio"),            source: Qt.resolvedUrl("AudioMenu.qml") },
         { icon: "music-note",        label: I18n.t("gameoverlay.media.menu_label", "Multimedia"),       source: Qt.resolvedUrl("MultimediaMenu.qml") },
-        { icon: "stats",             label: I18n.t("gameoverlay.stats.menu_label", "Estadísticas"),     source: Qt.resolvedUrl("StatsMenu.qml") },
+        { icon: "chart-line",        label: I18n.t("gameoverlay.stats.menu_label", "Estadísticas"),     source: Qt.resolvedUrl("StatsMenu.qml") },
         { icon: "battery",           label: I18n.t("gameoverlay.power.menu_label", "Energía"),          source: Qt.resolvedUrl("PowerMenu.qml") },
         { icon: "settings",          label: I18n.t("gameoverlay.settings.menu_label", "Configuración"), source: Qt.resolvedUrl("SettingsMenu.qml") }
     ]
