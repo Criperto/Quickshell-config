@@ -1614,10 +1614,21 @@ Scope {
 
                             HoverHandler {
                                 id: dockHoverHandler
+
+                                function _coordFromScene(pt) {
+                                    return surfaceRoot.isHorizontal
+                                        ? (pt.x - dockWin.width / 2)
+                                        : (pt.y - (dockWin.height / 2 + screenScope._verticalCenterOffset))
+                                }
+
+                                function _perpFromScene(pt) {
+                                    return surfaceRoot.isHorizontal
+                                        ? (surfaceRoot.myPosition === "bottom" ? (dockWin.height - pt.y) : pt.y)
+                                        : (surfaceRoot.myPosition === "right"  ? (dockWin.width - pt.x)  : pt.x)
+                                }
+
                                 onPointChanged: {
-                                    var perp = surfaceRoot.isHorizontal
-                                        ? (surfaceRoot.myPosition === "bottom" ? (dockHitArea.height - point.position.y) : point.position.y)
-                                        : (surfaceRoot.myPosition === "right"  ? (dockHitArea.width - point.position.x)  : point.position.x)
+                                    var perp = _perpFromScene(point.scenePosition)
 
                                     var maxAllowedReach = screenScope._maxVisualIconReach + (screenScope.dragActive ? 18 : 2)
                                     if (DockConfig.macosAnimation && !screenScope.dragActive && perp > maxAllowedReach) {
@@ -1638,15 +1649,13 @@ Scope {
                                         hideDebounce.stop()
                                     }
 
-                                    screenScope._mouseCoordFromCenter = surfaceRoot.isHorizontal
-                                        ? (point.position.x - dockHitArea.width / 2)
-                                        : (point.position.y - dockHitArea.height / 2)
+                                    var nextCoord = _coordFromScene(point.scenePosition)
+                                    if (screenScope._mouseCoordFromCenter !== nextCoord)
+                                        screenScope._mouseCoordFromCenter = nextCoord
                                 }
                                 onHoveredChanged: {
                                     if (hovered) {
-                                        var perp = surfaceRoot.isHorizontal
-                                            ? (surfaceRoot.myPosition === "bottom" ? (dockHitArea.height - point.position.y) : point.position.y)
-                                            : (surfaceRoot.myPosition === "right"  ? (dockHitArea.width - point.position.x)  : point.position.x)
+                                        var perp = _perpFromScene(point.scenePosition)
                                         var maxAllowedReach = screenScope._maxVisualIconReach + (screenScope.dragActive ? 18 : 2)
                                         if (DockConfig.macosAnimation && !screenScope.dragActive && perp > maxAllowedReach) {
                                             screenScope._isHoveringDock = false
@@ -1660,9 +1669,9 @@ Scope {
                                         screenScope._hovered = true
                                         screenScope._isHoveringDock = true
                                         screenScope.isDockHovered = true
-                                        screenScope._mouseCoordFromCenter = surfaceRoot.isHorizontal
-                                            ? (point.position.x - dockHitArea.width / 2)
-                                            : (point.position.y - dockHitArea.height / 2)
+                                        var nextCoord = _coordFromScene(point.scenePosition)
+                                        if (screenScope._mouseCoordFromCenter !== nextCoord)
+                                            screenScope._mouseCoordFromCenter = nextCoord
                                     } else {
                                         screenScope._isHoveringDock = false
                                         screenScope.isDockHovered = false

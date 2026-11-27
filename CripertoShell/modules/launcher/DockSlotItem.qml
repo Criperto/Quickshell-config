@@ -328,9 +328,16 @@ Item {
             var pArea = mapToItem(slotRoot.dockItemsAreaObj, mouse.x, mouse.y)
             var curAxis = slotRoot.dockSurfaceRoot.isHorizontal ? pArea.x : pArea.y
             var curPerp = slotRoot.dockSurfaceRoot.isHorizontal ? pArea.y : pArea.x
-            slotRoot.dockScreenScope._mouseCoordFromCenter = slotRoot.dockSurfaceRoot.isHorizontal
-                ? (pArea.x - slotRoot.dockHitAreaObj.width / 2)
-                : (pArea.y - slotRoot.dockHitAreaObj.height / 2)
+            // Only sync magnification coordinate while pressed (drag grabs pointer from HoverHandler).
+            // During hover, dockHoverHandler already tracks scenePosition without GridLayout polish feedback.
+            if (pressed && slotRoot.dockHitAreaObj.parent) {
+                var pScene = mapToItem(slotRoot.dockHitAreaObj.parent, mouse.x, mouse.y)
+                var nextCoord = slotRoot.dockSurfaceRoot.isHorizontal
+                    ? (pScene.x - slotRoot.dockHitAreaObj.parent.width / 2)
+                    : (pScene.y - (slotRoot.dockHitAreaObj.parent.height / 2 + slotRoot.dockScreenScope._verticalCenterOffset))
+                if (slotRoot.dockScreenScope._mouseCoordFromCenter !== nextCoord)
+                    slotRoot.dockScreenScope._mouseCoordFromCenter = nextCoord
+            }
 
             if (pressed && (mouse.buttons & Qt.LeftButton) && !slotRoot.dockScreenScope.dragActive && slotRoot._canDrag) {
                 var diffAxis = slotRoot.dockSurfaceRoot.isHorizontal ? (mouse.x - _pressStartX) : (mouse.y - _pressStartY)
