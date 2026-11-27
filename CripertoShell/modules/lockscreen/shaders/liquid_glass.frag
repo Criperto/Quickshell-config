@@ -164,7 +164,9 @@ void main() {
     float gradLen = 0.0;
     vec3 n = vec3(0.0, 0.0, 1.0);
     float facing = 0.0;
+    float backFacing = 0.0;
     float edge = 0.0;
+    float darkEdge = 0.0;
 
     if (shapeMode < 0.5 || shapeMode > 1.5) {
         // ── Modos Analíticos: Rectángulos, Círculos, Polígonos y Estrellas ──
@@ -186,8 +188,12 @@ void main() {
         n = normalize(vec3(g * slope, 1.0));
 
         vec2 g_screen = rotateVec(g, rotationRad);
-        facing = max(dot(g_screen, normalize(lightDir)), 0.0);
+        vec2 lightN = normalize(lightDir);
+        float lightDot = dot(g_screen, lightN);
+        facing = max(lightDot, 0.0);
+        backFacing = max(-lightDot, 0.0);
         edge = exp(-t / 1.2) * (0.2 + 0.8 * facing) + exp(-t / 5.0) * 0.08;
+        darkEdge = exp(-t / 1.45) * (0.28 + 0.72 * backFacing) + exp(-t / 5.5) * 0.14;
     } else {
         // ── Modo 1: Máscara Alpha Mipmapped (Textos, Relojes, Iconos) ──────
         cov = textureLod(maskSrc, qt_TexCoord0, 0.0).a;
@@ -230,11 +236,15 @@ void main() {
 
         vec2 g_soft = gradNorm / max(gradLen, 0.12);
         vec2 g_screen = rotateVec(g_soft, rotationRad);
-        facing = max(dot(g_screen, normalize(lightDir)), 0.0);
+        vec2 lightN = normalize(lightDir);
+        float lightDot = dot(g_screen, lightN);
+        facing = max(lightDot, 0.0);
+        backFacing = max(-lightDot, 0.0);
         float t_s = clamp((gradLen - 0.02) / 0.22, 0.0, 1.0);
         float smooth_g = t_s * t_s * (3.0 - 2.0 * t_s);
         float strokeEdge = smooth_g * pow(om, 1.3);
         edge = strokeEdge * (0.35 + 0.65 * facing) * 1.3;
+        darkEdge = smooth_g * pow(om, 1.15) * (0.35 + 0.65 * backFacing) * 1.15;
     }
 
     vec3 r = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / ior);
@@ -250,8 +260,21 @@ void main() {
         col.b = blurAt(p + disp * (1.0 - dispersion), lod).b;
     }
 
+    // Adaptación a luminancia de fondo (compresión en fondos claros + borde oscuro de refracción)
     float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    col = mix(vec3(l), col, saturation);
+    vec3 envSample = tap(p, 3.5);
+    float envLum = dot(envSample, vec3(0.2126, 0.7152, 0.0722));
+    float bgLum = mix(l, max(l, envLum), 0.55);
+    float bright = smoothstep(0.48, 0.90, bgLum);
+
+    float isTextMode = (shapeMode > 0.5 && shapeMode < 1.5) ? 1.0 : 0.0;
+    float smallTextBoost = isTextMode * (1.0 - smoothstep(42.0, 95.0, min(itemSize.x, itemSize.y)));
+
+    float bodyAtten = bright * (0.20 + 0.22 * smallTextBoost);
+    col *= (1.0 - bodyAtten);
+
+    float lAdj = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    col = mix(vec3(lAdj), col, saturation);
     if (useTintGradient > 0.5) {
         vec4 gSample = texture(tintSrc, qt_TexCoord0);
         vec3 gRgb = (gSample.a > 0.001) ? clamp(gSample.rgb / gSample.a, 0.0, 1.0) : vec3(0.0);
@@ -259,7 +282,13 @@ void main() {
     } else {
         col = mix(col, tintColor.rgb, tintAmount);
     }
-    col += edge * rim;
+
+    float adaptiveDarkTint = bright * (0.04 + 0.14 * smallTextBoost);
+    col = mix(col, vec3(0.05, 0.06, 0.09), adaptiveDarkTint);
+
+    float darkStrength = bright * (0.34 + 0.16 * smallTextBoost) * clamp(0.45 + 0.55 * rim, 0.45, 1.25);
+    col *= (1.0 - clamp(darkEdge * darkStrength, 0.0, 0.60));
+    col += edge * rim * (1.0 - 0.15 * bright * smallTextBoost);
 
     fragColor = vec4(clamp(col, 0.0, 1.0), 1.0) * cov * qt_Opacity;
 }
