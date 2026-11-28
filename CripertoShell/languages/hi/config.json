@@ -613,7 +613,9 @@
     "no_recents": "कोई हाल की छवि नहीं",
     "choose_image_file": "कोई भी छवि चुनें…",
     "select_image_title": "वॉलपेपर चुनें",
-    "filter_images": "छवियां:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
+    "filter_images": "छवियां:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
+    "applied_badge": "वर्तमान",
+    "recent_badge": "हाल का"
   },
   "datetime": {
     "title": "तारीख़ और समय",
@@ -908,7 +910,7 @@
     "bios_version": "BIOS संस्करण",
     "bios_vendor": "BIOS वेंडर",
     "boot_mode": "बूट मोड",
-    "secure_boot": "Secure Boot",
+    "secure_boot": "सुरक्षित बूट (Secure Boot)",
     "processor": "प्रोसेसर",
     "architecture": "आर्किटेक्चर",
     "sockets": "सॉकेट",

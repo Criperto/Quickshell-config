@@ -52,7 +52,10 @@
     "search_pkg_placeholder": "{pm} में पैकेज खोजें…",
     "remove_pkg_placeholder": "{pm} से हटाने के लिए पैकेज चुनें…",
     "empty_search": "पैकेज खोजने के लिए टाइप करें…",
-    "empty_search_installed": "इंस्टॉल किए गए पैकेज खोजने के लिए टाइप करें…"
+    "empty_search_installed": "इंस्टॉल किए गए पैकेज खोजने के लिए टाइप करें…",
+    "no_terminal": "PATH में कोई टर्मिनल एमुलेटर नहीं मिला (kitty, ghostty, alacritty, foot...)।",
+    "building_flatpak": "Flatpak इंडेक्स बनाया जा रहा है (पहली बार)...",
+    "flatpak_error": "त्रुटि: Flatpak इंडेक्स नहीं बनाया जा सका"
   },
   "bang": {
     "open_in": "में खोलें",

@@ -6,7 +6,8 @@
     "title": "音频",
     "speakers_label": "扬声器",
     "mic_label": "麦克风",
-    "apps_label": "应用"
+    "apps_label": "应用",
+    "menu_label": "音频"
   },
   "multimedia": {
     "title": "多媒体",
@@ -79,5 +80,8 @@
     "animations_label": "动画",
     "side_left_label": "位置：左",
     "side_right_label": "位置：右"
+  },
+  "media": {
+    "menu_label": "媒体"
   }
 }

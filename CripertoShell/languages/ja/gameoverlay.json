@@ -6,7 +6,8 @@
     "title": "オーディオ",
     "speakers_label": "スピーカー",
     "mic_label": "マイク",
-    "apps_label": "アプリケーション"
+    "apps_label": "アプリケーション",
+    "menu_label": "オーディオ"
   },
   "multimedia": {
     "title": "マルチメディア",
@@ -79,5 +80,8 @@
     "animations_label": "アニメーション",
     "side_left_label": "位置: 左",
     "side_right_label": "位置: 右"
+  },
+  "media": {
+    "menu_label": "メディア"
   }
 }

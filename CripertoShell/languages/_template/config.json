@@ -613,7 +613,9 @@
     "no_recents": "",
     "choose_image_file": "",
     "select_image_title": "",
-    "filter_images": "Images:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
+    "filter_images": "Images:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
+    "applied_badge": "Current",
+    "recent_badge": "Recent"
   },
   "datetime": {
     "title": "",

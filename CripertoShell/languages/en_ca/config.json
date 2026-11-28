@@ -613,7 +613,9 @@
     "no_recents": "No recent images",
     "choose_image_file": "Choose any image...",
     "select_image_title": "Select wallpaper",
-    "filter_images": "Images:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
+    "filter_images": "Images:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
+    "applied_badge": "Current",
+    "recent_badge": "Recent"
   },
   "datetime": {
     "title": "Date and time",

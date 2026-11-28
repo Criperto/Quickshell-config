@@ -6,7 +6,8 @@
     "title": "오디오",
     "speakers_label": "스피커",
     "mic_label": "마이크",
-    "apps_label": "애플리케이션"
+    "apps_label": "애플리케이션",
+    "menu_label": "오디오"
   },
   "multimedia": {
     "title": "멀티미디어",
@@ -79,5 +80,8 @@
     "side_left_label": "위치: 왼쪽",
     "side_right_label": "위치: 오른쪽",
     "gamemode_label": "고성능 모드"
+  },
+  "media": {
+    "menu_label": "미디어"
   }
 }

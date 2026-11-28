@@ -52,7 +52,10 @@
     "search_pkg_placeholder": "Paket in {pm} suchen...",
     "remove_pkg_placeholder": "Paket zum Entfernen aus {pm} auswählen...",
     "empty_search": "Tippen, um nach Paketen zu suchen...",
-    "empty_search_installed": "Tippen, um nach installierten Paketen zu suchen..."
+    "empty_search_installed": "Tippen, um nach installierten Paketen zu suchen...",
+    "no_terminal": "Kein Terminal-Emulator im PATH gefunden (kitty, ghostty, alacritty, foot...).",
+    "building_flatpak": "Flatpak-Index wird erstellt (erstes Mal)...",
+    "flatpak_error": "Fehler: Flatpak-Index konnte nicht erstellt werden"
   },
   "bang": {
     "open_in": "Öffnen in",

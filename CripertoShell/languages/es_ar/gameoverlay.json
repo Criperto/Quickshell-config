@@ -6,7 +6,8 @@
     "title": "Audio",
     "speakers_label": "ALTAVOCES",
     "mic_label": "MICRÓFONO",
-    "apps_label": "APLICACIONES"
+    "apps_label": "APLICACIONES",
+    "menu_label": "Audio"
   },
   "multimedia": {
     "title": "Multimedia",
@@ -79,5 +80,8 @@
     "side_left_label": "Posición: Izquierda",
     "side_right_label": "Posición: Derecha",
     "gamemode_label": "Modo Rendimiento"
+  },
+  "media": {
+    "menu_label": "Multimedia"
   }
 }

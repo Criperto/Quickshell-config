@@ -52,7 +52,10 @@
     "search_pkg_placeholder": "Buscar paquete en {pm}...",
     "remove_pkg_placeholder": "Seleccioná paquete a eliminar de {pm}...",
     "empty_search": "Escribí para buscar paquetes...",
-    "empty_search_installed": "Escribí para buscar paquetes instalados..."
+    "empty_search_installed": "Escribí para buscar paquetes instalados...",
+    "no_terminal": "No se encontró un emulador de terminal en PATH (kitty, ghostty, alacritty, foot...).",
+    "building_flatpak": "Construyendo índice de Flatpak (primera vez)...",
+    "flatpak_error": "Error: no se pudo construir el índice de Flatpak"
   },
   "bang": {
     "open_in": "Abrir en",

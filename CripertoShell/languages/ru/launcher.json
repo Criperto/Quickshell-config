@@ -52,7 +52,10 @@
     "search_pkg_placeholder": "Поиск пакета в {pm}...",
     "remove_pkg_placeholder": "Выберите пакет для удаления из {pm}...",
     "empty_search": "Введите для поиска пакетов...",
-    "empty_search_installed": "Введите для поиска установленных пакетов..."
+    "empty_search_installed": "Введите для поиска установленных пакетов...",
+    "no_terminal": "Эмулятор терминала не найден в PATH (kitty, ghostty, alacritty, foot...).",
+    "building_flatpak": "Создание индекса Flatpak (первый запуск)...",
+    "flatpak_error": "Ошибка: не удалось создать индекс Flatpak"
   },
   "bang": {
     "open_in": "Открыть в",

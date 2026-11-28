@@ -8,13 +8,25 @@
 # Lee el idioma activo desde ~/.config/cripertoshell/i18n.conf, busca en
 # languages/<lang>/<archivo>.json con jq (fallback a en y luego key cruda).
 
-QS_LANG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/CripertoShell/languages"
+_QS_I18N_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_QS_DEFAULT_LANG_DIR="$(cd "$_QS_I18N_LIB_DIR/../.." && pwd)/languages"
+if [[ -d "$_QS_DEFAULT_LANG_DIR" ]]; then
+    QS_LANG_DIR="$_QS_DEFAULT_LANG_DIR"
+else
+    QS_LANG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/CripertoShell/languages"
+fi
 QS_I18N_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/i18n.conf"
 
 # Devuelve el código de idioma activo (auto-detecta locale del sistema con fallback a "en")
 _qs_lang() {
     local lang=""
-    lang=$(grep -oP '(?<=language=)\w+' "$QS_I18N_CONF" 2>/dev/null || true)
+    local conf_file=""
+    for conf_file in "$QS_I18N_CONF" "$HOME/.config/cripertoshell/i18n.conf"; do
+        if [[ -f "$conf_file" ]]; then
+            lang=$(sed -nE 's/^[[:space:]]*language[[:space:]]*=[[:space:]]*([A-Za-z0-9_]+).*/\1/p' "$conf_file" 2>/dev/null | head -n1 || true)
+            [[ -n "$lang" ]] && break
+        fi
+    done
     if [[ -n "$lang" && -d "$QS_LANG_DIR/$lang" ]]; then
         echo "$lang"
         return 0

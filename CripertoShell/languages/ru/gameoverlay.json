@@ -6,7 +6,8 @@
     "title": "Аудио",
     "speakers_label": "ДИНАМИКИ",
     "mic_label": "МИКРОФОН",
-    "apps_label": "ПРИЛОЖЕНИЯ"
+    "apps_label": "ПРИЛОЖЕНИЯ",
+    "menu_label": "Аудио"
   },
   "multimedia": {
     "title": "Мультимедиа",
@@ -79,5 +80,8 @@
     "animations_label": "Анимации",
     "side_left_label": "Положение: Слева",
     "side_right_label": "Положение: Справа"
+  },
+  "media": {
+    "menu_label": "Медиа"
   }
 }

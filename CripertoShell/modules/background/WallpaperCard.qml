@@ -145,7 +145,7 @@ Item {
                     }
 
                     Text {
-                        text: I18n.t("config.wallpaper.applied_badge", "Actual")
+                        text: I18n.t("config.wallpaper.applied_badge", "Current")
                         color: Theme.color3
                         font {
                             pixelSize: 9
@@ -188,7 +188,7 @@ Item {
                     }
 
                     Text {
-                        text: I18n.t("config.wallpaper.recent_badge", "Reciente")
+                        text: I18n.t("config.wallpaper.recent_badge", "Recent")
                         color: Theme.accent
                         font {
                             pixelSize: 9

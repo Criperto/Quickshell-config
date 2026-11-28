@@ -105,8 +105,8 @@
     "vrr_gaming": "Chơi game",
     "bitdepth_title": "Độ sâu màu",
     "bitdepth_auto": "Tự động",
-    "bitdepth_8": "8-bit",
-    "bitdepth_10": "10-bit (HDR)",
+    "bitdepth_8": "8 bit",
+    "bitdepth_10": "10 bit (HDR)",
     "color_hdr_section": "Quản lý màu & HDR",
     "cm_mode": "Chế độ không gian màu",
     "sdr_brightness": "Độ sáng SDR trong HDR",
@@ -613,7 +613,9 @@
     "no_recents": "Chưa có ảnh gần đây",
     "choose_image_file": "Chọn tệp ảnh bất kỳ...",
     "select_image_title": "Chọn hình nền",
-    "filter_images": "Hình ảnh:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
+    "filter_images": "Hình ảnh:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
+    "applied_badge": "Hiện tại",
+    "recent_badge": "Gần đây"
   },
   "datetime": {
     "title": "Ngày và giờ",
@@ -1528,7 +1530,7 @@
     "val_enabled": "Đã bật",
     "val_global": "Toàn cục",
     "val_per_monitor": "Theo màn hình",
-    "val_8bit": "8-bit",
+    "val_8bit": "8 bit",
     "val_force_fp16": "Ép FP16",
     "val_auto": "Tự động",
     "val_always": "Luôn luôn",

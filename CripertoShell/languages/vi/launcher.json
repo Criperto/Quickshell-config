@@ -52,7 +52,10 @@
     "search_pkg_placeholder": "Tìm gói trong {pm}...",
     "remove_pkg_placeholder": "Chọn gói để gỡ khỏi {pm}...",
     "empty_search": "Nhập để tìm kiếm gói...",
-    "empty_search_installed": "Nhập để tìm gói đã cài đặt..."
+    "empty_search_installed": "Nhập để tìm gói đã cài đặt...",
+    "no_terminal": "Không tìm thấy trình giả lập terminal trong PATH (kitty, ghostty, alacritty, foot...).",
+    "building_flatpak": "Đang tạo chỉ mục Flatpak (lần đầu)...",
+    "flatpak_error": "Lỗi: không thể tạo chỉ mục Flatpak"
   },
   "bang": {
     "open_in": "Mở bằng",
