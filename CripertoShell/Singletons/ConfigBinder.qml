@@ -49,6 +49,8 @@ QtObject {
         }
         onLoadFailed: function(error) {
             binder._loading = false;
+            if (typeof target.onInitialConfigCreated === "function")
+                target.onInitialConfigCreated();
             binder._performSave();
         }
         onFileChanged: reload()
@@ -63,6 +65,8 @@ QtObject {
         onTriggered: {
             if (binder._loading) {
                 binder._loading = false;
+                if (typeof target.onInitialConfigCreated === "function")
+                    target.onInitialConfigCreated();
                 binder._performSave();
             }
         }

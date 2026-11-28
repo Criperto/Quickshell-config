@@ -166,6 +166,30 @@ function defaultRows() {
     ];
 }
 
+function defaultRowsNoWireless() {
+    return [
+        { type: "tiles", columns: 2, spanScale: TOTAL_GRID_COLS, items: ["nightlight", "recording"], spans: [6, 6] },
+        { type: "tiles", columns: 3, spanScale: TOTAL_GRID_COLS, items: ["tray", "dnd", "gamemode"], spans: [4, 4, 4] },
+        { type: "volume" }
+    ];
+}
+
+function isStandardDefaultRows(rowsInput) {
+    var rows = asArray(rowsInput);
+    if (rows.length !== 3) return false;
+    var r0 = rows[0], r1 = rows[1], r2 = rows[2];
+    if (!r0 || !r1 || !r2) return false;
+    var i0 = asArray(r0.items);
+    var i1 = asArray(r1.items);
+    return (
+        String(r0.type || "tiles") === "tiles" &&
+        i0.length === 2 && String(i0[0]) === "wifi" && String(i0[1]) === "bluetooth" &&
+        String(r1.type || "tiles") === "tiles" &&
+        i1.length === 2 && String(i1[0]) === "nightlight" && String(i1[1]) === "recording" &&
+        String(r2.type || "") === "volume"
+    );
+}
+
 function clampIntervalSec(sec) {
     var n = parseInt(sec, 10);
     if (isNaN(n) || n < 0) return 0;

@@ -41,6 +41,10 @@ ColumnLayout {
     // la configuración en disco, y mapeando sourceRowIndex exacto para drag & drop.
     function _syncRowsModel() {
         var src = SidePanelConfig.toJsArray(qsGrid.rowsModel);
+        if (!qsGrid.qsCatalog.wifiHardwareAvailable && !qsGrid.qsCatalog.btHardwareAvailable &&
+                SidePanelConfig.isStandardDefaultRows(src)) {
+            src = SidePanelConfig.defaultRowsNoWireless();
+        }
         var filtered = [];
         var activeCount = 0;
 
