@@ -52,7 +52,10 @@
     "search_pkg_placeholder": "",
     "remove_pkg_placeholder": "",
     "empty_search": "",
-    "empty_search_installed": ""
+    "empty_search_installed": "",
+    "no_terminal": "No terminal emulator found in PATH (kitty, ghostty, alacritty, foot...).",
+    "building_flatpak": "Building Flatpak index (first time)...",
+    "flatpak_error": "Error: could not build Flatpak index"
   },
   "bang": {
     "open_in": "",

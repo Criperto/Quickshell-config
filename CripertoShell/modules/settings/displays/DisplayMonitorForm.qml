@@ -321,7 +321,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                 }
                 Text {
-                    text: (sel && sel.colorManagement) ? String(sel.colorManagement).toUpperCase() : "AUTO"
+                    text: (sel && sel.colorManagement) ? String(sel.colorManagement).toUpperCase() : I18n.t("config.displays.bitdepth_auto", "Auto").toUpperCase()
                     color: Theme.muted; font.pixelSize: 10; font.bold: true; font.family: Theme.fontFamily
                 }
                 Image {

@@ -52,7 +52,10 @@
     "search_pkg_placeholder": "{pm}에서 패키지 검색...",
     "remove_pkg_placeholder": "{pm}에서 제거할 패키지 선택...",
     "empty_search": "패키지를 검색하려면 입력하세요...",
-    "empty_search_installed": "설치된 패키지를 검색하려면 입력하세요..."
+    "empty_search_installed": "설치된 패키지를 검색하려면 입력하세요...",
+    "no_terminal": "PATH에서 터미널 에뮬레이터를 찾을 수 없습니다 (kitty, ghostty, alacritty, foot...).",
+    "building_flatpak": "Flatpak 인덱스 구축 중 (처음 실행)...",
+    "flatpak_error": "오류: Flatpak 인덱스를 구축할 수 없습니다"
   },
   "bang": {
     "open_in": "다음에서 열기:",

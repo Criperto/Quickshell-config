@@ -52,7 +52,10 @@
     "search_pkg_placeholder": "在 {pm} 中搜索软件包...",
     "remove_pkg_placeholder": "选择要从 {pm} 卸载的软件包...",
     "empty_search": "输入以搜索软件包...",
-    "empty_search_installed": "输入以搜索已安装的软件包..."
+    "empty_search_installed": "输入以搜索已安装的软件包...",
+    "no_terminal": "在 PATH 中找不到终端模拟器 (kitty, ghostty, alacritty, foot...)。",
+    "building_flatpak": "正在构建 Flatpak 索引（首次）...",
+    "flatpak_error": "错误：无法构建 Flatpak 索引"
   },
   "bang": {
     "open_in": "在…中打开",

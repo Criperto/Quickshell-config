@@ -6,7 +6,8 @@
     "title": "เสียง",
     "speakers_label": "ลำโพง",
     "mic_label": "ไมโครโฟน",
-    "apps_label": "แอปพลิเคชัน"
+    "apps_label": "แอปพลิเคชัน",
+    "menu_label": "เสียง"
   },
   "multimedia": {
     "title": "มัลติมีเดีย",
@@ -79,5 +80,8 @@
     "side_left_label": "ตำแหน่ง: ซ้าย",
     "side_right_label": "ตำแหน่ง: ขวา",
     "gamemode_label": "โหมดประสิทธิภาพ"
+  },
+  "media": {
+    "menu_label": "สื่อ"
   }
 }

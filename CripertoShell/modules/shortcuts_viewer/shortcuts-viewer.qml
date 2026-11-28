@@ -512,7 +512,7 @@ ShellRoot {
                     ColumnLayout {
                         spacing: 0
                         Text {
-                            text: I18n.t("config.shortcuts", "Atajos de Teclado")
+                            text: I18n.t("config.modules.shortcuts", "Keyboard Shortcuts")
                             color: Theme.text
                             font { pixelSize: Theme.fontSizeHeader; bold: true; family: Theme.fontFamilyDisplay }
                         }

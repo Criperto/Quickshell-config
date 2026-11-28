@@ -6,7 +6,8 @@
     "title": "Áudio",
     "speakers_label": "ALTO-FALANTES",
     "mic_label": "MICROFONE",
-    "apps_label": "APLICATIVOS"
+    "apps_label": "APLICATIVOS",
+    "menu_label": "Áudio"
   },
   "multimedia": {
     "title": "Multimídia",
@@ -79,5 +80,8 @@
     "animations_label": "Animações",
     "side_left_label": "Posição: Esquerda",
     "side_right_label": "Posição: Direita"
+  },
+  "media": {
+    "menu_label": "Mídia"
   }
 }

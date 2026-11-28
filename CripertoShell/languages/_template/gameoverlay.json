@@ -6,7 +6,8 @@
     "title": "",
     "speakers_label": "",
     "mic_label": "",
-    "apps_label": ""
+    "apps_label": "",
+    "menu_label": "Audio"
   },
   "multimedia": {
     "title": "",
@@ -79,5 +80,8 @@
     "side_left_label": "",
     "side_right_label": "",
     "gamemode_label": ""
+  },
+  "media": {
+    "menu_label": "Media"
   }
 }

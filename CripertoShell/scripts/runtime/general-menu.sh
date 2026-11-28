@@ -86,7 +86,7 @@ launch_in_terminal() {
         if ! qs -c CripertoShell ipc call deps open >/dev/null 2>&1; then
             if command -v notify-send >/dev/null 2>&1; then
                 notify-send -u critical "CripertoShell" \
-                    "No se encontró un emulador de terminal en PATH (kitty, ghostty, alacritty, foot...)." \
+                    "$(qs_t "launcher.general_menu.no_terminal")" \
                     >/dev/null 2>&1 || true
             fi
         fi
@@ -379,7 +379,7 @@ search_packages() {
             # Usar cache local (TSV: application\tname\tversion) para búsqueda instantánea
             # Si el cache no existe todavía, construirlo ahora (primera vez)
             if [ ! -f "$FLATPAK_CACHE" ]; then
-                echo "search.svg|||Construyendo índice de Flatpak (primera vez)...|||empty"
+                echo "search.svg|||$(qs_t "launcher.general_menu.building_flatpak")|||empty"
                 flatpak_ensure_cache
             fi
 
@@ -398,7 +398,7 @@ search_packages() {
                 # Reconstruir el índice en background si tiene más de 60 min
                 flatpak_ensure_cache &
             else
-                echo "search.svg|||Error: no se pudo construir el índice de Flatpak|||empty"
+                echo "search.svg|||$(qs_t "launcher.general_menu.flatpak_error")|||empty"
             fi
             ;;
     esac
@@ -766,7 +766,7 @@ list_config_quickshell() {
     local json
     json=$(qs -c CripertoShell ipc call shell getConfigModules 2>/dev/null)
     if [ -z "$json" ] || [ "$json" = "null" ]; then
-        echo "settings.svg|||Configuración|||hyprland"
+        echo "settings.svg|||$(qs_t "config.schema.title")|||hyprland"
         echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
         return
     fi

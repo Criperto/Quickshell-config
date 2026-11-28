@@ -52,7 +52,10 @@
     "search_pkg_placeholder": "{pm} でパッケージを検索...",
     "remove_pkg_placeholder": "{pm} から削除するパッケージを選択...",
     "empty_search": "入力してパッケージを検索...",
-    "empty_search_installed": "入力してインストール済みパッケージを検索..."
+    "empty_search_installed": "入力してインストール済みパッケージを検索...",
+    "no_terminal": "PATH にターミナルエミュレータが見つかりません (kitty, ghostty, alacritty, foot...)。",
+    "building_flatpak": "Flatpak インデックスを作成中（初回）...",
+    "flatpak_error": "エラー: Flatpak インデックスを作成できませんでした"
   },
   "bang": {
     "open_in": "開く",

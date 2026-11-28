@@ -6,7 +6,8 @@
     "title": "ऑडियो",
     "speakers_label": "स्पीकर",
     "mic_label": "माइक्रोफ़ोन",
-    "apps_label": "एप्लिकेशन"
+    "apps_label": "एप्लिकेशन",
+    "menu_label": "ऑडियो"
   },
   "multimedia": {
     "title": "मल्टीमीडिया",
@@ -79,5 +80,8 @@
     "side_left_label": "स्थिति: बाएँ",
     "side_right_label": "स्थिति: दाएँ",
     "gamemode_label": "परफ़ॉर्मेंस मोड"
+  },
+  "media": {
+    "menu_label": "मीडिया"
   }
 }

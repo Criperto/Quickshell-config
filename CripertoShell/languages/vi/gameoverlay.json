@@ -6,7 +6,8 @@
     "title": "Âm thanh",
     "speakers_label": "LOA",
     "mic_label": "MICRÔ",
-    "apps_label": "ỨNG DỤNG"
+    "apps_label": "ỨNG DỤNG",
+    "menu_label": "Âm thanh"
   },
   "multimedia": {
     "title": "Đa phương tiện",
@@ -79,5 +80,8 @@
     "side_left_label": "Vị trí: Trái",
     "side_right_label": "Vị trí: Phải",
     "gamemode_label": "Chế độ hiệu năng"
+  },
+  "media": {
+    "menu_label": "Đa phương tiện"
   }
 }

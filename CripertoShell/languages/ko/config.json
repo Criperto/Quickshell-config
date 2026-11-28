@@ -613,7 +613,9 @@
     "no_recents": "최근 이미지 없음",
     "choose_image_file": "이미지 파일 선택...",
     "select_image_title": "배경화면 선택",
-    "filter_images": "이미지:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
+    "filter_images": "이미지:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
+    "applied_badge": "현재",
+    "recent_badge": "최근"
   },
   "datetime": {
     "title": "날짜 및 시간",
