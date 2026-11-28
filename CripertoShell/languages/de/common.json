@@ -184,5 +184,9 @@
   },
   "devices": {
     "battery": "Akku"
+  },
+  "status": {
+    "copied": "In die Zwischenablage kopiert.",
+    "loading": "Wird geladen…"
   }
 }

@@ -6,7 +6,8 @@
     "screen_share": "Tela compartilhada",
     "ssh_access": "Acesso SSH",
     "no_activity": "Nenhuma atividade detectada",
-    "view_history": "Ver histórico de auditoria"
+    "view_history": "Ver histórico de auditoria",
+    "in_use": "Em uso agora:"
   },
   "recording": {
     "start": "Iniciar gravação",
@@ -37,7 +38,9 @@
   "tray": {
     "title": "Bandeja do sistema",
     "submenu": "Submenu",
-    "menu": "Menu"
+    "menu": "Menu",
+    "empty": "Nenhum aplicativo em segundo plano",
+    "app_fallback": "Aplicativo"
   },
   "notifications": {
     "title": "Notificações",
@@ -88,7 +91,8 @@
     "brightness_row": "Brilho (largura total)"
   },
   "volume": {
-    "manage": "Gerenciar volume"
+    "manage": "Gerenciar volume",
+    "title": "Áudio"
   },
   "wifi": {
     "ethernet": "Ethernet",

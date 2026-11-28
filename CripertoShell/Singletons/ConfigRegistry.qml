@@ -211,7 +211,7 @@ QtObject {
                 "icon": "activity.svg"
             }, {
                 "id": "sidepanel",
-                "title": I18n.t("config.modules.sidepanel", "Panel lateral"),
+                "title": I18n.t("config.modules.sidepanel", "Side panel"),
                 "singleton": SidePanelConfig,
                 "view": "SidePanelManager",
                 "icon": "tab.svg"

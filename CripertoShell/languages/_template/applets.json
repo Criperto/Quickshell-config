@@ -6,7 +6,8 @@
     "screen_share": "",
     "ssh_access": "",
     "no_activity": "",
-    "view_history": ""
+    "view_history": "",
+    "in_use": "In use now:"
   },
   "recording": {
     "start": "",
@@ -37,7 +38,9 @@
   "tray": {
     "title": "",
     "submenu": "",
-    "menu": ""
+    "menu": "",
+    "empty": "No background applications",
+    "app_fallback": "Application"
   },
   "notifications": {
     "title": "",
@@ -88,7 +91,8 @@
     "brightness_row": ""
   },
   "volume": {
-    "manage": ""
+    "manage": "",
+    "title": "Audio"
   },
   "wifi": {
     "ethernet": "",

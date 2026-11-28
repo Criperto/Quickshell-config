@@ -23,8 +23,8 @@ Item {
         id: customImagePickerProc
         command: [
             ConfigIO.qsHelperBin, "file-picker",
-            "--title", I18n.t("config.wallpaper.select_image_title", "Seleccionar fondo de pantalla"),
-            "--filter", "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
+            "--title", I18n.t("config.wallpaper.select_image_title", "Select wallpaper"),
+            "--filter", I18n.t("config.wallpaper.filter_images", "Images:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif")
         ]
         running: false
         stdout: StdioCollector {

@@ -104,7 +104,7 @@
     "vrr_fullscreen": "Fullscreen",
     "vrr_gaming": "Gaming",
     "bitdepth_title": "Color Bitdepth",
-    "bitdepth_auto": "Auto",
+    "bitdepth_auto": "自動",
     "bitdepth_8": "8-bit",
     "bitdepth_10": "10-bit (HDR)",
     "color_hdr_section": "Color Management & HDR",
@@ -125,7 +125,12 @@
     "ws_border_global": "Global",
     "ws_border_on": "With border",
     "ws_border_off": "No border",
-    "generate_lua_files": "monitors.lua と workspaces.lua ファイルを生成"
+    "generate_lua_files": "monitors.lua と workspaces.lua ファイルを生成",
+    "sunset_section": "夜間モード",
+    "sunset_temp_identity": "デフォルト",
+    "sunset_filter_temp": "ブルーライトフィルター色温度",
+    "add_workspace": "ワークスペース追加",
+    "remove_workspace": "最後を削除"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -236,7 +241,12 @@
     "vpn_connecting": "接続中…",
     "vpn_wireguard": "WireGuard",
     "vpn_tunnel": "VPN",
-    "vpn_toggle_error": "VPN 接続を切り替えられませんでした。"
+    "vpn_toggle_error": "VPN 接続を切り替えられませんでした。",
+    "disconnect": "切断",
+    "disconnected": "切断されました。",
+    "disconnected_hint": "未接続",
+    "saved_badge": "保存済み",
+    "qr_error": "QRコードを生成できませんでした。"
   },
   "notifosd": {
     "max_visible": "最大同時表示数",
@@ -314,7 +324,8 @@
     "bang_modal_new": "新しいクイック検索",
     "bang_modal_edit": "クイック検索を編集",
     "bang_save": "保存",
-    "bang_cancel": "キャンセル"
+    "bang_cancel": "キャンセル",
+    "bang_delete": "クイック検索を削除"
   },
   "wallpaper_searcher": {
     "disable_notifications": "通知を無効にする",
@@ -509,7 +520,9 @@
     "creating": "ユーザーを作成中…",
     "deleting": "ユーザーを削除中…",
     "error_generic": "エラー: {msg}",
-    "created_success": "ユーザーが正常に作成されました"
+    "created_success": "ユーザーが正常に作成されました",
+    "crop_missing_magick": "画像を切り抜くには ImageMagick (magick / convert) が必要です。",
+    "crop_error": "画像を切り抜けませんでした。"
   },
   "categories": {
     "connectivity": "接続設定",
@@ -547,7 +560,8 @@
     "general": "一般",
     "weather": "天気",
     "lockscreen": "ロック画面",
-    "ethernet": "イーサネット"
+    "ethernet": "イーサネット",
+    "sidepanel": "サイドパネル"
   },
   "app": {
     "select_module": "サイドバーからモジュールを選択してください"
@@ -598,7 +612,8 @@
     "transition_grow": "拡大",
     "no_recents": "最近の画像はありません",
     "choose_image_file": "任意の画像を選択...",
-    "select_image_title": "壁紙を選択"
+    "select_image_title": "壁紙を選択",
+    "filter_images": "画像:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
   },
   "datetime": {
     "title": "日付と時刻",
@@ -659,7 +674,9 @@
     "desktop_ac_banner": "常時AC電源供給 (デスクトップPC)",
     "minutes_suffix": "分",
     "low_battery_notify_body": "自動サスペンドを防ぐため、充電器を接続してください。",
-    "critical_battery_notify_body": "クリティカルレベルに達しました。緊急アクションを実行します。"
+    "critical_battery_notify_body": "クリティカルレベルに達しました。緊急アクションを実行します。",
+    "inhibit_media_comment": "音楽や動画の再生中はスリープや減光を防止する",
+    "inhibit_fullscreen_comment": "全画面表示のアプリやゲーム中は画面オフを防止する"
   },
   "language": {
     "title": "言語と地域",
@@ -787,7 +804,11 @@
     "enter_folder_path": "フォルダーパスを入力...",
     "enter_file_path": "ファイルパスを入力...",
     "enter_folders_multi": "\":\" で区切ってフォルダーパスを入力...",
-    "enter_files_multi": "\":\" で区切ってファイルパスを入力..."
+    "enter_files_multi": "\":\" で区切ってファイルパスを入力...",
+    "header_general": "一般",
+    "enter_list_item": "項目を入力して + を押す...",
+    "title": "設定",
+    "subtitle": "システム設定"
   },
   "sidepanel": {
     "header_position": "Position",
@@ -868,7 +889,10 @@
     "empty_command": "空のコマンド",
     "script_timeout": "タイムアウト (8秒)",
     "script_timeout_detail": "スクリプトが8秒の制限を超えました。",
-    "custom_validation_error": "名前とクリック時のコマンドを入力してください。"
+    "custom_validation_error": "名前とクリック時のコマンドを入力してください。",
+    "tray_cols_3": "3列",
+    "tray_cols_4": "4列",
+    "tray_cols_5": "5列"
   },
   "password": {
     "stored_in_keyring": "Stored in the system keyring",
@@ -983,7 +1007,8 @@
     "show_notification": "完了時に通知",
     "show_notification_comment": "録画が保存されたときにデスクトップ通知を表示します",
     "copy_path": "完了時にパスをコピー",
-    "copy_path_comment": "ビデオファイルのパスをクリップボードに自動的にコピーします"
+    "copy_path_comment": "ビデオファイルのパスをクリップボードに自動的にコピーします",
+    "codec_auto": "自動"
   },
   "theme": {
     "title": "テーマと配色",
@@ -1511,7 +1536,38 @@
     "val_inherit": "継承 (-1)",
     "val_prev_focus": "前回のフォーカス (1)",
     "val_forced": "強制 (2)",
-    "wiki": "Hyprland Wiki"
+    "wiki": "Hyprland Wiki",
+    "blur_var_kawase": "Dual Kawase (標準)",
+    "blur_var_frost": "Frost (すりガラス)",
+    "blur_var_acrylic": "Acrylic (フルイドアクリル)",
+    "blur_var_aurora": "Aurora Borealis (オーロラ)",
+    "blur_var_haze": "Haze (虹色の霧)",
+    "blur_var_prism": "Prism (光学プリズム)",
+    "blur_var_drops": "Drops (雨粒)",
+    "blur_var_heat_shimmer": "Heat Shimmer (陽炎)",
+    "blur_var_ripple": "Ripple (波紋)",
+    "blur_var_water": "Water (水面)",
+    "blur_var_fluid_jar": "Fluid Jar (液体瓶)",
+    "layout_dwindle": "Dwindle (スパイラル)",
+    "layout_master": "Master (マスターウィンドウ)",
+    "layout_scrolling": "Scrolling (移動カラム)",
+    "layout_monocle": "Monocle (単一ウィンドウ)",
+    "dir_left": "左",
+    "dir_right": "右",
+    "dir_up": "上",
+    "dir_down": "下",
+    "dir_center": "中央",
+    "master_role_master": "マスターウィンドウ",
+    "master_role_slave": "スレーブ",
+    "master_role_inherit": "継承",
+    "scroll_dir_right": "右方向",
+    "scroll_dir_left": "左方向",
+    "scroll_dir_down": "下方向",
+    "scroll_dir_up": "上方向",
+    "fit_center": "画面中央に揃える",
+    "fit_margin": "余白に合わせる",
+    "accel_flat": "フラット (加速なし)",
+    "accel_adaptive": "適応型"
   },
   "shortcuts_title": "キーボードショートカット",
   "shortcuts_subtitle": "システムとアプリケーションのキーボードショートカットを管理します",
@@ -1669,7 +1725,18 @@
     "temp_unit_comment": "ウィジェットで使用する温度単位",
     "wind_unit_comment": "風速の測定単位",
     "refresh_interval_comment": "最新の気象データを取得する頻度",
-    "wind_knots": "ノット"
+    "wind_knots": "ノット",
+    "header_general": "一般",
+    "enabled": "天気サービスを有効化",
+    "enabled_comment": "天気の同期と表示を有効にする",
+    "city_name": "都市",
+    "city_name_comment": "選択された都市名",
+    "country_code": "国コード",
+    "country_code_comment": "国コード (例: JP, US)",
+    "latitude": "緯度",
+    "latitude_comment": "10進緯度座標",
+    "longitude": "経度",
+    "longitude_comment": "10進経度座標"
   },
   "lockscreen": {
     "title": "ロック画面",

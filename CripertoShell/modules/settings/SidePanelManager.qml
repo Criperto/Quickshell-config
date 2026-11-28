@@ -78,13 +78,13 @@ Item {
             spacing: 4
 
             Text {
-                text: I18n.t("config.modules.sidepanel", "Panel lateral")
+                text: I18n.t("config.modules.sidepanel", "Side panel")
                 color: Theme.text
                 font { pixelSize: Theme.fontSizeDisplay; bold: true; family: Theme.fontFamilyDisplay }
             }
 
             Text {
-                text: I18n.t("config.sidepanel.manager_subtitle", "Apariencia, grilla de ajustes rápidos y botones propios con scripts")
+                text: I18n.t("config.sidepanel.manager_subtitle", "Appearance, quick settings grid, and custom script buttons")
                 color: Theme.muted
                 font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
                 Layout.fillWidth: true

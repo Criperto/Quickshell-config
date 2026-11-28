@@ -116,8 +116,8 @@ Item {
         if (typeof DependencyService !== "undefined"
                 && !DependencyService.has("magick")
                 && !DependencyService.has("convert")) {
-            DependencyService.require("magick", I18n.t("config.users.crop_title", "Recortar imagen"))
-            root.errorText = I18n.t("config.users.crop_missing_magick", "Falta ImageMagick (magick / convert) para recortar la imagen.")
+            DependencyService.require("magick", I18n.t("config.users.crop_title", "Crop image"))
+            root.errorText = I18n.t("config.users.crop_missing_magick", "ImageMagick (magick / convert) is missing to crop the image.")
             return
         }
 
@@ -173,13 +173,13 @@ Item {
             if (code === 127 || code === 126) {
                 console.warn("[UsersAvatarCropper] ImageMagick (magick/convert) no encontrado, code:", code)
                 if (typeof DependencyService !== "undefined")
-                    DependencyService.require("magick", I18n.t("config.users.crop_title", "Recortar imagen"))
-                root.errorText = I18n.t("config.users.crop_missing_magick", "Falta ImageMagick (magick / convert) para recortar la imagen.")
+                    DependencyService.require("magick", I18n.t("config.users.crop_title", "Crop image"))
+                root.errorText = I18n.t("config.users.crop_missing_magick", "ImageMagick (magick / convert) is missing to crop the image.")
                 return
             }
             if (code !== 0) {
                 console.warn("[UsersAvatarCropper] magick/convert falló código", code)
-                root.errorText = I18n.t("config.users.crop_error", "No se pudo recortar la imagen.")
+                root.errorText = I18n.t("config.users.crop_error", "Could not crop image.")
             }
         }
     }
@@ -370,7 +370,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: I18n.t("config.users.crop_hint",
-                             "Arrastrá para mover · rueda del mouse para hacer zoom")
+                             "Drag to move · scroll to zoom")
                 color: Theme.muted
                 font.pixelSize: 11
                 font.family: Theme.fontFamily

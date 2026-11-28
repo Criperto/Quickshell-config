@@ -105,12 +105,12 @@ Item {
             animateBack: true
             title: {
                 if (root.currentApp === null) {
-                    return I18n.t("applets.tray.title", "Bandeja de sistema")
+                    return I18n.t("applets.tray.title", "System tray")
                 } else if (root.navStack.length > 0) {
                     var lastNav = root.navStack[root.navStack.length - 1]
                     return lastNav.text || lastNav.label || root.currentApp.title
                 } else {
-                    return root.currentApp.title || root.currentApp.tooltipTitle || "Aplicación"
+                    return root.currentApp.title || root.currentApp.tooltipTitle || I18n.t("applets.tray.app_fallback", "Application")
                 }
             }
             titlePixelSize: Theme.fontSizeSubheading
@@ -244,7 +244,7 @@ Item {
                     id: emptyTrayText
                     visible: SystemTray.items.values.length === 0
                     anchors.centerIn: parent
-                    text: I18n.t("applets.tray.empty", "No hay aplicaciones en segundo plano")
+                    text: I18n.t("applets.tray.empty", "No background applications")
                     color: Theme.muted
                     font {
                         family: Theme.fontFamily

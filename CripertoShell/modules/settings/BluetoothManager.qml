@@ -756,7 +756,7 @@ Item {
                                         SettingsActionButton {
                                             visible: device.connected
                                             Layout.alignment: Qt.AlignVCenter
-                                            text: I18n.t("config.wifi.disconnect", "Desconectar")
+                                            text: I18n.t("common.actions.disconnect", "Disconnect")
                                             btnColor: Theme.color2
                                             implicitHeight: 26
                                             fontSize: 10
@@ -767,7 +767,7 @@ Item {
                                         SettingsActionButton {
                                             visible: !device.connected && !pairedItem.isThisConnecting
                                             Layout.alignment: Qt.AlignVCenter
-                                            text: I18n.t("config.bluetooth.forget", "Olvidar")
+                                            text: I18n.t("config.bluetooth.forget", "Forget")
                                             btnColor: Theme.warning
                                             implicitHeight: 26
                                             fontSize: 10

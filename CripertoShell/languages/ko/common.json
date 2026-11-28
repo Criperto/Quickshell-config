@@ -184,5 +184,9 @@
   },
   "devices": {
     "battery": "배터리"
+  },
+  "status": {
+    "copied": "클립보드에 복사되었습니다.",
+    "loading": "불러오는 중…"
   }
 }

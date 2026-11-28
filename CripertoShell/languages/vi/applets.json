@@ -6,7 +6,8 @@
     "screen_share": "Chia sẻ màn hình",
     "ssh_access": "Truy cập SSH",
     "no_activity": "Không phát hiện hoạt động",
-    "view_history": "Xem nhật ký kiểm tra"
+    "view_history": "Xem nhật ký kiểm tra",
+    "in_use": "Đang sử dụng:"
   },
   "recording": {
     "start": "Bắt đầu ghi hình",
@@ -37,7 +38,9 @@
   "tray": {
     "title": "Khay hệ thống",
     "submenu": "Menu con",
-    "menu": "Menu"
+    "menu": "Menu",
+    "empty": "Không có ứng dụng chạy nền",
+    "app_fallback": "Ứng dụng"
   },
   "notifications": {
     "title": "Thông báo",
@@ -88,7 +91,8 @@
     "brightness_row": "Độ sáng (toàn chiều rộng)"
   },
   "volume": {
-    "manage": "Quản lý âm lượng"
+    "manage": "Quản lý âm lượng",
+    "title": "Âm thanh"
   },
   "wifi": {
     "ethernet": "Ethernet",

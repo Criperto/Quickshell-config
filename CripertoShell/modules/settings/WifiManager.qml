@@ -989,7 +989,7 @@ Item {
                 NetworkActionButton {
                     visible: root.wifiAvailable && root.wifiEnabled && WifiState.isConnected
                     Layout.alignment: Qt.AlignVCenter
-                    text: I18n.t("config.wifi.disconnect", "Desconectar")
+                    text: I18n.t("common.actions.disconnect", "Disconnect")
                     btnColor: Theme.color2
                     subtle: true
                     implicitHeight: 30

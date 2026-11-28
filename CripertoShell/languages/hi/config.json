@@ -125,7 +125,12 @@
     "ws_border_global": "ग्लोबल",
     "ws_border_on": "बॉर्डर सहित",
     "ws_border_off": "बॉर्डर रहित",
-    "generate_lua_files": "monitors.lua और workspaces.lua फ़ाइलें बनाएँ"
+    "generate_lua_files": "monitors.lua और workspaces.lua फ़ाइलें बनाएँ",
+    "sunset_section": "नाइट लाइट",
+    "sunset_temp_identity": "डिफ़ॉल्ट",
+    "sunset_filter_temp": "ब्लू लाइट फ़िल्टर तापमान",
+    "add_workspace": "वर्कस्पेस जोड़ें",
+    "remove_workspace": "अंतिम हटाएं"
   },
   "wifi": {
     "title": "WiFi",
@@ -236,7 +241,12 @@
     "vpn_connecting": "कनेक्ट हो रहा है…",
     "vpn_wireguard": "WireGuard",
     "vpn_tunnel": "VPN",
-    "vpn_toggle_error": "VPN कनेक्शन बदला नहीं जा सका।"
+    "vpn_toggle_error": "VPN कनेक्शन बदला नहीं जा सका।",
+    "disconnect": "डिस्कनेक्ट करें",
+    "disconnected": "डिस्कनेक्ट किया गया।",
+    "disconnected_hint": "डिस्कनेक्ट",
+    "saved_badge": "सहेजा गया",
+    "qr_error": "QR कोड बनाया नहीं जा सका।"
   },
   "notifosd": {
     "max_visible": "अधिकतम समकालिक",
@@ -314,7 +324,8 @@
     "bang_modal_new": "नई क्विक खोज",
     "bang_modal_edit": "क्विक खोज संपादित करें",
     "bang_save": "सहेजें",
-    "bang_cancel": "रद्द करें"
+    "bang_cancel": "रद्द करें",
+    "bang_delete": "त्वरित खोज हटाएं"
   },
   "wallpaper_searcher": {
     "disable_notifications": "सूचनाएँ अक्षम करें",
@@ -509,7 +520,9 @@
     "creating": "उपयोगकर्ता बनाया जा रहा है…",
     "deleting": "उपयोगकर्ता हटाया जा रहा है…",
     "error_generic": "त्रुटि: {msg}",
-    "created_success": "उपयोगकर्ता सफलतापूर्वक बनाया गया"
+    "created_success": "उपयोगकर्ता सफलतापूर्वक बनाया गया",
+    "crop_missing_magick": "छवि क्रॉप करने के लिए ImageMagick (magick / convert) नहीं मिला।",
+    "crop_error": "छवि क्रॉप नहीं हो सकी।"
   },
   "categories": {
     "connectivity": "कनेक्टिविटी",
@@ -547,7 +560,8 @@
     "general": "सामान्य",
     "weather": "मौसम",
     "lockscreen": "लॉक स्क्रीन",
-    "ethernet": "इथरनेट"
+    "ethernet": "इथरनेट",
+    "sidepanel": "साइड पैनल"
   },
   "app": {
     "select_module": "साइडबार से एक मॉड्यूल चुनें"
@@ -598,7 +612,8 @@
     "transition_grow": "वृद्धि",
     "no_recents": "कोई हाल की छवि नहीं",
     "choose_image_file": "कोई भी छवि चुनें…",
-    "select_image_title": "वॉलपेपर चुनें"
+    "select_image_title": "वॉलपेपर चुनें",
+    "filter_images": "छवियां:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
   },
   "datetime": {
     "title": "तारीख़ और समय",
@@ -659,7 +674,9 @@
     "desktop_ac_banner": "स्थिर AC पावर (डेस्कटॉप)",
     "minutes_suffix": "मिन",
     "low_battery_notify_body": "स्वतः सस्पेंशन से बचने के लिए चार्जर लगाएँ।",
-    "critical_battery_notify_body": "गंभीर स्तर प्राप्त। आपातकालीन क्रिया ट्रिगर होगी।"
+    "critical_battery_notify_body": "गंभीर स्तर प्राप्त। आपातकालीन क्रिया ट्रिगर होगी।",
+    "inhibit_media_comment": "संगीत या वीडियो चलते समय स्लीप या डिमिंग रोकें",
+    "inhibit_fullscreen_comment": "फ़ुलस्क्रीन ऐप या गेम होने पर स्क्रीन बंद न होने दें"
   },
   "language": {
     "title": "भाषा और क्षेत्र",
@@ -787,7 +804,11 @@
     "enter_folder_path": "फ़ोल्डर पथ दर्ज करें...",
     "enter_file_path": "फ़ाइल पथ दर्ज करें...",
     "enter_folders_multi": "\":\" से अलग किए गए फ़ोल्डर पथ दर्ज करें...",
-    "enter_files_multi": "\":\" से अलग किए गए फ़ाइल पथ दर्ज करें..."
+    "enter_files_multi": "\":\" से अलग किए गए फ़ाइल पथ दर्ज करें...",
+    "header_general": "सामान्य",
+    "enter_list_item": "आइटम टाइप करें और + दबाएं...",
+    "title": "सेटिंग्स",
+    "subtitle": "सिस्टम सेटिंग्स"
   },
   "sidepanel": {
     "header_position": "स्थिति",
@@ -868,7 +889,10 @@
     "empty_command": "खाली कमांड",
     "script_timeout": "टाइमआउट (8s)",
     "script_timeout_detail": "स्क्रिप्ट ने 8-सेकंड की सीमा पार कर दी।",
-    "custom_validation_error": "कृपया नाम और क्लिक कमांड भरें।"
+    "custom_validation_error": "कृपया नाम और क्लिक कमांड भरें।",
+    "tray_cols_3": "3 कॉलम",
+    "tray_cols_4": "4 कॉलम",
+    "tray_cols_5": "5 कॉलम"
   },
   "password": {
     "stored_in_keyring": "सिस्टम कीरिंग में संग्रहीत",
@@ -983,7 +1007,8 @@
     "show_notification": "पूरा होने पर सूचना",
     "show_notification_comment": "रिकॉर्डिंग सहेजे जाने पर डेस्कटॉप सूचना दिखाएँ",
     "copy_path": "पूरा होने पर पथ कॉपी करें",
-    "copy_path_comment": "वीडियो फ़ाइल पथ ऑटो क्लिपबोर्ड पर कॉपी करें"
+    "copy_path_comment": "वीडियो फ़ाइल पथ ऑटो क्लिपबोर्ड पर कॉपी करें",
+    "codec_auto": "ऑटो"
   },
   "theme": {
     "title": "थीम और रंग",
@@ -1511,7 +1536,38 @@
     "val_inherit": "विरासत (-1)",
     "val_prev_focus": "पिछला फ़ोकस (1)",
     "val_forced": "विधिपूर्वक (2)",
-    "wiki": "Hyprland विकी"
+    "wiki": "Hyprland विकी",
+    "blur_var_kawase": "Dual Kawase (मानक)",
+    "blur_var_frost": "Frost (क्रिस्टल फ्रॉस्ट)",
+    "blur_var_acrylic": "Acrylic (फ्लूइड ऐक्रिलिक)",
+    "blur_var_aurora": "Aurora Borealis (अरोरा)",
+    "blur_var_haze": "Haze (इंद्रधनुषी धुंध)",
+    "blur_var_prism": "Prism (ऑप्टिकल प्रिज्म)",
+    "blur_var_drops": "Drops (बारिश की बूंदें)",
+    "blur_var_heat_shimmer": "Heat Shimmer (ऊष्मा तरंगें)",
+    "blur_var_ripple": "Ripple (प्रभाव तरंगें)",
+    "blur_var_water": "Water (प्रतिक्रियाशील पानी)",
+    "blur_var_fluid_jar": "Fluid Jar (द्रव जार)",
+    "layout_dwindle": "Dwindle (सर्पिल)",
+    "layout_master": "Master (मुख्य विंडो)",
+    "layout_scrolling": "Scrolling (चलते कॉलम)",
+    "layout_monocle": "Monocle (एकल विंडो)",
+    "dir_left": "बाएं",
+    "dir_right": "दाएं",
+    "dir_up": "ऊपर",
+    "dir_down": "नीचे",
+    "dir_center": "केंद्र",
+    "master_role_master": "मुख्य विंडो (Master)",
+    "master_role_slave": "गौण विंडो (Slave)",
+    "master_role_inherit": "विरासत में लें (Inherit)",
+    "scroll_dir_right": "दाईं ओर",
+    "scroll_dir_left": "बाईं ओर",
+    "scroll_dir_down": "नीचे की ओर",
+    "scroll_dir_up": "ऊपर की ओर",
+    "fit_center": "स्क्रीन पर केंद्रित करें",
+    "fit_margin": "मार्जिन में फ़िट करें",
+    "accel_flat": "सपाट (बिना त्वरण)",
+    "accel_adaptive": "अनुकूली"
   },
   "shortcuts_title": "कीबोर्ड शॉर्टकट",
   "shortcuts_subtitle": "सिस्टम और एप्लिकेशन कीबोर्ड शॉर्टकट प्रबंधित करें",
@@ -1669,7 +1725,18 @@
     "temp_unit_comment": "विजेट में उपयोग किया जाने वाला तापमान पैमाना",
     "wind_unit_comment": "हवा की गति मापने की इकाई",
     "refresh_interval_comment": "नया मौसम डेटा कितनी बार प्राप्त किया जाए",
-    "wind_knots": "नॉट्स"
+    "wind_knots": "नॉट्स",
+    "header_general": "सामान्य",
+    "enabled": "मौसम सेवा सक्षम",
+    "enabled_comment": "मौसम सिंकिंग और प्रदर्शन सक्षम करें",
+    "city_name": "शहर",
+    "city_name_comment": "चयनित शहर का नाम",
+    "country_code": "देश कोड",
+    "country_code_comment": "देश कोड (जैसे IN, US)",
+    "latitude": "अक्षांश",
+    "latitude_comment": "दशमलव अक्षांश निर्देशांक",
+    "longitude": "देशांतर",
+    "longitude_comment": "दशमलव देशांतर निर्देशांक"
   },
   "lockscreen": {
     "title": "लॉक स्क्रीन",

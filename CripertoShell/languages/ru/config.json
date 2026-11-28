@@ -104,7 +104,7 @@
     "vrr_fullscreen": "Fullscreen",
     "vrr_gaming": "Gaming",
     "bitdepth_title": "Color Bitdepth",
-    "bitdepth_auto": "Auto",
+    "bitdepth_auto": "Авто",
     "bitdepth_8": "8-bit",
     "bitdepth_10": "10-bit (HDR)",
     "color_hdr_section": "Color Management & HDR",
@@ -125,7 +125,12 @@
     "ws_border_global": "Global",
     "ws_border_on": "With border",
     "ws_border_off": "No border",
-    "generate_lua_files": "Создать файлы monitors.lua и workspaces.lua"
+    "generate_lua_files": "Создать файлы monitors.lua и workspaces.lua",
+    "sunset_section": "Ночной свет",
+    "sunset_temp_identity": "По умолчанию",
+    "sunset_filter_temp": "Температура фильтра синего цвета",
+    "add_workspace": "Добавить рабочий стол",
+    "remove_workspace": "Удалить последний"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -236,7 +241,12 @@
     "vpn_connecting": "Подключение…",
     "vpn_wireguard": "WireGuard",
     "vpn_tunnel": "VPN",
-    "vpn_toggle_error": "Не удалось переключить VPN."
+    "vpn_toggle_error": "Не удалось переключить VPN.",
+    "disconnect": "Отключить",
+    "disconnected": "Отключено.",
+    "disconnected_hint": "Отключено",
+    "saved_badge": "Сохранена",
+    "qr_error": "Не удалось создать QR-код."
   },
   "notifosd": {
     "max_visible": "Макс. одновременных",
@@ -314,7 +324,8 @@
     "bang_modal_new": "Новый быстрый поиск",
     "bang_modal_edit": "Редактировать быстрый поиск",
     "bang_save": "Сохранить",
-    "bang_cancel": "Отмена"
+    "bang_cancel": "Отмена",
+    "bang_delete": "Удалить быстрый поиск"
   },
   "wallpaper_searcher": {
     "disable_notifications": "Отключить уведомления",
@@ -509,7 +520,9 @@
     "creating": "Создание пользователя…",
     "deleting": "Удаление пользователя…",
     "error_generic": "Ошибка: {msg}",
-    "created_success": "Пользователь успешно создан"
+    "created_success": "Пользователь успешно создан",
+    "crop_missing_magick": "Для обрезки изображения требуется ImageMagick (magick / convert).",
+    "crop_error": "Не удалось обрезать изображение."
   },
   "categories": {
     "connectivity": "Подключения",
@@ -547,7 +560,8 @@
     "general": "Общие",
     "weather": "Погода",
     "lockscreen": "Экран блокировки",
-    "ethernet": "Ethernet"
+    "ethernet": "Ethernet",
+    "sidepanel": "Боковая панель"
   },
   "app": {
     "select_module": "Выберите модуль на боковой панели"
@@ -598,7 +612,8 @@
     "transition_grow": "Увеличение",
     "no_recents": "Нет недавних изображений",
     "choose_image_file": "Выбрать любое изображение...",
-    "select_image_title": "Выбрать обои"
+    "select_image_title": "Выбрать обои",
+    "filter_images": "Изображения:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
   },
   "datetime": {
     "title": "Дата и время",
@@ -659,7 +674,9 @@
     "desktop_ac_banner": "Постоянное питание от сети (Настольный ПК)",
     "minutes_suffix": "мин",
     "low_battery_notify_body": "Подключите зарядное устройство, чтобы избежать автосна.",
-    "critical_battery_notify_body": "Достигнут критический уровень. Будет выполнено экстренное действие."
+    "critical_battery_notify_body": "Достигнут критический уровень. Будет выполнено экстренное действие.",
+    "inhibit_media_comment": "Не переходить в сон и не затемнять экран при воспроизведении медиа",
+    "inhibit_fullscreen_comment": "Не выключать экран в полноэкранных приложениях и играх"
   },
   "language": {
     "title": "Язык и регион",
@@ -787,7 +804,11 @@
     "enter_folder_path": "Введите путь к папке...",
     "enter_file_path": "Введите путь к файлу...",
     "enter_folders_multi": "Введите пути к папкам через \":\"...",
-    "enter_files_multi": "Введите пути к файлам через \":\"..."
+    "enter_files_multi": "Введите пути к файлам через \":\"...",
+    "header_general": "Общие",
+    "enter_list_item": "Введите элемент и нажмите +...",
+    "title": "Настройки",
+    "subtitle": "Системные параметры"
   },
   "sidepanel": {
     "header_position": "Position",
@@ -868,7 +889,10 @@
     "empty_command": "Пустая команда",
     "script_timeout": "Тайм-аут (8с)",
     "script_timeout_detail": "Скрипт превысил лимит в 8 секунд.",
-    "custom_validation_error": "Укажите название и команду по клику."
+    "custom_validation_error": "Укажите название и команду по клику.",
+    "tray_cols_3": "3 столбца",
+    "tray_cols_4": "4 столбца",
+    "tray_cols_5": "5 столбцов"
   },
   "password": {
     "stored_in_keyring": "Stored in the system keyring",
@@ -983,7 +1007,8 @@
     "show_notification": "Уведомление по завершении",
     "show_notification_comment": "Показать уведомление на рабочем столе, когда запись сохранена",
     "copy_path": "Копировать путь по завершении",
-    "copy_path_comment": "Автоматически копировать путь к видеофайлу в буфер обмена"
+    "copy_path_comment": "Автоматически копировать путь к видеофайлу в буфер обмена",
+    "codec_auto": "Авто"
   },
   "theme": {
     "title": "Тема и цвета",
@@ -1511,7 +1536,38 @@
     "val_inherit": "Наследовать (-1)",
     "val_prev_focus": "К прошлому фокусу (1)",
     "val_forced": "Принудительно (2)",
-    "wiki": "Вики Hyprland"
+    "wiki": "Вики Hyprland",
+    "blur_var_kawase": "Dual Kawase (Стандарт)",
+    "blur_var_frost": "Frost (Кристальный иней)",
+    "blur_var_acrylic": "Acrylic (Жидкий акрил)",
+    "blur_var_aurora": "Aurora Borealis (Северное сияние)",
+    "blur_var_haze": "Haze (Радужная дымка)",
+    "blur_var_prism": "Prism (Оптическая призма)",
+    "blur_var_drops": "Drops (Капли дождя)",
+    "blur_var_heat_shimmer": "Heat Shimmer (Тепловые волны)",
+    "blur_var_ripple": "Ripple (Волны удара)",
+    "blur_var_water": "Water (Живая вода)",
+    "blur_var_fluid_jar": "Fluid Jar (Жидкостный сосуд)",
+    "layout_dwindle": "Dwindle (Спираль)",
+    "layout_master": "Master (Главное окно)",
+    "layout_scrolling": "Scrolling (Бегущие столбцы)",
+    "layout_monocle": "Monocle (Одно окно)",
+    "dir_left": "Слева",
+    "dir_right": "Справа",
+    "dir_up": "Сверху",
+    "dir_down": "Снизу",
+    "dir_center": "По центру",
+    "master_role_master": "Главное окно (Master)",
+    "master_role_slave": "Подчинённое (Slave)",
+    "master_role_inherit": "Наследовать (Inherit)",
+    "scroll_dir_right": "Вправо",
+    "scroll_dir_left": "Влево",
+    "scroll_dir_down": "Вниз",
+    "scroll_dir_up": "Вверх",
+    "fit_center": "По центру экрана",
+    "fit_margin": "По краю",
+    "accel_flat": "Линейное (Без ускорения)",
+    "accel_adaptive": "Адаптивное"
   },
   "shortcuts_title": "Сочетания клавиш",
   "shortcuts_subtitle": "Управление системными и прикладными сочетаниями клавиш",
@@ -1669,7 +1725,18 @@
     "temp_unit_comment": "Шкала температуры, используемая в виджетах",
     "wind_unit_comment": "Единица измерения скорости ветра",
     "refresh_interval_comment": "Частота обновления данных о погоде",
-    "wind_knots": "узлы"
+    "wind_knots": "узлы",
+    "header_general": "Общие",
+    "enabled": "Служба погоды включена",
+    "enabled_comment": "Включить синхронизацию и отображение погоды",
+    "city_name": "Город",
+    "city_name_comment": "Название выбранного города",
+    "country_code": "Код страны",
+    "country_code_comment": "Код страны (напр. RU, US)",
+    "latitude": "Широта",
+    "latitude_comment": "Десятичная координата широты",
+    "longitude": "Долгота",
+    "longitude_comment": "Десятичная координата долготы"
   },
   "lockscreen": {
     "title": "Экран блокировки",

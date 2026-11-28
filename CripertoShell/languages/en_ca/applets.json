@@ -6,7 +6,8 @@
     "screen_share": "Screen sharing",
     "ssh_access": "SSH access",
     "no_activity": "No activity detected",
-    "view_history": "View audit history"
+    "view_history": "View audit history",
+    "in_use": "In use now:"
   },
   "recording": {
     "start": "Start recording",
@@ -37,7 +38,9 @@
   "tray": {
     "title": "System tray",
     "submenu": "Submenu",
-    "menu": "Menu"
+    "menu": "Menu",
+    "empty": "No background applications",
+    "app_fallback": "Application"
   },
   "notifications": {
     "title": "Notifications",
@@ -88,7 +91,8 @@
     "brightness_row": "Brightness (full width)"
   },
   "volume": {
-    "manage": "Manage volume"
+    "manage": "Manage volume",
+    "title": "Audio"
   },
   "wifi": {
     "ethernet": "Ethernet",

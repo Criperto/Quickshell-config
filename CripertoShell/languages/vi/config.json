@@ -125,7 +125,12 @@
     "ws_border_global": "Toàn cục",
     "ws_border_on": "Có viền",
     "ws_border_off": "Không viền",
-    "generate_lua_files": "Tạo tệp monitors.lua và workspaces.lua"
+    "generate_lua_files": "Tạo tệp monitors.lua và workspaces.lua",
+    "sunset_section": "Ánh sáng ban đêm",
+    "sunset_temp_identity": "Mặc định",
+    "sunset_filter_temp": "Nhiệt độ lọc ánh sáng xanh",
+    "add_workspace": "Thêm vùng làm việc",
+    "remove_workspace": "Xóa mục cuối"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -236,7 +241,12 @@
     "vpn_connecting": "Đang kết nối…",
     "vpn_wireguard": "WireGuard",
     "vpn_tunnel": "VPN",
-    "vpn_toggle_error": "Không thể bật/tắt kết nối VPN."
+    "vpn_toggle_error": "Không thể bật/tắt kết nối VPN.",
+    "disconnect": "Ngắt kết nối",
+    "disconnected": "Đã ngắt kết nối.",
+    "disconnected_hint": "Đã ngắt kết nối",
+    "saved_badge": "Đã lưu",
+    "qr_error": "Không thể tạo mã QR."
   },
   "notifosd": {
     "max_visible": "Hiển thị đồng thời tối đa",
@@ -314,7 +324,8 @@
     "bang_modal_new": "Tìm kiếm nhanh mới",
     "bang_modal_edit": "Chỉnh sửa tìm kiếm nhanh",
     "bang_save": "Lưu",
-    "bang_cancel": "Hủy"
+    "bang_cancel": "Hủy",
+    "bang_delete": "Xóa tìm kiếm nhanh"
   },
   "wallpaper_searcher": {
     "disable_notifications": "Tắt thông báo",
@@ -509,7 +520,9 @@
     "creating": "Đang tạo người dùng…",
     "deleting": "Đang xóa người dùng…",
     "error_generic": "Lỗi: {msg}",
-    "created_success": "Tạo người dùng thành công"
+    "created_success": "Tạo người dùng thành công",
+    "crop_missing_magick": "Thiếu ImageMagick (magick / convert) để cắt ảnh.",
+    "crop_error": "Không thể cắt ảnh."
   },
   "categories": {
     "connectivity": "Kết nối",
@@ -547,7 +560,8 @@
     "general": "Chung",
     "weather": "Thời tiết",
     "lockscreen": "Màn hình khóa",
-    "ethernet": "Ethernet"
+    "ethernet": "Ethernet",
+    "sidepanel": "Bảng điều khiển bên"
   },
   "app": {
     "select_module": "Chọn một mô-đun từ thanh bên"
@@ -598,7 +612,8 @@
     "transition_grow": "Phóng to",
     "no_recents": "Chưa có ảnh gần đây",
     "choose_image_file": "Chọn tệp ảnh bất kỳ...",
-    "select_image_title": "Chọn hình nền"
+    "select_image_title": "Chọn hình nền",
+    "filter_images": "Hình ảnh:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
   },
   "datetime": {
     "title": "Ngày và giờ",
@@ -659,7 +674,9 @@
     "desktop_ac_banner": "Nguồn AC cố định (Máy bàn)",
     "minutes_suffix": "phút",
     "low_battery_notify_body": "Hãy cắm bộ sạc để tránh tự động tạm ngưng.",
-    "critical_battery_notify_body": "Đã đạt mức nguy kịch. Hành động khẩn cấp sẽ kích hoạt."
+    "critical_battery_notify_body": "Đã đạt mức nguy kịch. Hành động khẩn cấp sẽ kích hoạt.",
+    "inhibit_media_comment": "Ngăn ngủ hoặc làm tối màn hình khi đang phát nhạc hoặc video",
+    "inhibit_fullscreen_comment": "Ngăn tắt màn hình khi ứng dụng hoặc trò chơi ở chế độ toàn màn hình"
   },
   "language": {
     "title": "Ngôn ngữ & Khu vực",
@@ -787,7 +804,11 @@
     "enter_folder_path": "Nhập đường dẫn thư mục...",
     "enter_file_path": "Nhập đường dẫn tệp...",
     "enter_folders_multi": "Nhập các đường dẫn thư mục phân tách bằng \":\"...",
-    "enter_files_multi": "Nhập các đường dẫn tệp phân tách bằng \":\"..."
+    "enter_files_multi": "Nhập các đường dẫn tệp phân tách bằng \":\"...",
+    "header_general": "Chung",
+    "enter_list_item": "Nhập mục và nhấn +...",
+    "title": "Cài đặt",
+    "subtitle": "Cài đặt hệ thống"
   },
   "sidepanel": {
     "header_position": "Vị trí",
@@ -868,7 +889,10 @@
     "empty_command": "Lệnh trống",
     "script_timeout": "Hết thời gian (8s)",
     "script_timeout_detail": "Tập lệnh vượt quá giới hạn 8 giây.",
-    "custom_validation_error": "Vui lòng nhập tên và lệnh khi nhấp."
+    "custom_validation_error": "Vui lòng nhập tên và lệnh khi nhấp.",
+    "tray_cols_3": "3 Cột",
+    "tray_cols_4": "4 Cột",
+    "tray_cols_5": "5 Cột"
   },
   "password": {
     "stored_in_keyring": "Được lưu trong móc khóa hệ thống",
@@ -983,7 +1007,8 @@
     "show_notification": "Thông báo khi hoàn tất",
     "show_notification_comment": "Hiện thông báo trên màn hình khi video ghi được lưu",
     "copy_path": "Sao chép đường dẫn khi xong",
-    "copy_path_comment": "Tự động sao chép đường dẫn tệp video vào bảng nhớ tạm"
+    "copy_path_comment": "Tự động sao chép đường dẫn tệp video vào bảng nhớ tạm",
+    "codec_auto": "Tự động"
   },
   "theme": {
     "title": "Chủ đề và Màu sắc",
@@ -1511,7 +1536,38 @@
     "val_inherit": "Kế thừa (-1)",
     "val_prev_focus": "Tiêu điểm trước (1)",
     "val_forced": "Bắt buộc (2)",
-    "wiki": "Wiki Hyprland"
+    "wiki": "Wiki Hyprland",
+    "blur_var_kawase": "Dual Kawase (Tiêu chuẩn)",
+    "blur_var_frost": "Frost (Kính mờ pha lê)",
+    "blur_var_acrylic": "Acrylic (Acrylic lỏng)",
+    "blur_var_aurora": "Aurora Borealis (Cực quang)",
+    "blur_var_haze": "Haze (Sương ngũ sắc)",
+    "blur_var_prism": "Prism (Lăng kính quang học)",
+    "blur_var_drops": "Drops (Giọt mưa)",
+    "blur_var_heat_shimmer": "Heat Shimmer (Sóng nhiệt)",
+    "blur_var_ripple": "Ripple (Sóng lan)",
+    "blur_var_water": "Water (Nước tương tác)",
+    "blur_var_fluid_jar": "Fluid Jar (Bình chất lỏng)",
+    "layout_dwindle": "Dwindle (Xoắn ốc)",
+    "layout_master": "Master (Cửa sổ chính)",
+    "layout_scrolling": "Scrolling (Cột trượt)",
+    "layout_monocle": "Monocle (Một cửa sổ)",
+    "dir_left": "Trái",
+    "dir_right": "Phải",
+    "dir_up": "Trên",
+    "dir_down": "Dưới",
+    "dir_center": "Giữa",
+    "master_role_master": "Cửa sổ chính (Master)",
+    "master_role_slave": "Cửa sổ phụ (Slave)",
+    "master_role_inherit": "Kế thừa (Inherit)",
+    "scroll_dir_right": "Sang phải",
+    "scroll_dir_left": "Sang trái",
+    "scroll_dir_down": "Xuống dưới",
+    "scroll_dir_up": "Lên trên",
+    "fit_center": "Căn giữa màn hình",
+    "fit_margin": "Vừa lề",
+    "accel_flat": "Phẳng (Không gia tốc)",
+    "accel_adaptive": "Thích ứng"
   },
   "shortcuts_title": "Phím tắt",
   "shortcuts_subtitle": "Quản lý phím tắt hệ thống và ứng dụng",
@@ -1669,7 +1725,18 @@
     "temp_unit_comment": "Thang nhiệt độ dùng trong các widget",
     "wind_unit_comment": "Đơn vị đo tốc độ gió",
     "refresh_interval_comment": "Tần suất tải dữ liệu thời tiết mới",
-    "wind_knots": "hải lý/giờ"
+    "wind_knots": "hải lý/giờ",
+    "header_general": "Chung",
+    "enabled": "Đã bật dịch vụ thời tiết",
+    "enabled_comment": "Bật đồng bộ hóa và hiển thị thời tiết",
+    "city_name": "Thành phố",
+    "city_name_comment": "Tên thành phố đã chọn",
+    "country_code": "Mã quốc gia",
+    "country_code_comment": "Mã quốc gia (VD: VN, US)",
+    "latitude": "Vĩ độ",
+    "latitude_comment": "Tọa độ vĩ độ thập phân",
+    "longitude": "Kinh độ",
+    "longitude_comment": "Tọa độ kinh độ thập phân"
   },
   "lockscreen": {
     "title": "Màn hình khóa",

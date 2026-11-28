@@ -176,9 +176,21 @@ Singleton {
         { key: "blurVariant", type: "enum", widget: "combobox", default: "kawase",
           showIf: "blurEnabled",
           values: ["kawase", "frost", "acrylic", "aurora", "haze", "prism", "drops", "heat_shimmer", "ripple", "water", "fluid_jar"],
-          labels: ["Dual Kawase (Estándar)", "Frost (Escarcha de Cristal)", "Acrylic (Acrílico Fluido)", "Aurora Boreal", "Haze (Niebla Iridiscente)", "Prism (Prisma Óptico)", "Drops (Gotas de Lluvia)", "Heat Shimmer (Ondas Térmicas)", "Ripple (Ondas de Impacto)", "Water (Agua Reactiva)", "Fluid Jar (Frasco de Líquido)"],
-          label: I18n.t("config.hyprland.blur_variant", "Variante de shader de blur"),
-          comment: I18n.t("config.hyprland.blur_variant_comment", "Shader de desenfoque y refracción óptica") },
+          labels: [
+              I18n.t("config.hyprland.blur_var_kawase", "Dual Kawase (Standard)"),
+              I18n.t("config.hyprland.blur_var_frost", "Frost (Crystal Frost)"),
+              I18n.t("config.hyprland.blur_var_acrylic", "Acrylic (Fluid Acrylic)"),
+              I18n.t("config.hyprland.blur_var_aurora", "Aurora Borealis"),
+              I18n.t("config.hyprland.blur_var_haze", "Haze (Iridescent Mist)"),
+              I18n.t("config.hyprland.blur_var_prism", "Prism (Optical Prism)"),
+              I18n.t("config.hyprland.blur_var_drops", "Drops (Raindrops)"),
+              I18n.t("config.hyprland.blur_var_heat_shimmer", "Heat Shimmer (Thermal Waves)"),
+              I18n.t("config.hyprland.blur_var_ripple", "Ripple (Impact Waves)"),
+              I18n.t("config.hyprland.blur_var_water", "Water (Reactive Water)"),
+              I18n.t("config.hyprland.blur_var_fluid_jar", "Fluid Jar (Liquid Jar)")
+          ],
+          label: I18n.t("config.hyprland.blur_variant", "Blur shader variant"),
+          comment: I18n.t("config.hyprland.blur_variant_comment", "Blur and optical refraction shader") },
         // Sub-bloque Glass (Frost, Prism, Drops, Heat Shimmer, Aurora)
         { subheader: I18n.t("config.hyprland.sub_glass", "Parámetros de Cristal (Glass)"),
           key: "blurGlassSize", type: "int", min: 4, max: 512, default: 40,
@@ -479,7 +491,12 @@ Singleton {
         layout: [
         { key: "layout", type: "enum", default: "dwindle",
           values: ["dwindle", "master", "scrolling", "monocle"],
-          labels: ["Dwindle (Espiral)", "Master (Ventana Maestra)", "Scrolling (Columnas Móviles)", "Monocle (Ventana Única)"],
+          labels: [
+              I18n.t("config.hyprland.layout_dwindle", "Dwindle (Spiral)"),
+              I18n.t("config.hyprland.layout_master", "Master (Master Window)"),
+              I18n.t("config.hyprland.layout_scrolling", "Scrolling (Moving Columns)"),
+              I18n.t("config.hyprland.layout_monocle", "Monocle (Single Window)")
+          ],
           label: I18n.t("config.hyprland.layout"),
           comment: I18n.t("config.hyprland.layout_comment") },
 
@@ -515,7 +532,13 @@ Singleton {
           key: "masterOrientation", type: "enum", default: "left",
           showIf: "layout:master",
           values: ["left", "right", "top", "bottom", "center"],
-          labels: ["Izquierda", "Derecha", "Arriba", "Abajo", "Centro"],
+          labels: [
+              I18n.t("config.hyprland.dir_left", "Left"),
+              I18n.t("config.hyprland.dir_right", "Right"),
+              I18n.t("config.hyprland.dir_up", "Top"),
+              I18n.t("config.hyprland.dir_down", "Bottom"),
+              I18n.t("config.hyprland.dir_center", "Center")
+          ],
           label: I18n.t("config.hyprland.master_orientation", "Ubicación de ventana maestra"),
           comment: I18n.t("config.hyprland.master_orientation_comment", "Lado de la pantalla donde reside la ventana principal master") },
         { key: "masterMfact", type: "real", min: 0.1, max: 0.9, default: 0.55,
@@ -525,7 +548,11 @@ Singleton {
         { key: "masterNewStatus", type: "enum", default: "master",
           showIf: "layout:master",
           values: ["master", "slave", "inherit"],
-          labels: ["Ventana Maestra (Master)", "Esclava (Slave)", "Heredar (Inherit)"],
+          labels: [
+              I18n.t("config.hyprland.master_role_master", "Master Window"),
+              I18n.t("config.hyprland.master_role_slave", "Slave"),
+              I18n.t("config.hyprland.master_role_inherit", "Inherit")
+          ],
           label: I18n.t("config.hyprland.master_new_status", "Rol de nuevas ventanas"),
           comment: I18n.t("config.hyprland.master_new_status_comment", "Si las nuevas ventanas se abren como maestras o en el área esclava") },
         { key: "masterNewOnTop", type: "bool", default: false,
@@ -550,13 +577,21 @@ Singleton {
         { key: "scrollingDirection", type: "enum", default: "right",
           showIf: "layout:scrolling",
           values: ["right", "left", "down", "up"],
-          labels: ["Hacia la derecha", "Hacia la izquierda", "Hacia abajo", "Hacia arriba"],
+          labels: [
+              I18n.t("config.hyprland.scroll_dir_right", "Rightward"),
+              I18n.t("config.hyprland.scroll_dir_left", "Leftward"),
+              I18n.t("config.hyprland.scroll_dir_down", "Downward"),
+              I18n.t("config.hyprland.scroll_dir_up", "Upward")
+          ],
           label: I18n.t("config.hyprland.scrolling_direction", "Dirección de desplazamiento"),
           comment: I18n.t("config.hyprland.scrolling_direction_comment", "Eje en el que se ordenan las columnas desplazables") },
         { key: "scrollingFocusFitMethod", type: "enum", default: "center",
           showIf: "layout:scrolling",
           values: ["center", "fit"],
-          labels: ["Centrar en pantalla", "Ajustar al margen"],
+          labels: [
+              I18n.t("config.hyprland.fit_center", "Center on screen"),
+              I18n.t("config.hyprland.fit_margin", "Fit to margin")
+          ],
           label: I18n.t("config.hyprland.scrolling_focus_fit_method", "Método de enfoque de columna"),
           comment: I18n.t("config.hyprland.scrolling_focus_fit_method_comment", "Alineación de la columna activa al recibir el foco") },
         { key: "scrollingFollowFocus", type: "bool", default: true,
@@ -592,7 +627,10 @@ Singleton {
           comment: I18n.t("config.hyprland.sensitivity_comment") },
         { key: "accelProfile", type: "enum", default: "flat",
           values: ["flat", "adaptive"],
-          labels: ["Plano (Sin aceleración)", "Adaptativo"],
+          labels: [
+              I18n.t("config.hyprland.accel_flat", "Flat (No acceleration)"),
+              I18n.t("config.hyprland.accel_adaptive", "Adaptive")
+          ],
           label: I18n.t("config.hyprland.accel_profile"),
           comment: I18n.t("config.hyprland.accel_profile_comment") },
         { key: "forceNoAccel", type: "bool", default: true,

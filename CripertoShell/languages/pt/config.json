@@ -125,7 +125,12 @@
     "ws_border_global": "Global",
     "ws_border_on": "With border",
     "ws_border_off": "No border",
-    "generate_lua_files": "Gerar arquivos monitors.lua e workspaces.lua"
+    "generate_lua_files": "Gerar arquivos monitors.lua e workspaces.lua",
+    "sunset_section": "Luz Noturna",
+    "sunset_temp_identity": "Padrão",
+    "sunset_filter_temp": "Temperatura do Filtro Azul",
+    "add_workspace": "Adicionar Área",
+    "remove_workspace": "Remover última"
   },
   "wifi": {
     "title": "WiFi",
@@ -236,7 +241,12 @@
     "vpn_connecting": "Conectando…",
     "vpn_wireguard": "WireGuard",
     "vpn_tunnel": "VPN",
-    "vpn_toggle_error": "Não foi possível alternar a conexão VPN."
+    "vpn_toggle_error": "Não foi possível alternar a conexão VPN.",
+    "disconnect": "Desconectar",
+    "disconnected": "Desconectado.",
+    "disconnected_hint": "Desconectado",
+    "saved_badge": "Salva",
+    "qr_error": "Não foi possível gerar o QR Code."
   },
   "notifosd": {
     "max_visible": "Máximo simultâneo",
@@ -314,7 +324,8 @@
     "bang_modal_new": "Nova pesquisa rápida",
     "bang_modal_edit": "Editar pesquisa rápida",
     "bang_save": "Salvar",
-    "bang_cancel": "Cancelar"
+    "bang_cancel": "Cancelar",
+    "bang_delete": "Excluir busca rápida"
   },
   "wallpaper_searcher": {
     "disable_notifications": "Desativar notificações",
@@ -509,7 +520,9 @@
     "creating": "Criando usuário…",
     "deleting": "Excluindo usuário…",
     "error_generic": "Erro: {msg}",
-    "created_success": "Usuário criado com sucesso"
+    "created_success": "Usuário criado com sucesso",
+    "crop_missing_magick": "ImageMagick (magick / convert) ausente para recortar a imagem.",
+    "crop_error": "Não foi possível recortar a imagem."
   },
   "categories": {
     "connectivity": "Conectividade",
@@ -547,7 +560,8 @@
     "general": "Geral",
     "weather": "Clima",
     "lockscreen": "Tela de bloqueio",
-    "ethernet": "Ethernet"
+    "ethernet": "Ethernet",
+    "sidepanel": "Painel lateral"
   },
   "app": {
     "select_module": "Selecione um módulo na barra lateral"
@@ -598,7 +612,8 @@
     "transition_grow": "Expandir",
     "no_recents": "Nenhuma imagem recente",
     "choose_image_file": "Escolher qualquer imagem...",
-    "select_image_title": "Selecionar papel de parede"
+    "select_image_title": "Selecionar papel de parede",
+    "filter_images": "Imagens:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
   },
   "datetime": {
     "title": "Data e hora",
@@ -659,7 +674,9 @@
     "desktop_ac_banner": "Alimentação contínua por corrente (Computador de secretária)",
     "minutes_suffix": "min",
     "low_battery_notify_body": "Ligue o carregador para evitar a suspensão automática.",
-    "critical_battery_notify_body": "Nível crítico atingido. Ação de emergência será executada."
+    "critical_battery_notify_body": "Nível crítico atingido. Ação de emergência será executada.",
+    "inhibit_media_comment": "Impede suspensão ou escurecimento durante reprodução de mídia",
+    "inhibit_fullscreen_comment": "Impede que a tela desligue em aplicativos ou jogos em tela cheia"
   },
   "language": {
     "title": "Idioma e Região",
@@ -787,7 +804,11 @@
     "enter_folder_path": "Digite o caminho da pasta...",
     "enter_file_path": "Digite o caminho do arquivo...",
     "enter_folders_multi": "Digite caminhos de pastas separados por \":\"...",
-    "enter_files_multi": "Digite caminhos de arquivos separados por \":\"..."
+    "enter_files_multi": "Digite caminhos de arquivos separados por \":\"...",
+    "header_general": "Geral",
+    "enter_list_item": "Digite um item e pressione +...",
+    "title": "Configurações",
+    "subtitle": "Configurações do sistema"
   },
   "sidepanel": {
     "header_position": "Position",
@@ -868,7 +889,10 @@
     "empty_command": "Comando vazio",
     "script_timeout": "Tempo esgotado (8s)",
     "script_timeout_detail": "O script excedeu o limite de 8 segundos.",
-    "custom_validation_error": "Preencha o nome e o comando de clique."
+    "custom_validation_error": "Preencha o nome e o comando de clique.",
+    "tray_cols_3": "3 Colunas",
+    "tray_cols_4": "4 Colunas",
+    "tray_cols_5": "5 Colunas"
   },
   "password": {
     "stored_in_keyring": "Armazenado no chaveiro do sistema",
@@ -983,7 +1007,8 @@
     "show_notification": "Notificação ao finalizar",
     "show_notification_comment": "Mostrar uma notificação na área de trabalho quando a gravação for salva",
     "copy_path": "Copiar caminho ao finalizar",
-    "copy_path_comment": "Copiar o caminho do arquivo de vídeo para a área de transferência automaticamente"
+    "copy_path_comment": "Copiar o caminho do arquivo de vídeo para a área de transferência automaticamente",
+    "codec_auto": "Automático"
   },
   "theme": {
     "title": "Tema e Cores",
@@ -1511,7 +1536,38 @@
     "val_inherit": "Herdar (-1)",
     "val_prev_focus": "Ao foco anterior (1)",
     "val_forced": "Forçado (2)",
-    "wiki": "Wiki do Hyprland"
+    "wiki": "Wiki do Hyprland",
+    "blur_var_kawase": "Dual Kawase (Padrão)",
+    "blur_var_frost": "Frost (Geada de Cristal)",
+    "blur_var_acrylic": "Acrylic (Acrílico Fluido)",
+    "blur_var_aurora": "Aurora Boreal",
+    "blur_var_haze": "Haze (Névoa Iridescente)",
+    "blur_var_prism": "Prism (Prisma Óptico)",
+    "blur_var_drops": "Drops (Gotas de Chuva)",
+    "blur_var_heat_shimmer": "Heat Shimmer (Ondas Térmicas)",
+    "blur_var_ripple": "Ripple (Ondas de Impacto)",
+    "blur_var_water": "Water (Água Reativa)",
+    "blur_var_fluid_jar": "Fluid Jar (Frasco de Líquido)",
+    "layout_dwindle": "Dwindle (Espiral)",
+    "layout_master": "Master (Janela Principal)",
+    "layout_scrolling": "Scrolling (Colunas Móveis)",
+    "layout_monocle": "Monocle (Janela Única)",
+    "dir_left": "Esquerda",
+    "dir_right": "Direita",
+    "dir_up": "Superior",
+    "dir_down": "Inferior",
+    "dir_center": "Centro",
+    "master_role_master": "Janela Principal (Master)",
+    "master_role_slave": "Secundária (Slave)",
+    "master_role_inherit": "Herdar (Inherit)",
+    "scroll_dir_right": "Para a direita",
+    "scroll_dir_left": "Para a esquerda",
+    "scroll_dir_down": "Para baixo",
+    "scroll_dir_up": "Para cima",
+    "fit_center": "Centralizar na tela",
+    "fit_margin": "Ajustar à margem",
+    "accel_flat": "Plano (Sem aceleração)",
+    "accel_adaptive": "Adaptativo"
   },
   "shortcuts_title": "Atalhos de teclado",
   "shortcuts_subtitle": "Gerenciar os atalhos de teclado do sistema e das aplicações",
@@ -1669,7 +1725,18 @@
     "temp_unit_comment": "Escala de temperatura utilizada nos widgets",
     "wind_unit_comment": "Unidade de medida para a velocidade do vento",
     "refresh_interval_comment": "Frequência com que novos dados climáticos são obtidos",
-    "wind_knots": "nós"
+    "wind_knots": "nós",
+    "header_general": "Geral",
+    "enabled": "Serviço de clima ativado",
+    "enabled_comment": "Ativa sincronização e exibição do clima",
+    "city_name": "Cidade",
+    "city_name_comment": "Nome da cidade selecionada",
+    "country_code": "Código do país",
+    "country_code_comment": "Código do país (ex: BR, PT, US)",
+    "latitude": "Latitude",
+    "latitude_comment": "Coordenada de latitude decimal",
+    "longitude": "Longitude",
+    "longitude_comment": "Coordenada de longitude decimal"
   },
   "lockscreen": {
     "title": "Tela de bloqueio",
