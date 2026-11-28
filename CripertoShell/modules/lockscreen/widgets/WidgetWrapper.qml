@@ -886,7 +886,7 @@ Item {
         return lp.x >= 0 && lp.x <= w && lp.y >= 0 && lp.y <= h
     }
 
-    property string objectDisplayName: (wrapper.objectData && wrapper.objectData.name) ? wrapper.objectData.name : "Elemento"
+    property string objectDisplayName: (wrapper.objectData && wrapper.objectData.name) ? wrapper.objectData.name : I18n.t("lockscreen.widgets.unnamed_element", "Element")
     property real touchWidth: {
         if (hitboxExplicitWidth !== null) return Math.max(1, hitboxExplicitWidth)
         var w = wrapper.contentWidth + (hitboxPadding * 2)

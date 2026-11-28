@@ -11,7 +11,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 10
 
-    SectionDivider { label: "Sensor del Sistema" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.sys_sensor", "System Sensor") }
 
     Flow {
         Layout.fillWidth: true
@@ -19,12 +19,12 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { id: "wifi",      label: "Red / Wi-Fi" },
-                { id: "bluetooth", label: "Bluetooth" },
-                { id: "battery",   label: "Batería" },
-                { id: "recording", label: "Grabación" },
-                { id: "mic",       label: "Micrófono" },
-                { id: "dnd",       label: "No Molestar" }
+                { id: "wifi",      label: I18n.t("lockscreen.editor.wsec.sen_wifi", "Network / Wi-Fi") },
+                { id: "bluetooth", label: I18n.t("lockscreen.editor.wsec.sen_bt", "Bluetooth") },
+                { id: "battery",   label: I18n.t("lockscreen.editor.wsec.sen_bat", "Battery") },
+                { id: "recording", label: I18n.t("lockscreen.editor.wsec.sen_rec", "Recording") },
+                { id: "mic",       label: I18n.t("lockscreen.editor.wsec.sen_mic", "Microphone") },
+                { id: "dnd",       label: I18n.t("lockscreen.editor.wsec.sen_dnd", "Do Not Disturb") }
             ]
             delegate: Rectangle {
                 id: kindChip

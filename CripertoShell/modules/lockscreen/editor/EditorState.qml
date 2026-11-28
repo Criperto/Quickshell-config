@@ -121,14 +121,14 @@ Item {
         if (canUndo) {
             historyManager.undo()
         } else {
-            notify(I18n.t("lockscreen.editor.no_more_undo") || "No hay más acciones para deshacer", "warn")
+            notify(I18n.t("lockscreen.editor.no_more_undo", "No more actions to undo"), "warn")
         }
     }
     function redo() {
         if (canRedo) {
             historyManager.redo()
         } else {
-            notify(I18n.t("lockscreen.editor.no_more_redo") || "No hay más acciones para rehacer", "warn")
+            notify(I18n.t("lockscreen.editor.no_more_redo", "No more actions to redo"), "warn")
         }
     }
     function resetHistory() { historyManager.resetHistory() }
@@ -137,7 +137,7 @@ Item {
     function endTransaction() { historyManager.endTransaction() }
     function cancelTransaction() { historyManager.cancelTransaction() }
     function commitAction(actionName) { historyManager.commitAction(actionName) }
-    function pushHistorySnapshot(actionName) { historyManager.commitAction(actionName || "Modificar") }
+    function pushHistorySnapshot(actionName) { historyManager.commitAction(actionName || I18n.t("lockscreen.editor.actions.modify", "Modify")) }
     function pushHistorySnapshotDebounced(actionName) { historyManager.pushSnapshotDebounced(actionName) }
 
     property string saveFeedbackType: "info"
@@ -351,7 +351,7 @@ Item {
 
     function openMaskLightbox(url, title) {
         maskLightboxUrl = url || ""
-        maskLightboxTitle = title || "Previsualización de Máscara"
+        maskLightboxTitle = title || I18n.t("lockscreen.editor.lightbox.depth_mask", "Depth mask")
         maskLightboxVisible = (maskLightboxUrl !== "")
     }
 
@@ -504,25 +504,25 @@ Item {
         }
 
         if (passInputCount > 1) {
-            errors.push("Campo de contraseña (" + passInputCount + ")")
+            errors.push(I18n.t("lockscreen.editor.presets_ui.dup_pwd_input", "Password Field (%1)").replace("%1", passInputCount))
         }
         if (passSubmitCount > 1) {
-            errors.push("Botón de enviar (" + passSubmitCount + ")")
+            errors.push(I18n.t("lockscreen.editor.presets_ui.dup_pwd_submit", "Submit Button (%1)").replace("%1", passSubmitCount))
         }
         if (authFeedbackCount > 1) {
-            errors.push("Mensaje de Autenticación (" + authFeedbackCount + ")")
+            errors.push(I18n.t("lockscreen.editor.presets_ui.dup_auth_fb", "Authentication Message (%1)").replace("%1", authFeedbackCount))
         }
         if (powerActionCounts["shutdown"] > 1) {
-            errors.push("Botón Apagar (" + powerActionCounts["shutdown"] + ")")
+            errors.push(I18n.t("lockscreen.editor.presets_ui.dup_shutdown", "Shut Down Button (%1)").replace("%1", powerActionCounts["shutdown"]))
         }
         if (powerActionCounts["reboot"] > 1) {
-            errors.push("Botón Reiniciar (" + powerActionCounts["reboot"] + ")")
+            errors.push(I18n.t("lockscreen.editor.presets_ui.dup_reboot", "Reboot Button (%1)").replace("%1", powerActionCounts["reboot"]))
         }
         if (powerActionCounts["suspend"] > 1) {
-            errors.push("Botón Suspender (" + powerActionCounts["suspend"] + ")")
+            errors.push(I18n.t("lockscreen.editor.presets_ui.dup_suspend", "Suspend Button (%1)").replace("%1", powerActionCounts["suspend"]))
         }
         if (powerActionCounts["logout"] > 1) {
-            errors.push("Botón Cerrar Sesión (" + powerActionCounts["logout"] + ")")
+            errors.push(I18n.t("lockscreen.editor.presets_ui.dup_logout", "Log Out Button (%1)").replace("%1", powerActionCounts["logout"]))
         }
 
         return errors
@@ -571,7 +571,7 @@ Item {
     }
 
     function getDefaultNameForType(type) {
-        return ObjectFactory.getDefaultNameForType(objects, type)
+        return ObjectFactory.getDefaultNameForType(objects, type, I18n)
     }
 
     function getViewportCenterRatio() {
@@ -585,6 +585,7 @@ Item {
             id: id,
             name: name,
             zIdx: zIdx,
+            i18n: I18n,
             objects: objects,
             center: getViewportCenterRatio(),
             activeScreen: root.activeScreen,
@@ -609,7 +610,7 @@ Item {
         selectedObjectIds = [newObj.id]
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Añadir " + getDefaultNameForType(type || "clock"))
+        commitAction(I18n.t("lockscreen.editor.actions.add_prefix", "Add %1").replace("%1", getDefaultNameForType(type || "clock")))
         requestEditorFocus()
         return newObj
     }
@@ -631,10 +632,10 @@ Item {
                 : "primary"
 
             var digitDefs = [
-                { id: "clock_" + (nowMs + 1), name: "Hora (1° Díg.)",   timeFormat: 7,  ox: -42, oy: -56, color: "text" },
-                { id: "clock_" + (nowMs + 2), name: "Hora (2° Díg.)",   timeFormat: 8,  ox:  42, oy: -56, color: "accent" },
-                { id: "clock_" + (nowMs + 3), name: "Minuto (1° Díg.)", timeFormat: 9,  ox: -42, oy:  56, color: "accent" },
-                { id: "clock_" + (nowMs + 4), name: "Minuto (2° Díg.)", timeFormat: 10, ox:  42, oy:  56, color: "text" }
+                { id: "clock_" + (nowMs + 1), name: I18n.t("lockscreen.widgets.hour_digit_1", "Hour (1st Dig.)"),   timeFormat: 7,  ox: -42, oy: -56, color: "text" },
+                { id: "clock_" + (nowMs + 2), name: I18n.t("lockscreen.widgets.hour_digit_2", "Hour (2nd Dig.)"),   timeFormat: 8,  ox:  42, oy: -56, color: "accent" },
+                { id: "clock_" + (nowMs + 3), name: I18n.t("lockscreen.widgets.min_digit_1", "Minute (1st Dig.)"), timeFormat: 9,  ox: -42, oy:  56, color: "accent" },
+                { id: "clock_" + (nowMs + 4), name: I18n.t("lockscreen.widgets.min_digit_2", "Minute (2nd Dig.)"), timeFormat: 10, ox:  42, oy:  56, color: "text" }
             ]
 
             var grpW = 196
@@ -642,7 +643,7 @@ Item {
             var grpObj = {
                 id: grpId,
                 type: "group",
-                name: tpl.name || "Reloj 2×2",
+                name: tpl.name || I18n.t("lockscreen.widgets.clock_2x2", "2×2 Clock"),
                 zIndex: baseZ + digitDefs.length,
                 visible: true,
                 locked: false,
@@ -705,7 +706,7 @@ Item {
             selectedObjectIds = [grpId]
             syncFromSelectedObject()
             commitObjectsNow()
-            commitAction("Añadir " + grpObj.name)
+            commitAction(I18n.t("lockscreen.editor.actions.add_prefix", "Add %1").replace("%1", grpObj.name))
             requestEditorFocus()
             return grpObj
         }
@@ -787,7 +788,7 @@ Item {
         selectedObjectIds = [newObj.id]
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Añadir " + (newObj.name || "Elemento"))
+        commitAction(I18n.t("lockscreen.editor.actions.add_prefix", "Add %1").replace("%1", (newObj.name || I18n.t("lockscreen.widgets.unnamed_element", "Element"))))
         requestEditorFocus()
         return newObj
     }
@@ -797,7 +798,7 @@ Item {
         var grp = {
             id: "group_" + Date.now(),
             type: "group",
-            name: name || "Nuevo Grupo",
+            name: name || I18n.t("lockscreen.widgets.unnamed_group", "Group"),
             zIndex: objects.length + 1,
             visible: true,
             locked: false,
@@ -831,7 +832,7 @@ Item {
         selectedObjectIds = [grp.id]
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Crear Grupo")
+        commitAction(I18n.t("lockscreen.editor.actions.create_group", "Create Group"))
         requestEditorFocus()
         return grp
     }
@@ -856,14 +857,14 @@ Item {
         objects = newArr
         recalculateGroupBounds(groupId)
         syncFromSelectedObject()
-        commitAction("Disposición de Grupo")
+        commitAction(I18n.t("lockscreen.editor.actions.group_layout", "Group Layout"))
     }
 
     function groupSelectedObjects() {
         var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
-        var res = GroupAndHierarchyOps.groupObjects(objects, targets, sW, sH, LockGeometry)
+        var res = GroupAndHierarchyOps.groupObjects(objects, targets, sW, sH, LockGeometry, I18n)
         if (!res) return
         objects = res.objects
         if (res.parentGroupId) recalculateGroupBounds(res.parentGroupId)
@@ -871,7 +872,7 @@ Item {
         selectedObjectIds = [res.groupId]
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Agrupar")
+        commitAction(I18n.t("lockscreen.editor.actions.group_action", "Group"))
         requestEditorFocus()
     }
 
@@ -891,7 +892,7 @@ Item {
         }
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Desagrupar")
+        commitAction(I18n.t("lockscreen.editor.actions.ungroup_action", "Ungroup"))
     }
 
     function ungroupSelectedObjects() {
@@ -913,7 +914,7 @@ Item {
         var toCopy = SelectionAndClipboardOps.buildClipboardPayload(objects, selectedObjectId, selectedObjectIds, isAncestorGroup)
         if (toCopy.length === 0) return
         clipboardObjects = toCopy
-        var msg = toCopy.length === 1 ? ("Copiado: " + (toCopy[0].name || toCopy[0].type)) : (toCopy.length + " elementos copiados")
+        var msg = toCopy.length === 1 ? (I18n.t("lockscreen.editor.copy_paste", "Copied") + ": " + (toCopy[0].name || toCopy[0].type)) : I18n.t("lockscreen.editor.presets_ui.notify_copied_n", "%1 elements copied").replace("%1", toCopy.length)
         notify(msg, "info")
     }
 
@@ -932,9 +933,9 @@ Item {
             syncFromSelectedObject()
         }
         commitObjectsNow()
-        commitAction(plan.addedCount === 1 ? "Pegar Elemento" : "Pegar " + plan.addedCount + " Elementos")
+        commitAction(plan.addedCount === 1 ? I18n.t("lockscreen.editor.actions.paste_item", "Paste Element") : I18n.t("lockscreen.editor.actions.paste", "Paste elements") + " (" + plan.addedCount + ")")
         requestEditorFocus()
-        notify(plan.addedCount === 1 ? "Elemento pegado" : (plan.addedCount + " elementos pegados"), "info")
+        notify(plan.addedCount === 1 ? I18n.t("lockscreen.editor.presets_ui.notify_pasted_1", "Element pasted") : I18n.t("lockscreen.editor.presets_ui.notify_pasted_n", "%1 elements pasted").replace("%1", plan.addedCount), "info")
     }
 
     function moveObjectToGroup(childId, targetGroupId) {
@@ -1026,7 +1027,7 @@ Item {
         for (var k = 0; k < targetIds.length; k++) {
             addMaskTarget(maskObj.id, targetIds[k])
         }
-        commitAction("Crear Máscara de Recorte")
+        commitAction(I18n.t("lockscreen.editor.actions.make_clip_mask", "Make Clipping Mask"))
     }
 
     function reorderLayer(draggedId, targetId, insertAbove) {
@@ -1079,7 +1080,7 @@ Item {
         objects = remainingArr
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Reordenar Capa")
+        commitAction(I18n.t("lockscreen.editor.actions.reorder_layer", "Reorder layer"))
         requestEditorFocus()
     }
 
@@ -1096,7 +1097,7 @@ Item {
         objects = next
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Hacer Máscara de Recorte")
+        commitAction(I18n.t("lockscreen.editor.actions.make_clip_mask", "Make Clipping Mask"))
     }
 
     function releaseClippingMask(objId) {
@@ -1105,7 +1106,7 @@ Item {
         objects = next
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Soltar Máscara de Recorte")
+        commitAction(I18n.t("lockscreen.editor.actions.release_clip_mask", "Release Clipping Mask"))
     }
 
     function setMaskMode(objId, mode) {
@@ -1118,7 +1119,7 @@ Item {
         }
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction(mode === "clipping" ? "Modo Máscara de Recorte" : "Modo Calado de Profundidad")
+        commitAction(mode === "clipping" ? I18n.t("lockscreen.editor.actions.mode_clip_mask", "Clipping Mask Mode") : I18n.t("lockscreen.editor.actions.mode_depth_cutout", "Depth Cutout Mode"))
     }
 
     function setMaskTarget(objId, targetId) {
@@ -1207,7 +1208,7 @@ Item {
             }
         }
 
-        pushHistorySnapshotDebounced("Modelo de Máscara")
+        pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.mask_model", "Mask Model"))
     }
 
     function setWallpaperMaskModelForScreen(objId, modelName, screenName) {
@@ -1229,7 +1230,7 @@ Item {
             WallpaperMaskService.requestGeneration(wpPath, modelName, inv, true, cVal)
         }
 
-        pushHistorySnapshotDebounced("Modelo de Máscara (" + (scName || "Pantalla") + ")")
+        pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.mask_model_screen", "Mask Model (%1)").replace("%1", (scName || I18n.t("lockscreen.editor.hud.screen", "Screen"))))
     }
 
     function setWallpaperMaskInverted(objId, inverted) {
@@ -1241,7 +1242,7 @@ Item {
         if (selectedObjectId === objId) {
             invertMask = inverted
         }
-        pushHistorySnapshotDebounced("Invertir Máscara")
+        pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.invert_mask", "Invert Mask"))
     }
 
     function setWallpaperMaskChoke(objId, chokeVal) {
@@ -1253,7 +1254,7 @@ Item {
         if (selectedObjectId === objId) {
             maskChoke = chokeVal
         }
-        pushHistorySnapshotDebounced("Ceñido de Máscara")
+        pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.choke_mask", "Mask Choke"))
     }
 
     function setDepthCutoutMode(objId, mode) {
@@ -1263,7 +1264,7 @@ Item {
             notifyObjectUpdated([objId], true, false)
         }
         if (selectedObjectId === objId) depthCutoutMode = mode
-        pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.depth_cutout_mode") || "Modo de Recorte de Profundidad")
+        pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.depth_cutout_mode", "Depth Cutout Mode"))
     }
 
     function setDepthCutoutThreshold(objId, threshold) {
@@ -1274,7 +1275,7 @@ Item {
             notifyObjectUpdated([objId], false, true)
         }
         if (selectedObjectId === objId) depthCutoutThreshold = val
-        pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.depth_cutout_threshold") || "Umbral de Recorte de Profundidad")
+        pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.depth_cutout_threshold", "Adjust Depth Threshold"))
     }
 
     readonly property bool isSelectedObjectWallpaperMaskTarget: MaskAndDepthOps.isWallpaperMaskTarget(objects, selectedObjectId, getObjectById)
@@ -1461,7 +1462,7 @@ Item {
         var child = getObjectById(childId)
         if (isPwdGroup && child && !canAddToPasswordShapesGroup(child.type)) {
             saveFeedback = true
-            saveMsg = "Solo se permiten formas o subgrupos dentro de las Formas de Contraseña"
+            saveMsg = I18n.t("lockscreen.editor.presets_ui.notify_pwd_shapes_only", "Only shapes or subgroups are allowed inside Password Shapes")
             feedbackTimer.restart()
             return
         }
@@ -1571,7 +1572,7 @@ Item {
         var sH = (screenHeight > 0) ? screenHeight : 1080
 
         var shapesGroupId = "group_pwd_shapes_" + Date.now()
-        var specialGroup = createObjectByType("group", shapesGroupId, "Formas de Contraseña")
+        var specialGroup = createObjectByType("group", shapesGroupId, I18n.t("lockscreen.widgets.pwd_shapes_group", "Password Shapes"))
         specialGroup.isPasswordShapesGroup = true
         specialGroup.passwordInputId = pwdObj ? pwdObj.id : ""
 
@@ -1583,7 +1584,7 @@ Item {
         var groupAbsY = specialGroup.posY_ratio * sH
 
         var shape1Id = "pwd_shape_rect_" + Date.now()
-        var shape1 = createObjectByType("shape", shape1Id, "Cuadrado", specialGroup.zIndex + 1)
+        var shape1 = createObjectByType("shape", shape1Id, I18n.t("lockscreen.widgets.pwd_shape_square", "Square"), specialGroup.zIndex + 1)
         shape1.textColorChoice = "color15"
         shape1.shapeType = "rectangle"
         shape1.radiusUniform = 4.0
@@ -1596,7 +1597,7 @@ Item {
         shape1.posY_ratio = Number((groupAbsY / sH).toFixed(4))
 
         var shape2Id = "pwd_shape_circle_" + (Date.now() + 1)
-        var shape2 = createObjectByType("shape", shape2Id, "Círculo", specialGroup.zIndex + 2)
+        var shape2 = createObjectByType("shape", shape2Id, I18n.t("lockscreen.widgets.pwd_shape_circle", "Circle"), specialGroup.zIndex + 2)
         shape2.textColorChoice = "color15"
         shape2.shapeType = "circle"
         shape2.groupId = shapesGroupId
@@ -1608,7 +1609,7 @@ Item {
         shape2.posY_ratio = Number((groupAbsY / sH).toFixed(4))
 
         var subGroupId = "pwd_subgroup_cross_" + (Date.now() + 2)
-        var subGroup = createObjectByType("group", subGroupId, "Cruz Compuesta", specialGroup.zIndex + 3)
+        var subGroup = createObjectByType("group", subGroupId, I18n.t("lockscreen.widgets.pwd_shape_cross", "Composite Cross"), specialGroup.zIndex + 3)
         subGroup.groupId = shapesGroupId
         subGroup.groupOffsetX = 50
         subGroup.groupOffsetY = 0
@@ -1620,7 +1621,7 @@ Item {
         subGroup.posY_ratio = Number((subGroupAbsY / sH).toFixed(4))
 
         var subChild1Id = "pwd_sub_cross_h_" + (Date.now() + 3)
-        var subChild1 = createObjectByType("shape", subChild1Id, "Barra Horizontal", subGroup.zIndex + 1)
+        var subChild1 = createObjectByType("shape", subChild1Id, I18n.t("lockscreen.widgets.pwd_shape_hbar", "Horizontal Bar"), subGroup.zIndex + 1)
         subChild1.textColorChoice = "color15"
         subChild1.shapeType = "rectangle"
         subChild1.radiusUniform = 2.0
@@ -1633,7 +1634,7 @@ Item {
         subChild1.posY_ratio = subGroup.posY_ratio
 
         var subChild2Id = "pwd_sub_cross_v_" + (Date.now() + 4)
-        var subChild2 = createObjectByType("shape", subChild2Id, "Barra Vertical", subGroup.zIndex + 2)
+        var subChild2 = createObjectByType("shape", subChild2Id, I18n.t("lockscreen.widgets.pwd_shape_vbar", "Vertical Bar"), subGroup.zIndex + 2)
         subChild2.textColorChoice = "color15"
         subChild2.shapeType = "rectangle"
         subChild2.radiusUniform = 2.0
@@ -1674,7 +1675,7 @@ Item {
         if (selectedObjectId === (pwdObj ? pwdObj.id : "")) {
             syncFromSelectedObject()
         }
-        commitAction("Crear Formas de Contraseña")
+        commitAction(I18n.t("lockscreen.editor.actions.create_pwd_shapes", "Create Password Shapes"))
         return shapesGroupId
     }
 
@@ -1733,7 +1734,7 @@ Item {
                 syncFromSelectedObject()
             }
         }
-        commitAction("Formas de Contraseña")
+        commitAction(I18n.t("lockscreen.editor.actions.pwd_shapes", "Password Shapes"))
     }
 
     function removeFromGroup(childId) {
@@ -1796,7 +1797,7 @@ Item {
             removeMaskTarget(fromMaskId, objId)
         }
         commitObjectsNow()
-        commitAction("Extraer Capa")
+        commitAction(I18n.t("lockscreen.editor.actions.extract_layer", "Extract Layer"))
     }
 
     function toggleGroupCollapse(groupId) {
@@ -1862,38 +1863,43 @@ Item {
         powerAction = val
         var icon = "shutdown.svg"
         var newType = "power_shutdown"
-        var newDefaultName = "Botón Apagar"
+        var newDefaultName = I18n.t("lockscreen.widgets.unnamed_power_shutdown", "Shut Down Button")
         if (val === "reboot") {
             icon = "reboot.svg"
             newType = "power_reboot"
-            newDefaultName = "Botón Reiniciar"
+            newDefaultName = I18n.t("lockscreen.widgets.unnamed_power_reboot", "Reboot Button")
         } else if (val === "suspend") {
             icon = "suspend.svg"
             newType = "power_suspend"
-            newDefaultName = "Botón Suspender"
+            newDefaultName = I18n.t("lockscreen.widgets.unnamed_power_suspend", "Suspend Button")
         } else if (val === "logout") {
             icon = "logout.svg"
             newType = "power_logout"
-            newDefaultName = "Botón Cerrar Sesión"
+            newDefaultName = I18n.t("lockscreen.widgets.unnamed_power_logout", "Log Out Button")
         }
         iconName = icon
         if (selectedObject && WidgetRegistry.isPowerButton(selectedObject.type)) {
             selectedObject.type = newType
             var curName = selectedObject.name || ""
-            if (curName === "" || curName.indexOf("Botón ") === 0) {
+            if (curName === "" || curName.indexOf("Botón ") === 0
+                || curName === I18n.t("lockscreen.widgets.unnamed_power_shutdown", "Shut Down Button")
+                || curName === I18n.t("lockscreen.widgets.unnamed_power_reboot", "Reboot Button")
+                || curName === I18n.t("lockscreen.widgets.unnamed_power_suspend", "Suspend Button")
+                || curName === I18n.t("lockscreen.widgets.unnamed_power_logout", "Log Out Button")
+                || curName === I18n.t("lockscreen.widgets.unnamed_power_button", "Power Button")) {
                 selectedObject.name = newDefaultName
             }
         }
         syncToSelectedObject()
         commitObjectsNow()
-        commitAction("Cambiar Acción a " + val)
+        commitAction(I18n.t("lockscreen.editor.actions.change_action", "Change Action to %1").replace("%1", val))
     }
 
     function setHideWhenNoCover(val) {
         hideWhenNoCover = val
         syncToSelectedObject()
         commitObjectsNow()
-        commitAction("Cambiar Auto-Ocultar Portada")
+        commitAction(I18n.t("lockscreen.editor.actions.toggle_auto_hide_cover", "Toggle Auto-Hide Cover"))
     }
 
     function setHideWhenNoMedia(val) {
@@ -1905,7 +1911,7 @@ Item {
         }
         syncToSelectedObject()
         commitObjectsNow()
-        commitAction("Cambiar Auto-Ocultar Reproducción")
+        commitAction(I18n.t("lockscreen.editor.actions.toggle_auto_hide_media", "Toggle Auto-Hide Playback"))
     }
 
     function setVisibleCondition(val) {
@@ -1917,42 +1923,47 @@ Item {
         }
         syncToSelectedObject()
         commitObjectsNow()
-        commitAction("Cambiar Condición de Visibilidad")
+        commitAction(I18n.t("lockscreen.editor.actions.change_vis_cond", "Change Visibility Condition"))
     }
 
     function setMediaAction(val) {
         mediaAction = val
         var icon = "play.svg"
         var newType = "media_play_pause"
-        var newDefaultName = "Botón Reproducir / Pausar"
+        var newDefaultName = I18n.t("lockscreen.widgets.unnamed_media_play_pause", "Play / Pause")
         if (val === "prev") {
             icon = "skip-back.svg"
             newType = "media_prev"
-            newDefaultName = "Botón Anterior"
+            newDefaultName = I18n.t("lockscreen.widgets.unnamed_media_prev", "Previous Track")
         } else if (val === "next") {
             icon = "skip-forward.svg"
             newType = "media_next"
-            newDefaultName = "Botón Siguiente"
+            newDefaultName = I18n.t("lockscreen.widgets.unnamed_media_next", "Next Track")
         } else if (val === "shuffle") {
             icon = "shuffle.svg"
             newType = "media_shuffle"
-            newDefaultName = "Botón Aleatorio"
+            newDefaultName = I18n.t("lockscreen.widgets.unnamed_media_shuffle", "Shuffle Mode")
         } else if (val === "loop") {
             icon = "repeat.svg"
             newType = "media_loop"
-            newDefaultName = "Botón Repetir"
+            newDefaultName = I18n.t("lockscreen.widgets.unnamed_media_loop", "Repeat Mode")
         }
         iconName = icon
         if (selectedObject && WidgetRegistry.isMediaButton(selectedObject.type)) {
             selectedObject.type = newType
             var curName = selectedObject.name || ""
-            if (curName === "" || curName.indexOf("Botón ") === 0) {
+            if (curName === "" || curName.indexOf("Botón ") === 0
+                || curName === I18n.t("lockscreen.widgets.unnamed_media_play_pause", "Play / Pause")
+                || curName === I18n.t("lockscreen.widgets.unnamed_media_prev", "Previous Track")
+                || curName === I18n.t("lockscreen.widgets.unnamed_media_next", "Next Track")
+                || curName === I18n.t("lockscreen.widgets.unnamed_media_shuffle", "Shuffle Mode")
+                || curName === I18n.t("lockscreen.widgets.unnamed_media_loop", "Repeat Mode")) {
                 selectedObject.name = newDefaultName
             }
         }
         syncToSelectedObject()
         commitObjectsNow()
-        commitAction("Cambiar Acción Multimedia a " + val)
+        commitAction(I18n.t("lockscreen.editor.actions.change_media_action", "Change Media Action to %1").replace("%1", val))
     }
 
     function resetActiveObjectTransform() {
@@ -1963,7 +1974,7 @@ Item {
             perspectiveX: 0.0, perspectiveY: 0.0, perspectiveDistance: 800.0,
             elementOpacity: 1.0
         }, true)
-        commitAction("Restablecer Transformación")
+        commitAction(I18n.t("lockscreen.editor.actions.reset_transform", "Reset Transform"))
     }
 
     function setPivotKeepVisualPosition(newPivotX, newPivotY) {
@@ -2033,7 +2044,7 @@ Item {
         perspectiveY = 0.0
         perspectiveDistance = 800.0
         syncToSelectedObject(true)
-        commitAction("Restablecer Perspectiva")
+        commitAction(I18n.t("lockscreen.editor.actions.reset_perspective", "Reset Perspective"))
     }
 
     function addNewClock() {
@@ -2079,7 +2090,7 @@ Item {
         selectedObjectIds = selectedObjectId ? [selectedObjectId] : []
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Eliminar Grupo")
+        commitAction(I18n.t("lockscreen.editor.actions.delete_group", "Delete Group"))
     }
 
     function removeObject(id) {
@@ -2112,7 +2123,7 @@ Item {
         }
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Eliminar Elemento")
+        commitAction(I18n.t("lockscreen.editor.actions.delete_element", "Delete Element"))
     }
 
     function removeSelectedObjects() {
@@ -2166,7 +2177,7 @@ Item {
         selectedObjectId = objects.length > 0 ? objects[0].id : ""
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Eliminar Elementos")
+        commitAction(I18n.t("lockscreen.editor.actions.delete_elements", "Delete Elements"))
     }
 
     function duplicateSelectedObjects() {
@@ -2259,7 +2270,7 @@ Item {
         objects = newArr
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Subir Capa")
+        commitAction(I18n.t("lockscreen.editor.actions.layer_up", "Bring Layer Forward"))
     }
 
     function moveLayerDown(id) {
@@ -2324,7 +2335,7 @@ Item {
         objects = newArr
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Bajar Capa")
+        commitAction(I18n.t("lockscreen.editor.actions.layer_down", "Send Layer Backward"))
     }
 
     function bringToFront(id) {
@@ -2375,7 +2386,7 @@ Item {
         objects = newArr
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Traer al Frente")
+        commitAction(I18n.t("lockscreen.editor.actions.bring_front", "Bring to Front"))
     }
 
     function sendToBack(id) {
@@ -2426,7 +2437,7 @@ Item {
         objects = newArr
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Enviar al Fondo")
+        commitAction(I18n.t("lockscreen.editor.actions.send_back", "Send to Back"))
     }
 
     function toggleObjectVisibility(id) {
@@ -2437,7 +2448,7 @@ Item {
         obj.visible = !obj.visible
         notifyObjectUpdated([targetId], true, true)
         syncFromSelectedObject()
-        commitAction("Alternar Visibilidad")
+        commitAction(I18n.t("lockscreen.editor.actions.toggle_visibility", "Toggle Visibility"))
     }
 
     function toggleObjectLock(id) {
@@ -2448,7 +2459,7 @@ Item {
         obj.locked = !obj.locked
         notifyObjectUpdated([targetId], true, true)
         syncFromSelectedObject()
-        commitAction("Alternar Bloqueo")
+        commitAction(I18n.t("lockscreen.editor.actions.toggle_lock", "Toggle Lock"))
     }
 
     property real activeContentWidth: 320
@@ -2655,7 +2666,7 @@ Item {
         selectedGradientStopIndex = 0
         gradientInspectorOpen = true
         syncToSelectedObject(true)
-        pushHistorySnapshotDebounced(isStroke ? "Pegar Degradado de Borde" : "Pegar Degradado")
+        pushHistorySnapshotDebounced(isStroke ? I18n.t("lockscreen.editor.actions.paste_stroke_gradient", "Paste Border Gradient") : I18n.t("lockscreen.editor.actions.paste_gradient", "Paste Gradient"))
     }
 
     property bool shadowEnabled: false
@@ -2819,7 +2830,7 @@ Item {
                 root.notifyObjectUpdated(dirty, false, false)
             }
             if (!root.isInteracting) {
-                root.pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Propiedad")
+                root.pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.modify_property", "Modify property"))
             }
         }
     }
@@ -2902,7 +2913,7 @@ Item {
         commitObjectsNow()
         LockAnimSlots.scanPreset(root.objects)
         LockEnv.scanForMediaProgress(root.objects)
-        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Expresión")
+        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_expr", "Modify Expression"))
     }
 
     function getPropertyExpression(propKey) {
@@ -2921,7 +2932,7 @@ Item {
             alias = clean
             syncToSelectedObject(true)
             commitObjectsNow()
-            pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Alias")
+            pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_alias", "Modify Alias"))
         }
     }
 
@@ -2940,7 +2951,7 @@ Item {
         state = st
         syncToSelectedObject(true)
         commitObjectsNow()
-        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Estado")
+        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_state", "Modify State"))
     }
 
     function removeGroupStateKey(key) {
@@ -2958,7 +2969,7 @@ Item {
         hitbox = hb
         syncToSelectedObject(true)
         commitObjectsNow()
-        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Hitbox")
+        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_hitbox", "Modify Hitbox"))
     }
 
     function setAction(eventName, actionString) {
@@ -2973,7 +2984,7 @@ Item {
         actions = acts
         syncToSelectedObject(true)
         commitObjectsNow()
-        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Acción")
+        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_action", "Modify Action"))
     }
 
     function getPropertyMotion(propKey) {
@@ -2992,7 +3003,7 @@ Item {
         motion = m
         syncToSelectedObject(true)
         commitObjectsNow()
-        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Movimiento")
+        pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_motion", "Modify Motion"))
     }
 
     function _onSyncedPropChanged() {
@@ -3345,7 +3356,7 @@ Item {
 
     // Feedback y Notificaciones
     property bool saveFeedback: false
-    property string saveMsg: "¡Preset guardado!"
+    property string saveMsg: I18n.t("lockscreen.editor.presets_ui.toast_preset_saved", "Preset saved!")
     Timer {
         id: feedbackTimer
         interval: 2200
@@ -3430,7 +3441,7 @@ Item {
         perspectiveDistance = 800.0
         elementOpacity = 1.0
         syncToSelectedObject(true)
-        commitAction("Restablecer Transformación")
+        commitAction(I18n.t("lockscreen.editor.actions.reset_transform", "Reset Transform"))
     }
 
     function alignSelectedObjects(mode) {
@@ -3475,7 +3486,7 @@ Item {
         }
         notifyObjectUpdated(touchedIds, false, true)
         syncFromSelectedObject()
-        commitAction("Alinear Objetos")
+        commitAction(I18n.t("lockscreen.editor.actions.align_objects", "Align Objects"))
     }
 
     function nudgeSelectedObjects(deltaPxX, deltaPxY, sW, sH) {
@@ -3512,7 +3523,7 @@ Item {
         }
         notifyObjectUpdated(touchedIds, false, true)
         syncFromSelectedObject()
-        commitAction("Desplazar Objetos")
+        commitAction(I18n.t("lockscreen.editor.actions.nudge_objects", "Nudge Objects"))
     }
 
     // Manipulación de Pantallas y Foco
@@ -3592,7 +3603,7 @@ Item {
         if (!src) return
         var clone = JSON.parse(JSON.stringify(src))
         clone.id = src.type + "_" + Date.now()
-        var monLabel = targetMon === "all" ? "Todas" : targetMon
+        var monLabel = targetMon === "all" ? I18n.t("lockscreen.editor.hud.all", "All") : targetMon
         clone.name = src.name + " (" + monLabel + ")"
         clone.targetScreen = targetMon
         clone.zIndex = objects.length + 1
@@ -3602,7 +3613,7 @@ Item {
         selectedObjectId = clone.id
         syncFromSelectedObject()
         commitObjectsNow()
-        commitAction("Duplicar a Pantalla")
+        commitAction(I18n.t("lockscreen.editor.actions.duplicate_to_screen", "Duplicate to Screen"))
     }
 
     // Carga Inicial al Completar el Componente

@@ -89,13 +89,13 @@ ColumnLayout {
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                     }
                     Text {
-                        text: "Paleta de Formas de Contraseña"
+                        text: I18n.t("lockscreen.editor.sec.pwd_palette_title", "Password Shapes Palette")
                         color: Theme.accent
                         font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                     }
                 }
                 Text {
-                    text: "Las formas y subgrupos dentro se renderizan como glifos al escribir la contraseña."
+                    text: I18n.t("lockscreen.editor.sec.pwd_palette_desc", "Shapes and subgroups inside are rendered as glyphs when typing the password.")
                     color: Theme.text
                     font { family: Theme.fontFamily; pixelSize: 9 }
                     wrapMode: Text.WordWrap
@@ -105,14 +105,14 @@ ColumnLayout {
         }
 
         InspectorCard {
-            title: "Auto-Layout de Grupo"
+            title: I18n.t("lockscreen.editor.sec.group_autolayout", "Group Auto-Layout")
             iconName: "apps.svg"
             badgeText: (root.stateRef && root.stateRef.groupLayoutMode && root.stateRef.groupLayoutMode !== "none") ? root.stateRef.groupLayoutMode.toUpperCase() : ""
             badgeAccent: badgeText !== ""
             expanded: true
 
             Text {
-                text: "Dirección de Flujo"
+                text: I18n.t("lockscreen.editor.sec.flow_dir", "Flow Direction")
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 10; bold: true }
             }
@@ -123,9 +123,9 @@ ColumnLayout {
 
                 Repeater {
                     model: [
-                        { id: "none", label: "Libre" },
-                        { id: "row", label: "Fila" },
-                        { id: "column", label: "Columna" }
+                        { id: "none", label: I18n.t("lockscreen.editor.sec.flow_free", "Free") },
+                        { id: "row", label: I18n.t("lockscreen.editor.sec.flow_row", "Row") },
+                        { id: "column", label: I18n.t("lockscreen.editor.sec.flow_col", "Column") }
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -157,7 +157,7 @@ ColumnLayout {
 
             KitchenSinkSlider {
                 visible: root.stateRef && (root.stateRef.groupLayoutMode || "none") !== "none"
-                label: "Separación (Gap)"
+                label: I18n.t("lockscreen.editor.sec.gap", "Spacing (Gap)")
                 value: (root.stateRef && root.stateRef.groupLayoutGap !== undefined) ? root.stateRef.groupLayoutGap : 16
                 from: 0; to: 120; stepSize: 1; suffix: " px"
                 onValueModified: val => {
@@ -174,9 +174,9 @@ ColumnLayout {
 
                 Repeater {
                     model: [
-                        { id: "start", label: "Inicio" },
-                        { id: "center", label: "Centro" },
-                        { id: "end", label: "Fin" }
+                        { id: "start", label: I18n.t("lockscreen.editor.sec.align_start", "Start") },
+                        { id: "center", label: I18n.t("lockscreen.editor.sec.align_center", "Center") },
+                        { id: "end", label: I18n.t("lockscreen.editor.sec.align_end", "End") }
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -208,14 +208,14 @@ ColumnLayout {
         }
 
         InspectorCard {
-            title: "Máscara de Profundidad (Grupo)"
+            title: I18n.t("lockscreen.editor.sec.depth_mask_group", "Depth Mask (Group)")
             iconName: "crop.svg"
             badgeText: (root.stateRef && root.stateRef.isMaskGroup) ? "ON" : "OFF"
             badgeAccent: !!(root.stateRef && root.stateRef.isMaskGroup)
             expanded: !!(root.stateRef && root.stateRef.isMaskGroup)
 
             SquishySwitch {
-                label: "Actuar como Grupo de Máscara"
+                label: I18n.t("lockscreen.editor.sec.act_as_mask_group", "Act as Mask Group")
                 checked: root.stateRef ? root.stateRef.isMaskGroup : false
                 onToggled: val => {
                     if (root.stateRef && root.stateRef.selectedObjectId) {
@@ -225,7 +225,7 @@ ColumnLayout {
             }
 
             Text {
-                text: "El primer elemento del grupo recorta a los demás elementos inferiores."
+                text: I18n.t("lockscreen.editor.sec.mask_group_desc", "The first element in the group clips the elements below it.")
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 9 }
                 wrapMode: Text.WordWrap
@@ -242,7 +242,7 @@ ColumnLayout {
 
         InspectorCard {
             visible: !!(root.stateRef && root.stateRef.isSelectedInPasswordGroup)
-            title: "Alineación como Glifo"
+            title: I18n.t("lockscreen.editor.sec.glyph_align", "Glyph Alignment")
             iconName: "center-focus.svg"
             expanded: true
 
@@ -258,18 +258,18 @@ ColumnLayout {
     InspectorCard {
         visible: root.hasWidgetSpecificCard
         title: {
-            if (root.objType === "password_input") return "Campo de Contraseña"
-            if (root.objType === "auth_feedback") return "Mensajes de Autenticación"
-            if (root.objType === "shape") return "Geometría y Estilo de Forma"
-            if (WidgetRegistry.isMediaArt(root.objType)) return "Portada Multimedia"
-            if (root.isWallpaperMask) return "Recorte de Fondo IA"
-            if (root.objType === "password_submit") return "Botón Enviar"
-            if (WidgetRegistry.isPowerButton(root.objType)) return "Acción de Energía"
-            if (WidgetRegistry.isMediaButton(root.objType)) return "Botón Multimedia"
-            if (root.objType === "progress_widget") return "Medidor y Progreso"
-            if (root.objType === "status_pill") return "Indicador de Estado"
-            if (root.objType === "notif_badge") return "Comportamiento Notificaciones"
-            return "Ajustes de Widget"
+            if (root.objType === "password_input") return I18n.t("lockscreen.editor.sec.div_pwd_input", "Password Field")
+            if (root.objType === "auth_feedback") return I18n.t("lockscreen.editor.sec.div_auth_fb", "Authentication Messages")
+            if (root.objType === "shape") return I18n.t("lockscreen.editor.sec.div_shape_style", "Shape Geometry & Style")
+            if (WidgetRegistry.isMediaArt(root.objType)) return I18n.t("lockscreen.editor.sec.div_media_art", "Media Cover")
+            if (root.isWallpaperMask) return I18n.t("lockscreen.editor.sec.div_bg_cutout", "AI Background Cutout")
+            if (root.objType === "password_submit") return I18n.t("lockscreen.editor.sec.div_pwd_submit", "Submit Button")
+            if (WidgetRegistry.isPowerButton(root.objType)) return I18n.t("lockscreen.editor.sec.div_power_action", "Power Action")
+            if (WidgetRegistry.isMediaButton(root.objType)) return I18n.t("lockscreen.editor.sec.div_media_btn", "Media Button")
+            if (root.objType === "progress_widget") return I18n.t("lockscreen.editor.sec.div_progress", "Meter & Progress")
+            if (root.objType === "status_pill") return I18n.t("lockscreen.editor.sec.div_status_pill", "Status Indicator")
+            if (root.objType === "notif_badge") return I18n.t("lockscreen.editor.sec.div_notif", "Notifications Behavior")
+            return I18n.t("lockscreen.editor.sec.div_widget_settings", "Widget Settings")
         }
         iconName: root.objType === "shape" ? "crop.svg" : (root.isWallpaperMask ? "wallpaper.svg" : "settings.svg")
         expanded: true
@@ -318,7 +318,7 @@ ColumnLayout {
         }
         SquishySwitch {
             visible: root.objType === "notif_badge"
-            label: "Ocultar si no hay notificaciones"
+            label: I18n.t("lockscreen.editor.sec.hide_no_notifs", "Hide when no notifications")
             checked: root.stateRef ? root.stateRef.hideWhenEmpty : false
             onToggled: val => {
                 if (root.stateRef) root.stateRef.hideWhenEmpty = val
@@ -331,7 +331,7 @@ ColumnLayout {
     // =========================================================================
     InspectorCard {
         visible: root.hasTypography
-        title: "Tipografía y Formato"
+        title: I18n.t("lockscreen.editor.sec.typo_format", "Typography & Format")
         iconName: "text-fields.svg"
         expanded: true
 
@@ -345,7 +345,7 @@ ColumnLayout {
     // =========================================================================
     InspectorCard {
         visible: root.hasAppearance
-        title: "Color y Contorno"
+        title: I18n.t("lockscreen.editor.sec.color_stroke", "Color & Border")
         iconName: "format-highlight.svg"
         expanded: true
 
@@ -359,7 +359,7 @@ ColumnLayout {
     // =========================================================================
     InspectorCard {
         visible: !root.isWallpaperMask
-        title: "Posición, Escala y Pivote"
+        title: I18n.t("lockscreen.editor.sec.pos_scale_pivot", "Position, Scale & Pivot")
         iconName: "center-focus.svg"
         expanded: !root.hasWidgetSpecificCard && !root.hasTypography
 
@@ -404,7 +404,7 @@ ColumnLayout {
         }
 
         KitchenSinkSlider {
-            label: "Posición X"
+            label: I18n.t("lockscreen.editor.sec.pos_x", "X Position")
             propertyKey: "posX"
             stateRef: root.stateRef
             value: root.stateRef ? root.stateRef.posX : 0
@@ -415,7 +415,7 @@ ColumnLayout {
         }
 
         KitchenSinkSlider {
-            label: "Posición Y"
+            label: I18n.t("lockscreen.editor.sec.pos_y", "Y Position")
             propertyKey: "posY"
             stateRef: root.stateRef
             value: root.stateRef ? root.stateRef.posY : 0
@@ -426,7 +426,7 @@ ColumnLayout {
         }
 
         KitchenSinkSlider {
-            label: "Escala Uniforme"
+            label: I18n.t("lockscreen.editor.sec.uniform_scale", "Uniform Scale")
             propertyKey: "uniformScale"
             stateRef: root.stateRef
             value: root.stateRef ? root.stateRef.uniformScale : 1.0
@@ -443,7 +443,7 @@ ColumnLayout {
 
             KitchenSinkSlider {
                 Layout.fillWidth: true
-                label: "Escala X"
+                label: I18n.t("lockscreen.editor.sec.scale_x", "X Scale")
                 propertyKey: "scaleX"
                 stateRef: root.stateRef
                 value: root.stateRef ? root.stateRef.scaleX : 1.0
@@ -455,7 +455,7 @@ ColumnLayout {
 
             KitchenSinkSlider {
                 Layout.fillWidth: true
-                label: "Escala Y"
+                label: I18n.t("lockscreen.editor.sec.scale_y", "Y Scale")
                 propertyKey: "scaleY"
                 stateRef: root.stateRef
                 value: root.stateRef ? root.stateRef.scaleY : 1.0
@@ -467,7 +467,7 @@ ColumnLayout {
         }
 
         KitchenSinkSlider {
-            label: "Rotación"
+            label: I18n.t("lockscreen.editor.sec.rotation", "Rotation")
             propertyKey: "rotation"
             stateRef: root.stateRef
             value: (root.stateRef && root.stateRef.rotation !== undefined) ? root.stateRef.rotation : 0
@@ -476,7 +476,7 @@ ColumnLayout {
         }
 
         KitchenSinkSlider {
-            label: "Opacidad del Elemento"
+            label: I18n.t("lockscreen.editor.sec.opacity", "Element Opacity")
             propertyKey: "elementOpacity"
             stateRef: root.stateRef
             value: (root.stateRef ? root.stateRef.elementOpacity : 1.0) * 100
@@ -484,7 +484,7 @@ ColumnLayout {
             onValueModified: val => { if (root.stateRef) root.stateRef.elementOpacity = val / 100.0 }
         }
 
-        SectionDivider { label: "Punto de Pivote (Anclaje)" }
+        SectionDivider { label: I18n.t("lockscreen.editor.sec.pivot_anchor", "Pivot Point (Anchor)") }
 
         RowLayout {
             Layout.fillWidth: true
@@ -546,13 +546,13 @@ ColumnLayout {
                 spacing: 6
 
                 SquishySwitch {
-                    label: "Fijar posición visual"
+                    label: I18n.t("lockscreen.editor.sec.lock_visual_pos", "Lock visual position")
                     checked: root.stateRef ? root.stateRef.keepVisualPosOnPivotEdit : false
                     onToggled: val => { if (root.stateRef) root.stateRef.keepVisualPosOnPivotEdit = val }
                 }
 
                 KitchenSinkSlider {
-                    label: "Pivote X"
+                    label: I18n.t("lockscreen.editor.sec.pivot_x", "X Pivot")
                     propertyKey: "pivotX"
                     stateRef: root.stateRef
                     value: (root.stateRef && root.stateRef.pivotX !== undefined ? root.stateRef.pivotX : 0.5) * 100
@@ -569,7 +569,7 @@ ColumnLayout {
                 }
 
                 KitchenSinkSlider {
-                    label: "Pivote Y"
+                    label: I18n.t("lockscreen.editor.sec.pivot_y", "Y Pivot")
                     propertyKey: "pivotY"
                     stateRef: root.stateRef
                     value: (root.stateRef && root.stateRef.pivotY !== undefined ? root.stateRef.pivotY : 0.5) * 100
@@ -606,7 +606,7 @@ ColumnLayout {
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                 }
                 Text {
-                    text: "Restablecer Transformación"
+                    text: I18n.t("lockscreen.editor.sec.reset_transform", "Reset Transform")
                     color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 }
@@ -623,19 +623,19 @@ ColumnLayout {
     // IDENTIDAD, PANTALLA Y FOCO
     // =========================================================================
     InspectorCard {
-        title: "Pantalla e Identidad"
+        title: I18n.t("lockscreen.editor.sec.screen_identity", "Screen & Identity")
         iconName: "monitor.svg"
         expanded: false
 
         Text {
-            text: "Alias simbólico (ID para acciones y prop())"
+            text: I18n.t("lockscreen.editor.sec.alias_label", "Symbolic alias (ID for actions & prop())")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
         }
 
         Rule9TextInput {
             text: root.stateRef ? (root.stateRef.alias ?? "") : ""
-            placeholder: "ej: player_bg, reloj…"
+            placeholder: I18n.t("lockscreen.editor.sec.alias_ph", "e.g. player_bg, clock…")
             showClearBtn: true
             onTextModified: newText => {
                 if (root.stateRef) root.stateRef.setAlias(newText)
@@ -643,7 +643,7 @@ ColumnLayout {
         }
 
         Text {
-            text: "Pantalla Destino"
+            text: I18n.t("lockscreen.editor.sec.target_screen", "Target Screen")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
         }
@@ -682,9 +682,9 @@ ColumnLayout {
                 }
             }
 
-            TargetScreenChip { screenId: "all"; label: "Todas" }
-            TargetScreenChip { screenId: "primary"; label: "Primaria" }
-            TargetScreenChip { screenId: "secondary"; label: "Secundaria" }
+            TargetScreenChip { screenId: "all"; label: I18n.t("lockscreen.editor.sec.scr_all", "All") }
+            TargetScreenChip { screenId: "primary"; label: I18n.t("lockscreen.editor.sec.scr_primary", "Primary") }
+            TargetScreenChip { screenId: "secondary"; label: I18n.t("lockscreen.editor.sec.scr_secondary", "Secondary") }
             Repeater {
                 model: Quickshell.screens ?? []
                 delegate: TargetScreenChip {
@@ -696,7 +696,7 @@ ColumnLayout {
         }
 
         Text {
-            text: "Regla de Enfoque"
+            text: I18n.t("lockscreen.editor.sec.focus_rule", "Focus Rule")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
         }
@@ -707,9 +707,9 @@ ColumnLayout {
 
             Repeater {
                 model: [
-                    { id: "always", label: "Siempre" },
-                    { id: "focused_only", label: "Con Foco" },
-                    { id: "ambient_only", label: "Ambiente" }
+                    { id: "always", label: I18n.t("lockscreen.editor.sec.focus_always", "Always") },
+                    { id: "focused_only", label: I18n.t("lockscreen.editor.sec.focus_focused", "Focused") },
+                    { id: "ambient_only", label: I18n.t("lockscreen.editor.sec.focus_ambient", "Ambient") }
                 ]
                 delegate: Rectangle {
                     required property var modelData
@@ -740,7 +740,7 @@ ColumnLayout {
         }
 
         SquishySwitch {
-            label: "Escalado Proporcional (Auto DPI)"
+            label: I18n.t("lockscreen.editor.sec.auto_dpi", "Proportional Scaling (Auto DPI)")
             checked: root.stateRef ? root.stateRef.responsiveScale : true
             onToggled: val => {
                 if (!root.stateRef) return
@@ -782,7 +782,7 @@ ColumnLayout {
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                         }
                         Text {
-                            text: "Duplicar a " + modelData
+                            text: I18n.t("lockscreen.editor.sec.dup_to_prefix", "Duplicate to %1").replace("%1", modelData)
                             color: Theme.accent
                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                         }

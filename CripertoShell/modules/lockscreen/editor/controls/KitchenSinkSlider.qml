@@ -42,7 +42,7 @@ ColumnLayout {
 
         var check = LockExpressionEngine.validateExpression(clean, "number")
         if (!check.valid) {
-            slRoot.inputError = check.error || "Expresión inválida"
+            slRoot.inputError = check.error || I18n.t("lockscreen.expr.invalid_expr", "Invalid expression")
             return
         }
         slRoot.inputError = ""
@@ -210,7 +210,7 @@ ColumnLayout {
                 Text {
                     id: fxTooltipText
                     anchors.centerIn: parent
-                    text: slRoot.inputError !== "" ? slRoot.inputError : (slRoot.hasExpression ? ("fx: " + slRoot.currentExpression) : "Abrir Studio [fx]")
+                    text: slRoot.inputError !== "" ? slRoot.inputError : (slRoot.hasExpression ? ("fx: " + slRoot.currentExpression) : I18n.t("lockscreen.expr.open_studio", "Open Studio [fx]"))
                     color: slRoot.inputError !== "" ? Theme.danger : Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 }

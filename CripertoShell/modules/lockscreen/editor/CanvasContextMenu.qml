@@ -387,7 +387,7 @@ Item {
             ContextMenuItem {
                 visible: root.hasTarget && (root.canGroup || (!root.isGroup && !root.isInGroup))
                 itemEnabled: root.canGroup
-                label: I18n.t("lockscreen.editor.group", "Agrupar selección")
+                label: I18n.t("lockscreen.editor.group", "Group")
                 iconSource: Theme.iconsPath + "folder.svg"
                 shortcutText: "Ctrl+G"
                 onTriggered: root.stateRef.groupSelectedObjects()
@@ -466,7 +466,7 @@ Item {
                     return ""
                 }
                 visible: root.hasTarget && (parentMaskId !== "")
-                label: I18n.t("lockscreen.editor.unlink_mask", "Desvincular de máscara")
+                label: I18n.t("lockscreen.editor.unlink_mask", "Unlink from mask")
                 iconSource: Theme.iconsPath + "close.svg"
                 isDestructive: true
                 onTriggered: {
@@ -479,7 +479,7 @@ Item {
             ContextMenuItem {
                 readonly property bool isMaskObj: root.hasTarget && !!(root.targetObj && (root.targetObj.isMask ?? false))
                 visible: root.hasTarget && !root.isGroup && !isMaskObj
-                label: I18n.t("lockscreen.editor.make_clipping_mask", "Hacer máscara de recorte")
+                label: I18n.t("lockscreen.editor.make_clipping_mask", "Create Clipping Mask")
                 iconSource: Theme.iconsPath + "crop.svg"
                 shortcutText: "Ctrl+Alt+M"
                 onTriggered: {
@@ -492,7 +492,7 @@ Item {
             ContextMenuItem {
                 readonly property bool isMaskObj: root.hasTarget && !!(root.targetObj && (root.targetObj.isMask ?? false))
                 visible: root.hasTarget && isMaskObj
-                label: I18n.t("lockscreen.editor.release_clipping_mask", "Soltar máscara de recorte")
+                label: I18n.t("lockscreen.editor.release_clipping_mask", "Release Clipping Mask")
                 iconSource: Theme.iconsPath + "crop.svg"
                 shortcutText: "Ctrl+Alt+M"
                 onTriggered: {
@@ -508,7 +508,7 @@ Item {
                 visible: root.hasTarget
                 label: I18n.t("common.actions.delete", "Eliminar")
                 iconSource: Theme.iconsPath + "delete-red.svg"
-                shortcutText: "Supr"
+                shortcutText: I18n.t("lockscreen.editor.shortcuts.key_del", "Del")
                 isDestructive: true
                 onTriggered: {
                     if (root.targetObj && root.targetObj.type === "group") {
@@ -576,28 +576,28 @@ Item {
 
             ContextMenuItem {
                 visible: !root.hasTarget
-                label: I18n.t("lockscreen.editor.new_media_art", "Portada de Música")
+                label: I18n.t("lockscreen.editor.new_media_art", "Media Cover")
                 iconSource: Theme.iconsPath + "music-note.svg"
                 onTriggered: root.stateRef.addNewObject("media_art")
             }
 
             ContextMenuItem {
                 visible: !root.hasTarget
-                label: I18n.t("lockscreen.editor.new_media_title", "Título de Canción")
+                label: I18n.t("lockscreen.editor.new_media_title", "Song Title")
                 iconSource: Theme.iconsPath + "edit.svg"
                 onTriggered: root.stateRef.addNewObject("media_title")
             }
 
             ContextMenuItem {
                 visible: !root.hasTarget
-                label: I18n.t("lockscreen.editor.new_media_play_pause", "Botón Play / Pausa")
+                label: I18n.t("lockscreen.editor.new_media_play_pause", "Play / Pause Button")
                 iconSource: Theme.iconsPath + "play.svg"
                 onTriggered: root.stateRef.addNewObject("media_play_pause")
             }
 
             ContextMenuItem {
                 visible: !root.hasTarget && (root.stateRef ? root.stateRef.canAddObjectType("auth_feedback") : true)
-                label: I18n.t("lockscreen.editor.actions.add_auth_feedback", "Mensaje de Autenticación")
+                label: I18n.t("lockscreen.editor.actions.add_auth_feedback", "Add Authentication Message")
                 iconSource: Theme.iconsPath + "alert.svg"
                 onTriggered: root.stateRef.addNewObject("auth_feedback")
             }

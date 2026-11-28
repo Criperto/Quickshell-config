@@ -12,7 +12,7 @@ Item {
     property var savedSnapshot: null
     property var activeTransaction: null
     property bool isRestoring: false
-    property string pendingDebounceActionName: "Modificar"
+    property string pendingDebounceActionName: I18n.t("lockscreen.editor.actions.modify", "Modify")
 
     readonly property bool canUndo: undoStack.length > 0
     readonly property bool canRedo: redoStack.length > 0
@@ -75,7 +75,7 @@ Item {
 
         activeTransaction = {
             startSnapshot: currentSnapshot,
-            actionName: actionName || "Modificar"
+            actionName: actionName || I18n.t("lockscreen.editor.actions.modify", "Modify")
         }
     }
 
@@ -133,7 +133,7 @@ Item {
             var u = undoStack.slice()
             u.push({
                 snapshot: currentSnapshot,
-                actionName: actionName || "Modificar"
+                actionName: actionName || I18n.t("lockscreen.editor.actions.modify", "Modify")
             })
             if (u.length > maxStackDepth) {
                 u.shift()
@@ -148,13 +148,13 @@ Item {
     function pushSnapshotDebounced(actionName) {
         if (isRestoring || !stateRef) return
         if (activeTransaction) return
-        pendingDebounceActionName = actionName || "Modificar Propiedad"
+        pendingDebounceActionName = actionName || I18n.t("lockscreen.editor.actions.modify_property", "Modify property")
         debounceTimer.restart()
     }
 
     // Compatibilidad hacia atrás
     function pushSnapshot(actionName) {
-        commitAction(actionName || "Modificar")
+        commitAction(actionName || I18n.t("lockscreen.editor.actions.modify", "Modify"))
     }
 
     Timer {
@@ -184,7 +184,7 @@ Item {
         var r = redoStack.slice()
         r.push({
             snapshot: currentSnapshot ? currentSnapshot : createSnapshot(),
-            actionName: entry.actionName || "Acción"
+            actionName: entry.actionName || I18n.t("lockscreen.editor.actions.generic_action", "Action")
         })
         redoStack = r
 
@@ -192,7 +192,7 @@ Item {
         applySnapshot(entry.snapshot)
 
         if (stateRef && typeof stateRef.notify === "function") {
-            var prefix = I18n.t("lockscreen.editor.undone") || "Deshecho: "
+            var prefix = I18n.t("lockscreen.editor.undone", "Undone: ")
             stateRef.notify(prefix + (entry.actionName || ""), "undo")
         }
     }
@@ -208,7 +208,7 @@ Item {
         var u = undoStack.slice()
         u.push({
             snapshot: currentSnapshot ? currentSnapshot : createSnapshot(),
-            actionName: entry.actionName || "Acción"
+            actionName: entry.actionName || I18n.t("lockscreen.editor.actions.generic_action", "Action")
         })
         undoStack = u
 
@@ -216,7 +216,7 @@ Item {
         applySnapshot(entry.snapshot)
 
         if (stateRef && typeof stateRef.notify === "function") {
-            var prefix = I18n.t("lockscreen.editor.redone") || "Rehecho: "
+            var prefix = I18n.t("lockscreen.editor.redone", "Redone: ")
             stateRef.notify(prefix + (entry.actionName || ""), "redo")
         }
     }

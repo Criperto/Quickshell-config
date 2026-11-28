@@ -95,13 +95,13 @@ ColumnLayout {
     spacing: 8
 
     SectionDivider {
-        label: I18n.t("lockscreen.editor.depth_cutout.title") || "Recorte de Profundidad (Depth Effect)"
+        label: I18n.t("lockscreen.editor.depth_cutout.title", "Depth Effect Cutout")
     }
 
     Text {
         text: root.isGroupSelected
-            ? "Configura el comportamiento de recorte de profundidad para todos los elementos contenidos en este grupo."
-            : (I18n.t("lockscreen.editor.depth_cutout.subtitle") || "Comportamiento del recorte cuando este elemento está dentro de la máscara del fondo.")
+            ? I18n.t("lockscreen.editor.depth_cutout.group_subtitle", "Configures depth cutout behavior for all elements contained in this group.")
+            : I18n.t("lockscreen.editor.depth_cutout.subtitle", "Clipping behavior when this element is inside the wallpaper mask.")
         color: Theme.muted
         font { family: Theme.fontFamily; pixelSize: 10 }
         wrapMode: Text.WordWrap
@@ -147,13 +147,13 @@ ColumnLayout {
                     spacing: 1
 
                     Text {
-                        text: I18n.t("lockscreen.editor.depth_cutout.mode_normal") || "Normal"
+                        text: I18n.t("lockscreen.editor.depth_cutout.mode_normal", "Normal")
                         color: normalCard.isSelected ? Theme.accent : Theme.text
                         font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                     }
 
                     Text {
-                        text: I18n.t("lockscreen.editor.depth_cutout.mode_normal_desc") || "Recorta siempre detrás del sujeto en primer plano."
+                        text: I18n.t("lockscreen.editor.depth_cutout.mode_normal_desc", "Always clip behind foreground subject.")
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 8 }
                         elide: Text.ElideRight
@@ -209,7 +209,7 @@ ColumnLayout {
                     RowLayout {
                         spacing: 6
                         Text {
-                            text: (I18n.t("lockscreen.editor.depth_cutout.mode_limit_50") || "Límite") + " (" + root.curThreshold + "%)"
+                            text: I18n.t("lockscreen.editor.depth_cutout.limit_fmt", "%1 (%2%)").replace("%1", I18n.t("lockscreen.editor.depth_cutout.mode_limit_50", "Limit")).replace("%2", root.curThreshold)
                             color: limit50Card.isSelected ? Theme.accent : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                         }
@@ -230,7 +230,7 @@ ColumnLayout {
                     }
 
                     Text {
-                        text: "Deja de recortar y pasa al frente si supera el " + root.curThreshold + "% (en relojes y textos evalúa carácter por carácter)."
+                        text: I18n.t("lockscreen.editor.depth_cutout.mode_limit_desc_dyn", "Stops clipping and pops to front if over %1% (evaluates character-by-character on clocks and text).").replace("%1", root.curThreshold)
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 8 }
                         elide: Text.ElideRight
@@ -254,7 +254,7 @@ ColumnLayout {
     // Deslizador de Umbral Porcentual
     KitchenSinkSlider {
         visible: root.curMode === "limit_50"
-        label: I18n.t("lockscreen.editor.depth_cutout.threshold_label") || "Umbral de Oclusión Máxima"
+        label: I18n.t("lockscreen.editor.depth_cutout.threshold_label", "Maximum Occlusion Threshold")
         value: root.curThreshold
         from: 5
         to: 95
@@ -298,10 +298,10 @@ ColumnLayout {
                 text: {
                     var pct = Math.round(root.curOcclusion * 100)
                     if (root.curMode === "limit_50" && root.isOverLimit) {
-                        var templOver = I18n.t("lockscreen.editor.depth_cutout.status_disabled") || "Oclusión: %1% (Recorte desactivado por superar %2%)"
+                        var templOver = I18n.t("lockscreen.editor.depth_cutout.status_disabled", "Occlusion: %1% (Clipping disabled over %2%)")
                         return templOver.replace("%1", "" + pct).replace("%2", "" + root.curThreshold)
                     }
-                    var templAct = I18n.t("lockscreen.editor.depth_cutout.status_active") || "Oclusión: %1%"
+                    var templAct = I18n.t("lockscreen.editor.depth_cutout.status_active", "Occlusion: %1%")
                     return templAct.replace("%1", "" + pct)
                 }
                 color: root.curMode === "limit_50" && root.isOverLimit ? Theme.accent : Theme.text

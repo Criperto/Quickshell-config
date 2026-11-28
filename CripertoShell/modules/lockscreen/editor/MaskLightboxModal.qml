@@ -107,13 +107,13 @@ Item {
                             Layout.fillWidth: true
 
                             Text {
-                                text: "Previsualización Detallada del Recorte"
+                                text: I18n.t("lockscreen.editor.lightbox.title", "Detailed Cutout Preview")
                                 color: Theme.text
                                 font { family: Theme.fontFamily; pixelSize: 12; bold: true }
                             }
 
                             Text {
-                                text: (root.stateRef && root.stateRef.maskLightboxTitle) ? root.stateRef.maskLightboxTitle : "Máscara de profundidad"
+                                text: (root.stateRef && root.stateRef.maskLightboxTitle) ? root.stateRef.maskLightboxTitle : I18n.t("lockscreen.editor.lightbox.depth_mask", "Depth mask")
                                 color: Theme.muted
                                 font { family: Theme.fontFamily; pixelSize: 9 }
                                 elide: Text.ElideRight
@@ -127,7 +127,7 @@ Item {
                         spacing: 4
 
                         Text {
-                            text: "Fondo:"
+                            text: I18n.t("lockscreen.editor.lightbox.bg_label", "Bg:")
                             color: Theme.muted
                             font { family: Theme.fontFamily; pixelSize: 9 }
                             Layout.rightMargin: 4
@@ -135,9 +135,9 @@ Item {
 
                         Repeater {
                             model: [
-                                { id: "checker", label: "Tablero" },
-                                { id: "dark", label: "Oscuro" },
-                                { id: "light", label: "Claro" }
+                                { id: "checker", label: I18n.t("lockscreen.editor.lightbox.checker", "Checker") },
+                                { id: "dark", label: I18n.t("lockscreen.editor.lightbox.dark", "Dark") },
+                                { id: "light", label: I18n.t("lockscreen.editor.lightbox.light", "Light") }
                             ]
 
                             delegate: Rectangle {
@@ -258,7 +258,7 @@ Item {
                     Text {
                         text: (previewImg.status === Image.Ready && previewImg.implicitWidth > 0)
                             ? (previewImg.implicitWidth + " × " + previewImg.implicitHeight + " px")
-                            : "Cargando recorte..."
+                            : I18n.t("lockscreen.editor.lightbox.loading", "Loading cutout...")
                         color: Theme.accent
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     }
@@ -266,7 +266,7 @@ Item {
                     Item { Layout.fillWidth: true }
 
                     Text {
-                        text: "Haz clic fuera o presiona Esc para cerrar"
+                        text: I18n.t("lockscreen.editor.lightbox.close_hint", "Click outside or press Esc to close")
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 9 }
                     }

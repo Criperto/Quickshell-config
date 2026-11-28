@@ -317,21 +317,21 @@ Item {
         if (simOverrides.mediaTitle !== undefined) return String(simOverrides.mediaTitle)
         var _ = env._playerMetaTick
         if (activePlayer && activePlayer.trackTitle) return activePlayer.trackTitle
-        if (hasMedia) return "Canción de Prueba"
+        if (hasMedia) return I18n.t("lockscreen.widgets.demo_song", "Test Song")
         return ""
     }
     readonly property string mediaArtist: {
         if (simOverrides.mediaArtist !== undefined) return String(simOverrides.mediaArtist)
         var _ = env._playerMetaTick
         if (activePlayer && activePlayer.trackArtist) return activePlayer.trackArtist
-        if (hasMedia) return "Artista Demo"
+        if (hasMedia) return I18n.t("lockscreen.widgets.demo_artist", "Demo Artist")
         return ""
     }
     readonly property string mediaAlbum: {
         if (simOverrides.mediaAlbum !== undefined) return String(simOverrides.mediaAlbum)
         var _ = env._playerMetaTick
         if (activePlayer && activePlayer.trackAlbum) return activePlayer.trackAlbum
-        if (hasMedia) return "Álbum Demo"
+        if (hasMedia) return I18n.t("lockscreen.widgets.demo_album", "Demo Album")
         return ""
     }
     readonly property string mediaArtUrl: {

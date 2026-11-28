@@ -54,13 +54,20 @@ var _ALLOWED_ELEM_PROPS = {
     "liquidRim": true, "liquidLightAngle": true, "liquidTintAmount": true
 };
 
+function _tx(i18n, key, fb, a1, a2) {
+    var msg = (i18n && typeof i18n.t === "function") ? i18n.t("lockscreen.expr." + key, fb) : fb;
+    if (a1 !== undefined) msg = msg.replace("%1", String(a1));
+    if (a2 !== undefined) msg = msg.replace("%2", String(a2));
+    return msg;
+}
+
 /**
  * Tokenizador léxico estricto con límites de seguridad y reporte de errores.
  */
-function tokenize(str) {
+function tokenize(str, i18n) {
     if (!str || typeof str !== "string") return [{ type: "eof", value: "" }];
     if (str.length > MAX_EXPR_LENGTH) {
-        throw new Error("Expresión demasiado larga (máx " + MAX_EXPR_LENGTH + " caracteres)");
+        throw new Error(_tx(i18n, "expr_too_long", "Expression too long (max %1 characters)", MAX_EXPR_LENGTH));
     }
     var tokens = [];
     var len = str.length;
@@ -68,7 +75,7 @@ function tokenize(str) {
 
     while (i < len) {
         if (tokens.length >= MAX_TOKENS) {
-            throw new Error("Demasiados tokens en la expresión (máx " + MAX_TOKENS + ")");
+            throw new Error(_tx(i18n, "too_many_tokens", "Too many tokens in expression (max %1)", MAX_TOKENS));
         }
         var c = str[i];
 
@@ -100,7 +107,7 @@ function tokenize(str) {
                 i++;
             }
             if (!closed) {
-                throw new Error("Cadena sin cerrar iniciada en posición " + start);
+                throw new Error(_tx(i18n, "unterminated_str", "Unterminated string started at position %1", start));
             }
             tokens.push({ type: "str", value: sVal, raw: str.slice(start, i) });
             continue;
@@ -181,7 +188,7 @@ function tokenize(str) {
             continue;
         }
 
-        throw new Error("Carácter inesperado '" + c + "' en posición " + i);
+        throw new Error(_tx(i18n, "unexpected_char", "Unexpected character '%1' at position %2", c, i));
     }
 
     tokens.push({ type: "eof", value: "" });
@@ -212,10 +219,10 @@ var PRECEDENCE = {
 /**
  * Parser Pratt que devuelve { ast, error } con validación de profundidad y tokens sobrantes.
  */
-function parseWithError(str) {
-    if (!str || typeof str !== "string") return { ast: null, error: "Expresión vacía" };
+function parseWithError(str, i18n) {
+    if (!str || typeof str !== "string") return { ast: null, error: _tx(i18n, "empty_expr", "Empty expression") };
     var trimmed = str.trim();
-    if (trimmed === "") return { ast: null, error: "Expresión vacía" };
+    if (trimmed === "") return { ast: null, error: _tx(i18n, "empty_expr", "Empty expression") };
 
     var cached = _astCache.get(trimmed);
     if (cached !== undefined) {
@@ -223,7 +230,7 @@ function parseWithError(str) {
     }
 
     try {
-        var tokens = tokenize(trimmed);
+        var tokens = tokenize(trimmed, i18n);
         var pos = 0;
 
         function peek() {
@@ -233,7 +240,7 @@ function parseWithError(str) {
         function consume(expectedVal) {
             var t = tokens[pos] || { type: "eof", value: "" };
             if (expectedVal && t.value !== expectedVal) {
-                throw new Error("Se esperaba '" + expectedVal + "' y se encontró '" + (t.value || "fin de expresión") + "'");
+                throw new Error(_tx(i18n, "expected_token", "Expected '%1' and found '%2'", expectedVal, t.value || _tx(i18n, "end_of_expr", "end of expression")));
             }
             pos++;
             return t;
@@ -241,7 +248,7 @@ function parseWithError(str) {
 
         function parseExpression(precedence, depth) {
             if (depth > MAX_AST_DEPTH) {
-                throw new Error("Profundidad máxima de expresión excedida (máx " + MAX_AST_DEPTH + ")");
+                throw new Error(_tx(i18n, "max_depth", "Maximum expression depth exceeded (max %1)", MAX_AST_DEPTH));
             }
             var token = consume();
             var left = null;
@@ -254,7 +261,7 @@ function parseWithError(str) {
                 left = { type: "bool", value: token.value };
             } else if (token.type === "ident") {
                 if (_BLOCKED_IDENTIFIERS[token.value]) {
-                    throw new Error("Identificador restringido: '" + token.value + "'");
+                    throw new Error(_tx(i18n, "restricted_id", "Restricted identifier: '%1'", token.value));
                 }
                 if (peek().value === "(") {
                     consume("(");
@@ -281,7 +288,7 @@ function parseWithError(str) {
                 var right = parseExpression(80, depth + 1);
                 left = { type: "unary", op: token.value, expr: right };
             } else {
-                throw new Error("Token inesperado '" + (token.value || token.type) + "'");
+                throw new Error(_tx(i18n, "unexpected_token", "Unexpected token '%1'", token.value || token.type));
             }
 
             while (pos < tokens.length) {
@@ -314,7 +321,7 @@ function parseWithError(str) {
         var ast = parseExpression(0, 0);
         var leftover = peek();
         if (leftover && leftover.type !== "eof") {
-            throw new Error("Token inesperado tras fin de expresión: '" + (leftover.value || leftover.type) + "'");
+            throw new Error(_tx(i18n, "trailing_token", "Unexpected token after end of expression: '%1'", leftover.value || leftover.type));
         }
         if (_astCache.size >= _MAX_CACHE_SIZE) {
             _astCache.delete(_astCache.keys().next().value);
@@ -322,7 +329,7 @@ function parseWithError(str) {
         _astCache.set(trimmed, ast);
         return { ast: ast, error: "" };
     } catch (e) {
-        return { ast: null, error: (e && e.message) ? e.message : "Error de sintaxis" };
+        return { ast: null, error: (e && e.message) ? e.message : _tx(i18n, "syntax_error", "Syntax error") };
     }
 }
 

@@ -1,46 +1,47 @@
 .pragma library
 
-function getDefaultNameForType(objects, type) {
+function getDefaultNameForType(objects, type, i18n) {
+    var tx = function(k, fb) { return i18n ? i18n.t("lockscreen.widgets." + k, fb) : fb }
     var count = 0
     for (var i = 0; i < objects.length; i++) {
         if (objects[i].type === type) count++
     }
     var num = count + 1
     var suffix = count > 0 ? (" " + num) : ""
-    if (type === "clock") return "Reloj " + num
-    if (type === "date") return "Fecha " + num
-    if (type === "custom_text") return "Texto " + num
-    if (type === "auth_feedback") return "Mensaje de Autenticación" + suffix
-    if (type === "shape") return "Forma " + num
-    if (type === "group") return "Grupo " + num
-    if (type === "battery") return "Batería " + num
-    if (type === "media") return "Reproductor " + num
-    if (type === "wallpaper_mask") return "Recorte de Fondo" + suffix
-    if (type === "password_input") return "Campo Contraseña" + suffix
-    if (type === "password_submit") return "Botón Enviar" + suffix
-    if (type === "power_shutdown") return "Botón Apagar" + suffix
-    if (type === "power_reboot") return "Botón Reiniciar" + suffix
-    if (type === "power_suspend") return "Botón Suspender" + suffix
-    if (type === "power_logout") return "Botón Cerrar Sesión" + suffix
-    if (type === "power_button") return "Botón de Energía " + num
-    if (type === "media_art") return "Portada de Música" + suffix
-    if (type === "media_title") return "Título de Canción" + suffix
-    if (type === "media_artist") return "Artista de Canción" + suffix
-    if (type === "media_position") return "Tiempo Actual" + suffix
-    if (type === "media_duration") return "Duración Total" + suffix
-    if (type === "media_prev") return "Pista Anterior" + suffix
-    if (type === "media_play_pause") return "Reproducir / Pausar" + suffix
-    if (type === "media_next") return "Pista Siguiente" + suffix
-    if (type === "media_shuffle") return "Modo Aleatorio" + suffix
-    if (type === "media_loop") return "Modo Repetir" + suffix
-    if (type === "weather_temp") return "Temperatura " + num
-    if (type === "weather_icon") return "Icono de Clima " + num
-    if (type === "progress_widget") return "Medidor / Progreso " + num
-    if (type === "media_lyrics") return "Letra Canción" + suffix
-    if (type === "user_avatar") return "Avatar Usuario" + suffix
-    if (type === "notif_badge") return "Badge Notificaciones" + suffix
-    if (type === "status_pill") return "Píldora de Estado " + num
-    return "Elemento " + num
+    if (type === "clock") return tx("unnamed_clock", "Clock") + " " + num
+    if (type === "date") return tx("unnamed_date", "Date") + " " + num
+    if (type === "custom_text") return tx("unnamed_text", "Text") + " " + num
+    if (type === "auth_feedback") return tx("unnamed_auth_feedback", "Authentication Message") + suffix
+    if (type === "shape") return tx("unnamed_shape", "Shape") + " " + num
+    if (type === "group") return tx("unnamed_group", "Group") + " " + num
+    if (type === "battery") return tx("unnamed_battery", "Battery") + " " + num
+    if (type === "media") return tx("unnamed_media", "Player") + " " + num
+    if (type === "wallpaper_mask") return tx("unnamed_wallpaper_mask", "Background Cutout") + suffix
+    if (type === "password_input") return tx("unnamed_password_input", "Password Field") + suffix
+    if (type === "password_submit") return tx("unnamed_password_submit", "Submit Button") + suffix
+    if (type === "power_shutdown") return tx("unnamed_power_shutdown", "Shut Down Button") + suffix
+    if (type === "power_reboot") return tx("unnamed_power_reboot", "Reboot Button") + suffix
+    if (type === "power_suspend") return tx("unnamed_power_suspend", "Suspend Button") + suffix
+    if (type === "power_logout") return tx("unnamed_power_logout", "Log Out Button") + suffix
+    if (type === "power_button") return tx("unnamed_power_button", "Power Button") + " " + num
+    if (type === "media_art") return tx("unnamed_media_art", "Music Cover") + suffix
+    if (type === "media_title") return tx("unnamed_media_title", "Song Title") + suffix
+    if (type === "media_artist") return tx("unnamed_media_artist", "Artist") + suffix
+    if (type === "media_position") return tx("unnamed_media_position", "Current Time") + suffix
+    if (type === "media_duration") return tx("unnamed_media_duration", "Duration") + suffix
+    if (type === "media_prev") return tx("unnamed_media_prev", "Previous Track") + suffix
+    if (type === "media_play_pause") return tx("unnamed_media_play_pause", "Play / Pause") + suffix
+    if (type === "media_next") return tx("unnamed_media_next", "Next Track") + suffix
+    if (type === "media_shuffle") return tx("unnamed_media_shuffle", "Shuffle Mode") + suffix
+    if (type === "media_loop") return tx("unnamed_media_loop", "Repeat Mode") + suffix
+    if (type === "weather_temp") return tx("unnamed_weather_temp", "Temperature") + " " + num
+    if (type === "weather_icon") return tx("unnamed_weather_icon", "Weather Icon") + " " + num
+    if (type === "progress_widget") return tx("unnamed_progress", "Meter / Progress") + " " + num
+    if (type === "media_lyrics") return tx("unnamed_lyrics", "Song Lyrics") + suffix
+    if (type === "user_avatar") return tx("unnamed_avatar", "User Avatar") + suffix
+    if (type === "notif_badge") return tx("unnamed_notif_badge", "Notifications Badge") + suffix
+    if (type === "status_pill") return tx("unnamed_status_pill", "Status Pill") + " " + num
+    return tx("unnamed_element", "Element") + " " + num
 }
 
 function getViewportCenterRatio(screenWidth, screenHeight, activeScreen, canvasZoom, canvasPanX, canvasPanY) {
@@ -79,7 +80,7 @@ function createObjectByType(opts) {
     return {
         id: opts.id || (t + "_" + Date.now()),
         type: t,
-        name: opts.name || getDefaultNameForType(objects, t),
+        name: opts.name || getDefaultNameForType(objects, t, opts.i18n),
         zIndex: opts.zIdx !== undefined ? opts.zIdx : (objects.length + 1),
         visible: true,
         locked: false,

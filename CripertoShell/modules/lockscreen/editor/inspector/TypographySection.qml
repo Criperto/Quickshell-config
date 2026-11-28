@@ -50,7 +50,7 @@ ColumnLayout {
         return res
     }
 
-    SectionDivider { label: "Tipografía y Formato" }
+    SectionDivider { label: I18n.t("lockscreen.editor.typo.title", "Typography & Format") }
 
     // Formato según tipo de elemento
     ColumnLayout {
@@ -58,7 +58,7 @@ ColumnLayout {
         spacing: 6
         visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "clock"
 
-        Text { text: "Formato de Hora"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
+        Text { text: I18n.t("lockscreen.editor.typo.time_fmt", "Time Format"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
 
         Flow {
             Layout.fillWidth: true
@@ -85,17 +85,17 @@ ColumnLayout {
                 }
             }
 
-            FormatBtn { label: "24h (hh:mm)"; formatIndex: 0 }
-            FormatBtn { label: "24h + Seg"; formatIndex: 1 }
-            FormatBtn { label: "12h AM/PM"; formatIndex: 2 }
-            FormatBtn { label: "Solo Horas"; formatIndex: 3 }
-            FormatBtn { label: "Solo Minutos"; formatIndex: 4 }
-            FormatBtn { label: "Solo Segundos"; formatIndex: 5 }
-            FormatBtn { label: "Vertical (hh/mm)"; formatIndex: 6 }
-            FormatBtn { label: "Hora 1°"; formatIndex: 7 }
-            FormatBtn { label: "Hora 2°"; formatIndex: 8 }
-            FormatBtn { label: "Minuto 1°"; formatIndex: 9 }
-            FormatBtn { label: "Minuto 2°"; formatIndex: 10 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_0", "24h (hh:mm)"); formatIndex: 0 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_1", "24h + Sec"); formatIndex: 1 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_2", "12h AM/PM"); formatIndex: 2 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_3", "Hours Only"); formatIndex: 3 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_4", "Minutes Only"); formatIndex: 4 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_5", "Seconds Only"); formatIndex: 5 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_6", "Vertical (hh/mm)"); formatIndex: 6 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_7", "Hour 1st"); formatIndex: 7 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_8", "Hour 2nd"); formatIndex: 8 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_9", "Minute 1st"); formatIndex: 9 }
+            FormatBtn { label: I18n.t("lockscreen.editor.typo.tf_10", "Minute 2nd"); formatIndex: 10 }
         }
     }
 
@@ -105,7 +105,7 @@ ColumnLayout {
         spacing: 6
         visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "date"
 
-        Text { text: "Formato de Fecha"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
+        Text { text: I18n.t("lockscreen.editor.typo.date_fmt", "Date Format"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
 
         Flow {
             Layout.fillWidth: true
@@ -136,9 +136,9 @@ ColumnLayout {
                 }
             }
 
-            DateFmtBtn { label: "Largo (Lunes, 31 ago)"; formatIndex: 0 }
-            DateFmtBtn { label: "DD/MM/AAAA"; formatIndex: 1 }
-            DateFmtBtn { label: "Mes D, AAAA"; formatIndex: 2 }
+            DateFmtBtn { label: I18n.t("lockscreen.editor.typo.df_long", "Long (Monday, Aug 31)"); formatIndex: 0 }
+            DateFmtBtn { label: I18n.t("lockscreen.editor.typo.df_dmy", "DD/MM/YYYY"); formatIndex: 1 }
+            DateFmtBtn { label: I18n.t("lockscreen.editor.typo.df_mdy", "Month D, YYYY"); formatIndex: 2 }
         }
     }
 
@@ -148,11 +148,11 @@ ColumnLayout {
         spacing: 6
         visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "custom_text"
 
-        Text { text: "Contenido del Texto"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
+        Text { text: I18n.t("lockscreen.editor.typo.custom_txt", "Text Content"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
 
         Rule9TextInput {
             text: root.stateRef ? (root.stateRef.customContent || "") : ""
-            placeholder: "Escribe tu texto personalizado…"
+            placeholder: I18n.t("lockscreen.editor.typo.custom_ph", "Type your custom text…")
             showClearBtn: true
             onTextModified: newTxt => {
                 if (root.stateRef) {
@@ -170,7 +170,7 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             Text {
-                text: "Tipografía Activa"
+                text: I18n.t("lockscreen.editor.typo.active_font", "Active Font")
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                 Layout.fillWidth: true
@@ -188,7 +188,7 @@ ColumnLayout {
                     spacing: 4
                     Text {
                         id: fontDropTxt
-                        text: root.stateRef.useSystemFont ? (root.stateRef.customFontFamily || "Sistema") : "Preset Shell"
+                        text: root.stateRef.useSystemFont ? (root.stateRef.customFontFamily || I18n.t("lockscreen.editor.typo.font_sys", "System")) : I18n.t("lockscreen.editor.typo.font_shell", "Shell Preset")
                         color: Theme.accent
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     }
@@ -214,7 +214,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
 
-            Text { text: "Fuentes del Shell:"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+            Text { text: I18n.t("lockscreen.editor.typo.shell_fonts", "Shell Fonts:"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
 
             Flow {
                 Layout.fillWidth: true
@@ -244,10 +244,10 @@ ColumnLayout {
                     }
                 }
 
-                FontPresetChip { label: "Display (Títulos)"; fcIdx: 0 }
-                FontPresetChip { label: "Principal (Body)"; fcIdx: 1 }
-                FontPresetChip { label: "Redondeada"; fcIdx: 2 }
-                FontPresetChip { label: "Monospace"; fcIdx: 3 }
+                FontPresetChip { label: I18n.t("lockscreen.editor.typo.f_display", "Display (Titles)"); fcIdx: 0 }
+                FontPresetChip { label: I18n.t("lockscreen.editor.typo.f_body", "Main (Body)"); fcIdx: 1 }
+                FontPresetChip { label: I18n.t("lockscreen.editor.typo.f_rounded", "Rounded"); fcIdx: 2 }
+                FontPresetChip { label: I18n.t("lockscreen.editor.typo.f_mono", "Monospace"); fcIdx: 3 }
             }
         }
 
@@ -256,11 +256,11 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
 
-            Text { text: "Nombre de Fuente / Variante Personalizada:"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+            Text { text: I18n.t("lockscreen.editor.typo.custom_font_label", "Font Name / Custom Variant:"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
 
             Rule9TextInput {
                 text: root.stateRef.useSystemFont ? root.stateRef.customFontFamily : ""
-                placeholder: "Ej: SF Pro Display, SF Pro Rounded, Noto Serif…"
+                placeholder: I18n.t("lockscreen.editor.typo.custom_font_ph", "e.g. SF Pro Display, SF Pro Rounded, Noto Serif…")
                 showClearBtn: true
                 onTextModified: newFamily => {
                     if (newFamily.trim() !== "") {
@@ -289,7 +289,7 @@ ColumnLayout {
                 RowLayout {
                     Layout.fillWidth: true
                     Rule9TextInput {
-                        placeholder: "Buscar en todas las fuentes del sistema…"
+                        placeholder: I18n.t("lockscreen.editor.typo.search_fonts", "Search all system fonts…")
                         showClearBtn: true
                         Layout.fillWidth: true
                         onTextModified: t => root.fontSearchText = t
@@ -373,7 +373,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
 
-            Text { text: "Peso de Fuente (Weight)"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+            Text { text: I18n.t("lockscreen.editor.typo.weight", "Font Weight"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
 
             Flow {
                 Layout.fillWidth: true
@@ -413,13 +413,13 @@ ColumnLayout {
         }
 
         SquishySwitch {
-            label: "Estilo Cursiva (Italic)"
+            label: I18n.t("lockscreen.editor.typo.italic", "Italic Style")
             checked: root.stateRef.fontItalic
             onToggled: val => root.stateRef.fontItalic = val
         }
 
         KitchenSinkSlider {
-            label: "Tamaño Base de Fuente"
+            label: I18n.t("lockscreen.editor.typo.size", "Base Font Size")
             propertyKey: "baseFontSize"
             stateRef: root.stateRef
             value: root.stateRef.baseFontSize
@@ -428,7 +428,7 @@ ColumnLayout {
         }
 
         KitchenSinkSlider {
-            label: "Espaciado entre Letras (Tracking)"
+            label: I18n.t("lockscreen.editor.typo.tracking", "Letter Spacing (Tracking)")
             propertyKey: "letterSpacing"
             stateRef: root.stateRef
             value: root.stateRef.letterSpacing
@@ -441,7 +441,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
 
-            Text { text: "Alineación de Texto"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+            Text { text: I18n.t("lockscreen.editor.typo.align", "Text Alignment"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
 
             RowLayout {
                 Layout.fillWidth: true
@@ -474,10 +474,10 @@ ColumnLayout {
                     }
                 }
 
-                AlignBtn { label: "Izq"; alignMode: "left" }
-                AlignBtn { label: "Centro"; alignMode: "center" }
-                AlignBtn { label: "Der"; alignMode: "right" }
-                AlignBtn { label: "Justif"; alignMode: "justify" }
+                AlignBtn { label: I18n.t("lockscreen.editor.typo.al_left", "Left"); alignMode: "left" }
+                AlignBtn { label: I18n.t("lockscreen.editor.typo.al_center", "Center"); alignMode: "center" }
+                AlignBtn { label: I18n.t("lockscreen.editor.typo.al_right", "Right"); alignMode: "right" }
+                AlignBtn { label: I18n.t("lockscreen.editor.typo.al_just", "Justify"); alignMode: "justify" }
             }
         }
     }

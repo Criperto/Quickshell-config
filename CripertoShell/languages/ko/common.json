@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "사용 불가 (대체 모드)",
     "pkg_label": "패키지",
     "feature_qs_helper": "네이티브 도우미 (qs-helper)"
+  },
+  "devices": {
+    "battery": "배터리"
   }
 }

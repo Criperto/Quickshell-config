@@ -90,7 +90,7 @@ WidgetWrapper {
         var daysLong = I18n.tArr("common.calendar.days_long") || []
         var monthsLong = I18n.tArr("common.calendar.months_long") || []
         var monthsTitle = I18n.tArr("common.calendar.months_title") || []
-        var ofWord = I18n.t("common.calendar.of") || "de"
+        var ofWord = I18n.t("common.calendar.of", "of")
 
         var dayName = (daysLong.length > dayOfWeek) ? daysLong[dayOfWeek] : ""
         var monthName = (monthsLong.length > monthIdx) ? monthsLong[monthIdx] : ""
@@ -148,7 +148,7 @@ WidgetWrapper {
                 if (pState === "caps") {
                     return (effectiveData && effectiveData.capsLockText && effectiveData.capsLockText !== "")
                         ? effectiveData.capsLockText
-                        : I18n.t("lockscreen.capslock_on", "⇪ Bloq Mayús activado")
+                        : I18n.t("lockscreen.capslock_on", "⇪ Caps Lock active")
                 }
                 if (pState === "action") {
                     var tplEdit = (effectiveData && effectiveData.actionRequiredText) ? effectiveData.actionRequiredText : ""
@@ -156,12 +156,12 @@ WidgetWrapper {
                 }
                 return (effectiveData && effectiveData.wrongPasswordText && effectiveData.wrongPasswordText !== "")
                     ? effectiveData.wrongPasswordText
-                    : I18n.t("lockscreen.wrong_password", "Contraseña incorrecta")
+                    : I18n.t("lockscreen.wrong_password", "Incorrect password")
             }
             if (root.isWrongPassword) {
                 return (effectiveData && effectiveData.wrongPasswordText && effectiveData.wrongPasswordText !== "")
                     ? effectiveData.wrongPasswordText
-                    : I18n.t("lockscreen.wrong_password", "Contraseña incorrecta")
+                    : I18n.t("lockscreen.wrong_password", "Incorrect password")
             }
             if (root.hasPendingPowerAction) {
                 var tplRun = (effectiveData && effectiveData.actionRequiredText) ? effectiveData.actionRequiredText : ""
@@ -170,16 +170,16 @@ WidgetWrapper {
             if (root.isCapsLockOn) {
                 return (effectiveData && effectiveData.capsLockText && effectiveData.capsLockText !== "")
                     ? effectiveData.capsLockText
-                    : I18n.t("lockscreen.capslock_on", "⇪ Bloq Mayús activado")
+                    : I18n.t("lockscreen.capslock_on", "⇪ Caps Lock active")
             }
             return ""
         }
         if (objType === "media_title") {
             if (root.hasPlayer) {
-                return (root.player.trackTitle && root.player.trackTitle !== "") ? root.player.trackTitle : I18n.t("lockscreen.media_no_playback", "Sin Reproducción")
+                return (root.player.trackTitle && root.player.trackTitle !== "") ? root.player.trackTitle : I18n.t("lockscreen.media_no_playback", "No Playback")
             }
             if (root.isEditMode) return "Never Gonna Give You Up"
-            return I18n.t("lockscreen.media_no_playback", "Sin Reproducción")
+            return I18n.t("lockscreen.media_no_playback", "No Playback")
         }
         if (objType === "media_artist") {
             if (root.hasPlayer) {
@@ -269,7 +269,7 @@ WidgetWrapper {
     unscaledContentHeight: unscaledContentH
     touchWidth: Math.max(20, (root.isPositionAnimating || root.isSizeAnimating) ? (root.isViewportConstrainedText ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))) : Math.round(root.isViewportConstrainedText ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))))
     touchHeight: Math.max(14, (root.isPositionAnimating || root.isSizeAnimating) ? root.contentH : Math.round(root.contentH))
-    objectDisplayName: (root.clockData && root.clockData.name) ? root.clockData.name : (root.clockData ? (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "weather_temp" ? "Temperatura" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : (root.clockData.type === "media_title" ? "Título de Canción" : (root.clockData.type === "media_artist" ? "Artista" : (root.clockData.type === "media_position" ? "Tiempo Actual" : (root.clockData.type === "media_duration" ? "Duración" : "Reloj")))))))) : "Reloj")
+    objectDisplayName: (root.clockData && root.clockData.name) ? root.clockData.name : (root.clockData ? (root.clockData.type === "date" ? I18n.t("lockscreen.widgets.unnamed_date", "Date") : (root.clockData.type === "custom_text" ? I18n.t("lockscreen.widgets.unnamed_text", "Text") : (root.clockData.type === "weather_temp" ? I18n.t("lockscreen.widgets.unnamed_weather_temp", "Temperature") : (root.clockData.type === "auth_feedback" ? I18n.t("lockscreen.widgets.unnamed_auth_feedback", "Authentication Message") : (root.clockData.type === "media_title" ? I18n.t("lockscreen.widgets.unnamed_media_title", "Song Title") : (root.clockData.type === "media_artist" ? I18n.t("lockscreen.widgets.unnamed_media_artist", "Artist") : (root.clockData.type === "media_position" ? I18n.t("lockscreen.widgets.unnamed_media_pos", "Current Time") : (root.clockData.type === "media_duration" ? I18n.t("lockscreen.widgets.unnamed_media_dur", "Duration") : I18n.t("lockscreen.widgets.unnamed_clock", "Clock"))))))))) : I18n.t("lockscreen.widgets.unnamed_clock", "Clock"))
 
 
     // Marquee para Título, Artista y Fecha cuando el texto desborda el viewport

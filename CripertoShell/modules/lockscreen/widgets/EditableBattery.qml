@@ -220,7 +220,7 @@ WidgetWrapper {
                             var _lang = I18n.currentLanguage
                             if (root.isCharging) return I18n.t("applets.battery.charging")
                             if (root.isFull) return I18n.t("applets.battery.full")
-                            return I18n.t("common.devices.battery") || "Batería"
+                            return I18n.t("common.devices.battery", "Battery")
                         }
                         color: Theme.muted
                         font {

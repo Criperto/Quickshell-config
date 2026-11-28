@@ -147,11 +147,11 @@ Item {
 
         // 1. Guardar + Historial
         DockBtn {
-            label: "Guardar"
+            label: I18n.t("lockscreen.editor.save", "Save")
             iconName: "download.svg"
             accentFill: true
             dirtyDot: !!(root.stateRef && root.stateRef.hasUnsavedChanges)
-            tooltipText: "Guardar cambios en el preset (Ctrl+S)"
+            tooltipText: I18n.t("lockscreen.editor.hints.save_tt", "Save preset changes (Ctrl+S)")
             onTriggered: if (root.stateRef) root.stateRef.saveCurrentPreset()
         }
 
@@ -159,8 +159,8 @@ Item {
             iconName: "undo.svg"
             enabledBtn: !!(root.stateRef && root.stateRef.canUndo)
             tooltipText: (root.stateRef && root.stateRef.canUndo && root.stateRef.lastUndoActionName)
-                ? ("Deshacer: " + root.stateRef.lastUndoActionName + " (Ctrl+Z)")
-                : "Deshacer (Ctrl+Z)"
+                ? (I18n.t("common.actions.undo", "Undo") + ": " + root.stateRef.lastUndoActionName + " (Ctrl+Z)")
+                : I18n.t("lockscreen.editor.hints.undo_tt", "Undo (Ctrl+Z)")
             onTriggered: if (root.stateRef) root.stateRef.undo()
         }
 
@@ -168,8 +168,8 @@ Item {
             iconName: "redo.svg"
             enabledBtn: !!(root.stateRef && root.stateRef.canRedo)
             tooltipText: (root.stateRef && root.stateRef.canRedo && root.stateRef.lastRedoActionName)
-                ? ("Rehacer: " + root.stateRef.lastRedoActionName + " (Ctrl+Y)")
-                : "Rehacer (Ctrl+Y)"
+                ? (I18n.t("common.actions.redo", "Redo") + ": " + root.stateRef.lastRedoActionName + " (Ctrl+Y)")
+                : I18n.t("lockscreen.editor.hints.redo_tt", "Redo (Ctrl+Y)")
             onTriggered: if (root.stateRef) root.stateRef.redo()
         }
 
@@ -177,38 +177,38 @@ Item {
 
         // 2. Toggles de Workspace
         DockBtn {
-            label: "Capas"
+            label: I18n.t("lockscreen.editor.layers", "Layers")
             iconName: "dock.svg"
             active: !!(root.stateRef && root.stateRef.layersPanelVisible)
-            tooltipText: "Mostrar u ocultar panel Capas (F3 / L)"
+            tooltipText: I18n.t("lockscreen.editor.hints.layers_tt", "Show or hide Layers panel (F3 / L)")
             onTriggered: if (root.stateRef) root.stateRef.layersPanelVisible = !root.stateRef.layersPanelVisible
         }
 
         DockBtn {
-            label: "Inspector"
+            label: I18n.t("lockscreen.editor.inspector", "Inspector")
             iconName: "settings.svg"
             active: !!(root.stateRef && root.stateRef.panelVisible)
-            tooltipText: "Mostrar u ocultar Inspector (F4 / P)"
+            tooltipText: I18n.t("lockscreen.editor.hints.inspector_tt", "Show or hide Inspector (F4 / P)")
             onTriggered: if (root.stateRef) root.stateRef.panelVisible = !root.stateRef.panelVisible
         }
 
         DockBtn {
             iconName: "center-focus.svg"
             active: !!(root.stateRef && root.stateRef.guidelinesVisible)
-            tooltipText: "Guías de composición (F5 / G)"
+            tooltipText: I18n.t("lockscreen.editor.hints.guides_tt", "Composition guides (F5 / G)")
             onTriggered: if (root.stateRef) root.stateRef.guidelinesVisible = !root.stateRef.guidelinesVisible
         }
 
         DockBtn {
             iconName: "wallpaper.svg"
             active: root.isParallaxPreviewEnabled
-            tooltipText: "Previsualizar Parallax en editor (F7 / X)"
+            tooltipText: I18n.t("lockscreen.editor.hints.parallax_tt", "Preview Parallax in editor (F7 / X)")
             onTriggered: if (root.stateRef) root.stateRef.parallaxPreviewEnabled = !root.stateRef.parallaxPreviewEnabled
         }
 
         DockBtn {
             iconName: "visibility-off.svg"
-            tooltipText: "Ocultar interfaz completa del editor (F2 / H)"
+            tooltipText: I18n.t("lockscreen.editor.hints.hide_ui_tt", "Hide full editor interface (F2 / H)")
             onTriggered: {
                 if (root.stateRef) {
                     root.stateRef.hudVisible = false
@@ -249,7 +249,7 @@ Item {
                     color: zmHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
                     HoverHandler {
                         id: zmHov
-                        onHoveredChanged: hovered ? root.showTip("Alejar lienzo (Ctrl+Rueda)", this) : root.hideTip()
+                        onHoveredChanged: hovered ? root.showTip(I18n.t("lockscreen.editor.hints.zoom_out_tt", "Zoom out canvas (Ctrl+Wheel)"), this) : root.hideTip()
                     }
                     Text { anchors.centerIn: parent; text: "-"; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 12; bold: true } }
                     MouseArea {
@@ -264,7 +264,7 @@ Item {
                     color: zResetHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18) : "transparent"
                     HoverHandler {
                         id: zResetHov
-                        onHoveredChanged: hovered ? root.showTip("Restablecer Zoom 100%", this) : root.hideTip()
+                        onHoveredChanged: hovered ? root.showTip(I18n.t("lockscreen.editor.hints.zoom_reset_tt", "Reset Zoom 100%"), this) : root.hideTip()
                     }
                     Text {
                         id: zoomPctTxt
@@ -284,7 +284,7 @@ Item {
                     color: zpHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
                     HoverHandler {
                         id: zpHov
-                        onHoveredChanged: hovered ? root.showTip("Acercar lienzo (Ctrl+Rueda)", this) : root.hideTip()
+                        onHoveredChanged: hovered ? root.showTip(I18n.t("lockscreen.editor.hints.zoom_in_tt", "Zoom in canvas (Ctrl+Wheel)"), this) : root.hideTip()
                     }
                     Text { anchors.centerIn: parent; text: "+"; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
                     MouseArea {
@@ -299,18 +299,18 @@ Item {
 
         // 4. Probar contraseña + Atajos (?)
         DockBtn {
-            label: (root.stateRef && root.stateRef.passwordTestingActive) ? "Editando Libre" : "Probar"
+            label: (root.stateRef && root.stateRef.passwordTestingActive) ? I18n.t("lockscreen.editor.hints.free_edit", "Free Editing") : I18n.t("lockscreen.editor.hints.test_btn", "Test")
             iconName: (root.stateRef && root.stateRef.passwordTestingActive) ? "edit.svg" : "play.svg"
             accentFill: true
             active: !!(root.stateRef && root.stateRef.passwordTestingActive)
-            tooltipText: "Probar escribir contraseña e interactividad (F8 / Esc)"
+            tooltipText: I18n.t("lockscreen.editor.hints.test_tt", "Test typing password and interactivity (F8 / Esc)")
             onTriggered: if (root.stateRef) root.stateRef.passwordTestingActive = !root.stateRef.passwordTestingActive
         }
 
         DockBtn {
             iconName: "help.svg"
             active: !!(root.stateRef && root.stateRef.shortcutsModalOpen)
-            tooltipText: "Atajos de teclado y ratón (?)"
+            tooltipText: I18n.t("lockscreen.editor.hints.shortcuts_tt", "Keyboard and mouse shortcuts (?)")
             onTriggered: if (root.stateRef) root.stateRef.shortcutsModalOpen = !root.stateRef.shortcutsModalOpen
         }
     }

@@ -102,7 +102,7 @@ Item {
         property string corner: "tl"
         visible: handlesRoot.gizmoRoot.isRectShape && Math.min(handlesRoot.width, handlesRoot.height) >= 54 * handlesRoot.gizmoRoot.gizmoScale
         interactionType: "radius"
-        transactionTitle: I18n.t("lockscreen.editor.actions.corner_radius") || "Radio de esquinas"
+        transactionTitle: I18n.t("lockscreen.editor.actions.corner_radius", "Corner radius")
         onDragStarted: {
             var st = handlesRoot.stateRef
             origValue = st.radiusIndependent
@@ -134,7 +134,7 @@ Item {
         y: Math.round(handlesRoot.centerY + handlesRoot.radiusY * Math.sin(aEnd) - 4)
         baseColor: Theme.color1
         interactionType: "circle_sweep"
-        transactionTitle: I18n.t("lockscreen.editor.actions.circle_sweep") || "Apertura de arco"
+        transactionTitle: I18n.t("lockscreen.editor.actions.circle_sweep", "Arc sweep")
         onDragMoved: (gp, mouse) => {
             var p = handlesRoot._localPolarFromMouse(getMouseArea(), mouse)
             var start = ((handlesRoot.stateRef.circleStart ?? 0.0) % 360.0 + 360.0) % 360.0
@@ -159,7 +159,7 @@ Item {
         y: Math.round(handlesRoot.centerY + handlesRoot.radiusY * Math.sin(aStart) - 4)
         baseColor: Theme.accent
         interactionType: "circle_start"
-        transactionTitle: I18n.t("lockscreen.editor.actions.circle_start") || "Ángulo inicial de círculo"
+        transactionTitle: I18n.t("lockscreen.editor.actions.circle_start", "Circle start angle")
         onDragMoved: (gp, mouse) => {
             var deg = handlesRoot._localPolarFromMouse(getMouseArea(), mouse).deg
             if (handlesRoot.stateRef.shiftPressed) deg = (Math.round(deg / 15.0) * 15.0) % 360.0
@@ -177,7 +177,7 @@ Item {
         y: Math.round(handlesRoot.centerY + (handlesRoot.radiusY * cr) * Math.sin(aMid) - 4)
         baseColor: Theme.color2
         interactionType: "circle_ratio"
-        transactionTitle: I18n.t("lockscreen.editor.actions.circle_ratio") || "Radio interior de círculo"
+        transactionTitle: I18n.t("lockscreen.editor.actions.circle_ratio", "Circle inner radius")
         onDragMoved: (gp, mouse) => {
             var p = handlesRoot._localPolarFromMouse(getMouseArea(), mouse)
             var nx = handlesRoot.radiusX > 0 ? (p.localX / handlesRoot.radiusX) : 0
@@ -201,7 +201,7 @@ Item {
         y: Math.round((handlesRoot.centerY - handlesRoot.radiusY) + crOffset - 4)
         baseColor: Theme.accent
         interactionType: "poly_radius"
-        transactionTitle: I18n.t("lockscreen.editor.actions.poly_radius") || "Radio de esquinas polígono"
+        transactionTitle: I18n.t("lockscreen.editor.actions.poly_radius", "Polygon corner radius")
         onDragStarted: { origValue = handlesRoot.stateRef.polygonRadius ?? 0.0 }
         onDragMoved: (gp) => {
             var ldy = handlesRoot._localMouseDelta(gp, startX, startY).y
@@ -219,7 +219,7 @@ Item {
         y: Math.round(handlesRoot.centerY + handlesRoot.radiusY * Math.sin(a1) - 4)
         baseColor: Theme.color3
         interactionType: "poly_sides"
-        transactionTitle: I18n.t("lockscreen.editor.actions.poly_sides") || "Cantidad de lados"
+        transactionTitle: I18n.t("lockscreen.editor.actions.poly_sides", "Polygon side count")
         onDragMoved: (gp, mouse) => {
             var deg = handlesRoot._localPolarFromMouse(getMouseArea(), mouse).deg
             handlesRoot.stateRef.polygonSides = Math.max(3, Math.min(30, Math.round(360.0 / Math.max(12.0, deg))))
@@ -237,7 +237,7 @@ Item {
         y: Math.round(handlesRoot.centerY + (handlesRoot.radiusY * sr) * Math.sin(aValley) - 4)
         baseColor: Theme.color2
         interactionType: "star_ratio"
-        transactionTitle: I18n.t("lockscreen.editor.actions.star_ratio") || "Proporción interior estrella"
+        transactionTitle: I18n.t("lockscreen.editor.actions.star_ratio", "Star inner ratio")
         onDragMoved: (gp, mouse) => {
             var p = handlesRoot._localPolarFromMouse(getMouseArea(), mouse)
             var nx = handlesRoot.radiusX > 0 ? (p.localX / handlesRoot.radiusX) : 0
@@ -258,7 +258,7 @@ Item {
         y: Math.round((handlesRoot.centerY - handlesRoot.radiusY) + crOffset - 4)
         baseColor: Theme.accent
         interactionType: "star_radius"
-        transactionTitle: I18n.t("lockscreen.editor.actions.star_radius") || "Radio curvatura estrella"
+        transactionTitle: I18n.t("lockscreen.editor.actions.star_radius", "Star curvature radius")
         onDragStarted: { origValue = handlesRoot.stateRef.starRadius ?? 0.0 }
         onDragMoved: (gp) => {
             var ldy = handlesRoot._localMouseDelta(gp, startX, startY).y
@@ -276,7 +276,7 @@ Item {
         y: Math.round(handlesRoot.centerY + handlesRoot.radiusY * Math.sin(a1) - 4)
         baseColor: Theme.color3
         interactionType: "star_points"
-        transactionTitle: I18n.t("lockscreen.editor.actions.star_points") || "Cantidad de puntas estrella"
+        transactionTitle: I18n.t("lockscreen.editor.actions.star_points", "Star point count")
         onDragMoved: (gp, mouse) => {
             var deg = handlesRoot._localPolarFromMouse(getMouseArea(), mouse).deg
             handlesRoot.stateRef.starPoints = Math.max(3, Math.min(30, Math.round(360.0 / Math.max(12.0, deg))))

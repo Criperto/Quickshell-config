@@ -11,7 +11,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 10
 
-    SectionDivider { label: "Estilo Visual" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.visual_style", "Visual Style") }
 
     RowLayout {
         Layout.fillWidth: true
@@ -19,8 +19,8 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { id: "bar", label: "Barra Lineal" },
-                { id: "ring", label: "Anillo Circular" }
+                { id: "bar", label: I18n.t("lockscreen.editor.wsec.linear_bar", "Linear Bar") },
+                { id: "ring", label: I18n.t("lockscreen.editor.wsec.circ_ring", "Circular Ring") }
             ]
             delegate: Rectangle {
                 id: stChip
@@ -51,7 +51,7 @@ ColumnLayout {
         }
     }
 
-    SectionDivider { label: "Fuente de Datos" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.data_source", "Data Source") }
 
     Flow {
         Layout.fillWidth: true
@@ -59,13 +59,13 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { id: "mediaProgress", label: "Audio" },
-                { id: "battery",       label: "Batería" },
-                { id: "cpuUsage",      label: "CPU %" },
-                { id: "ramUsage",      label: "RAM %" },
-                { id: "dayProgress",   label: "Día" },
-                { id: "volume",        label: "Volumen" },
-                { id: "custom",        label: "Expresión" }
+                { id: "mediaProgress", label: I18n.t("lockscreen.editor.wsec.src_audio", "Audio") },
+                { id: "battery",       label: I18n.t("lockscreen.editor.wsec.src_battery", "Battery") },
+                { id: "cpuUsage",      label: I18n.t("lockscreen.editor.wsec.src_cpu", "CPU %") },
+                { id: "ramUsage",      label: I18n.t("lockscreen.editor.wsec.src_ram", "RAM %") },
+                { id: "dayProgress",   label: I18n.t("lockscreen.editor.wsec.src_day", "Day") },
+                { id: "volume",        label: I18n.t("lockscreen.editor.wsec.src_vol", "Volume") },
+                { id: "custom",        label: I18n.t("lockscreen.editor.wsec.src_expr", "Expression") }
             ]
             delegate: Rectangle {
                 id: srcChip
@@ -98,7 +98,7 @@ ColumnLayout {
     }
 
     KitchenSinkSlider {
-        label: "Grosor"
+        label: I18n.t("lockscreen.editor.wsec.thickness", "Thickness")
         propertyKey: "progressThickness"
         stateRef: root.stateRef
         value: root.stateRef ? root.stateRef.progressThickness : 8
@@ -109,7 +109,7 @@ ColumnLayout {
     }
 
     SquishySwitch {
-        label: "Mostrar porcentaje (%)"
+        label: I18n.t("lockscreen.editor.wsec.show_pct", "Show percentage (%)")
         checked: root.stateRef ? root.stateRef.progressShowLabel : true
         onToggled: val => {
             if (root.stateRef) root.stateRef.progressShowLabel = val

@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "अनुपलब्ध (फ़ॉलबैक मोड)",
     "pkg_label": "पैकेज",
     "feature_qs_helper": "नेटिव हेल्पर (qs-helper)"
+  },
+  "devices": {
+    "battery": "बैटरी"
   }
 }

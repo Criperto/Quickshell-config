@@ -19,10 +19,10 @@ ColumnLayout {
         (root.stateRef.shapeType === "polygon" && root.stateRef.polygonSides === 3)
     )
 
-    SectionDivider { label: "Alineación en Contraseña (Glifo)" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.glyph_align_title", "Password Alignment (Glyph)") }
 
     Text {
-        text: "Ajuste fino del centrado vertical y horizontal de esta figura al renderizarse como glifo en el campo de contraseña."
+        text: I18n.t("lockscreen.editor.wsec.glyph_align_desc", "Fine-tune vertical and horizontal centering of this shape when rendered as a password glyph.")
         color: Theme.muted
         font { family: Theme.fontFamily; pixelSize: 10 }
         wrapMode: Text.WordWrap
@@ -31,7 +31,7 @@ ColumnLayout {
 
     // Slider Centrado Vertical (Offset Y)
     KitchenSinkSlider {
-        label: "Centrado Vertical (Offset Y)"
+        label: I18n.t("lockscreen.editor.wsec.glyph_off_y", "Vertical Centering (Offset Y)")
         propertyKey: "glyphOffsetY"
         stateRef: root.stateRef
         value: root.stateRef ? root.stateRef.glyphOffsetY : 0.0
@@ -49,7 +49,7 @@ ColumnLayout {
 
     // Slider Centrado Horizontal (Offset X)
     KitchenSinkSlider {
-        label: "Centrado Horizontal (Offset X)"
+        label: I18n.t("lockscreen.editor.wsec.glyph_off_x", "Horizontal Centering (Offset X)")
         propertyKey: "glyphOffsetX"
         stateRef: root.stateRef
         value: root.stateRef ? root.stateRef.glyphOffsetX : 0.0
@@ -96,7 +96,7 @@ ColumnLayout {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Restablecer (0, 0)"
+                    text: I18n.t("lockscreen.editor.wsec.reset_00", "Reset (0, 0)")
                     color: Theme.muted
                     font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 }
@@ -139,7 +139,7 @@ ColumnLayout {
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                 }
                 Text {
-                    text: "Centrado Óptico (+1.8 px)"
+                    text: I18n.t("lockscreen.editor.wsec.optical_center", "Optical Center (+1.8 px)")
                     color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 }

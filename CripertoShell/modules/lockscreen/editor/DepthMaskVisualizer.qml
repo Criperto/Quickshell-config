@@ -137,7 +137,7 @@ Item {
                     Text {
                         id: maskLbl
                         anchors.centerIn: parent
-                        text: ((connDelegate.maskObj && connDelegate.maskObj.maskMode === "clipping") ? "✂ " : "◩ ") + (connDelegate.maskObj ? (connDelegate.maskObj.name || "Máscara") : "")
+                        text: ((connDelegate.maskObj && connDelegate.maskObj.maskMode === "clipping") ? "✂ " : "◩ ") + (connDelegate.maskObj ? (connDelegate.maskObj.name || I18n.t("lockscreen.editor.hud.mask_node", "Mask")) : "")
                         color: Theme.warning
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     }
@@ -174,7 +174,7 @@ Item {
                     Text {
                         id: targetLbl
                         anchors.centerIn: parent
-                        text: "🎯 " + (connDelegate.targetObj ? (connDelegate.targetObj.name || "Objetivo") : "")
+                        text: "🎯 " + (connDelegate.targetObj ? (connDelegate.targetObj.name || I18n.t("lockscreen.editor.hud.target_node", "Target")) : "")
                         color: Theme.accent
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     }
@@ -220,7 +220,7 @@ Item {
                     }
 
                     Text {
-                        text: "Máscara de Profundidad"
+                        text: I18n.t("lockscreen.editor.hud.depth_mask_title", "Depth Mask")
                         color: Theme.text
                         font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                     }

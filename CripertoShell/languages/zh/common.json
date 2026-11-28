@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "不可用 (兼容模式)",
     "pkg_label": "软件包",
     "feature_qs_helper": "原生助手 (qs-helper)"
+  },
+  "devices": {
+    "battery": "电池"
   }
 }

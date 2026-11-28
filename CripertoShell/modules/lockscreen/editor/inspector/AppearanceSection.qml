@@ -11,7 +11,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 8
 
-    SectionDivider { label: "Color del Elemento" }
+    SectionDivider { label: I18n.t("lockscreen.editor.app.elem_color", "Element Color") }
 
     readonly property bool isWeatherIcon: root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "weather_icon"
     readonly property bool isWeatherColorLocked: isWeatherIcon && WeatherConfig.useColoredIcons
@@ -40,13 +40,13 @@ ColumnLayout {
                     sourceSize: Qt.size(13, 13)
                 }
                 Text {
-                    text: "Modo Color Activo"
+                    text: I18n.t("lockscreen.editor.app.color_mode_active", "Color Mode Active")
                     color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                 }
             }
             Text {
-                text: "Los iconos meteorológicos se muestran a todo color según weather.conf. Para personalizar el color, desactiva 'Iconos meteorológicos en color' en la configuración del clima."
+                text: I18n.t("lockscreen.editor.app.weather_color_note", "Weather icons render in full color per weather.conf. Disable 'Color weather icons' in weather settings to customize color.")
                 color: Theme.text
                 font { family: Theme.fontFamily; pixelSize: 10 }
                 wrapMode: Text.WordWrap
@@ -74,7 +74,7 @@ ColumnLayout {
             visible: !appearanceFillGradEditor.gradEnabled
 
             ColorExpressionInput {
-                label: "Color / Expresión"
+                label: I18n.t("lockscreen.editor.app.color_expr", "Color / Expression")
                 propertyKey: "textColor"
                 stateRef: root.stateRef
                 currentColor: root.stateRef.resolvedTextColor
@@ -85,7 +85,7 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
-        Text { text: "Paleta Semántica del Sistema (Pywal):"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+        Text { text: I18n.t("lockscreen.editor.app.pywal_palette", "System Semantic Palette (Pywal):"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
 
         Flow {
             Layout.fillWidth: true
@@ -138,7 +138,7 @@ ColumnLayout {
     }
 
     SquishySwitch {
-        label: "Ajuste Fino HSV Dinámico"
+        label: I18n.t("lockscreen.editor.app.hsv_fine", "Dynamic HSV Fine Tuning")
         checked: root.stateRef.isCustomColor
         onToggled: val => root.stateRef.isCustomColor = val
     }
@@ -150,7 +150,7 @@ ColumnLayout {
 
         // Slider Tono (Hue) con Arcoíris
         KitchenSinkSlider {
-            label: "Tono (Hue)"
+            label: I18n.t("lockscreen.editor.app.hue", "Hue")
             value: root.stateRef.customHue * 360
             from: 0; to: 360; stepSize: 1; suffix: "°"
             thumbCustomColor: Qt.hsva(root.stateRef.customHue, 1, 1, 1)
@@ -169,7 +169,7 @@ ColumnLayout {
 
         // Slider Saturación reactivo
         KitchenSinkSlider {
-            label: "Saturación"
+            label: I18n.t("lockscreen.editor.app.sat", "Saturation")
             value: root.stateRef.customSat * 100
             from: 0; to: 100; stepSize: 1; suffix: "%"
             thumbCustomColor: Qt.hsva(root.stateRef.customHue, root.stateRef.customSat, root.stateRef.customVal, 1)
@@ -183,7 +183,7 @@ ColumnLayout {
 
         // Slider Brillo (Value) reactivo
         KitchenSinkSlider {
-            label: "Brillo (Value)"
+            label: I18n.t("lockscreen.editor.app.val", "Brightness (Value)")
             value: root.stateRef.customVal * 100
             from: 0; to: 100; stepSize: 1; suffix: "%"
             thumbCustomColor: Qt.hsva(root.stateRef.customHue, root.stateRef.customSat, root.stateRef.customVal, 1)
@@ -199,12 +199,12 @@ ColumnLayout {
 
     // Contorno / Borde + Degradado de Borde (Reloj, Texto, Tarjetas)
     SectionDivider {
-        label: "Contorno / Borde"
+        label: I18n.t("lockscreen.editor.app.stroke_sec", "Border / Outline")
         visible: root.stateRef && root.stateRef.selectedObject && !WidgetRegistry.isWeatherIcon(root.stateRef.selectedObject.type) && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type) && root.stateRef.selectedObject.type !== "password_submit" && root.stateRef.selectedObject.type !== "password_input"
     }
 
     SquishySwitch {
-        label: "Habilitar Contorno / Borde"
+        label: I18n.t("lockscreen.editor.app.stroke_enable", "Enable Border / Outline")
         visible: root.stateRef && root.stateRef.selectedObject && !WidgetRegistry.isWeatherIcon(root.stateRef.selectedObject.type) && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type) && root.stateRef.selectedObject.type !== "password_submit" && root.stateRef.selectedObject.type !== "password_input"
         checked: root.stateRef ? root.stateRef.strokeEnabled : false
         onToggled: val => { if (root.stateRef) root.stateRef.strokeEnabled = val }
@@ -216,7 +216,7 @@ ColumnLayout {
         visible: root.stateRef && root.stateRef.strokeEnabled && root.stateRef.selectedObject && !WidgetRegistry.isWeatherIcon(root.stateRef.selectedObject.type) && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type) && root.stateRef.selectedObject.type !== "password_submit" && root.stateRef.selectedObject.type !== "password_input"
 
         KitchenSinkSlider {
-            label: "Grosor del Borde"
+            label: I18n.t("lockscreen.editor.app.stroke_width", "Border Width")
             propertyKey: "strokeWidth"
             stateRef: root.stateRef
             value: root.stateRef ? root.stateRef.strokeWidth : 2.0
@@ -232,7 +232,7 @@ ColumnLayout {
 
         ColorExpressionInput {
             visible: !appearanceStrokeGradEditor.gradEnabled
-            label: "Color de Borde / Expresión"
+            label: I18n.t("lockscreen.editor.app.stroke_color_expr", "Border Color / Expression")
             propertyKey: "strokeColor"
             stateRef: root.stateRef
             currentColor: root.stateRef ? root.stateRef.resolvedStrokeColor : "#000000"

@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "利用不可 (フォールバックモード)",
     "pkg_label": "パッケージ",
     "feature_qs_helper": "ネイティブヘルパー (qs-helper)"
+  },
+  "devices": {
+    "battery": "バッテリー"
   }
 }

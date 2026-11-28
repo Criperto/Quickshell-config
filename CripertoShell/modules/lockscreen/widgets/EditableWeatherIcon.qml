@@ -30,7 +30,7 @@ WidgetWrapper {
     visualGraphicHeight: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
     touchWidth: Math.max(16, Math.round(contentWidth))
     touchHeight: Math.max(16, Math.round(contentHeight))
-    objectDisplayName: (root.iconData && root.iconData.name) ? root.iconData.name : "Icono de Clima"
+    objectDisplayName: (root.iconData && root.iconData.name) ? root.iconData.name : I18n.t("lockscreen.widgets.unnamed_weather_icon", "Weather Icon")
 
     readonly property bool isColorMode: WeatherConfig.useColoredIcons
 

@@ -271,7 +271,7 @@ Item {
     function buildLayerTree() {
         var raw = (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
         var filter = root.stateRef ? (root.stateRef.layersFilterScreen ?? "all") : "all"
-        return LayerTreeBuilder.buildLayerTree(raw, filter)
+        return LayerTreeBuilder.buildLayerTree(raw, filter, I18n)
     }
     readonly property var filteredTreeList: {
         var list = cachedTreeList || []
@@ -341,7 +341,7 @@ Item {
                 }
 
                 Text {
-                    text: "Capas"
+                    text: I18n.t("lockscreen.editor.layers_panel.title", "Layers")
                     color: Theme.text
                     font { family: Theme.fontFamily; pixelSize: 12; bold: true }
                 }
@@ -386,7 +386,7 @@ Item {
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
                         }
                         Text {
-                            text: "Grupo"
+                            text: I18n.t("lockscreen.editor.layers_panel.group_btn", "Group")
                             color: Theme.text
                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                         }
@@ -434,7 +434,7 @@ Item {
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: addBtnContainer.isPopoverOpen ? Theme.surface : Theme.accent }
                         }
                         Text {
-                            text: "Añadir"
+                            text: I18n.t("lockscreen.editor.layers_panel.add_btn", "Add")
                             color: addBtnContainer.isPopoverOpen ? Theme.surface : Theme.accent
                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                         }
@@ -495,7 +495,7 @@ Item {
                     }
                 }
 
-                FilterTabBtn { filterId: "all"; label: "Todas" }
+                FilterTabBtn { filterId: "all"; label: I18n.t("lockscreen.editor.layers_panel.all_tab", "All") }
                 Repeater {
                     model: Quickshell.screens ?? []
                     delegate: FilterTabBtn {
@@ -568,7 +568,7 @@ Item {
                                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.surface }
                             }
                             Text {
-                                text: "Agrupar"
+                                text: I18n.t("lockscreen.editor.layers_panel.group_sel", "Group")
                                 color: Theme.surface
                                 font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                             }
@@ -599,7 +599,7 @@ Item {
                                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
                             }
                             Text {
-                                text: "Recortar"
+                                text: I18n.t("lockscreen.editor.layers_panel.clip_btn", "Clip")
                                 color: Theme.warning
                                 font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                             }
@@ -641,7 +641,7 @@ Item {
                     }
 
                     Text {
-                        text: "Lienzo vacío"
+                        text: I18n.t("lockscreen.editor.layers_panel.empty_canvas", "Empty canvas")
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                         Layout.alignment: Qt.AlignHCenter
@@ -668,7 +668,7 @@ Item {
                                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                             }
                             Text {
-                                text: "Añadir Widget"
+                                text: I18n.t("lockscreen.editor.layers_panel.add_widget_btn", "Add Widget")
                                 color: Theme.accent
                                 font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                             }
@@ -688,7 +688,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     visible: root.stateRef && root.stateRef.objects && root.stateRef.objects.length > 0 && root.filteredTreeList.length === 0
-                    text: "Ninguna capa coincide con el filtro."
+                    text: I18n.t("lockscreen.editor.layers_panel.no_match", "No layer matches the filter.")
                     color: Theme.muted
                     font { family: Theme.fontFamily; pixelSize: 10 }
                 }
@@ -757,7 +757,7 @@ Item {
                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
             }
             Text {
-                text: "Soltar para extraer a la raíz"
+                text: I18n.t("lockscreen.editor.layers_panel.drop_extract", "Drop to extract to root")
                 color: Theme.text
                 font { family: Theme.fontFamily; pixelSize: 10; bold: true }
             }
@@ -823,7 +823,7 @@ Item {
                 Text {
                     id: ghostIntentTxt
                     anchors.centerIn: parent
-                    text: root.dropIntent === "into_group" ? "Grupo" : (root.dropIntent === "into_mask" ? "Máscara" : (root.dropIntent === "extract" ? "Extraer" : "Mover"))
+                    text: root.dropIntent === "into_group" ? I18n.t("lockscreen.editor.layers_panel.drag_group", "Group") : (root.dropIntent === "into_mask" ? I18n.t("lockscreen.editor.layers_panel.drag_mask", "Mask") : (root.dropIntent === "extract" ? I18n.t("lockscreen.editor.layers_panel.drag_extract", "Extract") : I18n.t("lockscreen.editor.layers_panel.drag_move", "Move")))
                     color: root.dropIntent === "into_mask" ? Theme.warning : Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                 }

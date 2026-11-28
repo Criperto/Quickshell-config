@@ -12,7 +12,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 10
 
-    SectionDivider { label: "Acción Multimedia" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.media_action", "Media Action") }
 
     GridLayout {
         columns: 2
@@ -21,11 +21,11 @@ ColumnLayout {
         columnSpacing: 6
 
         readonly property var actions: [
-            { id: "play_pause", label: "Reproducir / Pausar", icon: "play.svg" },
-            { id: "prev",       label: "Anterior",             icon: "skip-back.svg" },
-            { id: "next",       label: "Siguiente",            icon: "skip-forward.svg" },
-            { id: "shuffle",    label: "Aleatorio",            icon: "shuffle.svg" },
-            { id: "loop",       label: "Repetir",              icon: "repeat.svg" }
+            { id: "play_pause", label: I18n.t("lockscreen.editor.wpop.mplay_n", "Play / Pause"), icon: "play.svg" },
+            { id: "prev",       label: I18n.t("lockscreen.editor.wpop.mprev_n", "Previous"),     icon: "skip-back.svg" },
+            { id: "next",       label: I18n.t("lockscreen.editor.wpop.mnext_n", "Next"),         icon: "skip-forward.svg" },
+            { id: "shuffle",    label: I18n.t("lockscreen.editor.wpop.mshuf_n", "Shuffle"),      icon: "shuffle.svg" },
+            { id: "loop",       label: I18n.t("lockscreen.editor.wpop.mrep_n", "Repeat"),        icon: "repeat.svg" }
         ]
 
         Repeater {
@@ -91,10 +91,10 @@ ColumnLayout {
         }
     }
 
-    SectionDivider { label: "Interacción del Botón" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.btn_interaction", "Button Interaction") }
 
     SquishySwitch {
-        label: "Animación Hover y Presionado"
+        label: I18n.t("lockscreen.editor.wsec.hover_press_anim", "Hover & Press Animation")
         checked: root.stateRef ? root.stateRef.hoverPressEffects : true
         onToggled: val => {
             if (root.stateRef) {
@@ -104,7 +104,7 @@ ColumnLayout {
     }
 
     Text {
-        text: "Habilita o deshabilita las animaciones de escala y respuesta táctil al interactuar con el botón multimedia. Durante la reproducción, los botones reflejan automáticamente el estado en curso (pausa, bucle activo, aleatorio)."
+        text: I18n.t("lockscreen.editor.wsec.media_btn_desc", "Enables or disables scale and tactile animations when interacting with the media button. During playback, buttons automatically reflect current state (paused, loop, shuffle).")
         color: Theme.muted
         font { family: Theme.fontFamily; pixelSize: 10 }
         wrapMode: Text.WordWrap

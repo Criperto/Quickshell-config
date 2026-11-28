@@ -12,10 +12,10 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 10
 
-    SectionDivider { label: "Formas de Contraseña" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.pwd_shapes_title", "Password Shapes") }
 
     SquishySwitch {
-        label: I18n.t("lockscreen.editor.pwd_shake_on_fail", "Sacudir al fallar contraseña")
+        label: I18n.t("lockscreen.editor.pwd_shake_on_fail", "Shake on wrong password")
         checked: root.stateRef ? root.stateRef.authShakeOnFail : true
         onToggled: val => {
             if (root.stateRef) root.stateRef.authShakeOnFail = val
@@ -23,7 +23,7 @@ ColumnLayout {
     }
 
     SquishySwitch {
-        label: "Usar Formas Personalizadas"
+        label: I18n.t("lockscreen.editor.wsec.use_custom_shapes", "Use Custom Shapes")
         checked: root.stateRef.useCustomShapes
         onToggled: val => {
             if (root.stateRef.selectedObjectId) {
@@ -38,7 +38,7 @@ ColumnLayout {
         visible: root.stateRef.useCustomShapes
 
         Text {
-            text: "El campo renderizará las formas definidas en el grupo especial 'Formas de Contraseña'. Los subgrupos dentro actúan como una sola forma compuesta."
+            text: I18n.t("lockscreen.editor.wsec.pwd_shapes_desc", "The field will render shapes defined in the special 'Password Shapes' group. Subgroups inside act as a single composite shape.")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 10 }
             wrapMode: Text.WordWrap
@@ -74,7 +74,7 @@ ColumnLayout {
                 }
 
                 Text {
-                    text: "Editar Formas en el Canvas"
+                    text: I18n.t("lockscreen.editor.wsec.edit_canvas", "Edit Shapes on Canvas")
                     color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                 }
@@ -99,7 +99,7 @@ ColumnLayout {
             spacing: 6
 
             Text {
-                text: "Modo de Distribución:"
+                text: I18n.t("lockscreen.editor.wsec.dist_mode", "Distribution Mode:")
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 10; bold: true }
             }
@@ -143,14 +143,14 @@ ColumnLayout {
                     }
                 }
 
-                DistChip { distId: "cycle"; label: "Cíclico" }
-                DistChip { distId: "random"; label: "Aleatorio" }
+                DistChip { distId: "cycle"; label: I18n.t("lockscreen.editor.wsec.dist_cycle", "Cycle") }
+                DistChip { distId: "random"; label: I18n.t("lockscreen.editor.wsec.dist_random", "Random") }
             }
         }
 
         // Slider para Tamaño de Glifo
         KitchenSinkSlider {
-            label: "Tamaño de Glifo"
+            label: I18n.t("lockscreen.editor.wsec.glyph_size", "Glyph Size")
             propertyKey: "glyphSize"
             stateRef: root.stateRef
             from: 8
@@ -163,7 +163,7 @@ ColumnLayout {
 
         // Slider para Espaciado
         KitchenSinkSlider {
-            label: "Espaciado entre Glifos"
+            label: I18n.t("lockscreen.editor.wsec.glyph_spacing", "Glyph Spacing")
             propertyKey: "glyphSpacing"
             stateRef: root.stateRef
             from: 2

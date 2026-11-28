@@ -11,7 +11,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 12
 
-    SectionDivider { label: "Preset Activo" }
+    SectionDivider { label: I18n.t("lockscreen.editor.presets_ui.active_section", "Active Preset") }
 
     Rectangle {
         Layout.fillWidth: true
@@ -29,7 +29,7 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                Text { text: "Preset en edición:"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+                Text { text: I18n.t("lockscreen.editor.presets_ui.editing_preset", "Editing preset:"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
                 Text {
                     text: root.stateRef.activePresetName
                     color: Theme.accent
@@ -48,7 +48,7 @@ ColumnLayout {
                     Text {
                         id: activeBadgeTxt
                         anchors.centerIn: parent
-                        text: "✓ Activo"
+                        text: I18n.t("lockscreen.editor.presets_ui.active_badge", "✓ Active")
                         color: Theme.accent
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     }
@@ -73,7 +73,7 @@ ColumnLayout {
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: "#ffffff" }
                     }
                     Text {
-                        text: "Aplicar como Preset Activo"
+                        text: I18n.t("lockscreen.editor.presets_ui.apply_active_btn", "Apply as Active Preset")
                         color: "#ffffff"
                         font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                     }
@@ -112,14 +112,14 @@ ColumnLayout {
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
                         }
                         Text {
-                            text: "Elementos Duplicados"
+                            text: I18n.t("lockscreen.editor.presets_ui.dup_title", "Duplicate Elements")
                             color: Theme.warning
                             font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                         }
                     }
 
                     Text {
-                        text: "No se puede guardar: " + ((root.stateRef && root.stateRef.duplicateValidationErrors) ? root.stateRef.duplicateValidationErrors.join(", ") : "") + ". Modifica su acción o elimina los repetidos."
+                        text: I18n.t("lockscreen.editor.presets_ui.dup_msg", "Cannot save: %1. Modify their action or remove duplicates.").replace("%1", ((root.stateRef && root.stateRef.duplicateValidationErrors) ? root.stateRef.duplicateValidationErrors.join(", ") : ""))
                         color: Theme.text
                         font { family: Theme.fontFamily; pixelSize: 10 }
                         wrapMode: Text.WordWrap
@@ -157,7 +157,7 @@ ColumnLayout {
                             }
                         }
                         Text {
-                            text: parent.parent.hasDuplicates ? "Corregir Duplicados" : "Guardar Cambios"
+                            text: parent.parent.hasDuplicates ? I18n.t("lockscreen.editor.presets_ui.fix_dups_btn", "Fix Duplicates") : I18n.t("lockscreen.editor.presets_ui.save_changes_btn", "Save Changes")
                             color: parent.parent.hasDuplicates ? Theme.warning : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                         }
@@ -186,7 +186,7 @@ ColumnLayout {
                             layer.enabled: true
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                         }
-                        Text { text: "Recargar"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+                        Text { text: I18n.t("lockscreen.editor.presets_ui.reload_btn", "Reload"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
                     }
 
                     MouseArea {
@@ -199,7 +199,7 @@ ColumnLayout {
         }
     }
 
-    SectionDivider { label: "Presets Guardados" }
+    SectionDivider { label: I18n.t("lockscreen.editor.presets_ui.saved_section", "Saved Presets") }
 
     ColumnLayout {
         Layout.fillWidth: true
@@ -253,7 +253,7 @@ ColumnLayout {
                         Text {
                             id: sysActiveTxt
                             anchors.centerIn: parent
-                            text: "✓ Activo"
+                            text: I18n.t("lockscreen.editor.presets_ui.active_badge", "✓ Active")
                             color: Theme.accent
                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                         }
@@ -269,7 +269,7 @@ ColumnLayout {
                         border.width: 1
                         Text {
                             anchors.centerIn: parent
-                            text: "Aplicar"
+                            text: I18n.t("lockscreen.editor.presets_ui.apply_btn", "Apply")
                             color: Theme.text
                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                         }
@@ -288,7 +288,7 @@ ColumnLayout {
                         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         Text {
                             anchors.centerIn: parent
-                            text: "Cargar"
+                            text: I18n.t("lockscreen.editor.presets_ui.load_btn", "Load")
                             color: Theme.text
                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                         }
@@ -322,7 +322,7 @@ ColumnLayout {
         }
     }
 
-    SectionDivider { label: "Crear Nuevo Preset" }
+    SectionDivider { label: I18n.t("lockscreen.editor.presets_ui.create_section", "Create New Preset") }
 
     RowLayout {
         Layout.fillWidth: true
@@ -330,7 +330,7 @@ ColumnLayout {
 
         Rule9TextInput {
             id: newPresetInput
-            placeholder: "Nombre del preset…"
+            placeholder: I18n.t("lockscreen.editor.presets_ui.name_ph", "Preset name…")
             showClearBtn: true
             Layout.fillWidth: true
         }
@@ -354,7 +354,7 @@ ColumnLayout {
                     layer.enabled: true
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                 }
-                Text { text: "Crear"; color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
+                Text { text: I18n.t("lockscreen.editor.presets_ui.create_btn", "Create"); color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
             }
 
             MouseArea {

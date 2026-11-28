@@ -168,7 +168,7 @@ function applyGroupLayout(objects, groupId, mode, gap, align) {
     return newArr
 }
 
-function groupObjects(objects, targets, sW, sH, LockGeometry) {
+function groupObjects(objects, targets, sW, sH, LockGeometry, i18n) {
     if (!targets || targets.length === 0) return null
     var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
     var targetObjs = []
@@ -218,7 +218,7 @@ function groupObjects(objects, targets, sW, sH, LockGeometry) {
     var grp = {
         id: "group_" + Date.now(),
         type: "group",
-        name: "Grupo " + (objects.length + 1),
+        name: (i18n ? i18n.t("lockscreen.widgets.unnamed_group", "Group") : "Group") + " " + (objects.length + 1),
         zIndex: objects.length + 1,
         visible: true,
         locked: false,
