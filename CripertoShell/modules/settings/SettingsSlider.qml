@@ -19,8 +19,11 @@ ColumnLayout {
     property int decimals: 2
     property var snapValues: []
     property int snapThreshold: 5
+    property real defaultVal: -1
+    property bool showDefaultTick: false
 
     signal moved(real newValue)
+    signal committed(real newValue)
 
     width: parent ? parent.width : implicitWidth
     Layout.fillWidth: true
@@ -91,14 +94,15 @@ ColumnLayout {
 
     Item {
         id: track
-        readonly property real frac: (sl.value - sl.minVal) / Math.max(0.0001, (sl.maxVal - sl.minVal))
+        readonly property real frac: Math.max(0, Math.min(1, (sl.value - sl.minVal) / Math.max(0.0001, (sl.maxVal - sl.minVal))))
+        readonly property real defFrac: Math.max(0, Math.min(1, (sl.defaultVal - sl.minVal) / Math.max(0.0001, (sl.maxVal - sl.minVal))))
         readonly property bool hasSnaps: sl.snapValues && sl.snapValues.length > 0
 
         Layout.fillWidth: true
         Layout.preferredHeight: hasSnaps ? 32 : 6
         Layout.topMargin: 4
-        Layout.leftMargin: hasSnaps ? 8 : 3
-        Layout.rightMargin: hasSnaps ? 8 : 3
+        Layout.leftMargin: (hasSnaps || sl.showDefaultTick) ? 8 : 3
+        Layout.rightMargin: (hasSnaps || sl.showDefaultTick) ? 8 : 3
 
         Rectangle {
             anchors.left: parent.left
@@ -107,6 +111,17 @@ ColumnLayout {
             height: 6
             radius: 3
             color: Theme.tint(Theme.muted, 0.16)
+        }
+
+        Rectangle {
+            visible: sl.showDefaultTick
+            z: 0
+            width: 2
+            height: 12
+            radius: 1
+            color: Theme.tint(Theme.text, 0.4)
+            anchors.verticalCenter: parent.verticalCenter
+            x: Math.round(track.defFrac * track.width - width / 2)
         }
 
         Rectangle {
@@ -173,6 +188,11 @@ ColumnLayout {
                 xAxis.enabled: true
                 yAxis.enabled: false
                 enabled: sl.active
+                onActiveChanged: {
+                    if (!active && sl.active) {
+                        sl.committed(sl.value);
+                    }
+                }
                 onCentroidChanged: {
                     if (active && track.width > 0 && isFinite(centroid.position.x)) {
                         var nx = Math.max(0, Math.min(track.width, centroid.position.x + knob.x + 4));
@@ -189,12 +209,17 @@ ColumnLayout {
 
         MouseArea {
             anchors.fill: parent
+            anchors.topMargin: -6
+            anchors.bottomMargin: -6
             z: 1
             cursorShape: sl.active ? Qt.PointingHandCursor : Qt.ArrowCursor
             enabled: sl.active
             onClicked: mouse => {
-                if (track.width > 0 && isFinite(mouse.x))
-                    sl.moved(sl._computeValue(mouse.x / track.width));
+                if (track.width > 0 && isFinite(mouse.x)) {
+                    var val = sl._computeValue(mouse.x / track.width);
+                    sl.moved(val);
+                    sl.committed(val);
+                }
             }
         }
     }

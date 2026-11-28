@@ -10,8 +10,9 @@ ColumnLayout {
     property string icon: ""
     property bool lineOnly: false
     property bool centered: false
+    property bool isSubheader: false
     property int topSpacing: 8
-    property int bottomSpacing: 4
+    property int bottomSpacing: isSubheader ? 2 : 4
     property real lineAlpha: lineOnly ? 0.07 : 0.08
     property real titlePixelSize: Theme.fontSizeBodySecondary
 
@@ -26,7 +27,7 @@ ColumnLayout {
 
     // Standard header (title + bottom line) or icon header
     RowLayout {
-        visible: !hdr.lineOnly && !hdr.centered
+        visible: !hdr.lineOnly && !hdr.centered && !hdr.isSubheader
         Layout.fillWidth: true
         Layout.bottomMargin: hdr.icon !== "" ? 4 : 2
         spacing: 6
@@ -59,9 +60,35 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
     }
 
+    // Subheader (accent bar + title)
+    RowLayout {
+        visible: !hdr.lineOnly && hdr.isSubheader
+        Layout.fillWidth: true
+        spacing: 8
+
+        Rectangle {
+            width: 3
+            height: 12
+            radius: 1.5
+            color: Theme.accent
+        }
+
+        Text {
+            text: hdr.title
+            color: Theme.text
+            Layout.fillWidth: true
+            font {
+                pixelSize: Theme.fontSizeSmall
+                bold: true
+                family: Theme.fontFamily
+                letterSpacing: 0.5
+            }
+        }
+    }
+
     // Centered divider (--- LABEL ---)
     RowLayout {
-        visible: !hdr.lineOnly && hdr.centered
+        visible: !hdr.lineOnly && !hdr.isSubheader && hdr.centered
         Layout.fillWidth: true
         spacing: 8
 
@@ -91,7 +118,7 @@ ColumnLayout {
     }
 
     Rectangle {
-        visible: hdr.lineOnly || (!hdr.centered && hdr.icon === "")
+        visible: hdr.lineOnly || (!hdr.centered && !hdr.isSubheader && hdr.icon === "")
         Layout.fillWidth: true
         height: 1
         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, hdr.lineAlpha)

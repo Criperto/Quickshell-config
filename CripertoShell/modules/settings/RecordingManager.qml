@@ -41,237 +41,6 @@ Item {
         return list;
     }
 
-    component DeviceSelector: ColumnLayout {
-        id: ds
-        property string title: ""
-        property string comment: ""
-        property string currentValue: "default"
-        property var model: []
-        property bool menuOpen: false
-        signal selected(string value)
-
-        spacing: 4
-        Layout.fillWidth: true
-
-        function getLabel(val) {
-            if (val === "default") return I18n.t("config.recording.default_device")
-            for (var i = 0; i < model.length; i++) {
-                if (model[i].value === val) return model[i].label
-            }
-            return val
-        }
-
-        Text {
-            text: ds.title
-            color: Theme.text
-            font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
-        }
-
-        Rectangle {
-            id: btn
-            Layout.fillWidth: true
-            Layout.preferredHeight: 38
-            radius: 8
-            color: hov.hovered
-                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-            border.width: 1
-            Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 12; anchors.rightMargin: 12
-                Text {
-                    Layout.fillWidth: true
-                    text: ds.getLabel(ds.currentValue)
-                    color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: 13 }
-                    elide: Text.ElideRight
-                }
-                Image {
-                    width: 14; height: 14
-                    sourceSize: Qt.size(14, 14)
-                    source: Theme.iconsPath + "chevron-down.svg"
-                    rotation: ds.menuOpen ? 180 : 0
-                    Behavior on rotation { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }                    layer.enabled: true
-                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                }
-            }
-            HoverHandler { id: hov }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    ds.menuOpen = !ds.menuOpen
-                }
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            clip: true
-            Layout.preferredHeight: ds.menuOpen ? Math.min(180, dropInner.implicitHeight) : 0
-            Behavior on Layout.preferredHeight { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }            radius: 8
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-            border.width: ds.menuOpen ? 1 : 0
-
-            Flickable {
-                anchors.fill: parent
-                clip: true
-                contentHeight: dropInner.implicitHeight
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: CustomScrollBar { id: dropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
-
-                ColumnLayout {
-                    id: dropInner
-                    x: 10
-                    width: parent.width - 16 - dropSb.reservedSpace
-                    spacing: 0
-
-                    Item {
-                        Layout.preferredHeight: 34
-                        Layout.fillWidth: true
-
-                        // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
-                        Rectangle {
-                            anchors {
-                                fill: parent
-                                leftMargin: 4
-                                rightMargin: 4
-                                topMargin: 2
-                                bottomMargin: 2
-                            }
-                            radius: 6
-                            color: itemMA.containsMouse
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                : "transparent"
-                            border.color: itemMA.containsMouse
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                : "transparent"
-                            border.width: 1
-
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 80 }
-                            }
-                            Behavior on border.color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 80 }
-                            }
-                        }
-
-                        Text {
-                            anchors.fill: parent
-                            anchors.leftMargin: 16
-                            verticalAlignment: Text.AlignVCenter
-                            text: I18n.t("config.recording.default_device")
-                            color: itemMA.containsMouse ? Theme.accent : Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 13 }
-                        }
-
-                        Rectangle {
-                            anchors.right: parent.right
-                            anchors.rightMargin: 16
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 8; height: 8
-                            radius: 4
-                            color: Theme.accent
-                            visible: ds.currentValue === "default"
-                        }
-
-                        MouseArea {
-                            id: itemMA
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                ds.selected("default")
-                                ds.menuOpen = false
-                            }
-                        }
-                    }
-
-                    Repeater {
-                        model: ds.model
-                        delegate: Item {
-                            Layout.preferredHeight: 34
-                            Layout.fillWidth: true
-
-                            // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
-                            Rectangle {
-                                anchors {
-                                    fill: parent
-                                    leftMargin: 4
-                                    rightMargin: 4
-                                    topMargin: 2
-                                    bottomMargin: 2
-                                }
-                                radius: 6
-                                color: itemMA2.containsMouse
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                    : "transparent"
-                                border.color: itemMA2.containsMouse
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                    : "transparent"
-                                border.width: 1
-
-                                Behavior on color {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 80 }
-                                }
-                                Behavior on border.color {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 80 }
-                                }
-                            }
-
-                            Text {
-                                anchors.fill: parent
-                                anchors.leftMargin: 16
-                                verticalAlignment: Text.AlignVCenter
-                                text: modelData.label
-                                color: itemMA2.containsMouse ? Theme.accent : Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 13 }
-                                elide: Text.ElideRight
-                            }
-
-                            Rectangle {
-                                anchors.right: parent.right
-                                anchors.rightMargin: 16
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 8; height: 8
-                                radius: 4
-                                color: Theme.accent
-                                visible: ds.currentValue === modelData.value
-                            }
-
-                            MouseArea {
-                                id: itemMA2
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    ds.selected(modelData.value)
-                                    ds.menuOpen = false
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Text {
-            visible: ds.comment !== ""
-            text: ds.comment
-            color: Theme.muted
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font { pixelSize: 11; family: Theme.fontFamily }
-        }
-    }
-
     // Main UI Layout
     Flickable {
         anchors.fill: parent
@@ -675,20 +444,20 @@ Item {
             // Audio devices section
             SettingsHeader { title: I18n.t("config.recording.audio_devices_section") }
 
-            DeviceSelector {
+            SettingsComboBox {
                 title: I18n.t("config.recording.audio_sink")
                 comment: I18n.t("config.recording.audio_sink_comment")
                 currentValue: RecordingConfig.audioSink
-                model: root.sinkOptions
-                onSelected: val => RecordingConfig.audioSink = val
+                options: [{ value: "default", label: I18n.t("config.recording.default_device") }].concat(root.sinkOptions || [])
+                onSelected: val => RecordingConfig.audioSink = String(val)
             }
 
-            DeviceSelector {
+            SettingsComboBox {
                 title: I18n.t("config.recording.audio_source")
                 comment: I18n.t("config.recording.audio_source_comment")
                 currentValue: RecordingConfig.audioSource
-                model: root.sourceOptions
-                onSelected: val => RecordingConfig.audioSource = val
+                options: [{ value: "default", label: I18n.t("config.recording.default_device") }].concat(root.sourceOptions || [])
+                onSelected: val => RecordingConfig.audioSource = String(val)
             }
 
             // Footer: Restaurar defaults
@@ -700,35 +469,13 @@ Item {
 
                 Item { Layout.fillWidth: true } // spacer
 
-                Rectangle {
+                SettingsActionButton {
                     id: restoreBtn
-                    implicitWidth: restoreTxt.implicitWidth + 32
+                    text: I18n.t("config.schema.restore_defaults", "Restaurar valores por defecto")
+                    btnColor: Theme.warning
                     implicitHeight: 32
-                    radius: 8
-                    color: restoreMA.pressed
-                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.22)
-                        : restoreHov.containsMouse
-                          ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.14)
-                          : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08)
-
-                    scale: restoreMA.pressed ? 0.94 : 1.0
-                    Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 80 } }                    Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-                    HoverHandler { id: restoreHov }
-
-                    Text {
-                        id: restoreTxt
-                        anchors.centerIn: parent
-                        text: I18n.t("config.schema.restore_defaults", "Restaurar valores por defecto")
-                        color: Theme.warning
-                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-                    }
-
-                    MouseArea {
-                        id: restoreMA
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: ConfigRegistry.resetModule("recording")
-                    }
+                    fontSize: Theme.fontSizeBody
+                    onClicked: ConfigRegistry.resetModule("recording")
                 }
             }
         }

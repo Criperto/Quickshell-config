@@ -355,6 +355,7 @@ Singleton {
           label: I18n.t("config.applauncher.adaptive_highlight_contrast"),
           comment: I18n.t("config.applauncher.adaptive_highlight_contrast_comment") },
         { key: "high_contrast_highlight", type: "bool", default: false,
+          showIf: "!adaptive_highlight_contrast",
           label: I18n.t("config.applauncher.high_contrast_highlight"),
           comment: I18n.t("config.applauncher.high_contrast_highlight_comment") },
 
@@ -362,7 +363,7 @@ Singleton {
           key: "enable_bangs",        type: "bool", default: true,
           label: I18n.t("config.applauncher.enable_bangs"),
           comment: I18n.t("config.applauncher.enable_bangs_comment") },
-        { key: "bangsJson",           type: "string",
+        { key: "bangsJson",           type: "string", internal: true,
           default: JSON.stringify([
               { name: "YouTube", prefix: "!yt", url: "https://www.youtube.com/results?search_query={query}", icon: "" },
               { name: "X", prefix: "!x", url: "https://x.com/search?q={query}", icon: "" },

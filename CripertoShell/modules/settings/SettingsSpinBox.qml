@@ -8,17 +8,19 @@ ColumnLayout {
 
     property string title: ""
     property string comment: ""
-    property int value: 0
-    property int minVal: 0
-    property int maxVal: 100
-    property int stepVal: 1
+    property real value: 0
+    property real minVal: 0
+    property real maxVal: 100
+    property real stepVal: 1
+    property bool isInt: true
+    property int decimals: isInt ? 0 : 2
     property bool active: true
     property string suffix: ""
     property string zeroText: ""
     property int repeatInterval: 40
     property var contextMenu: null
 
-    signal valChanged(int newVal)
+    signal valChanged(real newVal)
 
     width: parent ? parent.width : implicitWidth
     Layout.fillWidth: true
@@ -26,7 +28,8 @@ ColumnLayout {
     opacity: active ? 1.0 : 0.45
 
     function _formattedText() {
-        return (sb.zeroText !== "" && sb.value === 0) ? sb.zeroText : sb.value.toString();
+        if (sb.zeroText !== "" && sb.value === 0) return sb.zeroText;
+        return sb.isInt ? Math.round(sb.value).toString() : sb.value.toFixed(sb.decimals);
     }
 
     onValueChanged: {
@@ -36,8 +39,10 @@ ColumnLayout {
 
     function adjustValue(delta) {
         if (!active) return;
-        var newVal = sb.value + delta * sb.stepVal;
-        var clamped = Math.max(sb.minVal, Math.min(sb.maxVal, newVal));
+        var currentVal = sb.isInt ? Math.round(sb.value) : sb.value;
+        var clamped = Math.max(sb.minVal, Math.min(sb.maxVal, currentVal + delta * sb.stepVal));
+        if (sb.isInt) clamped = Math.round(clamped);
+        else clamped = parseFloat(clamped.toFixed(sb.decimals));
         sb.valChanged(clamped);
     }
 
@@ -59,8 +64,8 @@ ColumnLayout {
     Text {
         visible: sb.title !== ""
         text: sb.title
-        color: Theme.text
-        font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
+        color: sb.active ? Theme.text : Theme.muted
+        font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
     }
 
     RowLayout {
@@ -96,13 +101,21 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.text
+                    color: sb.active ? Theme.text : Theme.muted
                     text: (input.activeFocus && sb.zeroText !== "" && sb.value === 0) ? "" : sb._formattedText()
-                    inputMethodHints: Qt.ImhDigitsOnly
-                    font { pixelSize: 12; family: Theme.fontFamilyMonospace }
+                    inputMethodHints: sb.isInt ? Qt.ImhDigitsOnly : Qt.ImhFormattedNumbersOnly
+                    validator: sb.isInt ? intVal : doubleVal
+                    font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamilyMonospace }
                     clip: true
                     readOnly: !sb.active
                     CustomTextCursor {}
+
+                    IntValidator {
+                        id: intVal
+                        bottom: Math.max(-2147483647, Math.round(sb.minVal))
+                        top: Math.min(2147483647, Math.round(sb.maxVal))
+                    }
+                    DoubleValidator { id: doubleVal; bottom: sb.minVal; top: sb.maxVal; decimals: sb.decimals; locale: "C" }
 
                     MouseArea {
                         anchors.fill: parent
@@ -116,8 +129,9 @@ ColumnLayout {
 
                     onEditingFinished: {
                         if (!sb.active) return;
-                        var parsed = parseInt(text, 10);
-                        if (isNaN(parsed) || text === "") {
+                        var cleanText = text.replace(",", ".");
+                        var parsed = sb.isInt ? parseInt(cleanText, 10) : parseFloat(cleanText);
+                        if (isNaN(parsed) || cleanText === "") {
                             if (sb.zeroText !== "") {
                                 sb.valChanged(0);
                             }
@@ -125,8 +139,10 @@ ColumnLayout {
                             return;
                         }
                         var clamped = Math.max(sb.minVal, Math.min(sb.maxVal, parsed));
+                        if (sb.isInt) clamped = Math.round(clamped);
+                        else clamped = parseFloat(clamped.toFixed(sb.decimals));
                         sb.valChanged(clamped);
-                        text = clamped.toString();
+                        text = sb.isInt ? clamped.toString() : clamped.toFixed(sb.decimals);
                     }
                 }
 
@@ -134,7 +150,7 @@ ColumnLayout {
                     visible: sb.suffix !== "" && !(sb.zeroText !== "" && sb.value === 0)
                     text: sb.suffix
                     color: Theme.muted
-                    font { pixelSize: 11; family: Theme.fontFamily }
+                    font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
                 }
             }
         }
@@ -149,7 +165,6 @@ ColumnLayout {
                 Layout.preferredWidth: 34
                 Layout.fillHeight: true
                 radius: 6
-                opacity: sb.active ? 1.0 : 0.45
                 color: !sb.active
                     ? "transparent"
                     : (stepMa.pressed
@@ -167,7 +182,7 @@ ColumnLayout {
                     source: Theme.iconsPath + "chevron-down.svg"
                     sourceSize: Qt.size(16, 16)
                     rotation: modelData.rot
-                    layer.enabled: !GamemodeService.gamemodeActive
+                    layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: sb.active ? Theme.text : Theme.muted
@@ -204,6 +219,6 @@ ColumnLayout {
         color: Theme.muted
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        font { pixelSize: 11; family: Theme.fontFamily }
+        font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
     }
 }

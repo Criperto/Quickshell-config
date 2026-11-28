@@ -16,6 +16,7 @@ Item {
     property var customSchema: null
     property bool showHeader: true
     property bool showFooterButtons: true
+    property bool scrollable: true
     readonly property var module: ConfigRegistry.findModule(moduleId)
     readonly property var schema: {
         if (root.customSchema !== null)
@@ -40,28 +41,34 @@ Item {
         return label;
     }
 
+    implicitHeight: root.scrollable ? 0 : col.implicitHeight
+
     Flickable {
         id: scroll
         anchors.fill: parent
-        contentHeight: col.implicitHeight
+        visible: root.scrollable
+        contentHeight: root.scrollable ? col.implicitHeight : 0
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        interactive: !root.isDragging
-        enabled: !colorPickerPopup.visible
+        interactive: root.scrollable && !root.isDragging
+        enabled: root.scrollable && !colorPickerPopup.visible
         ScrollBar.vertical: CustomScrollBar { id: vbar }
-        layer.enabled: colorPickerPopup.visible && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+        layer.enabled: root.scrollable && colorPickerPopup.visible && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
 
         layer.effect: MultiEffect {
             blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
             blur: 0.85
             blurMax: HyprlandConfig.quickshellBlurMax
         }
+    }
 
-        ColumnLayout {
-            id: col
-            x: 10
-            width: scroll.width - 20 - vbar.reservedSpace
-            spacing: 14
+    ColumnLayout {
+        id: col
+        parent: root.scrollable ? scroll.contentItem : root
+        x: root.scrollable ? 10 : 0
+        width: root.scrollable ? (scroll.width - 20 - vbar.reservedSpace) : root.width
+        enabled: !colorPickerPopup.visible
+        spacing: 14
 
             ColumnLayout {
                 visible: root.showHeader
@@ -242,7 +249,6 @@ Item {
                 }
             }
         }
-    }
 
     Component {
         id: headerField
