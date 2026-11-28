@@ -419,10 +419,51 @@ def compute_mask_hash(image_path: str, model_name: str, invert: bool, choke: flo
     return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
+def _read_meminfo_mib() -> tuple[int, int]:
+    """Devuelve (mem_total_mib, mem_available_mib) leyendo /proc/meminfo."""
+    total_kib = 0
+    avail_kib = 0
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("MemTotal:"):
+                    total_kib = int(line.split()[1])
+                elif line.startswith("MemAvailable:"):
+                    avail_kib = int(line.split()[1])
+                if total_kib and avail_kib:
+                    break
+    except Exception:
+        pass
+    return total_kib // 1024, avail_kib // 1024
+
+
+def _resolve_memory_safe_model(model_name: str) -> str:
+    """Evita OOM en equipos/VMs con RAM justa degradando modelos pesados si es necesario."""
+    total_mib, avail_mib = _read_meminfo_mib()
+    if total_mib <= 0 and avail_mib <= 0:
+        return model_name
+
+    # birefnet-general supera 5-7 GiB pico en ONNXRuntime y dispara el OOM killer en sistemas de <= 8 GiB
+    if model_name == "birefnet-general":
+        if (0 < total_mib < 11500) or (0 < avail_mib < 4500):
+            if 0 < avail_mib < 1800:
+                log_msg(f"MEMORY_GUARD: RAM ajustada (total={total_mib} MiB, avail={avail_mib} MiB); usando u2netp en lugar de {model_name}")
+                return "u2netp"
+            log_msg(f"MEMORY_GUARD: RAM ajustada (total={total_mib} MiB, avail={avail_mib} MiB); usando isnet-general-use en lugar de {model_name}")
+            return "isnet-general-use"
+
+    if model_name in ("isnet-general-use", "isnet-anime") and 0 < avail_mib < 1200:
+        log_msg(f"MEMORY_GUARD: RAM libre muy baja ({avail_mib} MiB); usando u2netp en lugar de {model_name}")
+        return "u2netp"
+
+    return model_name
+
+
 def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path, force: bool = False, smooth_radius: float = -1.0, choke: float = 1.5, notif_helper=None):
     """Ejecuta rembg, calibra bordes para eliminar pixelación y exceso de tamaño (+2px), y guarda la máscara en disco."""
     t0 = time.time()
-    log_msg(f"process_mask: START image={image_path} model={model_name} choke={choke} invert={invert} out={out_path}")
+    effective_model = _resolve_memory_safe_model(model_name)
+    log_msg(f"process_mask: START image={image_path} requested_model={model_name} effective_model={effective_model} choke={choke} invert={invert} out={out_path}")
 
     from PIL import Image, ImageChops, ImageFilter
     import numpy as np
@@ -434,15 +475,37 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     if notif_helper:
         notif_helper.update_progress(10)
 
+    # Limitar arena de memoria y threads en ONNXRuntime para evitar picos OOM
+    sess_opts = None
+    try:
+        import onnxruntime as ort
+        sess_opts = ort.SessionOptions()
+        sess_opts.enable_cpu_mem_arena = False
+        sess_opts.enable_mem_pattern = False
+        sess_opts.intra_op_num_threads = max(1, min(4, _cpu_count // 2 or 1))
+        sess_opts.inter_op_num_threads = 1
+    except Exception:
+        sess_opts = None
+
     # Iniciar sesión de inferencia rembg
-    log_msg(f"process_mask: loading session for model '{model_name}'...")
-    session = new_session(model_name)
+    log_msg(f"process_mask: loading session for model '{effective_model}'...")
+    try:
+        if sess_opts is not None:
+            session = new_session(effective_model, sess_options=sess_opts)
+        else:
+            session = new_session(effective_model)
+    except TypeError:
+        session = new_session(effective_model)
 
     if notif_helper:
         notif_helper.update_progress(20)
 
     input_img = Image.open(image_path)
     log_msg(f"process_mask: image loaded, size={input_img.size}, mode={input_img.mode}")
+    # Pre-limitar resolución de entrada a <= 3840px antes de inferencia para ahorrar RAM
+    if input_img.width > 3840 or input_img.height > 3840:
+        ratio = min(3840 / input_img.width, 3840 / input_img.height)
+        input_img = input_img.resize((max(10, int(input_img.width * ratio)), max(10, int(input_img.height * ratio))), Image.Resampling.LANCZOS)
     # Si la imagen no está en RGB/RGBA, convertir
     if input_img.mode not in ("RGB", "RGBA"):
         input_img = input_img.convert("RGB")

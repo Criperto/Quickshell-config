@@ -490,11 +490,10 @@ Scope {
 
             Behavior on scale {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                SpringAnimation {
-                    spring:  10.00
-                    damping: 0.65
-                    mass:    1.00
-                    epsilon: 0.01
+                NumberAnimation {
+                    duration: 180
+                    easing.type: Easing.OutBack
+                    easing.overshoot: 1.15
                 }
             }
 

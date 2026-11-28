@@ -248,11 +248,9 @@ PanelWindow {
 
                 Behavior on revealScale {
                     enabled: win.visible && footerBar._ready && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation {
-                        spring: 10.0
-                        damping: 0.85
-                        mass: 1.0
-                        epsilon: 0.005
+                    NumberAnimation {
+                        duration: 150
+                        easing.type: Easing.OutCubic
                     }
                 }
 

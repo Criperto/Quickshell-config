@@ -155,11 +155,9 @@ Item {
 
             Behavior on scale {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                SpringAnimation {
-                    spring: Theme.springStiffness
-                    damping: Theme.springDamping
-                    mass: Theme.springMass
-                    epsilon: 0.002
+                NumberAnimation {
+                    duration: Theme.animFast
+                    easing.type: Easing.OutCubic
                 }
             }
 
