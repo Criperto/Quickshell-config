@@ -34,28 +34,39 @@ Item {
     property var activeKeyboardVariants: []
     property var pendingKeyboardVariants: []
 
-    property bool uiLangMenuOpen: false
-    property bool sysLangMenuOpen: false
     property bool commonKbdMenuOpen: false
     property string selectedCommonKbdCode: ""
     property bool modelMenuOpen: false
     property int activeVariantMenuIndex: -1
     property Item activeVariantBtn: null
 
-    property string statusMessage: ""
+    property string statusKey: ""
     property bool statusIsError: false
 
-    onStatusMessageChanged: {
-        if (statusMessage !== "") {
+    function _updateStatusTimer() {
+        if (statusKey !== "") {
             statusText.opacity = 1
-            statusTimer.stop()
-            if (!isApplying) {
+            if (isApplying) {
+                statusTimer.stop()
+            } else {
                 statusTimer.restart()
             }
         } else {
             statusText.opacity = 0
+            statusTimer.stop()
         }
     }
+
+    function _closeAllMenus() {
+        if (uiLangCombo.menuOpen) uiLangCombo.menuOpen = false
+        if (sysLangCombo.menuOpen) sysLangCombo.menuOpen = false
+        if (kbdModelCombo.menuOpen) kbdModelCombo.menuOpen = false
+        commonKbdMenuOpen = false
+        variantPopup.close()
+    }
+
+    onStatusKeyChanged: _updateStatusTimer()
+    onIsApplyingChanged: if (!isApplying && statusKey !== "") statusTimer.restart()
 
     Timer {
         id: statusTimer
@@ -86,19 +97,7 @@ Item {
         return uiChanged || sysChanged || kbdChanged
     }
 
-    property bool uiLanguageChanging: false
-    readonly property bool isApplying: sysLocaleApplyProcess.running || kbdLayoutApplyProcess.running || uiLanguageChanging
-
-    Timer {
-        id: uiLangApplyTimer
-        interval: 800
-        repeat: false
-        onTriggered: {
-            I18n.setLanguage(pendingLanguage)
-            uiLanguageChanging = false
-            statusMessage = I18n.t("config.language.ui_updated")
-        }
-    }
+    readonly property bool isApplying: sysLocaleApplyProcess.running || kbdLayoutApplyProcess.running
 
     function resetPending() {
         pendingLanguage = I18n.currentLanguage
@@ -106,24 +105,24 @@ Item {
         pendingKeyboardLayouts = activeKeyboardLayouts.slice()
         pendingKeyboardVariants = activeKeyboardVariants.slice()
         pendingKeyboardModel = activeKeyboardModel
-        statusMessage = ""
-        uiLanguageChanging = false
-        uiLangApplyTimer.stop()
+        statusKey = ""
+        statusIsError = false
         activeVariantMenuIndex = -1
         modelMenuOpen = false
         activeVariantBtn = null
+        _closeAllMenus()
     }
 
     function applyPending() {
-        statusMessage = I18n.t("config.language.applying_changes")
+        if (!hasChanges || isApplying) return
+        _closeAllMenus()
         statusIsError = false
 
-        if (pendingLanguage !== I18n.currentLanguage) {
-            uiLanguageChanging = true
-            uiLangApplyTimer.start()
-        }
+        var didUiChange = (pendingLanguage !== I18n.currentLanguage)
+        var didSysChange = (pendingSystemLocale !== activeSystemLocale && pendingSystemLocale !== "")
+        var didKbdChange = hasKbdChanges
 
-        if (pendingSystemLocale !== activeSystemLocale && pendingSystemLocale !== "") {
+        if (didSysChange) {
             var charset = "UTF-8"
             for (var i = 0; i < systemLocaleOptions.length; i++) {
                 if (systemLocaleOptions[i].value === pendingSystemLocale) {
@@ -134,9 +133,20 @@ Item {
             applySystemLocale(pendingSystemLocale, charset)
         }
 
-        if (hasKbdChanges) {
+        if (didKbdChange) {
             applyKbdLayouts(pendingKeyboardLayouts, pendingKeyboardVariants, pendingKeyboardModel)
         }
+
+        if (didUiChange) {
+            I18n.setLanguage(pendingLanguage)
+        }
+
+        if (didSysChange || didKbdChange) {
+            statusKey = "config.language.applying_changes"
+        } else if (didUiChange) {
+            statusKey = "config.language.ui_updated"
+        }
+        _updateStatusTimer()
     }
 
     function addKbdLayout(code) {
@@ -348,13 +358,13 @@ Item {
         running: false
         onExited: (exitCode, exitStatus) => {
             if (exitCode === 0) {
-                statusMessage = I18n.t("config.language.system_updated")
                 statusIsError = false
+                statusKey = "config.language.system_updated"
                 activeSystemLocale = pendingSystemLocale
                 activeLocaleLoader.running = true
             } else {
-                statusMessage = I18n.t("config.language.system_error")
                 statusIsError = true
+                statusKey = "config.language.system_error"
             }
         }
     }
@@ -383,15 +393,15 @@ Item {
         running: false
         onExited: (exitCode, exitStatus) => {
             if (exitCode === 0) {
-                statusMessage = I18n.t("config.language.keyboard_updated")
                 statusIsError = false
+                statusKey = "config.language.keyboard_updated"
                 activeKeyboardLayouts = pendingKeyboardLayouts.slice()
                 activeKeyboardVariants = pendingKeyboardVariants.slice()
                 activeKeyboardModel = pendingKeyboardModel
                 inputLuaFile.reload()
             } else {
-                statusMessage = I18n.t("config.language.keyboard_error")
                 statusIsError = true
+                statusKey = "config.language.keyboard_error"
             }
         }
     }
@@ -480,21 +490,26 @@ Item {
         }
     }
 
-    // Layout Visual
-    Flickable {
-        id: scroll
+    // Layout Visual (scroll + footer fijo abajo como en DisplaysManager)
+    ColumnLayout {
         anchors.fill: parent
-        contentHeight: mainCol.implicitHeight + 24
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        interactive: !variantPopup.visible && kbdListContainer.draggingIndex === -1
-        ScrollBar.vertical: CustomScrollBar { id: vbar }
+        spacing: 6
 
-        ColumnLayout {
-            id: mainCol
-            x: 10
-            width: scroll.width - 20 - vbar.reservedSpace
-            spacing: 14
+        Flickable {
+            id: scroll
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentHeight: mainCol.implicitHeight + 16
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: !variantPopup.visible && kbdListContainer.draggingIndex === -1
+            ScrollBar.vertical: CustomScrollBar { id: vbar }
+
+            ColumnLayout {
+                id: mainCol
+                x: 10
+                width: scroll.width - 20 - vbar.reservedSpace
+                spacing: 14
 
             // Cabecera Principal
             ColumnLayout {
@@ -561,18 +576,17 @@ Item {
                 }
 
                         SettingsComboBox {
+                            id: uiLangCombo
                             currentValue: root.pendingLanguage
                             options: I18n.availableLanguages.map(l => ({
                                 value: l.code,
                                 label: (l.name || l.code) + "  ·  " + (l.nameEn || l.code)
                             }))
-                            menuOpen: root.uiLangMenuOpen
                             onMenuOpenChanged: {
-                                root.uiLangMenuOpen = menuOpen
                                 if (menuOpen) {
-                                    root.sysLangMenuOpen = false
+                                    if (sysLangCombo.menuOpen) sysLangCombo.menuOpen = false
+                                    if (kbdModelCombo.menuOpen) kbdModelCombo.menuOpen = false
                                     root.commonKbdMenuOpen = false
-                                    root.modelMenuOpen = false
                                     variantPopup.close()
                                 }
                             }
@@ -641,6 +655,7 @@ Item {
                         }
 
                         SettingsComboBox {
+                            id: sysLangCombo
                             currentValue: root.pendingSystemLocale
                             placeholder: I18n.t("config.language.system_select")
                             options: root.systemLocaleOptions
@@ -648,13 +663,11 @@ Item {
                             searchPlaceholder: I18n.t("config.language.system_search")
                             maxDropHeight: 220
                             contextMenu: sharedContextMenu
-                            menuOpen: root.sysLangMenuOpen
                             onMenuOpenChanged: {
-                                root.sysLangMenuOpen = menuOpen
                                 if (menuOpen) {
-                                    root.uiLangMenuOpen = false
+                                    if (uiLangCombo.menuOpen) uiLangCombo.menuOpen = false
+                                    if (kbdModelCombo.menuOpen) kbdModelCombo.menuOpen = false
                                     root.commonKbdMenuOpen = false
-                                    root.modelMenuOpen = false
                                     variantPopup.close()
                                 }
                             }
@@ -894,9 +907,9 @@ Item {
                                                     onClicked: {
                                                         // Close other menus
                                                         root.commonKbdMenuOpen = false
-                                                        root.uiLangMenuOpen = false
-                                                        root.sysLangMenuOpen = false
-                                                        root.modelMenuOpen = false
+                                                        if (uiLangCombo.menuOpen) uiLangCombo.menuOpen = false
+                                                        if (sysLangCombo.menuOpen) sysLangCombo.menuOpen = false
+                                                        if (kbdModelCombo.menuOpen) kbdModelCombo.menuOpen = false
 
                                                         // Set active button
                                                         root.activeVariantBtn = variantBtn
@@ -989,8 +1002,9 @@ Item {
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
                                                         root.commonKbdMenuOpen = !root.commonKbdMenuOpen
-                                                        root.uiLangMenuOpen = false
-                                                        root.sysLangMenuOpen = false
+                                                        if (uiLangCombo.menuOpen) uiLangCombo.menuOpen = false
+                                                        if (sysLangCombo.menuOpen) sysLangCombo.menuOpen = false
+                                                        if (kbdModelCombo.menuOpen) kbdModelCombo.menuOpen = false
                                                         variantPopup.close()
                                                     }
                                                 }
@@ -1162,18 +1176,18 @@ Item {
                         }
 
                         SettingsComboBox {
+                            id: kbdModelCombo
                             currentValue: root.pendingKeyboardModel
                             placeholder: I18n.t("config.language.keyboard_model_default")
                             options: root.kbdModelOptions
                             searchable: true
                             searchPlaceholder: I18n.t("config.language.keyboard_model_search")
                             contextMenu: sharedContextMenu
-                            menuOpen: root.modelMenuOpen
                             onMenuOpenChanged: {
                                 root.modelMenuOpen = menuOpen
                                 if (menuOpen) {
-                                    root.uiLangMenuOpen = false
-                                    root.sysLangMenuOpen = false
+                                    if (uiLangCombo.menuOpen) uiLangCombo.menuOpen = false
+                                    if (sysLangCombo.menuOpen) sysLangCombo.menuOpen = false
                                     root.commonKbdMenuOpen = false
                                     root.activeVariantMenuIndex = -1
                                     variantPopup.close()
@@ -1182,115 +1196,70 @@ Item {
                             onSelected: val => { root.pendingKeyboardModel = String(val) }
                         }
                     }
+                }
+            } // closes scroll Flickable
 
-            SettingsHeader { lineOnly: true; topSpacing: 4; bottomSpacing: 4 }
-
-        // Footer / Status / Acciones
-        ColumnLayout {
+        // Footer fijo abajo (igual que DisplaysManager.qml)
+        RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            Layout.topMargin: 4
+            Layout.bottomMargin: 4
+            spacing: 8
 
-            // Status message
+            // Status message reactivo al idioma activo
             Text {
                 id: statusText
-                text: root.statusMessage
-                color: root.statusIsError ? Theme.error : Theme.success
+                Layout.fillWidth: true
+                text: root.statusKey !== "" ? I18n.t(root.statusKey) : ""
+                color: root.statusIsError ? Theme.danger : Theme.success
                 font { family: Theme.fontFamily; pixelSize: 12; bold: true }
                 visible: opacity > 0
                 opacity: 0
-                horizontalAlignment: Text.AlignRight
-                Layout.fillWidth: true
+                elide: Text.ElideRight
 
                 Behavior on opacity {
-                    enabled: Theme.animationsEnabled
-                    
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
                     NumberAnimation {
                         duration: 300
                         easing.type: Easing.InOutQuad
                         onRunningChanged: {
                             if (!running && statusText.opacity === 0) {
-                                root.statusMessage = ""
+                                root.statusKey = ""
                             }
                         }
                     }
                 }
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
+            SettingsActionButton {
+                visible: root.hasChanges && !root.isApplying
+                text: I18n.t("config.language.cancel", "Cancel")
+                iconSource: Theme.iconsPath + "x.svg"
+                iconSize: 13
+                btnColor: Theme.color2
+                implicitHeight: 34
+                fontSize: 12
+                horizontalPadding: 28
+                onClicked: root.resetPending()
+            }
 
-                Item { Layout.fillWidth: true }
-
-                // Cancelar
-                Rectangle {
-                    implicitWidth: 100
-                    implicitHeight: 36
-                    radius: 8
-                    visible: root.hasChanges && !root.isApplying
-                    color: cancelMA.pressed
-                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                        : cancelHov.hovered
-                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                    border.width: 1
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled
-                         ColorAnimation { duration: 80 } }
-                    HoverHandler { id: cancelHov }
-                    Text {
-                        anchors.centerIn: parent
-                        text: I18n.t("config.language.cancel")
-                        color: Theme.text
-                        font { pixelSize: 13; family: Theme.fontFamily }
-                    }
-                    MouseArea {
-                        id: cancelMA
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.resetPending()
-                    }
-                }
-
-                // Aplicar
-                Rectangle {
-                    implicitWidth: applyTxt.implicitWidth + 36
-                    implicitHeight: 36
-                    radius: 8
-                    opacity: (root.hasChanges && !root.isApplying) ? 1.0 : 0.5
-                    color: applyMA.pressed
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
-                        : (applyHov.hovered && root.hasChanges && !root.isApplying)
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                    scale: applyMA.pressed ? 0.96 : 1.0
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled
-                         ColorAnimation { duration: 80 } }
-                    Behavior on scale {
-                        enabled: Theme.animationsEnabled
-                         NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-                    HoverHandler { id: applyHov }
-                    Text {
-                        id: applyTxt
-                        anchors.centerIn: parent
-                        text: root.isApplying ? I18n.t("config.language.applying") : I18n.t("config.language.apply")
-                        color: Theme.accent
-                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
-                    }
-                    MouseArea {
-                        id: applyMA
-                        anchors.fill: parent
-                        enabled: root.hasChanges && !root.isApplying
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.applyPending()
-                    }
-                }
+            SettingsActionButton {
+                text: root.isApplying
+                    ? I18n.t("config.language.applying", "Applying…")
+                    : I18n.t("config.language.apply", "Apply")
+                btnColor: Theme.accent
+                implicitHeight: 34
+                fontSize: 13
+                horizontalPadding: 32
+                indicatorVisible: root.hasChanges && !root.isApplying
+                active: root.hasChanges && !root.isApplying
+                onClicked: root.applyPending()
             }
         }
-    }
-    } // closes scroll Flickable
+    } // closes root ColumnLayout
 
     Popup {
         id: variantPopup
