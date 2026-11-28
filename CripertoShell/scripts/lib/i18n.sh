@@ -11,11 +11,38 @@
 QS_LANG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/CripertoShell/languages"
 QS_I18N_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/i18n.conf"
 
-# Devuelve el código de idioma activo (fallback: "en")
+# Devuelve el código de idioma activo (auto-detecta locale del sistema con fallback a "en")
 _qs_lang() {
-    local lang
-    lang=$(grep -oP '(?<=language=)\w+' "$QS_I18N_CONF" 2>/dev/null)
-    echo "${lang:-en}"
+    local lang=""
+    lang=$(grep -oP '(?<=language=)\w+' "$QS_I18N_CONF" 2>/dev/null || true)
+    if [[ -n "$lang" && -d "$QS_LANG_DIR/$lang" ]]; then
+        echo "$lang"
+        return 0
+    fi
+    local lang_list="${LANGUAGE:-}"
+    local loc="${LC_ALL:-${LC_MESSAGES:-${lang_list%%:*}:-${LANG:-}}}"
+    loc="${loc%%.*}"
+    loc="${loc%%@*}"
+    loc="${loc//-/_}"
+    case "${loc,,}" in
+        es_ar|es_uy|es_py|es_bo|es_cl|es_419|es_mx|es_pe|es_ec|es_co|es_ve)
+            lang="es_ar" ;;
+        es*) lang="es_es" ;;
+        en_ca) lang="en_ca" ;;
+        pt*) lang="pt" ;;
+        ja*) lang="ja" ;;
+        zh*) lang="zh" ;;
+        de*) lang="de" ;;
+        fr*) lang="fr" ;;
+        ru*) lang="ru" ;;
+        hi*) lang="hi" ;;
+        ko*) lang="ko" ;;
+        vi*) lang="vi" ;;
+        th*) lang="th" ;;
+        *)   lang="en" ;;
+    esac
+    [[ -d "$QS_LANG_DIR/$lang" ]] || lang="en"
+    echo "$lang"
 }
 
 # qs_t "applets.screenshot.saved_title"

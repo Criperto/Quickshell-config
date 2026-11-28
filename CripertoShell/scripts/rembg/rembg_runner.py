@@ -86,19 +86,19 @@ def detect_monitors(monitor_arg: str = "") -> tuple:
 def load_i18n_strings() -> dict:
     """Carga cadenas de traducción de wallpaper.json según el idioma configurado."""
     default_strings = {
-        "generating_title": "Generando máscara de recorte",
-        "generating_body": "Se está generando la máscara de recorte para %1",
-        "generating_body_monitor": "Se está generando la máscara de recorte para %1 (Monitor %2)",
-        "cancel_button": "Cancelar",
-        "success_title": "Máscara de recorte lista",
-        "success_body": "La máscara de recorte para %1 se generó con éxito",
-        "cancelled_title": "Recorte cancelado",
-        "cancelled_body": "Se canceló la generación de la máscara de recorte",
-        "failed_title": "Fallo en máscara de recorte",
-        "failed_body": "Ocurrió un error al generar la máscara de recorte"
+        "generating_title": "Generating cutout mask",
+        "generating_body": "Generating cutout mask for %1",
+        "generating_body_monitor": "Generating cutout mask for %1 (Monitor %2)",
+        "cancel_button": "Cancel",
+        "success_title": "Cutout mask ready",
+        "success_body": "Cutout mask for %1 generated successfully",
+        "cancelled_title": "Cutout cancelled",
+        "cancelled_body": "Cutout mask generation was cancelled",
+        "failed_title": "Cutout mask failed",
+        "failed_body": "An error occurred while generating the cutout mask"
     }
 
-    lang = "es_ar"
+    lang = ""
     conf_path = Path(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))) / "cripertoshell" / "i18n.conf"
     if conf_path.exists():
         try:
@@ -111,12 +111,26 @@ def load_i18n_strings() -> dict:
                             break
         except Exception:
             pass
-    elif "LANG" in os.environ:
-        l_env = os.environ["LANG"].lower()
-        for code in ["es_ar", "es_es", "en_ca", "en", "de", "fr", "ja", "ko", "pt", "ru", "th", "vi", "zh"]:
-            if code in l_env:
-                lang = code
+    if not lang:
+        l_env = ""
+        for var in ("LC_ALL", "LC_MESSAGES", "LANGUAGE", "LANG"):
+            val = os.environ.get(var, "").strip().split(":")[0].split(".")[0].split("@")[0].replace("-", "_").lower()
+            if val and val not in ("c", "posix"):
+                l_env = val
                 break
+        if l_env in ("es_ar", "es_uy", "es_py", "es_bo", "es_cl", "es_419", "es_mx", "es_pe", "es_ec", "es_co", "es_ve"):
+            lang = "es_ar"
+        elif l_env.startswith("es"):
+            lang = "es_es"
+        elif l_env == "en_ca":
+            lang = "en_ca"
+        else:
+            for code in ["en", "de", "fr", "ja", "ko", "pt", "ru", "th", "vi", "zh", "hi"]:
+                if l_env == code or l_env.startswith(code + "_"):
+                    lang = code
+                    break
+    if not lang:
+        lang = "en"
 
     lang_dir = Path(__file__).resolve().parent.parent.parent / "languages"
     lang_file = lang_dir / lang / "wallpaper.json"
