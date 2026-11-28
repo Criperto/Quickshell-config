@@ -23,7 +23,85 @@ Singleton {
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell"
     readonly property string langDir: shellRoot + "/languages"
 
-    property string currentLanguage: "es_ar"
+    property bool _hasPersistedConfig: false
+    property bool _cfgLoadFailed: false
+    property string _sysLocaleRaw: ""
+    readonly property var _fallbackLanguageCodes: [
+        "es_es", "es_ar", "en", "en_ca", "pt", "ja", "zh",
+        "de", "fr", "ru", "hi", "ko", "vi", "th"
+    ]
+
+    function _supportedLanguageCodes() {
+        if (root.availableLanguages && root.availableLanguages.length > 0) {
+            const codes = []
+            for (let i = 0; i < root.availableLanguages.length; i++) {
+                const entry = root.availableLanguages[i]
+                if (entry && entry.code) codes.push(String(entry.code).toLowerCase())
+            }
+            if (codes.length > 0) return codes
+        }
+        return root._fallbackLanguageCodes
+    }
+
+    function _mapLocaleCode(rawLocale) {
+        if (!rawLocale) return ""
+        const firstToken = String(rawLocale).trim().split(":")[0]
+        const clean = firstToken.split(".")[0].split("@")[0].replace(/-/g, "_").trim()
+        if (!clean) return ""
+        const low = clean.toLowerCase()
+        if (low === "c" || low === "posix") return ""
+
+        const supported = root._supportedLanguageCodes()
+        if (supported.indexOf(low) !== -1) return low
+
+        const base = low.split("_")[0]
+        if (base === "es") {
+            const latam = [
+                "es_419", "es_ar", "es_bo", "es_cl", "es_co", "es_cr",
+                "es_cu", "es_do", "es_ec", "es_gt", "es_hn", "es_mx",
+                "es_ni", "es_pa", "es_pe", "es_pr", "es_py", "es_sv",
+                "es_uy", "es_ve"
+            ]
+            if (latam.indexOf(low) !== -1 && supported.indexOf("es_ar") !== -1) return "es_ar"
+            if (supported.indexOf("es_es") !== -1) return "es_es"
+            if (supported.indexOf("es_ar") !== -1) return "es_ar"
+        }
+
+        if (supported.indexOf(base) !== -1) return base
+        return ""
+    }
+
+    function _hasExplicitEnvLocale() {
+        const candidates = [
+            Quickshell.env("LC_ALL"),
+            Quickshell.env("LC_MESSAGES"),
+            Quickshell.env("LANGUAGE"),
+            Quickshell.env("LANG")
+        ]
+        for (let i = 0; i < candidates.length; i++) {
+            const raw = String(candidates[i] || "").trim().split(":")[0].split(".")[0].split("@")[0].toLowerCase()
+            if (raw && raw !== "c" && raw !== "posix") return true
+        }
+        return false
+    }
+
+    function _detectSystemLanguage() {
+        const candidates = [
+            Quickshell.env("LC_ALL"),
+            Quickshell.env("LC_MESSAGES"),
+            Quickshell.env("LANGUAGE"),
+            Quickshell.env("LANG"),
+            root._sysLocaleRaw,
+            Qt.locale().name
+        ]
+        for (let i = 0; i < candidates.length; i++) {
+            const mapped = root._mapLocaleCode(candidates[i])
+            if (mapped) return mapped
+        }
+        return "en"
+    }
+
+    property string currentLanguage: root._detectSystemLanguage()
     readonly property bool _needFallback: root.currentLanguage !== "en"
 
     onCurrentLanguageChanged: {
@@ -192,6 +270,26 @@ Singleton {
     // FileViews
 
     FileView {
+        id: sysLocaleFile
+        path: "/etc/locale.conf"
+        preload: true
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            const m = text().match(/^\s*(?:LC_ALL|LC_MESSAGES|LANG)\s*=\s*["']?([^"'\r\n#]+)/m)
+            if (!m || !m[1]) return
+            root._sysLocaleRaw = m[1].trim()
+            if (root._cfgLoadFailed && !root._hasPersistedConfig && !root._hasExplicitEnvLocale()) {
+                const detected = root._detectSystemLanguage()
+                if (detected && detected !== root.currentLanguage) {
+                    root.currentLanguage = detected
+                }
+                cfgFile.setText("language=" + root.currentLanguage + "\n")
+            }
+        }
+    }
+
+    FileView {
         id: cfgFile
         path: root.configDir + "/i18n.conf"
         preload: true
@@ -199,10 +297,15 @@ Singleton {
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
+            root._hasPersistedConfig = true
+            root._cfgLoadFailed = false
             const m = text().match(/language\s*=\s*(\w+)/)
             if (m && m[1] !== root.currentLanguage) root.currentLanguage = m[1]
         }
         onLoadFailed: {
+            root._cfgLoadFailed = true
+            const detected = root._detectSystemLanguage()
+            if (detected && detected !== root.currentLanguage) root.currentLanguage = detected
             cfgFile.setText("language=" + root.currentLanguage + "\n")
         }
     }
@@ -211,7 +314,16 @@ Singleton {
         id: metaFile
         path: root.langDir + "/meta.json"
         watchChanges: false
-        onLoaded: root.availableLanguages = (root._parse(text()).languages) || []
+        onLoaded: {
+            root.availableLanguages = (root._parse(text()).languages) || []
+            if (root._cfgLoadFailed && !root._hasPersistedConfig) {
+                const detected = root._detectSystemLanguage()
+                if (detected && detected !== root.currentLanguage) {
+                    root.currentLanguage = detected
+                    cfgFile.setText("language=" + root.currentLanguage + "\n")
+                }
+            }
+        }
     }
 
     // Idioma activo
