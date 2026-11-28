@@ -128,413 +128,6 @@ Item {
         } catch(e) { console.log("[AudioManager] cards parse error:", e) }
     }
 
-    // Componentes auxiliares inline
-
-    component PrefInput: ColumnLayout {
-        id: pi
-        property string label: ""
-        property string help: ""
-        property string value: ""
-        signal commit(string v)
-
-        onValueChanged: if (piInput.text !== value) piInput.text = value
-
-        spacing: 4
-
-        Text {
-            text: pi.label
-            color: Theme.muted
-            font {
-                pixelSize: 11; family: Theme.fontFamily
-                capitalization: Font.AllUppercase; letterSpacing: 0.8
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true; implicitHeight: 34; radius: 8
-            color: Qt.hsva(Theme.surface.hsvHue,
-                           Math.min(1, Theme.surface.hsvSaturation),
-                           Math.min(1, Theme.surface.hsvValue + 0.06), 1)
-            border.color: piInput.activeFocus
-                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-            border.width: 1
-            Behavior on border.color {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 120 } }
-
-            TextInput {
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.RightButton
-                    onClicked: (mouse) => {
-                        if (mouse.button === Qt.RightButton) {
-                            sharedContextMenu.open(parent)
-                        }
-                    }
-                }
-                id: piInput
-                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                verticalAlignment: TextInput.AlignVCenter
-                color: Theme.text
-                text: pi.value
-                font { pixelSize: 12; family: Theme.fontFamily }
-                clip: true
-                CustomTextCursor {}
-                onEditingFinished: pi.commit(text)
-            }
-        }
-
-        Text {
-            visible: text !== ""
-            text: pi.help
-            color: Theme.muted
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font { pixelSize: 11; family: Theme.fontFamily }
-        }
-    }
-
-    component AudioDeviceSelector: ColumnLayout {
-        id: selector
-        property var currentDevice: null
-        property var devicesList: []
-        property bool menuOpen: false
-        signal selected(string deviceName)
-
-        spacing: 4
-        Layout.fillWidth: true
-
-        // Botón principal
-        Rectangle {
-            id: mainBtn
-            Layout.fillWidth: true
-            implicitHeight: 38
-            radius: 8
-            color: hov.hovered
-                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-            border.width: 1
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 100 } }
-            HoverHandler { id: hov }
-
-            RowLayout {
-                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                spacing: 6
-                Text {
-                    Layout.fillWidth: true
-                    text: root.nodeLabel(selector.currentDevice)
-                    color: Theme.text
-                    font { pixelSize: 13; family: Theme.fontFamily }
-                    elide: Text.ElideRight
-                }
-                Image {
-                    width: 14; height: 14
-                    sourceSize: Qt.size(14, 14)
-                    source: Theme.iconsPath + "chevron-down.svg"
-                    rotation: selector.menuOpen ? 180 : 0
-                    Behavior on rotation {
-                        enabled: Theme.animationsEnabled
-                         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
-                    layer.enabled: true
-                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                }
-            }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: selector.menuOpen = !selector.menuOpen
-            }
-        }
-
-        // Contenedor de la lista desplegable
-        Rectangle {
-            Layout.fillWidth: true
-            clip: true
-            Layout.preferredHeight: selector.menuOpen ? Math.min(180, listContent.implicitHeight) : 0
-            Behavior on Layout.preferredHeight {
-                enabled: Theme.animationsEnabled
-                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            radius: 8
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-            border.width: selector.menuOpen ? 1 : 0
-            z: 10
-
-            Flickable {
-                anchors.fill: parent
-                clip: true
-                contentHeight: listContent.implicitHeight
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: CustomScrollBar { id: devSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
-
-                ColumnLayout {
-                    id: listContent
-                    x: 10
-                    width: parent.width - 16 - devSb.reservedSpace
-                    spacing: 0
-
-                    Repeater {
-                        model: selector.devicesList
-                        delegate: Item {
-                            Layout.preferredHeight: 34
-                            Layout.fillWidth: true
-
-                            readonly property bool isCurrent:
-                                selector.currentDevice !== null &&
-                                modelData.name === selector.currentDevice.name
-
-                            // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
-                            Rectangle {
-                                anchors {
-                                    fill: parent
-                                    leftMargin: 4
-                                    rightMargin: 4
-                                    topMargin: 2
-                                    bottomMargin: 2
-                                }
-                                radius: 6
-                                color: itemMA.containsMouse
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                    : "transparent"
-                                border.color: itemMA.containsMouse
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                    : "transparent"
-                                border.width: 1
-
-                                Behavior on color {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 80 }
-                                }
-                                Behavior on border.color {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 80 }
-                                }
-                            }
-
-                            Text {
-                                anchors.fill: parent
-                                anchors.leftMargin: 16
-                                verticalAlignment: Text.AlignVCenter
-                                text: root.nodeLabel(modelData)
-                                color: itemMA.containsMouse ? Theme.accent : Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 13 }
-                                elide: Text.ElideRight
-                            }
-
-                            Rectangle {
-                                anchors.right: parent.right
-                                anchors.rightMargin: 16
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 8; height: 8
-                                radius: 4
-                                color: Theme.accent
-                                visible: isCurrent
-                            }
-
-                            MouseArea {
-                                id: itemMA
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (!isCurrent) {
-                                        selector.selected(modelData.name)
-                                    }
-                                    selector.menuOpen = false
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    component AudioCardSelector: ColumnLayout {
-        id: cs
-        property var cardData: null
-        property int cardIndex: -1
-
-        readonly property bool menuOpen: root.openCardIndex === cardIndex
-        Layout.fillWidth: true
-        Layout.bottomMargin: 6
-        spacing: 4
-
-        function getActiveProfileLabel() {
-            if (!cardData) return ""
-            var ps = cardData.profiles
-            for (var i = 0; i < ps.length; i++) {
-                if (ps[i].id === cardData.activeProfile)
-                    return ps[i].description
-            }
-            return cardData.activeProfile
-        }
-
-        Rectangle {
-            id: mainBtn
-            Layout.fillWidth: true
-            implicitHeight: 46
-            radius: 8
-            color: hov.hovered
-                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-            border.width: 1
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 100 } }
-            HoverHandler { id: hov }
-
-            RowLayout {
-                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                spacing: 8
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 2
-                    Text {
-                        Layout.fillWidth: true
-                        text: cs.cardData ? cs.cardData.description : ""
-                        color: Theme.text
-                        font { pixelSize: 13; family: Theme.fontFamily }
-                        elide: Text.ElideRight
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: cs.getActiveProfileLabel()
-                        color: Theme.muted
-                        font { pixelSize: 11; family: Theme.fontFamily }
-                        elide: Text.ElideRight
-                    }
-                }
-
-                Image {
-                    width: 14; height: 14
-                    sourceSize: Qt.size(14, 14)
-                    source: Theme.iconsPath + "chevron-down.svg"
-                    rotation: cs.menuOpen ? 180 : 0
-                    Behavior on rotation {
-                        enabled: Theme.animationsEnabled
-                         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
-                    layer.enabled: true
-                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                }
-            }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.openCardIndex = cs.menuOpen ? -1 : cs.cardIndex
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            clip: true
-            Layout.preferredHeight: cs.menuOpen ? Math.min(180, listContent.implicitHeight) : 0
-            Behavior on Layout.preferredHeight {
-                enabled: Theme.animationsEnabled
-                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            z: 10
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-            border.width: cs.menuOpen ? 1 : 0
-            radius: 8
-
-            Flickable {
-                anchors.fill: parent
-                clip: true
-                contentHeight: listContent.implicitHeight
-                boundsBehavior: Flickable.StopAtBounds
-
-                ScrollBar.vertical: CustomScrollBar { id: profSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
-
-                ColumnLayout {
-                    id: listContent
-                    x: 10
-                    width: parent.width - 16 - profSb.reservedSpace
-                    spacing: 0
-
-                    Repeater {
-                        model: cs.cardData ? cs.cardData.profiles : []
-                        delegate: Item {
-                            Layout.preferredHeight: 34
-                            Layout.fillWidth: true
-
-                            readonly property bool isCurrent: cs.cardData.activeProfile === modelData.id
-
-                            // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
-                            Rectangle {
-                                anchors {
-                                    fill: parent
-                                    leftMargin: 4
-                                    rightMargin: 4
-                                    topMargin: 2
-                                    bottomMargin: 2
-                                }
-                                radius: 6
-                                color: itemMA.containsMouse
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                    : "transparent"
-                                border.color: itemMA.containsMouse
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                    : "transparent"
-                                border.width: 1
-
-                                Behavior on color {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 80 }
-                                }
-                                Behavior on border.color {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 80 }
-                                }
-                            }
-
-                            Text {
-                                anchors.fill: parent
-                                anchors.leftMargin: 16
-                                verticalAlignment: Text.AlignVCenter
-                                text: modelData.description
-                                color: itemMA.containsMouse ? Theme.accent : Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 13 }
-                                elide: Text.ElideRight
-                            }
-
-                            Rectangle {
-                                anchors.right: parent.right
-                                anchors.rightMargin: 16
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 8; height: 8
-                                radius: 4
-                                color: Theme.accent
-                                visible: isCurrent
-                            }
-
-                            MouseArea {
-                                id: itemMA
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (!isCurrent) {
-                                        setCardProfileProc.cardName    = cs.cardData.name
-                                        setCardProfileProc.profileName = modelData.id
-                                        setCardProfileProc.running     = true
-                                    }
-                                    root.openCardIndex = -1
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     // UI raíz
     Flickable {
         id: audioFlickable
@@ -573,13 +166,14 @@ Item {
 
             SettingsHeader { topSpacing: 0; bottomSpacing: 4; title: I18n.t("config.audio.speakers", "ALTAVOCES"); icon: "audio-volume-high.svg" }
 
-            AudioDeviceSelector {
-                currentDevice: Pipewire.defaultAudioSink
-                devicesList: root.sinkList
+            SettingsComboBox {
+                currentValue: Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.name : ""
+                placeholder: root.nodeLabel(Pipewire.defaultAudioSink)
+                options: root.sinkList.map(d => ({ value: d.name, label: root.nodeLabel(d) }))
                 menuOpen: root.sinkMenuOpen
                 onMenuOpenChanged: root.sinkMenuOpen = menuOpen
                 onSelected: val => {
-                    Quickshell.execDetached(["pactl", "set-default-sink", val])
+                    Quickshell.execDetached(["pactl", "set-default-sink", String(val)])
                 }
             }
 
@@ -724,13 +318,14 @@ Item {
 
             SettingsHeader { topSpacing: 0; bottomSpacing: 4; title: I18n.t("config.audio.microphone", "MICRÓFONO"); icon: "microphone.svg" }
 
-            AudioDeviceSelector {
-                currentDevice: Pipewire.defaultAudioSource
-                devicesList: root.micList
+            SettingsComboBox {
+                currentValue: Pipewire.defaultAudioSource ? Pipewire.defaultAudioSource.name : ""
+                placeholder: root.nodeLabel(Pipewire.defaultAudioSource)
+                options: root.micList.map(d => ({ value: d.name, label: root.nodeLabel(d) }))
                 menuOpen: root.micMenuOpen
                 onMenuOpenChanged: root.micMenuOpen = menuOpen
                 onSelected: val => {
-                    Quickshell.execDetached(["pactl", "set-default-source", val])
+                    Quickshell.execDetached(["pactl", "set-default-source", String(val)])
                 }
             }
 
@@ -1107,11 +702,37 @@ Item {
             Repeater {
                 model: root.allCards
 
-                delegate: AudioCardSelector {
+                delegate: SettingsComboBox {
+                    id: cardCombo
                     required property var modelData
                     required property int index
-                    cardData: modelData
-                    cardIndex: index
+
+                    Layout.bottomMargin: 6
+                    currentValue: modelData.activeProfile
+                    placeholder: modelData ? modelData.description : ""
+                    subtitle: {
+                        if (!modelData || !modelData.profiles) return ""
+                        for (var i = 0; i < modelData.profiles.length; i++) {
+                            if (modelData.profiles[i].id === modelData.activeProfile)
+                                return modelData.profiles[i].description
+                        }
+                        return modelData.activeProfile || ""
+                    }
+                    options: (modelData && modelData.profiles)
+                        ? modelData.profiles.map(p => ({ value: p.id, label: p.description }))
+                        : []
+                    menuOpen: root.openCardIndex === index
+                    onMenuOpenChanged: {
+                        if (menuOpen) root.openCardIndex = index
+                        else if (root.openCardIndex === index) root.openCardIndex = -1
+                    }
+                    onSelected: val => {
+                        if (String(val) !== modelData.activeProfile) {
+                            setCardProfileProc.cardName = modelData.name
+                            setCardProfileProc.profileName = String(val)
+                            setCardProfileProc.running = true
+                        }
+                    }
                 }
             }
 
@@ -1225,44 +846,20 @@ Item {
 
                 Item { Layout.fillWidth: true }
 
-                Rectangle {
-                    implicitWidth: resetLbl.implicitWidth + 24
-                    implicitHeight: 32; radius: 8
-                    color: resetMa.pressed
-                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation,
-                                  Math.min(1, Theme.warning.hsvValue + 0.15), 0.60)
-                        : resetHov.containsMouse
-                          ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42)
-                          : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
-                    scale: resetMa.pressed ? 0.94 : 1
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled
-                         ColorAnimation { duration: 80 } }
-                    Behavior on scale {
-                        enabled: Theme.animationsEnabled
-                         NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-                    HoverHandler { id: resetHov }
-                    Text {
-                        id: resetLbl
-                        anchors.centerIn: parent
-                        text: I18n.t("config.audio.restore_defaults", "Restaurar valores por defecto")
-                        color: Theme.warning
-                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-                    }
-                    MouseArea {
-                        id: resetMa
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            AudioConfig.scrollStep           = 5
-                            AudioConfig.maxAppBoost          = 1.0
-                            AudioConfig.useConfigAppForMixer = true
-                            AudioConfig.unmuteOnVolumeChange = true
-                            AudioConfig.showAppSliders       = true
-                            AudioConfig.osdEnabled           = true
-                            AudioConfig.osdDuration          = 2000
-                            LyricsService.enabled            = false
-                        }
+                SettingsActionButton {
+                    text: I18n.t("config.audio.restore_defaults", "Restaurar valores por defecto")
+                    btnColor: Theme.warning
+                    implicitHeight: 32
+                    fontSize: Theme.fontSizeBody
+                    onClicked: {
+                        AudioConfig.scrollStep           = 5
+                        AudioConfig.maxAppBoost          = 1.0
+                        AudioConfig.useConfigAppForMixer = true
+                        AudioConfig.unmuteOnVolumeChange = true
+                        AudioConfig.showAppSliders       = true
+                        AudioConfig.osdEnabled           = true
+                        AudioConfig.osdDuration          = 2000
+                        LyricsService.enabled            = false
                     }
                 }
             }

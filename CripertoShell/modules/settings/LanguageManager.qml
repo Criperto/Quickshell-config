@@ -36,11 +36,9 @@ Item {
 
     property bool uiLangMenuOpen: false
     property bool sysLangMenuOpen: false
-    property string sysLangSearchText: ""
     property bool commonKbdMenuOpen: false
     property string selectedCommonKbdCode: ""
     property bool modelMenuOpen: false
-    property string modelSearchText: ""
     property int activeVariantMenuIndex: -1
     property Item activeVariantBtn: null
 
@@ -127,9 +125,9 @@ Item {
 
         if (pendingSystemLocale !== activeSystemLocale && pendingSystemLocale !== "") {
             var charset = "UTF-8"
-            for (var i = 0; i < systemLocalesModel.count; i++) {
-                if (systemLocalesModel.get(i).locale === pendingSystemLocale) {
-                    charset = systemLocalesModel.get(i).charset
+            for (var i = 0; i < systemLocaleOptions.length; i++) {
+                if (systemLocaleOptions[i].value === pendingSystemLocale) {
+                    charset = systemLocaleOptions[i].charset
                     break
                 }
             }
@@ -139,16 +137,6 @@ Item {
         if (hasKbdChanges) {
             applyKbdLayouts(pendingKeyboardLayouts, pendingKeyboardVariants, pendingKeyboardModel)
         }
-    }
-
-    function getUiLangText(code) {
-        for (var i = 0; i < I18n.availableLanguages.length; i++) {
-            var lang = I18n.availableLanguages[i]
-            if (lang.code === code) {
-                return (lang.name || lang.code) + "  ·  " + (lang.nameEn || lang.code)
-            }
-        }
-        return code
     }
 
     function addKbdLayout(code) {
@@ -206,9 +194,9 @@ Item {
     }
 
     // Backend / Procesos
-    ListModel {
-        id: systemLocalesModel
-    }
+    property var systemLocaleOptions: []
+    property var _localeBuffer: []
+    property var _localeSeen: ({})
 
     property var commonKbdLayouts: [
         {"code": "us", "name": "Inglés (EE. UU.)"},
@@ -227,6 +215,10 @@ Item {
         id: localeGenLoader
         command: ["sh", "-c", "grep -E '^(#[a-z]|[a-z])' /etc/locale.gen | sed -E 's/^# *//' | sort -u"]
         running: true
+        onStarted: {
+            root._localeBuffer = []
+            root._localeSeen = ({})
+        }
         stdout: SplitParser {
             onRead: line => {
                 var cleaned = line.trim()
@@ -234,18 +226,22 @@ Item {
                     var parts = cleaned.split(/\s+/)
                     var loc = parts[0]
                     var charset = parts[1] || "UTF-8"
-                    var exists = false
-                    for (var i = 0; i < systemLocalesModel.count; i++) {
-                        if (systemLocalesModel.get(i).locale === loc) {
-                            exists = true
-                            break
-                        }
-                    }
-                    if (!exists) {
-                        systemLocalesModel.append({ "locale": loc, "charset": charset })
+                    if (!root._localeSeen[loc]) {
+                        root._localeSeen[loc] = true
+                        root._localeBuffer.push({
+                            value: loc,
+                            label: loc + " (" + charset + ")",
+                            charset: charset,
+                            search: charset
+                        })
                     }
                 }
             }
+        }
+        onExited: {
+            root.systemLocaleOptions = root._localeBuffer.slice()
+            root._localeBuffer = []
+            root._localeSeen = ({})
         }
     }
 
@@ -400,30 +396,35 @@ Item {
         }
     }
 
-    ListModel {
-        id: kbdModelsModel
-    }
+    property var kbdModelOptions: [
+        { value: "", label: I18n.t("config.language.keyboard_model_default_generic"), search: "default " + I18n.t("config.language.keyboard_model_default") }
+    ]
+    property var _kbdModelBuffer: []
+    property var _kbdModelSeen: ({})
 
     Process {
         id: kbdModelsLoader
         command: ["localectl", "list-x11-keymap-models"]
         running: true
+        onStarted: {
+            root._kbdModelBuffer = [
+                { value: "", label: I18n.t("config.language.keyboard_model_default_generic"), search: "default " + I18n.t("config.language.keyboard_model_default") }
+            ]
+            root._kbdModelSeen = ({ "": true })
+        }
         stdout: SplitParser {
             onRead: line => {
                 var m = line.trim()
-                if (m) {
-                    var exists = false
-                    for (var i = 0; i < kbdModelsModel.count; i++) {
-                        if (kbdModelsModel.get(i).code === m) {
-                            exists = true
-                            break
-                        }
-                    }
-                    if (!exists) {
-                        kbdModelsModel.append({ "code": m })
-                    }
+                if (m && !root._kbdModelSeen[m]) {
+                    root._kbdModelSeen[m] = true
+                    root._kbdModelBuffer.push({ value: m, label: m })
                 }
             }
+        }
+        onExited: {
+            root.kbdModelOptions = root._kbdModelBuffer.slice()
+            root._kbdModelBuffer = []
+            root._kbdModelSeen = ({})
         }
     }
 
@@ -552,95 +553,23 @@ Item {
                     wrapMode: Text.WordWrap
                 }
 
-                        // Custom Dropdown Button
-                        Rectangle {
-                            id: uiLangBtn
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 38
-                            radius: 8
-                            color: uiLangHov.hovered
-                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                            border.width: 1
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 100 } }
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12; anchors.rightMargin: 12
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: getUiLangText(root.pendingLanguage)
-                                    color: Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: 13 }
-                                }
-                                Image {
-                                    width: 14; height: 14
-                                    sourceSize: Qt.size(14, 14)
-                                    source: Theme.iconsPath + "chevron-down.svg"
-                                    rotation: root.uiLangMenuOpen ? 180 : 0
-                                    Behavior on rotation {
-                                        enabled: Theme.animationsEnabled
-                                         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                                }
-                            }
-                            HoverHandler { id: uiLangHov }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.uiLangMenuOpen = !root.uiLangMenuOpen
+                        SettingsComboBox {
+                            currentValue: root.pendingLanguage
+                            options: I18n.availableLanguages.map(l => ({
+                                value: l.code,
+                                label: (l.name || l.code) + "  ·  " + (l.nameEn || l.code)
+                            }))
+                            menuOpen: root.uiLangMenuOpen
+                            onMenuOpenChanged: {
+                                root.uiLangMenuOpen = menuOpen
+                                if (menuOpen) {
                                     root.sysLangMenuOpen = false
                                     root.commonKbdMenuOpen = false
+                                    root.modelMenuOpen = false
                                     variantPopup.close()
                                 }
                             }
-                        }
-
-                        // Collapsible UI languages list
-                        Rectangle {
-                            Layout.fillWidth: true
-                            clip: true
-                            Layout.preferredHeight: root.uiLangMenuOpen ? Math.min(180, uiLangDropInner.implicitHeight) : 0
-                            Behavior on Layout.preferredHeight {
-                                enabled: Theme.animationsEnabled
-                                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                            radius: 8
-                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                            border.width: root.uiLangMenuOpen ? 1 : 0
-
-                            Flickable {
-                                anchors.fill: parent
-                                clip: true
-                                contentHeight: uiLangDropInner.implicitHeight
-                                boundsBehavior: Flickable.StopAtBounds
-
-                                ScrollBar.vertical: CustomScrollBar { id: uiDropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
-
-                                ColumnLayout {
-                                    id: uiLangDropInner
-                                    x: 10
-                                    width: parent.width - 16 - uiDropSb.reservedSpace
-                                    spacing: 0
-
-                                    Repeater {
-                                        model: I18n.availableLanguages
-                                        delegate: LanguageRowDelegate {
-                                            titleText: (modelData.name || modelData.code) + "  ·  " + (modelData.nameEn || modelData.code)
-                                            selected: root.pendingLanguage === modelData.code
-                                            onClicked: {
-                                                root.pendingLanguage = modelData.code
-                                                root.uiLangMenuOpen = false
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            onSelected: val => { root.pendingLanguage = String(val) }
                         }
                     }
 
@@ -704,149 +633,25 @@ Item {
                             }
                         }
 
-                        // Custom Dropdown Button
-                        Rectangle {
-                            id: sysLangBtn
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 38
-                            radius: 8
-                            color: sysLangHov.hovered
-                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                            border.width: 1
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 100 } }
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12; anchors.rightMargin: 12
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: root.pendingSystemLocale !== "" ? root.pendingSystemLocale : I18n.t("config.language.system_select")
-                                    color: Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: 13 }
-                                }
-                                Image {
-                                    width: 14; height: 14
-                                    sourceSize: Qt.size(14, 14)
-                                    source: Theme.iconsPath + "chevron-down.svg"
-                                    rotation: root.sysLangMenuOpen ? 180 : 0
-                                    Behavior on rotation {
-                                        enabled: Theme.animationsEnabled
-                                         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                                }
-                            }
-                            HoverHandler { id: sysLangHov }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.sysLangMenuOpen = !root.sysLangMenuOpen
+                        SettingsComboBox {
+                            currentValue: root.pendingSystemLocale
+                            placeholder: I18n.t("config.language.system_select")
+                            options: root.systemLocaleOptions
+                            searchable: true
+                            searchPlaceholder: I18n.t("config.language.system_search")
+                            maxDropHeight: 220
+                            contextMenu: sharedContextMenu
+                            menuOpen: root.sysLangMenuOpen
+                            onMenuOpenChanged: {
+                                root.sysLangMenuOpen = menuOpen
+                                if (menuOpen) {
                                     root.uiLangMenuOpen = false
                                     root.commonKbdMenuOpen = false
+                                    root.modelMenuOpen = false
                                     variantPopup.close()
                                 }
                             }
-                        }
-
-                        // Search box for locales (only visible if dropdown is open)
-                        Rectangle {
-                            id: sysLangSearchContainer
-                            visible: root.sysLangMenuOpen
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 36
-                            radius: 10
-                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue,
-                                           Math.min(1, Theme.surface.hsvSaturation),
-                                           Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
-                            border.color: sysLangSearch.activeFocus
-                                ? Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                            border.width: 1
-                            Behavior on border.color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 150 } }
-
-                            TextInput {
-                                MouseArea {
-                                    anchors.fill: parent
-                                    acceptedButtons: Qt.RightButton
-                                    onClicked: (mouse) => {
-                                        if (mouse.button === Qt.RightButton) {
-                                            sharedContextMenu.open(parent)
-                                        }
-                                    }
-                                }
-                                id: sysLangSearch
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                verticalAlignment: TextInput.AlignVCenter
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 13 }
-                                clip: true
-                                selectByMouse: true
-                                CustomTextCursor {}
-                                onTextChanged: root.sysLangSearchText = text
-                            }
-
-                            Text {
-                                text: I18n.t("config.language.system_search")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 13; italic: true }
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                verticalAlignment: Text.AlignVCenter
-                                visible: sysLangSearch.text === "" && !sysLangSearch.activeFocus
-                            }
-                        }
-
-                        // Collapsible system languages list
-                        Rectangle {
-                            Layout.fillWidth: true
-                            clip: true
-                            Layout.preferredHeight: root.sysLangMenuOpen ? Math.min(220, sysLangDropInner.implicitHeight) : 0
-                            Behavior on Layout.preferredHeight {
-                                enabled: Theme.animationsEnabled
-                                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                            radius: 8
-                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                            border.width: root.sysLangMenuOpen ? 1 : 0
-
-                            Flickable {
-                                anchors.fill: parent
-                                clip: true
-                                contentHeight: sysLangDropInner.implicitHeight
-                                boundsBehavior: Flickable.StopAtBounds
-
-                                ScrollBar.vertical: CustomScrollBar { id: sysDropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
-
-                                ColumnLayout {
-                                    id: sysLangDropInner
-                                    x: 10
-                                    width: parent.width - 16 - sysDropSb.reservedSpace
-                                    spacing: 0
-
-                                    Repeater {
-                                        model: systemLocalesModel
-                                        delegate: LanguageRowDelegate {
-                                            // Simple javascript filter:
-                                            visible: {
-                                                var s = root.sysLangSearchText.trim().toLowerCase()
-                                                return !s || locale.toLowerCase().indexOf(s) !== -1 || charset.toLowerCase().indexOf(s) !== -1
-                                            }
-                                            titleText: locale + " (" + charset + ")"
-                                            selected: root.pendingSystemLocale === locale
-                                            onClicked: {
-                                                root.pendingSystemLocale = locale
-                                                root.sysLangMenuOpen = false
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            onSelected: val => { root.pendingSystemLocale = String(val) }
                         }
                     }
 
@@ -1342,44 +1147,17 @@ Item {
                             }
                         }
 
-                        Rectangle {
-                            id: kbdModelBtn
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 38
-                            radius: 8
-                            color: kbdModelHov.hovered
-                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                            border.width: 1
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12; anchors.rightMargin: 12
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: root.pendingKeyboardModel !== "" ? root.pendingKeyboardModel : I18n.t("config.language.keyboard_model_default")
-                                    color: Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: 13 }
-                                }
-                                Image {
-                                    width: 14; height: 14
-                                    sourceSize: Qt.size(14, 14)
-                                    source: Theme.iconsPath + "chevron-down.svg"
-                                    rotation: root.modelMenuOpen ? 180 : 0
-                                    Behavior on rotation {
-                                        enabled: Theme.animationsEnabled
-                                         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                                }
-                            }
-                            HoverHandler { id: kbdModelHov }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.modelMenuOpen = !root.modelMenuOpen
+                        SettingsComboBox {
+                            currentValue: root.pendingKeyboardModel
+                            placeholder: I18n.t("config.language.keyboard_model_default")
+                            options: root.kbdModelOptions
+                            searchable: true
+                            searchPlaceholder: I18n.t("config.language.keyboard_model_search")
+                            contextMenu: sharedContextMenu
+                            menuOpen: root.modelMenuOpen
+                            onMenuOpenChanged: {
+                                root.modelMenuOpen = menuOpen
+                                if (menuOpen) {
                                     root.uiLangMenuOpen = false
                                     root.sysLangMenuOpen = false
                                     root.commonKbdMenuOpen = false
@@ -1387,115 +1165,7 @@ Item {
                                     variantPopup.close()
                                 }
                             }
-                        }
-
-                        // Search box for models (only visible if dropdown is open)
-                        Rectangle {
-                            id: kbdModelSearchContainer
-                            visible: root.modelMenuOpen
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 36
-                            radius: 10
-                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue,
-                                           Math.min(1, Theme.surface.hsvSaturation),
-                                           Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
-                            border.color: kbdModelSearch.activeFocus
-                                ? Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                            border.width: 1
-                            Behavior on border.color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 150 } }
-
-                            TextInput {
-                                MouseArea {
-                                    anchors.fill: parent
-                                    acceptedButtons: Qt.RightButton
-                                    onClicked: (mouse) => {
-                                        if (mouse.button === Qt.RightButton) {
-                                            sharedContextMenu.open(parent)
-                                        }
-                                    }
-                                }
-                                id: kbdModelSearch
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                verticalAlignment: TextInput.AlignVCenter
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 13 }
-                                clip: true
-                                selectByMouse: true
-                                CustomTextCursor {}
-                                onTextChanged: root.modelSearchText = text
-                            }
-
-                            Text {
-                                text: I18n.t("config.language.keyboard_model_search")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 13; italic: true }
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                verticalAlignment: Text.AlignVCenter
-                                visible: kbdModelSearch.text === "" && !kbdModelSearch.activeFocus
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            clip: true
-                            Layout.preferredHeight: root.modelMenuOpen ? Math.min(180, kbdModelDropInner.implicitHeight) : 0
-                            Behavior on Layout.preferredHeight {
-                                enabled: Theme.animationsEnabled
-                                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                            radius: 8
-                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                            border.width: root.modelMenuOpen ? 1 : 0
-
-                            Flickable {
-                                anchors.fill: parent
-                                clip: true
-                                contentHeight: kbdModelDropInner.implicitHeight
-                                boundsBehavior: Flickable.StopAtBounds
-
-                                ScrollBar.vertical: CustomScrollBar { id: modelDropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
-
-                                ColumnLayout {
-                                    id: kbdModelDropInner
-                                    x: 10
-                                    width: parent.width - 16 - modelDropSb.reservedSpace
-                                    spacing: 0
-
-                                    // Option for default (empty string)
-                                    LanguageRowDelegate {
-                                        visible: {
-                                            var s = root.modelSearchText.trim().toLowerCase()
-                                            var defText = I18n.t("config.language.keyboard_model_default").toLowerCase()
-                                            return !s || defText.indexOf(s) !== -1 || "default".indexOf(s) !== -1
-                                        }
-                                        titleText: I18n.t("config.language.keyboard_model_default_generic")
-                                        selected: root.pendingKeyboardModel === ""
-                                        onClicked: {
-                                            root.pendingKeyboardModel = ""
-                                            root.modelMenuOpen = false
-                                        }
-                                    }
-
-                                    Repeater {
-                                        model: kbdModelsModel
-                                        delegate: LanguageRowDelegate {
-                                            visible: {
-                                                var s = root.modelSearchText.trim().toLowerCase()
-                                                return !s || code.toLowerCase().indexOf(s) !== -1
-                                            }
-                                            titleText: code
-                                            selected: root.pendingKeyboardModel === code
-                                            onClicked: {
-                                                root.pendingKeyboardModel = code
-                                                root.modelMenuOpen = false
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            onSelected: val => { root.pendingKeyboardModel = String(val) }
                         }
                     }
 

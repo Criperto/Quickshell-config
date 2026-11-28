@@ -55,117 +55,6 @@ ColumnLayout {
         }
     }
 
-    component TempSliderBlock: ColumnLayout {
-        id: tsb
-        property string label: ""
-        property string valueText: ""
-        property real minVal: 1000
-        property real maxVal: 10000
-        property real val: 3500
-        property real defaultVal: 3500
-        property bool showDefaultTick: false
-        signal dragged(real raw)
-        signal committed(real raw)
-
-        Layout.fillWidth: true
-        spacing: 6
-
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
-                text: tsb.label
-                color: Theme.muted
-                font.pixelSize: 10
-                font.family: Theme.fontFamily
-                Layout.fillWidth: true
-            }
-            Text {
-                text: tsb.valueText
-                color: Theme.accent
-                font.pixelSize: 11
-                font.bold: true
-                font.family: Theme.fontFamily
-            }
-        }
-
-        Item {
-            id: track
-            readonly property real clampedVal: Math.min(tsb.val, tsb.maxVal)
-            readonly property real norm: Math.max(0, Math.min(1, (clampedVal - tsb.minVal) / Math.max(1, tsb.maxVal - tsb.minVal)))
-            readonly property real defNorm: Math.max(0, Math.min(1, (tsb.defaultVal - tsb.minVal) / Math.max(1, tsb.maxVal - tsb.minVal)))
-
-            function _valueAt(mx) {
-                if (track.width <= 0 || !isFinite(mx)) return tsb.val;
-                var frac = Math.max(0, Math.min(1, mx / track.width));
-                return tsb.minVal + frac * (tsb.maxVal - tsb.minVal);
-            }
-
-            Layout.fillWidth: true
-            Layout.preferredHeight: 6
-            Layout.topMargin: 7
-            Layout.bottomMargin: 7
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
-
-            Rectangle {
-                anchors.fill: parent
-                radius: 3
-                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
-            }
-
-            Rectangle {
-                visible: tsb.showDefaultTick
-                z: 0
-                width: 2
-                height: 12
-                radius: 1
-                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
-                anchors.verticalCenter: parent.verticalCenter
-                x: Math.round(track.defNorm * track.width - width / 2)
-            }
-
-            Rectangle {
-                width: Math.max(height, track.norm * track.width)
-                height: parent.height
-                radius: 3
-                color: Theme.accent
-            }
-
-            Rectangle {
-                id: thumb
-                z: 1
-                width: 8
-                height: 18
-                radius: 4
-                anchors.verticalCenter: parent.verticalCenter
-                x: track.norm * track.width - 4
-                color: Theme.color2
-                scale: sliderMouse.pressed ? 1.3 : (sliderMouse.containsMouse ? 1.15 : 1)
-
-                Behavior on scale {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 120; easing.type: Easing.OutBack }
-                }
-            }
-
-            MouseArea {
-                id: sliderMouse
-                anchors.fill: parent
-                anchors.topMargin: -8
-                anchors.bottomMargin: -8
-                hoverEnabled: true
-                preventStealing: true
-                cursorShape: pressed ? Qt.SizeHorCursor : Qt.PointingHandCursor
-                onPressed: (mouse) => tsb.dragged(track._valueAt(mouse.x))
-                onPositionChanged: (mouse) => {
-                    if (pressed) tsb.dragged(track._valueAt(mouse.x));
-                }
-                onReleased: (mouse) => tsb.committed(track._valueAt(mouse.x))
-                onCanceled: tsb.committed(tsb.val)
-            }
-        }
-    }
-
     RowLayout {
         Layout.fillWidth: true
         spacing: 10
@@ -178,33 +67,9 @@ ColumnLayout {
             Layout.fillWidth: true
         }
 
-        Rectangle {
-            width: 38; height: 20; radius: 10
-            color: DisplaysState.sunsetEnabled
-                ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
-                : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-
-            Rectangle {
-                width: 14; height: 14; radius: 7
-                color: Theme.text
-                anchors.verticalCenter: parent.verticalCenter
-                x: DisplaysState.sunsetEnabled ? parent.width - width - 3 : 3
-                Behavior on x {
-                    enabled: Theme.animationsEnabled
-                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: DisplaysState.sunsetEnabled = !DisplaysState.sunsetEnabled
-            }
-
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-                ColorAnimation { duration: 200 }
-            }
+        SettingsSwitch {
+            checked: DisplaysState.sunsetEnabled
+            onToggled: DisplaysState.sunsetEnabled = !DisplaysState.sunsetEnabled
         }
     }
 
@@ -221,92 +86,19 @@ ColumnLayout {
             Layout.fillWidth: true
         }
 
-        Rectangle {
-            id: modeSegmentContainer
-            property var segmentRefs: []
-            readonly property int activeIndex: DisplaysState.sunsetScheduled ? 1 : 0
-            property bool isLoaded: false
-
-            implicitWidth: 240
-            implicitHeight: 28
-            radius: 8
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-            border.width: 1
-            clip: true
-
-            Component.onCompleted: Qt.callLater(function() { modeSegmentContainer.isLoaded = true; })
-
-            Rectangle {
-                readonly property var activeRef: modeSegmentContainer.segmentRefs[modeSegmentContainer.activeIndex] ?? null
-                property real idealX: activeRef ? activeRef.x + modeEnumRow.x : 2
-                property real idealWidth: activeRef ? activeRef.width : 0
-                readonly property real leftBound: 2
-                readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
-                readonly property real visualLeft: Math.max(leftBound, idealX)
-                readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
-
-                height: parent.height - 4
-                radius: 6
-                anchors.verticalCenter: parent.verticalCenter
-                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                border.width: 1
-                x: visualLeft
-                width: Math.max(0, visualRight - visualLeft)
-
-                Behavior on idealX {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && modeSegmentContainer.isLoaded
-                    SpringAnimation { spring: 4.5; damping: 0.35; mass: 0.65; epsilon: 0.25 }
-                }
-                Behavior on idealWidth {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && modeSegmentContainer.isLoaded
-                    SpringAnimation { spring: 4.5; damping: 0.35; mass: 0.65; epsilon: 0.25 }
-                }
-            }
-
-            RowLayout {
-                id: modeEnumRow
-                z: 1
-                anchors.fill: parent
-                anchors.margins: 2
-                spacing: 0
-
-                Repeater {
-                    model: [
-                        { scheduled: false, lbl: I18n.t("config.displays.sunset_mode_manual", "Siempre Activo") },
-                        { scheduled: true,  lbl: I18n.t("config.displays.sunset_mode_scheduled", "Programado") }
-                    ]
-                    delegate: Rectangle {
-                        id: segBtn
-                        required property var modelData
-                        required property int index
-                        readonly property bool selected: DisplaysState.sunsetScheduled === modelData.scheduled
-
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        color: "transparent"
-                        Component.onCompleted: {
-                            var refs = modeSegmentContainer.segmentRefs.slice();
-                            refs[index] = segBtn;
-                            modeSegmentContainer.segmentRefs = refs;
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: segBtn.modelData.lbl
-                            color: segBtn.selected ? Theme.accent : Theme.muted
-                            font { pixelSize: 11; bold: segBtn.selected; family: Theme.fontFamily }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: DisplaysState.sunsetScheduled = segBtn.modelData.scheduled
-                        }
-                    }
-                }
-            }
+        SettingsSegmentedPicker {
+            Layout.fillWidth: false
+            Layout.preferredWidth: 240
+            barHeight: 28
+            barRadius: 8
+            indicatorRadius: 6
+            labelPixelSize: Theme.fontSizeSmall
+            currentValue: DisplaysState.sunsetScheduled ? "scheduled" : "manual"
+            options: [
+                { value: "manual",    label: I18n.t("config.displays.sunset_mode_manual", "Siempre Activo") },
+                { value: "scheduled", label: I18n.t("config.displays.sunset_mode_scheduled", "Programado") }
+            ]
+            onSelected: val => DisplaysState.sunsetScheduled = (val === "scheduled")
         }
     }
 
@@ -385,17 +177,18 @@ ColumnLayout {
         }
     }
 
-    TempSliderBlock {
+    SettingsSlider {
         visible: DisplaysState.sunsetEnabled && DisplaysState.sunsetScheduled
-        label: I18n.t("config.displays.sunset_temp_night", "Temperatura de Color (Noche)")
-        valueText: DisplaysState.sunsetNightTemp + " K"
+        title: I18n.t("config.displays.sunset_temp_night", "Temperatura de Color (Noche)")
+        customValueText: DisplaysState.sunsetNightTemp + " K"
         minVal: 1000
         maxVal: 10000
-        val: DisplaysState.sunsetNightTemp
+        isInt: true
+        value: DisplaysState.sunsetNightTemp
         defaultVal: 3500
         showDefaultTick: true
-        onDragged: (raw) => DisplaysState.updateNightTempLive(raw)
-        onCommitted: (raw) => DisplaysState.persistNightTemp(raw)
+        onMoved: raw => DisplaysState.updateNightTempLive(raw)
+        onCommitted: raw => DisplaysState.persistNightTemp(raw)
     }
 
     ColumnLayout {
@@ -419,14 +212,15 @@ ColumnLayout {
             }
         }
 
-        TempSliderBlock {
-            label: I18n.t("config.displays.sunset_filter_temp", "Temperatura del Filtro Azul")
-            valueText: DisplaysState.sunsetFilterTemp + " K"
+        SettingsSlider {
+            title: I18n.t("config.displays.sunset_filter_temp", "Temperatura del Filtro Azul")
+            customValueText: DisplaysState.sunsetFilterTemp + " K"
             minVal: 1000
             maxVal: DisplaysState.sunsetTemp
-            val: DisplaysState.sunsetFilterTemp
-            onDragged: (raw) => DisplaysState.updateFilterTempLive(raw)
-            onCommitted: (raw) => DisplaysState.persistFilterTemp(raw)
+            isInt: true
+            value: DisplaysState.sunsetFilterTemp
+            onMoved: raw => DisplaysState.updateFilterTempLive(raw)
+            onCommitted: raw => DisplaysState.persistFilterTemp(raw)
         }
     }
 }

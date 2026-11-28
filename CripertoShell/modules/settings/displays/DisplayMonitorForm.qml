@@ -40,200 +40,6 @@ ColumnLayout {
         SettingsSwitch { pillWidth: 32; pillHeight: 18; checked: tp.checked; onToggled: tp.toggled() }
     }
 
-    component SegmentedBar: Rectangle {
-        id: segBar
-        property var values: []
-        property var labels: []
-        property var currentValue: null
-        property bool useMarquee: false
-        property real springVal: 4.5
-        property real dampingVal: 0.35
-        property real massVal: 0.65
-        property real epsilonVal: 0.25
-        property int _animVersion: 0
-        property var segmentRefs: []
-        property bool isLoaded: false
-
-        signal selectedValue(var value)
-
-        readonly property int activeIndex: values.indexOf(currentValue)
-
-        Layout.fillWidth: true
-        implicitHeight: 32
-        radius: 10
-        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        border.width: 1
-        clip: true
-
-        Component.onCompleted: Qt.callLater(function() { segBar.isLoaded = true; })
-
-        Rectangle {
-            readonly property var activeRef: segBar.segmentRefs[segBar.activeIndex] ?? null
-            property real idealX: activeRef ? activeRef.x + segRow.x : 2
-            property real idealWidth: activeRef ? activeRef.width : 0
-            readonly property real leftBound: 2
-            readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
-            readonly property real visualLeft: Math.max(leftBound, idealX)
-            readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
-
-            height: parent.height - 4
-            radius: 8
-            anchors.verticalCenter: parent.verticalCenter
-            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-            border.width: 1
-            x: visualLeft
-            width: Math.max(0, visualRight - visualLeft)
-
-            Behavior on idealX {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && segBar.isLoaded
-                SpringAnimation { spring: segBar.springVal; damping: segBar.dampingVal; mass: segBar.massVal; epsilon: segBar.epsilonVal }
-            }
-            Behavior on idealWidth {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && segBar.isLoaded
-                SpringAnimation { spring: segBar.springVal; damping: segBar.dampingVal; mass: segBar.massVal; epsilon: segBar.epsilonVal }
-            }
-        }
-
-        RowLayout {
-            id: segRow
-            z: 1
-            anchors.fill: parent
-            anchors.margins: 2
-            spacing: 4
-
-            Repeater {
-                model: segBar.values
-                delegate: Rectangle {
-                    id: segBtn
-                    required property var modelData
-                    required property int index
-                    readonly property bool selected: segBar.currentValue === modelData
-
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    color: "transparent"
-                    Component.onCompleted: {
-                        var refs = segBar.segmentRefs.slice();
-                        refs[index] = segBtn;
-                        segBar.segmentRefs = refs;
-                    }
-
-                    Item {
-                        id: segClip
-                        readonly property bool overflows: segBar.useMarquee && segLbl.implicitWidth > width
-                        readonly property real gap: 24
-                        readonly property real stride: segLbl.implicitWidth + gap
-                        property real offset: 0
-
-                        anchors.fill: parent
-                        anchors.leftMargin: segBar.useMarquee ? 6 : 0
-                        anchors.rightMargin: segBar.useMarquee ? 6 : 0
-                        clip: segBar.useMarquee
-
-                        Text {
-                            id: segLbl
-                            x: segClip.overflows ? segClip.offset : (parent.width - implicitWidth) / 2
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: segBar.labels[segBtn.index] !== undefined ? segBar.labels[segBtn.index] : String(segBtn.modelData)
-                            color: segBtn.selected ? Theme.accent : Theme.muted
-                            onTextChanged: segClip.offset = 0
-                            font { pixelSize: 11; bold: segBtn.selected; family: Theme.fontFamily }
-                            Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 120 } }
-                        }
-
-                        Text {
-                            x: segClip.offset + segClip.stride
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: segClip.overflows
-                            text: segLbl.text
-                            color: segLbl.color
-                            font: segLbl.font
-                        }
-
-                        SequentialAnimation on offset {
-                            running: segClip.overflows && formRoot.visible && segClip.visible && (segClip.Window.window ? segClip.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            loops: Animation.Infinite
-                            PauseAnimation { duration: 1500 }
-                            NumberAnimation { from: 0; to: -segClip.stride; duration: segClip.stride * 16; easing.type: Easing.Linear }
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            segBar.selectedValue(segBtn.modelData);
-                            segBar._animVersion++;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    component FormSliderBlock: ColumnLayout {
-        id: fsb
-        property string label: ""
-        property string valueText: ""
-        property real minVal: 0
-        property real maxVal: 2
-        property real val: 1
-        property real topPad: 4
-        property int labelSpacing: 4
-        signal changedVal(real raw)
-
-        Layout.fillWidth: true
-        spacing: fsb.labelSpacing
-
-        RowLayout {
-            Layout.fillWidth: true
-            Text { text: fsb.label; color: Theme.muted; font.pixelSize: 10; font.family: Theme.fontFamily; Layout.fillWidth: true }
-            Text { text: fsb.valueText; color: Theme.accent; font.pixelSize: 11; font.bold: true; font.family: Theme.fontFamily }
-        }
-
-        Item {
-            id: fTrack
-            readonly property real norm: Math.max(0, Math.min(1, (fsb.val - fsb.minVal) / Math.max(0.0001, fsb.maxVal - fsb.minVal)))
-            Layout.fillWidth: true
-            Layout.preferredHeight: 6
-            Layout.topMargin: fsb.topPad
-            Layout.bottomMargin: fsb.topPad
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
-
-            Rectangle { anchors.fill: parent; radius: 3; color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16) }
-            Rectangle { width: Math.max(height, fTrack.norm * fTrack.width); height: parent.height; radius: 3; color: Theme.accent }
-            Rectangle {
-                id: fThumb
-                z: 1; width: 8; height: 18; radius: 4; anchors.verticalCenter: parent.verticalCenter
-                x: fTrack.norm * fTrack.width - 4; color: Theme.color2
-                scale: fDrag.active ? 1.3 : (fHov.hovered ? 1.15 : 1)
-
-                HoverHandler { id: fHov }
-                DragHandler {
-                    id: fDrag
-                    target: null; xAxis.enabled: true; yAxis.enabled: false
-                    onCentroidChanged: {
-                        if (!active || fTrack.width <= 0 || !isFinite(centroid.position.x)) return;
-                        var nx = Math.max(0, Math.min(fTrack.width, centroid.position.x + fThumb.x + 4));
-                        fsb.changedVal(fsb.minVal + (nx / fTrack.width) * (fsb.maxVal - fsb.minVal));
-                    }
-                }
-                MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: Qt.SizeHorCursor }
-                Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
-            }
-            MouseArea {
-                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                onClicked: (mouse) => {
-                    if (fTrack.width <= 0 || !isFinite(mouse.x)) return;
-                    fsb.changedVal(fsb.minVal + (mouse.x / fTrack.width) * (fsb.maxVal - fsb.minVal));
-                }
-            }
-        }
-    }
-
     RowLayout {
         Layout.fillWidth: true
         spacing: 10
@@ -244,20 +50,9 @@ ColumnLayout {
             Layout.fillWidth: true
         }
 
-        Rectangle {
-            width: 38; height: 20; radius: 10
-            color: sel && !sel.disabled ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75) : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-            Rectangle {
-                width: 14; height: 14; radius: 7; color: Theme.text
-                anchors.verticalCenter: parent.verticalCenter
-                x: (sel && !sel.disabled) ? parent.width - width - 3 : 3
-                Behavior on x { enabled: Theme.animationsEnabled; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            }
-            MouseArea {
-                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                onClicked: { if (sel) formRoot._set("disabled", !sel.disabled); }
-            }
-            Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
+        SettingsSwitch {
+            checked: !!(sel && !sel.disabled)
+            onToggled: { if (sel) formRoot._set("disabled", !sel.disabled); }
         }
     }
 
@@ -279,140 +74,54 @@ ColumnLayout {
             }
         }
 
-        Rectangle {
-            width: 38; height: 20; radius: 10
-            color: sel && sel.identifyByDescription ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.75) : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-            Rectangle {
-                width: 14; height: 14; radius: 7; color: Theme.text
-                anchors.verticalCenter: parent.verticalCenter
-                x: (sel && sel.identifyByDescription) ? parent.width - width - 3 : 3
-                Behavior on x { enabled: Theme.animationsEnabled; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            }
-            MouseArea {
-                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                onClicked: { if (sel) formRoot._set("identifyByDescription", !sel.identifyByDescription); }
-            }
-            Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
+        SettingsSwitch {
+            checked: !!(sel && sel.identifyByDescription)
+            onToggled: { if (sel) formRoot._set("identifyByDescription", !sel.identifyByDescription); }
         }
     }
 
-    ColumnLayout {
-        id: modeSec
-        property bool dropOpen: false
-        Layout.fillWidth: true
-        spacing: 4
+    SettingsComboBox {
         visible: sel && !sel.disabled
-
-        Text {
-            text: I18n.t("config.displays.mode", "Modo")
-            color: Theme.muted
-            font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
+        title: I18n.t("config.displays.mode", "Modo")
+        placeholder: sel ? (sel.width + "×" + sel.height + " @ " + sel.refresh.toFixed(2) + " Hz") : "—"
+        options: {
+            var modes = (sel && sel.availableModes) ? sel.availableModes : [];
+            var out = [];
+            for (var i = 0; i < modes.length; i++) {
+                var m = modes[i];
+                out.push({
+                    value: m.w + "x" + m.h + "@" + m.r.toFixed(2),
+                    label: m.w + "×" + m.h + " @ " + m.r.toFixed(2) + " Hz",
+                    mode: m
+                });
+            }
+            return out;
         }
-
-        Rectangle {
-            Layout.fillWidth: true; implicitHeight: 38; radius: 8
-            color: modeTriggerHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-            border.width: 1
-
-            RowLayout {
-                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                Text {
-                    Layout.fillWidth: true
-                    text: sel ? (sel.width + "×" + sel.height + " @ " + sel.refresh.toFixed(2) + " Hz") : "—"
-                    color: Theme.text; elide: Text.ElideRight
-                    font { family: Theme.fontFamily; pixelSize: 13 }
-                }
-                Image {
-                    width: 14; height: 14; sourceSize: Qt.size(14, 14)
-                    source: Theme.iconsPath + "chevron-down.svg"
-                    rotation: modeSec.dropOpen ? 180 : 0
-                    layer.enabled: true
-                    Behavior on rotation { enabled: Theme.animationsEnabled; NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
-                    layer.effect: MultiEffect { colorization: 1; colorizationColor: Theme.muted }
+        currentValue: sel ? (sel.width + "x" + sel.height + "@" + sel.refresh.toFixed(2)) : ""
+        onSelected: val => {
+            var modes = (sel && sel.availableModes) ? sel.availableModes : [];
+            for (var i = 0; i < modes.length; i++) {
+                var m = modes[i];
+                if ((m.w + "x" + m.h + "@" + m.r.toFixed(2)) === String(val)) {
+                    formRoot._set("width", m.w);
+                    formRoot._set("height", m.h);
+                    formRoot._set("refresh", m.r);
+                    break;
                 }
             }
-
-            HoverHandler { id: modeTriggerHov }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: modeSec.dropOpen = !modeSec.dropOpen }
-            Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true; clip: true
-            Layout.preferredHeight: (modeSec.dropOpen && !!sel && (sel.availableModes || []).length > 0) ? Math.min(180, modeListCol.implicitHeight) : 0
-            radius: 8
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-            border.width: modeSec.dropOpen ? 1 : 0
-            z: 10
-
-            Flickable {
-                anchors.fill: parent; clip: true
-                contentHeight: modeListCol.implicitHeight
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: CustomScrollBar { id: dropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
-
-                ColumnLayout {
-                    id: modeListCol
-                    x: 10; width: parent.width - 16 - dropSb.reservedSpace; spacing: 0
-
-                    Repeater {
-                        model: sel ? sel.availableModes : []
-                        delegate: Item {
-                            required property var modelData
-                            readonly property bool active: sel && modelData.w === sel.width && modelData.h === sel.height && Math.abs(modelData.r - sel.refresh) < 0.05
-                            Layout.preferredHeight: 34; Layout.fillWidth: true
-
-                            Rectangle {
-                                radius: 6
-                                color: modeItemMA.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                                border.color: modeItemMA.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
-                                border.width: 1
-                                anchors { fill: parent; leftMargin: 4; rightMargin: 4; topMargin: 2; bottomMargin: 2 }
-                                Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 80 } }
-                                Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 80 } }
-                            }
-
-                            Text {
-                                anchors.fill: parent; anchors.leftMargin: 16; verticalAlignment: Text.AlignVCenter
-                                text: modelData.w + "×" + modelData.h + " @ " + modelData.r.toFixed(2) + " Hz"
-                                color: modeItemMA.containsMouse ? Theme.accent : Theme.text; elide: Text.ElideRight
-                                font { family: Theme.fontFamily; pixelSize: 13 }
-                            }
-
-                            Rectangle {
-                                anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                                width: 8; height: 8; radius: 4; color: Theme.accent; visible: active
-                            }
-
-                            MouseArea {
-                                id: modeItemMA
-                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    formRoot._set("width", modelData.w);
-                                    formRoot._set("height", modelData.h);
-                                    formRoot._set("refresh", modelData.r);
-                                    modeSec.dropOpen = false;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Behavior on Layout.preferredHeight { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         }
     }
 
-    FormSliderBlock {
+    SettingsSlider {
         visible: sel && !sel.disabled
-        label: I18n.t("config.displays.scale", "Escala")
-        valueText: sel ? sel.scale.toFixed(2) : ""
-        minVal: 0.5; maxVal: 3
-        val: sel ? sel.scale : 1
-        topPad: 7; labelSpacing: 6
-        onChangedVal: (raw) => formRoot._set("scale", Math.round(raw * 20) / 20)
+        title: I18n.t("config.displays.scale", "Escala")
+        customValueText: sel ? sel.scale.toFixed(2) : ""
+        minVal: 0.5
+        maxVal: 3
+        isInt: false
+        stepSize: 0.05
+        value: sel ? sel.scale : 1
+        onMoved: raw => formRoot._set("scale", Math.round(raw * 20) / 20)
     }
 
     RowLayout {
@@ -472,7 +181,7 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true; spacing: 4; visible: sel && !sel.disabled
         Text { text: I18n.t("config.displays.transform", "Transformación"); color: Theme.muted; font.pixelSize: 10; font.family: Theme.fontFamily }
-        SegmentedBar {
+        SettingsSegmentedPicker {
             values: ["normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"]
             labels: [
                 I18n.t("config.displays.transform_normal", "Normal"),
@@ -485,9 +194,8 @@ ColumnLayout {
                 I18n.t("config.displays.transform_flipped_270", "Volteado 270°")
             ]
             currentValue: sel ? sel.transform : ""
-            useMarquee: true
-            springVal: 4.5; dampingVal: 0.35; massVal: 0.65; epsilonVal: 0.25
-            onSelectedValue: (v) => formRoot._set("transform", v)
+            labelPixelSize: Theme.fontSizeSmall
+            onSelectedValue: v => formRoot._set("transform", v)
         }
     }
 
@@ -544,7 +252,7 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true; spacing: 4; visible: sel && !sel.disabled
         Text { text: I18n.t("config.displays.vrr_title", "VRR (Adaptive Sync)"); color: Theme.muted; font.pixelSize: 10; font.family: Theme.fontFamily }
-        SegmentedBar {
+        SettingsSegmentedPicker {
             values: [0, 1, 2, 3]
             labels: [
                 I18n.t("config.displays.vrr_off", "Desactivado"),
@@ -553,7 +261,8 @@ ColumnLayout {
                 I18n.t("config.displays.vrr_gaming", "Gaming")
             ]
             currentValue: !sel ? 0 : ((typeof sel.vrrMode === "number") ? sel.vrrMode : (sel.vrr ? 1 : 0))
-            onSelectedValue: (v) => formRoot._set("vrrMode", v)
+            labelPixelSize: Theme.fontSizeSmall
+            onSelectedValue: v => formRoot._set("vrrMode", v)
         }
     }
 
@@ -563,7 +272,7 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true; spacing: 4
             Text { text: I18n.t("config.displays.bitdepth_title", "Profundidad de Color"); color: Theme.muted; font.pixelSize: 10; font.family: Theme.fontFamily }
-            SegmentedBar {
+            SettingsSegmentedPicker {
                 values: ["auto", "8", "10"]
                 labels: [
                     I18n.t("config.displays.bitdepth_auto", "Auto"),
@@ -577,7 +286,8 @@ ColumnLayout {
                     if (cur === "8") return "8";
                     return "auto";
                 }
-                onSelectedValue: (v) => formRoot._set("bitdepth", v)
+                labelPixelSize: Theme.fontSizeSmall
+                onSelectedValue: v => formRoot._set("bitdepth", v)
             }
         }
 
@@ -679,20 +389,26 @@ ColumnLayout {
                     }
                 }
 
-                FormSliderBlock {
-                    label: I18n.t("config.displays.sdr_brightness", "Brillo SDR en HDR")
-                    valueText: sel ? (typeof sel.sdrBrightness === "number" ? sel.sdrBrightness.toFixed(2) : "1.00") : "1.00"
-                    minVal: 0.0; maxVal: 2.0
-                    val: sel ? (typeof sel.sdrBrightness === "number" ? sel.sdrBrightness : 1.0) : 1.0
-                    onChangedVal: (raw) => formRoot._set("sdrBrightness", Math.round(raw * 20) / 20)
+                SettingsSlider {
+                    title: I18n.t("config.displays.sdr_brightness", "Brillo SDR en HDR")
+                    customValueText: sel ? (typeof sel.sdrBrightness === "number" ? sel.sdrBrightness.toFixed(2) : "1.00") : "1.00"
+                    minVal: 0.0
+                    maxVal: 2.0
+                    isInt: false
+                    stepSize: 0.05
+                    value: sel ? (typeof sel.sdrBrightness === "number" ? sel.sdrBrightness : 1.0) : 1.0
+                    onMoved: raw => formRoot._set("sdrBrightness", Math.round(raw * 20) / 20)
                 }
 
-                FormSliderBlock {
-                    label: I18n.t("config.displays.sdr_saturation", "Saturación SDR en HDR")
-                    valueText: sel ? (typeof sel.sdrSaturation === "number" ? sel.sdrSaturation.toFixed(2) : "1.00") : "1.00"
-                    minVal: 0.0; maxVal: 2.0
-                    val: sel ? (typeof sel.sdrSaturation === "number" ? sel.sdrSaturation : 1.0) : 1.0
-                    onChangedVal: (raw) => formRoot._set("sdrSaturation", Math.round(raw * 20) / 20)
+                SettingsSlider {
+                    title: I18n.t("config.displays.sdr_saturation", "Saturación SDR en HDR")
+                    customValueText: sel ? (typeof sel.sdrSaturation === "number" ? sel.sdrSaturation.toFixed(2) : "1.00") : "1.00"
+                    minVal: 0.0
+                    maxVal: 2.0
+                    isInt: false
+                    stepSize: 0.05
+                    value: sel ? (typeof sel.sdrSaturation === "number" ? sel.sdrSaturation : 1.0) : 1.0
+                    onMoved: raw => formRoot._set("sdrSaturation", Math.round(raw * 20) / 20)
                 }
 
                 Rectangle {

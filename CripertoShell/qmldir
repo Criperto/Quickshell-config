@@ -79,9 +79,11 @@ SettingsSwitch       1.0 modules/settings/SettingsSwitch.qml
 SettingsRow          1.0 modules/settings/SettingsRow.qml
 SettingsHeader       1.0 modules/settings/SettingsHeader.qml
 SettingsSegmentedPicker 1.0 modules/settings/SettingsSegmentedPicker.qml
+SettingsComboBox     1.0 modules/settings/SettingsComboBox.qml
 SettingsSlider       1.0 modules/settings/SettingsSlider.qml
 SettingsStepButton   1.0 modules/settings/SettingsStepButton.qml
 SettingsSpinBox      1.0 modules/settings/SettingsSpinBox.qml
+SettingsTextField    1.0 modules/settings/SettingsTextField.qml
 SettingsTabPill      1.0 modules/settings/SettingsTabPill.qml
 SettingsActionButton 1.0 modules/settings/SettingsActionButton.qml
 PathPickerField      1.0 modules/settings/PathPickerField.qml

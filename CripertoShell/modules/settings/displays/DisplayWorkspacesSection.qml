@@ -129,7 +129,7 @@ ColumnLayout {
                             Layout.preferredWidth: 50
                         }
 
-                        Rectangle {
+                        SettingsSegmentedPicker {
                             id: wsEnumContainer
                             readonly property var wsMonitorValues: {
                                 var vals = [];
@@ -148,94 +148,16 @@ ColumnLayout {
                                 lbls.push(I18n.t("config.displays.none", "ninguno"));
                                 return lbls;
                             }
-                            property var segmentRefs: []
-                            readonly property int activeIndex: {
-                                var v = DisplaysState.workspacesVersion;
-                                return wsMonitorValues.indexOf(wsRow.wsRule.monitor || "");
-                            }
-                            property bool isLoaded: false
 
                             Layout.fillWidth: true
-                            implicitHeight: 32
-                            radius: 10
-                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                            border.width: 1
-                            clip: true
-
-                            Component.onCompleted: Qt.callLater(function() { wsEnumContainer.isLoaded = true; })
-
-                            Rectangle {
-                                readonly property var activeRef: wsEnumContainer.segmentRefs[wsEnumContainer.activeIndex] ?? null
-                                property real idealX: activeRef ? activeRef.x + wsEnumRow.x : 2
-                                property real idealWidth: activeRef ? activeRef.width : 0
-                                readonly property real leftBound: 2
-                                readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
-                                readonly property real visualLeft: Math.max(leftBound, idealX)
-                                readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
-
-                                height: parent.height - 4
-                                radius: 8
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-                                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                                border.width: 1
-                                x: visualLeft
-                                width: Math.max(0, visualRight - visualLeft)
-
-                                Behavior on idealX {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
-                                    SpringAnimation { spring: 4.5; damping: 0.35; mass: 0.65; epsilon: 0.25 }
-                                }
-                                Behavior on idealWidth {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
-                                    SpringAnimation { spring: 4.5; damping: 0.35; mass: 0.65; epsilon: 0.25 }
-                                }
+                            labelPixelSize: Theme.fontSizeSmall
+                            values: wsMonitorValues
+                            labels: wsMonitorLabels
+                            currentValue: {
+                                var v = DisplaysState.workspacesVersion;
+                                return wsRow.wsRule.monitor || "";
                             }
-
-                            RowLayout {
-                                id: wsEnumRow
-                                z: 1
-                                anchors.fill: parent
-                                anchors.margins: 2
-                                spacing: 4
-
-                                Repeater {
-                                    model: wsEnumContainer.wsMonitorValues
-                                    delegate: Rectangle {
-                                        id: wsSegBtn
-                                        required property var modelData
-                                        required property int index
-                                        readonly property bool selected: {
-                                            var v = DisplaysState.workspacesVersion;
-                                            return (wsRow.wsRule.monitor || "") === modelData;
-                                        }
-
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        color: "transparent"
-                                        Component.onCompleted: {
-                                            var refs = wsEnumContainer.segmentRefs.slice();
-                                            refs[index] = wsSegBtn;
-                                            wsEnumContainer.segmentRefs = refs;
-                                        }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: wsEnumContainer.wsMonitorLabels[index] || modelData
-                                            color: wsSegBtn.selected ? Theme.accent : Theme.muted
-                                            font { pixelSize: 10; bold: wsSegBtn.selected; family: Theme.fontFamily }
-                                            Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 120 } }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: DisplaysState.setWorkspaceRule(wsRow.wsIndex, "monitor", modelData)
-                                        }
-                                    }
-                                }
-                            }
+                            onSelectedValue: val => DisplaysState.setWorkspaceRule(wsRow.wsIndex, "monitor", val)
                         }
 
                         RowLayout {
