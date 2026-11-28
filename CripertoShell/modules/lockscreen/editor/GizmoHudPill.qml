@@ -22,24 +22,24 @@ Item {
             var isStroke = stateRef.activeGradientTarget === "stroke"
             var g = isStroke ? stateRef.strokeGradient : stateRef.gradient
             var gt = (g && g.type) ? g.type : "linear"
-            var tLabel = gt === "radial" ? "Radial" : (gt === "angular" ? "Angular" : (gt === "diamond" ? "Diamante" : "Lineal"))
-            return { active: true, text: "Degradado (" + (isStroke ? "Borde" : "Relleno") + "): " + tLabel, color: Theme.accent }
+            var tLabel = gt === "radial" ? I18n.t("lockscreen.editor.hud.grad_radial", "Radial") : (gt === "angular" ? I18n.t("lockscreen.editor.hud.grad_angular", "Angular") : (gt === "diamond" ? I18n.t("lockscreen.editor.hud.grad_diamond", "Diamond") : I18n.t("lockscreen.editor.hud.grad_linear", "Linear")))
+            return { active: true, text: I18n.t("lockscreen.editor.hud.grad_prefix", "Gradient (%1)").replace("%1", isStroke ? I18n.t("lockscreen.editor.hud.border", "Border") : I18n.t("lockscreen.editor.hud.fill", "Fill")) + ": " + tLabel, color: Theme.accent }
         }
-        if (t === "pivot") return { active: true, text: "Pivote: X " + Math.round((stateRef.pivotX ?? 0.5) * 100) + "%  Y " + Math.round((stateRef.pivotY ?? 0.5) * 100) + "%", color: Theme.accent }
+        if (t === "pivot") return { active: true, text: I18n.t("lockscreen.editor.hud.pivot_fmt", "Pivot: X %1%  Y %2%").replace("%1", Math.round((stateRef.pivotX ?? 0.5) * 100)).replace("%2", Math.round((stateRef.pivotY ?? 0.5) * 100)), color: Theme.accent }
         if (t === "radius") {
             var rTxt = stateRef.radiusIndependent
                 ? ("TL: " + Math.round(stateRef.radiusTopLeft) + " TR: " + Math.round(stateRef.radiusTopRight) + " BR: " + Math.round(stateRef.radiusBottomRight) + " BL: " + Math.round(stateRef.radiusBottomLeft))
                 : (Math.round(stateRef.radiusUniform) + " px")
-            return { active: true, text: "Radio: " + rTxt, color: Theme.warning }
+            return { active: true, text: I18n.t("lockscreen.editor.hud.radius_lbl", "Radius: ") + rTxt, color: Theme.warning }
         }
-        if (t === "circle_sweep") return { active: true, text: "Barrido: " + Math.round(stateRef.circleSweep) + "°", color: Theme.color1 || Theme.accent }
-        if (t === "circle_start") return { active: true, text: "Ángulo Inicial: " + Math.round(stateRef.circleStart) + "°", color: Theme.accent }
-        if (t === "circle_ratio") return { active: true, text: "Radio Interior: " + Math.round(stateRef.circleRatio * 100) + "%", color: Theme.color2 || Theme.accent }
-        if (t === "poly_radius") return { active: true, text: "Radio de Esquinas: " + Math.round(stateRef.polygonRadius) + " px", color: Theme.warning }
-        if (t === "poly_sides") return { active: true, text: "Cantidad de Lados: " + stateRef.polygonSides, color: Theme.color3 || Theme.accent }
-        if (t === "star_ratio") return { active: true, text: "Proporción Interior: " + Math.round(stateRef.starRatio * 100) + "%", color: Theme.color2 || Theme.accent }
-        if (t === "star_radius") return { active: true, text: "Radio de Curvatura: " + Math.round(stateRef.starRadius) + " px", color: Theme.warning }
-        if (t === "star_points") return { active: true, text: "Cantidad de Puntas: " + stateRef.starPoints, color: Theme.color3 || Theme.accent }
+        if (t === "circle_sweep") return { active: true, text: I18n.t("lockscreen.editor.hud.sweep_lbl", "Sweep: ") + Math.round(stateRef.circleSweep) + "°", color: Theme.color1 || Theme.accent }
+        if (t === "circle_start") return { active: true, text: I18n.t("lockscreen.editor.hud.start_angle", "Start Angle: ") + Math.round(stateRef.circleStart) + "°", color: Theme.accent }
+        if (t === "circle_ratio") return { active: true, text: I18n.t("lockscreen.editor.hud.inner_ratio", "Inner Ratio: ") /* fallback check: inner_radius! */ && I18n.t("lockscreen.editor.hud.inner_radius", "Inner Radius: ") + Math.round(stateRef.circleRatio * 100) + "%", color: Theme.color2 || Theme.accent }
+        if (t === "poly_radius") return { active: true, text: I18n.t("lockscreen.editor.hud.corner_radius", "Corner Radius: ") + Math.round(stateRef.polygonRadius) + " px", color: Theme.warning }
+        if (t === "poly_sides") return { active: true, text: I18n.t("lockscreen.editor.hud.sides_count", "Side Count: ") + stateRef.polygonSides, color: Theme.color3 || Theme.accent }
+        if (t === "star_ratio") return { active: true, text: I18n.t("lockscreen.editor.hud.inner_ratio", "Inner Ratio: ") + Math.round(stateRef.starRatio * 100) + "%", color: Theme.color2 || Theme.accent }
+        if (t === "star_radius") return { active: true, text: I18n.t("lockscreen.editor.hud.curv_radius", "Curvature Radius: ") + Math.round(stateRef.starRadius) + " px", color: Theme.warning }
+        if (t === "star_points") return { active: true, text: I18n.t("lockscreen.editor.hud.points_count", "Point Count: ") + stateRef.starPoints, color: Theme.color3 || Theme.accent }
         return { active: false, text: "", color: Theme.accent }
     }
 

@@ -1,6 +1,6 @@
 .pragma library
 
-function buildLayerTree(rawObjects, filterScreen) {
+function buildLayerTree(rawObjects, filterScreen, i18n) {
     var raw = rawObjects ? rawObjects.slice() : []
     var filter = filterScreen ?? "all"
 
@@ -77,7 +77,7 @@ function buildLayerTree(rawObjects, filterScreen) {
                         treeType: "mask_child",
                         treeIndent: indent + 1,
                         parentMaskId: maskItem.id,
-                        parentMaskName: maskItem.name || "Máscara",
+                        parentMaskName: maskItem.name || (i18n ? i18n.t("lockscreen.editor.layers_panel.mask_badge", "Mask") : "Mask"),
                         isFirstMaskChild: (m === 0),
                         isLastMaskChild: isLastChildOfMask,
                         parentGroupId: parentGroupId,

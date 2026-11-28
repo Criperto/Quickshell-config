@@ -12,10 +12,10 @@ ColumnLayout {
     spacing: 10
 
     // 1. Comportamiento de Portada
-    SectionDivider { label: "Comportamiento de Portada" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.media_behavior", "Cover Behavior") }
 
     SquishySwitch {
-        label: "Ocultar si no hay reproducción"
+        label: I18n.t("lockscreen.editor.wsec.hide_no_media", "Hide when no playback")
         checked: root.stateRef ? root.stateRef.hideWhenNoMedia : false
         onToggled: val => {
             if (root.stateRef) {
@@ -25,7 +25,7 @@ ColumnLayout {
     }
 
     Text {
-        text: "Si está activo, este elemento se ocultará en la pantalla de bloqueo cuando no haya ningún reproductor de música activo."
+        text: I18n.t("lockscreen.editor.wsec.hide_no_media_desc", "When enabled, this element is hidden on the lockscreen when no media player is active.")
         color: Theme.muted
         font { family: Theme.fontFamily; pixelSize: 10 }
         wrapMode: Text.WordWrap
@@ -33,7 +33,7 @@ ColumnLayout {
     }
 
     SquishySwitch {
-        label: "Ocultar si no hay portada"
+        label: I18n.t("lockscreen.editor.wsec.hide_no_cover", "Hide when no cover art")
         checked: root.stateRef ? root.stateRef.hideWhenNoCover : false
         onToggled: val => {
             if (root.stateRef) {
@@ -43,7 +43,7 @@ ColumnLayout {
     }
 
     Text {
-        text: "Si está activo, el elemento se ocultará en la pantalla de bloqueo cuando la reproducción actual no tenga carátula, en lugar de mostrar el fondo de respaldo con el icono musical."
+        text: I18n.t("lockscreen.editor.wsec.hide_no_cover_desc", "When enabled, this element is hidden when the current track has no cover art, instead of showing the fallback background and music icon.")
         color: Theme.muted
         font { family: Theme.fontFamily; pixelSize: 10 }
         wrapMode: Text.WordWrap
@@ -51,14 +51,14 @@ ColumnLayout {
     }
 
     // 2. Radio de Esquinas
-    SectionDivider { label: "Radio de Esquinas" }
+    SectionDivider { label: I18n.t("lockscreen.editor.shape.corners", "Corner Radius") }
 
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
 
         SquishySwitch {
-            label: "Radio independiente por esquina"
+            label: I18n.t("lockscreen.editor.shape.ind_corners", "Independent corner radius")
             checked: root.stateRef.radiusIndependent
             onToggled: val => root.stateRef.radiusIndependent = val
         }
@@ -66,7 +66,7 @@ ColumnLayout {
         // Modo Unificado
         KitchenSinkSlider {
             visible: !root.stateRef.radiusIndependent
-            label: "Radio Unificado"
+            label: I18n.t("lockscreen.editor.shape.unified_rad", "Unified Radius")
             propertyKey: "radiusUniform"
             stateRef: root.stateRef
             value: root.stateRef.radiusUniform
@@ -81,7 +81,7 @@ ColumnLayout {
             spacing: 4
 
             KitchenSinkSlider {
-                label: "Superior Izquierda"
+                label: I18n.t("lockscreen.editor.shape.tl", "Top Left")
                 propertyKey: "radiusTopLeft"
                 stateRef: root.stateRef
                 value: root.stateRef.radiusTopLeft
@@ -89,7 +89,7 @@ ColumnLayout {
                 onValueModified: val => root.stateRef.setCornerRadius("tl", val)
             }
             KitchenSinkSlider {
-                label: "Superior Derecha"
+                label: I18n.t("lockscreen.editor.shape.tr", "Top Right")
                 propertyKey: "radiusTopRight"
                 stateRef: root.stateRef
                 value: root.stateRef.radiusTopRight
@@ -97,7 +97,7 @@ ColumnLayout {
                 onValueModified: val => root.stateRef.setCornerRadius("tr", val)
             }
             KitchenSinkSlider {
-                label: "Inferior Derecha"
+                label: I18n.t("lockscreen.editor.shape.br", "Bottom Right")
                 propertyKey: "radiusBottomRight"
                 stateRef: root.stateRef
                 value: root.stateRef.radiusBottomRight
@@ -105,7 +105,7 @@ ColumnLayout {
                 onValueModified: val => root.stateRef.setCornerRadius("br", val)
             }
             KitchenSinkSlider {
-                label: "Inferior Izquierda"
+                label: I18n.t("lockscreen.editor.shape.bl", "Bottom Left")
                 propertyKey: "radiusBottomLeft"
                 stateRef: root.stateRef
                 value: root.stateRef.radiusBottomLeft
@@ -116,7 +116,7 @@ ColumnLayout {
     }
 
     // 3. Color de Respaldo (Sin Portada)
-    SectionDivider { label: "Color de Respaldo (Sin Portada)" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.fallback_bg", "Fallback Color (No Cover)") }
 
     GradientEditorSection {
         id: mediaArtFillGradEditor
@@ -130,7 +130,7 @@ ColumnLayout {
         visible: !mediaArtFillGradEditor.gradEnabled
 
         ColorExpressionInput {
-            label: "Color de Fondo / Expresión"
+            label: I18n.t("lockscreen.editor.wsec.bg_color_expr", "Background Color / Expression")
             propertyKey: "textColor"
             stateRef: root.stateRef
             currentColor: root.stateRef.resolvedTextColor
@@ -177,7 +177,7 @@ ColumnLayout {
 
         // Toggle HSV fino
         SquishySwitch {
-            label: "Ajuste Fino HSV"
+            label: I18n.t("lockscreen.editor.shape.hsv_fine", "HSV Fine Tuning")
             checked: root.stateRef.isCustomColor
             onToggled: val => root.stateRef.isCustomColor = val
         }
@@ -188,19 +188,19 @@ ColumnLayout {
             visible: root.stateRef.isCustomColor
 
             KitchenSinkSlider {
-                label: "Tono (Hue)"
+                label: I18n.t("lockscreen.editor.shape.hue", "Hue")
                 value: Math.round(root.stateRef.customHue * 360)
                 from: 0; to: 360; stepSize: 1; suffix: "°"
                 onValueModified: val => { root.stateRef.customHue = val / 360.0; root.stateRef.updateHexFromHsv() }
             }
             KitchenSinkSlider {
-                label: "Saturación"
+                label: I18n.t("lockscreen.editor.shape.sat", "Saturation")
                 value: Math.round(root.stateRef.customSat * 100)
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => { root.stateRef.customSat = val / 100.0; root.stateRef.updateHexFromHsv() }
             }
             KitchenSinkSlider {
-                label: "Brillo (Value)"
+                label: I18n.t("lockscreen.editor.shape.val", "Brightness (Value)")
                 value: Math.round(root.stateRef.customVal * 100)
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => { root.stateRef.customVal = val / 100.0; root.stateRef.updateHexFromHsv() }
@@ -209,10 +209,10 @@ ColumnLayout {
     }
 
     // 4. Borde y Contorno
-    SectionDivider { label: "Borde y Contorno" }
+    SectionDivider { label: I18n.t("lockscreen.editor.shape.stroke_sec", "Border & Outline") }
 
     SquishySwitch {
-        label: "Habilitar Borde / Contorno"
+        label: I18n.t("lockscreen.editor.shape.stroke_enable", "Enable Border / Outline")
         checked: root.stateRef.strokeEnabled
         onToggled: val => root.stateRef.strokeEnabled = val
     }
@@ -223,7 +223,7 @@ ColumnLayout {
         visible: root.stateRef.strokeEnabled
 
         KitchenSinkSlider {
-            label: "Grosor del Borde"
+            label: I18n.t("lockscreen.editor.shape.stroke_width", "Border Width")
             propertyKey: "strokeWidth"
             stateRef: root.stateRef
             value: root.stateRef.strokeWidth
@@ -241,7 +241,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: !mediaArtStrokeGradEditor.gradEnabled
             Text {
-                text: "Color de Borde"
+                text: I18n.t("lockscreen.editor.dyn.p_strokeCol", "Border Color")
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                 Layout.fillWidth: true
@@ -292,7 +292,7 @@ ColumnLayout {
         }
 
         SquishySwitch {
-            label: "Ajuste Fino HSV (Borde)"
+            label: I18n.t("lockscreen.editor.shape.stroke_hsv", "Border HSV Fine Tuning")
             visible: !mediaArtStrokeGradEditor.gradEnabled
             checked: root.stateRef.isCustomStrokeColor
             onToggled: val => root.stateRef.isCustomStrokeColor = val
@@ -304,19 +304,19 @@ ColumnLayout {
             visible: !mediaArtStrokeGradEditor.gradEnabled && root.stateRef.isCustomStrokeColor
 
             KitchenSinkSlider {
-                label: "Tono del Borde (Hue)"
+                label: I18n.t("lockscreen.editor.shape.stroke_hue", "Border Hue")
                 value: Math.round(root.stateRef.customStrokeHue * 360)
                 from: 0; to: 360; stepSize: 1; suffix: "°"
                 onValueModified: val => { root.stateRef.customStrokeHue = val / 360.0; root.stateRef.updateStrokeHexFromHsv() }
             }
             KitchenSinkSlider {
-                label: "Saturación del Borde"
+                label: I18n.t("lockscreen.editor.shape.stroke_sat", "Border Saturation")
                 value: Math.round(root.stateRef.customStrokeSat * 100)
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => { root.stateRef.customStrokeSat = val / 100.0; root.stateRef.updateStrokeHexFromHsv() }
             }
             KitchenSinkSlider {
-                label: "Brillo del Borde (Value)"
+                label: I18n.t("lockscreen.editor.shape.stroke_val", "Border Brightness (Value)")
                 value: Math.round(root.stateRef.customStrokeVal * 100)
                 from: 0; to: 100; stepSize: 1; suffix: "%"
                 onValueModified: val => { root.stateRef.customStrokeVal = val / 100.0; root.stateRef.updateStrokeHexFromHsv() }

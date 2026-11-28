@@ -122,7 +122,7 @@ Item {
         if (obj.objects && Array.isArray(obj.objects) && obj.objects.length > 0) {
             es.objects = PresetSanitizer.sanitizeObjects(obj.objects)
         } else {
-            var single = es.createObjectByType("clock", "clock_1", "Reloj Principal", 1)
+            var single = es.createObjectByType("clock", "clock_1", I18n.t("lockscreen.widgets.main_clock", "Main Clock"), 1)
             var fields = ["posX_ratio","posY_ratio","baseWidth","baseHeight","scaleX","scaleY",
                           "uniformScale","rotation","elementOpacity","fontChoice","useSystemFont",
                           "customFontFamily","baseFontSize","timeFormat","letterSpacing","textAlign",
@@ -272,14 +272,14 @@ Item {
         var es = root.editorState
         var pName = (name || es.activePresetName || "").trim()
         if (!PresetSanitizer.isValidPresetName(pName) || pName === "active") {
-            es.notify("'" + (pName || "") + "' no es un preset válido para activar", "warn")
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_invalid_activate", "'%1' is not a valid preset to activate").replace("%1", (pName || "")), "warn")
             return
         }
         root._syncActiveConfigAndSymlink(pName)
         es.activePresetName = pName
         root.loadPreset(pName)
         es.saveFeedback = true
-        es.saveMsg = "¡Preset '" + pName + "' aplicado como activo!"
+        es.saveMsg = I18n.t("lockscreen.editor.presets_ui.msg_applied_active", "Preset '%1' applied as active!").replace("%1", pName)
         feedbackTimer.restart()
     }
 
@@ -304,11 +304,11 @@ Item {
             es.activePresetName = pName
             if (typeof es.markPresetSaved === "function") es.markPresetSaved()
             es.saveFeedback = true
-            es.saveMsg = "¡Preset '" + pName + "' guardado!"
+            es.saveMsg = I18n.t("lockscreen.editor.presets_ui.msg_saved", "Preset '%1' saved!").replace("%1", pName)
             feedbackTimer.restart()
         } else {
             console.warn("[PresetManager] Error guardando preset " + pName + ":", error)
-            es.notify("No se pudo guardar", "warn")
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_save_failed", "Could not save"), "warn")
         }
     }
 
@@ -317,18 +317,18 @@ Item {
         var es = root.editorState
         var pName = (name || es.activePresetName || "").trim()
         if (!PresetSanitizer.isValidPresetName(pName)) {
-            es.notify("Nombre de preset inválido: '" + pName + "'", "warn")
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_invalid_name", "Invalid preset name: '%1'").replace("%1", pName), "warn")
             return
         }
         if (PresetSanitizer.isReservedPresetName(pName)) {
-            es.notify("No se puede guardar con el nombre reservado '" + pName + "'", "warn")
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_reserved_name", "Cannot save with reserved name '%1'").replace("%1", pName), "warn")
             return
         }
 
         if (es.hasDuplicateObjects) {
             var errors = es.duplicateValidationErrors || []
-            var desc = errors.length > 0 ? errors.join(", ") : "elementos repetidos"
-            es.notify("No se puede guardar: elementos duplicados (" + desc + ")", "warn")
+            var desc = errors.length > 0 ? errors.join(", ") : I18n.t("lockscreen.editor.presets_ui.msg_dup_fallback", "duplicate items")
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_dup_err", "Cannot save: duplicate elements (%1)").replace("%1", desc), "warn")
             return
         }
 
@@ -384,15 +384,15 @@ Item {
         var es = root.editorState
         var cleanName = PresetSanitizer.sanitizePresetName(newName || "")
         if (cleanName === "") {
-            es.notify("El nombre del preset no es válido (usa letras, números, '_' o '-')", "warn")
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_bad_chars", "Invalid preset name (use letters, numbers, '_' or '-')"), "warn")
             return
         }
         if (PresetSanitizer.isReservedPresetName(cleanName)) {
-            es.notify("El nombre '" + cleanName + "' está reservado", "warn")
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_name_reserved", "The name '%1' is reserved").replace("%1", cleanName), "warn")
             return
         }
         if (es.availablePresets && es.availablePresets.indexOf(cleanName) !== -1) {
-            es.notify("Ya existe un preset llamado '" + cleanName + "'", "warn")
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_exists", "A preset named '%1' already exists").replace("%1", cleanName), "warn")
             return
         }
         if (es.objects && es.objects.length > 0) {
@@ -416,7 +416,7 @@ Item {
     function deletePreset(name) {
         var clean = (name || "").trim()
         if (!PresetSanitizer.isValidPresetName(clean) || PresetSanitizer.isReservedPresetName(clean)) {
-            if (root.editorState) root.editorState.notify("No se puede eliminar el preset '" + clean + "'", "warn")
+            if (root.editorState) root.editorState.notify(I18n.t("lockscreen.editor.presets_ui.msg_cannot_delete", "Cannot delete preset '%1'").replace("%1", clean), "warn")
             return
         }
         deletePresetProc.targetFile = root.presetsDir + "/" + clean + ".json"

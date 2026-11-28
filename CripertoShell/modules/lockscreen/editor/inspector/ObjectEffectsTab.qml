@@ -39,7 +39,7 @@ ColumnLayout {
         Text {
             id: wmInfoTxt
             anchors { fill: parent; margins: 10 }
-            text: "La máscara de profundidad IA se ajusta automáticamente al fondo. Configura el modelo, erosión y desenfoque de bordes desde la pestaña Diseño."
+            text: I18n.t("lockscreen.editor.fx.ai_mask_note", "The AI depth mask adapts automatically to the background. Configure model, choke and edge blur from the Design tab.")
             color: Theme.text
             font { family: Theme.fontFamily; pixelSize: 10 }
             wrapMode: Text.WordWrap
@@ -49,7 +49,7 @@ ColumnLayout {
     // 1. Desenfoque
     InspectorCard {
         visible: !root.isWallpaperMask && !root.isMask
-        title: "Desenfoque de Fondo (Blur)"
+        title: I18n.t("lockscreen.editor.fx.bg_blur", "Background Blur")
         iconName: "adjust.svg"
         badgeText: (root.stateRef && root.stateRef.blurEnabled) ? "ON" : "OFF"
         badgeAccent: !!(root.stateRef && root.stateRef.blurEnabled)
@@ -65,7 +65,7 @@ ColumnLayout {
     // 2. Liquid Glass
     InspectorCard {
         visible: !root.isWallpaperMask && !root.isMask
-        title: "Liquid Glass (Refracción)"
+        title: I18n.t("lockscreen.editor.fx.liquid_glass", "Liquid Glass (Refraction)")
         iconName: "high-quality.svg"
         badgeText: (root.stateRef && root.stateRef.liquidGlassEnabled) ? "ON" : "OFF"
         badgeAccent: !!(root.stateRef && root.stateRef.liquidGlassEnabled)
@@ -81,7 +81,7 @@ ColumnLayout {
     // 3. Sombra Proyectada
     InspectorCard {
         visible: !root.isWallpaperMask && !root.isMask
-        title: "Sombra Proyectada"
+        title: I18n.t("lockscreen.editor.fx.drop_shadow", "Drop Shadow")
         iconName: "dock.svg"
         badgeText: (root.stateRef && root.stateRef.shadowEnabled) ? "ON" : "OFF"
         badgeAccent: !!(root.stateRef && root.stateRef.shadowEnabled)
@@ -97,7 +97,7 @@ ColumnLayout {
     // 4. Parallax del Fondo
     InspectorCard {
         visible: !root.isWallpaperMask
-        title: "Seguimiento Parallax"
+        title: I18n.t("lockscreen.editor.fx.parallax_track", "Parallax Tracking")
         iconName: "wallpaper.svg"
         badgeText: (root.isGlobalParallaxEnabled && root.stateRef && root.stateRef.parallaxFollow) ? (root.stateRef.parallaxFactor.toFixed(1) + "x") : "OFF"
         badgeAccent: !!(root.isGlobalParallaxEnabled && root.stateRef && root.stateRef.parallaxFollow)
@@ -113,14 +113,14 @@ ColumnLayout {
     // 5. Perspectiva 3D
     InspectorCard {
         visible: !root.isWallpaperMask
-        title: "Perspectiva 3D"
+        title: I18n.t("lockscreen.editor.fx.persp_3d", "3D Perspective")
         iconName: "table.svg"
         badgeText: root.has3DPerspective ? "3D" : ""
         badgeAccent: root.has3DPerspective
         expanded: root.has3DPerspective
 
         KitchenSinkSlider {
-            label: "Inclinación Horizontal (X)"
+            label: I18n.t("lockscreen.editor.fx.tilt_x", "Horizontal Tilt (X)")
             propertyKey: "perspectiveX"
             stateRef: root.stateRef
             value: root.stateRef ? root.stateRef.perspectiveX : 0
@@ -129,7 +129,7 @@ ColumnLayout {
         }
 
         KitchenSinkSlider {
-            label: "Inclinación Vertical (Y)"
+            label: I18n.t("lockscreen.editor.fx.tilt_y", "Vertical Tilt (Y)")
             propertyKey: "perspectiveY"
             stateRef: root.stateRef
             value: root.stateRef ? root.stateRef.perspectiveY : 0
@@ -138,7 +138,7 @@ ColumnLayout {
         }
 
         KitchenSinkSlider {
-            label: "Distancia Focal"
+            label: I18n.t("lockscreen.editor.fx.focal_dist", "Focal Distance")
             propertyKey: "perspectiveDistance"
             stateRef: root.stateRef
             value: root.stateRef ? root.stateRef.perspectiveDistance : 1000
@@ -165,7 +165,7 @@ ColumnLayout {
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                 }
                 Text {
-                    text: "Restablecer Perspectiva"
+                    text: I18n.t("lockscreen.editor.fx.reset_persp", "Reset Perspective")
                     color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 }
@@ -181,7 +181,7 @@ ColumnLayout {
     // 6. Máscaras y Profundidad
     InspectorCard {
         visible: !root.isWallpaperMask && root.objType !== "group"
-        title: "Máscara y Profundidad"
+        title: I18n.t("lockscreen.editor.fx.mask_depth", "Mask & Depth")
         iconName: "crop.svg"
         badgeText: root.isMask ? ((root.stateRef && root.stateRef.maskMode === "clipping") ? "Clip" : "Cut") : ""
         badgeAccent: root.isMask

@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "Indisponible (mode secours)",
     "pkg_label": "Paquet",
     "feature_qs_helper": "Assistant natif (qs-helper)"
+  },
+  "devices": {
+    "battery": "Batterie"
   }
 }

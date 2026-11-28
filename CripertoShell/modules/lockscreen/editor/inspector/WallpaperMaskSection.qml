@@ -116,10 +116,10 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 12
 
-    SectionDivider { label: "Recorte de Fondo (Depth Effect)" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wmask.title", "Background Cutout (Depth Effect)") }
 
     Text {
-        text: "Utiliza redes neuronales (rembg) para separar el fondo y los sujetos de tu fondo de pantalla, creando un efecto de profundidad tipo iPhone."
+        text: I18n.t("lockscreen.editor.wmask.desc", "Uses neural networks (rembg) to separate background and subjects from your wallpaper, creating an iPhone-like depth effect.")
         color: Theme.muted
         font { family: Theme.fontFamily; pixelSize: 10 }
         wrapMode: Text.WordWrap
@@ -153,7 +153,7 @@ ColumnLayout {
             }
 
             Text {
-                text: I18n.t("lockscreen.editor.mask_disabled_by_blur", "El recorte de máscara está desactivado porque 'Difuminar wallpapers' está activo en la configuración.")
+                text: I18n.t("lockscreen.editor.mask_disabled_by_blur", "Wallpaper mask cutout is disabled because 'Blur wallpapers' is enabled in settings.")
                 color: Theme.text
                 font { family: Theme.fontFamily; pixelSize: 11; bold: false }
                 wrapMode: Text.WordWrap
@@ -217,24 +217,24 @@ ColumnLayout {
 
                     Text {
                         text: root.isWallpaperBlurred
-                            ? (I18n.t("config.lockscreen.blur_wallpaper", "Difuminar wallpapers") + " activo")
+                            ? I18n.t("lockscreen.editor.wmask.blur_active", "Wallpaper blur active")
                             : (root.isGenerating
-                                ? "Generando máscara con IA..."
+                                ? I18n.t("lockscreen.editor.wmask.generating", "Generating AI mask...")
                                 : (root.maskPath !== ""
-                                    ? "✓ Máscara lista en caché"
-                                    : (root.lastError !== "" ? "❌ Error en generación" : "Máscara pendiente")))
+                                    ? I18n.t("lockscreen.editor.wmask.cached", "✓ Mask ready in cache")
+                                    : (root.lastError !== "" ? I18n.t("lockscreen.editor.wmask.error", "❌ Generation error") : I18n.t("lockscreen.editor.wmask.pending", "Mask pending"))))
                         color: root.isWallpaperBlurred ? Theme.warning : (root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : (root.lastError !== "" ? Theme.danger : Theme.text)))
                         font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                     }
 
                     Text {
                         text: root.isWallpaperBlurred
-                            ? "El recorte no tiene efecto con fondo difuminado"
+                            ? I18n.t("lockscreen.editor.wmask.blur_inactive", "Cutout has no effect with blurred wallpaper")
                             : (root.isGenerating
-                                ? ("Modelo: " + root.curModel + " • procesando en segundo plano...")
+                                ? (root.curModel + I18n.t("lockscreen.editor.wmask.bg_proc", " • processing in background..."))
                                 : (root.maskPath !== ""
-                                    ? (root.curInvert ? "Fondo Invertido" : "Sujeto") + " • " + root.curModel
-                                    : (root.lastError !== "" ? root.lastError : "Haz clic en Regenerar para procesar")))
+                                    ? (root.curInvert ? I18n.t("lockscreen.widgets.mask_badge_inverted", "Inverted Background") : I18n.t("lockscreen.widgets.mask_badge_subject", "Subject")) + " • " + root.curModel
+                                    : (root.lastError !== "" ? root.lastError : I18n.t("lockscreen.editor.wmask.regen_hint", "Click Regenerate to process"))))
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 9 }
                         elide: Text.ElideRight
@@ -255,7 +255,7 @@ ColumnLayout {
                     Text {
                         id: cancelGenTxt
                         anchors.centerIn: parent
-                        text: I18n.t("wallpaper.mask.cancel_button", "Cancelar")
+                        text: I18n.t("wallpaper.mask.cancel_button", "Cancel")
                         color: cancelGenMa.containsMouse ? Theme.surface : Theme.danger
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     }
@@ -288,7 +288,7 @@ ColumnLayout {
                     Text {
                         id: regenTxt
                         anchors.centerIn: parent
-                        text: "Regenerar"
+                        text: I18n.t("lockscreen.editor.wmask.regen_btn", "Regenerate")
                         color: regenMa.containsMouse ? Theme.surface : Theme.accent
                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     }
@@ -400,10 +400,10 @@ ColumnLayout {
                         Text {
                             text: {
                                 var label = root.effectiveScreenName !== ""
-                                    ? ("Monitor: " + root.effectiveScreenName)
-                                    : "Vista previa"
+                                    ? (I18n.t("lockscreen.editor.hud.monitor", "Monitor") + ": " + root.effectiveScreenName)
+                                    : I18n.t("lockscreen.editor.wmask.preview", "Preview")
                                 return monThumbMa.containsMouse
-                                    ? "Clic para ampliar • " + label
+                                    ? I18n.t("lockscreen.editor.wmask.click_enlarge", "Click to enlarge • ") + label
                                     : label
                             }
                             color: monThumbMa.containsMouse ? Theme.accent : Theme.muted
@@ -437,13 +437,13 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             Text {
-                text: "Modelo de Inteligencia Artificial"
+                text: I18n.t("lockscreen.editor.wmask.ai_model", "AI Model")
                 color: Theme.text
                 font { family: Theme.fontFamily; pixelSize: 11; bold: true }
             }
             Item { Layout.fillWidth: true }
             Text {
-                text: "Shift + Click: solo " + (root.effectiveScreenName || "este monitor")
+                text: I18n.t("lockscreen.editor.wmask.shift_hint", "Shift + Click: only %1").replace("%1", (root.effectiveScreenName || I18n.t("lockscreen.editor.wmask.this_monitor", "this monitor")))
                 color: Theme.accent
                 font { family: Theme.fontFamily; pixelSize: 8; bold: true }
             }
@@ -455,10 +455,10 @@ ColumnLayout {
 
             Repeater {
                 model: [
-                    { id: "birefnet-general", label: "BiRefNet Ultra HD (Recomendado)", sub: "Bordes ultra finos y máxima resolución (~200 MB)" },
-                    { id: "isnet-anime", label: "Anime / Ilustración (ISNet HD)", sub: "Excelente para dibujos y anime (~170 MB)" },
-                    { id: "isnet-general-use", label: "General / Personas HD (ISNet)", sub: "Resolución 1024px para fotos reales y personas (~170 MB)" },
-                    { id: "u2net", label: "U2Net Clásico (Suavizado)", sub: "Modelo estándar con anti-aliasing suavizado (~170 MB)" }
+                    { id: "birefnet-general", label: I18n.t("lockscreen.editor.wmask.m_biref_l", "BiRefNet Ultra HD (Recommended)"), sub: I18n.t("lockscreen.editor.wmask.m_biref_s", "Ultra-fine edges and max resolution (~200 MB)") },
+                    { id: "isnet-anime", label: I18n.t("lockscreen.editor.wmask.m_anime_l", "Anime / Illustration (ISNet HD)"), sub: I18n.t("lockscreen.editor.wmask.m_anime_s", "Great for drawings and anime (~170 MB)") },
+                    { id: "isnet-general-use", label: I18n.t("lockscreen.editor.wmask.m_gen_l", "General / People HD (ISNet)"), sub: I18n.t("lockscreen.editor.wmask.m_gen_s", "1024px resolution for real photos and people (~170 MB)") },
+                    { id: "u2net", label: I18n.t("lockscreen.editor.wmask.m_u2_l", "U2Net Classic (Smoothed)"), sub: I18n.t("lockscreen.editor.wmask.m_u2_s", "Standard model with smooth anti-aliasing (~170 MB)") }
                 ]
 
                 delegate: Rectangle {
@@ -536,13 +536,13 @@ ColumnLayout {
         spacing: 6
 
         Text {
-            text: "Ajuste de Borde (Tolerancia de Recorte)"
+            text: I18n.t("lockscreen.editor.wmask.choke_title", "Edge Adjustment (Cutout Tolerance)")
             color: Theme.text
             font { family: Theme.fontFamily; pixelSize: 11; bold: true }
         }
 
         Text {
-            text: "Contrae milimétricamente la silueta para eliminar halos o bordes sobrantes del fondo."
+            text: I18n.t("lockscreen.editor.wmask.choke_desc", "Sub-pixel silhouette contraction to eliminate background halos or fringes.")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 9 }
             wrapMode: Text.WordWrap
@@ -555,9 +555,9 @@ ColumnLayout {
 
             Repeater {
                 model: [
-                    { choke: 1.5, label: "Ajustado (-1.5px)", sub: "Elimina el exceso y ciñe el corte al sujeto (Recomendado)" },
-                    { choke: 2.5, label: "Ultra Ceñido (-2.5px)", sub: "Corte profundo sin ningún residuo de fondo" },
-                    { choke: 0.0, label: "Neutro (0px)", sub: "Silueta directa de la IA sin contracción" }
+                    { choke: 1.5, label: I18n.t("lockscreen.editor.wmask.c_tight_l", "Tight (-1.5px)"), sub: I18n.t("lockscreen.editor.wmask.c_tight_s", "Removes excess and hugs subject outline (Recommended)") },
+                    { choke: 2.5, label: I18n.t("lockscreen.editor.wmask.c_ultra_l", "Ultra Tight (-2.5px)"), sub: I18n.t("lockscreen.editor.wmask.c_ultra_s", "Deep cut without any background residue") },
+                    { choke: 0.0, label: I18n.t("lockscreen.editor.wmask.c_neutral_l", "Neutral (0px)"), sub: I18n.t("lockscreen.editor.wmask.c_neutral_s", "Direct AI silhouette with no contraction") }
                 ]
 
                 delegate: Rectangle {
@@ -630,7 +630,7 @@ ColumnLayout {
         spacing: 4
 
         KitchenSinkSlider {
-            label: "Difuminado / Expansión Gradual"
+            label: I18n.t("lockscreen.editor.wmask.feather", "Feather / Gradual Expansion")
             propertyKey: "maskFeather"
             stateRef: root.stateRef
             value: root.stateRef ? root.stateRef.maskFeather : 0.0
@@ -643,7 +643,7 @@ ColumnLayout {
         }
 
         Text {
-            text: "Expande la silueta hacia afuera transformando el recorte en un degradado suave de opacidad (compatible con expresiones [fx])."
+            text: I18n.t("lockscreen.editor.wmask.feather_desc", "Expands silhouette outward turning cutout into a soft opacity gradient (supports [fx] expressions).")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 9 }
             wrapMode: Text.WordWrap
@@ -657,7 +657,7 @@ ColumnLayout {
         spacing: 4
 
         SquishySwitch {
-            label: "Invertir Recorte (Fondo en Primer Plano)"
+            label: I18n.t("lockscreen.editor.wmask.invert", "Invert Cutout (Background in Foreground)")
             checked: root.curInvert
             onToggled: val => {
                 if (root.stateRef && root.stateRef.selectedObjectId) {
@@ -668,8 +668,8 @@ ColumnLayout {
 
         Text {
             text: root.curInvert
-                ? "Invertido: El fondo/paisaje (ej. montañas o cielo) tapa a los elementos, mostrando los widgets dentro del sujeto."
-                : "Normal: El sujeto principal (persona, personaje u objeto) tapa y recorta los elementos detrás de él."
+                ? I18n.t("lockscreen.editor.wmask.invert_on_desc", "Inverted: Background/scenery (e.g. mountains or sky) covers elements, showing widgets inside the subject.")
+                : I18n.t("lockscreen.editor.wmask.invert_off_desc", "Normal: Main subject (person, character or object) covers and clips elements behind it.")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 9 }
             wrapMode: Text.WordWrap

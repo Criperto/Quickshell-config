@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "Недоступен (резервный режим)",
     "pkg_label": "Пакет",
     "feature_qs_helper": "Нативный помощник (qs-helper)"
+  },
+  "devices": {
+    "battery": "Батарея"
   }
 }

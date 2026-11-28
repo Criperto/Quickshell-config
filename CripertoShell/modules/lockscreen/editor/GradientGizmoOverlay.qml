@@ -170,7 +170,7 @@ Item {
                     onPressed: {
                         if (root.stateRef) {
                             root.stateRef.selectedGradientStopIndex = axisStopNode.index
-                            root.stateRef.beginTransaction("Mover Stop de Degradado")
+                            root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.move_gradient_stop", "Move Gradient Stop"))
                             root.stateRef.isInteracting = true
                             root.stateRef.activeInteractionType = "gradient"
                         }
@@ -240,7 +240,7 @@ Item {
         Text {
             id: badgeLbl
             anchors.centerIn: parent
-            text: root.isStrokeTarget ? "Borde" : "Relleno"
+            text: root.isStrokeTarget ? I18n.t("lockscreen.editor.hud.border", "Border") : I18n.t("lockscreen.editor.hud.fill", "Fill")
             color: "#ffffff"
             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
         }
@@ -282,7 +282,7 @@ Item {
                 onPressed: {
                     if (root.stateRef) {
                         root.stateRef.selectedGradientStopIndex = 0
-                        root.stateRef.beginTransaction("Mover Origen de Degradado")
+                        root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.move_gradient_origin", "Move Gradient Origin"))
                         root.stateRef.isInteracting = true
                         root.stateRef.activeInteractionType = "gradient"
                     }
@@ -394,7 +394,7 @@ Item {
 
                     if (root.stateRef) {
                         root.stateRef.selectedGradientStopIndex = Math.max(0, root.grad.stops.length - 1)
-                        root.stateRef.beginTransaction("Ajustar Extremo de Degradado")
+                        root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.adjust_gradient_end", "Adjust Gradient End"))
                         root.stateRef.isInteracting = true
                         root.stateRef.activeInteractionType = "gradient"
                     }
@@ -484,7 +484,7 @@ Item {
 
                 onPressed: {
                     if (root.stateRef) {
-                        root.stateRef.beginTransaction("Ajustar Ancho de Degradado")
+                        root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.adjust_gradient_width", "Adjust Gradient Width"))
                         root.stateRef.isInteracting = true
                         root.stateRef.activeInteractionType = "gradient"
                     }

@@ -5,7 +5,7 @@ import "../.."
 
 ColumnLayout {
     id: root
-    property string label: "Color / Expresión"
+    property string label: I18n.t("lockscreen.editor.app.color_expr", "Color / Expression")
     property string propertyKey: "textColor"
     property var stateRef: null
     property color currentColor: Theme.text
@@ -30,7 +30,7 @@ ColumnLayout {
 
         var check = LockExpressionEngine.validateExpression(raw, "color")
         if (!check.valid) {
-            root.inputError = check.error || "Expresión o color inválido"
+            root.inputError = check.error || I18n.t("lockscreen.expr.invalid_color_or_expr", "Invalid color or expression")
             return false
         }
         root.inputError = ""

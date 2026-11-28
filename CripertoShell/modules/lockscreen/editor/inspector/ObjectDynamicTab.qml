@@ -41,26 +41,26 @@ ColumnLayout {
 
     readonly property var quickExpressionProps: {
         var base = [
-            { key: "posX", label: "Posición X", kind: "number" },
-            { key: "posY", label: "Posición Y", kind: "number" },
-            { key: "uniformScale", label: "Escala", kind: "number" },
-            { key: "scaleX", label: "Escala X", kind: "number" },
-            { key: "scaleY", label: "Escala Y", kind: "number" },
-            { key: "rotation", label: "Rotación", kind: "number" },
-            { key: "elementOpacity", label: "Opacidad", kind: "number" }
+            { key: "posX", label: I18n.t("lockscreen.editor.dyn.p_posX", "X Position"), kind: "number" },
+            { key: "posY", label: I18n.t("lockscreen.editor.dyn.p_posY", "Y Position"), kind: "number" },
+            { key: "uniformScale", label: I18n.t("lockscreen.editor.dyn.p_scale", "Scale"), kind: "number" },
+            { key: "scaleX", label: I18n.t("lockscreen.editor.dyn.p_scaleX", "X Scale"), kind: "number" },
+            { key: "scaleY", label: I18n.t("lockscreen.editor.dyn.p_scaleY", "Y Scale"), kind: "number" },
+            { key: "rotation", label: I18n.t("lockscreen.editor.dyn.p_rot", "Rotation"), kind: "number" },
+            { key: "elementOpacity", label: I18n.t("lockscreen.editor.dyn.p_op", "Opacity"), kind: "number" }
         ]
         if (root.objType === "shape") {
-            base.push({ key: "baseWidth", label: "Ancho Base", kind: "number" })
-            base.push({ key: "baseHeight", label: "Alto Base", kind: "number" })
-            base.push({ key: "fillColor", label: "Color Relleno", kind: "color" })
-            base.push({ key: "fillAlpha", label: "Alpha Relleno", kind: "number" })
-            base.push({ key: "strokeColor", label: "Color Borde", kind: "color" })
-            base.push({ key: "radiusUniform", label: "Radio", kind: "number" })
-            base.push({ key: "circleSweep", label: "Barrido Arco", kind: "number" })
+            base.push({ key: "baseWidth", label: I18n.t("lockscreen.editor.dyn.p_bw", "Base Width"), kind: "number" })
+            base.push({ key: "baseHeight", label: I18n.t("lockscreen.editor.dyn.p_bh", "Base Height"), kind: "number" })
+            base.push({ key: "fillColor", label: I18n.t("lockscreen.editor.dyn.p_fillCol", "Fill Color"), kind: "color" })
+            base.push({ key: "fillAlpha", label: I18n.t("lockscreen.editor.dyn.p_fillAlp", "Fill Alpha"), kind: "number" })
+            base.push({ key: "strokeColor", label: I18n.t("lockscreen.editor.dyn.p_strokeCol", "Border Color"), kind: "color" })
+            base.push({ key: "radiusUniform", label: I18n.t("lockscreen.editor.dyn.p_rad", "Radius"), kind: "number" })
+            base.push({ key: "circleSweep", label: I18n.t("lockscreen.editor.dyn.p_sweep", "Arc Sweep"), kind: "number" })
         } else if (root.objType !== "group" && !root.isWallpaperMask) {
-            base.push({ key: "textColor", label: "Color", kind: "color" })
+            base.push({ key: "textColor", label: I18n.t("lockscreen.editor.dyn.p_col", "Color"), kind: "color" })
             if (root.objType === "clock" || root.objType === "date" || root.objType === "custom_text" || root.objType.indexOf("media_") === 0 || root.objType === "weather_temp") {
-                base.push({ key: "baseFontSize", label: "Tamaño Texto", kind: "number" })
+                base.push({ key: "baseFontSize", label: I18n.t("lockscreen.editor.dyn.p_fontSz", "Font Size"), kind: "number" })
             }
         }
         return base
@@ -74,7 +74,7 @@ ColumnLayout {
     // 1. Expresiones Activas y Acceso Rápido al Studio [fx]
     InspectorCard {
         visible: !root.isWallpaperMask
-        title: "Expresiones Dinámicas [fx]"
+        title: I18n.t("lockscreen.editor.dyn.expr_title", "Dynamic Expressions [fx]")
         iconName: "code-blocks.svg"
         badgeText: root.exprKeys.length > 0 ? String(root.exprKeys.length) : ""
         badgeAccent: root.exprKeys.length > 0
@@ -83,7 +83,7 @@ ColumnLayout {
 
         Text {
             visible: root.exprKeys.length === 0
-            text: "Este elemento aún no tiene fórmulas [fx]. Pulsa cualquier propiedad abajo o el badge [fx] junto a un slider en Diseño para abrir el Studio."
+            text: I18n.t("lockscreen.editor.dyn.expr_empty_hint", "This element has no [fx] formulas yet. Tap any property below or the [fx] badge next to a slider in Design to open Studio.")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 9 }
             wrapMode: Text.WordWrap
@@ -143,7 +143,7 @@ ColumnLayout {
                                 Text {
                                     id: editFxTxt
                                     anchors.centerIn: parent
-                                    text: "Editar"
+                                    text: I18n.t("common.actions.edit", "Edit")
                                     color: editFxHov.hovered ? Theme.surface : Theme.accent
                                     font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                 }
@@ -192,7 +192,7 @@ ColumnLayout {
             }
         }
 
-        SectionDivider { label: "Abrir Studio [fx] Rápido" }
+        SectionDivider { label: I18n.t("lockscreen.editor.dyn.quick_open", "Quick Open Studio [fx]") }
 
         Flow {
             Layout.fillWidth: true
@@ -237,14 +237,14 @@ ColumnLayout {
     // 2. Visibilidad Condicional y Fade (Expone fadeInMs / fadeOutMs / fadeDelayMs)
     InspectorCard {
         visible: root.selObj !== null
-        title: "Visibilidad Condicional y Fade"
+        title: I18n.t("lockscreen.editor.dyn.vis_cond_title", "Conditional Visibility & Fade")
         iconName: "visibility.svg"
         badgeText: root.visibleCondStr.trim() !== "" ? "ON" : ""
         badgeAccent: root.visibleCondStr.trim() !== ""
         expanded: true
 
         Text {
-            text: "Mostrar elemento solo cuando se cumpla la condición:"
+            text: I18n.t("lockscreen.editor.dyn.vis_cond_label", "Show element only when condition is met:")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 9 }
             wrapMode: Text.WordWrap
@@ -253,7 +253,7 @@ ColumnLayout {
 
         Rule9TextInput {
             text: root.visibleCondStr
-            placeholder: "ej: hasMedia && isPlaying, battery < 20"
+            placeholder: I18n.t("lockscreen.editor.dyn.vis_cond_ph", "e.g. hasMedia && isPlaying, battery < 20")
             showClearBtn: true
             onTextModified: newTxt => {
                 if (root.stateRef) root.stateRef.setVisibleCondition(newTxt.trim())
@@ -262,7 +262,7 @@ ColumnLayout {
 
         Text {
             visible: root.visibleCondStr.trim() !== "" && !root.visibleCondCheck.valid
-            text: root.visibleCondCheck.error || "Condición inválida"
+            text: root.visibleCondCheck.error || I18n.t("lockscreen.expr.invalid_condition", "Invalid condition")
             color: Theme.danger
             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
             wrapMode: Text.WordWrap
@@ -307,24 +307,24 @@ ColumnLayout {
             }
         }
 
-        SectionDivider { label: "Tiempos de Transición (Fade)" }
+        SectionDivider { label: I18n.t("lockscreen.editor.dyn.fade_title", "Transition Times (Fade)") }
 
         KitchenSinkSlider {
-            label: "Fade In"
+            label: I18n.t("lockscreen.editor.dyn.fade_in", "Fade In")
             value: root.stateRef ? root.stateRef.fadeInMs : 150
             from: 0; to: 1500; stepSize: 10; suffix: " ms"
             onValueModified: val => { if (root.stateRef) root.stateRef.fadeInMs = Math.round(val) }
         }
 
         KitchenSinkSlider {
-            label: "Fade Out"
+            label: I18n.t("lockscreen.editor.dyn.fade_out", "Fade Out")
             value: root.stateRef ? root.stateRef.fadeOutMs : 150
             from: 0; to: 1500; stepSize: 10; suffix: " ms"
             onValueModified: val => { if (root.stateRef) root.stateRef.fadeOutMs = Math.round(val) }
         }
 
         KitchenSinkSlider {
-            label: "Retardo antes de mostrar (Delay)"
+            label: I18n.t("lockscreen.editor.dyn.fade_delay", "Show Delay")
             value: root.stateRef ? root.stateRef.fadeDelayMs : 0
             from: 0; to: 2000; stepSize: 25; suffix: " ms"
             onValueModified: val => { if (root.stateRef) root.stateRef.fadeDelayMs = Math.round(val) }
@@ -334,7 +334,7 @@ ColumnLayout {
     // 3. Movimiento Cinemático / Spring
     InspectorCard {
         visible: !root.isWallpaperMask
-        title: "Física de Resortes (Spring)"
+        title: I18n.t("lockscreen.editor.dyn.spring_title", "Spring Physics")
         iconName: "rocket-launch.svg"
         badgeText: root.motionKeys.length > 0 ? String(root.motionKeys.length) : ""
         badgeAccent: root.motionKeys.length > 0
@@ -348,7 +348,7 @@ ColumnLayout {
     // 4. Interacción y Eventos
     InspectorCard {
         visible: !root.isWallpaperMask
-        title: "Interacción y Acciones (Hitbox)"
+        title: I18n.t("lockscreen.editor.dyn.hitbox_title", "Interaction & Actions (Hitbox)")
         iconName: "mouse.svg"
         badgeText: root.hasHitboxOrActions ? "ON" : ""
         badgeAccent: root.hasHitboxOrActions
@@ -362,7 +362,7 @@ ColumnLayout {
     // 5. Variables de Estado Local (para Grupos)
     InspectorCard {
         visible: root.objType === "group"
-        title: "Estado Local del Grupo"
+        title: I18n.t("lockscreen.editor.dyn.group_state_title", "Group Local State")
         iconName: "code.svg"
         badgeText: {
             var st = root.stateRef ? root.stateRef.state : null
@@ -372,7 +372,7 @@ ColumnLayout {
         expanded: badgeText !== ""
 
         Text {
-            text: "Variables compartidas con los elementos del grupo (ej: expanded: 0)."
+            text: I18n.t("lockscreen.editor.dyn.group_state_desc", "Variables shared with group elements (e.g. expanded: 0).")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: 9 }
             wrapMode: Text.WordWrap
@@ -446,7 +446,7 @@ ColumnLayout {
             Rule9TextInput {
                 id: addStKey
                 Layout.fillWidth: true
-                placeholder: "clave (ej: expanded)"
+                placeholder: I18n.t("lockscreen.editor.dyn.state_key_ph", "key (e.g. expanded)")
             }
             Rule9TextInput {
                 id: addStVal

@@ -31,7 +31,7 @@ WidgetWrapper {
     readonly property bool hasPlayer: Boolean(player)
     readonly property bool isPlaying: hasPlayer ? (player.playbackState === MprisPlaybackState.Playing) : false
 
-    readonly property string trackTitle: hasPlayer ? (player.trackTitle || "Sin Reproducción") : (root.isEditMode ? "Never Gonna Give You Up" : "Sin Reproducción")
+    readonly property string trackTitle: hasPlayer ? (player.trackTitle || I18n.t("lockscreen.media_no_playback", "No Playback")) : (root.isEditMode ? "Never Gonna Give You Up" : I18n.t("lockscreen.media_no_playback", "No Playback"))
     readonly property string trackArtist: hasPlayer ? (player.trackArtist || "") : (root.isEditMode ? "Rick Astley" : "")
     readonly property string coverUrl: hasPlayer ? (player.trackArtUrl || "") : ""
     readonly property real trackPosition: hasPlayer ? (player.position || 0) : 45

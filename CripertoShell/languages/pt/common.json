@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "Indisponível (modo de compatibilidade)",
     "pkg_label": "Pacote",
     "feature_qs_helper": "Helper nativo (qs-helper)"
+  },
+  "devices": {
+    "battery": "Bateria"
   }
 }

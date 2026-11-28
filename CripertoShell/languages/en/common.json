@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "Unavailable (fallback mode)",
     "pkg_label": "Package",
     "feature_qs_helper": "Native helper (qs-helper)"
+  },
+  "devices": {
+    "battery": "Battery"
   }
 }

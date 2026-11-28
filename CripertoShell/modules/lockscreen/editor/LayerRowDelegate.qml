@@ -326,7 +326,7 @@ Item {
                 border.color: Theme.accent; border.width: 2; z: 2500
                 Text {
                     anchors.centerIn: parent
-                    text: "Añadir al Grupo"
+                    text: I18n.t("lockscreen.editor.layers_panel.add_to_group", "Add to Group")
                     color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 }
@@ -338,7 +338,7 @@ Item {
                 border.color: Theme.warning; border.width: 2; z: 2500
                 Text {
                     anchors.centerIn: parent
-                    text: "Recortar con Máscara"
+                    text: I18n.t("lockscreen.editor.layers_panel.clip_with_mask", "Clip with Mask")
                     color: Theme.warning
                     font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 }

@@ -1610,12 +1610,12 @@ Item {
                             ColumnLayout {
                                 spacing: 2
                                 Text {
-                                    text: itemContainer.modelData.name || "Recorte de Fondo"
+                                    text: itemContainer.modelData.name || I18n.t("lockscreen.widgets.unnamed_wallpaper_mask", "Background Cutout")
                                     color: Theme.text
                                     font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                                 }
                                 Text {
-                                    text: (itemContainer.modelData.invertMask ? "Fondo Invertido" : "Sujeto") + " • " + (itemContainer.modelData.maskModelName || "birefnet-general")
+                                    text: (itemContainer.modelData.invertMask ? I18n.t("lockscreen.widgets.mask_badge_inverted", "Inverted Background") : I18n.t("lockscreen.widgets.mask_badge_subject", "Subject")) + " • " + (itemContainer.modelData.maskModelName || "birefnet-general")
                                     color: Theme.warning
                                     font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                 }

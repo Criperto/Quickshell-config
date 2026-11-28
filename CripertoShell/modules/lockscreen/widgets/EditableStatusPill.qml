@@ -34,16 +34,16 @@ WidgetWrapper {
                 var ssid = WifiState.currentSsid ? String(WifiState.currentSsid) : "Wi-Fi"
                 return { icon: ic, label: ssid, active: true }
             }
-            return { icon: "wifi-off.svg", label: "Offline", active: false }
+            return { icon: "wifi-off.svg", label: I18n.t("lockscreen.widgets.status_offline", "Offline"), active: false }
         }
         if (statusKind === "bluetooth") {
             var btConn = (typeof BluetoothState !== "undefined") && !!BluetoothState.hasConnectedDevice
             if (btConn) {
-                var devName = BluetoothState.firstConnectedDeviceName ? String(BluetoothState.firstConnectedDeviceName) : "BT On"
+                var devName = BluetoothState.firstConnectedDeviceName ? String(BluetoothState.firstConnectedDeviceName) : I18n.t("lockscreen.widgets.status_bt_on", "BT On")
                 return { icon: "bluetooth-connected.svg", label: devName, active: true }
             }
             var btOn = (typeof BluetoothState !== "undefined") && !!BluetoothState.enabled
-            return { icon: btOn ? "bluetooth.svg" : "bluetooth-off.svg", label: btOn ? "BT On" : "BT Off", active: btOn }
+            return { icon: btOn ? "bluetooth.svg" : "bluetooth-off.svg", label: btOn ? I18n.t("lockscreen.widgets.status_bt_on", "BT On") : I18n.t("lockscreen.widgets.status_bt_off", "BT Off"), active: btOn }
         }
         if (statusKind === "battery") {
             var pct = Math.round(Number(LockEnv.batteryPercentage) || 0)
@@ -53,15 +53,15 @@ WidgetWrapper {
         }
         if (statusKind === "recording") {
             var rec = !!LockEnv.isRecording
-            var recTxt = (rec && typeof RecordingState !== "undefined" && RecordingState.elapsedFormatted) ? String(RecordingState.elapsedFormatted) : (rec ? "REC" : "Grabación")
+            var recTxt = (rec && typeof RecordingState !== "undefined" && RecordingState.elapsedFormatted) ? String(RecordingState.elapsedFormatted) : (rec ? I18n.t("lockscreen.widgets.status_rec_short", "REC") : I18n.t("lockscreen.widgets.status_recording", "Recording"))
             return { icon: "screen-record.svg", label: recTxt, active: rec }
         }
         if (statusKind === "mic") {
             var mic = !!LockEnv.isMicActive
-            return { icon: mic ? "microphone.svg" : "microphone-off.svg", label: mic ? "MIC ON" : "MIC", active: mic }
+            return { icon: mic ? "microphone.svg" : "microphone-off.svg", label: mic ? I18n.t("lockscreen.widgets.status_mic_on", "MIC ON") : I18n.t("lockscreen.widgets.status_mic_off", "MIC"), active: mic }
         }
         var dnd = !!LockEnv.isDnd
-        return { icon: dnd ? "notifications-off.svg" : "notifications.svg", label: dnd ? "DND" : "Notifs", active: dnd }
+        return { icon: dnd ? "notifications-off.svg" : "notifications.svg", label: dnd ? I18n.t("lockscreen.widgets.status_dnd", "DND") : I18n.t("lockscreen.widgets.status_notifs", "Notifs"), active: dnd }
     }
 
     readonly property color baseCardCol: {

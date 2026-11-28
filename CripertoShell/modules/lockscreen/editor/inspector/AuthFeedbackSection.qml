@@ -11,7 +11,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 12
 
-    SectionDivider { label: I18n.t("lockscreen.editor.auth_feedback.title", "Mensaje de Autenticación") }
+    SectionDivider { label: I18n.t("lockscreen.editor.auth_feedback.title", "Authentication Message") }
 
     // 1. Selector de Previsualización en Canvas
     ColumnLayout {
@@ -19,7 +19,7 @@ ColumnLayout {
         spacing: 6
 
         Text {
-            text: I18n.t("lockscreen.editor.auth_feedback.preview_mode", "Previsualización en Canvas")
+            text: I18n.t("lockscreen.editor.auth_feedback.preview_mode", "Canvas Preview")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
         }
@@ -49,7 +49,7 @@ ColumnLayout {
                     }
 
                     Text {
-                        text: I18n.t("lockscreen.editor.auth_feedback.preview_fail", "Error Contraseña")
+                        text: I18n.t("lockscreen.editor.auth_feedback.preview_fail", "Wrong Password")
                         color: parent.parent.isActive ? Theme.accent : Theme.text
                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: parent.parent.isActive }
                     }
@@ -85,7 +85,7 @@ ColumnLayout {
                     }
 
                     Text {
-                        text: I18n.t("lockscreen.editor.auth_feedback.preview_caps", "Bloq Mayús")
+                        text: I18n.t("lockscreen.editor.auth_feedback.preview_caps", "Caps Lock")
                         color: parent.parent.isActive ? Theme.accent : Theme.text
                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: parent.parent.isActive }
                     }
@@ -121,7 +121,7 @@ ColumnLayout {
                     }
 
                     Text {
-                        text: I18n.t("lockscreen.editor.auth_feedback.preview_action", "Acción de Energía")
+                        text: I18n.t("lockscreen.editor.auth_feedback.preview_action", "Power Action")
                         color: parent.parent.isActive ? Theme.accent : Theme.text
                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: parent.parent.isActive }
                     }
@@ -140,7 +140,7 @@ ColumnLayout {
 
     // 2. Switch Animación Shake
     SquishySwitch {
-        label: I18n.t("lockscreen.editor.auth_feedback.shake_switch", "Animación de sacudida al fallar")
+        label: I18n.t("lockscreen.editor.auth_feedback.shake_switch", "Shake animation on failure")
         checked: root.stateRef ? root.stateRef.authShakeOnFail : true
         onToggled: val => {
             if (root.stateRef) root.stateRef.authShakeOnFail = val
@@ -149,7 +149,7 @@ ColumnLayout {
 
     // 3. Color Contraseña Incorrecta
     ColorPickerSection {
-        label: I18n.t("lockscreen.editor.auth_feedback.fail_color", "Color Contraseña Incorrecta")
+        label: I18n.t("lockscreen.editor.auth_feedback.fail_color", "Incorrect Password Color")
         currentColor: root.stateRef ? root.stateRef.authWrongPasswordColor : Theme.danger
         placeholder: "#ff5555"
         palette: [
@@ -162,7 +162,7 @@ ColumnLayout {
 
     // 4. Color Bloq Mayús
     ColorPickerSection {
-        label: I18n.t("lockscreen.editor.auth_feedback.caps_color", "Color Bloq Mayús")
+        label: I18n.t("lockscreen.editor.auth_feedback.caps_color", "Caps Lock Color")
         currentColor: root.stateRef ? root.stateRef.authCapsLockColor : Theme.warning
         placeholder: "#f5a97f"
         palette: [
@@ -175,7 +175,7 @@ ColumnLayout {
 
     // 4b. Color Acción Requerida
     ColorPickerSection {
-        label: I18n.t("lockscreen.editor.auth_feedback.action_color", "Color Acción Requerida")
+        label: I18n.t("lockscreen.editor.auth_feedback.action_color", "Action Required Color")
         currentColor: root.stateRef ? root.stateRef.authActionRequiredColor : Theme.warning
         placeholder: "#fab387"
         palette: [
@@ -192,14 +192,14 @@ ColumnLayout {
         spacing: 6
 
         Text {
-            text: I18n.t("lockscreen.editor.auth_feedback.custom_fail_text", "Texto personalizado de error")
+            text: I18n.t("lockscreen.editor.auth_feedback.custom_fail_text", "Custom error text")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
         }
 
         Rule9TextInput {
             text: root.stateRef ? root.stateRef.authWrongPasswordText : ""
-            placeholder: I18n.t("lockscreen.editor.auth_feedback.placeholder_fail", "Por defecto: Contraseña incorrecta")
+            placeholder: I18n.t("lockscreen.editor.auth_feedback.placeholder_fail", "Default: Incorrect password")
             showClearBtn: true
             onTextModified: newText => {
                 if (root.stateRef) root.stateRef.authWrongPasswordText = newText
@@ -212,14 +212,14 @@ ColumnLayout {
         spacing: 6
 
         Text {
-            text: I18n.t("lockscreen.editor.auth_feedback.custom_caps_text", "Texto personalizado de Bloq Mayús")
+            text: I18n.t("lockscreen.editor.auth_feedback.custom_caps_text", "Custom Caps Lock text")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
         }
 
         Rule9TextInput {
             text: root.stateRef ? root.stateRef.authCapsLockText : ""
-            placeholder: I18n.t("lockscreen.editor.auth_feedback.placeholder_caps", "Por defecto: ⇪ Bloq Mayús activado")
+            placeholder: I18n.t("lockscreen.editor.auth_feedback.placeholder_caps", "Default: ⇪ Caps Lock active")
             showClearBtn: true
             onTextModified: newText => {
                 if (root.stateRef) root.stateRef.authCapsLockText = newText
@@ -232,14 +232,14 @@ ColumnLayout {
         spacing: 6
 
         Text {
-            text: I18n.t("lockscreen.editor.auth_feedback.custom_action_text", "Texto personalizado de acción")
+            text: I18n.t("lockscreen.editor.auth_feedback.custom_action_text", "Custom action text")
             color: Theme.muted
             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
         }
 
         Rule9TextInput {
             text: root.stateRef ? root.stateRef.authActionRequiredText : ""
-            placeholder: I18n.t("lockscreen.editor.auth_feedback.placeholder_action", "Por defecto: Desbloquear para *")
+            placeholder: I18n.t("lockscreen.editor.auth_feedback.placeholder_action", "Default: Unlock to *")
             showClearBtn: true
             onTextModified: newText => {
                 if (root.stateRef) root.stateRef.authActionRequiredText = newText

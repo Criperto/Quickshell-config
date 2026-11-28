@@ -111,7 +111,7 @@ Item {
                 Text {
                     id: artboardLabelText
                     anchors.centerIn: parent
-                    text: (root.screenName ? root.screenName : "Monitor") + " · " + Math.round(root.screenWidth) + " × " + Math.round(root.screenHeight) + " (" + Math.round((root.stateRef ? root.stateRef.canvasZoom : 1.0) * 100) + "%)"
+                    text: (root.screenName ? root.screenName : I18n.t("lockscreen.editor.hud.monitor", "Monitor")) + " · " + Math.round(root.screenWidth) + " × " + Math.round(root.screenHeight) + " (" + Math.round((root.stateRef ? root.stateRef.canvasZoom : 1.0) * 100) + "%)"
                     color: Qt.rgba(1, 1, 1, 0.85)
                     font {
                         family: Theme.fontFamily
@@ -160,7 +160,7 @@ Item {
                         Text {
                             id: otherArtboardLabel
                             anchors.centerIn: parent
-                            text: (otherArtboardItem.modelData ? otherArtboardItem.modelData.name : "Monitor") + " · " + Math.round(otherArtboardItem.width) + " × " + Math.round(otherArtboardItem.height)
+                            text: (otherArtboardItem.modelData ? otherArtboardItem.modelData.name : I18n.t("lockscreen.editor.hud.monitor", "Monitor")) + " · " + Math.round(otherArtboardItem.width) + " × " + Math.round(otherArtboardItem.height)
                             color: Qt.rgba(1, 1, 1, 0.75)
                             font {
                                 family: Theme.fontFamily
@@ -391,7 +391,7 @@ Item {
         readonly property string feedbackType: (root.stateRef && root.stateRef.saveFeedbackType) ? root.stateRef.saveFeedbackType : "info"
         readonly property bool isUndo: feedbackType === "undo"
         readonly property bool isRedo: feedbackType === "redo"
-        readonly property bool isWarn: feedbackType === "warn" || msg.indexOf("Error") !== -1
+        readonly property bool isWarn: feedbackType === "warn" || msg.indexOf(I18n.t("lockscreen.editor.hud.error", "Error")) !== -1 || msg.indexOf("Error") !== -1
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: showToast ? 24 : 10

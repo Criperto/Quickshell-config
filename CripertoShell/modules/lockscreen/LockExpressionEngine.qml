@@ -252,15 +252,15 @@ Item {
         if (node.type === "call") {
             var fnName = (node.name || "").toLowerCase()
             if (!LockFunctions.has(fnName)) {
-                return "Función desconocida: '" + node.name + "'"
+                return I18n.t("lockscreen.expr.unknown_fn", "Unknown function: '%1'").replace("%1", String(node.name))
             }
             var meta = LockFunctions.get(fnName)
             var argc = node.args ? node.args.length : 0
             if (meta && argc < meta.minArgs) {
-                return fnName + "() requiere al menos " + meta.minArgs + " argumento(s)"
+                return I18n.t("lockscreen.expr.min_args", "%1() requires at least %2 argument(s)").replace("%1", fnName).replace("%2", String(meta.minArgs))
             }
             if (meta && meta.maxArgs > 0 && argc > meta.maxArgs) {
-                return fnName + "() acepta como máximo " + meta.maxArgs + " argumento(s)"
+                return I18n.t("lockscreen.expr.max_args", "%1() accepts at most %2 argument(s)").replace("%1", fnName).replace("%2", String(meta.maxArgs))
             }
             if (node.args) {
                 for (var i = 0; i < node.args.length; i++) {
@@ -302,7 +302,7 @@ Item {
         }
 
         // Soporte completo para ternarios, comparaciones y fórmulas con variables (ej. 300 * mediaProgress)
-        var parsedRes = LockExprCore.parseWithError(s)
+        var parsedRes = LockExprCore.parseWithError(s, I18n)
         if (parsedRes && parsedRes.ast && _astHasDynamicNode(parsedRes.ast)) {
             return true
         }
@@ -315,7 +315,7 @@ Item {
      */
     function validateExpression(str, expectedKind) {
         if (!str || typeof str !== "string") {
-            return { valid: false, error: "Entrada vacía", isExpression: false }
+            return { valid: false, error: I18n.t("lockscreen.expr.empty_input", "Empty input"), isExpression: false }
         }
         var s = str.trim()
         if (s === "") {
@@ -335,7 +335,7 @@ Item {
                 if (firstParsed && LockFunctions.has(firstParsed.fn)) {
                     var meta = LockFunctions.get(firstParsed.fn)
                     if (meta && firstParsed.args.length < meta.minArgs) {
-                        return { valid: false, error: firstParsed.fn + "() requiere al menos " + meta.minArgs + " argumento(s)", isExpression: true }
+                        return { valid: false, error: I18n.t("lockscreen.expr.min_args", "%1() requires at least %2 argument(s)").replace("%1", firstParsed.fn).replace("%2", String(meta.minArgs)), isExpression: true }
                     }
                     return { valid: true, error: "", isExpression: true }
                 }
@@ -343,13 +343,13 @@ Item {
             var qIdx = s.indexOf("?")
             if (qIdx !== -1 && s.indexOf(":", qIdx) !== -1) {
                 var condPart = s.slice(0, qIdx).trim()
-                var condCheck = LockExprCore.parseWithError(condPart)
+                var condCheck = LockExprCore.parseWithError(condPart, I18n)
                 if (!condCheck.ast) {
-                    return { valid: false, error: condCheck.error || "Condición inválida en ternario", isExpression: true }
+                    return { valid: false, error: condCheck.error || I18n.t("lockscreen.expr.invalid_ternary_cond", "Invalid ternary condition"), isExpression: true }
                 }
                 return { valid: true, error: "", isExpression: true }
             }
-            return { valid: false, error: "Color o función inválida (usa #hex, clave de tema o función)", isExpression: false }
+            return { valid: false, error: I18n.t("lockscreen.expr.invalid_color_fn", "Invalid color or function (use #hex, theme key or function)"), isExpression: false }
         }
 
         if (/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(s)) {
@@ -374,9 +374,9 @@ Item {
             }
         }
 
-        var res = LockExprCore.parseWithError(s)
+        var res = LockExprCore.parseWithError(s, I18n)
         if (!res.ast) {
-            return { valid: false, error: res.error || "Error de sintaxis", isExpression: false }
+            return { valid: false, error: res.error || I18n.t("lockscreen.expr.syntax_error", "Syntax error"), isExpression: false }
         }
         var fnErr = _validateAstFunctions(res.ast)
         if (fnErr !== "") {
@@ -892,7 +892,7 @@ Item {
             out = out.split("$BATTERY").join(b)
         }
         if (out.indexOf("$TRACK") !== -1) {
-            var tr = LockEnv.mediaTitle ? LockEnv.mediaTitle : "No Media"
+            var tr = LockEnv.mediaTitle ? LockEnv.mediaTitle : I18n.t("lockscreen.media_no_playback", "No Playback")
             out = out.split("$TRACK").join(tr)
         }
         if (out.indexOf("$ARTIST") !== -1) {
@@ -1103,7 +1103,7 @@ Item {
             if (keys.length >= engine._maxCmdCacheEntries && newCache[c] === undefined) {
                 delete newCache[keys[0]]
             }
-            newCache[c] = (code === 0 || res !== "") ? res : "[sin salida]"
+            newCache[c] = (code === 0 || res !== "") ? res : I18n.t("lockscreen.expr.no_output", "[no output]")
             engine.cmdCache = newCache
             engine.commandsUpdated()
 
@@ -1177,20 +1177,20 @@ Item {
         if (str.indexOf("{") === -1 || str.indexOf("}") === -1) return str
 
         if (!engine.allowCommands) {
-            return str.replace(/\{([^}]+)\}/g, "[comandos desactivados]")
+            return str.replace(/\{([^}]+)\}/g, I18n.t("lockscreen.expr.cmds_disabled", "[commands disabled]"))
         }
 
         return str.replace(/\{([^}]+)\}/g, function(match, cmd) {
             var c = cmd.trim()
             if (!isCommandAllowed(c)) {
-                return "[No permitido: comando no autorizado]"
+                return I18n.t("lockscreen.expr.cmd_not_allowed", "[Not allowed: unauthorized command]")
             }
             engine._usedCommands[c] = Date.now()
             if (engine.cmdCache[c] !== undefined) {
                 return engine.cmdCache[c]
             }
             Qt.callLater(function() { engine.requestCommand(c) })
-            return "[cargando...]"
+            return I18n.t("lockscreen.expr.cmd_loading", "[loading...]")
         })
     }
 

@@ -12,10 +12,10 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 6
 
-    SectionDivider { label: I18n.t("lockscreen.editor.mask_section_title", "Máscara de Recorte y Profundidad") }
+    SectionDivider { label: I18n.t("lockscreen.editor.mask_section_title", "Clipping & Depth Mask") }
 
     SquishySwitch {
-        label: I18n.t("lockscreen.editor.act_as_mask", "Actuar como Máscara")
+        label: I18n.t("lockscreen.editor.act_as_mask", "Act as Mask")
         checked: root.stateRef.isMask
         onToggled: val => {
             if (root.stateRef.selectedObjectId) {
@@ -35,7 +35,7 @@ ColumnLayout {
             spacing: 4
 
             Text {
-                text: I18n.t("lockscreen.editor.mask_mode_label", "Modo de Máscara:")
+                text: I18n.t("lockscreen.editor.mask_mode_label", "Mask Mode:")
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 10; bold: true }
             }
@@ -73,7 +73,7 @@ ColumnLayout {
                             }
                         }
                         Text {
-                            text: I18n.t("lockscreen.editor.mask_mode_clipping", "Recorte (Clipping)")
+                            text: I18n.t("lockscreen.editor.mask_mode_clipping", "Clipping Mask")
                             color: clipBtn.isCurrent ? Theme.accent : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 10; bold: clipBtn.isCurrent }
                         }
@@ -119,7 +119,7 @@ ColumnLayout {
                             }
                         }
                         Text {
-                            text: I18n.t("lockscreen.editor.mask_mode_cutout", "Calado (Cutout)")
+                            text: I18n.t("lockscreen.editor.mask_mode_cutout", "Cutout (Punch)")
                             color: cutBtn.isCurrent ? Theme.warning : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 10; bold: cutBtn.isCurrent }
                         }
@@ -139,8 +139,8 @@ ColumnLayout {
 
             Text {
                 text: (root.stateRef && root.stateRef.maskMode === "clipping")
-                    ? I18n.t("lockscreen.editor.mask_clipping_desc", "Los elementos vinculados solo se mostrarán dentro de los límites de esta forma.")
-                    : I18n.t("lockscreen.editor.mask_cutout_desc", "Esta forma perfora y oculta el contenido de los elementos vinculados que queden debajo.")
+                    ? I18n.t("lockscreen.editor.mask_clipping_desc", "Linked elements will only be visible within the bounds of this shape.")
+                    : I18n.t("lockscreen.editor.mask_cutout_desc", "This shape punches a hole, hiding any linked elements underneath it.")
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 9 }
                 wrapMode: Text.WordWrap
@@ -151,14 +151,14 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             Text {
-                text: "Elementos Objetivos a Recortar (" + (root.stateRef.maskTargetIds ? root.stateRef.maskTargetIds.length : (root.stateRef.maskTargetId ? 1 : 0)) + "):"
+                text: I18n.t("lockscreen.editor.inspector_ui.mask_targets_prefix", "Target Elements to Clip (%1)").replace("%1", (root.stateRef.maskTargetIds ? root.stateRef.maskTargetIds.length : (root.stateRef.maskTargetId ? 1 : 0))) + ":"
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 Layout.fillWidth: true
             }
 
             Text {
-                text: "Todos"
+                text: I18n.t("lockscreen.editor.hud.all", "All")
                 color: Theme.accent
                 font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                 MouseArea {
@@ -180,7 +180,7 @@ ColumnLayout {
             }
 
             Text {
-                text: "Limpiar"
+                text: I18n.t("lockscreen.editor.inspector_ui.clean_btn", "Clear")
                 color: Theme.danger
                 font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                 MouseArea {

@@ -620,7 +620,7 @@ Item {
             startMouseY = gp.y
             startPosX = root.localBasePosX
             startPosY = root.localBasePosY
-            root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.move") || "Mover elemento")
+            root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.move", "Move element"))
             root.stateRef.isInteracting = true
             root.stateRef.activeInteractionType = "drag"
 
@@ -993,7 +993,7 @@ Item {
                 origPosYRatio = root.stateRef.posY_ratio ?? 0.5
                 origGroupOffX = root.stateRef.groupOffsetX ?? 0
                 origGroupOffY = root.stateRef.groupOffsetY ?? 0
-                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.resize") || "Ajustar dimensiones")
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.resize", "Resize"))
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
@@ -1167,7 +1167,7 @@ Item {
                 origUniformScale = root.stateRef.uniformScale
                 startCurW = Math.max(2.0, root.curW)
                 startCurH = Math.max(2.0, root.curH)
-                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.scale") || "Escalar elemento")
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.scale", "Scale element"))
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "scale"
             }
@@ -1321,7 +1321,7 @@ Item {
                     var gp = mapToItem(null, mouse.x, mouse.y)
                     startAngle = Math.atan2(gp.y - pivotGlobal.y, gp.x - pivotGlobal.x) * (180.0 / Math.PI)
                     startObjRot = root.stateRef.rotation ?? 0.0
-                    root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.rotate") || "Rotar elemento")
+                    root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.rotate", "Rotate element"))
                     root.stateRef.isInteracting = true
                     root.stateRef.activeInteractionType = "rotate"
                 }
@@ -1428,7 +1428,7 @@ Item {
                 preventStealing: true
 
                 onPressed: mouse => {
-                    root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.edit_pivot") || "Ajustar Punto de Pivote")
+                    root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.edit_pivot", "Adjust Pivot Point"))
                     root.stateRef.isInteracting = true
                     root.stateRef.activeInteractionType = "pivot"
                 }

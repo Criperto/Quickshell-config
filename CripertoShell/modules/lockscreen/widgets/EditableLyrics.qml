@@ -26,7 +26,7 @@ WidgetWrapper {
         var lyr = LockEnv.currentLyric || ""
         if (lyr !== "") return lyr
         if (LockEnv.hasMedia && LockEnv.mediaTitle) return "♪ " + LockEnv.mediaTitle
-        if (root.isEditMode) return "♪ Letra sincronizada en vivo"
+        if (root.isEditMode) return I18n.t("lockscreen.widgets.lyrics_preview", "♪ Live synced lyrics")
         return ""
     }
 

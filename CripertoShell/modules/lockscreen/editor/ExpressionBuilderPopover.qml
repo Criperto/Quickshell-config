@@ -111,7 +111,7 @@ Item {
         var clean = studioRoot.draftExpr.trim()
         studioRoot.stateRef.setPropertyExpression(studioRoot.propKey, clean)
         if (clean !== "" && studioRoot.stateRef.notify) {
-            studioRoot.stateRef.notify(I18n.t("lockscreen.editor.fx_applied", "Expresión aplicada a ") + studioRoot.propLabel, "info")
+            studioRoot.stateRef.notify(I18n.t("lockscreen.editor.fx_applied", "Expression applied to ") + studioRoot.propLabel, "info")
         }
         studioRoot.stateRef.closeFxBuilder()
     }
@@ -139,37 +139,37 @@ Item {
     readonly property var studioVariables: {
         var _t = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var list = [
-            { name: "isPlaying",      val: String(LockEnv.isAudioPlaying),       desc: "Multimedia reproduciéndose (0/1)" },
-            { name: "hasMedia",       val: String(LockEnv.hasMedia),             desc: "Existe reproductor MPRIS activo" },
-            { name: "hasCover",       val: String(LockEnv.hasCover),             desc: "Canción tiene carátula" },
-            { name: "mediaProgress",  val: LockEnv.mediaProgress.toFixed(2),     desc: "Progreso canción (0.0 - 1.0)" },
-            { name: "mediaPosition",  val: Math.round(LockEnv.mediaPosition) + "s", desc: "Segundos transcurridos audio" },
-            { name: "mediaLength",    val: Math.round(LockEnv.mediaLength) + "s", desc: "Duración total audio" },
-            { name: "battery",        val: Math.round(LockEnv.batteryPercentage) + "%", desc: "Nivel batería (0 - 100)" },
-            { name: "isCharging",     val: String(LockEnv.isCharging),           desc: "Cargador conectado" },
-            { name: "volume",         val: Math.round(LockEnv.masterVolume) + "%", desc: "Volumen maestro (0 - 100)" },
-            { name: "isHovered",      val: "0/1",                                desc: "Cursor encima del elemento" },
-            { name: "isPressed",      val: "0/1",                                desc: "Botón presionado en hitbox" },
-            { name: "isCapsLock",     val: String(LockEnv.capsLockActive),       desc: "Bloq Mayús activo" },
-            { name: "isWrongPassword",val: String(LockEnv.isWrongPassword),      desc: "Error de autenticación activo" },
-            { name: "time",           val: "seg",                                desc: "Tiempo continuo animado" },
-            { name: "hour",           val: String(LockEnv.hour),                 desc: "Hora actual (0 - 23)" },
-            { name: "minute",         val: String(LockEnv.minute),               desc: "Minuto actual (0 - 59)" },
-            { name: "second",         val: String(LockEnv.second),               desc: "Segundo actual (0 - 59)" },
-            { name: "isMuted",        val: String(LockEnv.isMuted),              desc: "Audio maestro silenciado (0/1)" },
-            { name: "isRecording",    val: String(LockEnv.isRecording),          desc: "Grabación de pantalla activa (0/1)" },
-            { name: "isMicActive",    val: String(LockEnv.isMicActive),          desc: "Micrófono en uso (0/1)" },
-            { name: "notifCount",     val: String(LockEnv.notifCount),           desc: "Notificaciones sin leer" },
-            { name: "isDnd",          val: String(LockEnv.isDnd),                desc: "Modo No Molestar activo (0/1)" },
-            { name: "isNight",        val: String(LockEnv.isNight),              desc: "Noche / fase lunar (0/1)" },
-            { name: "dayProgress",    val: LockEnv.dayProgress.toFixed(2),       desc: "Progreso del día (0.0 - 1.0)" },
-            { name: "weatherTemp",    val: Math.round(LockEnv.weatherTemp) + "°", desc: "Temperatura actual del clima" },
-            { name: "passwordLength", val: String(LockEnv.passwordLength),       desc: "Longitud de contraseña actual" },
-            { name: "isTypingPassword", val: String(LockEnv.isTypingPassword),   desc: "Escribiendo contraseña (0/1)" },
-            { name: "authState",      val: LockEnv.authState,                    desc: "Estado Auth (idle|typing|checking|fail)" },
-            { name: "cpuUsage",       val: Math.round(LockEnv.cpuUsage) + "%",   desc: "Uso de CPU en vivo (0 - 100)" },
-            { name: "ramUsage",       val: Math.round(LockEnv.ramUsage) + "%",   desc: "Uso de RAM en vivo (0 - 100)" },
-            { name: "pi",             val: "3.1416",                             desc: "Constante Pi" }
+            { name: "isPlaying",      val: String(LockEnv.isAudioPlaying),       desc: I18n.t("lockscreen.expr.vars.isPlaying", "Media currently playing (0/1)") },
+            { name: "hasMedia",       val: String(LockEnv.hasMedia),             desc: I18n.t("lockscreen.expr.vars.hasMedia", "Active MPRIS player present") },
+            { name: "hasCover",       val: String(LockEnv.hasCover),             desc: I18n.t("lockscreen.expr.vars.hasCover", "Track has cover art") },
+            { name: "mediaProgress",  val: LockEnv.mediaProgress.toFixed(2),     desc: I18n.t("lockscreen.expr.vars.mediaProgress", "Track progress (0.0 - 1.0)") },
+            { name: "mediaPosition",  val: Math.round(LockEnv.mediaPosition) + "s", desc: I18n.t("lockscreen.expr.vars.mediaPosition", "Elapsed audio seconds") },
+            { name: "mediaLength",    val: Math.round(LockEnv.mediaLength) + "s", desc: I18n.t("lockscreen.expr.vars.mediaDuration", "Total audio duration") },
+            { name: "battery",        val: Math.round(LockEnv.batteryPercentage) + "%", desc: I18n.t("lockscreen.expr.vars.battery", "Battery level (0 - 100)") },
+            { name: "isCharging",     val: String(LockEnv.isCharging),           desc: I18n.t("lockscreen.expr.vars.isCharging", "Charger connected") },
+            { name: "volume",         val: Math.round(LockEnv.masterVolume) + "%", desc: I18n.t("lockscreen.expr.vars.volume", "Master volume (0 - 100)") },
+            { name: "isHovered",      val: "0/1",                                desc: I18n.t("lockscreen.expr.vars.isHovered", "Cursor over element") },
+            { name: "isPressed",      val: "0/1",                                desc: I18n.t("lockscreen.expr.vars.isPressed", "Button pressed in hitbox") },
+            { name: "isCapsLock",     val: String(LockEnv.capsLockActive),       desc: I18n.t("lockscreen.expr.vars.capsLockActive", "Caps Lock active") },
+            { name: "isWrongPassword",val: String(LockEnv.isWrongPassword),      desc: I18n.t("lockscreen.expr.vars.isWrongPassword", "Authentication error active") },
+            { name: "time",           val: "s",                                  desc: I18n.t("lockscreen.expr.vars.time", "Continuous animated time") },
+            { name: "hour",           val: String(LockEnv.hour),                 desc: I18n.t("lockscreen.expr.vars.hour", "Current hour (0 - 23)") },
+            { name: "minute",         val: String(LockEnv.minute),               desc: I18n.t("lockscreen.expr.vars.minute", "Current minute (0 - 59)") },
+            { name: "second",         val: String(LockEnv.second),               desc: I18n.t("lockscreen.expr.vars.second", "Current second (0 - 59)") },
+            { name: "isMuted",        val: String(LockEnv.isMuted),              desc: I18n.t("lockscreen.expr.vars.isMuted", "Master audio muted (0/1)") },
+            { name: "isRecording",    val: String(LockEnv.isRecording),          desc: I18n.t("lockscreen.expr.vars.isRecording", "Screen recording active (0/1)") },
+            { name: "isMicActive",    val: String(LockEnv.isMicActive),          desc: I18n.t("lockscreen.expr.vars.isMicActive", "Microphone in use (0/1)") },
+            { name: "notifCount",     val: String(LockEnv.notifCount),           desc: I18n.t("lockscreen.expr.vars.notifCount", "Unread notifications") },
+            { name: "isDnd",          val: String(LockEnv.isDnd),                desc: I18n.t("lockscreen.expr.vars.isDnd", "Do Not Disturb active (0/1)") },
+            { name: "isNight",        val: String(LockEnv.isNight),              desc: I18n.t("lockscreen.expr.vars.isNight", "Night / moon phase (0/1)") },
+            { name: "dayProgress",    val: LockEnv.dayProgress.toFixed(2),       desc: I18n.t("lockscreen.expr.vars.dayProgress", "Day progress (0.0 - 1.0)") },
+            { name: "weatherTemp",    val: Math.round(LockEnv.weatherTemp) + "°", desc: I18n.t("lockscreen.expr.vars.weatherTemp", "Current weather temperature") },
+            { name: "passwordLength", val: String(LockEnv.passwordLength),       desc: I18n.t("lockscreen.expr.vars.passwordLength", "Current password length") },
+            { name: "isTypingPassword", val: String(LockEnv.isTypingPassword),   desc: I18n.t("lockscreen.expr.vars.isTypingPassword", "Typing password (0/1)") },
+            { name: "authState",      val: LockEnv.authState,                    desc: I18n.t("lockscreen.expr.vars.authState", "Auth state (idle|typing|checking|fail)") },
+            { name: "cpuUsage",       val: Math.round(LockEnv.cpuUsage) + "%",   desc: I18n.t("lockscreen.expr.vars.cpuUsage", "Live CPU usage (0 - 100)") },
+            { name: "ramUsage",       val: Math.round(LockEnv.ramUsage) + "%",   desc: I18n.t("lockscreen.expr.vars.ramUsage", "Live RAM usage (0 - 100)") },
+            { name: "pi",             val: "3.1416",                             desc: I18n.t("lockscreen.expr.vars.pi", "Pi constant") }
         ]
         // Variables locales de grupo / state
         if (studioRoot.stateRef && studioRoot.stateRef.selectedObject && studioRoot.stateRef.selectedObject.groupId) {
@@ -181,7 +181,7 @@ Item {
                     list.unshift({
                         name: k,
                         val: String(LockStateStore.get(k, studioRoot.scopeId)),
-                        desc: "Estado local del grupo"
+                        desc: I18n.t("lockscreen.expr.var_local_state", "Local group state")
                     })
                 }
             }
@@ -191,25 +191,25 @@ Item {
 
     readonly property var studioRecipes: studioRoot.propKind === "color"
         ? [
-            { title: "Activo vs Apagado", expr: "isPlaying ? accent : muted", desc: "Acento al reproducir música" },
-            { title: "Morfeo Suave en Hover", expr: "morph(isHovered, text, accent, 180)", desc: "Interpola color al pasar cursor" },
-            { title: "Alerta Batería Baja", expr: "battery < 20 ? #ef4444 : accent", desc: "Rojo por debajo del 20%" },
-            { title: "Batería Gradual", expr: "mix(#ef4444, accent, clamp(battery / 100, 0, 1))", desc: "Mezcla continua por carga" },
-            { title: "Acento de Portada", expr: "isPlaying ? mediaAccent : alpha(text, 0.55)", desc: "Color dominante del álbum activo" },
-            { title: "Pulso Suave Acento", expr: "pulse(2200, accent, color3)", desc: "Latido armónico 2.2s" },
-            { title: "Alerta Grabación", expr: "isRecording ? #ef4444 : alpha(muted, 0.35)", desc: "Indicador reactivo de captura" },
-            { title: "Error de Contraseña", expr: "when(isWrongPassword, #ff5555, accent, 150)", desc: "Destello instantáneo en fallo" }
+            { title: I18n.t("lockscreen.expr.recipes.color_active_t", "Active vs Idle"), expr: "isPlaying ? accent : muted", desc: I18n.t("lockscreen.expr.recipes.color_active_d", "Accent color while playing music") },
+            { title: I18n.t("lockscreen.expr.recipes.color_hover_t", "Smooth Hover Morph"), expr: "morph(isHovered, text, accent, 180)", desc: I18n.t("lockscreen.expr.recipes.color_hover_d", "Interpolates color on hover") },
+            { title: I18n.t("lockscreen.expr.recipes.color_low_bat_t", "Low Battery Alert"), expr: "battery < 20 ? #ef4444 : accent", desc: I18n.t("lockscreen.expr.recipes.color_low_bat_d", "Red below 20%") },
+            { title: I18n.t("lockscreen.expr.recipes.color_bat_grad_t", "Gradual Battery"), expr: "mix(#ef4444, accent, clamp(battery / 100, 0, 1))", desc: I18n.t("lockscreen.expr.recipes.color_bat_grad_d", "Continuous mix by charge level") },
+            { title: I18n.t("lockscreen.expr.recipes.color_cover_accent_t", "Cover Accent"), expr: "isPlaying ? mediaAccent : alpha(text, 0.55)", desc: I18n.t("lockscreen.expr.recipes.color_cover_accent_d", "Dominant color of active album") },
+            { title: I18n.t("lockscreen.expr.recipes.color_pulse_t", "Soft Accent Pulse"), expr: "pulse(2200, accent, color3)", desc: I18n.t("lockscreen.expr.recipes.color_pulse_d", "Harmonic 2.2s pulse") },
+            { title: I18n.t("lockscreen.expr.recipes.color_rec_t", "Recording Alert"), expr: "isRecording ? #ef4444 : alpha(muted, 0.35)", desc: I18n.t("lockscreen.expr.recipes.color_rec_d", "Reactive capture indicator") },
+            { title: I18n.t("lockscreen.expr.recipes.color_pwd_err_t", "Password Error"), expr: "when(isWrongPassword, #ff5555, accent, 150)", desc: I18n.t("lockscreen.expr.recipes.color_pwd_err_d", "Instant flash on failure") }
         ]
         : [
-            { title: "Oscilación Armónica", expr: "sin(time * 2) * 12", desc: "Flotación sinusoidal continua" },
-            { title: "Respiración en Reproducción", expr: "isPlaying ? (1.0 + sin(time * 3) * 0.05) : 1.0", desc: "Pulso sutil solo con audio" },
-            { title: "Barra Progreso Audio", expr: "mediaProgress * 304", desc: "Ancho dinámico por canción" },
-            { title: "Barra CPU Suavizada", expr: "remapClamp(cpuUsage, 0, 100, 8, 220)", desc: "Ancho continuo según uso de CPU" },
-            { title: "Onda Triangular Lenta", expr: "triangle(time, 4.0, 0.45, 1.0)", desc: "Brillo u opacidad lineal periódica" },
-            { title: "Escala Hover Smooth", expr: "morph(isHovered, 1.0, 1.08, 160, OutBack)", desc: "Zoom suave al pasar cursor" },
-            { title: "Entrada Única (Intro)", expr: "once(0.4, 1.0, 260, 0, OutBack)", desc: "Animación al aparecer lockscreen" },
-            { title: "Manecilla Segundero", expr: "second * 6", desc: "Ángulo real del reloj analógico" },
-            { title: "Condicional con Audio", expr: "when(isPlaying, 1.0, 0.35, 200)", desc: "Opacidad o factor reactivo" }
+            { title: I18n.t("lockscreen.expr.recipes.num_osc_t", "Harmonic Oscillation"), expr: "sin(time * 2) * 12", desc: I18n.t("lockscreen.expr.recipes.num_osc_d", "Continuous sinusoidal float") },
+            { title: I18n.t("lockscreen.expr.recipes.num_breathe_t", "Breathing on Playback"), expr: "isPlaying ? (1.0 + sin(time * 3) * 0.05) : 1.0", desc: I18n.t("lockscreen.expr.recipes.num_breathe_d", "Subtle pulse only with audio") },
+            { title: I18n.t("lockscreen.expr.recipes.num_media_bar_t", "Audio Progress Bar"), expr: "mediaProgress * 304", desc: I18n.t("lockscreen.expr.recipes.num_media_bar_d", "Dynamic width per track") },
+            { title: I18n.t("lockscreen.expr.recipes.num_cpu_bar_t", "Smoothed CPU Bar"), expr: "remapClamp(cpuUsage, 0, 100, 8, 220)", desc: I18n.t("lockscreen.expr.recipes.num_cpu_bar_d", "Continuous width by CPU usage") },
+            { title: I18n.t("lockscreen.expr.recipes.num_tri_t", "Slow Triangle Wave"), expr: "triangle(time, 4.0, 0.45, 1.0)", desc: I18n.t("lockscreen.expr.recipes.num_tri_d", "Periodic linear brightness or opacity") },
+            { title: I18n.t("lockscreen.expr.recipes.num_hover_scale_t", "Smooth Hover Scale"), expr: "morph(isHovered, 1.0, 1.08, 160, OutBack)", desc: I18n.t("lockscreen.expr.recipes.num_hover_scale_d", "Smooth zoom on hover") },
+            { title: I18n.t("lockscreen.expr.recipes.num_intro_t", "One-Shot Intro"), expr: "once(0.4, 1.0, 260, 0, OutBack)", desc: I18n.t("lockscreen.expr.recipes.num_intro_d", "Animation when lockscreen appears") },
+            { title: I18n.t("lockscreen.expr.recipes.num_clock_sec_t", "Second Hand"), expr: "second * 6", desc: I18n.t("lockscreen.expr.recipes.num_clock_sec_d", "True analog clock angle") },
+            { title: I18n.t("lockscreen.expr.recipes.num_audio_cond_t", "Audio Conditional"), expr: "when(isPlaying, 1.0, 0.35, 200)", desc: I18n.t("lockscreen.expr.recipes.num_audio_cond_d", "Reactive opacity or factor") }
         ]
 
     readonly property var catalogFunctions: {
@@ -288,14 +288,14 @@ Item {
                     Layout.fillWidth: true
                     spacing: 0
                     Text {
-                        text: "Studio [fx] · " + studioRoot.propLabel
+                        text: I18n.t("lockscreen.expr.studio_prefix", "Studio [fx] · ") + studioRoot.propLabel
                         color: Theme.text
                         font { family: Theme.fontFamily; pixelSize: 12; bold: true }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
                     Text {
-                        text: "Propiedad: " + studioRoot.propKey + " (" + (studioRoot.propKind === "color" ? "Color" : "Numérica") + ")"
+                        text: I18n.t("lockscreen.expr.prop_label", "Property: ") + studioRoot.propKey + " (" + (studioRoot.propKind === "color" ? I18n.t("lockscreen.expr.mode_color", "Color") : I18n.t("lockscreen.expr.mode_numeric", "Numeric")) + ")"
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 9 }
                         elide: Text.ElideRight
@@ -386,7 +386,7 @@ Item {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: studioRoot.propKind === "color" ? "Ej: isPlaying ? accent : muted" : "Ej: sin(time * 2) * 10"
+                        text: studioRoot.propKind === "color" ? I18n.t("lockscreen.expr.ph_color", "Ex: isPlaying ? accent : muted") : I18n.t("lockscreen.expr.ph_numeric", "Ex: sin(time * 2) * 10")
                         color: Theme.muted
                         opacity: 0.55
                         font: exprField.font
@@ -408,7 +408,7 @@ Item {
                 Text {
                     id: errTxt
                     anchors { fill: parent; margins: 6 }
-                    text: studioRoot.validation.error || "Expresión inválida"
+                    text: studioRoot.validation.error || I18n.t("lockscreen.expr.invalid_expr", "Invalid expression")
                     color: Theme.danger
                     font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                     wrapMode: Text.WordWrap
@@ -422,10 +422,10 @@ Item {
 
                 Repeater {
                     model: [
-                        { id: 0, label: "Recetas" },
-                        { id: 1, label: "Variables" },
-                        { id: 2, label: "Funciones" },
-                        { id: 3, label: "Física" }
+                        { id: 0, label: I18n.t("lockscreen.expr.tab_recipes", "Recipes") },
+                        { id: 1, label: I18n.t("lockscreen.expr.tab_variables", "Variables") },
+                        { id: 2, label: I18n.t("lockscreen.expr.tab_functions", "Functions") },
+                        { id: 3, label: I18n.t("lockscreen.expr.tab_physics", "Physics") }
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -463,7 +463,7 @@ Item {
             Rule9TextInput {
                 visible: studioRoot.activeStudioTab === 1 || studioRoot.activeStudioTab === 2
                 text: studioRoot.searchFilter
-                placeholder: studioRoot.activeStudioTab === 1 ? "Filtrar variables…" : "Filtrar funciones…"
+                placeholder: studioRoot.activeStudioTab === 1 ? I18n.t("lockscreen.expr.filter_vars", "Filter variables…") : I18n.t("lockscreen.expr.filter_funcs", "Filter functions…")
                 showClearBtn: true
                 onTextModified: t => studioRoot.searchFilter = t
             }
@@ -522,7 +522,7 @@ Item {
                                             Layout.fillWidth: true
                                         }
                                         Text {
-                                            text: "Usar"
+                                            text: I18n.t("lockscreen.expr.use_btn", "Use")
                                             color: Theme.accent
                                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                             visible: recHov.hovered
@@ -662,8 +662,9 @@ Item {
                                     }
 
                                     Text {
-                                        visible: (modelData.desc || "") !== ""
-                                        text: modelData.desc || ""
+                                        readonly property string fnDesc: modelData.name ? I18n.t("lockscreen.expr.funcs." + modelData.name.toLowerCase(), modelData.desc || "") : (modelData.desc || "")
+                                        visible: fnDesc !== ""
+                                        text: fnDesc
                                         color: Theme.muted
                                         font { family: Theme.fontFamily; pixelSize: 9 }
                                         wrapMode: Text.WordWrap
@@ -686,7 +687,7 @@ Item {
                             spacing: 8
 
                             Text {
-                                text: "Suaviza los saltos cuando la fórmula cambia de valor (como en condicionales, música o hover)."
+                                text: I18n.t("lockscreen.expr.physics_help", "Smooths jumps when the formula changes value (such as conditionals, music, or hover).")
                                 color: Theme.muted
                                 font { family: Theme.fontFamily; pixelSize: 9 }
                                 wrapMode: Text.WordWrap
@@ -698,10 +699,10 @@ Item {
                                 spacing: 6
 
                                 readonly property var motionPresets: [
-                                    { label: "Directo (Sin Resorte)", mode: "instant", k: 0, d: 0, m: 1 },
-                                    { label: "Spring Suave", mode: "spring", k: 7.5, d: 0.92, m: 0.5 },
-                                    { label: "Spring Reactivo", mode: "spring", k: 12.0, d: 0.85, m: 0.8 },
-                                    { label: "Spring Rebote", mode: "spring", k: 16.0, d: 0.50, m: 1.0 }
+                                    { label: I18n.t("lockscreen.expr.spring_direct", "Direct (No Spring)"), mode: "instant", k: 0, d: 0, m: 1 },
+                                    { label: I18n.t("lockscreen.expr.spring_soft", "Soft Spring"), mode: "spring", k: 7.5, d: 0.92, m: 0.5 },
+                                    { label: I18n.t("lockscreen.expr.spring_reactive", "Reactive Spring"), mode: "spring", k: 12.0, d: 0.85, m: 0.8 },
+                                    { label: I18n.t("lockscreen.expr.spring_bouncy", "Bouncy Spring"), mode: "spring", k: 16.0, d: 0.50, m: 1.0 }
                                 ]
 
                                 Repeater {
@@ -754,7 +755,7 @@ Item {
                                 spacing: 6
 
                                 KitchenSinkSlider {
-                                    label: "Rigidez (Stiffness)"
+                                    label: I18n.t("lockscreen.expr.stiffness", "Stiffness")
                                     value: studioRoot.curSpringK
                                     from: 2.0; to: 30.0; stepSize: 0.5; decimals: 1
                                     onValueModified: val => {
@@ -770,7 +771,7 @@ Item {
                                     }
                                 }
                                 KitchenSinkSlider {
-                                    label: "Amortiguación (Damping)"
+                                    label: I18n.t("lockscreen.expr.damping", "Damping")
                                     value: studioRoot.curSpringDamping
                                     from: 0.2; to: 1.5; stepSize: 0.02; decimals: 2
                                     onValueModified: val => {
@@ -786,7 +787,7 @@ Item {
                                     }
                                 }
                                 KitchenSinkSlider {
-                                    label: "Masa (Inercia)"
+                                    label: I18n.t("lockscreen.expr.mass", "Mass (Inertia)")
                                     value: studioRoot.curSpringMass
                                     from: 0.2; to: 2.5; stepSize: 0.05; decimals: 2
                                     onValueModified: val => {

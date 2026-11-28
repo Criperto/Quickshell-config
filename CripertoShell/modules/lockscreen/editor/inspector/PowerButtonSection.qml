@@ -12,7 +12,7 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 10
 
-    SectionDivider { label: "Acción de Energía" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.pwr_action", "Power Action") }
 
     GridLayout {
         columns: 2
@@ -21,10 +21,10 @@ ColumnLayout {
         columnSpacing: 6
 
         readonly property var actions: [
-            { id: "shutdown", label: "Apagar", icon: "shutdown.svg" },
-            { id: "reboot", label: "Reiniciar", icon: "reboot.svg" },
-            { id: "suspend", label: "Suspender", icon: "suspend.svg" },
-            { id: "logout", label: "Cerrar sesión", icon: "logout.svg" }
+            { id: "shutdown", label: I18n.t("lockscreen.editor.wpop.pwr_shut_n", "Shut Down"), icon: "shutdown.svg" },
+            { id: "reboot", label: I18n.t("lockscreen.editor.wpop.pwr_reboot_n", "Reboot"), icon: "reboot.svg" },
+            { id: "suspend", label: I18n.t("lockscreen.editor.wpop.pwr_susp_n", "Suspend"), icon: "suspend.svg" },
+            { id: "logout", label: I18n.t("lockscreen.editor.wpop.pwr_log_n", "Log Out"), icon: "logout.svg" }
         ]
 
         Repeater {
@@ -90,10 +90,10 @@ ColumnLayout {
         }
     }
 
-    SectionDivider { label: "Interacción del Botón" }
+    SectionDivider { label: I18n.t("lockscreen.editor.wsec.btn_interaction", "Button Interaction") }
 
     SquishySwitch {
-        label: "Animación Hover y Presionado"
+        label: I18n.t("lockscreen.editor.wsec.hover_press_anim", "Hover & Press Animation")
         checked: root.stateRef ? root.stateRef.hoverPressEffects : true
         onToggled: val => {
             if (root.stateRef) {
@@ -103,7 +103,7 @@ ColumnLayout {
     }
 
     Text {
-        text: "Habilita o deshabilita las animaciones de escala y brillo al interactuar con el botón. La solicitud de contraseña previa se configura mediante 'requirePowerAuth' en config/lockscreen.conf."
+        text: I18n.t("lockscreen.editor.wsec.pwr_btn_desc", "Enables or disables scale and brightness animations when interacting with the button. Pre-action password confirmation is configured via 'requirePowerAuth' in config/lockscreen.conf.")
         color: Theme.muted
         font { family: Theme.fontFamily; pixelSize: 10 }
         wrapMode: Text.WordWrap

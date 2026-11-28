@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "Không khả dụng (chế độ dự phòng)",
     "pkg_label": "Gói",
     "feature_qs_helper": "Trình trợ giúp gốc (qs-helper)"
+  },
+  "devices": {
+    "battery": "Pin"
   }
 }

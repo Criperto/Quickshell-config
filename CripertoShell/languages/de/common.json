@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "Nicht verfügbar (Fallback-Modus)",
     "pkg_label": "Paket",
     "feature_qs_helper": "Nativer Helper (qs-helper)"
+  },
+  "devices": {
+    "battery": "Akku"
   }
 }

@@ -28,7 +28,7 @@ ColumnLayout {
             var varName = k.slice(pipe + 1)
             if (LockStateStore.reservedBuiltins && LockStateStore.reservedBuiltins[varName]) continue
 
-            var sName = "Global"
+            var sName = I18n.t("lockscreen.editor.sim.global_scope", "Global")
             if (sId !== "@" && root.stateRef && root.stateRef.objects) {
                 for (var oi = 0; oi < root.stateRef.objects.length; oi++) {
                     var obj = root.stateRef.objects[oi]
@@ -164,22 +164,22 @@ ColumnLayout {
     readonly property var systemVarsDefinitions: [
         {
             key: "hasMedia",
-            label: "Hay Música Activa (hasMedia)",
+            label: I18n.t("lockscreen.editor.sim.v_hasMedia", "Media Active (hasMedia)"),
             type: "bool"
         },
         {
             key: "hasCover",
-            label: "Carátula Disponible (hasCover)",
+            label: I18n.t("lockscreen.editor.sim.v_hasCover", "Cover Available (hasCover)"),
             type: "bool"
         },
         {
             key: "isPlaying",
-            label: "Reproduciendo Música (isPlaying)",
+            label: I18n.t("lockscreen.editor.sim.v_isPlaying", "Playing Music (isPlaying)"),
             type: "bool"
         },
         {
             key: "mediaProgress",
-            label: "Progreso Multimedia (mediaProgress)",
+            label: I18n.t("lockscreen.editor.sim.v_mediaProgress", "Media Progress (mediaProgress)"),
             type: "slider",
             from: 0.0,
             to: 1.0,
@@ -189,27 +189,27 @@ ColumnLayout {
         },
         {
             key: "isShuffle",
-            label: "Modo Shuffle / Aleatorio (isShuffle)",
+            label: I18n.t("lockscreen.editor.sim.v_isShuffle", "Shuffle Mode (isShuffle)"),
             type: "bool"
         },
         {
             key: "isLoop",
-            label: "Modo Repetición (isLoop)",
+            label: I18n.t("lockscreen.editor.sim.v_isLoop", "Repeat Mode (isLoop)"),
             type: "loop"
         },
         {
             key: "canNext",
-            label: "Puede Avanzar Pista (canNext)",
+            label: I18n.t("lockscreen.editor.sim.v_canNext", "Can Skip Next (canNext)"),
             type: "bool"
         },
         {
             key: "canPrev",
-            label: "Puede Retroceder Pista (canPrev)",
+            label: I18n.t("lockscreen.editor.sim.v_canPrev", "Can Skip Previous (canPrev)"),
             type: "bool"
         },
         {
             key: "battery",
-            label: "Nivel de Batería (battery)",
+            label: I18n.t("lockscreen.editor.sim.v_battery", "Battery Level (battery)"),
             type: "slider",
             from: 0,
             to: 100,
@@ -219,12 +219,12 @@ ColumnLayout {
         },
         {
             key: "isCharging",
-            label: "Batería Cargando (isCharging)",
+            label: I18n.t("lockscreen.editor.sim.v_isCharging", "Battery Charging (isCharging)"),
             type: "bool"
         },
         {
             key: "volume",
-            label: "Volumen Maestro (volume)",
+            label: I18n.t("lockscreen.editor.sim.v_volume", "Master Volume (volume)"),
             type: "slider",
             from: 0.0,
             to: 1.0,
@@ -234,17 +234,17 @@ ColumnLayout {
         },
         {
             key: "isCapsLock",
-            label: "Bloq Mayús Activo (capsLockActive)",
+            label: I18n.t("lockscreen.editor.sim.v_capsLock", "Caps Lock Active (capsLockActive)"),
             type: "bool"
         },
         {
             key: "isWrongPassword",
-            label: "Error de Contraseña (isWrongPassword)",
+            label: I18n.t("lockscreen.editor.sim.v_wrongPwd", "Password Error (isWrongPassword)"),
             type: "bool"
         },
         {
             key: "hour",
-            label: "Hora del Reloj (hour)",
+            label: I18n.t("lockscreen.editor.sim.v_hour", "Clock Hour (hour)"),
             type: "slider",
             from: 0,
             to: 23,
@@ -254,7 +254,7 @@ ColumnLayout {
         },
         {
             key: "minute",
-            label: "Minuto del Reloj (minute)",
+            label: I18n.t("lockscreen.editor.sim.v_minute", "Clock Minute (minute)"),
             type: "slider",
             from: 0,
             to: 59,
@@ -264,7 +264,7 @@ ColumnLayout {
         },
         {
             key: "second",
-            label: "Segundo del Reloj (second)",
+            label: I18n.t("lockscreen.editor.sim.v_second", "Clock Second (second)"),
             type: "slider",
             from: 0,
             to: 59,
@@ -274,22 +274,22 @@ ColumnLayout {
         },
         {
             key: "isMuted",
-            label: "Audio Silenciado (isMuted)",
+            label: I18n.t("lockscreen.editor.sim.v_isMuted", "Audio Muted (isMuted)"),
             type: "bool"
         },
         {
             key: "isRecording",
-            label: "Grabación Activa (isRecording)",
+            label: I18n.t("lockscreen.editor.sim.v_isRec", "Recording Active (isRecording)"),
             type: "bool"
         },
         {
             key: "isMicActive",
-            label: "Micrófono Activo (isMicActive)",
+            label: I18n.t("lockscreen.editor.sim.v_isMic", "Microphone Active (isMicActive)"),
             type: "bool"
         },
         {
             key: "notifCount",
-            label: "Notificaciones (notifCount)",
+            label: I18n.t("lockscreen.editor.sim.v_notifs", "Notifications (notifCount)"),
             type: "slider",
             from: 0,
             to: 20,
@@ -299,17 +299,17 @@ ColumnLayout {
         },
         {
             key: "isDnd",
-            label: "No Molestar (isDnd)",
+            label: I18n.t("lockscreen.editor.sim.v_isDnd", "Do Not Disturb (isDnd)"),
             type: "bool"
         },
         {
             key: "isNight",
-            label: "Modo Nocturno (isNight)",
+            label: I18n.t("lockscreen.editor.sim.v_isNight", "Night Mode (isNight)"),
             type: "bool"
         },
         {
             key: "dayProgress",
-            label: "Progreso del Día (dayProgress)",
+            label: I18n.t("lockscreen.editor.sim.v_dayProg", "Day Progress (dayProgress)"),
             type: "slider",
             from: 0.0,
             to: 1.0,
@@ -319,7 +319,7 @@ ColumnLayout {
         },
         {
             key: "weatherTemp",
-            label: "Temperatura Clima (weatherTemp)",
+            label: I18n.t("lockscreen.editor.sim.v_weatherTemp", "Weather Temp (weatherTemp)"),
             type: "slider",
             from: -20,
             to: 45,
@@ -329,7 +329,7 @@ ColumnLayout {
         },
         {
             key: "passwordLength",
-            label: "Longitud Contraseña (passwordLength)",
+            label: I18n.t("lockscreen.editor.sim.v_pwdLen", "Password Length (passwordLength)"),
             type: "slider",
             from: 0,
             to: 24,
@@ -339,17 +339,17 @@ ColumnLayout {
         },
         {
             key: "isTypingPassword",
-            label: "Escribiendo Clave (isTypingPassword)",
+            label: I18n.t("lockscreen.editor.sim.v_isTyping", "Typing Password (isTypingPassword)"),
             type: "bool"
         },
         {
             key: "authState",
-            label: "Estado Autenticación (authState)",
+            label: I18n.t("lockscreen.editor.sim.v_authState", "Auth State (authState)"),
             type: "auth"
         },
         {
             key: "cpuUsage",
-            label: "Uso de CPU (cpuUsage)",
+            label: I18n.t("lockscreen.editor.sim.v_cpu", "CPU Usage (cpuUsage)"),
             type: "slider",
             from: 0,
             to: 100,
@@ -359,7 +359,7 @@ ColumnLayout {
         },
         {
             key: "ramUsage",
-            label: "Uso de RAM (ramUsage)",
+            label: I18n.t("lockscreen.editor.sim.v_ram", "RAM Usage (ramUsage)"),
             type: "slider",
             from: 0,
             to: 100,
@@ -370,7 +370,7 @@ ColumnLayout {
     ]
 
     // 1. banner de modo preview interactivo [f8]
-    SectionDivider { label: "Modo de Prueba" }
+    SectionDivider { label: I18n.t("lockscreen.editor.sim.test_mode_sec", "Test Mode") }
 
     Rectangle {
         Layout.fillWidth: true
@@ -411,7 +411,7 @@ ColumnLayout {
                     spacing: 1
 
                     Text {
-                        text: "Modo Preview Interactivo [F8]"
+                        text: I18n.t("lockscreen.editor.sim.preview_interactive", "Interactive Preview Mode [F8]")
                         color: root.stateRef.passwordTestingActive ? Theme.accent : Theme.text
                         font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                         Layout.fillWidth: true
@@ -419,7 +419,7 @@ ColumnLayout {
                     }
 
                     Text {
-                        text: root.stateRef.passwordTestingActive ? "Activo: clics y animaciones en vivo" : "Permite probar clics, mini/expandido y password"
+                        text: root.stateRef.passwordTestingActive ? I18n.t("lockscreen.editor.sim.preview_active_desc", "Active: live clicks and animations") : I18n.t("lockscreen.editor.sim.preview_idle_desc", "Allows testing clicks, mini/expanded and password")
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 9 }
                         Layout.fillWidth: true
@@ -438,11 +438,11 @@ ColumnLayout {
     }
 
     // 2. ESTADOS LOCALES (LockStateStore)
-    SectionDivider { label: "Estados Locales (LockStateStore)" }
+    SectionDivider { label: I18n.t("lockscreen.editor.sim.local_states_sec", "Local States (LockStateStore)") }
 
     Text {
         visible: root.localStatesList.length === 0
-        text: "No se detectaron variables de estado locales en este preset. Se crean definiendo 'state' en grupos o con acciones flip/set_state."
+        text: I18n.t("lockscreen.editor.sim.no_local_states", "No local state variables detected in this preset. Create them by defining 'state' in groups or with flip/set_state actions.")
         color: Theme.muted
         font { family: Theme.fontFamily; pixelSize: 10 }
         wrapMode: Text.WordWrap
@@ -533,7 +533,7 @@ ColumnLayout {
                                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                             }
                             Text {
-                                text: modelData.curVal === 0 ? "Activar (1)" : "Desactivar (0)"
+                                text: modelData.curVal === 0 ? I18n.t("lockscreen.editor.sim.enable_1", "Enable (1)") : I18n.t("lockscreen.editor.sim.disable_0", "Disable (0)")
                                 color: Theme.accent
                                 font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                             }
@@ -611,7 +611,7 @@ ColumnLayout {
     }
 
     // 3. VARIABLES DEL SISTEMA (LockEnv & Simulación)
-    SectionDivider { label: "Variables de Sistema (LockEnv)" }
+    SectionDivider { label: I18n.t("lockscreen.editor.sim.sys_vars_sec", "System Variables (LockEnv)") }
 
     Repeater {
         model: root.systemVarsDefinitions
@@ -697,7 +697,7 @@ ColumnLayout {
                         Text {
                             id: usedTxt
                             anchors.centerIn: parent
-                            text: "En uso"
+                            text: I18n.t("lockscreen.editor.sim.in_use", "In use")
                             color: Theme.accent
                             font { family: Theme.fontFamily; pixelSize: 8; bold: true }
                         }
@@ -732,7 +732,7 @@ ColumnLayout {
                     spacing: 6
 
                     Text {
-                        text: Boolean(sysVarCard.currentVal) ? "Estado: 1 (Verdadero)" : "Estado: 0 (Falso)"
+                        text: Boolean(sysVarCard.currentVal) ? I18n.t("lockscreen.editor.sim.state_true", "State: 1 (True)") : I18n.t("lockscreen.editor.sim.state_false", "State: 0 (False)")
                         color: Boolean(sysVarCard.currentVal) ? Theme.accent : Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 10 }
                         Layout.fillWidth: true
@@ -777,9 +777,9 @@ ColumnLayout {
                         }
                     }
 
-                    LoopChip { loopVal: 0; label: "No Loop (0)" }
-                    LoopChip { loopVal: 1; label: "Pista (1)" }
-                    LoopChip { loopVal: 2; label: "Lista (2)" }
+                    LoopChip { loopVal: 0; label: I18n.t("lockscreen.editor.sim.loop_0", "No Loop (0)") }
+                    LoopChip { loopVal: 1; label: I18n.t("lockscreen.editor.sim.loop_1", "Track (1)") }
+                    LoopChip { loopVal: 2; label: I18n.t("lockscreen.editor.sim.loop_2", "Playlist (2)") }
                 }
 
                 // Control según tipo: Auth State Selector
@@ -855,7 +855,7 @@ ColumnLayout {
                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
             }
             Text {
-                text: "Restablecer Todas las Simulaciones"
+                text: I18n.t("lockscreen.editor.sim.reset_all", "Reset All Simulations")
                 color: Theme.warning
                 font { family: Theme.fontFamily; pixelSize: 11; bold: true }
             }

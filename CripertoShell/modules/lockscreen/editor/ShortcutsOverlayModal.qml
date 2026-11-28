@@ -60,7 +60,7 @@ Item {
                 }
 
                 Text {
-                    text: I18n.t("lockscreen.editor.shortcuts_title", "Atajos de Teclado y Ratón")
+                    text: I18n.t("lockscreen.editor.shortcuts_title", "Keyboard & Mouse Shortcuts")
                     color: Theme.text
                     font { family: Theme.fontFamilyDisplay; pixelSize: 14; bold: true }
                     Layout.fillWidth: true
@@ -109,38 +109,38 @@ Item {
 
                     readonly property var groups: [
                         {
-                            title: "Paneles y Vista",
+                            title: I18n.t("lockscreen.editor.shortcuts.cat_panels", "Panels & View"),
                             items: [
-                                { k: "F1 / Ctrl+H", d: "Ocultar barra inferior" },
-                                { k: "F2 / H", d: "Ocultar HUD y probar fondo" },
-                                { k: "F3 / L", d: "Mostrar u ocultar Capas" },
-                                { k: "F4 / P", d: "Mostrar u ocultar Inspector" },
-                                { k: "F5 / G", d: "Guías de composición" },
-                                { k: "F6 / R", d: "Restablecer Zoom y Paneo" },
-                                { k: "F7 / X", d: "Previsualizar Parallax" },
-                                { k: "F8 / T", d: "Probar campo de contraseña" }
+                                { k: "F1 / Ctrl+H", d: I18n.t("lockscreen.editor.shortcuts.hide_bar", "Hide bottom bar") },
+                                { k: "F2 / H", d: I18n.t("lockscreen.editor.shortcuts.hide_hud", "Hide HUD and preview background") },
+                                { k: "F3 / L", d: I18n.t("lockscreen.editor.shortcuts.toggle_layers", "Show or hide Layers") },
+                                { k: "F4 / P", d: I18n.t("lockscreen.editor.shortcuts.toggle_inspector", "Show or hide Inspector") },
+                                { k: "F5 / G", d: I18n.t("lockscreen.editor.shortcuts.comp_guides", "Composition guides") },
+                                { k: "F6 / R", d: I18n.t("lockscreen.editor.shortcuts.reset_view", "Reset Zoom and Pan") },
+                                { k: "F7 / X", d: I18n.t("lockscreen.editor.shortcuts.preview_parallax", "Preview Parallax") },
+                                { k: "F8 / T", d: I18n.t("lockscreen.editor.shortcuts.test_pwd", "Test password field") }
                             ]
                         },
                         {
-                            title: "Edición y Selección",
+                            title: I18n.t("lockscreen.editor.shortcuts.cat_edit", "Editing & Selection"),
                             items: [
-                                { k: "Ctrl + S", d: "Guardar preset actual" },
-                                { k: "Ctrl + Z / Y", d: "Deshacer / Rehacer" },
-                                { k: "Ctrl + C / V", d: "Copiar / Pegar elemento" },
-                                { k: "Ctrl + D", d: "Duplicar selección" },
-                                { k: "Ctrl + G", d: "Agrupar selección" },
-                                { k: "Supr", d: "Eliminar elemento" },
-                                { k: "Flechas", d: "Mover 1px (Shift: 10px)" },
-                                { k: "[ / ]", d: "Subir o bajar orden de capa" }
+                                { k: "Ctrl + S", d: I18n.t("lockscreen.editor.shortcuts.save_preset", "Save current preset") },
+                                { k: "Ctrl + Z / Y", d: I18n.t("lockscreen.editor.shortcuts.undo_redo", "Undo / Redo") },
+                                { k: "Ctrl + C / V", d: I18n.t("lockscreen.editor.shortcuts.copy_paste", "Copy / Paste element") },
+                                { k: "Ctrl + D", d: I18n.t("lockscreen.editor.shortcuts.duplicate", "Duplicate selection") },
+                                { k: "Ctrl + G", d: I18n.t("lockscreen.editor.shortcuts.group", "Group selection") },
+                                { k: I18n.t("lockscreen.editor.shortcuts.key_del", "Del"), d: I18n.t("lockscreen.editor.shortcuts.delete", "Delete element") },
+                                { k: I18n.t("lockscreen.editor.shortcuts.key_arrows", "Arrows"), d: I18n.t("lockscreen.editor.shortcuts.nudge", "Move 1px (Shift: 10px)") },
+                                { k: "[ / ]", d: I18n.t("lockscreen.editor.shortcuts.reorder", "Move layer order up or down") }
                             ]
                         },
                         {
-                            title: "Lienzo y Navegación",
+                            title: I18n.t("lockscreen.editor.shortcuts.cat_canvas", "Canvas & Navigation"),
                             items: [
-                                { k: "Ctrl + Rueda", d: "Zoom hacia el cursor" },
-                                { k: "Espacio + Arrastrar", d: "Mover lienzo libremente" },
-                                { k: "Shift + Arrastrar", d: "Mover con eje bloqueado" },
-                                { k: "Esc", d: "Deseleccionar o salir de prueba" }
+                                { k: I18n.t("lockscreen.editor.shortcuts.key_ctrl_wheel", "Ctrl + Wheel"), d: I18n.t("lockscreen.editor.shortcuts.zoom_wheel", "Zoom toward cursor") },
+                                { k: I18n.t("lockscreen.editor.shortcuts.key_space_drag", "Space + Drag"), d: I18n.t("lockscreen.editor.shortcuts.space_drag", "Pan canvas freely") },
+                                { k: I18n.t("lockscreen.editor.shortcuts.key_shift_drag", "Shift + Drag"), d: I18n.t("lockscreen.editor.shortcuts.shift_drag", "Move with axis locked") },
+                                { k: "Esc", d: I18n.t("lockscreen.editor.shortcuts.esc_deselect", "Deselect or exit test mode") }
                             ]
                         }
                     ]

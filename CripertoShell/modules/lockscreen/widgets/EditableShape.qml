@@ -184,7 +184,7 @@ WidgetWrapper {
 
     readonly property alias contentW: root.contentWidth
     readonly property alias contentH: root.contentHeight
-    objectDisplayName: (root.shapeData && root.shapeData.name) ? root.shapeData.name : "Forma"
+    objectDisplayName: (root.shapeData && root.shapeData.name) ? root.shapeData.name : I18n.t("lockscreen.widgets.unnamed_shape", "Shape")
 
 
     // Colores de Relleno y Trazado

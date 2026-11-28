@@ -181,5 +181,8 @@
     "env_qs_helper_missing": "ไม่พร้อมใช้งาน (โหมดสำรอง)",
     "pkg_label": "แพ็กเกจ",
     "feature_qs_helper": "ตัวช่วยเนทีฟ (qs-helper)"
+  },
+  "devices": {
+    "battery": "แบตเตอรี่"
   }
 }

@@ -60,12 +60,12 @@ ColumnLayout {
         root.stateRef.setPropertyMotion(effPropKey, null)
     }
 
-    SectionDivider { label: "Movimiento Cinemático (Spring)" }
+    SectionDivider { label: I18n.t("lockscreen.editor.motion.title", "Kinematic Motion (Spring)") }
 
     // Si no hay expresiones activas
     Text {
         visible: !root.hasExpressionProps
-        text: "Ninguna propiedad tiene expresión activa en este elemento. Asigne una expresión en los controles superiores para ajustar su física de resorte."
+        text: I18n.t("lockscreen.editor.motion.empty_hint", "No property has an active expression on this element. Assign an expression in the controls above to tune its spring physics.")
         color: Theme.muted
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
@@ -84,7 +84,7 @@ ColumnLayout {
             spacing: 4
 
             Text {
-                text: "Propiedad a configurar:"
+                text: I18n.t("lockscreen.editor.motion.prop_label", "Property to configure:")
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 10; bold: true }
             }
@@ -181,21 +181,21 @@ ColumnLayout {
             }
 
             PresetButton {
-                label: "Suave"
+                label: I18n.t("lockscreen.editor.motion.soft", "Soft")
                 pSpring: 6.0
                 pDamping: 0.8
                 pMass: 1.0
             }
 
             PresetButton {
-                label: "Ágil"
+                label: I18n.t("lockscreen.editor.motion.snappy", "Snappy")
                 pSpring: 14.0
                 pDamping: 0.7
                 pMass: 1.0
             }
 
             PresetButton {
-                label: "Rebote"
+                label: I18n.t("lockscreen.editor.motion.bouncy", "Bouncy")
                 pSpring: 10.0
                 pDamping: 0.35
                 pMass: 1.0
@@ -212,7 +212,7 @@ ColumnLayout {
 
                 Text {
                     anchors.centerIn: parent
-                    text: "Reset"
+                    text: I18n.t("lockscreen.editor.motion.reset", "Reset")
                     color: Theme.danger
                     font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 }
@@ -231,28 +231,28 @@ ColumnLayout {
 
         // 4 Sliders
         KitchenSinkSlider {
-            label: "Rigidez (Spring)"
+            label: I18n.t("lockscreen.editor.motion.spring", "Stiffness (Spring)")
             value: root.currentSpring
             from: 1.0; to: 50.0; stepSize: 0.5; decimals: 1
             onValueModified: val => root.updateMotion(val, root.currentDamping, root.currentMass, root.currentEpsilon)
         }
 
         KitchenSinkSlider {
-            label: "Amortiguación (Damping)"
+            label: I18n.t("lockscreen.editor.motion.damping", "Damping")
             value: root.currentDamping
             from: 0.05; to: 1.5; stepSize: 0.05; decimals: 2
             onValueModified: val => root.updateMotion(root.currentSpring, val, root.currentMass, root.currentEpsilon)
         }
 
         KitchenSinkSlider {
-            label: "Masa (Mass)"
+            label: I18n.t("lockscreen.editor.motion.mass", "Mass")
             value: root.currentMass
             from: 0.1; to: 5.0; stepSize: 0.1; decimals: 1
             onValueModified: val => root.updateMotion(root.currentSpring, root.currentDamping, val, root.currentEpsilon)
         }
 
         KitchenSinkSlider {
-            label: "Umbral de Parada (Epsilon)"
+            label: I18n.t("lockscreen.editor.motion.epsilon", "Stop Threshold (Epsilon)")
             value: root.currentEpsilon
             from: 0.0001; to: 5.0; stepSize: 0.001; decimals: 4
             onValueModified: val => root.updateMotion(root.currentSpring, root.currentDamping, root.currentMass, val)

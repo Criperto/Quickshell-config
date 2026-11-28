@@ -132,11 +132,11 @@ Item {
                     Text {
                         text: {
                             if (root.showingUtility) {
-                                if (root.effectiveUtilityMode === "simulator") return "Simulador de Estado"
-                                if (root.effectiveUtilityMode === "canvas") return "Lienzo y Guías"
-                                return "Presets de Lockscreen"
+                                if (root.effectiveUtilityMode === "simulator") return I18n.t("lockscreen.editor.inspector_ui.sim_title", "State Simulator")
+                                if (root.effectiveUtilityMode === "canvas") return I18n.t("lockscreen.editor.inspector_ui.guides_title", "Canvas & Guides")
+                                return I18n.t("lockscreen.editor.inspector_ui.presets_title", "Lockscreen Presets")
                             }
-                            return root.selObj ? (root.selObj.name || root.selObj.type) : "Inspector"
+                            return root.selObj ? (root.selObj.name || root.selObj.type) : I18n.t("lockscreen.editor.inspector", "Inspector")
                         }
                         color: Theme.text
                         font { family: Theme.fontFamily; pixelSize: 12; bold: true }
@@ -146,7 +146,7 @@ Item {
 
                     Text {
                         visible: !root.showingUtility && root.selObj !== null
-                        text: root.selObj ? ((root.selObj.type || "widget") + (root.isCurrentLocked ? " · Bloqueado" : "")) : ""
+                        text: root.selObj ? ((root.selObj.type || "widget") + (root.isCurrentLocked ? I18n.t("lockscreen.editor.inspector_ui.locked_suffix", " · Locked") : "")) : ""
                         color: root.isCurrentLocked ? Theme.warning : Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 9 }
                         elide: Text.ElideRight
@@ -202,9 +202,9 @@ Item {
                             }
                         }
 
-                        UtilBtn { modeId: "presets"; iconName: "folder.svg"; tipText: "Presets de pantalla" }
-                        UtilBtn { modeId: "simulator"; iconName: "apps.svg"; tipText: "Simulador de variables LockEnv" }
-                        UtilBtn { modeId: "canvas"; iconName: "center-focus.svg"; tipText: "Guías, snapping y encuadre" }
+                        UtilBtn { modeId: "presets"; iconName: "folder.svg"; tipText: I18n.t("lockscreen.editor.inspector_ui.presets_tab_tt", "Screen presets") }
+                        UtilBtn { modeId: "simulator"; iconName: "apps.svg"; tipText: I18n.t("lockscreen.editor.inspector_ui.sim_tab_tt", "LockEnv Variables Simulator") }
+                        UtilBtn { modeId: "canvas"; iconName: "center-focus.svg"; tipText: I18n.t("lockscreen.editor.inspector_ui.guides_tab_tt", "Guides, snapping and framing") }
                     }
                 }
 
@@ -214,7 +214,7 @@ Item {
                     color: closeHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14) : "transparent"
                     HoverHandler {
                         id: closeHov
-                        onHoveredChanged: hovered ? root.showTooltip("Ocultar Inspector (F4)", this) : root.hideTooltip()
+                        onHoveredChanged: hovered ? root.showTooltip(I18n.t("lockscreen.editor.inspector_ui.hide_tt", "Hide Inspector (F4)"), this) : root.hideTooltip()
                     }
                     Image {
                         anchors.centerIn: parent
@@ -256,7 +256,7 @@ Item {
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                     }
                     Text {
-                        text: "Editar: " + (root.selObj ? (root.selObj.name || root.selObj.type) : "")
+                        text: I18n.t("lockscreen.editor.inspector_ui.edit_prefix", "Edit: ") + (root.selObj ? (root.selObj.name || root.selObj.type) : "")
                         color: Theme.accent
                         font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                         elide: Text.ElideRight
@@ -305,9 +305,9 @@ Item {
 
                     Repeater {
                         model: [
-                            { idx: 0, label: "Diseño",   icon: "edit.svg" },
-                            { idx: 1, label: "Efectos",  icon: "adjust.svg" },
-                            { idx: 2, label: "Dinámico", icon: "code-blocks.svg" }
+                            { idx: 0, label: I18n.t("lockscreen.editor.inspector_ui.tab_design", "Design"),   icon: "edit.svg" },
+                            { idx: 1, label: I18n.t("lockscreen.editor.inspector_ui.tab_effects", "Effects"),  icon: "adjust.svg" },
+                            { idx: 2, label: I18n.t("lockscreen.editor.inspector_ui.tab_dynamic", "Dynamic"), icon: "code-blocks.svg" }
                         ]
                         delegate: Item {
                             required property var modelData
@@ -376,7 +376,7 @@ Item {
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
                     }
                     Text {
-                        text: "Capa bloqueada (desbloquea en Capas)"
+                        text: I18n.t("lockscreen.editor.inspector_ui.locked_banner", "Locked layer (unlock in Layers)")
                         color: Theme.warning
                         font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                         Layout.fillWidth: true

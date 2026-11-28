@@ -111,7 +111,7 @@ ColumnLayout {
             border.width: 1
             Text {
                 anchors.centerIn: parent
-                text: "Sólido"
+                text: I18n.t("lockscreen.editor.grad.solid", "Solid")
                 color: !root.gradEnabled ? Theme.accent : Theme.text
                 font { family: Theme.fontFamily; pixelSize: 10; bold: !root.gradEnabled }
             }
@@ -131,7 +131,7 @@ ColumnLayout {
             border.width: 1
             Text {
                 anchors.centerIn: parent
-                text: "Degradado"
+                text: I18n.t("lockscreen.editor.grad.gradient", "Gradient")
                 color: root.gradEnabled ? Theme.accent : Theme.text
                 font { family: Theme.fontFamily; pixelSize: 10; bold: root.gradEnabled }
             }
@@ -156,10 +156,10 @@ ColumnLayout {
 
             Repeater {
                 model: [
-                    { id: "linear",  label: "Lineal" },
-                    { id: "radial",  label: "Radial" },
-                    { id: "angular", label: "Angular" },
-                    { id: "diamond", label: "Diamante" }
+                    { id: "linear",  label: I18n.t("lockscreen.editor.grad.linear", "Linear") },
+                    { id: "radial",  label: I18n.t("lockscreen.editor.grad.radial", "Radial") },
+                    { id: "angular", label: I18n.t("lockscreen.editor.grad.angular", "Angular") },
+                    { id: "diamond", label: I18n.t("lockscreen.editor.grad.diamond", "Diamond") }
                 ]
                 delegate: Rectangle {
                     required property var modelData
@@ -290,7 +290,7 @@ ColumnLayout {
                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
-                Text { anchors.centerIn: parent; text: "Copiar"; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 9 } }
+                Text { anchors.centerIn: parent; text: I18n.t("lockscreen.editor.grad.copy", "Copy"); color: Theme.text; font { family: Theme.fontFamily; pixelSize: 9 } }
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -306,7 +306,7 @@ ColumnLayout {
                 color: canPaste ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
                 border.color: canPaste ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                 border.width: 1
-                Text { anchors.centerIn: parent; text: "Pegar"; color: pasteGradBtn.canPaste ? Theme.accent : Theme.muted; font { family: Theme.fontFamily; pixelSize: 9 } }
+                Text { anchors.centerIn: parent; text: I18n.t("lockscreen.editor.grad.paste", "Paste"); color: pasteGradBtn.canPaste ? Theme.accent : Theme.muted; font { family: Theme.fontFamily; pixelSize: 9 } }
                 MouseArea {
                     anchors.fill: parent
                     enabled: pasteGradBtn.canPaste
@@ -317,7 +317,7 @@ ColumnLayout {
 
             Repeater {
                 model: [
-                    { label: "Tema", stops: [
+                    { label: I18n.t("lockscreen.editor.grad.theme_preset", "Theme"), stops: [
                         { pos: 0.0, isCustom: false, colorChoice: "accent", hex: "#ffffff", alpha: 1.0 },
                         { pos: 1.0, isCustom: false, colorChoice: "color4", hex: "#ffffff", alpha: 1.0 }
                     ]},
@@ -325,12 +325,12 @@ ColumnLayout {
                         { pos: 0.0, isCustom: false, colorChoice: "text", hex: "#ffffff", alpha: 1.0 },
                         { pos: 1.0, isCustom: false, colorChoice: "text", hex: "#ffffff", alpha: 0.0 }
                     ]},
-                    { label: "Atardecer", stops: [
+                    { label: I18n.t("lockscreen.editor.grad.sunset_preset", "Sunset"), stops: [
                         { pos: 0.0, isCustom: true, colorChoice: "accent", hex: "#ff6b6b", alpha: 1.0 },
                         { pos: 0.5, isCustom: true, colorChoice: "accent", hex: "#feca57", alpha: 1.0 },
                         { pos: 1.0, isCustom: true, colorChoice: "accent", hex: "#5f27cd", alpha: 1.0 }
                     ]},
-                    { label: "Cristal", stops: [
+                    { label: I18n.t("lockscreen.editor.grad.glass_preset", "Crystal"), stops: [
                         { pos: 0.0,  isCustom: false, colorChoice: "white", hex: "#ffffff", alpha: 0.75 },
                         { pos: 0.55, isCustom: false, colorChoice: "white", hex: "#ffffff", alpha: 0.15 },
                         { pos: 1.0,  isCustom: false, colorChoice: "white", hex: "#ffffff", alpha: 0.45 }
@@ -497,7 +497,7 @@ ColumnLayout {
             spacing: 6
 
             Text {
-                text: "Stop #" + (root.selStopIdx + 1) + " de " + root.gradStops.length
+                text: I18n.t("lockscreen.editor.grad.stop_label", "Stop #%1").replace("%1", root.selStopIdx + 1) + " / " + root.gradStops.length
                 color: Theme.text
                 font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                 Layout.fillWidth: true
@@ -556,7 +556,7 @@ ColumnLayout {
 
         // Posición y Opacidad del Stop Activo
         KitchenSinkSlider {
-            label: "Posición del Stop"
+            label: I18n.t("lockscreen.editor.grad.stop_pos", "Stop Position")
             value: root.activeStop ? Math.round(root.activeStop.pos * 100) : 0
             from: 0; to: 100; stepSize: 1; suffix: "%"
             onValueModified: val => {
@@ -565,7 +565,7 @@ ColumnLayout {
         }
 
         KitchenSinkSlider {
-            label: "Opacidad del Stop"
+            label: I18n.t("lockscreen.editor.grad.stop_op", "Stop Opacity")
             value: root.activeStop ? Math.round(root.activeStop.alpha * 100) : 100
             from: 0; to: 100; stepSize: 1; suffix: "%"
             onValueModified: val => {
