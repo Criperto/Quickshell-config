@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Bluetooth
 import CripertoShell 1.0
 import "SidePanelQuickSettingsLogic.js" as QuickLogic
 
@@ -194,6 +195,14 @@ Singleton {
         return QuickLogic.asArray(val);
     }
 
+    function isStandardDefaultRows(rowsInput) {
+        return QuickLogic.isStandardDefaultRows(rowsInput);
+    }
+
+    function defaultRowsNoWireless() {
+        return QuickLogic.defaultRowsNoWireless();
+    }
+
     function computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan, rawSpanScale) {
         return QuickLogic.computeResizedRowSpans(items, rawSpans, tileIdx, desiredSpan, rawSpanScale);
     }
@@ -231,6 +240,7 @@ Singleton {
     Component.onCompleted: _syncParsedQuickSettings()
 
     function _commitRows(nextRows) {
+        root._initialLayoutPending = false;
         var validIds = QuickLogic.buildValidTileIdMap(root.customQuickButtons);
         var norm = QuickLogic.normalizeRows(nextRows, validIds);
         var nextJson = JSON.stringify(norm);
@@ -312,8 +322,37 @@ Singleton {
         return QuickLogic.getAvailableTileIds(root.quickSettingsRows, allIds);
     }
 
+    property bool _initialLayoutPending: false
+
+    Timer {
+        id: initialHardwareCheckTimer
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            if (!root._initialLayoutPending) return;
+            root._initialLayoutPending = false;
+            if (QuickLogic.isStandardDefaultRows(root.quickSettingsRows) && !root.hasWirelessHardware()) {
+                root.resetQuickSettingsLayout();
+            }
+        }
+    }
+
+    function hasWirelessHardware() {
+        return WifiState.wifiAvailable || BluetoothState.available || (Bluetooth.defaultAdapter !== null);
+    }
+
+    function resolveDefaultRows() {
+        return hasWirelessHardware() ? QuickLogic.defaultRows() : QuickLogic.defaultRowsNoWireless();
+    }
+
+    function onInitialConfigCreated() {
+        root._initialLayoutPending = true;
+        initialHardwareCheckTimer.restart();
+    }
+
     function resetQuickSettingsLayout() {
-        var nextJson = JSON.stringify(QuickLogic.defaultRows());
+        root._initialLayoutPending = false;
+        var nextJson = JSON.stringify(resolveDefaultRows());
         if (root.quickSettingsRowsJson !== nextJson) {
             root.quickSettingsRowsJson = nextJson;
         }
@@ -385,6 +424,9 @@ Singleton {
     readonly property real lateralMass: 0.75
 
     function postApply(raw) {
+        if (raw && ("quickSettingsRowsJson" in raw) && !QuickLogic.isStandardDefaultRows(root.quickSettingsRows)) {
+            root._initialLayoutPending = false;
+        }
         if (raw && raw.animationSpeed && !("animDuration" in raw)) {
             if (raw.animationSpeed === "fast") animDuration = 180
             else if (raw.animationSpeed === "smooth") animDuration = 420
