@@ -43,6 +43,7 @@ Singleton {
             _fWlogout = ({})
             _fWallpaperSearcher = ({})
             _fWelcome = ({})
+            _fWeather = ({})
         }
     }
 
@@ -63,6 +64,7 @@ Singleton {
     property var _aWlogout:            ({})
     property var _aWallpaperSearcher:   ({})
     property var _aWelcome:            ({})
+    property var _aWeather:            ({})
 
     property var _fCommon:             ({})
     property var _fBar:                ({})
@@ -79,6 +81,7 @@ Singleton {
     property var _fWlogout:            ({})
     property var _fWallpaperSearcher:  ({})
     property var _fWelcome:            ({})
+    property var _fWeather:            ({})
 
     property var availableLanguages: []
     property bool _emojiLoaded: false
@@ -117,7 +120,8 @@ Singleton {
         wlogout:            _aWlogout,
         wallpaper_searcher: _aWallpaperSearcher,
         anime:              _aWallpaperSearcher,
-        welcome:            _aWelcome
+        welcome:            _aWelcome,
+        weather:            _aWeather
     })
 
     readonly property var stringsFallback: root._needFallback ? ({
@@ -136,7 +140,8 @@ Singleton {
         wlogout:            _fWlogout,
         wallpaper_searcher: _fWallpaperSearcher,
         anime:              _fWallpaperSearcher,
-        welcome:            _fWelcome
+        welcome:            _fWelcome,
+        weather:            _fWeather
     }) : strings
 
     function _lookupAny(tree, parts) {
@@ -225,6 +230,7 @@ Singleton {
     FileView { path: root.langDir + "/" + root.currentLanguage + "/wlogout.json";            watchChanges: false; onLoaded: root._aWlogout            = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/wallpaper_searcher.json"; watchChanges: false; onLoaded: root._aWallpaperSearcher  = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/welcome.json";            watchChanges: false; onLoaded: root._aWelcome            = root._parse(text()) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/weather.json";            watchChanges: false; onLoaded: root._aWeather            = root._parse(text()) }
 
     // Fallback fijo (en) — omitido cuando currentLanguage === "en"
     FileView { path: root._needFallback ? (root.langDir + "/en/common.json") : "";             preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fCommon             = root._parse(text()) }
@@ -242,4 +248,5 @@ Singleton {
     FileView { path: root._needFallback ? (root.langDir + "/en/wlogout.json") : "";            preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fWlogout            = root._parse(text()) }
     FileView { path: root._needFallback ? (root.langDir + "/en/wallpaper_searcher.json") : ""; preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fWallpaperSearcher  = root._parse(text()) }
     FileView { path: root._needFallback ? (root.langDir + "/en/welcome.json") : "";            preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fWelcome            = root._parse(text()) }
+    FileView { path: root._needFallback ? (root.langDir + "/en/weather.json") : "";            preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fWeather            = root._parse(text()) }
 }

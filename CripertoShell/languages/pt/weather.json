@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "Céu limpo",
+    "clear_night": "Noite limpa",
+    "mainly_clear_day": "Predominantemente limpo",
+    "mainly_clear_night": "Noite clara",
+    "partly_cloudy": "Parcialmente nublado",
+    "overcast": "Encoberto / Nublado",
+    "fog": "Nevoeiro ou neblina",
+    "drizzle": "Chuvisco / Garoa",
+    "freezing_drizzle": "Chuvisco congelante",
+    "rain_light": "Chuva fraca",
+    "rain_moderate": "Chuva moderada",
+    "rain_heavy": "Chuva forte",
+    "freezing_rain": "Chuva congelante",
+    "snow_light": "Neve fraca",
+    "snow_heavy": "Neve intensa",
+    "thunderstorm": "Tempestade",
+    "thunderstorm_hail": "Tempestade com granizo",
+    "clear": "Limpo"
+  },
+  "status": {
+    "detecting_ip": "Detectando localização por IP...",
+    "fetching": "Atualizando previsão...",
+    "parse_error": "Erro ao processar dados do clima",
+    "network_error": "Erro de conexão com o serviço de clima",
+    "cached": "Dados em cache",
+    "updated_at": "Atualizado às %1",
+    "current_location": "Localização atual"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "Trời quang",
+    "clear_night": "Đêm quang",
+    "mainly_clear_day": "Chủ yếu quang mây",
+    "mainly_clear_night": "Đêm quang đãng",
+    "partly_cloudy": "Có mây rải rác",
+    "overcast": "Nhiều mây / U ám",
+    "fog": "Sương mù",
+    "drizzle": "Mưa phùn",
+    "freezing_drizzle": "Mưa phùn đóng băng",
+    "rain_light": "Mưa nhẹ",
+    "rain_moderate": "Mưa vừa",
+    "rain_heavy": "Mưa to",
+    "freezing_rain": "Mưa đóng băng",
+    "snow_light": "Tuyết nhẹ",
+    "snow_heavy": "Tuyết dày",
+    "thunderstorm": "Dông bão",
+    "thunderstorm_hail": "Dông kèm mưa đá",
+    "clear": "Quang đãng"
+  },
+  "status": {
+    "detecting_ip": "Đang dò vị trí qua IP...",
+    "fetching": "Đang cập nhật dự báo...",
+    "parse_error": "Lỗi xử lý dữ liệu thời tiết",
+    "network_error": "Lỗi kết nối dịch vụ thời tiết",
+    "cached": "Dữ liệu bộ nhớ đệm",
+    "updated_at": "Cập nhật lúc %1",
+    "current_location": "Vị trí hiện tại"
+  }
+}

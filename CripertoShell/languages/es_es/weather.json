@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "Cielo despejado",
+    "clear_night": "Noche despejada",
+    "mainly_clear_day": "Mayormente despejado",
+    "mainly_clear_night": "Noche clara",
+    "partly_cloudy": "Parcialmente nublado",
+    "overcast": "Cubierto / Nublado",
+    "fog": "Niebla o neblina",
+    "drizzle": "Llovizna",
+    "freezing_drizzle": "Llovizna helada",
+    "rain_light": "Lluvia ligera",
+    "rain_moderate": "Lluvia moderada",
+    "rain_heavy": "Lluvia intensa",
+    "freezing_rain": "Lluvia helada",
+    "snow_light": "Nevada ligera",
+    "snow_heavy": "Nevada intensa",
+    "thunderstorm": "Tormenta eléctrica",
+    "thunderstorm_hail": "Tormenta con granizo",
+    "clear": "Despejado"
+  },
+  "status": {
+    "detecting_ip": "Detectando ubicación por IP...",
+    "fetching": "Actualizando pronóstico...",
+    "parse_error": "Error al procesar los datos del clima",
+    "network_error": "Error de conexión con el servicio de clima",
+    "cached": "Datos en caché",
+    "updated_at": "Actualizado a las %1",
+    "current_location": "Ubicación actual"
+  }
+}

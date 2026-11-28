@@ -23,8 +23,10 @@ Singleton {
 
     // Estado público reactivo
     property bool   isLoading: false
-    property string statusMsg: "Listo"
+    property string statusMsg: I18n.t("common.states.ready", "Ready")
     property string lastUpdated: "--:--"
+    property var    _lastPayload: null
+    property bool   _lastFromCache: false
 
     // Datos de ubicación
     property string cityName: WeatherConfig.cityName
@@ -39,7 +41,7 @@ Singleton {
     property real   tempMax: 25.0
     property int    weatherCode: 0
     property bool   isDay: true
-    property string conditionText: "Despejado"
+    property string conditionText: I18n.t("weather.conditions.clear", "Clear")
     property string iconName: "sunny.svg"
     readonly property string iconPath: Theme.iconsPath + "weather/" + (WeatherConfig.useColoredIcons ? "colored/" : "") + iconName
     readonly property string iconMonochromePath: Theme.iconsPath + "weather/" + iconName
@@ -50,90 +52,90 @@ Singleton {
 
     // Pronósticos
     property var    hourlyForecast: [] // [{ time: "15:00", temp: 22, code: 0, isDay: true, icon: "sunny.svg", pop: 0 }, ...]
-    property var    dailyForecast: []  // [{ day: "Hoy", min: 15, max: 25, code: 0, icon: "sunny.svg", desc: "Despejado", pop: 0 }, ...]
+    property var    dailyForecast: []  // [{ day: "Today", min: 15, max: 25, code: 0, icon: "sunny.svg", desc: "Clear", pop: 0 }, ...]
 
     // Mapeo WMO -> Icono SVG y Descripción Localizada
     function mapWmo(code, isDaytime) {
         var icon = isDaytime ? "sunny.svg" : "nightlight.svg";
-        var desc = isDaytime ? I18n.t("weather.conditions.clear_day", "Cielo despejado") : I18n.t("weather.conditions.clear_night", "Noche despejada");
+        var desc = isDaytime ? I18n.t("weather.conditions.clear_day", "Clear sky") : I18n.t("weather.conditions.clear_night", "Clear night");
 
         switch (code) {
             case 0:
                 icon = isDaytime ? "sunny.svg" : "nightlight.svg";
-                desc = isDaytime ? I18n.t("weather.conditions.clear_day", "Cielo despejado") : I18n.t("weather.conditions.clear_night", "Noche despejada");
+                desc = isDaytime ? I18n.t("weather.conditions.clear_day", "Clear sky") : I18n.t("weather.conditions.clear_night", "Clear night");
                 break;
             case 1:
                 icon = isDaytime ? "sunny.svg" : "nightlight.svg";
-                desc = isDaytime ? I18n.t("weather.conditions.mainly_clear_day", "Mayormente despejado") : I18n.t("weather.conditions.mainly_clear_night", "Noche clara");
+                desc = isDaytime ? I18n.t("weather.conditions.mainly_clear_day", "Mostly clear") : I18n.t("weather.conditions.mainly_clear_night", "Clear night");
                 break;
             case 2:
                 icon = isDaytime ? "partly-cloudy-day.svg" : "partly-cloudy-night.svg";
-                desc = I18n.t("weather.conditions.partly_cloudy", "Parcialmente nublado");
+                desc = I18n.t("weather.conditions.partly_cloudy", "Partly cloudy");
                 break;
             case 3:
                 icon = "cloud.svg";
-                desc = I18n.t("weather.conditions.overcast", "Cubierto / Nublado");
+                desc = I18n.t("weather.conditions.overcast", "Overcast / Cloudy");
                 break;
             case 45:
             case 48:
                 icon = "foggy.svg";
-                desc = I18n.t("weather.conditions.fog", "Niebla o neblina");
+                desc = I18n.t("weather.conditions.fog", "Fog or mist");
                 break;
             case 51:
             case 53:
             case 55:
                 icon = "rainy-light.svg";
-                desc = I18n.t("weather.conditions.drizzle", "Llovizna / Garúa");
+                desc = I18n.t("weather.conditions.drizzle", "Drizzle");
                 break;
             case 56:
             case 57:
                 icon = "rainy-snow.svg";
-                desc = I18n.t("weather.conditions.freezing_drizzle", "Llovizna helada");
+                desc = I18n.t("weather.conditions.freezing_drizzle", "Freezing drizzle");
                 break;
             case 61:
                 icon = "rainy-light.svg";
-                desc = I18n.t("weather.conditions.rain_light", "Lluvia ligera");
+                desc = I18n.t("weather.conditions.rain_light", "Light rain");
                 break;
             case 63:
             case 80:
                 icon = "rainy.svg";
-                desc = I18n.t("weather.conditions.rain_moderate", "Lluvia moderada");
+                desc = I18n.t("weather.conditions.rain_moderate", "Moderate rain");
                 break;
             case 65:
             case 81:
             case 82:
                 icon = "rainy-heavy.svg";
-                desc = I18n.t("weather.conditions.rain_heavy", "Lluvia intensa");
+                desc = I18n.t("weather.conditions.rain_heavy", "Heavy rain");
                 break;
             case 66:
             case 67:
                 icon = "rainy-snow.svg";
-                desc = I18n.t("weather.conditions.freezing_rain", "Lluvia helada");
+                desc = I18n.t("weather.conditions.freezing_rain", "Freezing rain");
                 break;
             case 71:
             case 73:
             case 77:
                 icon = "snowing.svg";
-                desc = I18n.t("weather.conditions.snow_light", "Nevada ligera");
+                desc = I18n.t("weather.conditions.snow_light", "Light snow");
                 break;
             case 75:
             case 85:
             case 86:
                 icon = "cloudy-snowing.svg";
-                desc = I18n.t("weather.conditions.snow_heavy", "Nevada intensa");
+                desc = I18n.t("weather.conditions.snow_heavy", "Heavy snow");
                 break;
             case 95:
                 icon = "thunderstorm.svg";
-                desc = I18n.t("weather.conditions.thunderstorm", "Tormenta eléctrica");
+                desc = I18n.t("weather.conditions.thunderstorm", "Thunderstorm");
                 break;
             case 96:
             case 99:
                 icon = "thunderstorm.svg";
-                desc = I18n.t("weather.conditions.thunderstorm_hail", "Tormenta con granizo");
+                desc = I18n.t("weather.conditions.thunderstorm_hail", "Thunderstorm with hail");
                 break;
             default:
                 icon = isDaytime ? "sunny.svg" : "nightlight.svg";
-                desc = I18n.t("weather.conditions.clear", "Despejado");
+                desc = I18n.t("weather.conditions.clear", "Clear");
                 break;
         }
 
@@ -191,7 +193,7 @@ Singleton {
         onTriggered: root.refresh()
     }
 
-    // Conexiones reactivas a WeatherConfig
+    // Conexiones reactivas a WeatherConfig e I18n
     Connections {
         target: WeatherConfig
         function onAutoLocationChanged() {
@@ -202,6 +204,25 @@ Singleton {
         function onLongitudeChanged() { root.refresh(); }
         function onTempUnitChanged() { root.refresh(); }
         function onWindUnitChanged() { root.refresh(); }
+    }
+
+    Connections {
+        target: I18n
+        function onStringsChanged() {
+            root._retranslate();
+        }
+    }
+
+    function _retranslate() {
+        if (root._lastPayload) {
+            root._applyParsedData(root._lastPayload, root._lastFromCache, true);
+        } else {
+            var mapped = root.mapWmo(root.weatherCode, root.isDay);
+            root.conditionText = mapped.desc;
+            if (!root.isLoading) {
+                root.statusMsg = I18n.t("common.states.ready", "Ready");
+            }
+        }
     }
 
     // Consulta Pública Principal (refresh)
@@ -219,7 +240,7 @@ Singleton {
     // Geolocalización Automática por IP
     function detectLocation(callback) {
         root.isLoading = true;
-        root.statusMsg = I18n.t("weather.status.detecting_ip", "Detectando ubicación por IP...");
+        root.statusMsg = I18n.t("weather.status.detecting_ip", "Detecting location via IP...");
 
         var xhr = new XMLHttpRequest();
         xhr.open("GET", "http://ip-api.com/json/?fields=status,country,countryCode,city,lat,lon,timezone");
@@ -229,7 +250,7 @@ Singleton {
                 try {
                     var data = JSON.parse(xhr.responseText);
                     if (data.status === "success") {
-                        WeatherConfig.cityName = data.city || "Ubicación actual";
+                        WeatherConfig.cityName = data.city || I18n.t("weather.status.current_location", "Current location");
                         WeatherConfig.countryCode = data.countryCode || "";
                         WeatherConfig.latitude = data.lat;
                         WeatherConfig.longitude = data.lon;
@@ -261,7 +282,7 @@ Singleton {
 
         var url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
                   encodeURIComponent(query.trim()) +
-                  "&count=6&language=" + (I18n.currentLanguage ? I18n.currentLanguage.split('_')[0] : "es") + "&format=json";
+                  "&count=6&language=" + (I18n.currentLanguage ? I18n.currentLanguage.split('_')[0] : "en") + "&format=json";
 
         var xhr = new XMLHttpRequest();
         xhr.open("GET", url);
@@ -298,7 +319,7 @@ Singleton {
     // Consulta Privada a Open-Meteo
     function _fetchWeather(lat, lon) {
         root.isLoading = true;
-        root.statusMsg = I18n.t("weather.status.fetching", "Actualizando pronóstico...");
+        root.statusMsg = I18n.t("weather.status.fetching", "Updating forecast...");
 
         var tempUnitParam = WeatherConfig.tempUnit === "fahrenheit" ? "&temperature_unit=fahrenheit" : "";
         var windUnitParam = "";
@@ -327,19 +348,22 @@ Singleton {
                     root._applyParsedData(json, false);
                     root._saveCache(json);
                 } catch (e) {
-                    root.statusMsg = I18n.t("weather.status.parse_error", "Error al procesar datos del clima");
+                    root.statusMsg = I18n.t("weather.status.parse_error", "Error processing weather data");
                     console.error("[WeatherService] Parse error:", e);
                 }
             } else {
-                root.statusMsg = I18n.t("weather.status.network_error", "Error de conexión con el servicio de clima");
+                root.statusMsg = I18n.t("weather.status.network_error", "Weather service connection error");
             }
         };
         xhr.send();
     }
 
     // Aplicación de Datos Parseados
-    function _applyParsedData(json, isFromCache) {
+    function _applyParsedData(json, isFromCache, keepTimestamp) {
         if (!json || !json.current) return;
+
+        root._lastPayload = json;
+        root._lastFromCache = !!isFromCache;
 
         var cur = json.current;
         var daily = json.daily;
@@ -363,9 +387,12 @@ Singleton {
         root.iconName = mapped.icon;
         root.conditionText = mapped.desc;
 
-        var d = new Date();
-        root.lastUpdated = Qt.formatTime(d, "HH:mm");
-        root.statusMsg = isFromCache ? I18n.t("weather.status.cached", "Datos en caché") : I18n.t("weather.status.updated_at", "Actualizado a las %1").replace("%1", root.lastUpdated);
+        if (!keepTimestamp || root.lastUpdated === "--:--") {
+            root.lastUpdated = Qt.formatTime(new Date(), "HH:mm");
+        }
+        root.statusMsg = isFromCache
+            ? I18n.t("weather.status.cached", "Cached data")
+            : I18n.t("weather.status.updated_at", "Updated at %1").replace("%1", root.lastUpdated);
 
         // Parsear Horas (próximas 16 horas)
         var hList = [];
@@ -385,7 +412,7 @@ Singleton {
                 var hDay = hourly.is_day ? (hourly.is_day[h] === 1) : true;
                 var hMap = root.mapWmo(hCode, hDay);
                 hList.push({
-                    time: (h === startIdx) ? I18n.t("common.calendar.now", "Ahora") : tStr,
+                    time: (h === startIdx) ? I18n.t("common.calendar.now", "Now") : tStr,
                     temp: Math.round(hourly.temperature_2m[h]),
                     code: hCode,
                     isDay: hDay,
@@ -398,12 +425,12 @@ Singleton {
 
         // Parsear Días (7 días)
         var daysMed = I18n.tArr("common.calendar.days_medium");
-        var dayNames = (daysMed && daysMed.length === 7) ? daysMed : ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+        var dayNames = (daysMed && daysMed.length === 7) ? daysMed : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
         var dList = [];
         if (daily && daily.time) {
             for (var j = 0; j < daily.time.length; j++) {
                 var dateObj = new Date(daily.time[j] + "T12:00:00");
-                var dayLabel = (j === 0) ? I18n.t("common.calendar.today", "Hoy") : dayNames[dateObj.getDay()];
+                var dayLabel = (j === 0) ? I18n.t("common.calendar.today", "Today") : dayNames[dateObj.getDay()];
                 var dCode = daily.weather_code[j];
                 var dMap = root.mapWmo(dCode, true);
                 dList.push({

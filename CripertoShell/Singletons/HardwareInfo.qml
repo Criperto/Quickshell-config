@@ -89,7 +89,7 @@ Singleton {
             "cat /sys/devices/virtual/dmi/id/bios_date    2>/dev/null; echo '---'; " +
             "if [ -d /sys/firmware/efi ]; then echo 'UEFI'; else echo 'BIOS (Legacy)'; fi; echo '---'; " +
             "sb=$(od -An -j4 -N1 -t u1 /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | tr -d ' '); " +
-            "if [ \"$sb\" = \"1\" ]; then echo 'Habilitado'; elif [ \"$sb\" = \"0\" ]; then echo 'Deshabilitado'; else echo '—'; fi; echo '---'; " +
+            "if [ \"$sb\" = \"1\" ]; then echo 'enabled'; elif [ \"$sb\" = \"0\" ]; then echo 'disabled'; else echo '—'; fi; echo '---'; " +
             "cat /sys/devices/virtual/dmi/id/chassis_type 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {

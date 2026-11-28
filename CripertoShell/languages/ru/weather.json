@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "Ясно",
+    "clear_night": "Ясная ночь",
+    "mainly_clear_day": "Преимущественно ясно",
+    "mainly_clear_night": "Ясная ночь",
+    "partly_cloudy": "Переменная облачность",
+    "overcast": "Пасмурно",
+    "fog": "Туман или дымка",
+    "drizzle": "Морось",
+    "freezing_drizzle": "Ледяная морось",
+    "rain_light": "Небольшой дождь",
+    "rain_moderate": "Умеренный дождь",
+    "rain_heavy": "Сильный дождь",
+    "freezing_rain": "Ледяной дождь",
+    "snow_light": "Небольшой снег",
+    "snow_heavy": "Сильный снег",
+    "thunderstorm": "Гроза",
+    "thunderstorm_hail": "Гроза с градом",
+    "clear": "Ясно"
+  },
+  "status": {
+    "detecting_ip": "Определение местоположения по IP...",
+    "fetching": "Обновление прогноза...",
+    "parse_error": "Ошибка обработки данных о погоде",
+    "network_error": "Ошибка подключения к службе погоды",
+    "cached": "Кэшированные данные",
+    "updated_at": "Обновлено в %1",
+    "current_location": "Текущее местоположение"
+  }
+}

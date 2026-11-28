@@ -570,12 +570,12 @@ Item {
         var t = I18n.t(catId);
         if (t !== catId) return t;
         
-        if (catId.indexOf("system") !== -1) return "Sistema";
-        if (catId.indexOf("apps") !== -1) return "Aplicaciones";
-        if (catId.indexOf("focus") !== -1) return "Foco";
-        if (catId.indexOf("window") !== -1) return "Gestión de Ventanas";
-        if (catId.indexOf("workspace") !== -1) return "Escritorios";
-        if (catId.indexOf("media") !== -1) return "Multimedia";
+        if (catId.indexOf("system") !== -1) return "System";
+        if (catId.indexOf("apps") !== -1) return "Applications";
+        if (catId.indexOf("focus") !== -1) return "Move Focus";
+        if (catId.indexOf("window") !== -1) return "Window Management";
+        if (catId.indexOf("workspace") !== -1) return "Workspace Management";
+        if (catId.indexOf("media") !== -1) return "Media Controls";
         return catId;
     }
 
@@ -782,7 +782,7 @@ Item {
                         }
 
                         Text {
-                            text: "Buscar atajo..."
+                            text: I18n.t("config.shortcuts_ui.search_placeholder", "Search shortcut...")
                             color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
                             visible: parent.text === ""
                             font: parent.font
@@ -1010,7 +1010,7 @@ Item {
                                     // Texto "Sin asignar"
                                     Text {
                                         Layout.fillWidth: false
-                                        text: "Sin asignar"
+                                        text: I18n.t("config.shortcuts_ui.unassigned", "Unassigned")
                                         color: Theme.muted
                                         font { pixelSize: 11; italic: true; family: Theme.fontFamily }
                                         visible: !modelData.is_assigned || modelData.keys.length === 0
@@ -1032,7 +1032,7 @@ Item {
                                             iconSize: 15
                                             iconSource: Theme.iconsPath + "edit.svg"
                                             btnColor: Theme.accent
-                                            tooltipText: "Cambiar atajo"
+                                            tooltipText: I18n.t("config.shortcuts_ui.edit_shortcut", "Change shortcut")
                                             morphLocked: editModalShell.modalActive && root.editShortcutId === modelData.id
                                             onClicked: root.startEditingShortcut(modelData.id, modelData.keys, editBtn)
                                         }
@@ -1046,7 +1046,7 @@ Item {
                                             iconSize: 15
                                             iconSource: Theme.iconsPath + "close.svg"
                                             btnColor: Theme.color2
-                                            tooltipText: "Desasignar atajo"
+                                            tooltipText: I18n.t("config.shortcuts_ui.unassign_shortcut", "Unassign shortcut")
                                             onClicked: root.unassignShortcut(modelData.id)
                                         }
 
@@ -1059,7 +1059,7 @@ Item {
                                             iconSize: 15
                                             iconSource: Theme.iconsPath + "delete.svg"
                                             btnColor: Theme.danger
-                                            tooltipText: "Eliminar aplicación"
+                                            tooltipText: I18n.t("config.shortcuts_ui.delete_app", "Delete application")
                                             onClicked: root.deleteCustomApp(modelData.id, modelData.app_variable)
                                         }
                                     }
@@ -1083,7 +1083,7 @@ Item {
                 // Botón Wiki de Hyprland
                 SettingsActionButton {
                     id: wikiBtn
-                    text: I18n.t("config.hyprland.wiki", "Wiki de Hyprland")
+                    text: I18n.t("config.hyprland.wiki", "Hyprland Wiki")
                     btnColor: Theme.warning
                     implicitHeight: 32
                     fontSize: 12
@@ -1093,7 +1093,7 @@ Item {
                 // Botón Añadir Atajo de Aplicación (morphing origen)
                 SettingsActionButton {
                     id: addAppBtn
-                    text: "Añadir atajo de aplicación"
+                    text: I18n.t("config.shortcuts_ui.add_app", "Add application shortcut")
                     btnColor: Theme.warning
                     implicitHeight: 32
                     fontSize: 12
@@ -1139,7 +1139,9 @@ Item {
             spacing: 12
 
                 Text {
-                    text: root.isEditingAppShortcut ? "MODIFICAR ATAJO DE APLICACIÓN" : "MODIFICAR ATAJO DE TECLADO"
+                    text: root.isEditingAppShortcut
+                        ? I18n.t("config.shortcuts_ui.edit_app_title", "EDIT APPLICATION SHORTCUT")
+                        : I18n.t("config.shortcuts_ui.edit_key_title", "EDIT KEYBOARD SHORTCUT")
                     color: Theme.accent
                     font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.0 }
                     Layout.alignment: Qt.AlignHCenter
@@ -1170,7 +1172,7 @@ Item {
 
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 2
-                        Text { text: "Nombre de la Aplicación"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
+                        Text { text: I18n.t("config.shortcuts_ui.app_name", "Application Name"); color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                         Rectangle {
                             Layout.fillWidth: true; height: 34; radius: 10
                             color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
@@ -1210,7 +1212,7 @@ Item {
 
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 2
-                        Text { text: "Comando a Ejecutar"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
+                        Text { text: I18n.t("config.shortcuts_ui.app_command", "Command to Run"); color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                         Rectangle {
                             Layout.fillWidth: true; height: 34; radius: 10
                             color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
@@ -1253,7 +1255,7 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 4
                     Text { 
-                        text: "Combinación de Teclas (separa con +)"; 
+                        text: I18n.t("config.shortcuts_ui.key_combo_hint", "Key Combination (separate with +)"); 
                         color: Theme.muted; 
                         font { pixelSize: 10; family: Theme.fontFamily } 
                     }
@@ -1296,7 +1298,7 @@ Item {
                             }
 
                             Text {
-                                text: "Ej: WIN+SHIFT+E o CTRL+ALT+T"
+                                text: I18n.t("config.shortcuts_ui.key_combo_example", "e.g. WIN+SHIFT+E or CTRL+ALT+T")
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
                                 visible: parent.text === ""
                                 font: parent.font
@@ -1324,7 +1326,7 @@ Item {
                     property var keysParsed: parseInputKeys(root.editShortcutInputText)
 
                     Text {
-                        text: "Sin combinación (quedará desasignado)"
+                        text: I18n.t("config.shortcuts_ui.empty_unassigned", "No combination (will be unassigned)")
                         color: Theme.muted
                         font { pixelSize: 11; italic: true; family: Theme.fontFamily }
                         visible: editKeysRow.keysParsed.length === 0
@@ -1363,7 +1365,7 @@ Item {
                     property string invalidKeyName: getFirstInvalidKey(root.editShortcutInputText)
 
                     Text {
-                        text: "⚠️ Ya asignado a: '" + getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "", parent.duplicate ? parent.duplicate.custom_name : null) + "'"
+                        text: "⚠️ " + I18n.t("config.shortcuts_ui.warn_duplicate", "Already assigned to: '%1'").replace("%1", getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "", parent.duplicate ? parent.duplicate.custom_name : null))
                         color: Theme.danger
                         font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                         Layout.alignment: Qt.AlignHCenter
@@ -1371,7 +1373,7 @@ Item {
                     }
 
                     Text {
-                        text: "⚠️ Tecla no reconocida: '" + parent.invalidKeyName + "' (podría fallar)"
+                        text: "⚠️ " + I18n.t("config.shortcuts_ui.warn_unknown_key", "Unrecognized key: '%1' (might fail)").replace("%1", parent.invalidKeyName)
                         color: Theme.warning
                         font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                         Layout.alignment: Qt.AlignHCenter
@@ -1379,7 +1381,7 @@ Item {
                     }
 
                     Text {
-                        text: "⚠️ Los atajos de sistema no pueden quedar vacíos."
+                        text: "⚠️ " + I18n.t("config.shortcuts_ui.warn_system_empty", "System shortcuts cannot be left empty.")
                         color: Theme.danger
                         font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                         Layout.alignment: Qt.AlignHCenter
@@ -1403,7 +1405,7 @@ Item {
                     property bool isEmpty: parseInputKeys(root.editShortcutInputText).length === 0
 
                     SettingsActionButton {
-                        text: "Guardar"
+                        text: I18n.t("common.actions.save", "Save")
                         btnColor: Theme.accent
                         implicitHeight: 32
                         fontSize: 12
@@ -1412,7 +1414,7 @@ Item {
                     }
 
                     SettingsActionButton {
-                        text: "Cancelar"
+                        text: I18n.t("common.actions.cancel", "Cancel")
                         btnColor: Theme.color2
                         implicitHeight: 32
                         fontSize: 12
@@ -1437,7 +1439,7 @@ Item {
             spacing: 10
 
                 Text {
-                    text: "NUEVO ATAJO DE APLICACIÓN"
+                    text: I18n.t("config.shortcuts_ui.new_app_title", "NEW APPLICATION SHORTCUT")
                     color: Theme.accent
                     font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 0.8 }
                     Layout.alignment: Qt.AlignHCenter
@@ -1446,7 +1448,7 @@ Item {
                 // Nombre
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 2
-                    Text { text: "Nombre de la Aplicación"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
+                    Text { text: I18n.t("config.shortcuts_ui.app_name", "Application Name"); color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 34; radius: 10
                         color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
@@ -1487,7 +1489,7 @@ Item {
                 // Comando
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 2
-                    Text { text: "Comando a Ejecutar"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
+                    Text { text: I18n.t("config.shortcuts_ui.app_command", "Command to Run"); color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 34; radius: 10
                         color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
@@ -1528,7 +1530,7 @@ Item {
                 // Atajo (Opcional)
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 2
-                    Text { text: "Atajo de Teclado (Opcional, separa con +)"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
+                    Text { text: I18n.t("config.shortcuts_ui.key_combo_optional_hint", "Keyboard Shortcut (Optional, separate with +)"); color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 34; radius: 10
                         color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
@@ -1567,7 +1569,7 @@ Item {
                             }
 
                             Text {
-                                text: "Ej: WIN+Y, CTRL+SHIFT+P..."
+                                text: I18n.t("config.shortcuts_ui.key_combo_example_short", "e.g. WIN+Y, CTRL+SHIFT+P...")
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
                                 visible: parent.text === ""
                                 font: parent.font
@@ -1592,7 +1594,7 @@ Item {
                     property string invalidKeyName: getFirstInvalidKey(root.newAppShortcutText)
 
                     Text {
-                        text: "⚠️ Atajo ya asignado a: '" + getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "", parent.duplicate ? parent.duplicate.custom_name : null) + "'"
+                        text: "⚠️ " + I18n.t("config.shortcuts_ui.warn_duplicate", "Already assigned to: '%1'").replace("%1", getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "", parent.duplicate ? parent.duplicate.custom_name : null))
                         color: Theme.danger
                         font { pixelSize: 9; bold: true; family: Theme.fontFamily }
                         Layout.alignment: Qt.AlignHCenter
@@ -1600,7 +1602,7 @@ Item {
                     }
 
                     Text {
-                        text: "⚠️ Tecla no reconocida: '" + parent.invalidKeyName + "' (podría fallar)"
+                        text: "⚠️ " + I18n.t("config.shortcuts_ui.warn_unknown_key", "Unrecognized key: '%1' (might fail)").replace("%1", parent.invalidKeyName)
                         color: Theme.warning
                         font { pixelSize: 9; bold: true; family: Theme.fontFamily }
                         Layout.alignment: Qt.AlignHCenter
@@ -1648,7 +1650,7 @@ Item {
                     property var duplicate: checkDuplicateShortcut(root.newAppShortcutText, "")
 
                     SettingsActionButton {
-                        text: "Cancelar"
+                        text: I18n.t("common.actions.cancel", "Cancel")
                         btnColor: Theme.color2
                         implicitHeight: 32
                         fontSize: 12
@@ -1656,7 +1658,7 @@ Item {
                     }
 
                     SettingsActionButton {
-                        text: "Guardar"
+                        text: I18n.t("common.actions.save", "Save")
                         btnColor: Theme.accent
                         implicitHeight: 32
                         fontSize: 12

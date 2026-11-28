@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "Clear sky",
+    "clear_night": "Clear night",
+    "mainly_clear_day": "Mostly clear",
+    "mainly_clear_night": "Clear night",
+    "partly_cloudy": "Partly cloudy",
+    "overcast": "Overcast / Cloudy",
+    "fog": "Fog or mist",
+    "drizzle": "Drizzle",
+    "freezing_drizzle": "Freezing drizzle",
+    "rain_light": "Light rain",
+    "rain_moderate": "Moderate rain",
+    "rain_heavy": "Heavy rain",
+    "freezing_rain": "Freezing rain",
+    "snow_light": "Light snow",
+    "snow_heavy": "Heavy snow",
+    "thunderstorm": "Thunderstorm",
+    "thunderstorm_hail": "Thunderstorm with hail",
+    "clear": "Clear"
+  },
+  "status": {
+    "detecting_ip": "Detecting location via IP...",
+    "fetching": "Updating forecast...",
+    "parse_error": "Error processing weather data",
+    "network_error": "Weather service connection error",
+    "cached": "Cached data",
+    "updated_at": "Updated at %1",
+    "current_location": "Current location"
+  }
+}

@@ -199,16 +199,16 @@ Item {
     property var _localeSeen: ({})
 
     property var commonKbdLayouts: [
-        {"code": "us", "name": "Inglés (EE. UU.)"},
-        {"code": "es", "name": "Español (España)"},
-        {"code": "latam", "name": "Español (Latinoamérica)"},
-        {"code": "br", "name": "Português (Brasil)"},
-        {"code": "fr", "name": "Francés"},
-        {"code": "de", "name": "Alemán"},
-        {"code": "it", "name": "Italiano"},
-        {"code": "pt", "name": "Português (Portugal)"},
-        {"code": "ru", "name": "Ruso"},
-        {"code": "gb", "name": "Inglés (Reino Unido)"}
+        {"code": "us"},
+        {"code": "es"},
+        {"code": "latam"},
+        {"code": "br"},
+        {"code": "fr"},
+        {"code": "de"},
+        {"code": "it"},
+        {"code": "pt"},
+        {"code": "ru"},
+        {"code": "gb"}
     ]
 
     Process {
@@ -396,20 +396,27 @@ Item {
         }
     }
 
-    property var kbdModelOptions: [
-        { value: "", label: I18n.t("config.language.keyboard_model_default_generic"), search: "default " + I18n.t("config.language.keyboard_model_default") }
-    ]
+    property var _rawKbdModels: []
     property var _kbdModelBuffer: []
     property var _kbdModelSeen: ({})
+    readonly property var kbdModelOptions: {
+        var _lang = I18n.currentLanguage
+        var _strs = I18n.strings
+        var defLabel = I18n.t("config.language.keyboard_model_default_generic", "Default (generic)")
+        var defSearch = "default " + I18n.t("config.language.keyboard_model_default", "Default")
+        var out = [{ value: "", label: defLabel, search: defSearch }]
+        for (var i = 0; i < _rawKbdModels.length; i++) {
+            out.push({ value: _rawKbdModels[i], label: _rawKbdModels[i] })
+        }
+        return out
+    }
 
     Process {
         id: kbdModelsLoader
         command: ["localectl", "list-x11-keymap-models"]
         running: true
         onStarted: {
-            root._kbdModelBuffer = [
-                { value: "", label: I18n.t("config.language.keyboard_model_default_generic"), search: "default " + I18n.t("config.language.keyboard_model_default") }
-            ]
+            root._kbdModelBuffer = []
             root._kbdModelSeen = ({ "": true })
         }
         stdout: SplitParser {
@@ -417,12 +424,12 @@ Item {
                 var m = line.trim()
                 if (m && !root._kbdModelSeen[m]) {
                     root._kbdModelSeen[m] = true
-                    root._kbdModelBuffer.push({ value: m, label: m })
+                    root._kbdModelBuffer.push(m)
                 }
             }
         }
         onExited: {
-            root.kbdModelOptions = root._kbdModelBuffer.slice()
+            root._rawKbdModels = root._kbdModelBuffer.slice()
             root._kbdModelBuffer = []
             root._kbdModelSeen = ({})
         }
@@ -680,7 +687,7 @@ Item {
                     }
 
                     Text {
-                        text: I18n.t("config.language.keyboard_title", "Distribución del teclado").toUpperCase()
+                        text: I18n.t("config.language.keyboard_title", "Keyboard Layout").toUpperCase()
                         color: Theme.muted
                         font {
                             pixelSize: 10
@@ -955,7 +962,10 @@ Item {
                                             if (root.selectedCommonKbdCode === "") {
                                                 return I18n.t("config.language.keyboard_select")
                                             }
-                                            return I18n.t("config.language.layouts." + root.selectedCommonKbdCode)
+                                            var kname = I18n.t("config.language.layouts." + root.selectedCommonKbdCode)
+                                            return (kname !== "config.language.layouts." + root.selectedCommonKbdCode)
+                                                ? kname
+                                                : I18n.t("config.language.layouts.default_label", "Layout '{code}'").replace("{code}", root.selectedCommonKbdCode)
                                         }
                                         color: Theme.text
                                         font { family: Theme.fontFamily; pixelSize: 12 }
@@ -1120,7 +1130,11 @@ Item {
                                             rowHeight: 32
                                             titlePixelSize: Theme.fontSizeBody
                                             titleText: {
-                                                var name = I18n.t("config.language.layouts." + modelData.code)
+                                                var key = "config.language.layouts." + modelData.code
+                                                var name = I18n.t(key)
+                                                if (name === key) {
+                                                    name = I18n.t("config.language.layouts.default_label", "Layout '{code}'").replace("{code}", modelData.code)
+                                                }
                                                 return name + " (" + modelData.code + ")"
                                             }
                                             onClicked: {
@@ -1137,7 +1151,7 @@ Item {
 
                         // Keyboard Model Section
                         Text {
-                            text: I18n.t("config.language.keyboard_model_title", "Modelo de teclado").toUpperCase()
+                            text: I18n.t("config.language.keyboard_model_title", "Keyboard Model").toUpperCase()
                             color: Theme.muted
                             font {
                                 pixelSize: 10

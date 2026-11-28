@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "맑음",
+    "clear_night": "맑은 밤",
+    "mainly_clear_day": "대체로 맑음",
+    "mainly_clear_night": "맑은 밤",
+    "partly_cloudy": "구름 조금",
+    "overcast": "흐림",
+    "fog": "안개",
+    "drizzle": "이슬비",
+    "freezing_drizzle": "어는 이슬비",
+    "rain_light": "약한 비",
+    "rain_moderate": "보통 비",
+    "rain_heavy": "강한 비",
+    "freezing_rain": "어는 비",
+    "snow_light": "약한 눈",
+    "snow_heavy": "강한 눈",
+    "thunderstorm": "뇌우",
+    "thunderstorm_hail": "우박을 동반한 뇌우",
+    "clear": "맑음"
+  },
+  "status": {
+    "detecting_ip": "IP로 위치 감지 중...",
+    "fetching": "예보 업데이트 중...",
+    "parse_error": "날씨 데이터 처리 오류",
+    "network_error": "날씨 서비스 연결 오류",
+    "cached": "캐시된 데이터",
+    "updated_at": "%1에 업데이트됨",
+    "current_location": "현재 위치"
+  }
+}

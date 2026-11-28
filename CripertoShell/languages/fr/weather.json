@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "Ciel dégagé",
+    "clear_night": "Nuit claire",
+    "mainly_clear_day": "Généralement dégagé",
+    "mainly_clear_night": "Nuit claire",
+    "partly_cloudy": "Partiellement nuageux",
+    "overcast": "Couvert / Nuageux",
+    "fog": "Brouillard ou brume",
+    "drizzle": "Bruine",
+    "freezing_drizzle": "Bruine verglaçante",
+    "rain_light": "Pluie légère",
+    "rain_moderate": "Pluie modérée",
+    "rain_heavy": "Forte pluie",
+    "freezing_rain": "Pluie verglaçante",
+    "snow_light": "Neige légère",
+    "snow_heavy": "Forte neige",
+    "thunderstorm": "Orage",
+    "thunderstorm_hail": "Orage avec grêle",
+    "clear": "Dégagé"
+  },
+  "status": {
+    "detecting_ip": "Détection de la position par IP...",
+    "fetching": "Mise à jour des prévisions...",
+    "parse_error": "Erreur lors du traitement des données météo",
+    "network_error": "Erreur de connexion au service météo",
+    "cached": "Données en cache",
+    "updated_at": "Mis à jour à %1",
+    "current_location": "Position actuelle"
+  }
+}
