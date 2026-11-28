@@ -360,7 +360,7 @@ ColumnLayout {
                         Layout.fillWidth: true; spacing: 6
                         Repeater {
                             model: [
-                                { val: "", lbl: "Auto" },
+                                { val: "", lbl: I18n.t("config.displays.bitdepth_auto", "Auto") },
                                 { val: "srgb", lbl: "sRGB" },
                                 { val: "adobe", lbl: "Adobe" },
                                 { val: "wide", lbl: "Wide" },

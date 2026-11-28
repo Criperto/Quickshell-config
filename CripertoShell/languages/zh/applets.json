@@ -6,7 +6,8 @@
     "screen_share": "屏幕共享",
     "ssh_access": "SSH 访问",
     "no_activity": "未检测到活动",
-    "view_history": "查看审计历史"
+    "view_history": "查看审计历史",
+    "in_use": "正在使用："
   },
   "recording": {
     "start": "开始录屏",
@@ -37,7 +38,9 @@
   "tray": {
     "title": "系统托盘",
     "submenu": "子菜单",
-    "menu": "菜单"
+    "menu": "菜单",
+    "empty": "没有后台应用",
+    "app_fallback": "应用程序"
   },
   "notifications": {
     "title": "通知",
@@ -88,7 +91,8 @@
     "brightness_row": "亮度 (全宽)"
   },
   "volume": {
-    "manage": "音量管理"
+    "manage": "音量管理",
+    "title": "音频"
   },
   "wifi": {
     "ethernet": "以太网",

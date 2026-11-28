@@ -45,7 +45,7 @@ Item {
             animateBack: true
             iconSource: Theme.iconsPath + "shield.svg"
             iconSize: 18
-            title: I18n.t("applets.privacy.in_use", "Se está usando ahora:")
+            title: I18n.t("applets.privacy.in_use", "In use now:")
             titlePixelSize: Theme.fontSizeSubheading
             onBackClicked: {
                 if (root.panelRoot && typeof root.panelRoot.closePrivacyMenu === "function")

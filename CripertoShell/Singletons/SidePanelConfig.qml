@@ -95,9 +95,13 @@ Singleton {
             type: "enum",
             default: "4",
             values: ["3", "4", "5"],
-            labels: ["3 Columnas", "4 Columnas", "5 Columnas"],
-            label: I18n.t("config.sidepanel.tray_columns_title", "Columnas del System Tray"),
-            comment: I18n.t("config.sidepanel.tray_columns_comment", "Cantidad de columnas en la cuadrícula de aplicaciones en segundo plano.")
+            labels: [
+                I18n.t("config.sidepanel.tray_cols_3", "3 Columns"),
+                I18n.t("config.sidepanel.tray_cols_4", "4 Columns"),
+                I18n.t("config.sidepanel.tray_cols_5", "5 Columns")
+            ],
+            label: I18n.t("config.sidepanel.tray_columns_title", "System Tray columns"),
+            comment: I18n.t("config.sidepanel.tray_columns_comment", "Number of columns in the background applications grid.")
         },
         {
             key: "trayTileSize",

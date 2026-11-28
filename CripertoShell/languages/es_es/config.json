@@ -125,7 +125,12 @@
     "ws_border_global": "Global",
     "ws_border_on": "Con borde",
     "ws_border_off": "Sin borde",
-    "generate_lua_files": "Generar archivos monitors.lua y workspaces.lua"
+    "generate_lua_files": "Generar archivos monitors.lua y workspaces.lua",
+    "sunset_section": "Luz nocturna",
+    "sunset_temp_identity": "Por defecto",
+    "sunset_filter_temp": "Temperatura del filtro azul",
+    "add_workspace": "Añadir espacio de trabajo",
+    "remove_workspace": "Quitar último"
   },
   "wifi": {
     "title": "WiFi",
@@ -236,7 +241,12 @@
     "vpn_connecting": "Conectando…",
     "vpn_wireguard": "WireGuard",
     "vpn_tunnel": "VPN",
-    "vpn_toggle_error": "No se pudo cambiar el estado de la VPN."
+    "vpn_toggle_error": "No se pudo cambiar el estado de la VPN.",
+    "disconnect": "Desconectar",
+    "disconnected": "Desconectado.",
+    "disconnected_hint": "Desconectado",
+    "saved_badge": "Guardada",
+    "qr_error": "No se pudo generar el QR."
   },
   "notifosd": {
     "max_visible": "Máximo simultáneas",
@@ -314,7 +324,8 @@
     "bang_modal_new": "Nueva búsqueda rápida",
     "bang_modal_edit": "Modificar búsqueda rápida",
     "bang_save": "Guardar",
-    "bang_cancel": "Cancelar"
+    "bang_cancel": "Cancelar",
+    "bang_delete": "Eliminar búsqueda rápida"
   },
   "wallpaper_searcher": {
     "disable_notifications": "Desactivar notificaciones",
@@ -509,7 +520,9 @@
     "creating": "Creando usuario…",
     "deleting": "Eliminando usuario…",
     "error_generic": "Error: {msg}",
-    "created_success": "Se ha creado el usuario perfectamente"
+    "created_success": "Se ha creado el usuario perfectamente",
+    "crop_missing_magick": "Falta ImageMagick (magick / convert) para recortar la imagen.",
+    "crop_error": "No se pudo recortar la imagen."
   },
   "categories": {
     "connectivity": "Conectividad",
@@ -547,7 +560,8 @@
     "general": "General",
     "weather": "Clima",
     "lockscreen": "Pantalla de bloqueo",
-    "ethernet": "Ethernet"
+    "ethernet": "Ethernet",
+    "sidepanel": "Panel lateral"
   },
   "app": {
     "select_module": "Selecciona un módulo en la barra lateral"
@@ -598,7 +612,8 @@
     "transition_grow": "Expandir",
     "no_recents": "No hay imágenes recientes",
     "choose_image_file": "Elegir cualquier imagen...",
-    "select_image_title": "Seleccionar fondo de pantalla"
+    "select_image_title": "Seleccionar fondo de pantalla",
+    "filter_images": "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
   },
   "datetime": {
     "title": "Fecha y hora",
@@ -659,7 +674,9 @@
     "desktop_ac_banner": "Alimentación por corriente continua (Torre / Escritorio)",
     "minutes_suffix": "min",
     "low_battery_notify_body": "Conecta el cargador para evitar suspensión automática.",
-    "critical_battery_notify_body": "Nivel crítico alcanzado. Se ejecutará la acción de emergencia."
+    "critical_battery_notify_body": "Nivel crítico alcanzado. Se ejecutará la acción de emergencia.",
+    "inhibit_media_comment": "Evita reposo o atenuación si hay música o vídeos reproduciéndose",
+    "inhibit_fullscreen_comment": "Evita que la pantalla se apague si una app o juego está a pantalla completa"
   },
   "language": {
     "title": "Idioma y Región",
@@ -787,7 +804,11 @@
     "enter_folder_path": "Escribe la ruta de la carpeta...",
     "enter_file_path": "Escribe la ruta del archivo...",
     "enter_folders_multi": "Escribe rutas de carpetas separadas por \":\"...",
-    "enter_files_multi": "Escribe rutas de archivos separadas por \":\"..."
+    "enter_files_multi": "Escribe rutas de archivos separadas por \":\"...",
+    "header_general": "General",
+    "enter_list_item": "Escribe un elemento y pulsa +...",
+    "title": "Configuración",
+    "subtitle": "Ajustes del sistema"
   },
   "sidepanel": {
     "header_position": "Posición",
@@ -868,7 +889,10 @@
     "empty_command": "Comando vacío",
     "script_timeout": "Tiempo agotado (8 s)",
     "script_timeout_detail": "El script superó el límite de 8 segundos.",
-    "custom_validation_error": "Completa el nombre y el comando al hacer clic."
+    "custom_validation_error": "Completa el nombre y el comando al hacer clic.",
+    "tray_cols_3": "3 Columnas",
+    "tray_cols_4": "4 Columnas",
+    "tray_cols_5": "5 Columnas"
   },
   "password": {
     "stored_in_keyring": "Almacenada en el llavero del sistema",
@@ -983,7 +1007,8 @@
     "show_notification": "Notificación al finalizar",
     "show_notification_comment": "Mostrar una notificación de escritorio cuando la grabación se guarde",
     "copy_path": "Copiar ruta al finalizar",
-    "copy_path_comment": "Copiar la ruta del archivo de vídeo en el portapapeles automáticamente"
+    "copy_path_comment": "Copiar la ruta del archivo de vídeo en el portapapeles automáticamente",
+    "codec_auto": "Auto"
   },
   "theme": {
     "title": "Tema y colores",
@@ -1511,7 +1536,38 @@
     "val_inherit": "Heredar (-1)",
     "val_prev_focus": "Al foco anterior (1)",
     "val_forced": "Forzado (2)",
-    "wiki": "Wiki de Hyprland"
+    "wiki": "Wiki de Hyprland",
+    "blur_var_kawase": "Dual Kawase (Estándar)",
+    "blur_var_frost": "Frost (Escarcha de cristal)",
+    "blur_var_acrylic": "Acrylic (Acrílico fluido)",
+    "blur_var_aurora": "Aurora boreal",
+    "blur_var_haze": "Haze (Niebla iridiscente)",
+    "blur_var_prism": "Prism (Prisma óptico)",
+    "blur_var_drops": "Drops (Gotas de lluvia)",
+    "blur_var_heat_shimmer": "Heat Shimmer (Ondas térmicas)",
+    "blur_var_ripple": "Ripple (Ondas de impacto)",
+    "blur_var_water": "Water (Agua reactiva)",
+    "blur_var_fluid_jar": "Fluid Jar (Frasco de líquido)",
+    "layout_dwindle": "Dwindle (Espiral)",
+    "layout_master": "Master (Ventana maestra)",
+    "layout_scrolling": "Scrolling (Columnas móviles)",
+    "layout_monocle": "Monocle (Ventana única)",
+    "dir_left": "Izquierda",
+    "dir_right": "Derecha",
+    "dir_up": "Arriba",
+    "dir_down": "Abajo",
+    "dir_center": "Centro",
+    "master_role_master": "Ventana maestra (Master)",
+    "master_role_slave": "Esclava (Slave)",
+    "master_role_inherit": "Heredar (Inherit)",
+    "scroll_dir_right": "Hacia la derecha",
+    "scroll_dir_left": "Hacia la izquierda",
+    "scroll_dir_down": "Hacia abajo",
+    "scroll_dir_up": "Hacia arriba",
+    "fit_center": "Centrar en pantalla",
+    "fit_margin": "Ajustar al margen",
+    "accel_flat": "Plano (Sin aceleración)",
+    "accel_adaptive": "Adaptativo"
   },
   "shortcuts_title": "Atajos de teclado",
   "shortcuts_subtitle": "Administrar combinaciones de teclas del sistema y aplicaciones",
@@ -1669,7 +1725,18 @@
     "temp_unit_comment": "Escala de temperatura empleada en los widgets",
     "wind_unit_comment": "Unidad de medida para la velocidad del viento",
     "refresh_interval_comment": "Frecuencia con la que se consultan nuevos datos meteorológicos",
-    "wind_knots": "nudos"
+    "wind_knots": "nudos",
+    "header_general": "General",
+    "enabled": "Servicio del tiempo habilitado",
+    "enabled_comment": "Habilita la sincronización y visualización del clima",
+    "city_name": "Ciudad",
+    "city_name_comment": "Nombre de la ciudad seleccionada",
+    "country_code": "Código de país",
+    "country_code_comment": "Código de país (ej.: ES, AR, US, MX)",
+    "latitude": "Latitud",
+    "latitude_comment": "Coordenada de latitud decimal",
+    "longitude": "Longitud",
+    "longitude_comment": "Coordenada de longitud decimal"
   },
   "lockscreen": {
     "title": "Pantalla de bloqueo",

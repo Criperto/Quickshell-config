@@ -104,7 +104,7 @@
     "vrr_fullscreen": "Fullscreen",
     "vrr_gaming": "Gaming",
     "bitdepth_title": "Color Bitdepth",
-    "bitdepth_auto": "Auto",
+    "bitdepth_auto": "自动",
     "bitdepth_8": "8-bit",
     "bitdepth_10": "10-bit (HDR)",
     "color_hdr_section": "Color Management & HDR",
@@ -125,7 +125,12 @@
     "ws_border_global": "Global",
     "ws_border_on": "With border",
     "ws_border_off": "No border",
-    "generate_lua_files": "生成 monitors.lua 和 workspaces.lua 文件"
+    "generate_lua_files": "生成 monitors.lua 和 workspaces.lua 文件",
+    "sunset_section": "夜览模式",
+    "sunset_temp_identity": "默认",
+    "sunset_filter_temp": "蓝光过滤色温",
+    "add_workspace": "添加工作区",
+    "remove_workspace": "移除最后一个"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -236,7 +241,12 @@
     "vpn_connecting": "正在连接…",
     "vpn_wireguard": "WireGuard",
     "vpn_tunnel": "VPN",
-    "vpn_toggle_error": "无法切换 VPN 连接。"
+    "vpn_toggle_error": "无法切换 VPN 连接。",
+    "disconnect": "断开连接",
+    "disconnected": "已断开连接。",
+    "disconnected_hint": "已断开",
+    "saved_badge": "已保存",
+    "qr_error": "无法生成二维码。"
   },
   "notifosd": {
     "max_visible": "最大同时显示数量",
@@ -314,7 +324,8 @@
     "bang_modal_new": "新建快速搜索",
     "bang_modal_edit": "编辑快速搜索",
     "bang_save": "保存",
-    "bang_cancel": "取消"
+    "bang_cancel": "取消",
+    "bang_delete": "删除快捷搜索"
   },
   "wallpaper_searcher": {
     "disable_notifications": "禁用通知",
@@ -509,7 +520,9 @@
     "creating": "正在创建用户…",
     "deleting": "正在删除用户…",
     "error_generic": "错误：{msg}",
-    "created_success": "用户已成功创建"
+    "created_success": "用户已成功创建",
+    "crop_missing_magick": "缺少 ImageMagick (magick / convert) 以裁剪图像。",
+    "crop_error": "无法裁剪图像。"
   },
   "categories": {
     "connectivity": "网络与连接",
@@ -547,7 +560,8 @@
     "general": "常规",
     "weather": "天气",
     "lockscreen": "锁屏",
-    "ethernet": "以太网"
+    "ethernet": "以太网",
+    "sidepanel": "侧边栏"
   },
   "app": {
     "select_module": "请从左侧栏选择设置模块"
@@ -598,7 +612,8 @@
     "transition_grow": "缩放",
     "no_recents": "没有最近的图像",
     "choose_image_file": "选择任意图像...",
-    "select_image_title": "选择壁纸"
+    "select_image_title": "选择壁纸",
+    "filter_images": "图片:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
   },
   "datetime": {
     "title": "日期和时间",
@@ -659,7 +674,9 @@
     "desktop_ac_banner": "固定交流电源（台式机）",
     "minutes_suffix": "分钟",
     "low_battery_notify_body": "请连接充电器以避免自动挂起。",
-    "critical_battery_notify_body": "已达到临界电量。即将执行紧急操作。"
+    "critical_battery_notify_body": "已达到临界电量。即将执行紧急操作。",
+    "inhibit_media_comment": "播放音乐或视频时防止休眠或变暗",
+    "inhibit_fullscreen_comment": "应用或游戏全屏时防止关闭屏幕"
   },
   "language": {
     "title": "语言与区域",
@@ -787,7 +804,11 @@
     "enter_folder_path": "输入文件夹路径...",
     "enter_file_path": "输入文件路径...",
     "enter_folders_multi": "输入以 \":\" 分隔的文件夹路径...",
-    "enter_files_multi": "输入以 \":\" 分隔的文件路径..."
+    "enter_files_multi": "输入以 \":\" 分隔的文件路径...",
+    "header_general": "常规",
+    "enter_list_item": "输入项目并按 +...",
+    "title": "设置",
+    "subtitle": "系统设置"
   },
   "sidepanel": {
     "header_position": "Position",
@@ -868,7 +889,10 @@
     "empty_command": "空命令",
     "script_timeout": "超时 (8秒)",
     "script_timeout_detail": "脚本超过了 8 秒时间限制。",
-    "custom_validation_error": "请填写名称和点击命令。"
+    "custom_validation_error": "请填写名称和点击命令。",
+    "tray_cols_3": "3 列",
+    "tray_cols_4": "4 列",
+    "tray_cols_5": "5 列"
   },
   "password": {
     "stored_in_keyring": "Stored in the system keyring",
@@ -983,7 +1007,8 @@
     "show_notification": "完成时通知",
     "show_notification_comment": "录制保存后显示桌面通知",
     "copy_path": "完成时复制路径",
-    "copy_path_comment": "自动将视频文件路径复制到剪贴板"
+    "copy_path_comment": "自动将视频文件路径复制到剪贴板",
+    "codec_auto": "自动"
   },
   "theme": {
     "title": "主题与配色",
@@ -1511,7 +1536,38 @@
     "val_inherit": "继承 (-1)",
     "val_prev_focus": "移至上次焦点 (1)",
     "val_forced": "强制 (2)",
-    "wiki": "Hyprland Wiki"
+    "wiki": "Hyprland Wiki",
+    "blur_var_kawase": "Dual Kawase（标准）",
+    "blur_var_frost": "Frost（晶霜玻璃）",
+    "blur_var_acrylic": "Acrylic（流体亚克力）",
+    "blur_var_aurora": "Aurora Borealis（极光）",
+    "blur_var_haze": "Haze（虹彩薄雾）",
+    "blur_var_prism": "Prism（光学棱镜）",
+    "blur_var_drops": "Drops（雨滴）",
+    "blur_var_heat_shimmer": "Heat Shimmer（热浪）",
+    "blur_var_ripple": "Ripple（涟漪波纹）",
+    "blur_var_water": "Water（交互水面）",
+    "blur_var_fluid_jar": "Fluid Jar（流液罐）",
+    "layout_dwindle": "Dwindle（螺旋）",
+    "layout_master": "Master（主窗口）",
+    "layout_scrolling": "Scrolling（滚动分栏）",
+    "layout_monocle": "Monocle（单窗口）",
+    "dir_left": "左",
+    "dir_right": "右",
+    "dir_up": "上",
+    "dir_down": "下",
+    "dir_center": "居中",
+    "master_role_master": "主窗口 (Master)",
+    "master_role_slave": "从属窗口 (Slave)",
+    "master_role_inherit": "继承 (Inherit)",
+    "scroll_dir_right": "向右",
+    "scroll_dir_left": "向左",
+    "scroll_dir_down": "向下",
+    "scroll_dir_up": "向上",
+    "fit_center": "屏幕居中",
+    "fit_margin": "贴合边距",
+    "accel_flat": "平坦（无加速）",
+    "accel_adaptive": "自适应"
   },
   "shortcuts_title": "键盘快捷键",
   "shortcuts_subtitle": "管理系统及应用程序的键盘快捷键",
@@ -1669,7 +1725,18 @@
     "temp_unit_comment": "小部件使用的温度单位",
     "wind_unit_comment": "风速测量单位",
     "refresh_interval_comment": "获取新天气数据的频率",
-    "wind_knots": "节"
+    "wind_knots": "节",
+    "header_general": "常规",
+    "enabled": "启用天气服务",
+    "enabled_comment": "启用天气同步和显示",
+    "city_name": "城市",
+    "city_name_comment": "所选城市名称",
+    "country_code": "国家代码",
+    "country_code_comment": "国家代码（例如 CN、US）",
+    "latitude": "纬度",
+    "latitude_comment": "十进制纬度坐标",
+    "longitude": "经度",
+    "longitude_comment": "十进制经度坐标"
   },
   "lockscreen": {
     "title": "锁屏",

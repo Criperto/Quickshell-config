@@ -6,7 +6,8 @@
     "screen_share": "Partage d'écran",
     "ssh_access": "Accès SSH",
     "no_activity": "Aucune activité détectée",
-    "view_history": "Voir l'historique d'audit"
+    "view_history": "Voir l'historique d'audit",
+    "in_use": "En cours d'utilisation :"
   },
   "recording": {
     "start": "Démarrer l'enregistrement",
@@ -37,7 +38,9 @@
   "tray": {
     "title": "Zone de notification",
     "submenu": "Sous-menu",
-    "menu": "Menu"
+    "menu": "Menu",
+    "empty": "Aucune application en arrière-plan",
+    "app_fallback": "Application"
   },
   "notifications": {
     "title": "Notifications",
@@ -88,7 +91,8 @@
     "brightness_row": "Luminosité (pleine largeur)"
   },
   "volume": {
-    "manage": "Gérer le volume"
+    "manage": "Gérer le volume",
+    "title": "Audio"
   },
   "wifi": {
     "ethernet": "Ethernet",

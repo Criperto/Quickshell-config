@@ -328,7 +328,7 @@ Item {
             // Inhibición por Multimedia (MPRIS)
             SettingsRow {
                 title: I18n.t("config.energy.inhibit_media")
-                comment: "Evita reposo o atenuación si hay música o videos reproduciéndose"
+                comment: I18n.t("config.energy.inhibit_media_comment", "Prevent sleep or dimming while music or videos are playing")
                 SettingsSwitch {
                     checked: EnergyConfig.inhibitOnMedia
                     onToggled: EnergyConfig.inhibitOnMedia = !EnergyConfig.inhibitOnMedia
@@ -338,7 +338,7 @@ Item {
             // Inhibición por Pantalla Completa
             SettingsRow {
                 title: I18n.t("config.energy.inhibit_fullscreen")
-                comment: "Evita que la pantalla se apague si una app o juego está a pantalla completa"
+                comment: I18n.t("config.energy.inhibit_fullscreen_comment", "Prevent the screen from turning off when an app or game is fullscreen")
                 SettingsSwitch {
                     checked: EnergyConfig.inhibitOnFullscreen
                     onToggled: EnergyConfig.inhibitOnFullscreen = !EnergyConfig.inhibitOnFullscreen

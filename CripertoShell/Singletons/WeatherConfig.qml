@@ -44,7 +44,7 @@ Singleton {
           comment: I18n.t("config.weather.temp_unit_comment", "Escala de temperatura empleada en los widgets") },
         { key: "windUnit", type: "enum", default: "kmh",
           values: ["kmh", "ms", "mph", "knots"],
-          labels: ["km/h", "m/s", "mph", "nudos"],
+          labels: ["km/h", "m/s", "mph", I18n.t("config.weather.wind_knots", "knots")],
           label: I18n.t("config.weather.wind_unit", "Unidad de viento"),
           comment: I18n.t("config.weather.wind_unit_comment", "Unidad de medida para la velocidad del viento") },
 

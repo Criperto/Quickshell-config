@@ -825,7 +825,7 @@ Singleton {
         "fonts":               { id: "fonts",               titleKey: "config.modules.fonts",               fallbackTitle: "Fuentes",                  icon: "docs.svg" },
         "notifosd":            { id: "notifosd",            titleKey: "config.modules.notifosd",            fallbackTitle: "Notificaciones",           icon: "notifications.svg" },
         "overview":            { id: "overview",            titleKey: "config.modules.overview",            fallbackTitle: "Overview",                 icon: "activity.svg" },
-        "sidepanel":           { id: "sidepanel",           titleKey: "config.modules.sidepanel",           fallbackTitle: "Panel lateral",            icon: "tab.svg" },
+        "sidepanel":           { id: "sidepanel",           titleKey: "config.modules.sidepanel",           fallbackTitle: "Side panel",               icon: "tab.svg" },
         "theme":               { id: "theme",               titleKey: "config.modules.theme",               fallbackTitle: "Tema",                     icon: "settings.svg" },
         "wallpaper":           { id: "wallpaper",           titleKey: "config.modules.wallpaper",           fallbackTitle: "Fondo de pantalla",        icon: "wallpaper.svg" },
         "lockscreen":          { id: "lockscreen",          titleKey: "config.modules.lockscreen",          fallbackTitle: "Pantalla de bloqueo",      icon: "lock.svg" },
@@ -965,8 +965,8 @@ Singleton {
         var vEntries = []
 
         // ConfigApp Virtual Desktop Entry
-        var configName = I18n.t("config.schema.title", "Configuración")
-        var configGeneric = I18n.t("config.schema.subtitle", "Ajustes del sistema")
+        var configName = I18n.t("config.schema.title", "Settings")
+        var configGeneric = I18n.t("config.schema.subtitle", "System settings")
         var configComment = "Configuración y ajustes del sistema de Quickshell"
         var configActions = _buildConfigAppActions()
 

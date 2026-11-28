@@ -6,7 +6,8 @@
     "screen_share": "Bildschirmfreigabe",
     "ssh_access": "SSH-Zugriff",
     "no_activity": "Keine Aktivität erkannt",
-    "view_history": "Überwachungsprotokoll anzeigen"
+    "view_history": "Überwachungsprotokoll anzeigen",
+    "in_use": "Wird gerade verwendet:"
   },
   "recording": {
     "start": "Aufnahme starten",
@@ -37,7 +38,9 @@
   "tray": {
     "title": "Infobereich",
     "submenu": "Untermenü",
-    "menu": "Menü"
+    "menu": "Menü",
+    "empty": "Keine Hintergrundanwendungen",
+    "app_fallback": "Anwendung"
   },
   "notifications": {
     "title": "Benachrichtigungen",
@@ -88,7 +91,8 @@
     "brightness_row": "Helligkeit (volle Breite)"
   },
   "volume": {
-    "manage": "Lautstärke verwalten"
+    "manage": "Lautstärke verwalten",
+    "title": "Audio"
   },
   "wifi": {
     "ethernet": "Ethernet",

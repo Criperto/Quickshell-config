@@ -6,7 +6,8 @@
     "screen_share": "화면 공유",
     "ssh_access": "SSH 액세스",
     "no_activity": "감지된 활동 없음",
-    "view_history": "감사 기록 보기"
+    "view_history": "감사 기록 보기",
+    "in_use": "현재 사용 중:"
   },
   "recording": {
     "start": "녹화 시작",
@@ -37,7 +38,9 @@
   "tray": {
     "title": "시스템 트레이",
     "submenu": "하위 메뉴",
-    "menu": "메뉴"
+    "menu": "메뉴",
+    "empty": "백그라운드에서 실행 중인 앱이 없습니다",
+    "app_fallback": "애플리케이션"
   },
   "notifications": {
     "title": "알림",
@@ -88,7 +91,8 @@
     "brightness_row": "밝기 (전체 너비)"
   },
   "volume": {
-    "manage": "볼륨 관리"
+    "manage": "볼륨 관리",
+    "title": "오디오"
   },
   "wifi": {
     "ethernet": "이더넷",

@@ -240,7 +240,7 @@ Item {
                                     iconSize: 15
                                     iconSource: Theme.iconsPath + "delete.svg"
                                     btnColor: Theme.danger
-                                    tooltipText: "Eliminar búsqueda rápida"
+                                    tooltipText: I18n.t("config.applauncher.bang_delete", "Delete quick search")
                                     onClicked: AppService.deleteBang(index)
                                 }
                             }

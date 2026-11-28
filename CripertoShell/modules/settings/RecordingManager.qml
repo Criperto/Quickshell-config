@@ -320,7 +320,7 @@ Item {
                         : RecordingState.supportedVideoCodecs
                     options: RecordingConfig.recorderNormal === "gpu-screen-recorder"
                         ? [
-                            { value: "auto", label: "Auto" },
+                            { value: "auto", label: I18n.t("config.recording.codec_auto", "Auto") },
                             { value: "h264", label: "H.264" },
                             { value: "hevc", label: "HEVC" },
                             { value: "av1", label: "AV1" },
@@ -376,7 +376,7 @@ Item {
                         : RecordingState.supportedVideoCodecs
                     options: RecordingConfig.recorderHd === "gpu-screen-recorder"
                         ? [
-                            { value: "auto", label: "Auto" },
+                            { value: "auto", label: I18n.t("config.recording.codec_auto", "Auto") },
                             { value: "h264", label: "H.264" },
                             { value: "hevc", label: "HEVC" },
                             { value: "av1", label: "AV1" },

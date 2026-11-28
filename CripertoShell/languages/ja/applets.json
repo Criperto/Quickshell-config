@@ -6,7 +6,8 @@
     "screen_share": "画面共有",
     "ssh_access": "SSH アクセス",
     "no_activity": "アクティビティは検出されませんでした",
-    "view_history": "監査履歴を表示"
+    "view_history": "監査履歴を表示",
+    "in_use": "現在使用中:"
   },
   "recording": {
     "start": "録画を開始",
@@ -37,7 +38,9 @@
   "tray": {
     "title": "システムトレイ",
     "submenu": "サブメニュー",
-    "menu": "メニュー"
+    "menu": "メニュー",
+    "empty": "バックグラウンドアプリはありません",
+    "app_fallback": "アプリケーション"
   },
   "notifications": {
     "title": "通知",
@@ -88,7 +91,8 @@
     "brightness_row": "明るさ (全幅)"
   },
   "volume": {
-    "manage": "音量を管理"
+    "manage": "音量を管理",
+    "title": "オーディオ"
   },
   "wifi": {
     "ethernet": "イーサネット",

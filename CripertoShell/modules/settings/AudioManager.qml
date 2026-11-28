@@ -742,11 +742,11 @@ Item {
             SettingsHeader { lineOnly: true; lineAlpha: 0.10; topSpacing: 0; bottomSpacing: 0 }
             Item { Layout.fillWidth: true; height: 20 }
 
-            SettingsHeader { topSpacing: 0; bottomSpacing: 4; title: I18n.t("config.audio.preferences", "PREFERENCIAS"); icon: "settings.svg" }
+            SettingsHeader { topSpacing: 0; bottomSpacing: 4; title: I18n.t("config.audio.preferences", "PREFERENCES"); icon: "settings.svg" }
 
             SettingsSlider {
-                title: I18n.t("config.audio.scroll_step", "Paso de scroll (%)")
-                comment: I18n.t("config.audio.scroll_step_help", "Incremento de volumen por tick de rueda o tecla de flecha")
+                title: I18n.t("config.audio.scroll_step", "Scroll step (%)")
+                comment: I18n.t("config.audio.scroll_step_comment", "Volume increment per wheel tick or arrow key")
                 value: AudioConfig.scrollStep
                 minVal: 1; maxVal: 20; isInt: true
                 onMoved: v => AudioConfig.scrollStep = Math.round(v)
@@ -756,8 +756,8 @@ Item {
             Item { Layout.fillWidth: true; height: 14 }
 
             SettingsSlider {
-                title: I18n.t("config.audio.max_boost", "Boost máximo per-app")
-                comment: I18n.t("config.audio.max_boost_help", "Límite superior de volumen por aplicación (1.5 = 150%)")
+                title: I18n.t("config.audio.max_boost", "Max per-app boost")
+                comment: I18n.t("config.audio.max_boost_help", "Upper volume bound per app (1.5 = 150%)")
                 value: AudioConfig.maxAppBoost
                 minVal: 1.0; maxVal: 2.0; isInt: false
                 onMoved: v => AudioConfig.maxAppBoost = v

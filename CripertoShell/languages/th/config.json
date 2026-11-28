@@ -125,7 +125,12 @@
     "ws_border_global": "ส่วนกลาง",
     "ws_border_on": "มีเส้นขอบ",
     "ws_border_off": "ไม่มีเส้นขอบ",
-    "generate_lua_files": "สร้างไฟล์ monitors.lua และ workspaces.lua"
+    "generate_lua_files": "สร้างไฟล์ monitors.lua และ workspaces.lua",
+    "sunset_section": "แสงกลางคืน",
+    "sunset_temp_identity": "ค่าเริ่มต้น",
+    "sunset_filter_temp": "อุณหภูมิกรองแสงสีฟ้า",
+    "add_workspace": "เพิ่มพื้นที่ทำงาน",
+    "remove_workspace": "ลบอันสุดท้าย"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -236,7 +241,12 @@
     "vpn_connecting": "กำลังเชื่อมต่อ…",
     "vpn_wireguard": "WireGuard",
     "vpn_tunnel": "VPN",
-    "vpn_toggle_error": "ไม่สามารถสลับการเชื่อมต่อ VPN ได้"
+    "vpn_toggle_error": "ไม่สามารถสลับการเชื่อมต่อ VPN ได้",
+    "disconnect": "ยกเลิกการเชื่อมต่อ",
+    "disconnected": "ยกเลิกการเชื่อมต่อแล้ว",
+    "disconnected_hint": "ไม่ได้เชื่อมต่อ",
+    "saved_badge": "บันทึกแล้ว",
+    "qr_error": "ไม่สามารถสร้างคิวอาร์โค้ดได้"
   },
   "notifosd": {
     "max_visible": "จำนวนแสดงพร้อมกันสูงสุด",
@@ -314,7 +324,8 @@
     "bang_modal_new": "การค้นหาด่วนใหม่",
     "bang_modal_edit": "แก้ไขการค้นหาด่วน",
     "bang_save": "บันทึก",
-    "bang_cancel": "ยกเลิก"
+    "bang_cancel": "ยกเลิก",
+    "bang_delete": "ลบการค้นหาด่วน"
   },
   "wallpaper_searcher": {
     "disable_notifications": "ปิดการแจ้งเตือน",
@@ -509,7 +520,9 @@
     "creating": "กำลังสร้างผู้ใช้…",
     "deleting": "กำลังลบผู้ใช้…",
     "error_generic": "ข้อผิดพลาด: {msg}",
-    "created_success": "สร้างผู้ใช้สำเร็จแล้ว"
+    "created_success": "สร้างผู้ใช้สำเร็จแล้ว",
+    "crop_missing_magick": "ไม่พบ ImageMagick (magick / convert) สำหรับครอบตัดภาพ",
+    "crop_error": "ไม่สามารถครอบตัดภาพได้"
   },
   "categories": {
     "connectivity": "การเชื่อมต่อ",
@@ -547,7 +560,8 @@
     "general": "ทั่วไป",
     "weather": "สภาพอากาศ",
     "lockscreen": "หน้าจอล็อก",
-    "ethernet": "อีเทอร์เน็ต"
+    "ethernet": "อีเทอร์เน็ต",
+    "sidepanel": "แผงด้านข้าง"
   },
   "app": {
     "select_module": "เลือกโมดูลจากแถบด้านข้าง"
@@ -598,7 +612,8 @@
     "transition_grow": "ขยายออก",
     "no_recents": "ไม่มีรูปภาพล่าสุด",
     "choose_image_file": "เลือกไฟล์รูปภาพ...",
-    "select_image_title": "เลือกวอลเปเปอร์"
+    "select_image_title": "เลือกวอลเปเปอร์",
+    "filter_images": "รูปภาพ:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"
   },
   "datetime": {
     "title": "วันที่และเวลา",
@@ -659,7 +674,9 @@
     "desktop_ac_banner": "ไฟ AC คงที่ (เดสก์ท็อป)",
     "minutes_suffix": "นาที",
     "low_battery_notify_body": "เสียบสายชาร์จเพื่อหลีกเลี่ยงการพักระบบอัตโนมัติ",
-    "critical_battery_notify_body": "ถึงระดับวิกฤตแล้ว การดำเนินการฉุกเฉินจะเริ่มขึ้น"
+    "critical_battery_notify_body": "ถึงระดับวิกฤตแล้ว การดำเนินการฉุกเฉินจะเริ่มขึ้น",
+    "inhibit_media_comment": "ป้องกันโหมดพักเครื่องหรือลดแสงขณะเล่นเพลงหรือวิดีโอ",
+    "inhibit_fullscreen_comment": "ป้องกันหน้าจอดับเมื่อใช้งานแอปหรือเกมแบบเต็มหน้าจอ"
   },
   "language": {
     "title": "ภาษาและภูมิภาค",
@@ -787,7 +804,11 @@
     "enter_folder_path": "ป้อนเส้นทางโฟลเดอร์...",
     "enter_file_path": "ป้อนเส้นทางไฟล์...",
     "enter_folders_multi": "ป้อนเส้นทางโฟลเดอร์คั่นด้วย \":\"...",
-    "enter_files_multi": "ป้อนเส้นทางไฟล์คั่นด้วย \":\"..."
+    "enter_files_multi": "ป้อนเส้นทางไฟล์คั่นด้วย \":\"...",
+    "header_general": "ทั่วไป",
+    "enter_list_item": "พิมพ์รายการแล้วกด +...",
+    "title": "การตั้งค่า",
+    "subtitle": "การตั้งค่าระบบ"
   },
   "sidepanel": {
     "header_position": "ตำแหน่ง",
@@ -868,7 +889,10 @@
     "empty_command": "คำสั่งว่างเปล่า",
     "script_timeout": "หมดเวลา (8 วินาที)",
     "script_timeout_detail": "สคริปต์ใช้เวลาเกินขีดจำกัด 8 วินาที",
-    "custom_validation_error": "โปรดป้อนชื่อและคำสั่งเมื่อคลิก"
+    "custom_validation_error": "โปรดป้อนชื่อและคำสั่งเมื่อคลิก",
+    "tray_cols_3": "3 คอลัมน์",
+    "tray_cols_4": "4 คอลัมน์",
+    "tray_cols_5": "5 คอลัมน์"
   },
   "password": {
     "stored_in_keyring": "จัดเก็บในพวงกุญแจระบบ",
@@ -983,7 +1007,8 @@
     "show_notification": "แจ้งเตือนเมื่อเสร็จสิ้น",
     "show_notification_comment": "แสดงการแจ้งเตือนบนเดสก์ท็อปเมื่อบันทึกวิดีโอเสร็จ",
     "copy_path": "คัดลอกเส้นทางเมื่อเสร็จสิ้น",
-    "copy_path_comment": "คัดลอกเส้นทางไฟล์วิดีโอไปยังคลิปบอร์ดโดยอัตโนมัติ"
+    "copy_path_comment": "คัดลอกเส้นทางไฟล์วิดีโอไปยังคลิปบอร์ดโดยอัตโนมัติ",
+    "codec_auto": "อัตโนมัติ"
   },
   "theme": {
     "title": "ธีมและสี",
@@ -1511,7 +1536,38 @@
     "val_inherit": "สืบทอด (-1)",
     "val_prev_focus": "โฟกัสก่อนหน้า (1)",
     "val_forced": "บังคับ (2)",
-    "wiki": "วิกิ Hyprland"
+    "wiki": "วิกิ Hyprland",
+    "blur_var_kawase": "Dual Kawase (มาตรฐาน)",
+    "blur_var_frost": "Frost (กระจกฝ้าคริสตัล)",
+    "blur_var_acrylic": "Acrylic (อะคริลิกลื่นไหล)",
+    "blur_var_aurora": "Aurora Borealis (แสงเหนือ)",
+    "blur_var_haze": "Haze (หมอกสีรุ้ง)",
+    "blur_var_prism": "Prism (ปริซึมแสง)",
+    "blur_var_drops": "Drops (หยดน้ำฝน)",
+    "blur_var_heat_shimmer": "Heat Shimmer (คลื่นความร้อน)",
+    "blur_var_ripple": "Ripple (คลื่นกระเพื่อม)",
+    "blur_var_water": "Water (น้ำตอบสนอง)",
+    "blur_var_fluid_jar": "Fluid Jar (ขวดของเหลว)",
+    "layout_dwindle": "Dwindle (ก้นหอย)",
+    "layout_master": "Master (หน้าต่างหลัก)",
+    "layout_scrolling": "Scrolling (คอลัมน์เลื่อน)",
+    "layout_monocle": "Monocle (หน้าต่างเดี่ยว)",
+    "dir_left": "ซ้าย",
+    "dir_right": "ขวา",
+    "dir_up": "บน",
+    "dir_down": "ล่าง",
+    "dir_center": "กลาง",
+    "master_role_master": "หน้าต่างหลัก (Master)",
+    "master_role_slave": "หน้าต่างรอง (Slave)",
+    "master_role_inherit": "สืบทอด (Inherit)",
+    "scroll_dir_right": "ไปทางขวา",
+    "scroll_dir_left": "ไปทางซ้าย",
+    "scroll_dir_down": "ลงด้านล่าง",
+    "scroll_dir_up": "ขึ้นด้านบน",
+    "fit_center": "กึ่งกลางหน้าจอ",
+    "fit_margin": "พอดีขอบ",
+    "accel_flat": "คงที่ (ไม่เร่งความเร็ว)",
+    "accel_adaptive": "ปรับตามความเร็ว"
   },
   "shortcuts_title": "ปุ่มลัดคีย์บอร์ด",
   "shortcuts_subtitle": "จัดการปุ่มลัดคีย์บอร์ดของระบบและแอปพลิเคชัน",
@@ -1669,7 +1725,18 @@
     "temp_unit_comment": "มาตราส่วนอุณหภูมิที่ใช้ในวิดเจ็ต",
     "wind_unit_comment": "หน่วยวัดความเร็วลม",
     "refresh_interval_comment": "ความถี่ในการดึงข้อมูลสภาพอากาศใหม่",
-    "wind_knots": "นอต"
+    "wind_knots": "นอต",
+    "header_general": "ทั่วไป",
+    "enabled": "เปิดใช้บริการสภาพอากาศ",
+    "enabled_comment": "เปิดใช้การซิงค์และแสดงผลสภาพอากาศ",
+    "city_name": "เมือง",
+    "city_name_comment": "ชื่อเมืองที่เลือก",
+    "country_code": "รหัสประเทศ",
+    "country_code_comment": "รหัสประเทศ (เช่น TH, US)",
+    "latitude": "ละติจูด",
+    "latitude_comment": "พิกัดละติจูดทศนิยม",
+    "longitude": "ลองจิจูด",
+    "longitude_comment": "พิกัดลองจิจูดทศนิยม"
   },
   "lockscreen": {
     "title": "หน้าจอล็อก",
