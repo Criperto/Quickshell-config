@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "快晴",
+    "clear_night": "晴れた夜",
+    "mainly_clear_day": "おおむね晴れ",
+    "mainly_clear_night": "晴れ",
+    "partly_cloudy": "一部曇り",
+    "overcast": "曇り",
+    "fog": "霧またはもや",
+    "drizzle": "霧雨",
+    "freezing_drizzle": "着氷性の霧雨",
+    "rain_light": "小雨",
+    "rain_moderate": "雨",
+    "rain_heavy": "大雨",
+    "freezing_rain": "着氷性の雨",
+    "snow_light": "小雪",
+    "snow_heavy": "大雪",
+    "thunderstorm": "雷雨",
+    "thunderstorm_hail": "雹を伴う雷雨",
+    "clear": "晴れ"
+  },
+  "status": {
+    "detecting_ip": "IPから現在地を検出中...",
+    "fetching": "予報を更新中...",
+    "parse_error": "気象データの処理エラー",
+    "network_error": "気象サービスへの接続エラー",
+    "cached": "キャッシュデータ",
+    "updated_at": "%1 に更新",
+    "current_location": "現在地"
+  }
+}

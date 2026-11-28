@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "晴朗",
+    "clear_night": "晴夜",
+    "mainly_clear_day": "大部晴朗",
+    "mainly_clear_night": "晴夜",
+    "partly_cloudy": "局部多云",
+    "overcast": "阴天 / 多云",
+    "fog": "雾或薄雾",
+    "drizzle": "毛毛雨",
+    "freezing_drizzle": "冻毛毛雨",
+    "rain_light": "小雨",
+    "rain_moderate": "中雨",
+    "rain_heavy": "大雨",
+    "freezing_rain": "冻雨",
+    "snow_light": "小雪",
+    "snow_heavy": "大雪",
+    "thunderstorm": "雷暴",
+    "thunderstorm_hail": "雷暴伴冰雹",
+    "clear": "晴"
+  },
+  "status": {
+    "detecting_ip": "正在通过 IP 检测位置...",
+    "fetching": "正在更新天气预报...",
+    "parse_error": "处理天气数据时出错",
+    "network_error": "天气服务连接错误",
+    "cached": "缓存数据",
+    "updated_at": "更新于 %1",
+    "current_location": "当前位置"
+  }
+}

@@ -427,12 +427,12 @@ Item {
             }
 
             // 2. sección: unidades de medida
-            SettingsHeader { topSpacing: 10; bottomSpacing: 4; titlePixelSize: Theme.fontSizeBodySecondary; title: I18n.t("config.weather.header_units", "Unidades de Medida") }
+            SettingsHeader { topSpacing: 10; bottomSpacing: 4; titlePixelSize: Theme.fontSizeBodySecondary; title: I18n.t("config.weather.header_units", "Measurement Units") }
 
             // Unidad de Temperatura
             SettingsSegmentedPicker {
-                title: I18n.t("config.weather.temp_unit", "Unidad de temperatura")
-                comment: I18n.t("config.weather.temp_unit_comment", "Escala de temperatura empleada en los widgets")
+                title: I18n.t("config.weather.temp_unit", "Temperature unit")
+                comment: I18n.t("config.weather.temp_unit_comment", "Temperature scale used in widgets")
                 labelPixelSize: Theme.fontSizeBodySecondary
                 currentValue: WeatherConfig.tempUnit
                 values: ["celsius", "fahrenheit"]
@@ -442,34 +442,34 @@ Item {
 
             // Unidad de Viento
             SettingsSegmentedPicker {
-                title: I18n.t("config.weather.wind_unit", "Unidad de viento")
-                comment: I18n.t("config.weather.wind_unit_comment", "Unidad de medida para la velocidad del viento")
+                title: I18n.t("config.weather.wind_unit", "Wind speed unit")
+                comment: I18n.t("config.weather.wind_unit_comment", "Measurement unit for wind speed")
                 labelPixelSize: Theme.fontSizeBodySecondary
                 currentValue: WeatherConfig.windUnit
                 values: ["kmh", "ms", "mph", "knots"]
-                labels: ["km/h", "m/s", "mph", "nudos"]
+                labels: ["km/h", "m/s", "mph", I18n.t("config.weather.wind_knots", "knots")]
                 onSelected: val => WeatherConfig.windUnit = val
             }
 
             // 3. sección: frecuencia
-            SettingsHeader { topSpacing: 10; bottomSpacing: 4; titlePixelSize: Theme.fontSizeBodySecondary; title: I18n.t("config.weather.header_behavior", "Frecuencia") }
+            SettingsHeader { topSpacing: 10; bottomSpacing: 4; titlePixelSize: Theme.fontSizeBodySecondary; title: I18n.t("config.weather.header_behavior", "Frequency & Performance") }
 
             SettingsSegmentedPicker {
-                title: I18n.t("config.weather.refresh_interval", "Intervalo de actualización")
-                comment: I18n.t("config.weather.refresh_interval_comment", "Frecuencia con la que se consultan nuevos datos meteorológicos")
+                title: I18n.t("config.weather.refresh_interval", "Update interval")
+                comment: I18n.t("config.weather.refresh_interval_comment", "How often new weather data is fetched")
                 labelPixelSize: Theme.fontSizeBodySecondary
                 currentValue: String(WeatherConfig.refreshInterval)
                 values: [15, 30, 60, 120]
-                labels: ["15 min", "30 min", "1 hora", "2 horas"]
+                labels: ["15 min", "30 min", I18n.t("config.weather.interval_1h", "1 hour"), I18n.t("config.weather.interval_2h", "2 hours")]
                 onSelected: val => WeatherConfig.refreshInterval = parseInt(val, 10)
             }
 
             // 4. sección: integración en el sistema
-            SettingsHeader { topSpacing: 10; bottomSpacing: 4; titlePixelSize: Theme.fontSizeBodySecondary; title: I18n.t("config.weather.header_display", "Integración en el Sistema") }
+            SettingsHeader { topSpacing: 10; bottomSpacing: 4; titlePixelSize: Theme.fontSizeBodySecondary; title: I18n.t("config.weather.header_display", "System Integration") }
 
             SettingsRow {
-                title: I18n.t("config.weather.use_colored_icons", "Iconos meteorológicos en color")
-                comment: I18n.t("config.weather.use_colored_icons_comment", "Muestra iconos ilustrados a todo color en lugar del estilo monocromático")
+                title: I18n.t("config.weather.use_colored_icons", "Colored weather icons")
+                comment: I18n.t("config.weather.use_colored_icons_comment", "Display full-color illustrated weather icons instead of monochrome theme accent")
                 SettingsSwitch {
                     elastic: true
                     checked: WeatherConfig.useColoredIcons
@@ -478,8 +478,8 @@ Item {
             }
 
             SettingsRow {
-                title: I18n.t("config.weather.weather_alerts", "Alertas de clima severo")
-                comment: I18n.t("config.weather.weather_alerts_comment", "Muestra notificaciones de escritorio ante tormentas o frío extremo")
+                title: I18n.t("config.weather.weather_alerts", "Severe weather alerts")
+                comment: I18n.t("config.weather.weather_alerts_comment", "Show desktop notifications for storms or extreme cold")
                 SettingsSwitch {
                     elastic: true
                     checked: WeatherConfig.weatherAlerts

@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "ท้องฟ้าแจ่มใส",
+    "clear_night": "กลางคืนท้องฟ้าโปร่ง",
+    "mainly_clear_day": "ท้องฟ้าโปร่งเป็นส่วนใหญ่",
+    "mainly_clear_night": "กลางคืนโปร่งใส",
+    "partly_cloudy": "มีเมฆบางส่วน",
+    "overcast": "มีเมฆมาก",
+    "fog": "มีหมอกหรือหมอกบาง",
+    "drizzle": "ฝนปรอย",
+    "freezing_drizzle": "ฝนปรอยเยือกแข็ง",
+    "rain_light": "ฝนตกเล็กน้อย",
+    "rain_moderate": "ฝนตกปานกลาง",
+    "rain_heavy": "ฝนตกหนัก",
+    "freezing_rain": "ฝนเยือกแข็ง",
+    "snow_light": "หิมะตกเล็กน้อย",
+    "snow_heavy": "หิมะตกหนัก",
+    "thunderstorm": "พายุฝนฟ้าคะนอง",
+    "thunderstorm_hail": "พายุฝนฟ้าคะนองและลูกเห็บ",
+    "clear": "แจ่มใส"
+  },
+  "status": {
+    "detecting_ip": "กำลังตรวจหาตำแหน่งจาก IP...",
+    "fetching": "กำลังอัปเดตพยากรณ์อากาศ...",
+    "parse_error": "เกิดข้อผิดพลาดในการประมวลผลข้อมูลสภาพอากาศ",
+    "network_error": "เกิดข้อผิดพลาดในการเชื่อมต่อบริการสภาพอากาศ",
+    "cached": "ข้อมูลแคช",
+    "updated_at": "อัปเดตเมื่อ %1",
+    "current_location": "ตำแหน่งปัจจุบัน"
+  }
+}

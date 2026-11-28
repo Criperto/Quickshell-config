@@ -223,25 +223,31 @@ Item {
 
     // Propiedades reactivas de batería (aisladas para evitar re-evaluar deviceList)
     readonly property string liveBatterySubtitle: {
-        var st = BatteryState.state === 1 ? I18n.t("config.about.charging", "Cargando")
-               : BatteryState.state === 4 ? I18n.t("config.about.full", "Cargada")
-               : I18n.t("config.about.discharging", "Descargando")
+        var st = BatteryState.state === 1 ? I18n.t("config.about.charging", "Charging")
+               : BatteryState.state === 4 ? I18n.t("config.about.full", "Full")
+               : I18n.t("config.about.discharging", "Discharging")
         return Math.round(BatteryState.percentage) + "% · " + st
     }
 
     readonly property var liveBatteryRows: {
-        var st = BatteryState.state === 1 ? I18n.t("config.about.charging", "Cargando")
-               : BatteryState.state === 4 ? I18n.t("config.about.full", "Cargada")
-               : I18n.t("config.about.discharging", "Descargando")
+        var st = BatteryState.state === 1 ? I18n.t("config.about.charging", "Charging")
+               : BatteryState.state === 4 ? I18n.t("config.about.full", "Full")
+               : I18n.t("config.about.discharging", "Discharging")
         return [
-            { label: I18n.t("config.about.model", "Modelo"),              value: [HardwareInfo.batVendor, HardwareInfo.batModel].filter(Boolean).join(" ") || "—" },
-            { label: I18n.t("config.about.technology", "Tecnología"),     value: HardwareInfo.batTech || "—" },
-            { label: I18n.t("config.about.battery_level", "Nivel actual"),value: Math.round(BatteryState.percentage) + "% (" + st + ")" },
-            { label: I18n.t("config.about.battery_health", "Salud"),      value: BatteryState.healthPercentage >= 0 ? Math.round(BatteryState.healthPercentage) + "%" : "—" },
-            { label: I18n.t("config.about.energy_capacity", "Capacidad"), value: BatteryState.energyCapacity > 0 ? (BatteryState.energyCapacity.toFixed(1) + " Wh") : "—" },
-            { label: I18n.t("config.about.power_draw", "Consumo"),        value: BatteryState.changeRate !== 0 ? (Math.abs(BatteryState.changeRate).toFixed(1) + " W") : "—" },
-            { label: I18n.t("config.about.cycle_count", "Ciclos"),        value: HardwareInfo.batCycles || "—" }
+            { label: I18n.t("config.about.model", "Model"),                  value: [HardwareInfo.batVendor, HardwareInfo.batModel].filter(Boolean).join(" ") || "—" },
+            { label: I18n.t("config.about.technology", "Technology"),        value: HardwareInfo.batTech || "—" },
+            { label: I18n.t("config.about.battery_level", "Current level"),  value: Math.round(BatteryState.percentage) + "% (" + st + ")" },
+            { label: I18n.t("config.about.battery_health", "Health"),        value: BatteryState.healthPercentage >= 0 ? Math.round(BatteryState.healthPercentage) + "%" : "—" },
+            { label: I18n.t("config.about.energy_capacity", "Capacity"),     value: BatteryState.energyCapacity > 0 ? (BatteryState.energyCapacity.toFixed(1) + " Wh") : "—" },
+            { label: I18n.t("config.about.power_draw", "Power draw"),        value: BatteryState.changeRate !== 0 ? (Math.abs(BatteryState.changeRate).toFixed(1) + " W") : "—" },
+            { label: I18n.t("config.about.cycle_count", "Cycle count"),      value: HardwareInfo.batCycles || "—" }
         ]
+    }
+
+    function _secureBootText(val) {
+        if (val === "enabled" || val === "Habilitado") return I18n.t("common.states.enabled", "Enabled")
+        if (val === "disabled" || val === "Deshabilitado") return I18n.t("common.states.disabled", "Disabled")
+        return root._dash(val)
     }
 
     // Construcción Dinámica de Componentes
@@ -255,18 +261,20 @@ Item {
             title: root._dash(HardwareInfo.moboName || HardwareInfo.moboProduct),
             subtitle: root._dash(HardwareInfo.moboVendor),
             rows: [
-                { label: I18n.t("config.about.vendor", "Fabricante"),          value: root._dash(HardwareInfo.moboVendor) },
-                { label: I18n.t("config.about.model", "Modelo"),              value: root._dash(HardwareInfo.moboName) },
-                { label: I18n.t("config.about.product", "Producto"),            value: root._dash(HardwareInfo.moboProduct) },
-                { label: I18n.t("config.about.bios_version", "Versión BIOS"),  value: root._dash(HardwareInfo.biosVersion) + (HardwareInfo.biosDate ? " (" + HardwareInfo.biosDate + ")" : "") },
-                { label: I18n.t("config.about.bios_vendor", "Vendor BIOS"),    value: root._dash(HardwareInfo.biosVendor) },
-                { label: I18n.t("config.about.boot_mode", "Modo de arranque"), value: root._dash(HardwareInfo.bootMode) },
-                { label: I18n.t("config.about.secure_boot", "Secure Boot"),    value: root._dash(HardwareInfo.secureBoot) }
+                { label: I18n.t("config.about.vendor", "Vendor"),           value: root._dash(HardwareInfo.moboVendor) },
+                { label: I18n.t("config.about.model", "Model"),             value: root._dash(HardwareInfo.moboName) },
+                { label: I18n.t("config.about.product", "Product"),         value: root._dash(HardwareInfo.moboProduct) },
+                { label: I18n.t("config.about.bios_version", "BIOS version"), value: root._dash(HardwareInfo.biosVersion) + (HardwareInfo.biosDate ? " (" + HardwareInfo.biosDate + ")" : "") },
+                { label: I18n.t("config.about.bios_vendor", "BIOS vendor"), value: root._dash(HardwareInfo.biosVendor) },
+                { label: I18n.t("config.about.boot_mode", "Boot mode"),     value: root._dash(HardwareInfo.bootMode) },
+                { label: I18n.t("config.about.secure_boot", "Secure Boot"), value: root._secureBootText(HardwareInfo.secureBoot) }
             ]
         })
 
         // 2. CPU
-        var cpuSub = (HardwareInfo.cpuCores > 0 ? (HardwareInfo.cpuCores + " núcleos · " + HardwareInfo.cpuThreads + " hilos") : "CPU")
+        var cpuSub = (HardwareInfo.cpuCores > 0
+            ? (HardwareInfo.cpuCores + " " + I18n.t("config.about.cores", "cores") + " · " + HardwareInfo.cpuThreads + " " + I18n.t("config.about.threads_lower", "threads"))
+            : "CPU")
         if (HardwareInfo.cpuArch) cpuSub += " · " + HardwareInfo.cpuArch
         list.push({
             type: "cpu",
@@ -274,13 +282,13 @@ Item {
             title: root._dash(HardwareInfo.cpuModel),
             subtitle: cpuSub,
             rows: [
-                { label: I18n.t("config.about.model", "Modelo"),          value: root._dash(HardwareInfo.cpuModel) },
-                { label: I18n.t("config.about.architecture", "Arquitectura"),    value: root._dash(HardwareInfo.cpuArch) },
-                { label: I18n.t("config.about.sockets", "Sockets"),         value: HardwareInfo.cpuSockets > 0 ? String(HardwareInfo.cpuSockets) : "—" },
-                { label: I18n.t("config.about.physical_cores", "Núcleos físicos"), value: HardwareInfo.cpuCores > 0 ? String(HardwareInfo.cpuCores) : "—" },
-                { label: I18n.t("config.about.threads", "Hilos"),           value: HardwareInfo.cpuThreads > 0 ? String(HardwareInfo.cpuThreads) : "—" },
-                { label: I18n.t("config.about.max_freq", "Frecuencia máx"),  value: root._ghz(HardwareInfo.cpuMaxMHz) },
-                { label: I18n.t("config.about.min_freq", "Frecuencia mín"),  value: root._ghz(HardwareInfo.cpuMinMHz) }
+                { label: I18n.t("config.about.model", "Model"),                   value: root._dash(HardwareInfo.cpuModel) },
+                { label: I18n.t("config.about.architecture", "Architecture"),     value: root._dash(HardwareInfo.cpuArch) },
+                { label: I18n.t("config.about.sockets", "Sockets"),               value: HardwareInfo.cpuSockets > 0 ? String(HardwareInfo.cpuSockets) : "—" },
+                { label: I18n.t("config.about.physical_cores", "Physical cores"), value: HardwareInfo.cpuCores > 0 ? String(HardwareInfo.cpuCores) : "—" },
+                { label: I18n.t("config.about.threads", "Threads"),               value: HardwareInfo.cpuThreads > 0 ? String(HardwareInfo.cpuThreads) : "—" },
+                { label: I18n.t("config.about.max_freq", "Max frequency"),        value: root._ghz(HardwareInfo.cpuMaxMHz) },
+                { label: I18n.t("config.about.min_freq", "Min frequency"),        value: root._ghz(HardwareInfo.cpuMinMHz) }
             ]
         })
 
@@ -294,9 +302,9 @@ Item {
                     title: root._dash(g.model),
                     subtitle: root._dash(g.vendor) + (HardwareInfo.gpus.length > 1 ? (" #" + (gIdx + 1)) : ""),
                     rows: [
-                        { label: I18n.t("config.about.vendor", "Fabricante"), value: root._dash(g.vendor) },
-                        { label: I18n.t("config.about.model", "Modelo"),     value: root._dash(g.model) },
-                        { label: I18n.t("config.about.pci_slot", "Slot PCI"),   value: root._dash(g.slot) }
+                        { label: I18n.t("config.about.vendor", "Vendor"),     value: root._dash(g.vendor) },
+                        { label: I18n.t("config.about.model", "Model"),       value: root._dash(g.model) },
+                        { label: I18n.t("config.about.pci_slot", "PCI slot"), value: root._dash(g.slot) }
                     ]
                 })
             }
@@ -304,9 +312,9 @@ Item {
             list.push({
                 type: "gpu",
                 icon: Theme.iconsPath + "thispc/gpu.svg",
-                title: I18n.t("config.about.graphics", "Gráfica"),
+                title: I18n.t("config.about.graphics", "Graphics"),
                 subtitle: "—",
-                rows: [{ label: I18n.t("config.about.model", "Modelo"), value: "—" }]
+                rows: [{ label: I18n.t("config.about.model", "Model"), value: "—" }]
             })
         }
 
@@ -323,10 +331,10 @@ Item {
                     subtitle: ramSub,
                     rows: [
                         { label: I18n.t("config.about.slot", "Slot"),         value: m.locator || ("#" + (rIdx + 1)) },
-                        { label: I18n.t("config.about.size", "Capacidad"),    value: m.size || "—" },
-                        { label: I18n.t("config.about.type", "Tipo"),         value: m.type || "—" },
-                        { label: I18n.t("config.about.speed", "Velocidad"),   value: m.speed || "—" },
-                        { label: I18n.t("config.about.vendor", "Fabricante"), value: m.manufacturer || "—" },
+                        { label: I18n.t("config.about.size", "Capacity"),     value: m.size || "—" },
+                        { label: I18n.t("config.about.type", "Type"),         value: m.type || "—" },
+                        { label: I18n.t("config.about.speed", "Speed"),       value: m.speed || "—" },
+                        { label: I18n.t("config.about.vendor", "Vendor"),     value: m.manufacturer || "—" },
                         { label: I18n.t("config.about.part", "Part Number"),  value: m.partNumber || "—" }
                     ]
                 })
@@ -335,11 +343,11 @@ Item {
             list.push({
                 type: "ram",
                 icon: Theme.iconsPath + "thispc/ram.svg",
-                title: HardwareInfo.ramTotalGB > 0 ? (HardwareInfo.ramTotalGB + " GB") : "Memoria RAM",
-                subtitle: I18n.t("config.about.total_ram", "RAM Total"),
+                title: HardwareInfo.ramTotalGB > 0 ? (HardwareInfo.ramTotalGB + " GB") : I18n.t("config.about.ram_memory", "RAM Memory"),
+                subtitle: I18n.t("config.about.total_ram", "Total RAM"),
                 rows: [
                     { label: I18n.t("config.about.total", "Total"), value: HardwareInfo.ramTotalGB > 0 ? HardwareInfo.ramTotalGB + " GB" : "—" },
-                    { label: I18n.t("config.about.dmi_detail", "Detalle DMI"), value: I18n.t("config.about.dmi_unavailable", "no disponible (requiere sudo dmidecode)") }
+                    { label: I18n.t("config.about.dmi_detail", "DMI detail"), value: I18n.t("config.about.dmi_unavailable", "not available (requires sudo dmidecode)") }
                 ]
             })
         }
@@ -351,18 +359,18 @@ Item {
                 var dIcon = d.transport === "nvme"
                     ? (Theme.iconsPath + "thispc/nvme.svg")
                     : (d.isSSD ? (Theme.iconsPath + "thispc/ssd.svg") : (Theme.iconsPath + "thispc/hdd.svg"))
-                var dType = d.isSSD ? "SSD" : (d.rotational ? "HDD" : "Disco")
+                var dType = d.isSSD ? "SSD" : (d.rotational ? "HDD" : I18n.t("config.about.disk", "Disk"))
                 list.push({
                     type: "disk",
                     icon: dIcon,
                     title: d.model || ("/dev/" + d.name),
                     subtitle: dType + " · " + (d.size || ""),
                     rows: [
-                        { label: I18n.t("config.about.disk_device", "Dispositivo"), value: "/dev/" + d.name },
-                        { label: I18n.t("config.about.model", "Modelo"),          value: d.model || "—" },
-                        { label: I18n.t("config.about.capacity", "Capacidad"),    value: d.size || "—" },
-                        { label: I18n.t("config.about.media_type", "Tipo"),       value: dType },
-                        { label: I18n.t("config.about.transport", "Interfaz"),    value: d.transport ? d.transport.toUpperCase() : "—" }
+                        { label: I18n.t("config.about.disk_device", "Device"),  value: "/dev/" + d.name },
+                        { label: I18n.t("config.about.model", "Model"),         value: d.model || "—" },
+                        { label: I18n.t("config.about.capacity", "Capacity"),   value: d.size || "—" },
+                        { label: I18n.t("config.about.media_type", "Type"),     value: dType },
+                        { label: I18n.t("config.about.transport", "Interface"), value: d.transport ? d.transport.toUpperCase() : "—" }
                     ]
                 })
             }
@@ -373,7 +381,7 @@ Item {
             list.push({
                 type: "battery",
                 icon: Theme.iconsPath + "thispc/laptop-battery.svg",
-                title: HardwareInfo.batModel || I18n.t("config.about.battery", "Batería"),
+                title: HardwareInfo.batModel || I18n.t("config.about.battery", "Battery"),
                 subtitle: "",
                 rows: []
             })
@@ -1522,7 +1530,7 @@ Item {
                             id: monSpecCol
                             anchors.fill: parent
                             anchors.margins: 10
-                            title: root.isLaptop ? I18n.t("config.about.laptop_screen", "Pantalla de Laptop") : I18n.t("config.about.displays", "Pantallas")
+                            title: root.isLaptop ? I18n.t("config.about.laptop_screen", "Laptop display") : I18n.t("config.about.displays", "Displays")
                             pinned: stationContainer.stationPinned
                             contextMenu: sharedContextMenu
                             labelWidth: 80
@@ -1535,10 +1543,10 @@ Item {
                                     for (var i = 0; i < mons.length; i++) {
                                         var m = mons[i]
                                         out.push({ label: m.name, value: m.width + "x" + m.height + " @ " + m.refresh + "Hz" })
-                                        out.push({ label: "  " + I18n.t("config.about.scale", "Escala"), value: Math.round(m.scale * 100) + "%" + (m.vrr ? " · VRR" : "") })
+                                        out.push({ label: "  " + I18n.t("config.about.scale", "Scale"), value: Math.round(m.scale * 100) + "%" + (m.vrr ? " · VRR" : "") })
                                     }
                                 } else {
-                                    out.push({ label: I18n.t("config.about.status", "Estado"), value: I18n.t("config.about.status_active", "Activo") })
+                                    out.push({ label: I18n.t("config.about.status", "Status"), value: I18n.t("config.about.status_active", "Active") })
                                 }
                                 return out
                             }

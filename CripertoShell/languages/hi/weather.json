@@ -1,0 +1,31 @@
+{
+  "conditions": {
+    "clear_day": "साफ़ आसमान",
+    "clear_night": "साफ़ रात",
+    "mainly_clear_day": "अधिकतर साफ़",
+    "mainly_clear_night": "साफ़ रात",
+    "partly_cloudy": "आंशिक रूप से बादल",
+    "overcast": "घने बादल",
+    "fog": "कोहरा या धुंध",
+    "drizzle": "बूंदाबांदी",
+    "freezing_drizzle": "बर्फ़ीली बूंदाबांदी",
+    "rain_light": "हल्की बारिश",
+    "rain_moderate": "मध्यम बारिश",
+    "rain_heavy": "भारी बारिश",
+    "freezing_rain": "बर्फ़ीली बारिश",
+    "snow_light": "हल्की बर्फ़बारी",
+    "snow_heavy": "भारी बर्फ़बारी",
+    "thunderstorm": "आंधी-तूफ़ान",
+    "thunderstorm_hail": "ओलावृष्टि के साथ तूफ़ान",
+    "clear": "साफ़"
+  },
+  "status": {
+    "detecting_ip": "IP द्वारा स्थान का पता लगाया जा रहा है...",
+    "fetching": "पूर्वानुमान अपडेट किया जा रहा है...",
+    "parse_error": "मौसम डेटा संसाधित करने में त्रुटि",
+    "network_error": "मौसम सेवा कनेक्शन त्रुटि",
+    "cached": "कैश किया गया डेटा",
+    "updated_at": "%1 पर अपडेट किया गया",
+    "current_location": "वर्तमान स्थान"
+  }
+}
