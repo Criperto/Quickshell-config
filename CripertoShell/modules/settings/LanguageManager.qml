@@ -1215,7 +1215,6 @@ Item {
                 text: root.statusKey !== "" ? I18n.t(root.statusKey) : ""
                 color: root.statusIsError ? Theme.danger : Theme.success
                 font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                visible: opacity > 0
                 opacity: 0
                 elide: Text.ElideRight
 
