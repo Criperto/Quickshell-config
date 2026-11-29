@@ -17,14 +17,8 @@ WidgetWrapper {
     property alias mediaButtonData: root.buttonData
     objectData: buttonData
 
-    property real monitorScaleFactor: 1.0
-    property bool isEditMode: false
-
-    // Override para pruebas unitarias
-    property var playerOverride: undefined
-    readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
-    readonly property bool hasPlayer: Boolean(player) || (LockEnv.hasMedia)
-    readonly property bool isPlaying: hasPlayer && (player ? (player.playbackState === 1 || player.playbackState === MprisPlaybackState.Playing) : LockEnv.isAudioPlaying)
+    // Estado multimedia
+    readonly property bool isPlaying: (hasPlayer || LockEnv.hasMedia) && (player ? (player.playbackState === 1 || player.playbackState === MprisPlaybackState.Playing) : LockEnv.isAudioPlaying)
     readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false
 
     signal actionTriggered(string action)
@@ -64,7 +58,7 @@ WidgetWrapper {
     }
 
     readonly property bool isActive: {
-        if (!hasPlayer) return false
+        if (!hasPlayer && !LockEnv.hasMedia) return false
         if (mediaAction === "shuffle") return player ? player.shuffle === true : (LockEnv.isShuffle === 1)
         if (mediaAction === "loop") return player ? (player.loopState !== 0 && player.loopState !== MprisLoopState.None) : (LockEnv.isLoop > 0)
         return false
@@ -172,9 +166,9 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        layer.enabled: root.objShadowEnabled && root.visible
+        layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
         layer.effect: MultiEffect {
-            shadowEnabled: root.objShadowEnabled
+            shadowEnabled: root.objShadowEnabled && !LockEnv.gamemodeActive
             shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
             shadowBlur: root.objShadowBlur
             shadowHorizontalOffset: root.objShadowOffsetX

@@ -126,7 +126,10 @@
       "adjust_gradient_end": "ปรับจุดสิ้นสุดการไล่สี",
       "adjust_gradient_width": "ปรับความกว้างการไล่สี",
       "move_gradient_origin": "ย้ายจุดเริ่มต้นการไล่สี",
-      "generic_action": "การกระทำ"
+      "generic_action": "การกระทำ",
+      "change_screen": "เปลี่ยนหน้าจอเป้าหมาย",
+      "change_focus_mode": "เปลี่ยนโหมดโฟกัส",
+      "toggle_responsive": "สลับการปรับขนาดอัตโนมัติ"
     },
     "auth_feedback": {
       "title": "ข้อความยืนยันตัวตน",
@@ -367,7 +370,10 @@
       "notify_pasted_n": "วางแล้ว %1 องค์ประกอบ",
       "notify_pwd_shapes_only": "อนุญาตเฉพาะรูปทรงหรือกลุ่มย่อยภายในรูปทรงรหัสผ่าน",
       "err_border_prefix": "ขอบ %1",
-      "toast_preset_saved": "บันทึกพรีเซ็ตแล้ว!"
+      "toast_preset_saved": "บันทึกพรีเซ็ตแล้ว!",
+      "msg_parse_fallback": "ไม่สามารถอ่านพรีเซ็ต '%1' ได้ เปิดไฟล์สำรองแทนแล้ว",
+      "msg_external_change": "พรีเซ็ตถูกแก้ไขจากภายนอก — ยังคงเก็บการแก้ไขที่ยังไม่บันทึกไว้",
+      "msg_saved_recovered": "โหลดจากไฟล์สำรอง กำลังบันทึกเป็น '%1' เพื่อปกป้องไฟล์ที่เสียหาย"
     },
     "wpop": {
       "clock_24_n": "นาฬิกา 24 ชม.",

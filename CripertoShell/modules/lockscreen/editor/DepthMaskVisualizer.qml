@@ -212,7 +212,7 @@ Item {
                         Layout.preferredWidth: 12
                         Layout.preferredHeight: 12
                         fillMode: Image.PreserveAspectFit
-                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: root.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: Theme.accent

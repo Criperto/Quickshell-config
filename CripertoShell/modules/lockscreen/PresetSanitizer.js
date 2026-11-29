@@ -6,11 +6,16 @@
  * y sanitización estructural de árboles de objetos del Lockscreen.
  */
 
+var CURRENT_SCHEMA_VERSION = 2;
+
 var RESERVED_NAMES = {
     "default": true,
     "default_liquidglass": true,
     "active": true
 };
+
+var _VALID_SCALE_MODES = { "fitMin": true, "height": true, "width": true, "none": true };
+var _VALID_POS_MODES = { "ratio": true, "anchor": true };
 
 var _RE_VALID_NAME = /^[A-Za-z0-9_\-áéíóúÁÉÍÓÚñÑüÜ]{1,64}$/;
 
@@ -64,6 +69,30 @@ function sanitizeObjects(list) {
         byId[out[a].id] = out[a];
     }
     for (var j = 0; j < out.length; j++) {
+        var obj = out[j];
+        if (obj.scaleMode !== undefined && !_VALID_SCALE_MODES[obj.scaleMode]) {
+            obj.scaleMode = "fitMin";
+        }
+        if (obj.positionMode !== undefined && !_VALID_POS_MODES[obj.positionMode]) {
+            obj.positionMode = "ratio";
+        }
+        if (obj.anchorX !== undefined) {
+            var ax = Number(obj.anchorX);
+            obj.anchorX = isFinite(ax) ? Math.max(0.0, Math.min(1.0, ax)) : 0.5;
+        }
+        if (obj.anchorY !== undefined) {
+            var ay = Number(obj.anchorY);
+            obj.anchorY = isFinite(ay) ? Math.max(0.0, Math.min(1.0, ay)) : 0.5;
+        }
+        if (obj.anchorOffsetX !== undefined) {
+            var aox = Number(obj.anchorOffsetX);
+            obj.anchorOffsetX = isFinite(aox) ? aox : 0.0;
+        }
+        if (obj.anchorOffsetY !== undefined) {
+            var aoy = Number(obj.anchorOffsetY);
+            obj.anchorOffsetY = isFinite(aoy) ? aoy : 0.0;
+        }
+
         var seen = {};
         var cur = out[j];
         seen[cur.id] = true;
@@ -79,4 +108,22 @@ function sanitizeObjects(list) {
         }
     }
     return out;
+}
+
+/**
+ * Normaliza la estructura raíz de un preset (v1 o v2) preservando su apariencia.
+ */
+function migratePreset(preset) {
+    if (!preset || typeof preset !== "object") return preset;
+    var ver = Number(preset.schemaVersion);
+    if (!isFinite(ver) || ver < 1) ver = 1;
+    preset.schemaVersion = ver;
+    var rw = Number(preset.refWidth);
+    var rh = Number(preset.refHeight);
+    preset.refWidth = (isFinite(rw) && rw > 0) ? Math.round(rw) : 1920;
+    preset.refHeight = (isFinite(rh) && rh > 0) ? Math.round(rh) : 1080;
+    if (Array.isArray(preset.objects)) {
+        preset.objects = sanitizeObjects(preset.objects);
+    }
+    return preset;
 }

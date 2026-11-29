@@ -138,7 +138,7 @@ WidgetWrapper {
                     height: iconPx
                     source: Theme.iconsPath + (root.isDnd ? "notifications-off.svg" : (root.count > 0 ? "notifications-unread.svg" : "notifications.svg"))
                     sourceSize: Qt.size(iconPx, iconPx)
-                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: root.visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: root.accentTint

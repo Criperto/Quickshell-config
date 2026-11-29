@@ -73,8 +73,10 @@ function createObjectByType(opts) {
 
     var dims = WidgetRegistry.getDefaultDimensions(t)
     var targetScreenVal = "primary"
+    var targetScreenDescVal = ""
     if (activeScreen) {
         targetScreenVal = (activeScreen === primaryScreen) ? "primary" : (activeScreen.name || "primary")
+        targetScreenDescVal = activeScreen.description || activeScreen.model || ""
     }
 
     return {
@@ -99,8 +101,15 @@ function createObjectByType(opts) {
         maskTargetIds: [],
         maskCollapsed: false,
         targetScreen: targetScreenVal,
+        targetScreenDesc: targetScreenDescVal,
         focusMode: "always",
         responsiveScale: true,
+        scaleMode: "fitMin",
+        positionMode: "ratio",
+        anchorX: 0.5,
+        anchorY: 0.5,
+        anchorOffsetX: 0.0,
+        anchorOffsetY: 0.0,
         posX_ratio: center.x,
         posY_ratio: (t === "password_input" || t === "password_submit") ? 0.60 : (t === "auth_feedback" ? 0.66 : (WidgetRegistry.isPowerButton(t) ? 0.90 : (t === "wallpaper_mask" ? 0.50 : center.y))),
         baseWidth: dims.width,

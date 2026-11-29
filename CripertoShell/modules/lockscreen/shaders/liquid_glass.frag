@@ -254,10 +254,19 @@ void main() {
     float lod = (frost > 0.05) ? clamp(log2(max(frost * 0.65, 1.0)), 0.0, 3.5) : 0.0;
     vec3 col = blurAt(p + disp, lod);
 
-    // Dispersión cromática con desenfoque suave en los canales desplazados
+    // Dispersión cromática eficiente (evita 2 pasadas adicionales de 16 taps sobre R y B)
     if (dot(disp, disp) > 0.25 && dispersion > 0.001) {
-        col.r = blurAt(p + disp * (1.0 + dispersion), lod).r;
-        col.b = blurAt(p + disp * (1.0 - dispersion), lod).b;
+        if (frost <= 0.01) {
+            col.r = tap(p + disp * (1.0 + dispersion), 0.0).r;
+            col.b = tap(p + disp * (1.0 - dispersion), 0.0).b;
+        } else {
+            float dispLod = min(lod + 0.85, 3.5);
+            vec2 pr = p + disp * (1.0 + dispersion);
+            vec2 pb = p + disp * (1.0 - dispersion);
+            float rOff = max(frost, 0.2) * 0.65;
+            col.r = (tap(pr + vec2(rOff, 0.0), dispLod).r + tap(pr - vec2(rOff, 0.0), dispLod).r) * 0.5;
+            col.b = (tap(pb + vec2(0.0, rOff), dispLod).b + tap(pb - vec2(0.0, rOff), dispLod).b) * 0.5;
+        }
     }
 
     // Adaptación a luminancia de fondo (compresión en fondos claros + borde oscuro de refracción)

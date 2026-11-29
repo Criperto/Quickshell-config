@@ -185,7 +185,7 @@ Item {
                                 width: 12; height: 12
                                 source: Theme.iconsPath + ub.iconName
                                 sourceSize: Qt.size(12, 12)
-                                layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                                layer.enabled: root.visible
                                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: ub.isCur ? Theme.surface : Theme.text }
                             }
                             MouseArea {
@@ -221,7 +221,7 @@ Item {
                         width: 11; height: 11
                         source: Theme.iconsPath + "close.svg"
                         sourceSize: Qt.size(11, 11)
-                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: root.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                     }
                     MouseArea {
@@ -252,7 +252,7 @@ Item {
                         width: 11; height: 11
                         source: Theme.iconsPath + "chevron-left.svg"
                         sourceSize: Qt.size(11, 11)
-                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: root.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                     }
                     Text {
@@ -324,7 +324,7 @@ Item {
                                     width: 12; height: 12
                                     source: Theme.iconsPath + modelData.icon
                                     sourceSize: Qt.size(12, 12)
-                                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                                    layer.enabled: root.visible
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
                                         colorizationColor: isCur ? Theme.surface : Theme.muted
@@ -372,7 +372,7 @@ Item {
                         width: 12; height: 12
                         source: Theme.iconsPath + "lock.svg"
                         sourceSize: Qt.size(12, 12)
-                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: root.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
                     }
                     Text {

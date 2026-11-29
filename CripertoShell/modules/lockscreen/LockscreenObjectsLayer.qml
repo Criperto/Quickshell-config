@@ -91,7 +91,7 @@ Item {
             var bl = isSel ? (editorState.blurEnabled ?? false) : (o.blurEnabled ?? false)
             if (!bl) continue
             if (!isSel && !layerRoot.isObjectMatchingThisScreen(o)) continue
-            if (isSel && !layerRoot.isScreenTargetMatch(editorState.targetScreen ?? o.targetScreen)) continue
+            if (isSel && !layerRoot.isScreenTargetMatch(editorState.targetScreen ?? o.targetScreen, editorState.targetScreenDesc ?? o.targetScreenDesc)) continue
             found = true
             var rawAmt = isSel ? (editorState.blurAmount ?? 0.85) : (o.blurAmount ?? 0.85)
             var amt = rawAmt > 1.0 ? Math.max(0.0, Math.min(1.0, rawAmt / 100.0)) : Math.max(0.0, Math.min(1.0, rawAmt))
@@ -305,7 +305,7 @@ Item {
         var objs = (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
         for (var k = 0; k < objs.length; k++) {
             var other = objs[k]
-            if (other.type === "wallpaper_mask" && other.visible !== false && other.targetScreen !== "all" && layerRoot.isScreenTargetMatch(other.targetScreen)) {
+            if (other.type === "wallpaper_mask" && other.visible !== false && other.targetScreen !== "all" && layerRoot.isScreenTargetMatch(other.targetScreen, other.targetScreenDesc)) {
                 return true
             }
         }
@@ -358,29 +358,11 @@ Item {
         }
     }
 
-    // Coincidencia de pantalla destino para este artboard específico
-    function isScreenTargetMatch(targetScreen) {
-        var ts = targetScreen ?? "all"
-        if (ts === "all") return true
+    // Coincidencia de pantalla destino para este artboard específico (soporta roles, orientación y fallback EDID)
+    function isScreenTargetMatch(targetScreen, targetScreenDesc) {
         var screens = Quickshell.screens ?? []
-        var isPrimary = (screens.length > 0 && screen === screens[0]) || (screenName !== "" && screens.length > 0 && screens[0] && screenName === screens[0].name)
-        if (ts === "primary") return isPrimary
-        if (ts === "secondary") {
-            if (screens.length > 1) {
-                return (screen === screens[1]) || (screenName !== "" && screens[1] && screenName === screens[1].name)
-            }
-            return isPrimary
-        }
-        if (screenName !== "" && ts === screenName) return true
-        var exists = false
-        for (var i = 0; i < screens.length; i++) {
-            if (screens[i] && screens[i].name === ts) {
-                exists = true
-                break
-            }
-        }
-        if (!exists) return isPrimary
-        return false
+        var hMon = (layerRoot.screenName !== "" && typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(layerRoot.screenName) : null
+        return LockGeometry.isScreenTargetMatch(targetScreen, layerRoot.screen, screens, targetScreenDesc || "", hMon)
     }
 
     // Visibilidad del objeto en este artboard
@@ -420,7 +402,8 @@ Item {
             if (!grpVis) return false
 
             var grpTs = isGrpSel ? (layerRoot.editorState.targetScreen ?? "all") : (curGrp.targetScreen ?? "all")
-            if (!isScreenTargetMatch(grpTs)) return false
+            var grpTsDesc = isGrpSel ? (layerRoot.editorState.targetScreenDesc ?? "") : (curGrp.targetScreenDesc ?? "")
+            if (!isScreenTargetMatch(grpTs, grpTsDesc)) return false
             targetScreenChecked = true
 
             var curGrpFm = isGrpSel ? (layerRoot.editorState.focusMode ?? "always") : (curGrp.focusMode ?? "always")
@@ -433,7 +416,7 @@ Item {
         }
 
         if (!targetScreenChecked) {
-            if (!isScreenTargetMatch(obj.targetScreen)) return false
+            if (!isScreenTargetMatch(obj.targetScreen, obj.targetScreenDesc)) return false
         }
 
         if (!hasGroupFm) {
@@ -553,7 +536,7 @@ Item {
 
             readonly property string cacheMaskId: modelData ? (modelData.id || "") : ""
             readonly property bool isWpMaskObj: Boolean(modelData && modelData.type === "wallpaper_mask" && modelData.isMask === true && modelData.visible !== false && !layerRoot.isWallpaperBlurred)
-            readonly property bool matchesScreen: !isWpMaskObj ? false : (layerRoot.isScreenTargetMatch(modelData.targetScreen) || !layerRoot.hasSpecificScreenWallpaperMask)
+            readonly property bool matchesScreen: !isWpMaskObj ? false : (layerRoot.isScreenTargetMatch(modelData.targetScreen, modelData.targetScreenDesc) || !layerRoot.hasSpecificScreenWallpaperMask)
             readonly property bool hasTargets: Boolean(modelData && ((modelData.maskTargetIds && modelData.maskTargetIds.length > 0) || modelData.maskTargetId))
             readonly property bool isCacheSelected: Boolean(isWpMaskObj && layerRoot.editorState && layerRoot.editorState.selectedObjectId === modelData.id)
 
@@ -1138,11 +1121,11 @@ Item {
                         if (o.type === "wallpaper_mask") {
                             if (layerRoot.isWallpaperBlurred) continue
                             // Si no coincide directamente con la pantalla, permitirlo si no hay otra wallpaper_mask específica para esta pantalla
-                            if (!layerRoot.isScreenTargetMatch(o.targetScreen)) {
+                            if (!layerRoot.isScreenTargetMatch(o.targetScreen, o.targetScreenDesc)) {
                                 if (layerRoot.hasSpecificScreenWallpaperMask) continue
                             }
                         } else {
-                            if (!layerRoot.isScreenTargetMatch(o.targetScreen)) continue
+                            if (!layerRoot.isScreenTargetMatch(o.targetScreen, o.targetScreenDesc)) continue
                         }
                         var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
                         var matched = false

@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import CripertoShell 1.0
 import QtQuick.Effects
 import "../controls"
-import "../.."
 
 ColumnLayout {
     id: root
@@ -58,7 +57,7 @@ ColumnLayout {
                         sourceSize: Qt.size(16, 16)
                         width: 16
                         height: 16
-                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: root.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: isSelected ? Theme.accent : Theme.text

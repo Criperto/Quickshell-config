@@ -125,7 +125,10 @@
       "adjust_gradient_end": "Конец градиента",
       "adjust_gradient_width": "Ширина градиента",
       "move_gradient_origin": "Начало градиента",
-      "generic_action": "Действие"
+      "generic_action": "Действие",
+      "change_screen": "Сменить целевой экран",
+      "change_focus_mode": "Сменить режим фокуса",
+      "toggle_responsive": "Переключить адаптивный масштаб"
     },
     "depth_cutout": {
       "title": "Глубина выреза (Depth Effect)",
@@ -366,7 +369,10 @@
       "notify_pasted_n": "Вставлено элементов: %1",
       "notify_pwd_shapes_only": "Внутри Фигур пароля допустимы только фигуры и подгруппы",
       "err_border_prefix": "Граница %1",
-      "toast_preset_saved": "Пресет сохранен!"
+      "toast_preset_saved": "Пресет сохранен!",
+      "msg_parse_fallback": "Не удалось прочитать пресет '%1'; открыта резервная копия",
+      "msg_external_change": "Пресет изменён извне — несохранённые правки сохранены",
+      "msg_saved_recovered": "Загружено из резервной копии; сохранение как '%1' для защиты файла"
     },
     "wpop": {
       "clock_24_n": "Часы 24ч",

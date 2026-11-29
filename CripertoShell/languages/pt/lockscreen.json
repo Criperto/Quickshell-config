@@ -125,7 +125,10 @@
       "adjust_gradient_end": "Ajustar Fim do Gradiente",
       "adjust_gradient_width": "Ajustar Largura do Gradiente",
       "move_gradient_origin": "Mover Origem do Gradiente",
-      "generic_action": "Ação"
+      "generic_action": "Ação",
+      "change_screen": "Alterar tela de destino",
+      "change_focus_mode": "Alterar modo de foco",
+      "toggle_responsive": "Alternar escala responsiva"
     },
     "depth_cutout": {
       "title": "Recorte de Profundidade (Depth Effect)",
@@ -366,7 +369,10 @@
       "notify_pasted_n": "%1 elementos colados",
       "notify_pwd_shapes_only": "Apenas formas ou subgrupos são permitidos em Formas de Senha",
       "err_border_prefix": "Borda %1",
-      "toast_preset_saved": "Predefinição salva!"
+      "toast_preset_saved": "Predefinição salva!",
+      "msg_parse_fallback": "Não foi possível ler a predefinição '%1'; cópia de segurança aberta",
+      "msg_external_change": "Predefinição alterada externamente — edições não salvas mantidas",
+      "msg_saved_recovered": "Carregado do backup; salvando como '%1' para proteger o arquivo danificado"
     },
     "wpop": {
       "clock_24_n": "Relógio 24h",

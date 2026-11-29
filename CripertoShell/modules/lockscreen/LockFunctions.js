@@ -89,7 +89,8 @@ var registry = {
             var alias = argNodes[0].name || String(argNodes[0].value || evaluateFn(argNodes[0], ctx));
             var propName = argNodes[1].name || String(argNodes[1].value || evaluateFn(argNodes[1], ctx));
             if (typeof LockElementRegistry !== "undefined") {
-                return LockElementRegistry.readProp(alias, propName);
+                var sName = (ctx && ctx.rawCtx && ctx.rawCtx.screenName) ? ctx.rawCtx.screenName : ((ctx && ctx.screenName) ? ctx.screenName : "");
+                return LockElementRegistry.readProp(alias, propName, sName);
             }
             if (ctx && ctx.getProp && typeof ctx.getProp === "function") {
                 return ctx.getProp(alias, propName);

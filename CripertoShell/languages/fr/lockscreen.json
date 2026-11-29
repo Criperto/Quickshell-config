@@ -125,7 +125,10 @@
       "adjust_gradient_end": "Ajuster la fin du dégradé",
       "adjust_gradient_width": "Ajuster la largeur du dégradé",
       "move_gradient_origin": "Déplacer l'origine du dégradé",
-      "generic_action": "Action"
+      "generic_action": "Action",
+      "change_screen": "Changer d'écran cible",
+      "change_focus_mode": "Changer le mode de focus",
+      "toggle_responsive": "Basculer la mise à l'échelle réactive"
     },
     "depth_cutout": {
       "title": "Découpe d'effet de profondeur",
@@ -366,7 +369,10 @@
       "notify_pasted_n": "%1 éléments collés",
       "notify_pwd_shapes_only": "Seules des formes ou sous-groupes sont autorisés ici",
       "err_border_prefix": "Bordure %1",
-      "toast_preset_saved": "Préréglage enregistré !"
+      "toast_preset_saved": "Préréglage enregistré !",
+      "msg_parse_fallback": "Impossible d'analyser le préréglage '%1' ; secours chargé",
+      "msg_external_change": "Préréglage modifié en externe — modifications conservées",
+      "msg_saved_recovered": "Chargé depuis le secours ; enregistrement sous '%1' pour protéger le fichier"
     },
     "wpop": {
       "clock_24_n": "Horloge 24h",

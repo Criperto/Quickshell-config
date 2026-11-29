@@ -1,5 +1,5 @@
 import QtQuick
-import ".."
+import CripertoShell 1.0
 
 Item {
     id: av

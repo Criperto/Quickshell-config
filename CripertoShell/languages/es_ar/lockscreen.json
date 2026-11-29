@@ -126,7 +126,10 @@
       "adjust_gradient_end": "Ajustar Extremo de Degradado",
       "adjust_gradient_width": "Ajustar Ancho de Degradado",
       "move_gradient_origin": "Mover Origen de Degradado",
-      "generic_action": "Acción"
+      "generic_action": "Acción",
+      "change_screen": "Cambiar pantalla destino",
+      "change_focus_mode": "Cambiar modo de foco",
+      "toggle_responsive": "Alternar escala responsiva"
     },
     "auth_feedback": {
       "title": "Mensaje de Autenticación",
@@ -367,7 +370,10 @@
       "notify_pasted_n": "%1 elementos pegados",
       "notify_pwd_shapes_only": "Solo se permiten formas o subgrupos dentro de Formas de Contraseña",
       "err_border_prefix": "Borde %1",
-      "toast_preset_saved": "¡Preset guardado!"
+      "toast_preset_saved": "¡Preset guardado!",
+      "msg_parse_fallback": "No se pudo leer el preset '%1'; se abrió respaldo seguro",
+      "msg_external_change": "Preset modificado externamente — cambios sin guardar preservados",
+      "msg_saved_recovered": "Cargado desde respaldo; guardando como '%1' para proteger el archivo dañado"
     },
     "wpop": {
       "clock_24_n": "Reloj 24h",

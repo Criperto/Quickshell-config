@@ -9,6 +9,7 @@ Item {
     property bool active: true
     property real shapeMode: 0.0          // 0 = sdf rectangular analítico, 1 = máscara alpha
     property var maskSource: null         // Item o ShaderEffectSource para shapeMode 1
+    property bool maskSourceIsTexture: false // true si maskSource ya es un ShaderEffectSource mipmapeado
     property var sharedSource: null       // ShaderEffectSource global del wallpaper
     property Item wallpaperItem: null     // Item de wallpaper si sharedSource es null
 
@@ -56,18 +57,20 @@ Item {
 
     readonly property var effectiveSource: root.sharedSource ? root.sharedSource : fallbackWallSource
 
-    // Proxy de Máscara con Mipmap Hardware para Filtrado Trilineal Suave
+    // Proxy de Máscara con Mipmap Hardware para Filtrado Trilineal Suave (omitido si ya es textura)
     ShaderEffectSource {
         id: maskSourceProxy
         visible: false
-        live: root.effectiveActive && (root.shapeMode >= 0.5 && root.shapeMode < 1.5) && root.maskSource !== null
-        sourceItem: (root.shapeMode >= 0.5 && root.shapeMode < 1.5) ? root.maskSource : null
+        live: root.effectiveActive && !root.maskSourceIsTexture && (root.shapeMode >= 0.5 && root.shapeMode < 1.5) && root.maskSource !== null
+        sourceItem: (!root.maskSourceIsTexture && (root.shapeMode >= 0.5 && root.shapeMode < 1.5)) ? root.maskSource : null
         mipmap: true
         smooth: true
     }
 
     // En Qt RHI, binding 2 no debe ser null. Si shapeMode no usa máscara, usamos effectiveSource como fallback seguro.
-    readonly property var effectiveMask: (root.shapeMode >= 0.5 && root.shapeMode < 1.5 && root.maskSource) ? maskSourceProxy : root.effectiveSource
+    readonly property var effectiveMask: (root.shapeMode >= 0.5 && root.shapeMode < 1.5 && root.maskSource)
+        ? (root.maskSourceIsTexture ? root.maskSource : maskSourceProxy)
+        : root.effectiveSource
 
     // Minitextura 128x128 estática para Tinte con Degradado (carga diferida)
     Loader {

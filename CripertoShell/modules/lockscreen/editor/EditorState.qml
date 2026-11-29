@@ -46,8 +46,15 @@ Item {
 
     // Propiedades de Selección y Filtros Multi-Pantalla
     property string targetScreen: "all"
+    property string targetScreenDesc: ""
     property string focusMode: "always"
     property bool responsiveScale: true
+    property string scaleMode: "fitMin"
+    property string positionMode: "ratio"
+    property real anchorX: 0.5
+    property real anchorY: 0.5
+    property real anchorOffsetX: 0.0
+    property real anchorOffsetY: 0.0
     property string previewFocusFilter: "all" // "all" | "realistic"
     property string layersFilterScreen: "all" // "all" | "<screenName>"
     property var clipboardObjects: []
@@ -177,6 +184,10 @@ Item {
     }
 
     // Sistema de objetos y capas extensible (clases / tipos de widgets)
+    property int schemaVersion: 1
+    property real refWidth: 1920
+    property real refHeight: 1080
+    property var presetMeta: ({})
     property var objects: []
     readonly property var _lookupCache: ({ idMap: {}, idxMap: {} })
     property int metaRevision: 0
@@ -322,7 +333,7 @@ Item {
     onObjectsChanged: {
         _syncObjectsModel()
         LockAnimSlots.scanPreset(root.objects)
-        LockEnv.scanForMediaProgress(root.objects)
+        LockEnv.scanPresetDemands(root.objects)
     }
     property string selectedObjectId: ""
     property var selectedObjectIds: []
@@ -840,7 +851,7 @@ Item {
     function getObjectWorldCenter(obj) {
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
-        return GroupAndHierarchyOps.getObjectWorldCenter(objects, obj, sW, sH)
+        return GroupAndHierarchyOps.getObjectWorldCenter(objects, obj, sW, sH, root, LockGeometry)
     }
 
     function recalculateGroupBounds(groupId) {
@@ -864,7 +875,7 @@ Item {
         var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
-        var res = GroupAndHierarchyOps.groupObjects(objects, targets, sW, sH, LockGeometry, I18n)
+        var res = GroupAndHierarchyOps.groupObjects(objects, targets, sW, sH, LockGeometry, I18n, root)
         if (!res) return
         objects = res.objects
         if (res.parentGroupId) recalculateGroupBounds(res.parentGroupId)
@@ -879,7 +890,7 @@ Item {
     function ungroupObject(groupId) {
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
-        var res = GroupAndHierarchyOps.ungroupObject(objects, groupId, sW, sH)
+        var res = GroupAndHierarchyOps.ungroupObject(objects, groupId, sW, sH, root, LockGeometry)
         if (!res) return
         objects = res.objects
         if (res.parentGroupId) recalculateGroupBounds(res.parentGroupId)
@@ -2511,6 +2522,11 @@ Item {
             _internalPosUpdating = true
             var r = Number((posX / screenWidth).toFixed(4))
             if (Math.abs(r - posX_ratio) > 0.0001) posX_ratio = r
+            if (positionMode === "anchor" && (!selectedObject || !selectedObject.groupId)) {
+                var monScaleX = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(selectedObject, null, screenWidth, screenHeight, root))
+                var nextOffX = Number(((posX - anchorX * screenWidth) / monScaleX).toFixed(1))
+                if (anchorOffsetX !== nextOffX) anchorOffsetX = nextOffX
+            }
             _internalPosUpdating = false
         }
         syncToSelectedObject()
@@ -2520,6 +2536,11 @@ Item {
             _internalPosUpdating = true
             var r = Number((posY / screenHeight).toFixed(4))
             if (Math.abs(r - posY_ratio) > 0.0001) posY_ratio = r
+            if (positionMode === "anchor" && (!selectedObject || !selectedObject.groupId)) {
+                var monScaleY = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(selectedObject, null, screenWidth, screenHeight, root))
+                var nextOffY = Number(((posY - anchorY * screenHeight) / monScaleY).toFixed(1))
+                if (anchorOffsetY !== nextOffY) anchorOffsetY = nextOffY
+            }
             _internalPosUpdating = false
         }
         syncToSelectedObject()
@@ -2745,18 +2766,71 @@ Item {
     /**
      * Sincroniza las propiedades reactivas del EditorState desde el objeto actualmente seleccionado.
      */
+    property int _dupUidSeq: 0
+
+    function _syncObjectPositionsFromState(obj) {
+        if (!obj) return
+        if (obj.groupId) {
+            obj.groupOffsetX = Math.round(groupOffsetX)
+            obj.groupOffsetY = Math.round(groupOffsetY)
+            var pGrp = getObjectById(obj.groupId)
+            if (pGrp && screenWidth > 0 && screenHeight > 0) {
+                var pPos = LockGeometry.getGroupWorldPos(pGrp, screenWidth, screenHeight, root, false)
+                var pMonScale = (pPos.monScale !== undefined) ? pPos.monScale : 1.0
+                var pGrpRot = pPos.rot * (Math.PI / 180.0)
+                var unrotX = obj.groupOffsetX * pPos.scaleX * pMonScale
+                var unrotY = obj.groupOffsetY * pPos.scaleY * pMonScale
+                var absX = pPos.x + (unrotX * Math.cos(pGrpRot) - unrotY * Math.sin(pGrpRot))
+                var absY = pPos.y + (unrotX * Math.sin(pGrpRot) + unrotY * Math.cos(pGrpRot))
+                obj.posX_ratio = Number((absX / screenWidth).toFixed(4))
+                obj.posY_ratio = Number((absY / screenHeight).toFixed(4))
+            }
+        } else {
+            obj.positionMode = positionMode
+            obj.anchorX = Number(anchorX.toFixed(3))
+            obj.anchorY = Number(anchorY.toFixed(3))
+            obj.anchorOffsetX = Number(anchorOffsetX.toFixed(1))
+            obj.anchorOffsetY = Number(anchorOffsetY.toFixed(1))
+            if (positionMode === "anchor" && screenWidth > 0 && screenHeight > 0) {
+                var topPos = LockGeometry.resolveTopLevelPos(obj, true, screenWidth, screenHeight, root, false)
+                obj.posX_ratio = Number((topPos.x / screenWidth).toFixed(4))
+                obj.posY_ratio = Number((topPos.y / screenHeight).toFixed(4))
+            } else {
+                obj.posX_ratio = Number(posX_ratio.toFixed(4))
+                obj.posY_ratio = Number(posY_ratio.toFixed(4))
+            }
+        }
+    }
+
     function patchSelectedObject(patch, immediate) {
         if (!patch || typeof patch !== "object") return
         var prevSync = isSyncing
         isSyncing = true
+        var changedKeys = []
         for (var k in patch) {
-            if (Object.prototype.hasOwnProperty.call(patch, k) && root[k] !== undefined) {
+            if (Object.prototype.hasOwnProperty.call(patch, k) && root[k] !== undefined && root[k] !== patch[k]) {
                 root[k] = patch[k]
+                changedKeys.push(k)
             }
         }
         isSyncing = prevSync
-        if (selectedObject) {
-            syncToSelectedObject(immediate === true)
+        if (selectedObject && changedKeys.length > 0) {
+            if (selectedObjectIds && selectedObjectIds.length > 1) {
+                for (var ci = 0; ci < changedKeys.length; ci++) {
+                    syncSinglePropToSelectedObject(changedKeys[ci], false)
+                }
+                if (immediate === true) {
+                    commitObjectsNow()
+                }
+            } else {
+                syncToSelectedObject(immediate === true)
+            }
+        }
+    }
+
+    function _setStateProp(k, val) {
+        if (root[k] !== val) {
+            root[k] = val
         }
     }
 
@@ -2765,50 +2839,59 @@ Item {
         if (!obj) {
             isSyncing = true
             for (var k in EditorFieldMap.NO_SELECTION_DEFAULTS) {
-                root[k] = EditorFieldMap.NO_SELECTION_DEFAULTS[k]
+                _setStateProp(k, EditorFieldMap.NO_SELECTION_DEFAULTS[k])
             }
-            posX = Math.round(screenWidth / 2)
-            posY = Math.round(screenHeight * 0.38)
+            _setStateProp("posX", Math.round(screenWidth / 2))
+            _setStateProp("posY", Math.round(screenHeight * 0.38))
             for (var di = 0; di < EditorFieldMap.DICT_FIELDS.length; di++) {
-                root[EditorFieldMap.DICT_FIELDS[di]] = ({})
+                var dk = EditorFieldMap.DICT_FIELDS[di]
+                if (!EditorFieldMap.shallowDictEqual(root[dk], ({}))) {
+                    root[dk] = ({})
+                }
             }
             isSyncing = false
             return
         }
 
         isSyncing = true
-        groupOffsetX = obj.groupOffsetX ?? 0
-        groupOffsetY = obj.groupOffsetY ?? 0
+        _internalPosUpdating = true
+        EditorFieldMap.syncFromObject(root, obj, Theme.danger, Theme.warning, Font.Bold, LockGradientUtils)
+        _setStateProp("groupOffsetX", obj.groupOffsetX ?? 0)
+        _setStateProp("groupOffsetY", obj.groupOffsetY ?? 0)
         if (obj.groupId) {
             var pGrp = getObjectById(obj.groupId)
             if (pGrp) {
-                var pGrpX = (pGrp.posX_ratio ?? 0.5) * screenWidth
-                var pGrpY = (pGrp.posY_ratio ?? 0.5) * screenHeight
-                var pScaleX = (pGrp.scaleX ?? 1.0) * (pGrp.uniformScale ?? 1.0)
-                var pScaleY = (pGrp.scaleY ?? 1.0) * (pGrp.uniformScale ?? 1.0)
-                var pGrpRot = (pGrp.rotation ?? 0.0) * (Math.PI / 180.0)
-                var unrotX = (obj.groupOffsetX ?? 0) * pScaleX
-                var unrotY = (obj.groupOffsetY ?? 0) * pScaleY
-                var absX = pGrpX + (unrotX * Math.cos(pGrpRot) - unrotY * Math.sin(pGrpRot))
-                var absY = pGrpY + (unrotX * Math.sin(pGrpRot) + unrotY * Math.cos(pGrpRot))
-                posX_ratio = screenWidth > 0 ? Number((absX / screenWidth).toFixed(4)) : 0.5
-                posY_ratio = screenHeight > 0 ? Number((absY / screenHeight).toFixed(4)) : 0.38
-                posX = Math.round(absX)
-                posY = Math.round(absY)
+                var pPos = LockGeometry.getGroupWorldPos(pGrp, screenWidth, screenHeight, root, false)
+                var pMonScale = (pPos.monScale !== undefined) ? pPos.monScale : 1.0
+                var pGrpRot = pPos.rot * (Math.PI / 180.0)
+                var unrotX = (obj.groupOffsetX ?? 0) * pPos.scaleX * pMonScale
+                var unrotY = (obj.groupOffsetY ?? 0) * pPos.scaleY * pMonScale
+                var absX = pPos.x + (unrotX * Math.cos(pGrpRot) - unrotY * Math.sin(pGrpRot))
+                var absY = pPos.y + (unrotX * Math.sin(pGrpRot) + unrotY * Math.cos(pGrpRot))
+                var nextRX = screenWidth > 0 ? Number((absX / screenWidth).toFixed(4)) : 0.5
+                var nextRY = screenHeight > 0 ? Number((absY / screenHeight).toFixed(4)) : 0.38
+                _setStateProp("posX_ratio", nextRX)
+                _setStateProp("posY_ratio", nextRY)
+                _setStateProp("posX", Math.round(absX))
+                _setStateProp("posY", Math.round(absY))
             } else {
-                posX_ratio = obj.posX_ratio ?? 0.5
-                posY_ratio = obj.posY_ratio ?? 0.38
-                posX = Math.round(posX_ratio * screenWidth)
-                posY = Math.round(posY_ratio * screenHeight)
+                var rX = obj.posX_ratio ?? 0.5
+                var rY = obj.posY_ratio ?? 0.38
+                _setStateProp("posX_ratio", rX)
+                _setStateProp("posY_ratio", rY)
+                _setStateProp("posX", Math.round(rX * screenWidth))
+                _setStateProp("posY", Math.round(rY * screenHeight))
             }
         } else {
-            posX_ratio = obj.posX_ratio ?? 0.5
-            posY_ratio = obj.posY_ratio ?? 0.38
-            posX = Math.round(posX_ratio * screenWidth)
-            posY = Math.round(posY_ratio * screenHeight)
+            var topPos = LockGeometry.resolveTopLevelPos(obj, true, screenWidth, screenHeight, root, false)
+            var rX2 = screenWidth > 0 ? Number((topPos.x / screenWidth).toFixed(4)) : (obj.posX_ratio ?? 0.5)
+            var rY2 = screenHeight > 0 ? Number((topPos.y / screenHeight).toFixed(4)) : (obj.posY_ratio ?? 0.38)
+            _setStateProp("posX_ratio", rX2)
+            _setStateProp("posY_ratio", rY2)
+            _setStateProp("posX", Math.round(topPos.x))
+            _setStateProp("posY", Math.round(topPos.y))
         }
-
-        EditorFieldMap.syncFromObject(root, obj, Theme.danger, Theme.warning, Font.Bold, LockGradientUtils)
+        _internalPosUpdating = false
         isSyncing = false
     }
 
@@ -2861,29 +2944,47 @@ Item {
     function syncToSelectedObject(immediate) {
         if (isSyncing || !selectedObject) return
         var obj = selectedObject
-        if (obj.groupId) {
-            obj.groupOffsetX = Math.round(groupOffsetX)
-            obj.groupOffsetY = Math.round(groupOffsetY)
-            var pGrp = getObjectById(obj.groupId)
-            if (pGrp && screenWidth > 0 && screenHeight > 0) {
-                var pGrpX = (pGrp.posX_ratio ?? 0.5) * screenWidth
-                var pGrpY = (pGrp.posY_ratio ?? 0.5) * screenHeight
-                var pScaleX = (pGrp.scaleX ?? 1.0) * (pGrp.uniformScale ?? 1.0)
-                var pScaleY = (pGrp.scaleY ?? 1.0) * (pGrp.uniformScale ?? 1.0)
-                var pGrpRot = (pGrp.rotation ?? 0.0) * (Math.PI / 180.0)
-                var unrotX = obj.groupOffsetX * pScaleX
-                var unrotY = obj.groupOffsetY * pScaleY
-                var absX = pGrpX + (unrotX * Math.cos(pGrpRot) - unrotY * Math.sin(pGrpRot))
-                var absY = pGrpY + (unrotX * Math.sin(pGrpRot) + unrotY * Math.cos(pGrpRot))
-                obj.posX_ratio = Number((absX / screenWidth).toFixed(4))
-                obj.posY_ratio = Number((absY / screenHeight).toFixed(4))
-            }
-        } else {
-            obj.posX_ratio = Number(posX_ratio.toFixed(4))
-            obj.posY_ratio = Number(posY_ratio.toFixed(4))
-        }
+        _syncObjectPositionsFromState(obj)
 
         var touchedIds = EditorFieldMap.syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, LockGradientUtils)
+        if (touchedIds && touchedIds.length > 0) {
+            for (var ti = 0; ti < touchedIds.length; ti++) {
+                _pendingDirtyIds[touchedIds[ti]] = true
+            }
+        } else {
+            _pendingDirtyIds[obj.id] = true
+        }
+
+        if (immediate === true) {
+            commitObjectsNow()
+        } else if (!commitObjectsTimer.running) {
+            commitObjectsTimer.restart()
+        }
+    }
+
+    function syncSinglePropToSelectedObject(propName, immediate) {
+        if (isSyncing || !selectedObject || !propName) return
+        var obj = selectedObject
+        var touchedIds
+        if (propName === "posX" || propName === "posY" || propName === "posX_ratio" || propName === "posY_ratio" || propName === "groupOffsetX" || propName === "groupOffsetY") {
+            _syncObjectPositionsFromState(obj)
+            touchedIds = [obj.id]
+        } else {
+            touchedIds = EditorFieldMap.syncSingleFieldToObject(root, obj, objects, selectedObjectId, selectedObjectIds, propName, LockGradientUtils)
+            if (propName === "positionMode" || propName === "anchorX" || propName === "anchorY" || propName === "anchorOffsetX" || propName === "anchorOffsetY" || propName === "scaleMode") {
+                if (!obj.groupId && screenWidth > 0 && screenHeight > 0) {
+                    var topPos = LockGeometry.resolveTopLevelPos(obj, true, screenWidth, screenHeight, root, false)
+                    obj.posX_ratio = Number((topPos.x / screenWidth).toFixed(4))
+                    obj.posY_ratio = Number((topPos.y / screenHeight).toFixed(4))
+                    _internalPosUpdating = true
+                    _setStateProp("posX_ratio", obj.posX_ratio)
+                    _setStateProp("posY_ratio", obj.posY_ratio)
+                    _setStateProp("posX", Math.round(topPos.x))
+                    _setStateProp("posY", Math.round(topPos.y))
+                    _internalPosUpdating = false
+                }
+            }
+        }
         if (touchedIds && touchedIds.length > 0) {
             for (var ti = 0; ti < touchedIds.length; ti++) {
                 _pendingDirtyIds[touchedIds[ti]] = true
@@ -2912,7 +3013,7 @@ Item {
         syncToSelectedObject(true)
         commitObjectsNow()
         LockAnimSlots.scanPreset(root.objects)
-        LockEnv.scanForMediaProgress(root.objects)
+        LockEnv.scanPresetDemands(root.objects)
         pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_expr", "Modify Expression"))
     }
 
@@ -3006,17 +3107,17 @@ Item {
         pushHistorySnapshot(I18n.t("lockscreen.editor.actions.modify_motion", "Modify Motion"))
     }
 
-    function _onSyncedPropChanged() {
-        syncToSelectedObject()
-    }
-
     function _connectSyncedPropertyHandlers() {
         var props = EditorFieldMap.SYNC_WATCH_PROPS
         for (var i = 0; i < props.length; i++) {
-            var sig = root[props[i] + "Changed"]
-            if (sig && typeof sig.connect === "function") {
-                sig.connect(root._onSyncedPropChanged)
-            }
+            (function(pName) {
+                var sig = root[pName + "Changed"]
+                if (sig && typeof sig.connect === "function") {
+                    sig.connect(function() {
+                        root.syncSinglePropToSelectedObject(pName)
+                    })
+                }
+            })(props[i])
         }
     }
 
@@ -3024,13 +3125,13 @@ Item {
         if (blurEnabled && liquidGlassEnabled) {
             liquidGlassEnabled = false
         }
-        syncToSelectedObject()
+        syncSinglePropToSelectedObject("blurEnabled")
     }
     onLiquidGlassEnabledChanged: {
         if (liquidGlassEnabled && blurEnabled) {
             blurEnabled = false
         }
-        syncToSelectedObject()
+        syncSinglePropToSelectedObject("liquidGlassEnabled")
     }
 
     // Resolucción de Familias y Colores Semánticos
@@ -3461,7 +3562,7 @@ Item {
         }
         if (targetObjs.length === 0) return
 
-        var newPositions = TransformAndAlignOps.computeAlignment(targetObjs, groupMap, mode, sW, sH, LockGeometry)
+        var newPositions = TransformAndAlignOps.computeAlignment(targetObjs, groupMap, mode, sW, sH, LockGeometry, root)
         var touchedIds = []
         var affectedGroups = {}
         for (var k = 0; k < objects.length; k++) {
@@ -3472,10 +3573,21 @@ Item {
                 item.posY_ratio = Number((pos.y / sH).toFixed(4))
                 if (item.groupId) {
                     affectedGroups[item.groupId] = true
-                    var pGx = (groupMap[item.groupId] ? (groupMap[item.groupId].posX_ratio ?? 0.5) : 0.5) * sW
-                    var pGy = (groupMap[item.groupId] ? (groupMap[item.groupId].posY_ratio ?? 0.5) : 0.5) * sH
-                    item.groupOffsetX = Math.round(pos.x - pGx)
-                    item.groupOffsetY = Math.round(pos.y - pGy)
+                    var pGrp = groupMap[item.groupId]
+                    var pPos = pGrp ? LockGeometry.getGroupWorldPos(pGrp, sW, sH, root, false) : { x: 0.5 * sW, y: 0.5 * sH, rot: 0, scaleX: 1, scaleY: 1, monScale: 1 }
+                    var diffX = pos.x - pPos.x
+                    var diffY = pos.y - pPos.y
+                    var pRad = (pPos.rot || 0) * (Math.PI / 180.0)
+                    var unrotX = diffX * Math.cos(pRad) + diffY * Math.sin(pRad)
+                    var unrotY = -diffX * Math.sin(pRad) + diffY * Math.cos(pRad)
+                    var safeDivX = Math.max(0.01, (pPos.scaleX || 1) * (pPos.monScale || 1))
+                    var safeDivY = Math.max(0.01, (pPos.scaleY || 1) * (pPos.monScale || 1))
+                    item.groupOffsetX = Math.round(unrotX / safeDivX)
+                    item.groupOffsetY = Math.round(unrotY / safeDivY)
+                } else if (item.positionMode === "anchor") {
+                    var monSc = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(item, null, sW, sH, root))
+                    item.anchorOffsetX = Number(((pos.x - (item.anchorX ?? 0.5) * sW) / monSc).toFixed(1))
+                    item.anchorOffsetY = Number(((pos.y - (item.anchorY ?? 0.5) * sH) / monSc).toFixed(1))
                 }
                 touchedIds.push(item.id)
             }
@@ -3504,8 +3616,17 @@ Item {
                 if (item.locked || item.type === "wallpaper_mask") continue
                 if (item.groupId) {
                     affectedGroups[item.groupId] = true
-                    item.groupOffsetX = (item.groupOffsetX || 0) + deltaPxX
-                    item.groupOffsetY = (item.groupOffsetY || 0) + deltaPxY
+                    var pGrpN = getObjectById(item.groupId)
+                    var grpMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(item, pGrpN, sWidth, sHeight, root))
+                    item.groupOffsetX = Math.round((item.groupOffsetX || 0) + deltaPxX / grpMon)
+                    item.groupOffsetY = Math.round((item.groupOffsetY || 0) + deltaPxY / grpMon)
+                } else if (item.positionMode === "anchor") {
+                    var topMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(item, null, sWidth, sHeight, root))
+                    item.anchorOffsetX = Number(((item.anchorOffsetX ?? 0) + deltaPxX / topMon).toFixed(1))
+                    item.anchorOffsetY = Number(((item.anchorOffsetY ?? 0) + deltaPxY / topMon).toFixed(1))
+                    var nextAncPos = LockGeometry.resolveTopLevelPos(item, false, sWidth, sHeight, root, false)
+                    item.posX_ratio = Number((nextAncPos.x / sWidth).toFixed(4))
+                    item.posY_ratio = Number((nextAncPos.y / sHeight).toFixed(4))
                 } else {
                     var curX = (item.posX_ratio ?? 0.5) * sWidth
                     var curY = (item.posY_ratio ?? 0.5) * sHeight
@@ -3526,68 +3647,83 @@ Item {
         commitAction(I18n.t("lockscreen.editor.actions.nudge_objects", "Nudge Objects"))
     }
 
-    // Manipulación de Pantallas y Foco
-    function setObjectTargetScreen(id, tScreen) {
+    // Helper para actualizar propiedades en objeto (y grupo hijo si aplica) sin mutar snapshots en sitio
+    function _applyGroupAwareMetaPatch(id, patchMap, actionLabel) {
+        var nextObjs = objects.slice()
         var touched = []
-        for (var i = 0; i < objects.length; i++) {
-            if (objects[i].id === id) {
-                objects[i].targetScreen = tScreen
-                touched.push(id)
-                if (selectedObjectId === id) root.targetScreen = tScreen
-                if (objects[i].type === "group") {
-                    for (var j = 0; j < objects.length; j++) {
-                        if (objects[j].groupId === id) {
-                            objects[j].targetScreen = tScreen
-                            touched.push(objects[j].id)
-                        }
-                    }
-                }
+        var foundIdx = -1
+        for (var i = 0; i < nextObjs.length; i++) {
+            if (nextObjs[i] && nextObjs[i].id === id) {
+                foundIdx = i
                 break
             }
         }
+        if (foundIdx === -1) return
+
+        var updatedMain = cloneObj(nextObjs[foundIdx])
+        for (var pk in patchMap) {
+            updatedMain[pk] = patchMap[pk]
+        }
+        nextObjs[foundIdx] = updatedMain
+        touched.push(id)
+
+        if (updatedMain.type === "group") {
+            for (var j = 0; j < nextObjs.length; j++) {
+                if (nextObjs[j] && nextObjs[j].groupId === id) {
+                    var updatedChild = cloneObj(nextObjs[j])
+                    for (var pkc in patchMap) {
+                        updatedChild[pkc] = patchMap[pkc]
+                    }
+                    nextObjs[j] = updatedChild
+                    touched.push(updatedChild.id)
+                }
+            }
+        }
+
+        objects = nextObjs
+        if (selectedObjectId === id) {
+            var prevSync = isSyncing
+            isSyncing = true
+            for (var pks in patchMap) {
+                if (root[pks] !== undefined && root[pks] !== patchMap[pks]) {
+                    root[pks] = patchMap[pks]
+                }
+            }
+            isSyncing = prevSync
+        }
         notifyObjectUpdated(touched, true, true)
+        commitAction(actionLabel)
+    }
+
+    function _applyGroupAwareMetaField(id, fieldName, fieldVal, actionLabel) {
+        var patch = {}
+        patch[fieldName] = fieldVal
+        _applyGroupAwareMetaPatch(id, patch, actionLabel)
+    }
+
+    // Manipulación de Pantallas y Foco
+    function _resolveScreenDesc(tScreen) {
+        if (!tScreen || tScreen === "all" || tScreen === "primary" || tScreen === "secondary" || tScreen === "portrait" || tScreen === "landscape") return ""
+        var scrs = Quickshell.screens ?? []
+        for (var i = 0; i < scrs.length; i++) {
+            if (scrs[i] && scrs[i].name === tScreen) {
+                return scrs[i].description || scrs[i].model || ""
+            }
+        }
+        return ""
+    }
+
+    function setObjectTargetScreen(id, tScreen) {
+        var desc = _resolveScreenDesc(tScreen)
+        _applyGroupAwareMetaPatch(id, { targetScreen: tScreen, targetScreenDesc: desc }, I18n.t("lockscreen.editor.actions.change_screen", "Change Target Screen"))
     }
 
     function setObjectFocusMode(id, fMode) {
-        var touched = []
-        for (var i = 0; i < objects.length; i++) {
-            if (objects[i].id === id) {
-                objects[i].focusMode = fMode
-                touched.push(id)
-                if (selectedObjectId === id) root.focusMode = fMode
-                if (objects[i].type === "group") {
-                    for (var j = 0; j < objects.length; j++) {
-                        if (objects[j].groupId === id) {
-                            objects[j].focusMode = fMode
-                            touched.push(objects[j].id)
-                        }
-                    }
-                }
-                break
-            }
-        }
-        notifyObjectUpdated(touched, true, true)
+        _applyGroupAwareMetaField(id, "focusMode", fMode, I18n.t("lockscreen.editor.actions.change_focus_mode", "Change Focus Mode"))
     }
 
     function setObjectResponsiveScale(id, resp) {
-        var touched = []
-        for (var i = 0; i < objects.length; i++) {
-            if (objects[i].id === id) {
-                objects[i].responsiveScale = resp
-                touched.push(id)
-                if (selectedObjectId === id) root.responsiveScale = resp
-                if (objects[i].type === "group") {
-                    for (var j = 0; j < objects.length; j++) {
-                        if (objects[j].groupId === id) {
-                            objects[j].responsiveScale = resp
-                            touched.push(objects[j].id)
-                        }
-                    }
-                }
-                break
-            }
-        }
-        notifyObjectUpdated(touched, true, true)
+        _applyGroupAwareMetaField(id, "responsiveScale", resp, I18n.t("lockscreen.editor.actions.toggle_responsive", "Toggle Responsive Scale"))
     }
 
     function moveObjectToScreen(id, targetMon) {
@@ -3598,19 +3734,50 @@ Item {
         commitObjectsNow()
         var src = null
         for (var i = 0; i < objects.length; i++) {
-            if (objects[i].id === id) { src = objects[i]; break }
+            if (objects[i] && objects[i].id === id) { src = objects[i]; break }
         }
         if (!src) return
+        var baseTs = Date.now()
         var clone = JSON.parse(JSON.stringify(src))
-        clone.id = src.type + "_" + Date.now()
+        clone.id = src.type + "_" + baseTs + "_" + (++root._dupUidSeq)
         var monLabel = targetMon === "all" ? I18n.t("lockscreen.editor.hud.all", "All") : targetMon
         clone.name = src.name + " (" + monLabel + ")"
         clone.targetScreen = targetMon
-        clone.zIndex = objects.length + 1
+        clone.targetScreenDesc = _resolveScreenDesc(targetMon)
+        var nextZ = objects.length + 1
+        clone.zIndex = nextZ++
         var newArr = objects.slice()
         newArr.push(clone)
+
+        if (src.type === "group") {
+            var idMap = {}
+            idMap[src.id] = clone.id
+            var cloneQueue = [src.id]
+            while (cloneQueue.length > 0) {
+                var parentOldId = cloneQueue.shift()
+                var parentNewId = idMap[parentOldId]
+                for (var c = 0; c < objects.length; c++) {
+                    var child = objects[c]
+                    if (child && child.groupId === parentOldId) {
+                        var childClone = JSON.parse(JSON.stringify(child))
+                        childClone.id = child.type + "_" + baseTs + "_" + (++root._dupUidSeq)
+                        childClone.groupId = parentNewId
+                        childClone.targetScreen = targetMon
+                        childClone.targetScreenDesc = clone.targetScreenDesc
+                        childClone.zIndex = nextZ++
+                        idMap[child.id] = childClone.id
+                        newArr.push(childClone)
+                        if (child.type === "group") {
+                            cloneQueue.push(child.id)
+                        }
+                    }
+                }
+            }
+        }
+
         objects = newArr
         selectedObjectId = clone.id
+        selectedObjectIds = [clone.id]
         syncFromSelectedObject()
         commitObjectsNow()
         commitAction(I18n.t("lockscreen.editor.actions.duplicate_to_screen", "Duplicate to Screen"))
@@ -3652,5 +3819,15 @@ Item {
         root.selectedObjectIds = []
         root.syncFromSelectedObject()
         root._connectSyncedPropertyHandlers()
+        LockEnv.activeStateRef = root
+        if (root.objects && root.objects.length > 0) {
+            LockEnv.scanPresetDemands(root.objects)
+        }
+    }
+
+    Component.onDestruction: {
+        if (LockEnv.activeStateRef === root) {
+            LockEnv.activeStateRef = null
+        }
     }
 }

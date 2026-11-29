@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
-import "."
+import CripertoShell 1.0
 
 Item {
     id: actionsRoot
@@ -246,13 +246,18 @@ Item {
             return
         }
 
-        var objs = (typeof LockscreenState !== "undefined" && LockscreenState.objects) ? LockscreenState.objects : []
+        var st = (typeof LockEnv !== "undefined") ? LockEnv.activeStateRef : null
+        var objs = (st && st.objects) ? st.objects : []
         var targetObj = null
         for (var i = 0; i < objs.length; i++) {
             if (objs[i] && objs[i].alias === targetAlias) {
                 targetObj = objs[i]
                 break
             }
+        }
+        if (!targetObj && typeof LockElementRegistry !== "undefined" && LockElementRegistry.getElement) {
+            var reg = LockElementRegistry.getElement(targetAlias)
+            if (reg && reg.objectData) targetObj = reg.objectData
         }
 
         if (!targetObj) {

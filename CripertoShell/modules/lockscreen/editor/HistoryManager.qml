@@ -14,13 +14,13 @@ Item {
     property bool isRestoring: false
     property string pendingDebounceActionName: I18n.t("lockscreen.editor.actions.modify", "Modify")
 
-    readonly property bool canUndo: undoStack.length > 0
+    readonly property bool canUndo: undoStack.length > 0 || debounceTimer.running || activeTransaction !== null
     readonly property bool canRedo: redoStack.length > 0
     readonly property bool hasUnsavedChanges: currentSnapshot !== null && savedSnapshot !== null && currentSnapshot.serializedObjects !== savedSnapshot.serializedObjects
     readonly property int undoCount: undoStack.length
     readonly property int redoCount: redoStack.length
 
-    readonly property string lastUndoActionName: (undoStack.length > 0 && undoStack[undoStack.length - 1].actionName) ? undoStack[undoStack.length - 1].actionName : ""
+    readonly property string lastUndoActionName: (undoStack.length > 0 && undoStack[undoStack.length - 1].actionName) ? undoStack[undoStack.length - 1].actionName : (debounceTimer.running ? pendingDebounceActionName : "")
     readonly property string lastRedoActionName: (redoStack.length > 0 && redoStack[redoStack.length - 1].actionName) ? redoStack[redoStack.length - 1].actionName : ""
 
     function createSnapshot() {
@@ -38,6 +38,9 @@ Item {
         var s1Ids = s1.selectedObjectIds || []
         var s2Ids = s2.selectedObjectIds || []
         if (s1Ids.length !== s2Ids.length) return false
+        for (var i = 0; i < s1Ids.length; i++) {
+            if (s1Ids[i] !== s2Ids[i]) return false
+        }
         return s1.serializedObjects === s2.serializedObjects
     }
 
@@ -170,7 +173,14 @@ Item {
     // Deshacer / Rehacer
     function undo() {
         if (!canUndo || !stateRef || isRestoring) return
-        if (debounceTimer.running) debounceTimer.stop()
+        if (debounceTimer.running) {
+            debounceTimer.stop()
+            if (typeof stateRef.commitObjectsNow === "function") {
+                stateRef.commitObjectsNow()
+            }
+            commitAction(root.pendingDebounceActionName)
+            if (undoStack.length === 0 && !activeTransaction) return
+        }
 
         if (activeTransaction) {
             cancelTransaction()
@@ -224,14 +234,19 @@ Item {
     function applySnapshot(snap) {
         if (!snap || !stateRef) return
         isRestoring = true
-        var objs = (typeof snap.serializedObjects === "string")
-            ? JSON.parse(snap.serializedObjects)
-            : (snap.objects ? JSON.parse(JSON.stringify(snap.objects)) : [])
-        stateRef.objects = objs
-        stateRef.selectedObjectId = snap.selectedObjectId || ""
-        stateRef.selectedObjectIds = (snap.selectedObjectIds || []).slice()
-        stateRef.syncFromSelectedObject()
-        stateRef.commitObjectsNow()
-        isRestoring = false
+        try {
+            var objs = (typeof snap.serializedObjects === "string")
+                ? JSON.parse(snap.serializedObjects)
+                : (snap.objects ? JSON.parse(JSON.stringify(snap.objects)) : [])
+            stateRef.objects = objs
+            stateRef.selectedObjectId = snap.selectedObjectId || ""
+            stateRef.selectedObjectIds = (snap.selectedObjectIds || []).slice()
+            stateRef.syncFromSelectedObject()
+            stateRef.commitObjectsNow()
+        } catch (e) {
+            console.warn("[HistoryManager] Error restaurando snapshot:", e)
+        } finally {
+            isRestoring = false
+        }
     }
 }

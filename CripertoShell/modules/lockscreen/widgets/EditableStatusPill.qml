@@ -172,7 +172,7 @@ WidgetWrapper {
                     height: iconPx
                     source: Theme.iconsPath + root.statusInfo.icon
                     sourceSize: Qt.size(iconPx, iconPx)
-                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: root.visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: root.indicatorTint

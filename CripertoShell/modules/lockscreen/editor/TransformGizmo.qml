@@ -193,16 +193,9 @@ Item {
 
     function getScreenScale(sc) {
         if (!sc) return root.monitorScaleFactor
-        var sH = (sc.height > 0) ? sc.height : 1080
-        var baseFactor = sH / 1080.0
-        var sName = sc.name || ""
-        if (sName && typeof HyprlandEvents !== "undefined") {
-            var hMon = HyprlandEvents.getMonitor(sName)
-            if (hMon && hMon.scale && hMon.scale > 0 && Math.abs(hMon.scale - 1.0) > 0.01) {
-                return baseFactor * hMon.scale
-            }
-        }
-        return baseFactor
+        var rw = (root.stateRef && root.stateRef.refWidth > 0) ? root.stateRef.refWidth : 1920.0
+        var rh = (root.stateRef && root.stateRef.refHeight > 0) ? root.stateRef.refHeight : 1080.0
+        return LockGeometry.getScreenScaleFactors(sc.width, sc.height, rw, rh).fitMin
     }
 
     readonly property bool responsiveScale: {
@@ -210,8 +203,8 @@ Item {
         if (isGroupChild && parentGroup) return parentGroup.responsiveScale ?? false
         return stateRef ? (stateRef.responsiveScale ?? true) : true
     }
-    readonly property real effMonitorScale: (isGroupSelected || isGroupChild)
-        ? (responsiveScale ? getScreenScale(objectScreen) : 1.0)
+    readonly property real effMonitorScale: (stateRef && stateRef.selectedObject)
+        ? LockGeometry.getEffectiveMonitorScale(stateRef.selectedObject, parentGroup, targetScreenWidth, targetScreenHeight, stateRef)
         : (responsiveScale ? getScreenScale(objectScreen) : 1.0)
 
     // Resolución de la pantalla asignada al objeto para posicionamiento relativo en lienzo multi-pantalla
@@ -221,9 +214,15 @@ Item {
         if (ts === "all") {
             return (stateRef.activeScreen) ? stateRef.activeScreen : root.screen
         }
-        if (ts === "primary") return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : root.screen
-        if (ts === "secondary") return (Quickshell.screens && Quickshell.screens.length > 1) ? Quickshell.screens[1] : root.screen
         var screens = Quickshell.screens ?? []
+        var primarySc = LockGeometry.resolvePrimaryScreen(screens)
+        if (ts === "primary") return primarySc || root.screen
+        if (ts === "secondary") {
+            for (var s = 0; s < screens.length; s++) {
+                if (screens[s] && screens[s] !== primarySc) return screens[s]
+            }
+            return primarySc || root.screen
+        }
         for (var i = 0; i < screens.length; i++) {
             if (screens[i] && screens[i].name === ts) return screens[i]
         }
@@ -239,11 +238,16 @@ Item {
         if (!stateRef) return screenRelOffsetX + Math.round(targetScreenWidth / 2)
         if (isGroupChild && parentGroup) {
             var grpX = parentGroupWorldPos.x
-            var unrotX = (stateRef.groupOffsetX ?? 0) * effGroupScaleX
-            var unrotY = (stateRef.groupOffsetY ?? 0) * effGroupScaleY
+            var grpMon = (parentGroupWorldPos.monScale !== undefined) ? parentGroupWorldPos.monScale : root.effMonitorScale
+            var unrotX = (stateRef.groupOffsetX ?? 0) * effGroupScaleX * grpMon
+            var unrotY = (stateRef.groupOffsetY ?? 0) * effGroupScaleY * grpMon
             var rad = parentGroupRotation * (Math.PI / 180.0)
             var rotX = unrotX * Math.cos(rad) - unrotY * Math.sin(rad)
             return screenRelOffsetX + grpX + Math.round(rotX)
+        }
+        if (stateRef.selectedObject) {
+            var topPos = LockGeometry.resolveTopLevelPos(stateRef.selectedObject, true, targetScreenWidth, targetScreenHeight, stateRef, false)
+            return screenRelOffsetX + topPos.x
         }
         return screenRelOffsetX + Math.round((stateRef.posX_ratio ?? 0.5) * targetScreenWidth)
     }
@@ -251,11 +255,16 @@ Item {
         if (!stateRef) return screenRelOffsetY + Math.round(targetScreenHeight / 2)
         if (isGroupChild && parentGroup) {
             var grpY = parentGroupWorldPos.y
-            var unrotX = (stateRef.groupOffsetX ?? 0) * effGroupScaleX
-            var unrotY = (stateRef.groupOffsetY ?? 0) * effGroupScaleY
+            var grpMon = (parentGroupWorldPos.monScale !== undefined) ? parentGroupWorldPos.monScale : root.effMonitorScale
+            var unrotX = (stateRef.groupOffsetX ?? 0) * effGroupScaleX * grpMon
+            var unrotY = (stateRef.groupOffsetY ?? 0) * effGroupScaleY * grpMon
             var rad = parentGroupRotation * (Math.PI / 180.0)
             var rotY = unrotX * Math.sin(rad) + unrotY * Math.cos(rad)
             return screenRelOffsetY + grpY + Math.round(rotY)
+        }
+        if (stateRef.selectedObject) {
+            var topPos = LockGeometry.resolveTopLevelPos(stateRef.selectedObject, true, targetScreenWidth, targetScreenHeight, stateRef, false)
+            return screenRelOffsetY + topPos.y
         }
         return screenRelOffsetY + Math.round((stateRef.posY_ratio ?? 0.5) * targetScreenHeight)
     }
@@ -522,22 +531,28 @@ Item {
 
             readonly property real grpScaleX: root.isGroupSelected ? (root.stateRef.scaleX * root.stateRef.uniformScale) : 1.0
             readonly property real grpScaleY: root.isGroupSelected ? (root.stateRef.scaleY * root.stateRef.uniformScale) : 1.0
+            readonly property var _mWorld: (!root.isGroupSelected && mObj && root.stateRef)
+                ? LockGeometry.getObjectWorldPos(mObj, root.screenWidth, root.screenHeight, root.stateRef, false)
+                : null
+            readonly property real _mMonScale: (!root.isGroupSelected && mObj && root.stateRef)
+                ? LockGeometry.getEffectiveMonitorScale(mObj, mObj.groupId ? root.stateRef.getObjectById(mObj.groupId) : null, root.screenWidth, root.screenHeight, root.stateRef)
+                : 1.0
 
             readonly property real mOx: mObj
                 ? (root.isGroupSelected
                     ? Math.round(root.width / 2 + ((mObj.groupOffsetX ?? 0) * grpScaleX - (root.groupChildrenBounds ? root.groupChildrenBounds.centerOffsetX : 0)) * root.pScale * root.effMonitorScale)
-                    : Math.round((mObj.posX_ratio ?? 0.5) * root.screenWidth))
+                    : (_mWorld ? _mWorld.x : Math.round((mObj.posX_ratio ?? 0.5) * root.screenWidth)))
                 : 0
             readonly property real mOy: mObj
                 ? (root.isGroupSelected
                     ? Math.round(root.height / 2 + ((mObj.groupOffsetY ?? 0) * grpScaleY - (root.groupChildrenBounds ? root.groupChildrenBounds.centerOffsetY : 0)) * root.pScale * root.effMonitorScale)
-                    : Math.round((mObj.posY_ratio ?? 0.5) * root.screenHeight))
+                    : (_mWorld ? _mWorld.y : Math.round((mObj.posY_ratio ?? 0.5) * root.screenHeight)))
                 : 0
             readonly property real mOw: mObj
-                ? ((mObj.type === "group" ? (mObj.groupWidth || 200) : Math.max(30, (mObj.activeContentWidth > 0 ? mObj.activeContentWidth : (mObj.baseWidth || 320)) * (mObj.scaleX || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleX * (root.isGroupSelected ? root.pScale * root.effMonitorScale : 1.0))
+                ? ((mObj.type === "group" ? (mObj.groupWidth || 200) : Math.max(30, (mObj.activeContentWidth > 0 ? mObj.activeContentWidth : (mObj.baseWidth || 320)) * (mObj.scaleX || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleX * (root.isGroupSelected ? root.pScale * root.effMonitorScale : _mMonScale))
                 : 30
             readonly property real mOh: mObj
-                ? ((mObj.type === "group" ? (mObj.groupHeight || 200) : Math.max(30, (mObj.activeContentHeight > 0 ? mObj.activeContentHeight : (mObj.baseHeight || 130)) * (mObj.scaleY || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleY * (root.isGroupSelected ? root.pScale * root.effMonitorScale : 1.0))
+                ? ((mObj.type === "group" ? (mObj.groupHeight || 200) : Math.max(30, (mObj.activeContentHeight > 0 ? mObj.activeContentHeight : (mObj.baseHeight || 130)) * (mObj.scaleY || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleY * (root.isGroupSelected ? root.pScale * root.effMonitorScale : _mMonScale))
                 : 30
 
             x: Math.round(root.isGroupSelected ? (mOx - mOw / 2) : ((mOx - mOw / 2) - root.x))
@@ -634,7 +649,9 @@ Item {
                             x: o.posX_ratio ?? 0.5,
                             y: o.posY_ratio ?? 0.5,
                             groupOffsetX: o.groupOffsetX ?? 0,
-                            groupOffsetY: o.groupOffsetY ?? 0
+                            groupOffsetY: o.groupOffsetY ?? 0,
+                            anchorOffsetX: o.anchorOffsetX ?? 0,
+                            anchorOffsetY: o.anchorOffsetY ?? 0
                         }
                     }
                 }
@@ -701,8 +718,10 @@ Item {
                 var newRatioX = Number((newX / tWidth).toFixed(4))
                 var newRatioY = Number((newY / tHeight).toFixed(4))
 
-                var isPrimary = (Quickshell.screens && Quickshell.screens.length > 0 && targetScreen === Quickshell.screens[0])
+                var primarySc = LockGeometry.resolvePrimaryScreen(Quickshell.screens ?? [])
+                var isPrimary = Boolean(primarySc && targetScreen === primarySc)
                 var targetScreenId = isPrimary ? "primary" : (targetScreen ? (targetScreen.name || "primary") : "primary")
+                var targetScreenDesc = isPrimary ? "" : (targetScreen ? (targetScreen.description || targetScreen.model || "") : "")
 
                 if (targetScreen && root.stateRef.activeScreen !== targetScreen) {
                     root.stateRef.setActiveScreenDirectly(targetScreen)
@@ -712,11 +731,14 @@ Item {
                     var curTs = root.stateRef.selectedObject.targetScreen ?? "all"
                     if (curTs !== "all" && curTs !== targetScreenId) {
                         root.stateRef.selectedObject.targetScreen = targetScreenId
+                        root.stateRef.selectedObject.targetScreenDesc = targetScreenDesc
                         root.stateRef.targetScreen = targetScreenId
+                        root.stateRef.targetScreenDesc = targetScreenDesc
                         if (root.stateRef.selectedObject.type === "group") {
                             for (var cIdx = 0; cIdx < root.stateRef.objects.length; cIdx++) {
                                 if (root.stateRef.objects[cIdx].groupId === root.stateRef.selectedObject.id) {
                                     root.stateRef.objects[cIdx].targetScreen = targetScreenId
+                                    root.stateRef.objects[cIdx].targetScreenDesc = targetScreenDesc
                                 }
                             }
                         }
@@ -727,8 +749,9 @@ Item {
                             var pPos = root.getGroupWorldPos(pGrp)
                             var pGrpX = pPos.x
                             var pGrpY = pPos.y
-                            var pScaleX = pPos.scaleX <= 0.001 ? 1.0 : pPos.scaleX
-                            var pScaleY = pPos.scaleY <= 0.001 ? 1.0 : pPos.scaleY
+                            var pMonScale = (pPos.monScale !== undefined && pPos.monScale > 0.001) ? pPos.monScale : 1.0
+                            var pScaleX = (pPos.scaleX <= 0.001 ? 1.0 : pPos.scaleX) * pMonScale
+                            var pScaleY = (pPos.scaleY <= 0.001 ? 1.0 : pPos.scaleY) * pMonScale
                             var diffX = newX - pGrpX
                             var diffY = newY - pGrpY
                             var pRotRad = (pPos.rot ?? 0.0) * (Math.PI / 180.0)
@@ -741,13 +764,22 @@ Item {
                             root.stateRef.groupOffsetX = newOffX
                             root.stateRef.groupOffsetY = newOffY
                         }
+                    } else if (root.stateRef.selectedObject.positionMode === "anchor") {
+                        var topMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(root.stateRef.selectedObject, null, tWidth, tHeight, root.stateRef))
+                        var ancOffX = Number(((newX - (root.stateRef.selectedObject.anchorX ?? 0.5) * tWidth) / topMon).toFixed(1))
+                        var ancOffY = Number(((newY - (root.stateRef.selectedObject.anchorY ?? 0.5) * tHeight) / topMon).toFixed(1))
+                        root.stateRef.selectedObject.anchorOffsetX = ancOffX
+                        root.stateRef.selectedObject.anchorOffsetY = ancOffY
+                        root.stateRef.anchorOffsetX = ancOffX
+                        root.stateRef.anchorOffsetY = ancOffY
                     }
                     root.stateRef.selectedObject.posX_ratio = Number(newRatioX.toFixed(4))
                     root.stateRef.selectedObject.posY_ratio = Number(newRatioY.toFixed(4))
                     if (root.stateRef.selectedObject.type === "group") {
+                        var grpMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(root.stateRef.selectedObject, null, tWidth, tHeight, root.stateRef))
                         var grpRotRad = (root.stateRef.selectedObject.rotation ?? 0.0) * (Math.PI / 180.0)
-                        var grpScX = (root.stateRef.selectedObject.scaleX ?? 1.0) * (root.stateRef.selectedObject.uniformScale ?? 1.0)
-                        var grpScY = (root.stateRef.selectedObject.scaleY ?? 1.0) * (root.stateRef.selectedObject.uniformScale ?? 1.0)
+                        var grpScX = (root.stateRef.selectedObject.scaleX ?? 1.0) * (root.stateRef.selectedObject.uniformScale ?? 1.0) * grpMon
+                        var grpScY = (root.stateRef.selectedObject.scaleY ?? 1.0) * (root.stateRef.selectedObject.uniformScale ?? 1.0) * grpMon
                         for (var cIdx = 0; cIdx < root.stateRef.objects.length; cIdx++) {
                             var chObj = root.stateRef.objects[cIdx]
                             if (chObj.groupId === root.stateRef.selectedObject.id) {
@@ -781,8 +813,16 @@ Item {
                                 oItem.targetScreen = targetScreenId
                             }
                             if (oItem.groupId) {
-                                oItem.groupOffsetX = Math.round(startPositions[oId].groupOffsetX + deltaPxX)
-                                oItem.groupOffsetY = Math.round(startPositions[oId].groupOffsetY + deltaPxY)
+                                var mGrp = root.stateRef.getObjectById(oItem.groupId)
+                                var mMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(oItem, mGrp, tWidth, tHeight, root.stateRef))
+                                var mScX = mGrp ? ((mGrp.scaleX ?? 1.0) * (mGrp.uniformScale ?? 1.0) * mMon) : mMon
+                                var mScY = mGrp ? ((mGrp.scaleY ?? 1.0) * (mGrp.uniformScale ?? 1.0) * mMon) : mMon
+                                oItem.groupOffsetX = Math.round(startPositions[oId].groupOffsetX + deltaPxX / Math.max(0.01, mScX))
+                                oItem.groupOffsetY = Math.round(startPositions[oId].groupOffsetY + deltaPxY / Math.max(0.01, mScY))
+                            } else if (oItem.positionMode === "anchor") {
+                                var topMonMulti = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(oItem, null, tWidth, tHeight, root.stateRef))
+                                oItem.anchorOffsetX = Number(((startPositions[oId].anchorOffsetX ?? 0) + (deltaRatioX * tWidth) / topMonMulti).toFixed(1))
+                                oItem.anchorOffsetY = Number(((startPositions[oId].anchorOffsetY ?? 0) + (deltaRatioY * tHeight) / topMonMulti).toFixed(1))
                             }
                             oItem.posX_ratio = Number((startPositions[oId].x + deltaRatioX).toFixed(4))
                             oItem.posY_ratio = Number((startPositions[oId].y + deltaRatioY).toFixed(4))
@@ -905,8 +945,9 @@ Item {
             var unrotDiffX = deltaScreenX * Math.cos(pRotRad) + deltaScreenY * Math.sin(pRotRad)
             var unrotDiffY = -deltaScreenX * Math.sin(pRotRad) + deltaScreenY * Math.cos(pRotRad)
 
-            var gScaleX = root.effGroupScaleX > 0.001 ? root.effGroupScaleX : 1.0
-            var gScaleY = root.effGroupScaleY > 0.001 ? root.effGroupScaleY : 1.0
+            var gMon = (parentGroupWorldPos && parentGroupWorldPos.monScale > 0.001) ? parentGroupWorldPos.monScale : Math.max(0.01, root.effMonitorScale)
+            var gScaleX = (root.effGroupScaleX > 0.001 ? root.effGroupScaleX : 1.0) * gMon
+            var gScaleY = (root.effGroupScaleY > 0.001 ? root.effGroupScaleY : 1.0) * gMon
 
             var newOffX = Math.round(origGOffX + unrotDiffX / gScaleX)
             var newOffY = Math.round(origGOffY + unrotDiffY / gScaleY)

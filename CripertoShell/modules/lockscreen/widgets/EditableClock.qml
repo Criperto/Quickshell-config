@@ -45,12 +45,7 @@ WidgetWrapper {
         NumberAnimation { target: root; property: "authShakeX"; to:   0; duration: 40; easing.type: Easing.InQuad }
     }
 
-    readonly property var effectiveData: (root.isSelected && root.stateRef) ? root.stateRef : (clockData ? clockData : null)
-
-    // MPRIS & Reproductor Multimedia
-    property var playerOverride: undefined
-    readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
-    readonly property bool hasPlayer: Boolean(player)
+    // Propiedades multimedia y tiempo (hereda effectiveData, playerOverride, player, hasPlayer de WidgetWrapper)
     readonly property bool isPlaying: hasPlayer && (player.playbackState === 1 || (typeof MprisPlaybackState !== "undefined" && player.playbackState === MprisPlaybackState.Playing))
     readonly property bool isMediaText: objType === "media_title" || objType === "media_artist" || objType === "media_position" || objType === "media_duration"
 
@@ -256,15 +251,15 @@ WidgetWrapper {
             : Math.max(20, Math.ceil((timeText.implicitHeight / (effScaleY * effectiveMonitorScale)) + 14))
     }
 
-    readonly property real contentW: isViewportConstrainedText
+    readonly property real _clockW: isViewportConstrainedText
         ? Math.max(20, (root.isPositionAnimating || root.isSizeAnimating) ? (unscaledContentW * effScaleX * effectiveMonitorScale) : Math.round(unscaledContentW * effScaleX * effectiveMonitorScale))
         : Math.max(40, (root.isPositionAnimating || root.isSizeAnimating) ? (timeText.implicitWidth + (24 * effScaleY * effectiveMonitorScale)) : Math.ceil(timeText.implicitWidth + (24 * effScaleY * effectiveMonitorScale)))
-    readonly property real contentH: isViewportConstrainedText
+    readonly property real _clockH: isViewportConstrainedText
         ? Math.max(14, (root.isPositionAnimating || root.isSizeAnimating) ? (unscaledContentH * effScaleY * effectiveMonitorScale) : Math.round(unscaledContentH * effScaleY * effectiveMonitorScale))
         : Math.max(20, (root.isPositionAnimating || root.isSizeAnimating) ? (timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)) : Math.ceil(timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)))
 
-    contentWidth: contentW
-    contentHeight: contentH
+    contentWidth: _clockW
+    contentHeight: _clockH
     unscaledContentWidth: unscaledContentW
     unscaledContentHeight: unscaledContentH
     touchWidth: Math.max(20, (root.isPositionAnimating || root.isSizeAnimating) ? (root.isViewportConstrainedText ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))) : Math.round(root.isViewportConstrainedText ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))))
@@ -693,7 +688,7 @@ WidgetWrapper {
     Item {
         id: shadowContainer
         anchors.fill: parent
-        visible: root.objShadowEnabled
+        visible: root.objShadowEnabled && !LockEnv.gamemodeActive
 
         Item {
             id: shadowOuter
@@ -730,10 +725,10 @@ WidgetWrapper {
                     }
                 ]
 
-                layer.enabled: root.objShadowBlur > 0.0
+                layer.enabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
                 layer.smooth: true
                 layer.effect: MultiEffect {
-                    blurEnabled: root.objShadowBlur > 0.0
+                    blurEnabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
                     blur: root.objShadowBlur
                     blurMax: 48
                 }
@@ -1061,11 +1056,32 @@ WidgetWrapper {
                 height: root.contentH
                 visible: false
                 hideSource: true
-                live: true
+                live: root.isEditMode || root.isAnyTransformAnimating || root.trackTextOverflows || authShakeAnim.running || root.isCharPassFiltered
                 smooth: true
                 mipmap: true
                 sourceRect: Qt.rect(0, 0, root._lqMaskW, root.contentH)
                 sourceItem: lqMaskWrap
+
+                function _scheduleMaskRefresh() {
+                    if (!live) Qt.callLater(scheduleUpdate)
+                }
+                Component.onCompleted: _scheduleMaskRefresh()
+                onWidthChanged: _scheduleMaskRefresh()
+                onHeightChanged: _scheduleMaskRefresh()
+            }
+
+            Connections {
+                target: root
+                enabled: !clockLiquidMask.live
+                function onDisplayStringChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onRenderedFontSizeChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onObjFontFamilyChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onObjFontWeightChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onObjStyleNameChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onObjFontItalicChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onObjLetterSpacingChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onObjPerspXChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onObjPerspYChanged() { clockLiquidMask._scheduleMaskRefresh() }
             }
 
             LockLiquidGlass {
@@ -1079,6 +1095,7 @@ WidgetWrapper {
 
                 shapeMode: 1.0
                 maskSource: clockLiquidMask
+                maskSourceIsTexture: true
                 sharedSource: root.sharedWallpaperGlassSource
                 wallpaperItem: root.wallpaperItem
                 centerPos: Qt.point(glassX + root._lqMaskW / 2, root.objPosY)

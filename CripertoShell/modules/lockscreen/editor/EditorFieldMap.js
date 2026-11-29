@@ -31,6 +31,13 @@ var NO_SELECTION_DEFAULTS = {
     fadeInMs: 150,
     fadeOutMs: 150,
     fadeDelayMs: 0,
+    positionMode: "ratio",
+    anchorX: 0.5,
+    anchorY: 0.5,
+    anchorOffsetX: 0.0,
+    anchorOffsetY: 0.0,
+    scaleMode: "fitMin",
+    targetScreenDesc: "",
     progressSource: "mediaProgress",
     progressStyle: "bar",
     progressThickness: 8.0,
@@ -167,8 +174,15 @@ var FIELD_SPECS = [
     { prop: "liquidTintAmount", round: 2, def: 0.12, batch: true },
 
     { prop: "targetScreen", def: "all" },
+    { prop: "targetScreenDesc", def: "" },
     { prop: "focusMode", def: "always" },
     { prop: "responsiveScale", def: true },
+    { prop: "scaleMode", def: "fitMin" },
+    { prop: "positionMode", def: "ratio" },
+    { prop: "anchorX", round: 3, def: 0.5 },
+    { prop: "anchorY", round: 3, def: 0.5 },
+    { prop: "anchorOffsetX", round: 1, def: 0.0 },
+    { prop: "anchorOffsetY", round: 1, def: 0.0 },
     { prop: "useCustomShapes", def: false },
     { prop: "glyphGroupId", def: "" },
     { prop: "glyphDistribution", def: "cycle" },
@@ -197,7 +211,8 @@ var SYNC_WATCH_PROPS = [
     "authWrongPasswordText", "authCapsLockText", "authActionRequiredText",
     "scaleX", "scaleY", "uniformScale", "rotation", "pivotX", "pivotY",
     "perspectiveX", "perspectiveY", "perspectiveDistance", "elementOpacity",
-    "type", "targetScreen", "focusMode", "responsiveScale",
+    "type", "targetScreen", "targetScreenDesc", "focusMode", "responsiveScale", "scaleMode",
+    "positionMode", "anchorX", "anchorY", "anchorOffsetX", "anchorOffsetY",
     "fontChoice", "useSystemFont", "customFontFamily", "fontWeight", "fontItalic",
     "baseFontSize", "timeFormat", "dateFormat", "customContent", "letterSpacing", "textAlign",
     "iconName", "hoverPressEffects", "powerAction", "mediaAction",
@@ -303,32 +318,89 @@ function shallowDictEqual(a, b) {
     return true
 }
 
+function _assign(target, prop, val) {
+    if (target[prop] !== val) {
+        target[prop] = val
+    }
+}
+
+function _shallowArrEqual(a, b) {
+    if (a === b) return true
+    if (!a || !b || a.length !== b.length) return false
+    for (var i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false
+    }
+    return true
+}
+
+function _findSpec(propName) {
+    for (var i = 0; i < FIELD_SPECS.length; i++) {
+        var s = FIELD_SPECS[i]
+        if (s.prop === propName || s.key === propName) return s
+    }
+    return null
+}
+
+function _isSpecAllowedForObj(spec, obj) {
+    if (!spec || spec.noWrite) return false
+    if (spec.prop === "authShakeOnFail") {
+        return obj.type === "auth_feedback" || obj.type === "password_input"
+    }
+    if (spec.auth && obj.type !== "auth_feedback") return false
+    return true
+}
+
+function _applySpecToObj(root, obj, spec) {
+    if (!_isSpecAllowedForObj(spec, obj)) return null
+    var k = spec.key || spec.prop
+    var v = root[spec.prop]
+    if (spec.writeOr !== undefined) {
+        v = v || spec.writeOr
+    } else if (spec.round !== undefined) {
+        v = roundValue(v !== undefined ? v : 0, spec.round)
+    }
+    obj[k] = v
+    return k
+}
+
+function _collectOtherBatchTargets(objects, selectedObjectId, selectedObjectIds) {
+    var otherTargets = []
+    if (!selectedObjectIds || selectedObjectIds.length <= 1) return otherTargets
+    for (var si = 0; si < objects.length; si++) {
+        var cand = objects[si]
+        if (cand && cand.id !== selectedObjectId && cand.type !== "wallpaper_mask" && selectedObjectIds.indexOf(cand.id) !== -1) {
+            otherTargets.push(cand)
+        }
+    }
+    return otherTargets
+}
+
 function syncFromObject(root, obj, themeDanger, themeWarning, boldFontWeight, LockGradientUtils) {
     for (var i = 0; i < FIELD_SPECS.length; i++) {
         var spec = FIELD_SPECS[i]
         var k = spec.key || spec.prop
         var raw = obj[k]
-        if (raw === undefined || raw === null && spec.defFn) {
-            root[spec.prop] = spec.defFn ? spec.defFn(obj) : spec.def
-        } else if (raw === undefined) {
-            root[spec.prop] = spec.defFn ? spec.defFn(obj) : spec.def
-        } else {
-            root[spec.prop] = raw
-        }
+        var nextVal = (raw === undefined || (raw === null && spec.defFn))
+            ? (spec.defFn ? spec.defFn(obj) : spec.def)
+            : raw
+        _assign(root, spec.prop, nextVal)
     }
 
-    root.fontWeight = obj.fontWeight ?? boldFontWeight
-    root.authWrongPasswordColor = obj.wrongPasswordColor ?? (themeDanger ?? "#ff5555")
-    root.authCapsLockColor = obj.capsLockColor ?? (themeWarning ?? "#f5a97f")
-    root.authActionRequiredColor = obj.actionRequiredColor ?? (themeWarning ?? "#fab387")
+    _assign(root, "fontWeight", obj.fontWeight ?? boldFontWeight)
+    _assign(root, "authWrongPasswordColor", obj.wrongPasswordColor ?? (themeDanger ?? "#ff5555"))
+    _assign(root, "authCapsLockColor", obj.capsLockColor ?? (themeWarning ?? "#f5a97f"))
+    _assign(root, "authActionRequiredColor", obj.actionRequiredColor ?? (themeWarning ?? "#fab387"))
 
     var ac = resolveActiveContentSize(obj)
-    root.activeContentWidth = ac.w
-    root.activeContentHeight = ac.h
+    _assign(root, "activeContentWidth", ac.w)
+    _assign(root, "activeContentHeight", ac.h)
 
-    root.maskTargetIds = obj.maskTargetIds ? obj.maskTargetIds.slice() : (obj.maskTargetId ? [obj.maskTargetId] : [])
-    root.maskTargetId = obj.maskTargetId ?? (root.maskTargetIds.length > 0 ? root.maskTargetIds[0] : "")
-    root.maskModelName = (obj.maskModelName && obj.maskModelName !== "silueta") ? obj.maskModelName : "birefnet-general"
+    var nextMaskTargets = obj.maskTargetIds ? obj.maskTargetIds.slice() : (obj.maskTargetId ? [obj.maskTargetId] : [])
+    if (!_shallowArrEqual(root.maskTargetIds, nextMaskTargets)) {
+        root.maskTargetIds = nextMaskTargets
+    }
+    _assign(root, "maskTargetId", obj.maskTargetId ?? (nextMaskTargets.length > 0 ? nextMaskTargets[0] : ""))
+    _assign(root, "maskModelName", (obj.maskModelName && obj.maskModelName !== "silueta") ? obj.maskModelName : "birefnet-general")
 
     root.gradient = obj.gradient ? LockGradientUtils.clone(obj.gradient, "accent", "color4") : LockGradientUtils.createDefaultGradient("accent", "color4")
     root.strokeGradient = obj.strokeGradient ? LockGradientUtils.clone(obj.strokeGradient, "accent", "text") : LockGradientUtils.createDefaultGradient("accent", "text")
@@ -336,17 +408,17 @@ function syncFromObject(root, obj, themeDanger, themeWarning, boldFontWeight, Lo
     var switchedObj = (root._lastGradientSyncId !== obj.id)
     root._lastGradientSyncId = obj.id
     if (switchedObj) {
-        root.selectedGradientStopIndex = 0
+        _assign(root, "selectedGradientStopIndex", 0)
         if (root.activeGradientTarget === "stroke" && !(root.strokeEnabled && root.strokeGradient && root.strokeGradient.enabled)) {
-            root.activeGradientTarget = "fill"
+            _assign(root, "activeGradientTarget", "fill")
         }
     } else {
         var targetG = (root.activeGradientTarget === "stroke") ? root.strokeGradient : root.gradient
         var maxIdx = (targetG && LockGradientUtils.isArrayLike(targetG.stops)) ? Math.max(0, targetG.stops.length - 1) : 0
-        root.selectedGradientStopIndex = Math.max(0, Math.min(maxIdx, root.selectedGradientStopIndex))
+        _assign(root, "selectedGradientStopIndex", Math.max(0, Math.min(maxIdx, root.selectedGradientStopIndex)))
     }
 
-    root.alias = obj.alias ?? ""
+    _assign(root, "alias", obj.alias ?? "")
     for (var di = 0; di < DICT_FIELDS.length; di++) {
         var dk = DICT_FIELDS[di]
         var targetDict = (obj[dk] && typeof obj[dk] === "object") ? obj[dk] : ({})
@@ -355,26 +427,103 @@ function syncFromObject(root, obj, themeDanger, themeWarning, boldFontWeight, Lo
         }
     }
 
-    root.fadeInMs = obj.fadeInMs ?? 150
-    root.fadeOutMs = obj.fadeOutMs ?? 150
-    root.fadeDelayMs = obj.fadeDelayMs ?? 0
+    _assign(root, "fadeInMs", obj.fadeInMs ?? 150)
+    _assign(root, "fadeOutMs", obj.fadeOutMs ?? 150)
+    _assign(root, "fadeDelayMs", obj.fadeDelayMs ?? 0)
+}
+
+function syncSingleFieldToObject(root, obj, objects, selectedObjectId, selectedObjectIds, propName, LockGradientUtils) {
+    var touchedIds = [obj.id]
+    var otherTargets = _collectOtherBatchTargets(objects, selectedObjectId, selectedObjectIds)
+    var i
+
+    if (propName === "fontWeight") {
+        obj.fontWeight = root.fontWeight
+        for (i = 0; i < otherTargets.length; i++) {
+            otherTargets[i].fontWeight = obj.fontWeight
+            if (otherTargets[i].id) touchedIds.push(otherTargets[i].id)
+        }
+        return touchedIds
+    }
+    if (propName === "maskTargetIds" || propName === "maskTargetId") {
+        obj.maskTargetIds = root.maskTargetIds ? root.maskTargetIds.slice() : []
+        obj.maskTargetId = root.maskTargetId ? root.maskTargetId : (obj.maskTargetIds.length > 0 ? obj.maskTargetIds[0] : null)
+        return touchedIds
+    }
+    if (propName === "gradient" || propName === "strokeGradient") {
+        var fallbackB = (propName === "gradient") ? "color4" : "text"
+        obj[propName] = LockGradientUtils.clone(root[propName], "accent", fallbackB)
+        for (i = 0; i < otherTargets.length; i++) {
+            otherTargets[i][propName] = LockGradientUtils.clone(obj[propName])
+            if (otherTargets[i].id) touchedIds.push(otherTargets[i].id)
+        }
+        return touchedIds
+    }
+    if (propName === "groupWidth" || propName === "groupHeight") {
+        if (obj.type === "group") {
+            obj[propName] = Math.round(root[propName])
+        }
+        return touchedIds
+    }
+    if (propName === "authWrongPasswordColor") {
+        if (obj.type === "auth_feedback") obj.wrongPasswordColor = root.authWrongPasswordColor
+        return touchedIds
+    }
+    if (propName === "authCapsLockColor") {
+        if (obj.type === "auth_feedback") obj.capsLockColor = root.authCapsLockColor
+        return touchedIds
+    }
+    if (propName === "authActionRequiredColor") {
+        if (obj.type === "auth_feedback") obj.actionRequiredColor = root.authActionRequiredColor
+        return touchedIds
+    }
+    if (DICT_FIELDS.indexOf(propName) !== -1) {
+        var dv = root[propName]
+        if (dv && Object.keys(dv).length > 0) obj[propName] = Object.assign({}, dv)
+        else delete obj[propName]
+        return touchedIds
+    }
+    if (propName === "alias") {
+        if (root.alias && root.alias.trim() !== "") obj.alias = root.alias.trim()
+        else delete obj.alias
+        return touchedIds
+    }
+    var fadeDefs = { fadeInMs: 150, fadeOutMs: 150, fadeDelayMs: 0 }
+    if (fadeDefs[propName] !== undefined) {
+        if (root[propName] !== fadeDefs[propName]) obj[propName] = root[propName]
+        else delete obj[propName]
+        return touchedIds
+    }
+
+    var spec = _findSpec(propName)
+    if (!spec) return touchedIds
+
+    var writtenKey = _applySpecToObj(root, obj, spec)
+    if (!writtenKey) return touchedIds
+
+    if (obj.type === "group" && (writtenKey === "targetScreen" || writtenKey === "targetScreenDesc" || writtenKey === "responsiveScale" || writtenKey === "scaleMode" || writtenKey === "focusMode")) {
+        for (var c = 0; c < objects.length; c++) {
+            if (objects[c].groupId === obj.id) {
+                objects[c][writtenKey] = obj[writtenKey]
+                if (objects[c].id) touchedIds.push(objects[c].id)
+            }
+        }
+    }
+
+    if (spec.batch && otherTargets.length > 0 && obj[writtenKey] !== undefined) {
+        for (var ti = 0; ti < otherTargets.length; ti++) {
+            var cand = otherTargets[ti]
+            if (!_isSpecAllowedForObj(spec, cand)) continue
+            cand[writtenKey] = obj[writtenKey]
+            if (cand.id) touchedIds.push(cand.id)
+        }
+    }
+    return touchedIds
 }
 
 function syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, LockGradientUtils) {
     for (var i = 0; i < FIELD_SPECS.length; i++) {
-        var spec = FIELD_SPECS[i]
-        if (spec.noWrite) continue
-        if (spec.prop === "authShakeOnFail") {
-            if (obj.type !== "auth_feedback" && obj.type !== "password_input") continue
-        } else if (spec.auth && obj.type !== "auth_feedback") continue
-        var k = spec.key || spec.prop
-        var v = root[spec.prop]
-        if (spec.writeOr !== undefined) {
-            v = v || spec.writeOr
-        } else if (spec.round !== undefined) {
-            v = roundValue(v !== undefined ? v : 0, spec.round)
-        }
-        obj[k] = v
+        _applySpecToObj(root, obj, FIELD_SPECS[i])
     }
 
     obj.fontWeight = root.fontWeight
@@ -389,7 +538,9 @@ function syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, L
         for (var c = 0; c < objects.length; c++) {
             if (objects[c].groupId === obj.id) {
                 objects[c].targetScreen = root.targetScreen
+                objects[c].targetScreenDesc = root.targetScreenDesc
                 objects[c].responsiveScale = root.responsiveScale
+                objects[c].scaleMode = root.scaleMode
                 objects[c].focusMode = root.focusMode
             }
         }
@@ -402,36 +553,30 @@ function syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, L
     }
 
     var touchedIds = [obj.id]
-    if (selectedObjectIds && selectedObjectIds.length > 1) {
-        var otherTargets = []
-        for (var si = 0; si < objects.length; si++) {
-            var cand = objects[si]
-            if (cand.id !== selectedObjectId && cand.type !== "wallpaper_mask" && selectedObjectIds.indexOf(cand.id) !== -1) {
-                otherTargets.push(cand)
-            }
-        }
-        if (otherTargets.length > 0) {
-            for (var bi = 0; bi < FIELD_SPECS.length; bi++) {
-                var bspec = FIELD_SPECS[bi]
-                if (!bspec.batch) continue
-                var bk = bspec.key || bspec.prop
-                if (obj[bk] !== undefined) {
-                    for (var ti = 0; ti < otherTargets.length; ti++) {
+    var otherTargets = _collectOtherBatchTargets(objects, selectedObjectId, selectedObjectIds)
+    if (otherTargets.length > 0) {
+        for (var bi = 0; bi < FIELD_SPECS.length; bi++) {
+            var bspec = FIELD_SPECS[bi]
+            if (!bspec.batch) continue
+            var bk = bspec.key || bspec.prop
+            if (obj[bk] !== undefined) {
+                for (var ti = 0; ti < otherTargets.length; ti++) {
+                    if (_isSpecAllowedForObj(bspec, otherTargets[ti])) {
                         otherTargets[ti][bk] = obj[bk]
                     }
                 }
             }
-            for (var ei = 0; ei < EXTRA_BATCH_PROPS.length; ei++) {
-                var gp = EXTRA_BATCH_PROPS[ei]
-                if (obj[gp] !== undefined) {
-                    for (var gi = 0; gi < otherTargets.length; gi++) {
-                        otherTargets[gi][gp] = LockGradientUtils.clone(obj[gp])
-                    }
+        }
+        for (var ei = 0; ei < EXTRA_BATCH_PROPS.length; ei++) {
+            var gp = EXTRA_BATCH_PROPS[ei]
+            if (obj[gp] !== undefined) {
+                for (var gi = 0; gi < otherTargets.length; gi++) {
+                    otherTargets[gi][gp] = LockGradientUtils.clone(obj[gp])
                 }
             }
-            for (var ti2 = 0; ti2 < otherTargets.length; ti2++) {
-                if (otherTargets[ti2].id) touchedIds.push(otherTargets[ti2].id)
-            }
+        }
+        for (var ti2 = 0; ti2 < otherTargets.length; ti2++) {
+            if (otherTargets[ti2].id) touchedIds.push(otherTargets[ti2].id)
         }
     }
 

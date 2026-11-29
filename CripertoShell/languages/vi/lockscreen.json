@@ -126,7 +126,10 @@
       "adjust_gradient_end": "Chỉnh điểm cuối dải màu",
       "adjust_gradient_width": "Chỉnh độ rộng dải màu",
       "move_gradient_origin": "Di chuyển điểm gốc dải màu",
-      "generic_action": "Thao tác"
+      "generic_action": "Thao tác",
+      "change_screen": "Đổi màn hình đích",
+      "change_focus_mode": "Đổi chế độ tiêu điểm",
+      "toggle_responsive": "Bật/tắt tỷ lệ co giãn thích ứng"
     },
     "auth_feedback": {
       "title": "Thông báo xác thực",
@@ -367,7 +370,10 @@
       "notify_pasted_n": "Đã dán %1 phần tử",
       "notify_pwd_shapes_only": "Chỉ cho phép hình hoặc nhóm con trong Hình mật khẩu",
       "err_border_prefix": "Viền %1",
-      "toast_preset_saved": "Đã lưu preset!"
+      "toast_preset_saved": "Đã lưu preset!",
+      "msg_parse_fallback": "Không thể đọc preset '%1'; đã mở bản dự phòng an toàn",
+      "msg_external_change": "Preset đã bị sửa bên ngoài — vẫn giữ các thay đổi chưa lưu",
+      "msg_saved_recovered": "Đã tải từ bản dự phòng; đang lưu thành '%1' để bảo vệ tệp hỏng"
     },
     "wpop": {
       "clock_24_n": "Đồng hồ 24h",

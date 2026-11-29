@@ -126,7 +126,10 @@
       "adjust_gradient_end": "그라데이션 끝점 조정",
       "adjust_gradient_width": "그라데이션 너비 조정",
       "move_gradient_origin": "그라데이션 시작점 이동",
-      "generic_action": "동작"
+      "generic_action": "동작",
+      "change_screen": "대상 화면 변경",
+      "change_focus_mode": "포커스 모드 변경",
+      "toggle_responsive": "반응형 크기 조절 전환"
     },
     "auth_feedback": {
       "title": "인증 메시지",
@@ -367,7 +370,10 @@
       "notify_pasted_n": "요소 %1개 붙여넣기 완료",
       "notify_pwd_shapes_only": "비밀번호 도형 안에는 도형 또는 하위 그룹만 허용됩니다",
       "err_border_prefix": "테두리 %1",
-      "toast_preset_saved": "프리셋 저장됨!"
+      "toast_preset_saved": "프리셋 저장됨!",
+      "msg_parse_fallback": "프리셋 '%1'을(를) 구문 분석할 수 없어 백업을 열었습니다",
+      "msg_external_change": "프리셋이 외부에서 수정됨 — 저장되지 않은 편집 유지",
+      "msg_saved_recovered": "대체 파일에서 로드됨; 손상된 파일을 보호하기 위해 '%1'(으)로 저장합니다"
     },
     "wpop": {
       "clock_24_n": "24시간 시계",

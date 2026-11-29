@@ -8,7 +8,6 @@ WidgetWrapper {
 
     property var buttonData: null
     property var context: null
-    property real monitorScaleFactor: 1.0
 
     signal actionTriggered(string action)
 
@@ -116,10 +115,10 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        layer.enabled: root.objShadowEnabled && root.visible
+        layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
         layer.smooth: true
         layer.effect: MultiEffect {
-            shadowEnabled: root.objShadowEnabled
+            shadowEnabled: root.objShadowEnabled && !LockEnv.gamemodeActive
             shadowHorizontalOffset: root.objShadowOffsetX
             shadowVerticalOffset: root.objShadowOffsetY
             shadowBlur: root.objShadowBlur

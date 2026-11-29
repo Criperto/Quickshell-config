@@ -1,4 +1,5 @@
 import QtQuick
+import CripertoShell 1.0
 import "."
 import "widgets"
 
@@ -12,10 +13,12 @@ Item {
     property string scopeId: "@"
 
     readonly property bool _condUsesTyping: Boolean(cond && (cond.indexOf("passwordLength") !== -1 || cond.indexOf("isTypingPassword") !== -1 || cond.indexOf("authState") !== -1))
+    readonly property bool _condUsesSecond: Boolean(cond && (cond.indexOf("second") !== -1 || cond.indexOf("Second") !== -1 || cond.indexOf("dayProgress") !== -1))
     readonly property bool immediateCond: {
         var _ = (typeof LockStateStore !== "undefined") ? LockStateStore.values : null
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_condUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_condUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         return LockExpressionEngine.evalCondition(cond, { scopeId: scopeId })
     }
 
