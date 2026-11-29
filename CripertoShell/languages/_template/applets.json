@@ -18,7 +18,8 @@
     "app_name": "",
     "saved_title": "",
     "saved_body": "",
-    "manage": ""
+    "manage": "",
+    "error_title": ""
   },
   "bluetooth": {
     "no_adapter": "",

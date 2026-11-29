@@ -1010,7 +1010,9 @@
     "show_notification_comment": "",
     "copy_path": "",
     "copy_path_comment": "",
-    "codec_auto": "Auto"
+    "codec_auto": "Auto",
+    "default_recording_folder": "",
+    "autodetect_btn": ""
   },
   "theme": {
     "title": "",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "",
     "header_screenshots": "",
     "screenshot_dir": "",
-    "screenshot_dir_comment": ""
+    "screenshot_dir_comment": "",
+    "default_screenshot_folder": ""
   },
   "weather": {
     "title": "",

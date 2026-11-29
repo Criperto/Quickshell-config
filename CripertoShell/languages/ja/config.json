@@ -1010,7 +1010,9 @@
     "show_notification_comment": "録画が保存されたときにデスクトップ通知を表示します",
     "copy_path": "完了時にパスをコピー",
     "copy_path_comment": "ビデオファイルのパスをクリップボードに自動的にコピーします",
-    "codec_auto": "自動"
+    "codec_auto": "自動",
+    "default_recording_folder": "画面録画",
+    "autodetect_btn": "システムを自動検出"
   },
   "theme": {
     "title": "テーマと配色",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "カメラとマイクの使用状況をローカルのテキストファイルに記録します (~/.local/state/quickshell/privacy_audit.txt)",
     "header_screenshots": "スクリーンショット",
     "screenshot_dir": "スクリーンショットの保存先",
-    "screenshot_dir_comment": "スクリーンショットを保存するフォルダ。$XDG_PICTURES_DIR、$HOME、~ などの変数に対応しています。"
+    "screenshot_dir_comment": "スクリーンショットを保存するフォルダ。$XDG_PICTURES_DIR、$HOME、~ などの変数に対応しています。",
+    "default_screenshot_folder": "スクリーンショット"
   },
   "weather": {
     "title": "天気",

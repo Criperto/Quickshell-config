@@ -1010,7 +1010,9 @@
     "show_notification_comment": "Afficher une notification sur le bureau une fois l'enregistrement sauvegardé",
     "copy_path": "Copier le chemin à la fin",
     "copy_path_comment": "Copier automatiquement le chemin du fichier vidéo dans le presse-papiers",
-    "codec_auto": "Auto"
+    "codec_auto": "Auto",
+    "default_recording_folder": "Enregistrements d'écran",
+    "autodetect_btn": "Détecter le système"
   },
   "theme": {
     "title": "Thème et couleurs",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "Enregistre l'utilisation de la caméra et du micro dans un fichier texte local (~/.local/state/quickshell/privacy_audit.txt)",
     "header_screenshots": "Captures d'écran",
     "screenshot_dir": "Dossier des captures d'écran",
-    "screenshot_dir_comment": "Dossier où sont enregistrées les captures d'écran. Prend en charge les variables comme $XDG_PICTURES_DIR, $HOME ou ~."
+    "screenshot_dir_comment": "Dossier où sont enregistrées les captures d'écran. Prend en charge les variables comme $XDG_PICTURES_DIR, $HOME ou ~.",
+    "default_screenshot_folder": "Captures d'écran"
   },
   "weather": {
     "title": "Météo",

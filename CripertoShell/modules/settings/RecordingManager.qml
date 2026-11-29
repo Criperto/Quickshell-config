@@ -15,6 +15,11 @@ import CripertoShell 1.0
 Item {
     id: root
 
+    readonly property string effRecorderNormal: RecordingConfig.recorderNormal === "auto"
+        ? (RecordingState.detectedProfile.recorderNormal || "wf-recorder") : RecordingConfig.recorderNormal
+    readonly property string effRecorderHd: RecordingConfig.recorderHd === "auto"
+        ? (RecordingState.detectedProfile.recorderHd || "wf-recorder") : RecordingConfig.recorderHd
+
     // Sinks model
     property var sinkOptions: {
         var list = [];
@@ -127,7 +132,7 @@ Item {
                 title: I18n.t("config.recording.output_dir")
                 comment: I18n.t("config.recording.output_dir_comment")
                 value: RecordingConfig.outputDir
-                placeholder: "$XDG_VIDEOS_DIR/screenrecord"
+                placeholder: RecordingConfig.localizedOutputDir()
                 isDirectory: true
                 multiPath: false
                 pickerTitle: I18n.t("config.recording.output_dir")
@@ -159,22 +164,19 @@ Item {
                 SettingsSegmentedPicker {
                     currentValue: RecordingConfig.recorderNormal
                     supportedList: {
-                        var list = [];
+                        var list = ["auto"];
                         if (RecordingState.hasWfRecorder) list.push("wf-recorder");
                         if (RecordingState.hasGpuScreenRecorder) list.push("gpu-screen-recorder");
                         return list.length > 0 ? list : ["wf-recorder"];
                     }
                     options: [
+                        { value: "auto", label: I18n.t("config.recording.codec_auto", "Auto") },
                         { value: "wf-recorder", label: "wf-recorder" },
                         { value: "gpu-screen-recorder", label: "gpu-screen-recorder" }
                     ]
                     onSelected: val => {
                         RecordingConfig.recorderNormal = val;
-                        if (val === "gpu-screen-recorder") {
-                            RecordingConfig.videoCodecNormal = "auto";
-                        } else {
-                            RecordingConfig.videoCodecNormal = "h264_vaapi";
-                        }
+                        RecordingConfig.videoCodecNormal = "auto";
                     }
                 }
             }
@@ -203,22 +205,19 @@ Item {
                 SettingsSegmentedPicker {
                     currentValue: RecordingConfig.recorderHd
                     supportedList: {
-                        var list = [];
+                        var list = ["auto"];
                         if (RecordingState.hasWfRecorder) list.push("wf-recorder");
                         if (RecordingState.hasGpuScreenRecorder) list.push("gpu-screen-recorder");
                         return list.length > 0 ? list : ["wf-recorder"];
                     }
                     options: [
+                        { value: "auto", label: I18n.t("config.recording.codec_auto", "Auto") },
                         { value: "wf-recorder", label: "wf-recorder" },
                         { value: "gpu-screen-recorder", label: "gpu-screen-recorder" }
                     ]
                     onSelected: val => {
                         RecordingConfig.recorderHd = val;
-                        if (val === "gpu-screen-recorder") {
-                            RecordingConfig.videoCodecHd = "auto";
-                        } else {
-                            RecordingConfig.videoCodecHd = "h264_vaapi";
-                        }
+                        RecordingConfig.videoCodecHd = "auto";
                     }
                 }
             }
@@ -315,10 +314,10 @@ Item {
 
                 SettingsSegmentedPicker {
                     currentValue: RecordingConfig.videoCodecNormal
-                    supportedList: RecordingConfig.recorderNormal === "gpu-screen-recorder"
+                    supportedList: root.effRecorderNormal === "gpu-screen-recorder"
                         ? RecordingState.supportedGsrCodecs
                         : RecordingState.supportedVideoCodecs
-                    options: RecordingConfig.recorderNormal === "gpu-screen-recorder"
+                    options: root.effRecorderNormal === "gpu-screen-recorder"
                         ? [
                             { value: "auto", label: I18n.t("config.recording.codec_auto", "Auto") },
                             { value: "h264", label: "H.264" },
@@ -338,6 +337,7 @@ Item {
                             { value: "av1_10bit", label: "AV1 10bit" }
                         ]
                         : [
+                            { value: "auto", label: I18n.t("config.recording.codec_auto", "Auto") },
                             { value: "h264_vaapi", label: "H.264 (VA-API)" },
                             { value: "hevc_vaapi", label: "HEVC (VA-API)" },
                             { value: "av1_vaapi", label: "AV1 (VA-API)" },
@@ -371,10 +371,10 @@ Item {
 
                 SettingsSegmentedPicker {
                     currentValue: RecordingConfig.videoCodecHd
-                    supportedList: RecordingConfig.recorderHd === "gpu-screen-recorder"
+                    supportedList: root.effRecorderHd === "gpu-screen-recorder"
                         ? RecordingState.supportedGsrCodecs
                         : RecordingState.supportedVideoCodecs
-                    options: RecordingConfig.recorderHd === "gpu-screen-recorder"
+                    options: root.effRecorderHd === "gpu-screen-recorder"
                         ? [
                             { value: "auto", label: I18n.t("config.recording.codec_auto", "Auto") },
                             { value: "h264", label: "H.264" },
@@ -394,6 +394,7 @@ Item {
                             { value: "av1_10bit", label: "AV1 10bit" }
                         ]
                         : [
+                            { value: "auto", label: I18n.t("config.recording.codec_auto", "Auto") },
                             { value: "h264_vaapi", label: "H.264 (VA-API)" },
                             { value: "hevc_vaapi", label: "HEVC (VA-API)" },
                             { value: "av1_vaapi", label: "AV1 (VA-API)" },
@@ -466,6 +467,15 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.bottomMargin: 10
+
+                SettingsActionButton {
+                    id: autoDetectBtn
+                    text: I18n.t("config.recording.autodetect_btn", "Auto-detect system")
+                    btnColor: Theme.accent
+                    implicitHeight: 32
+                    fontSize: Theme.fontSizeBody
+                    onClicked: RecordingState.autoDetect(true)
+                }
 
                 Item { Layout.fillWidth: true } // spacer
 

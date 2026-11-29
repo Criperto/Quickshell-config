@@ -1010,7 +1010,9 @@
     "show_notification_comment": "녹화가 저장되면 데스크톱 알림 표시",
     "copy_path": "완료 시 경로 복사",
     "copy_path_comment": "비디오 파일 경로를 클립보드에 자동으로 복사",
-    "codec_auto": "자동"
+    "codec_auto": "자동",
+    "default_recording_folder": "화면 녹화",
+    "autodetect_btn": "시스템 자동 감지"
   },
   "theme": {
     "title": "테마 및 색상",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "카메라 및 마이크 사용 내역을 로컬 텍스트 파일(~/.local/state/quickshell/privacy_audit.txt)에 기록합니다",
     "header_screenshots": "스크린샷",
     "screenshot_dir": "스크린샷 디렉터리",
-    "screenshot_dir_comment": "스크린샷이 저장되는 대상 폴더. $XDG_PICTURES_DIR, $HOME 또는 ~ 같은 변수를 지원합니다."
+    "screenshot_dir_comment": "스크린샷이 저장되는 대상 폴더. $XDG_PICTURES_DIR, $HOME 또는 ~ 같은 변수를 지원합니다.",
+    "default_screenshot_folder": "스크린샷"
   },
   "weather": {
     "title": "날씨",

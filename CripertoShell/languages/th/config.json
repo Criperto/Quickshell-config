@@ -1010,7 +1010,9 @@
     "show_notification_comment": "แสดงการแจ้งเตือนบนเดสก์ท็อปเมื่อบันทึกวิดีโอเสร็จ",
     "copy_path": "คัดลอกเส้นทางเมื่อเสร็จสิ้น",
     "copy_path_comment": "คัดลอกเส้นทางไฟล์วิดีโอไปยังคลิปบอร์ดโดยอัตโนมัติ",
-    "codec_auto": "อัตโนมัติ"
+    "codec_auto": "อัตโนมัติ",
+    "default_recording_folder": "บันทึกหน้าจอ",
+    "autodetect_btn": "ตรวจจับระบบอัตโนมัติ"
   },
   "theme": {
     "title": "ธีมและสี",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "บันทึกการใช้งานกล้องและไมโครโฟนลงในไฟล์ข้อความภายในเครื่อง (~/.local/state/quickshell/privacy_audit.txt)",
     "header_screenshots": "ภาพหน้าจอ",
     "screenshot_dir": "โฟลเดอร์ภาพหน้าจอ",
-    "screenshot_dir_comment": "โฟลเดอร์ปลายทางสำหรับบันทึกภาพหน้าจอ รองรับตัวแปรเช่น $XDG_PICTURES_DIR, $HOME หรือ ~"
+    "screenshot_dir_comment": "โฟลเดอร์ปลายทางสำหรับบันทึกภาพหน้าจอ รองรับตัวแปรเช่น $XDG_PICTURES_DIR, $HOME หรือ ~",
+    "default_screenshot_folder": "ภาพหน้าจอ"
   },
   "weather": {
     "title": "สภาพอากาศ",

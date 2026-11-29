@@ -1010,7 +1010,9 @@
     "show_notification_comment": "Show a desktop notification when the recording is saved",
     "copy_path": "Copy path on completion",
     "copy_path_comment": "Automatically copy the video file path to the clipboard",
-    "codec_auto": "Auto"
+    "codec_auto": "Auto",
+    "default_recording_folder": "Screen recordings",
+    "autodetect_btn": "Auto-detect system"
   },
   "theme": {
     "title": "Theme and Colours",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "Logs camera and microphone usage to a local text file (~/.local/state/quickshell/privacy_audit.txt)",
     "header_screenshots": "Screenshots",
     "screenshot_dir": "Screenshots directory",
-    "screenshot_dir_comment": "Destination folder where screenshots are saved. Supports variables like $XDG_PICTURES_DIR, $HOME, or ~."
+    "screenshot_dir_comment": "Destination folder where screenshots are saved. Supports variables like $XDG_PICTURES_DIR, $HOME, or ~.",
+    "default_screenshot_folder": "Screenshots"
   },
   "weather": {
     "title": "Weather",

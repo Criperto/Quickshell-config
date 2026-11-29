@@ -1010,7 +1010,9 @@
     "show_notification_comment": "Hiện thông báo trên màn hình khi video ghi được lưu",
     "copy_path": "Sao chép đường dẫn khi xong",
     "copy_path_comment": "Tự động sao chép đường dẫn tệp video vào bảng nhớ tạm",
-    "codec_auto": "Tự động"
+    "codec_auto": "Tự động",
+    "default_recording_folder": "Bản ghi màn hình",
+    "autodetect_btn": "Tự động phát hiện hệ thống"
   },
   "theme": {
     "title": "Chủ đề và Màu sắc",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "Ghi lại lịch sử dùng camera và micrô vào tệp văn bản cục bộ (~/.local/state/quickshell/privacy_audit.txt)",
     "header_screenshots": "Ảnh chụp màn hình",
     "screenshot_dir": "Thư mục ảnh chụp màn hình",
-    "screenshot_dir_comment": "Thư mục đích lưu ảnh chụp màn hình. Hỗ trợ biến như $XDG_PICTURES_DIR, $HOME hoặc ~."
+    "screenshot_dir_comment": "Thư mục đích lưu ảnh chụp màn hình. Hỗ trợ biến như $XDG_PICTURES_DIR, $HOME hoặc ~.",
+    "default_screenshot_folder": "Ảnh chụp màn hình"
   },
   "weather": {
     "title": "Thời tiết",

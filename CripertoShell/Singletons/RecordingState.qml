@@ -38,8 +38,9 @@ Singleton {
     property string outputDir: ""
 
     // Codecs de video soportados por el sistema
-    property var supportedVideoCodecs: ["libx264"]
+    property var supportedVideoCodecs: ["auto", "libx264"]
     property var supportedGsrCodecs: ["auto"]
+    property bool isVm: false
     property bool hasGpuScreenRecorder: false
     property bool hasWfRecorder: false
     property bool scriptAvailable: false
@@ -115,7 +116,7 @@ Singleton {
             "if [ -z \"$dir\" ]; then " +
             "  d=\"$(xdg-user-dir VIDEOS 2>/dev/null)\"; " +
             "  [ -z \"$d\" ] && d=\"$HOME/Videos\"; " +
-            "  dir=\"$d/screenrecord\"; " +
+            "  dir=\"$d/$2\"; " +
             "fi; " +
             "if [[ \"$dir\" == \"~\"* ]]; then " +
             "  dir=\"${dir/#\\~/$HOME}\"; " +
@@ -124,13 +125,24 @@ Singleton {
             "mkdir -p \"$dir\"; " +
             "printf '%s' \"$dir\"",
             "bash",
-            RecordingConfig.outputDir
+            RecordingConfig.outputDir,
+            I18n.t("config.recording.default_recording_folder", "Screen recordings")
         ]
         running: true
         stdout: SplitParser {
             onRead: line => {
                 var p = line.trim()
                 if (p.length > 0) root.outputDir = p
+            }
+        }
+    }
+
+    Connections {
+        target: I18n
+        function on_AConfigChanged() {
+            if (RecordingConfig.outputDir === "") {
+                resolveDirProc.running = false
+                resolveDirProc.running = true
             }
         }
     }
@@ -143,65 +155,46 @@ Singleton {
         }
     }
 
-    // Detectar codecs de video soportados (wf-recorder + gpu-screen-recorder)
-    // Los resultados se cachean en ~/.cache/quickshell/codecs_cache.txt para evitar
-    // ejecutar 8+ pruebas pesadas de ffmpeg en cada arranque y reload.
+    // Perfil autodetectado (GPU/VM/recorders/códecs) — mismo script que usa record-screen.sh.
+    // El script cachea su resultado e invalida la cache si cambia el hardware o los binarios.
+    property var detectedProfile: ({})
+    readonly property string profileScript: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/runtime/detect-recording-profile.sh"
+    property bool _profileForce: false
+
+    function autoDetect(force) {
+        root._profileForce = !!force
+        if (detectProfileProc.running) detectProfileProc.running = false
+        detectProfileProc.command = ["bash", root.profileScript].concat(force ? ["--refresh"] : [])
+        detectProfileProc.running = true
+    }
+
     Process {
-        id: detectCodecsProc
-        command: [
-            "bash", "-c",
-            "cache_file=\"$HOME/.cache/quickshell/codecs_cache.txt\"; " +
-            "if [ -s \"$cache_file\" ]; then cat \"$cache_file\"; exit 0; fi; " +
-            "mkdir -p \"$HOME/.cache/quickshell\"; " +
-            "check_codec() {\n" +
-            "    local codec=\"$1\"\n" +
-            "    if [[ \"$codec\" == *_vaapi ]]; then\n" +
-            "        ffmpeg -y -f lavfi -i color=c=black:s=192x192 -frames:v 1 -init_hw_device vaapi=va:/dev/dri/renderD128 -filter_hw_device va -vf format=nv12,hwupload -c:v \"$codec\" -f null - &>/dev/null\n" +
-            "    elif [[ \"$codec\" == *_nvenc ]]; then\n" +
-            "        ffmpeg -y -f lavfi -i color=c=black:s=192x192 -frames:v 1 -c:v \"$codec\" -f null - &>/dev/null\n" +
-            "    elif [[ \"$codec\" == *_vulkan ]]; then\n" +
-            "        ffmpeg -y -f lavfi -i color=c=black:s=192x192 -frames:v 1 -init_hw_device vulkan=vk -filter_hw_device vk -vf format=nv12,hwupload -c:v \"$codec\" -f null - &>/dev/null\n" +
-            "    else\n" +
-            "        ffmpeg -y -f lavfi -i color=c=black:s=192x192 -frames:v 1 -c:v \"$codec\" -f null - &>/dev/null\n" +
-            "    fi\n" +
-            "}\n" +
-            "supported_wf=\"\"\n" +
-            "for codec in h264_vaapi hevc_vaapi av1_vaapi libx264 libx265; do\n" +
-            "    if check_codec \"$codec\"; then\n" +
-            "        [ -n \"$supported_wf\" ] && supported_wf=\"$supported_wf,$codec\" || supported_wf=\"$codec\"\n" +
-            "    fi\n" +
-            "done\n" +
-            "supported_gsr=\"auto,vp8,vp9\"\n" +
-            "has_hevc=0; has_av1=0\n" +
-            "check_codec h264_vaapi && supported_gsr=\"$supported_gsr,h264\"\n" +
-            "check_codec hevc_vaapi && { supported_gsr=\"$supported_gsr,hevc\"; has_hevc=1; }\n" +
-            "check_codec av1_vaapi  && { supported_gsr=\"$supported_gsr,av1\"; has_av1=1; }\n" +
-            "check_codec h264_nvenc && supported_gsr=\"$supported_gsr,h264_nvidia\"\n" +
-            "check_codec hevc_nvenc && { supported_gsr=\"$supported_gsr,hevc_nvidia\"; has_hevc=1; }\n" +
-            "check_codec av1_nvenc  && { supported_gsr=\"$supported_gsr,av1_nvidia\"; has_av1=1; }\n" +
-            "check_codec h264_vulkan && supported_gsr=\"$supported_gsr,h264_vulkan\"\n" +
-            "check_codec hevc_vulkan && { supported_gsr=\"$supported_gsr,hevc_vulkan\"; has_hevc=1; }\n" +
-            "check_codec av1_vulkan  && { supported_gsr=\"$supported_gsr,av1_vulkan\"; has_av1=1; }\n" +
-            "[ $has_hevc -eq 1 ] && supported_gsr=\"$supported_gsr,hevc_hdr,hevc_10bit\"\n" +
-            "[ $has_av1 -eq 1 ] && supported_gsr=\"$supported_gsr,av1_hdr,av1_10bit\"\n" +
-            "res=\"${supported_wf};${supported_gsr}\"\n" +
-            "printf '%s' \"$res\" > \"$cache_file.tmp\" && mv -f \"$cache_file.tmp\" \"$cache_file\"\n" +
-            "printf '%s' \"$res\""
-        ]
-        running: true
+        id: detectProfileProc
+        property var _acc: ({})
+        running: false
         stdout: SplitParser {
             onRead: line => {
-                var s = line.trim()
-                if (s.length > 0) {
-                    var parts = s.split(";")
-                    if (parts.length >= 1 && parts[0].length > 0) {
-                        root.supportedVideoCodecs = parts[0].split(",")
-                    }
-                    if (parts.length >= 2 && parts[1].length > 0) {
-                        root.supportedGsrCodecs = parts[1].split(",")
-                    }
-                }
+                var i = line.indexOf("=")
+                if (i > 0) detectProfileProc._acc[line.substring(0, i).trim()] = line.substring(i + 1).trim()
             }
+        }
+        onStarted: detectProfileProc._acc = ({})
+        onExited: (exitCode, exitStatus) => {
+            var p = detectProfileProc._acc
+            if (exitCode !== 0 || !p.recorderNormal) {
+                console.warn("[RecordingState] detect-recording-profile.sh falló, code:", exitCode)
+                return
+            }
+            root.hasWfRecorder = p.hasWf === "1"
+            root.hasGpuScreenRecorder = p.hasGsr === "1" && p.gsrUsable === "1"
+            root.isVm = p.isVm === "1"
+            var wf = p.wfCodecs ? p.wfCodecs.split(",") : ["libx264"]
+            root.supportedVideoCodecs = ["auto"].concat(wf)
+            root.supportedGsrCodecs = p.gsrCodecs ? p.gsrCodecs.split(",") : ["auto"]
+            root.detectedProfile = p
+            if (RecordingConfig.initialPending || root._profileForce)
+                RecordingConfig.applyProfile(p)
+            root._profileForce = false
         }
     }
 
@@ -212,26 +205,6 @@ Singleton {
         running: true
         onExited: (exitCode, exitStatus) => {
             root.scriptAvailable = (exitCode === 0)
-        }
-    }
-
-    // Detectar si gpu-screen-recorder está instalado
-    Process {
-        id: detectGsrProc
-        command: ["/bin/sh", "-c", "command -v \"$1\" >/dev/null 2>&1", "_", "gpu-screen-recorder"]
-        running: true
-        onExited: (exitCode, exitStatus) => {
-            root.hasGpuScreenRecorder = (exitCode === 0)
-        }
-    }
-
-    // Detectar si wf-recorder está instalado
-    Process {
-        id: detectWfProc
-        command: ["/bin/sh", "-c", "command -v \"$1\" >/dev/null 2>&1", "_", "wf-recorder"]
-        running: true
-        onExited: (exitCode, exitStatus) => {
-            root.hasWfRecorder = (exitCode === 0)
         }
     }
 
@@ -330,7 +303,10 @@ Singleton {
     }
 
     // Carga inicial (por si hay una grabación activa al arrancar el shell)
-    Component.onCompleted: statusReadProc.running = true
+    Component.onCompleted: {
+        statusReadProc.running = true
+        root.autoDetect(false)
+    }
 
     // Limpieza al destruir el singleton (evita orfanatos en soft-reload)
     // Quickshell no mata los Process{running:true} al recargar el singleton,
@@ -339,10 +315,8 @@ Singleton {
     Component.onDestruction: {
         if (statusWatcherProc.running)  statusWatcherProc.running  = false
         if (detectScriptProc.running)   detectScriptProc.running   = false
-        if (detectGsrProc.running)      detectGsrProc.running      = false
-        if (detectWfProc.running)       detectWfProc.running       = false
         if (resolveDirProc.running)     resolveDirProc.running     = false
-        if (detectCodecsProc.running)   detectCodecsProc.running   = false
+        if (detectProfileProc.running)  detectProfileProc.running  = false
         if (statusReadProc.running)     statusReadProc.running     = false
         if (startProc.running)          startProc.running          = false
     }
