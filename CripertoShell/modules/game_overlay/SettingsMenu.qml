@@ -27,7 +27,7 @@ Item {
 
     // Rutas de hyprsunset (el overlay corre en proceso separado)
     readonly property string _hyprDir:    (Quickshell.env("HOME") || "") + "/.config/hypr"
-    readonly property string _sunsetConf: _hyprDir + "/conf/hyprsunset.conf"
+    readonly property string _sunsetConf: _hyprDir + "/hyprsunset.conf"
 
     // Foco teclado
     property int  keyIndex:     0
@@ -54,6 +54,7 @@ Item {
         path: settingsMenu._sunsetConf
         watchChanges: true
         preload: true
+        printErrors: false
         onLoaded:      settingsMenu._parseSunsetConf(text())
         onFileChanged: reload()
     }
@@ -95,7 +96,7 @@ Item {
                 "done; " +
                 "SOCK_DIR=\"${XDG_RUNTIME_DIR:-/tmp}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-}\"; " +
                 "if [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] && ! pgrep -x hyprsunset >/dev/null 2>&1; then rm -f \"$SOCK_DIR/.hyprsunset.sock\"; fi; " +
-                "nohup hyprsunset -c \"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/conf/hyprsunset.conf\" >/dev/null 2>&1 </dev/null & " +
+                "nohup hyprsunset >/dev/null 2>&1 </dev/null & " +
                 "j=0; while [ \"$j\" -lt 40 ]; do " +
                 "  if hyprctl hyprsunset gamma >/dev/null 2>&1; then break; fi; " +
                 "  j=$((j + 1)); read -t 0.05 -u \"$fd\" || true; " +
