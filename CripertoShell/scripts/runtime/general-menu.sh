@@ -806,13 +806,20 @@ show_config_hyprland() {
 list_config_hyprland() {
     local hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
     {
-        [ -d "$hypr_dir/defaults" ] && find "$hypr_dir/defaults" -maxdepth 1 -name "*.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.lua$//'
-        [ -d "$hypr_dir/conf" ]     && find "$hypr_dir/conf" -maxdepth 1 -name "*.conf" -printf "%f\n" 2>/dev/null | sed -E 's/\.conf$//'
-        find "$hypr_dir" -maxdepth 1 \( -name "*.lua" -o -name "*.conf" \) ! -name "hyprland.lua" ! -name "*.local.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.(lua|conf)$//'
-        [ -d "$hypr_dir/local" ] && find "$hypr_dir/local" -maxdepth 1 -name "*.local.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.local\.lua$//'
-        [ -f "$hypr_dir/hyprland.lua" ] && echo "hyprland"
-    } | sort -u | while read -r name; do
-        [ -n "$name" ] && echo "settings.svg|||${name}|||${name}"
+        [ -d "$hypr_dir/local" ]    && find "$hypr_dir/local" -maxdepth 1 -name "*.local.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.local\.lua$/\tlocal/'
+        [ -d "$hypr_dir/defaults" ] && find "$hypr_dir/defaults" -maxdepth 1 -name "*.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.lua$/\tlocal/'
+        find "$hypr_dir" -maxdepth 1 -name "*.lua" ! -name "hyprland.lua" ! -name "*.local.lua" -printf "%f\n" 2>/dev/null | sed -E 's/\.lua$/\tlocal/'
+        [ -f "$hypr_dir/hyprland.lua" ] && printf 'hyprland\troot_lua\n'
+        [ -d "$hypr_dir/conf" ]     && find "$hypr_dir/conf" -maxdepth 1 -name "*.conf" -printf "%f\n" 2>/dev/null | sed -E 's/\.conf$/\tconf/'
+        [ -d "$hypr_dir/defaults" ] && find "$hypr_dir/defaults" -maxdepth 1 -name "*.conf" -printf "%f\n" 2>/dev/null | sed -E 's/\.conf$/\tconf/'
+        find "$hypr_dir" -maxdepth 1 -name "*.conf" -printf "%f\n" 2>/dev/null | sed -E 's/\.conf$/\tconf/'
+    } | sort -u -t$'\t' -k1,2 | while IFS=$'\t' read -r name kind; do
+        [ -z "$name" ] && continue
+        case "$kind" in
+            local)    echo "settings.svg|||${name}.local.lua|||lua:${name}" ;;
+            root_lua) echo "settings.svg|||${name}.lua|||hyprland" ;;
+            conf)     echo "settings.svg|||${name}.conf|||conf:${name}" ;;
+        esac
     done
     echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
 }
@@ -829,23 +836,38 @@ exec_config_hyprland() {
         *)
             close_launcher
             local hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
-            local cfg_target=""
-            if [ "$sel" = "hyprland" ] && [ -f "$hypr_dir/hyprland.lua" ]; then
+            local cfg_target="" kind="" name="$sel"
+            if [[ "$sel" == lua:* ]]; then
+                kind="lua"; name="${sel#lua:}"
+            elif [[ "$sel" == conf:* ]]; then
+                kind="conf"; name="${sel#conf:}"
+            fi
+
+            if [ "$name" = "hyprland" ] && [ -f "$hypr_dir/hyprland.lua" ]; then
                 cfg_target="$hypr_dir/hyprland.lua"
-            elif [ -f "$hypr_dir/local/${sel}.local.lua" ]; then
-                cfg_target="$hypr_dir/local/${sel}.local.lua"
-            elif [ -f "$hypr_dir/defaults/${sel}.lua" ]; then
+            elif [ "$kind" = "conf" ]; then
+                if [ -f "$hypr_dir/${name}.conf" ]; then
+                    cfg_target="$hypr_dir/${name}.conf"
+                elif [ -f "$hypr_dir/conf/${name}.conf" ]; then
+                    cfg_target="$hypr_dir/conf/${name}.conf"
+                elif [ -f "$hypr_dir/defaults/${name}.conf" ]; then
+                    cp -f "$hypr_dir/defaults/${name}.conf" "$hypr_dir/${name}.conf"
+                    cfg_target="$hypr_dir/${name}.conf"
+                fi
+            elif [ -f "$hypr_dir/local/${name}.local.lua" ]; then
+                cfg_target="$hypr_dir/local/${name}.local.lua"
+            elif [ -f "$hypr_dir/defaults/${name}.lua" ]; then
                 mkdir -p "$hypr_dir/local"
-                cp -f "$hypr_dir/defaults/${sel}.lua" "$hypr_dir/local/${sel}.local.lua"
-                cfg_target="$hypr_dir/local/${sel}.local.lua"
-            elif [ -f "$hypr_dir/${sel}.lua" ]; then
+                cp -f "$hypr_dir/defaults/${name}.lua" "$hypr_dir/local/${name}.local.lua"
+                cfg_target="$hypr_dir/local/${name}.local.lua"
+            elif [ -f "$hypr_dir/${name}.lua" ]; then
                 mkdir -p "$hypr_dir/local"
-                cp -f "$hypr_dir/${sel}.lua" "$hypr_dir/local/${sel}.local.lua"
-                cfg_target="$hypr_dir/local/${sel}.local.lua"
-            elif [ -f "$hypr_dir/conf/${sel}.conf" ]; then
-                cfg_target="$hypr_dir/conf/${sel}.conf"
-            elif [ -f "$hypr_dir/${sel}.conf" ]; then
-                cfg_target="$hypr_dir/${sel}.conf"
+                cp -f "$hypr_dir/${name}.lua" "$hypr_dir/local/${name}.local.lua"
+                cfg_target="$hypr_dir/local/${name}.local.lua"
+            elif [ -f "$hypr_dir/${name}.conf" ]; then
+                cfg_target="$hypr_dir/${name}.conf"
+            elif [ -f "$hypr_dir/conf/${name}.conf" ]; then
+                cfg_target="$hypr_dir/conf/${name}.conf"
             fi
             [ -n "$cfg_target" ] && nohup setsid xdg-open "$cfg_target" &>/dev/null &
             ;;
