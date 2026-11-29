@@ -18,7 +18,8 @@
     "app_name": "Hệ thống",
     "saved_title": "Đã lưu bản ghi",
     "saved_body": "Bản ghi đã được lưu tại %1",
-    "manage": "Quản lý bản ghi"
+    "manage": "Quản lý bản ghi",
+    "error_title": "Ghi màn hình thất bại"
   },
   "bluetooth": {
     "no_adapter": "Không tìm thấy bộ điều hợp Bluetooth.",

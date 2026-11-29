@@ -18,7 +18,8 @@
     "app_name": "System",
     "saved_title": "Aufnahme gespeichert",
     "saved_body": "Aufnahme gespeichert unter %1",
-    "manage": "Aufnahme verwalten"
+    "manage": "Aufnahme verwalten",
+    "error_title": "Aufnahme fehlgeschlagen"
   },
   "bluetooth": {
     "no_adapter": "Kein Bluetooth-Adapter gefunden.",

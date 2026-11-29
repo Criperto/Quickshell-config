@@ -18,7 +18,8 @@
     "app_name": "ระบบ",
     "saved_title": "บันทึกวิดีโอแล้ว",
     "saved_body": "บันทึกวิดีโอไว้ที่ %1",
-    "manage": "จัดการการบันทึก"
+    "manage": "จัดการการบันทึก",
+    "error_title": "การบันทึกล้มเหลว"
   },
   "bluetooth": {
     "no_adapter": "ไม่พบอะแดปเตอร์ Bluetooth",

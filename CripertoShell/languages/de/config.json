@@ -1010,7 +1010,9 @@
     "show_notification_comment": "Desktop-Benachrichtigung anzeigen, wenn die Aufnahme gespeichert ist",
     "copy_path": "Pfad bei Fertigstellung kopieren",
     "copy_path_comment": "Videodateipfad automatisch in die Zwischenablage kopieren",
-    "codec_auto": "Auto"
+    "codec_auto": "Auto",
+    "default_recording_folder": "Bildschirmaufnahmen",
+    "autodetect_btn": "System automatisch erkennen"
   },
   "theme": {
     "title": "Theme und Farben",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "Protokolliert die Nutzung von Kamera und Mikrofon in einer lokalen Textdatei (~/.local/state/quickshell/privacy_audit.txt)",
     "header_screenshots": "Bildschirmfotos",
     "screenshot_dir": "Ordner für Bildschirmfotos",
-    "screenshot_dir_comment": "Zielordner für gespeicherte Bildschirmfotos. Unterstützt Variablen wie $XDG_PICTURES_DIR, $HOME oder ~."
+    "screenshot_dir_comment": "Zielordner für gespeicherte Bildschirmfotos. Unterstützt Variablen wie $XDG_PICTURES_DIR, $HOME oder ~.",
+    "default_screenshot_folder": "Bildschirmfotos"
   },
   "weather": {
     "title": "Wetter",

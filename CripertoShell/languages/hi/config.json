@@ -1010,7 +1010,9 @@
     "show_notification_comment": "रिकॉर्डिंग सहेजे जाने पर डेस्कटॉप सूचना दिखाएँ",
     "copy_path": "पूरा होने पर पथ कॉपी करें",
     "copy_path_comment": "वीडियो फ़ाइल पथ ऑटो क्लिपबोर्ड पर कॉपी करें",
-    "codec_auto": "ऑटो"
+    "codec_auto": "ऑटो",
+    "default_recording_folder": "स्क्रीन रिकॉर्डिंग",
+    "autodetect_btn": "सिस्टम स्वतः पहचानें"
   },
   "theme": {
     "title": "थीम और रंग",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "कैमरा और माइक्रोफ़ोन उपयोग स्थानीय टेक्स्ट फ़ाइल में लॉग करता है (~/.local/state/quickshell/privacy_audit.txt)",
     "header_screenshots": "स्क्रीनशॉट",
     "screenshot_dir": "स्क्रीनशॉट निर्देशिका",
-    "screenshot_dir_comment": "गंतव्य फ़ोल्डर जहाँ स्क्रीनशॉट सहेजे जाते हैं। $XDG_PICTURES_DIR, $HOME या ~ जैसे चर समर्थित।"
+    "screenshot_dir_comment": "गंतव्य फ़ोल्डर जहाँ स्क्रीनशॉट सहेजे जाते हैं। $XDG_PICTURES_DIR, $HOME या ~ जैसे चर समर्थित।",
+    "default_screenshot_folder": "स्क्रीनशॉट"
   },
   "weather": {
     "title": "मौसम",

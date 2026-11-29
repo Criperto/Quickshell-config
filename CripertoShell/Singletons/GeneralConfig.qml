@@ -53,7 +53,7 @@ Singleton {
           comment: I18n.t("config.general.privacy_audit_enabled_comment") },
         { header: I18n.t("config.general.header_screenshots"),
           key: "screenshotDir", type: "directory",
-          default: "$XDG_PICTURES_DIR/screenshots",
+          default: root.localizedScreenshotDir(),
           label: I18n.t("config.general.screenshot_dir"),
           comment: I18n.t("config.general.screenshot_dir_comment") },
     ]
@@ -187,6 +187,36 @@ Singleton {
 
     onPanelOpacityChanged: {
         opacitySyncDebounce.restart()
+    }
+
+    // Carpeta de capturas por defecto, localizada según el idioma del shell (fallback: inglés).
+    function localizedScreenshotDir() {
+        return "$XDG_PICTURES_DIR/" + I18n.t("config.general.default_screenshot_folder", "Screenshots")
+    }
+
+    property bool initialDirPending: false
+    readonly property bool _i18nReady: I18n._aConfig && Object.keys(I18n._aConfig).length > 0
+
+    function onInitialConfigCreated() {
+        initialDirPending = true
+        applyLocalizedDir()
+    }
+
+    function applyLocalizedDir() {
+        if (!initialDirPending || !_i18nReady) return
+        initialDirPending = false
+        var d = localizedScreenshotDir()
+        if (screenshotDir !== d) screenshotDir = d
+    }
+
+    on_I18nReadyChanged: applyLocalizedDir()
+
+    function resetSection(moduleId) {
+        for (var i = 0; i < schema.length; i++) {
+            var f = schema[i]
+            if (f.key && f.default !== undefined && root[f.key] !== f.default)
+                root[f.key] = f.default
+        }
     }
 
     ConfigBinder { target: root; configName: "general" }

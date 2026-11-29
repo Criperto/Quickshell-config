@@ -18,7 +18,8 @@
     "app_name": "System",
     "saved_title": "Recording saved",
     "saved_body": "Recording saved to %1",
-    "manage": "Manage recording"
+    "manage": "Manage recording",
+    "error_title": "Recording failed"
   },
   "bluetooth": {
     "no_adapter": "No Bluetooth adapter found.",

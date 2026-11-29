@@ -1010,7 +1010,9 @@
     "show_notification_comment": "Mostrar una notificación de escritorio cuando la grabación se guarde",
     "copy_path": "Copiar ruta al finalizar",
     "copy_path_comment": "Copiar la ruta del archivo de video en el portapapeles automáticamente",
-    "codec_auto": "Auto"
+    "codec_auto": "Auto",
+    "default_recording_folder": "Grabaciones de pantalla",
+    "autodetect_btn": "Autodetectar sistema"
   },
   "theme": {
     "title": "Tema y colores",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "Registra el uso de cámara y micrófono en un archivo de texto local (~/.local/state/quickshell/privacy_audit.txt)",
     "header_screenshots": "Capturas de pantalla",
     "screenshot_dir": "Carpeta de capturas de pantalla",
-    "screenshot_dir_comment": "Carpeta donde se guardan las capturas de pantalla. Soporta variables como $XDG_PICTURES_DIR, $HOME o ~."
+    "screenshot_dir_comment": "Carpeta donde se guardan las capturas de pantalla. Soporta variables como $XDG_PICTURES_DIR, $HOME o ~.",
+    "default_screenshot_folder": "Capturas de pantalla"
   },
   "weather": {
     "title": "Clima",

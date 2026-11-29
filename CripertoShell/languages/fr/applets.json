@@ -18,7 +18,8 @@
     "app_name": "Système",
     "saved_title": "Enregistrement sauvegardé",
     "saved_body": "Enregistrement sauvegardé dans %1",
-    "manage": "Gérer l'enregistrement"
+    "manage": "Gérer l'enregistrement",
+    "error_title": "Échec de l'enregistrement"
   },
   "bluetooth": {
     "no_adapter": "Aucun adaptateur Bluetooth trouvé.",

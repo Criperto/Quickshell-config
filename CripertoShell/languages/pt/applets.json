@@ -18,7 +18,8 @@
     "app_name": "Sistema",
     "saved_title": "Gravação salva",
     "saved_body": "Gravação salva em %1",
-    "manage": "Gerenciar gravação"
+    "manage": "Gerenciar gravação",
+    "error_title": "Falha na gravação"
   },
   "bluetooth": {
     "no_adapter": "Nenhum adaptador Bluetooth encontrado.",

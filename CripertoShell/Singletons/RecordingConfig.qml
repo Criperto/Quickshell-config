@@ -8,7 +8,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
-import CripertoShell 1.0
 Singleton {
     id: root
 
@@ -29,7 +28,7 @@ Singleton {
         { key: "copyPath",    type: "bool", default: false,
           label: I18n.t("config.recording.copy_path"),
           comment: I18n.t("config.recording.copy_path_comment") },
-        { key: "outputDir",   type: "string", default: "",
+        { key: "outputDir",   type: "string", default: root.localizedOutputDir(),
           label: I18n.t("config.recording.output_dir"),
           comment: I18n.t("config.recording.output_dir_comment") },
         { key: "codecNormal", type: "string", default: "aac",
@@ -38,7 +37,7 @@ Singleton {
         { key: "codecHd",     type: "string", default: "libopus",
           label: I18n.t("config.recording.codec_hd"),
           comment: I18n.t("config.recording.codec_hd_comment") },
-        { key: "videoCodecNormal", type: "string", default: "h264_vaapi",
+        { key: "videoCodecNormal", type: "string", default: "auto",
           label: I18n.t("config.recording.video_codec_normal"),
           comment: I18n.t("config.recording.video_codec_normal_comment") },
         { key: "videoCodecHd", type: "string", default: "auto",
@@ -47,10 +46,10 @@ Singleton {
         { key: "videoBitrateHd", type: "int", default: 0,
           label: I18n.t("config.recording.video_bitrate_hd"),
           comment: I18n.t("config.recording.video_bitrate_hd_comment") },
-        { key: "recorderNormal", type: "string", default: "wf-recorder",
+        { key: "recorderNormal", type: "string", default: "auto",
           label: I18n.t("config.recording.recorder_normal"),
           comment: I18n.t("config.recording.recorder_normal_comment") },
-        { key: "recorderHd",     type: "string", default: "gpu-screen-recorder",
+        { key: "recorderHd",     type: "string", default: "auto",
           label: I18n.t("config.recording.recorder_hd"),
           comment: I18n.t("config.recording.recorder_hd_comment") },
         { key: "fpsAuto",     type: "bool", default: true,
@@ -76,15 +75,62 @@ Singleton {
     property string outputDir: ""
     property string codecNormal: "aac"
     property string codecHd: "libopus"
-    property string videoCodecNormal: "h264_vaapi"
+    property string videoCodecNormal: "auto"
     property string videoCodecHd: "auto"
     property int videoBitrateHd: 0
-    property string recorderNormal: "wf-recorder"
-    property string recorderHd: "gpu-screen-recorder"
+    property string recorderNormal: "auto"
+    property string recorderHd: "auto"
     property bool fpsAuto: true
     property int fpsValue: 60
     property string audioSink: "default"
     property string audioSource: "default"
+
+    // Carpeta de salida por defecto, localizada según el idioma del shell (fallback: inglés).
+    function localizedOutputDir() {
+        return "$XDG_VIDEOS_DIR/" + I18n.t("config.recording.default_recording_folder", "Screen recordings")
+    }
+
+    // true mientras el .conf recién creado espera el catálogo de idioma y el perfil de hardware.
+    property bool initialPending: false
+    property bool initialDirPending: false
+    readonly property bool _i18nReady: I18n._aConfig && Object.keys(I18n._aConfig).length > 0
+
+    function onInitialConfigCreated() {
+        initialPending = true
+        initialDirPending = true
+        applyLocalizedDir()
+    }
+
+    function applyLocalizedDir() {
+        if (!initialDirPending || !_i18nReady) return
+        initialDirPending = false
+        var d = localizedOutputDir()
+        if (outputDir !== d) outputDir = d
+    }
+
+    on_I18nReadyChanged: applyLocalizedDir()
+
+    // Aplica el perfil autodetectado (recorders + códecs adecuados al hardware) al .conf.
+    function applyProfile(p) {
+        if (!p || !p.recorderNormal) return
+        initialPending = false
+        if (recorderNormal !== p.recorderNormal) recorderNormal = p.recorderNormal
+        if (videoCodecNormal !== p.videoCodecNormal) videoCodecNormal = p.videoCodecNormal
+        if (codecNormal !== p.codecNormal) codecNormal = p.codecNormal
+        if (recorderHd !== p.recorderHd) recorderHd = p.recorderHd
+        if (videoCodecHd !== p.videoCodecHd) videoCodecHd = p.videoCodecHd
+        if (codecHd !== p.codecHd) codecHd = p.codecHd
+    }
+
+    // "Restaurar valores por defecto": defaults del schema + carpeta localizada + perfil autodetectado.
+    function resetSection(moduleId) {
+        for (var i = 0; i < schema.length; i++) {
+            var f = schema[i]
+            if (f.key && f.default !== undefined && root[f.key] !== f.default)
+                root[f.key] = f.default
+        }
+        RecordingState.autoDetect(true)
+    }
 
     ConfigBinder { target: root; configName: "recording" }
 }

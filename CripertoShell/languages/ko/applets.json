@@ -18,7 +18,8 @@
     "app_name": "시스템",
     "saved_title": "녹화 저장됨",
     "saved_body": "녹화가 %1에 저장되었습니다",
-    "manage": "녹화 관리"
+    "manage": "녹화 관리",
+    "error_title": "녹화 실패"
   },
   "bluetooth": {
     "no_adapter": "Bluetooth 어댑터를 찾을 수 없습니다.",

@@ -1010,7 +1010,9 @@
     "show_notification_comment": "Показать уведомление на рабочем столе, когда запись сохранена",
     "copy_path": "Копировать путь по завершении",
     "copy_path_comment": "Автоматически копировать путь к видеофайлу в буфер обмена",
-    "codec_auto": "Авто"
+    "codec_auto": "Авто",
+    "default_recording_folder": "Записи экрана",
+    "autodetect_btn": "Определить систему"
   },
   "theme": {
     "title": "Тема и цвета",
@@ -1680,7 +1682,8 @@
     "privacy_audit_enabled_comment": "Записывает использование камеры и микрофона в локальный текстовый файл (~/.local/state/quickshell/privacy_audit.txt)",
     "header_screenshots": "Снимки экрана",
     "screenshot_dir": "Папка для снимков экрана",
-    "screenshot_dir_comment": "Папка назначения для сохранения снимков экрана. Поддерживает переменные $XDG_PICTURES_DIR, $HOME и ~."
+    "screenshot_dir_comment": "Папка назначения для сохранения снимков экрана. Поддерживает переменные $XDG_PICTURES_DIR, $HOME и ~.",
+    "default_screenshot_folder": "Снимки экрана"
   },
   "weather": {
     "title": "Погода",
