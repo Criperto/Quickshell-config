@@ -55,7 +55,7 @@ Item {
                     width: 16; height: 16
                     source: Theme.iconsPath + "keyboard.svg"
                     sourceSize: Qt.size(16, 16)
-                    layer.enabled: modalRoot.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: modalRoot.visible
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                 }
 
@@ -75,7 +75,7 @@ Item {
                         width: 12; height: 12
                         source: Theme.iconsPath + "close.svg"
                         sourceSize: Qt.size(12, 12)
-                        layer.enabled: modalRoot.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: modalRoot.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                     }
                     MouseArea {

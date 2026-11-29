@@ -1,4 +1,7 @@
 {
+    "schemaVersion": 2,
+    "refWidth": 1920,
+    "refHeight": 1080,
     "name": "default",
     "objects": [
         {
@@ -68,7 +71,7 @@
             "parallaxFactor": 1,
             "targetScreen": "all",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "isMaskGroup": false,
             "isMask": false,
             "maskTargetId": null,
@@ -106,7 +109,8 @@
             "depthCutoutMode": "limit_50",
             "depthCutoutThreshold": 30,
             "visibleCondition": "",
-            "expressions": {}
+            "expressions": {},
+            "scaleMode": "fitMin"
         },
         {
             "id": "date_1788905010726",
@@ -143,7 +147,7 @@
             "parallaxFactor": 1,
             "targetScreen": "all",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "fontChoice": 2,
             "useSystemFont": false,
             "customFontFamily": "SF Pro Display",
@@ -215,7 +219,8 @@
             "depthCutoutMode": "limit_50",
             "depthCutoutThreshold": 30,
             "visibleCondition": "",
-            "expressions": {}
+            "expressions": {},
+            "scaleMode": "fitMin"
         },
         {
             "id": "weather_temp_1",
@@ -252,7 +257,7 @@
             "parallaxFactor": 1,
             "targetScreen": "all",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "fontChoice": 2,
             "useSystemFont": false,
             "customFontFamily": "SF Pro Display",
@@ -329,7 +334,8 @@
             "hideWhenNoCover": false,
             "hideWhenNoMedia": false,
             "visibleCondition": "",
-            "expressions": {}
+            "expressions": {},
+            "scaleMode": "fitMin"
         },
         {
             "id": "weather_icon_1",
@@ -366,7 +372,7 @@
             "parallaxFactor": 1,
             "targetScreen": "all",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "fontChoice": 2,
             "useSystemFont": false,
             "customFontFamily": "SF Pro Display",
@@ -443,7 +449,8 @@
             "hideWhenNoCover": false,
             "hideWhenNoMedia": false,
             "visibleCondition": "",
-            "expressions": {}
+            "expressions": {},
+            "scaleMode": "fitMin"
         },
         {
             "id": "group_1789524839599",
@@ -481,7 +488,7 @@
             "parallaxFollow": false,
             "parallaxFactor": 1,
             "targetScreen": "all",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "groupWidth": 700,
             "groupHeight": 320,
             "depthCutoutMode": "limit_50",
@@ -562,7 +569,13 @@
             "hideWhenNoCover": false,
             "hideWhenNoMedia": false,
             "visibleCondition": "",
-            "expressions": {}
+            "expressions": {},
+            "scaleMode": "fitMin",
+            "positionMode": "anchor",
+            "anchorX": 0.5,
+            "anchorY": 0.0,
+            "anchorOffsetX": 0.0,
+            "anchorOffsetY": 164.0
         },
         {
             "id": "wallpaper_mask_1789668678990",
@@ -675,7 +688,8 @@
             "screenModels": {},
             "wallpaperModels": {},
             "visibleCondition": "",
-            "expressions": {}
+            "expressions": {},
+            "scaleMode": "fitMin"
         },
         {
             "id": "group_pwd_shapes_bento3",
@@ -752,7 +766,8 @@
             "groupHeight": 140,
             "collapsed": false,
             "isPasswordShapesGroup": true,
-            "passwordInputId": "password_input_b3"
+            "passwordInputId": "password_input_b3",
+            "scaleMode": "none"
         },
         {
             "id": "glyph_b3_dot",
@@ -825,7 +840,8 @@
             "groupId": "group_pwd_shapes_bento3",
             "groupOffsetX": -195,
             "groupOffsetY": 0,
-            "circleRatio": 0
+            "circleRatio": 0,
+            "scaleMode": "none"
         },
         {
             "id": "glyph_b3_ring",
@@ -901,7 +917,8 @@
             "groupOffsetY": 0,
             "circleRatio": 0,
             "polygonSides": 6,
-            "polygonRadius": 18
+            "polygonRadius": 18,
+            "scaleMode": "none"
         },
         {
             "id": "glyph_b3_star5",
@@ -978,7 +995,8 @@
             "groupOffsetY": 0,
             "starPoints": 6,
             "starRatio": 0.6,
-            "starRadius": 18
+            "starRadius": 18,
+            "scaleMode": "none"
         },
         {
             "id": "glyph_b3_clover",
@@ -1055,7 +1073,8 @@
             "groupOffsetY": 0,
             "starPoints": 4,
             "starRatio": 0.54,
-            "starRadius": 28
+            "starRadius": 28,
+            "scaleMode": "none"
         },
         {
             "id": "group_pwd_b3",
@@ -1069,7 +1088,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.5,
             "posY_ratio": 0.9676,
             "baseWidth": 348,
@@ -1242,7 +1261,13 @@
             "timeFormat": 0,
             "useCustomShapes": false,
             "useSystemFont": false,
-            "visibleCondition": ""
+            "visibleCondition": "",
+            "scaleMode": "fitMin",
+            "positionMode": "anchor",
+            "anchorX": 0.5,
+            "anchorY": 1.0,
+            "anchorOffsetX": 0.0,
+            "anchorOffsetY": -35.0
         },
         {
             "id": "shape_pwd_bg_b3",
@@ -1256,7 +1281,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.5,
             "posY_ratio": 0.9676,
             "baseWidth": 348,
@@ -1311,7 +1336,8 @@
             "expressions": {},
             "groupId": "group_pwd_b3",
             "groupOffsetX": 0,
-            "groupOffsetY": 0
+            "groupOffsetY": 0,
+            "scaleMode": "fitMin"
         },
         {
             "id": "shape_pwd_sub_b3",
@@ -1325,7 +1351,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.5887,
             "posY_ratio": 0.9676,
             "baseWidth": 36,
@@ -1380,7 +1406,8 @@
             "expressions": {},
             "groupId": "group_pwd_b3",
             "groupOffsetX": 149,
-            "groupOffsetY": 0
+            "groupOffsetY": 0,
+            "scaleMode": "fitMin"
         },
         {
             "id": "password_submit_b3",
@@ -1394,7 +1421,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.5887,
             "posY_ratio": 0.9676,
             "baseWidth": 36,
@@ -1450,7 +1477,8 @@
             "groupId": "group_pwd_b3",
             "groupOffsetX": 149,
             "groupOffsetY": 0,
-            "iconName": "chevron-right.svg"
+            "iconName": "chevron-right.svg",
+            "scaleMode": "fitMin"
         },
         {
             "id": "password_input_b3",
@@ -1464,7 +1492,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.4887,
             "posY_ratio": 0.9676,
             "baseWidth": 270,
@@ -1631,7 +1659,8 @@
             },
             "timeFormat": 0,
             "useSystemFont": false,
-            "visibleCondition": ""
+            "visibleCondition": "",
+            "scaleMode": "fitMin"
         },
         {
             "id": "auth_feedback_b3",
@@ -1645,7 +1674,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.5,
             "posY_ratio": 0.9257,
             "baseWidth": 340,
@@ -1710,7 +1739,8 @@
             "shakeOnFail": true,
             "wrongPasswordColor": "#ff6b8b",
             "capsLockColor": "#ffd166",
-            "actionRequiredColor": "#a5b4fc"
+            "actionRequiredColor": "#a5b4fc",
+            "scaleMode": "fitMin"
         },
         {
             "id": "group_media_b3",
@@ -1724,7 +1754,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.1375,
             "posY_ratio": 0.9648,
             "baseWidth": 340,
@@ -1910,7 +1940,13 @@
             "timeFormat": 0,
             "useCustomShapes": false,
             "useSystemFont": false,
-            "visibleCondition": ""
+            "visibleCondition": "",
+            "scaleMode": "fitMin",
+            "positionMode": "anchor",
+            "anchorX": 0.0,
+            "anchorY": 1.0,
+            "anchorOffsetX": 264.0,
+            "anchorOffsetY": -38.0
         },
         {
             "id": "shape_media_bg_bento",
@@ -1924,7 +1960,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.1375,
             "posY_ratio": 0.9648,
             "baseWidth": 340,
@@ -2002,7 +2038,8 @@
                 "onTapOutside": "set(expanded, 0)",
                 "onHoverExit": "delay(5000, set(expanded, 0))",
                 "onHoverEnter": "cancel()"
-            }
+            },
+            "scaleMode": "fitMin"
         },
         {
             "id": "media_art_bento",
@@ -2016,7 +2053,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.0524,
             "posY_ratio": 0.9648,
             "baseWidth": 38,
@@ -2080,7 +2117,8 @@
             "groupOffsetY": 0,
             "iconName": "music-note.svg",
             "hideWhenNoMedia": true,
-            "visibleCondition": "hasCover"
+            "visibleCondition": "hasCover",
+            "scaleMode": "fitMin"
         },
         {
             "id": "media_title_bento",
@@ -2094,7 +2132,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.122,
             "posY_ratio": 0.9562,
             "baseWidth": 176,
@@ -2160,7 +2198,8 @@
             "baseFontSize": 13,
             "textAlign": "left",
             "hideWhenNoMedia": true,
-            "visibleCondition": "hasMedia"
+            "visibleCondition": "hasMedia",
+            "scaleMode": "fitMin"
         },
         {
             "id": "media_artist_bento",
@@ -2174,7 +2213,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.122,
             "posY_ratio": 0.9743,
             "baseWidth": 176,
@@ -2239,7 +2278,8 @@
             "baseFontSize": 11,
             "textAlign": "left",
             "hideWhenNoMedia": true,
-            "visibleCondition": "hasMedia"
+            "visibleCondition": "hasMedia",
+            "scaleMode": "fitMin"
         },
         {
             "id": "shape_play_bg_bento",
@@ -2253,7 +2293,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.206,
             "posY_ratio": 0.9648,
             "baseWidth": 32,
@@ -2316,7 +2356,8 @@
             "groupOffsetX": 115,
             "groupOffsetY": 0,
             "hideWhenNoMedia": true,
-            "visibleCondition": "hasMedia"
+            "visibleCondition": "hasMedia",
+            "scaleMode": "fitMin"
         },
         {
             "id": "media_prev_bento",
@@ -2330,7 +2371,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.1869,
             "posY_ratio": 0.9648,
             "baseWidth": 28,
@@ -2402,7 +2443,8 @@
             },
             "actions": {
                 "onTap": "media(prev)"
-            }
+            },
+            "scaleMode": "fitMin"
         },
         {
             "id": "media_play_pause_bento",
@@ -2416,7 +2458,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.206,
             "posY_ratio": 0.9648,
             "baseWidth": 32,
@@ -2489,7 +2531,8 @@
             },
             "actions": {
                 "onTap": "media(play_pause)"
-            }
+            },
+            "scaleMode": "fitMin"
         },
         {
             "id": "media_next_bento",
@@ -2503,7 +2546,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.225,
             "posY_ratio": 0.9648,
             "baseWidth": 28,
@@ -2575,7 +2618,8 @@
             },
             "actions": {
                 "onTap": "media(next)"
-            }
+            },
+            "scaleMode": "fitMin"
         },
         {
             "id": "media_shuffle_bento",
@@ -2589,7 +2633,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.0756,
             "posY_ratio": 0.961,
             "baseWidth": 28,
@@ -2664,7 +2708,8 @@
             },
             "fadeInMs": 180,
             "fadeOutMs": 100,
-            "fadeDelayMs": 100
+            "fadeDelayMs": 100,
+            "scaleMode": "fitMin"
         },
         {
             "id": "media_loop_bento",
@@ -2678,7 +2723,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.1994,
             "posY_ratio": 0.961,
             "baseWidth": 28,
@@ -2753,7 +2798,8 @@
             },
             "fadeInMs": 180,
             "fadeOutMs": 100,
-            "fadeDelayMs": 100
+            "fadeDelayMs": 100,
+            "scaleMode": "fitMin"
         },
         {
             "id": "shape_progress_track_bento",
@@ -2767,7 +2813,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.1375,
             "posY_ratio": 0.9152,
             "baseWidth": 304,
@@ -2830,7 +2876,8 @@
             "visibleCondition": "hasMedia && expanded",
             "fadeInMs": 180,
             "fadeOutMs": 100,
-            "fadeDelayMs": 60
+            "fadeDelayMs": 60,
+            "scaleMode": "fitMin"
         },
         {
             "id": "shape_progress_fill_bento",
@@ -2844,7 +2891,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.0839,
             "posY_ratio": 0.9152,
             "baseWidth": 120,
@@ -2909,7 +2956,8 @@
             "visibleCondition": "hasMedia && expanded",
             "fadeInMs": 180,
             "fadeOutMs": 100,
-            "fadeDelayMs": 60
+            "fadeDelayMs": 60,
+            "scaleMode": "fitMin"
         },
         {
             "id": "media_pos_bento",
@@ -2923,7 +2971,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.0649,
             "posY_ratio": 0.9305,
             "baseWidth": 60,
@@ -2990,7 +3038,8 @@
             "visibleCondition": "hasMedia && expanded",
             "fadeInMs": 180,
             "fadeOutMs": 100,
-            "fadeDelayMs": 80
+            "fadeDelayMs": 80,
+            "scaleMode": "fitMin"
         },
         {
             "id": "media_duration_bento",
@@ -3004,7 +3053,7 @@
             "maskMode": "cutout",
             "targetScreen": "primary",
             "focusMode": "always",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.2101,
             "posY_ratio": 0.9305,
             "baseWidth": 60,
@@ -3071,7 +3120,8 @@
             "visibleCondition": "hasMedia && expanded",
             "fadeInMs": 180,
             "fadeOutMs": 100,
-            "fadeDelayMs": 80
+            "fadeDelayMs": 80,
+            "scaleMode": "fitMin"
         },
         {
             "id": "group_power_b3",
@@ -3085,7 +3135,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.9113,
             "posY_ratio": 0.9676,
             "baseWidth": 196,
@@ -3258,7 +3308,13 @@
             "timeFormat": 0,
             "useCustomShapes": false,
             "useSystemFont": false,
-            "visibleCondition": ""
+            "visibleCondition": "",
+            "scaleMode": "fitMin",
+            "positionMode": "anchor",
+            "anchorX": 1.0,
+            "anchorY": 1.0,
+            "anchorOffsetX": -170.0,
+            "anchorOffsetY": -35.0
         },
         {
             "id": "shape_power_dock_b3",
@@ -3272,7 +3328,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.9113,
             "posY_ratio": 0.9676,
             "baseWidth": 196,
@@ -3327,7 +3383,8 @@
             "expressions": {},
             "groupId": "group_power_b3",
             "groupOffsetX": 0,
-            "groupOffsetY": 0
+            "groupOffsetY": 0,
+            "scaleMode": "fitMin"
         },
         {
             "id": "power_logout_btn",
@@ -3341,7 +3398,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.872,
             "posY_ratio": 0.9676,
             "baseWidth": 36,
@@ -3403,7 +3460,8 @@
             "groupOffsetY": 0,
             "powerAction": "logout",
             "iconName": "logout.svg",
-            "hoverPressEffects": true
+            "hoverPressEffects": true,
+            "scaleMode": "fitMin"
         },
         {
             "id": "power_suspend_btn",
@@ -3417,7 +3475,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.8982,
             "posY_ratio": 0.9676,
             "baseWidth": 36,
@@ -3479,7 +3537,8 @@
             "groupOffsetY": 0,
             "powerAction": "suspend",
             "iconName": "suspend.svg",
-            "hoverPressEffects": true
+            "hoverPressEffects": true,
+            "scaleMode": "fitMin"
         },
         {
             "id": "power_reboot_btn",
@@ -3493,7 +3552,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.9244,
             "posY_ratio": 0.9676,
             "baseWidth": 36,
@@ -3555,7 +3614,8 @@
             "groupOffsetY": 0,
             "powerAction": "reboot",
             "iconName": "reboot.svg",
-            "hoverPressEffects": true
+            "hoverPressEffects": true,
+            "scaleMode": "fitMin"
         },
         {
             "id": "power_shutdown_btn",
@@ -3569,7 +3629,7 @@
             "maskMode": "cutout",
             "targetScreen": "all",
             "focusMode": "focused_only",
-            "responsiveScale": false,
+            "responsiveScale": true,
             "posX_ratio": 0.9506,
             "posY_ratio": 0.9676,
             "baseWidth": 36,
@@ -3631,7 +3691,8 @@
             "groupOffsetY": 0,
             "powerAction": "shutdown",
             "iconName": "shutdown.svg",
-            "hoverPressEffects": true
+            "hoverPressEffects": true,
+            "scaleMode": "fitMin"
         }
     ]
 }

@@ -1,25 +1,21 @@
 .pragma library
 
-function computeAlignment(targetObjs, groupMap, mode, sW, sH, LockGeometry) {
+function computeAlignment(targetObjs, groupMap, mode, sW, sH, LockGeometry, stateRef) {
     var itemsInfo = []
     var minLeft = Infinity, maxRight = -Infinity, minTop = Infinity, maxBottom = -Infinity
 
     for (var j = 0; j < targetObjs.length; j++) {
         var to = targetObjs[j]
-        var w = (to.baseWidth ?? 200) * (to.scaleX ?? 1.0) * (to.uniformScale ?? 1.0)
-        var h = (to.baseHeight ?? 100) * (to.scaleY ?? 1.0) * (to.uniformScale ?? 1.0)
-        var absX = 0, absY = 0, pGrpX = 0, pGrpY = 0
-
-        if (to.groupId && groupMap[to.groupId]) {
-            var grp = groupMap[to.groupId]
-            pGrpX = (grp.posX_ratio ?? 0.5) * sW
-            pGrpY = (grp.posY_ratio ?? 0.5) * sH
-            absX = pGrpX + (to.groupOffsetX ?? 0)
-            absY = pGrpY + (to.groupOffsetY ?? 0)
-        } else {
-            absX = (to.posX_ratio ?? 0.5) * sW
-            absY = (to.posY_ratio ?? 0.5) * sH
-        }
+        var pGrp = (to.groupId && groupMap[to.groupId]) ? groupMap[to.groupId] : null
+        var monScale = LockGeometry.getEffectiveMonitorScale(to, pGrp, sW, sH, stateRef)
+        var w = (to.activeContentWidth > 0 ? to.activeContentWidth : (to.baseWidth ?? 200)) * (to.scaleX ?? 1.0) * (to.uniformScale ?? 1.0) * monScale
+        var h = (to.activeContentHeight > 0 ? to.activeContentHeight : (to.baseHeight ?? 100)) * (to.scaleY ?? 1.0) * (to.uniformScale ?? 1.0) * monScale
+        var pos = LockGeometry.getObjectWorldPos(to, sW, sH, stateRef, false)
+        var absX = pos.x
+        var absY = pos.y
+        var pGrpPos = pGrp ? LockGeometry.getGroupWorldPos(pGrp, sW, sH, stateRef, false) : null
+        var pGrpX = pGrpPos ? pGrpPos.x : 0
+        var pGrpY = pGrpPos ? pGrpPos.y : 0
 
         var pX = to.pivotX ?? 0.5
         var pY = to.pivotY ?? 0.5

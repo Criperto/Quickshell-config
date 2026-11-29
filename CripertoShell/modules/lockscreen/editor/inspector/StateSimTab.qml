@@ -4,7 +4,6 @@ import QtQuick.Effects
 import Quickshell
 import CripertoShell 1.0
 import "../controls"
-import "../.."
 
 ColumnLayout {
     id: root
@@ -398,7 +397,7 @@ ColumnLayout {
                         width: 14; height: 14
                         source: Theme.iconsPath + "play.svg"
                         sourceSize: Qt.size(14, 14)
-                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: root.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: root.stateRef.passwordTestingActive ? Theme.surface : Theme.accent
@@ -529,7 +528,7 @@ ColumnLayout {
                                 width: 11; height: 11
                                 source: Theme.iconsPath + "refresh.svg"
                                 sourceSize: Qt.size(11, 11)
-                                layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                                layer.enabled: root.visible
                                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                             }
                             Text {
@@ -594,7 +593,7 @@ ColumnLayout {
                             width: 11; height: 11
                             source: Theme.iconsPath + "undo.svg"
                             sourceSize: Qt.size(11, 11)
-                            layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                            layer.enabled: root.visible
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: rstHov.hovered ? Theme.warning : Theme.muted }
                         }
                         MouseArea {
@@ -714,7 +713,7 @@ ColumnLayout {
                             width: 10; height: 10
                             source: Theme.iconsPath + "refresh.svg"
                             sourceSize: Qt.size(10, 10)
-                            layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                            layer.enabled: root.visible
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
                         }
                         MouseArea {
@@ -851,7 +850,7 @@ ColumnLayout {
                 width: 13; height: 13
                 source: Theme.iconsPath + "refresh.svg"
                 sourceSize: Qt.size(13, 13)
-                layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                layer.enabled: root.visible
                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
             }
             Text {

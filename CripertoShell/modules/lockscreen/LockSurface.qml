@@ -9,6 +9,7 @@ import Quickshell.Hyprland
 import CripertoShell 1.0
 import "."
 import "widgets"
+import "LockGeometry.js" as LockGeometry
 
 Item {
     id: root
@@ -161,7 +162,7 @@ Item {
     Component.onDestruction: {
         if (typeof LockExpressionEngine !== "undefined") {
             LockExpressionEngine.unregisterSurface()
-            if (LockExpressionEngine.lockContext === root.context) {
+            if (LockExpressionEngine.activeSurfaces <= 0 && LockExpressionEngine.lockContext === root.context) {
                 LockExpressionEngine.lockContext = null
             }
         }
@@ -576,7 +577,7 @@ Item {
         if (root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined" && root.editorState && root.editorState.objects) {
             for (var i = 0; i < root.editorState.objects.length; i++) {
                 var obj = root.editorState.objects[i]
-                if (obj.type === "wallpaper_mask" && obj.visible !== false && root.isScreenTargetMatch(obj.targetScreen)) {
+                if (obj.type === "wallpaper_mask" && obj.visible !== false && root.isScreenTargetMatch(obj.targetScreen, root.screen, obj.targetScreenDesc)) {
                     var modelFromObj = (obj.screenModels && obj.screenModels[root.screenName])
                         || (obj.wallpaperModels && obj.wallpaperModels[root.monitorWallpaperPath])
                         || obj.maskModelName
@@ -681,19 +682,12 @@ Item {
         return root.screen
     }
 
-    // Motor de escalado responsivo respecto a altura base 1080p y factor de escala de Hyprland
+    // Motor de escalado responsivo respecto a la resolución de referencia (refWidth x refHeight; sin doble escala HiDPI)
     function getScreenScaleFactor(sc) {
         if (!sc) return root.monitorScaleFactor
-        var sH = (sc.height > 0) ? sc.height : 1080
-        var baseFactor = sH / 1080.0
-        var sName = sc.name || ""
-        if (sName && typeof HyprlandEvents !== "undefined") {
-            var hMon = HyprlandEvents.getMonitor(sName)
-            if (hMon && hMon.scale && hMon.scale > 0 && Math.abs(hMon.scale - 1.0) > 0.01) {
-                return baseFactor * hMon.scale
-            }
-        }
-        return baseFactor
+        var rw = (root.editorState && root.editorState.refWidth > 0) ? root.editorState.refWidth : 1920.0
+        var rh = (root.editorState && root.editorState.refHeight > 0) ? root.editorState.refHeight : 1080.0
+        return LockGeometry.getScreenScaleFactors(sc.width, sc.height, rw, rh).fitMin
     }
 
     readonly property real monitorScaleFactor: getScreenScaleFactor(root.screen)
@@ -708,32 +702,12 @@ Item {
         return false
     }
 
-    // Helper de coincidencia de pantalla destino con soporte semántico y fallback
-    function isScreenTargetMatch(targetScreen, targetSc) {
+    // Helper de coincidencia de pantalla destino con soporte semántico, EDID/modelo y fallback
+    function isScreenTargetMatch(targetScreen, targetSc, targetScreenDesc) {
         var sc = targetSc || root.screen
-        var scName = (sc && sc.name) ? sc.name : (targetSc ? "" : root.screenName)
         var screens = Quickshell.screens ?? []
-        var isPrimary = (screens.length > 0 && sc === screens[0]) || (scName !== "" && screens.length > 0 && screens[0] && scName === screens[0].name)
-        var ts = targetScreen ?? "all"
-        if (ts === "all") return true
-        if (ts === "primary") return isPrimary
-        if (ts === "secondary") {
-            if (screens.length > 1) {
-                return (sc === screens[1]) || (scName !== "" && screens[1] && scName === screens[1].name)
-            }
-            return isPrimary
-        }
-        if (scName !== "" && ts === scName) return true
-
-        var exists = false
-        for (var i = 0; i < screens.length; i++) {
-            if (screens[i] && screens[i].name === ts) {
-                exists = true
-                break
-            }
-        }
-        if (!exists) return isPrimary
-        return false
+        var hMon = (sc && sc.name && typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(sc.name) : null
+        return LockGeometry.isScreenTargetMatch(targetScreen, sc, screens, targetScreenDesc || "", hMon)
     }
 
     // Pre-carga y Sincronización de Máscaras de Fondo (Depth Cutout)
@@ -742,7 +716,7 @@ Item {
         if (!root.editorState || !root.editorState.objects) return null
         for (var i = 0; i < root.editorState.objects.length; i++) {
             var o = root.editorState.objects[i]
-            if (o && o.type === "wallpaper_mask" && (o.visible ?? true) && root.isScreenTargetMatch(o.targetScreen)) {
+            if (o && o.type === "wallpaper_mask" && (o.visible ?? true) && root.isScreenTargetMatch(o.targetScreen, root.screen, o.targetScreenDesc)) {
                 return o
             }
         }
@@ -850,7 +824,8 @@ Item {
             if (!grpVis) return false
 
             var grpTs = isGrpSel ? (root.editorState.targetScreen ?? "all") : (curGrp.targetScreen ?? "all")
-            if (!isScreenTargetMatch(grpTs)) return false
+            var grpTsDesc = isGrpSel ? (root.editorState.targetScreenDesc ?? "") : (curGrp.targetScreenDesc ?? "")
+            if (!isScreenTargetMatch(grpTs, root.screen, grpTsDesc)) return false
             targetScreenChecked = true
 
             var curGrpFm = isGrpSel ? (root.editorState.focusMode ?? "always") : (curGrp.focusMode ?? "always")
@@ -863,7 +838,7 @@ Item {
         }
 
         if (!targetScreenChecked) {
-            if (!isScreenTargetMatch(obj.targetScreen)) return false
+            if (!isScreenTargetMatch(obj.targetScreen, root.screen, obj.targetScreenDesc)) return false
         }
 
         if (!hasGroupFm) {

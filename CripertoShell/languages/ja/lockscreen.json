@@ -125,7 +125,10 @@
       "adjust_gradient_end": "グラデーション終点を調整",
       "adjust_gradient_width": "グラデーション幅を調整",
       "move_gradient_origin": "グラデーション始点を移動",
-      "generic_action": "アクション"
+      "generic_action": "アクション",
+      "change_screen": "対象画面を変更",
+      "change_focus_mode": "フォーカスモードを変更",
+      "toggle_responsive": "レスポンシブ拡大縮小を切り替え"
     },
     "depth_cutout": {
       "title": "深度エフェクト切り抜き",
@@ -366,7 +369,10 @@
       "notify_pasted_n": "%1 個の要素を貼り付けました",
       "notify_pwd_shapes_only": "パスワード図形内には図形またはサブグループのみ配置できます",
       "err_border_prefix": "枠線 %1",
-      "toast_preset_saved": "プリセットを保存しました！"
+      "toast_preset_saved": "プリセットを保存しました！",
+      "msg_parse_fallback": "プリセット「%1」を解析できないためバックアップを読み込みました",
+      "msg_external_change": "プリセットが外部で変更されました — 未保存の変更を保持しています",
+      "msg_saved_recovered": "バックアップから読み込み中 — 破損ファイルを保護するため「%1」として保存します"
     },
     "wpop": {
       "clock_24_n": "24時間時計",

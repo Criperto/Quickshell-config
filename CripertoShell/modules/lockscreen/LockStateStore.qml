@@ -220,6 +220,16 @@ Item {
         driverResetEpoch++
     }
 
+    function exportRootState() {
+        var res = {}
+        for (var k in declaredDefaults) {
+            if (k.startsWith("@|")) {
+                res[k.slice(2)] = declaredDefaults[k]
+            }
+        }
+        return res
+    }
+
     function clearAll() {
         values = ({})
         declaredDefaults = ({})

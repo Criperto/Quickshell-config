@@ -116,7 +116,7 @@ Item {
                 width: 12; height: 12
                 source: dBtn.iconName !== "" ? (Theme.iconsPath + dBtn.iconName) : ""
                 sourceSize: Qt.size(12, 12)
-                layer.enabled: root.visible && dBtn.iconName !== "" && !GamemodeService.gamemodeActive
+                layer.enabled: root.visible && dBtn.iconName !== ""
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: (dBtn.accentFill && dBtn.active) ? Theme.surface : (dBtn.active || dBtn.accentFill ? Theme.accent : Theme.text)

@@ -245,7 +245,7 @@ Item {
                     Layout.preferredHeight: 16
                     fillMode: Image.PreserveAspectFit
                     visible: itemRoot.iconSource !== ""
-                    layer.enabled: root.visible && itemRoot.iconSource !== "" && !GamemodeService.gamemodeActive
+                    layer.enabled: root.visible && itemRoot.iconSource !== ""
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: itemMA.containsMouse && itemRoot.enabled 

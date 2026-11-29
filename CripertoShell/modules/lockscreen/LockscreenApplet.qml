@@ -43,7 +43,7 @@ Scope {
     Binding {
         target: LockClock
         property: "active"
-        value: root.isLocked && LockEnv.animationsAllowed
+        value: root.isLocked && LockEnv.animationsAllowed && LockEnv.needsContinuousClock
     }
 
     LockContext {

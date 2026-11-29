@@ -27,8 +27,6 @@ WidgetWrapper {
     unscaledContentHeight: baseH
 
     // Estado MPRIS (Mock en EditMode si no hay reproductor activo)
-    property var player: LockEnv.player
-    readonly property bool hasPlayer: Boolean(player)
     readonly property bool isPlaying: hasPlayer ? (player.playbackState === MprisPlaybackState.Playing) : false
 
     readonly property string trackTitle: hasPlayer ? (player.trackTitle || I18n.t("lockscreen.media_no_playback", "No Playback")) : (root.isEditMode ? "Never Gonna Give You Up" : I18n.t("lockscreen.media_no_playback", "No Playback"))

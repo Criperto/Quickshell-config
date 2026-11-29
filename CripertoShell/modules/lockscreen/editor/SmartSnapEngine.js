@@ -1,17 +1,13 @@
 .pragma library
 
 function getObjectBounds(obj, sW, sH, stateRef, LockGeometry) {
-    var ancX = (obj.posX_ratio ?? 0.5) * sW
-    var ancY = (obj.posY_ratio ?? 0.5) * sH
-    if (stateRef && obj.groupId) {
-        var wc = stateRef.getObjectWorldCenter(obj)
-        if (wc) {
-            ancX = wc.x
-            ancY = wc.y
-        }
-    }
-    var oScaleX = (obj.scaleX || 1.0) * (obj.uniformScale || 1.0)
-    var oScaleY = (obj.scaleY || 1.0) * (obj.uniformScale || 1.0)
+    var pos = LockGeometry.getObjectWorldPos(obj, sW, sH, stateRef, false)
+    var ancX = pos.x
+    var ancY = pos.y
+    var pGrp = (stateRef && obj.groupId && typeof stateRef.getObjectById === "function") ? stateRef.getObjectById(obj.groupId) : null
+    var monScale = LockGeometry.getEffectiveMonitorScale(obj, pGrp, sW, sH, stateRef)
+    var oScaleX = (obj.scaleX || 1.0) * (obj.uniformScale || 1.0) * monScale
+    var oScaleY = (obj.scaleY || 1.0) * (obj.uniformScale || 1.0) * monScale
     var w = 0
     var h = 0
     if (obj.type === "group") {
@@ -19,8 +15,8 @@ function getObjectBounds(obj, sW, sH, stateRef, LockGeometry) {
         h = (obj.groupHeight || 200) * oScaleY
     } else if (obj.type === "clock") {
         var fs = (obj.baseFontSize || 110) * oScaleY
-        w = Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth : Math.round(fs * 2.8)) * (obj.scaleX || 1.0))
-        h = Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight : Math.round(fs * 1.05)))
+        w = Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth * monScale : Math.round(fs * 2.8)) * (obj.scaleX || 1.0))
+        h = Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight * monScale : Math.round(fs * 1.05)))
     } else {
         w = Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth : (obj.baseWidth || 320)) * oScaleX)
         h = Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight : (obj.baseHeight || 130)) * oScaleY)

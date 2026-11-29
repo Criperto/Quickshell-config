@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import CripertoShell 1.0
 import "../controls"
-import "../.."
 import "."
 
 ColumnLayout {
@@ -167,7 +166,7 @@ ColumnLayout {
                                     width: 10; height: 10
                                     source: Theme.iconsPath + "close.svg"
                                     sourceSize: Qt.size(10, 10)
-                                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                                    layer.enabled: root.visible
                                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: delFxHov.hovered ? Theme.danger : Theme.muted }
                                 }
                                 MouseArea {
@@ -426,7 +425,7 @@ ColumnLayout {
                             width: 11; height: 11
                             source: Theme.iconsPath + "delete.svg"
                             sourceSize: Qt.size(11, 11)
-                            layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                            layer.enabled: root.visible
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.danger }
                         }
                         MouseArea {
@@ -463,7 +462,7 @@ ColumnLayout {
                     width: 13; height: 13
                     source: Theme.iconsPath + "add.svg"
                     sourceSize: Qt.size(13, 13)
-                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: root.visible
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.surface }
                 }
                 MouseArea {

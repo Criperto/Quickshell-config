@@ -20,12 +20,9 @@ WidgetWrapper {
     objectData: shapeData
 
 
-    // Override para pruebas unitarias
-    property var playerOverride: undefined
-    readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
-    readonly property bool hasPlayer: Boolean(player) || (LockEnv.hasMedia)
+    // Override para pruebas unitarias (hereda playerOverride/player/hasPlayer de WidgetWrapper)
     readonly property string coverUrl: (player && player.trackArtUrl) ? player.trackArtUrl : LockEnv.mediaArtUrl
-    readonly property bool hasCover: coverUrl !== "" || (playerOverride === undefined && LockEnv.hasCover)
+    readonly property bool hasEffectiveCover: coverUrl !== "" || (playerOverride === undefined && LockEnv.hasCover)
 
     readonly property bool hideWhenNoCover: effectiveData ? (effectiveData.hideWhenNoCover ?? false) : false
     readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false
@@ -147,7 +144,7 @@ WidgetWrapper {
         return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "accent")
     }
     readonly property var effectiveFillGradient: effectiveData ? (effectiveData.gradient || null) : null
-    readonly property bool hasFillGradient: Boolean(!root.hasCover && root.effectiveFillGradient && root.effectiveFillGradient.enabled)
+    readonly property bool hasFillGradient: Boolean(!root.hasEffectiveCover && root.effectiveFillGradient && root.effectiveFillGradient.enabled)
     readonly property var effectiveStrokeGradient: effectiveData ? (effectiveData.strokeGradient || null) : null
     readonly property bool hasStrokeGradient: Boolean(root.strokeEnabled && root.effectiveStrokeGradient && root.effectiveStrokeGradient.enabled)
 
@@ -184,9 +181,9 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        layer.enabled: root.objShadowEnabled && root.visible
+        layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
         layer.effect: MultiEffect {
-            shadowEnabled: root.objShadowEnabled
+            shadowEnabled: root.objShadowEnabled && !LockEnv.gamemodeActive
             shadowColor: root.objShadowColor
             shadowBlur: root.objShadowBlur
             shadowHorizontalOffset: root.objShadowOffsetX
@@ -202,7 +199,7 @@ WidgetWrapper {
             topRightRadius: root.effRadiusTopRight
             bottomRightRadius: root.effRadiusBottomRight
             bottomLeftRadius: root.effRadiusBottomLeft
-            color: (root.hasCover || root.hasFillGradient) ? "transparent" : root.coverPlaceholderColor
+            color: (root.hasEffectiveCover || root.hasFillGradient) ? "transparent" : root.coverPlaceholderColor
             border.color: root.hasStrokeGradient ? "transparent" : root.strokeColor
             border.width: (!root.hasStrokeGradient && root.strokeEnabled) ? Math.max(1, Math.round(root.strokeWidth)) : 0
 
@@ -217,7 +214,7 @@ WidgetWrapper {
             Image {
                 id: coverImage
                 anchors.fill: parent
-                visible: root.hasCover
+                visible: root.hasEffectiveCover
                 source: root.coverUrl
                 readonly property int desiredTexDim: Math.min(512, Math.max(256, Math.ceil((Math.max(width, height) * 2.0) / 256.0) * 256))
                 property int stableTexDim: 256
@@ -247,7 +244,7 @@ WidgetWrapper {
             Item {
                 id: placeholderContainer
                 anchors.fill: parent
-                visible: !root.hasCover
+                visible: !root.hasEffectiveCover
 
                 Image {
                     anchors.centerIn: parent
@@ -258,7 +255,7 @@ WidgetWrapper {
                     fillMode: Image.PreserveAspectFit
                     mipmap: true
                     smooth: true
-                    layer.enabled: root.visible && !root.hasCover
+                    layer.enabled: root.visible && !root.hasEffectiveCover
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: root.placeholderIconColor

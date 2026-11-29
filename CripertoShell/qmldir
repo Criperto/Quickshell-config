@@ -61,6 +61,21 @@ singleton WelcomeConfig         1.0 Singletons/WelcomeConfig.qml
 singleton DependencyService     1.0 Singletons/DependencyService.qml
 singleton DeviceIconResolver    1.0 Singletons/DeviceIconResolver.qml
 
+# Singletons de Lockscreen (import nominal CripertoShell 1.0; cero instancias duplicadas)
+singleton ColorUtils            1.0 modules/lockscreen/ColorUtils.qml
+singleton LockGradientUtils     1.0 modules/lockscreen/LockGradientUtils.qml
+singleton LockBenchmark         1.0 modules/lockscreen/LockBenchmark.qml
+singleton LockExpressionEngine  1.0 modules/lockscreen/LockExpressionEngine.qml
+singleton LockStateStore        1.0 modules/lockscreen/LockStateStore.qml
+singleton LockEnv               1.0 modules/lockscreen/LockEnv.qml
+singleton LockActions           1.0 modules/lockscreen/LockActions.qml
+singleton LockAnimSlots         1.0 modules/lockscreen/LockAnimSlots.qml
+singleton LockClock             1.0 modules/lockscreen/LockClock.qml
+singleton LockElementRegistry   1.0 modules/lockscreen/LockElementRegistry.qml
+singleton TimeProvider          1.0 modules/lockscreen/TimeProvider.qml
+singleton WidgetRegistry        1.0 modules/lockscreen/widgets/WidgetRegistry.qml
+singleton ShapeGeometryUtils    1.0 modules/lockscreen/widgets/ShapeGeometryUtils.qml
+
 
 
 

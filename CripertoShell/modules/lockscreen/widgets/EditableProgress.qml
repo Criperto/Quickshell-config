@@ -222,9 +222,9 @@ WidgetWrapper {
                             radius: parent.radius
                             visible: root.hasFillGradient
                             color: "#ffffff"
-                            layer.enabled: root.hasFillGradient && root.visible && !GamemodeService.gamemodeActive
+                            layer.enabled: root.hasFillGradient && root.visible
                             layer.smooth: true
-                            layer.effect: (root.hasFillGradient && root.visible && !GamemodeService.gamemodeActive) ? fillGradEffectComp : null
+                            layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
                         }
                     }
                 }

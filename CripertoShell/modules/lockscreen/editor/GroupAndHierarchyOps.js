@@ -8,29 +8,40 @@ function getObjectById(objects, id) {
     return null
 }
 
-function getObjectWorldCenter(objects, obj, sW, sH) {
-    if (!obj) return { x: Math.round(sW * 0.5), y: Math.round(sH * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+function getObjectWorldCenter(objects, obj, sW, sH, stateRef, LockGeometry) {
+    if (!obj) return { x: Math.round(sW * 0.5), y: Math.round(sH * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0, monScale: 1.0 }
     if (obj.groupId) {
         var p = getObjectById(objects, obj.groupId)
         if (p) {
-            var pPos = getObjectWorldCenter(objects, p, sW, sH)
-            var offX = (obj.groupOffsetX ?? 0) * pPos.scaleX
-            var offY = (obj.groupOffsetY ?? 0) * pPos.scaleY
+            var pPos = getObjectWorldCenter(objects, p, sW, sH, stateRef, LockGeometry)
+            var pMonScale = (pPos.monScale !== undefined) ? pPos.monScale : 1.0
+            var offX = (obj.groupOffsetX ?? 0) * pPos.scaleX * pMonScale
+            var offY = (obj.groupOffsetY ?? 0) * pPos.scaleY * pMonScale
             var rad = pPos.rot * (Math.PI / 180.0)
             var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
             var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
             var myRot = pPos.rot + (obj.rotation ?? 0.0)
             var mySx = pPos.scaleX * ((obj.scaleX ?? 1.0) * (obj.uniformScale ?? 1.0))
             var mySy = pPos.scaleY * ((obj.scaleY ?? 1.0) * (obj.uniformScale ?? 1.0))
-            return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
+            return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy, monScale: pMonScale }
         }
     }
-    var rx = obj.posX_ratio ?? 0.5
-    var ry = obj.posY_ratio ?? 0.5
+    var monScale = LockGeometry ? LockGeometry.getEffectiveMonitorScale(obj, null, sW, sH, stateRef) : 1.0
+    var posMode = obj.positionMode ?? "ratio"
+    var gx, gy
+    if (posMode === "anchor") {
+        gx = Math.round((obj.anchorX ?? 0.5) * sW + (obj.anchorOffsetX ?? 0.0) * monScale)
+        gy = Math.round((obj.anchorY ?? 0.5) * sH + (obj.anchorOffsetY ?? 0.0) * monScale)
+    } else {
+        var rx = obj.posX_ratio ?? 0.5
+        var ry = obj.posY_ratio ?? 0.5
+        gx = Math.round(rx * sW)
+        gy = Math.round(ry * sH)
+    }
     var rot = obj.rotation ?? 0.0
     var sx = (obj.scaleX ?? 1.0) * (obj.uniformScale ?? 1.0)
     var sy = (obj.scaleY ?? 1.0) * (obj.uniformScale ?? 1.0)
-    return { x: Math.round(rx * sW), y: Math.round(ry * sH), rot: rot, scaleX: sx, scaleY: sy }
+    return { x: gx, y: gy, rot: rot, scaleX: sx, scaleY: sy, monScale: monScale }
 }
 
 function recalculateGroupBounds(objects, groupId, sW, sH, selectedObjectId, LockGeometry) {
@@ -168,7 +179,7 @@ function applyGroupLayout(objects, groupId, mode, gap, align) {
     return newArr
 }
 
-function groupObjects(objects, targets, sW, sH, LockGeometry, i18n) {
+function groupObjects(objects, targets, sW, sH, LockGeometry, i18n, stateRef) {
     if (!targets || targets.length === 0) return null
     var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
     var targetObjs = []
@@ -177,11 +188,12 @@ function groupObjects(objects, targets, sW, sH, LockGeometry, i18n) {
         var o = objects[i]
         if (targets.indexOf(o.id) !== -1) {
             targetObjs.push(o)
-            var center = getObjectWorldCenter(objects, o, sW, sH)
+            var center = getObjectWorldCenter(objects, o, sW, sH, stateRef, LockGeometry)
+            var monScale = (center.monScale !== undefined) ? center.monScale : 1.0
             var fallbackW = o.type === "group" ? (o.groupWidth || 100) : 200
             var fallbackH = o.type === "group" ? (o.groupHeight || 60) : 100
-            var w = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth ?? fallbackW)) * (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
-            var h = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight ?? fallbackH)) * (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0)
+            var w = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth ?? fallbackW)) * (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0) * monScale
+            var h = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight ?? fallbackH)) * (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0) * monScale
             var oCenter = LockGeometry.anchorToVisualCenter(center.x, center.y, o.pivotX ?? 0.5, o.pivotY ?? 0.5, w, h, center.rot)
             if (oCenter.x - w / 2 < minX) minX = oCenter.x - w / 2
             if (oCenter.x + w / 2 > maxX) maxX = oCenter.x + w / 2
@@ -191,10 +203,12 @@ function groupObjects(objects, targets, sW, sH, LockGeometry, i18n) {
     }
     if (targetObjs.length === 0) return null
 
+    var firstMonScale = LockGeometry ? LockGeometry.getEffectiveMonitorScale(targetObjs[0], null, sW, sH, stateRef) : 1.0
+    var safeMon = Math.max(0.01, firstMonScale)
     var groupCenterX = (minX + maxX) / 2
     var groupCenterY = (minY + maxY) / 2
-    var groupW = Math.max(100, Math.round((maxX - minX) + 24))
-    var groupH = Math.max(60, Math.round((maxY - minY) + 24))
+    var groupW = Math.max(100, Math.round((maxX - minX) / safeMon + 24))
+    var groupH = Math.max(60, Math.round((maxY - minY) / safeMon + 24))
 
     var commonParentGroupId = targetObjs[0].groupId
     for (var cp = 1; cp < targetObjs.length; cp++) {
@@ -205,14 +219,15 @@ function groupObjects(objects, targets, sW, sH, LockGeometry, i18n) {
     }
 
     var parentGrp = commonParentGroupId ? getObjectById(objects, commonParentGroupId) : null
-    var pWorld = parentGrp ? getObjectWorldCenter(objects, parentGrp, sW, sH) : null
+    var pWorld = parentGrp ? getObjectWorldCenter(objects, parentGrp, sW, sH, stateRef, LockGeometry) : null
+    var pMonScale = (pWorld && pWorld.monScale !== undefined) ? pWorld.monScale : safeMon
     var pOffX = 0, pOffY = 0
     if (pWorld) {
         var invPRad = -pWorld.rot * (Math.PI / 180.0)
         var pdx = groupCenterX - pWorld.x
         var pdy = groupCenterY - pWorld.y
-        pOffX = Math.round((pdx * Math.cos(invPRad) - pdy * Math.sin(invPRad)) / Math.max(0.001, pWorld.scaleX))
-        pOffY = Math.round((pdx * Math.sin(invPRad) + pdy * Math.cos(invPRad)) / Math.max(0.001, pWorld.scaleY))
+        pOffX = Math.round((pdx * Math.cos(invPRad) - pdy * Math.sin(invPRad)) / Math.max(0.001, pWorld.scaleX * pMonScale))
+        pOffY = Math.round((pdx * Math.sin(invPRad) + pdy * Math.cos(invPRad)) / Math.max(0.001, pWorld.scaleY * pMonScale))
     }
 
     var grp = {
@@ -237,6 +252,11 @@ function groupObjects(objects, targets, sW, sH, LockGeometry, i18n) {
         depthCutoutThreshold: 50,
         posX_ratio: Number((groupCenterX / sW).toFixed(4)),
         posY_ratio: Number((groupCenterY / sH).toFixed(4)),
+        positionMode: "ratio",
+        anchorX: 0.5,
+        anchorY: 0.5,
+        anchorOffsetX: 0.0,
+        anchorOffsetY: 0.0,
         baseWidth: groupW,
         baseHeight: groupH,
         groupWidth: groupW,
@@ -246,19 +266,24 @@ function groupObjects(objects, targets, sW, sH, LockGeometry, i18n) {
         perspectiveX: 0.0, perspectiveY: 0.0, perspectiveDistance: 800.0,
         elementOpacity: 1.0, parallaxFollow: false, parallaxFactor: 1.0,
         targetScreen: targetObjs[0].targetScreen ?? "all",
-        responsiveScale: false
+        targetScreenDesc: targetObjs[0].targetScreenDesc ?? "",
+        responsiveScale: targetObjs[0].responsiveScale ?? true,
+        scaleMode: targetObjs[0].scaleMode ?? "fitMin"
     }
 
+    var effChildMon = (grp.responsiveScale && grp.scaleMode !== "none") ? safeMon : 1.0
     var newArr = objects.slice()
     for (var j = 0; j < newArr.length; j++) {
         if (targets.indexOf(newArr[j].id) !== -1) {
+            var cCenter = getObjectWorldCenter(objects, newArr[j], sW, sH, stateRef, LockGeometry)
             newArr[j] = Object.assign({}, newArr[j])
             newArr[j].groupId = grp.id
             newArr[j].targetScreen = grp.targetScreen
-            newArr[j].responsiveScale = false
-            var cCenter = getObjectWorldCenter(objects, newArr[j], sW, sH)
-            newArr[j].groupOffsetX = Math.round(cCenter.x - groupCenterX)
-            newArr[j].groupOffsetY = Math.round(cCenter.y - groupCenterY)
+            newArr[j].targetScreenDesc = grp.targetScreenDesc
+            newArr[j].responsiveScale = grp.responsiveScale
+            newArr[j].scaleMode = grp.scaleMode
+            newArr[j].groupOffsetX = Math.round((cCenter.x - groupCenterX) / effChildMon)
+            newArr[j].groupOffsetY = Math.round((cCenter.y - groupCenterY) / effChildMon)
         }
         if (commonParentGroupId && newArr[j].id === commonParentGroupId) {
             newArr[j] = Object.assign({}, newArr[j])
@@ -285,14 +310,16 @@ function groupObjects(objects, targets, sW, sH, LockGeometry, i18n) {
     return { objects: newArr, groupId: grp.id, parentGroupId: commonParentGroupId }
 }
 
-function ungroupObject(objects, groupId, sW, sH) {
+function ungroupObject(objects, groupId, sW, sH, stateRef, LockGeometry) {
     if (!groupId) return null
     var grp = getObjectById(objects, groupId)
     if (!grp) return null
-    var grpX = (grp.posX_ratio ?? 0.5) * sW
-    var grpY = (grp.posY_ratio ?? 0.5) * sH
-    var grpScaleX = (grp.scaleX ?? 1.0) * (grp.uniformScale ?? 1.0)
-    var grpScaleY = (grp.scaleY ?? 1.0) * (grp.uniformScale ?? 1.0)
+    var grpWorld = getObjectWorldCenter(objects, grp, sW, sH, stateRef, LockGeometry)
+    var grpX = grpWorld.x
+    var grpY = grpWorld.y
+    var grpScaleX = grpWorld.scaleX
+    var grpScaleY = grpWorld.scaleY
+    var grpMonScale = (grpWorld.monScale !== undefined) ? grpWorld.monScale : 1.0
     var grpRotRad = (grp.rotation ?? 0.0) * (Math.PI / 180.0)
 
     var parentGrpId = grp.groupId
@@ -303,20 +330,22 @@ function ungroupObject(objects, groupId, sW, sH) {
     for (var i = 0; i < objects.length; i++) {
         var o = Object.assign({}, objects[i])
         if (o.groupId === groupId) {
-            var unrotX = (o.groupOffsetX ?? 0) * grpScaleX
-            var unrotY = (o.groupOffsetY ?? 0) * grpScaleY
+            var unrotX = (o.groupOffsetX ?? 0) * (grp.scaleX ?? 1.0) * (grp.uniformScale ?? 1.0)
+            var unrotY = (o.groupOffsetY ?? 0) * (grp.scaleY ?? 1.0) * (grp.uniformScale ?? 1.0)
             if (parentGrp) {
                 o.groupId = parentGrpId
                 o.groupOffsetX = Math.round((grp.groupOffsetX ?? 0) + (unrotX * Math.cos(grpRotRad) - unrotY * Math.sin(grpRotRad)))
                 o.groupOffsetY = Math.round((grp.groupOffsetY ?? 0) + (unrotX * Math.sin(grpRotRad) + unrotY * Math.cos(grpRotRad)))
             } else {
-                var absX = grpX + (unrotX * Math.cos(grpRotRad) - unrotY * Math.sin(grpRotRad))
-                var absY = grpY + (unrotX * Math.sin(grpRotRad) + unrotY * Math.cos(grpRotRad))
+                var absX = grpX + (unrotX * grpMonScale * Math.cos(grpRotRad) - unrotY * grpMonScale * Math.sin(grpRotRad))
+                var absY = grpY + (unrotX * grpMonScale * Math.sin(grpRotRad) + unrotY * grpMonScale * Math.cos(grpRotRad))
                 o.posX_ratio = Number((absX / sW).toFixed(4))
                 o.posY_ratio = Number((absY / sH).toFixed(4))
                 o.groupId = null
                 o.groupOffsetX = null
                 o.groupOffsetY = null
+                o.responsiveScale = grp.responsiveScale ?? true
+                o.scaleMode = grp.scaleMode ?? "fitMin"
             }
             o.scaleX = Number(((o.scaleX ?? 1.0) * (grp.scaleX ?? 1.0)).toFixed(3))
             o.scaleY = Number(((o.scaleY ?? 1.0) * (grp.scaleY ?? 1.0)).toFixed(3))

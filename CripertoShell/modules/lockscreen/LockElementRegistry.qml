@@ -4,24 +4,54 @@ import QtQuick
 Item {
     id: registry
 
+    property var elementsByScreen: ({})
     property var elementsById: ({})
     property var elementsByAlias: ({})
     property var _warnedCycles: new Set()
     property var _activeResolutions: new Set()
 
-    function register(id, alias, wrapper) {
+    function _screenKey(wrapper, screenName) {
+        if (screenName && screenName !== "") return String(screenName)
+        if (wrapper && wrapper.screenName && wrapper.screenName !== "") return String(wrapper.screenName)
+        if (wrapper && wrapper.screen && wrapper.screen.name) return String(wrapper.screen.name)
+        return "@default"
+    }
+
+    function register(id, alias, wrapper, screenName) {
         if (!id && !alias) return
-        if (id) elementsById[id] = wrapper
-        if (alias) elementsByAlias[alias] = wrapper
+        var sKey = _screenKey(wrapper, screenName)
+        if (!elementsByScreen[sKey]) {
+            elementsByScreen[sKey] = { byId: {}, byAlias: {} }
+        }
+        var bucket = elementsByScreen[sKey]
+        if (id) {
+            bucket.byId[id] = wrapper
+            elementsById[id] = wrapper
+        }
+        if (alias) {
+            bucket.byAlias[alias] = wrapper
+            elementsByAlias[alias] = wrapper
+        }
     }
 
-    function unregister(id, alias) {
-        if (id && elementsById[id]) delete elementsById[id]
-        if (alias && elementsByAlias[alias]) delete elementsByAlias[alias]
+    function unregister(id, alias, wrapper, screenName) {
+        var sKey = _screenKey(wrapper, screenName)
+        var bucket = elementsByScreen[sKey]
+        if (bucket) {
+            if (id && bucket.byId[id] && (!wrapper || bucket.byId[id] === wrapper)) delete bucket.byId[id]
+            if (alias && bucket.byAlias[alias] && (!wrapper || bucket.byAlias[alias] === wrapper)) delete bucket.byAlias[alias]
+        }
+        if (id && elementsById[id] && (!wrapper || elementsById[id] === wrapper)) delete elementsById[id]
+        if (alias && elementsByAlias[alias] && (!wrapper || elementsByAlias[alias] === wrapper)) delete elementsByAlias[alias]
     }
 
-    function getElement(aliasOrId) {
+    function getElement(aliasOrId, screenName) {
         if (!aliasOrId) return null
+        if (screenName && elementsByScreen[screenName]) {
+            var bucket = elementsByScreen[screenName]
+            if (bucket.byAlias[aliasOrId]) return bucket.byAlias[aliasOrId]
+            if (bucket.byId[aliasOrId]) return bucket.byId[aliasOrId]
+        }
         return elementsByAlias[aliasOrId] || elementsById[aliasOrId] || null
     }
 
@@ -38,9 +68,10 @@ Item {
         "liquidRim": true, "liquidLightAngle": true, "liquidTintAmount": true
     })
 
-    function readProp(aliasOrId, propName) {
+    function readProp(aliasOrId, propName, screenName) {
         if (!aliasOrId || !propName || !_allowedProps[propName]) return 0
-        var key = aliasOrId + "|" + propName
+        var sKey = (screenName && screenName !== "") ? screenName : "@"
+        var key = sKey + "|" + aliasOrId + "|" + propName
         if (_activeResolutions.has(key)) {
             if (!_warnedCycles.has(key)) {
                 _warnedCycles.add(key)
@@ -49,7 +80,7 @@ Item {
             return 0
         }
 
-        var elem = getElement(aliasOrId)
+        var elem = getElement(aliasOrId, screenName)
         if (!elem) return 0
 
         _activeResolutions.add(key)

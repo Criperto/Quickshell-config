@@ -126,7 +126,10 @@
       "adjust_gradient_end": "ग्रेडिएंट अंत समायोजित करें",
       "adjust_gradient_width": "ग्रेडिएंट चौड़ाई समायोजित करें",
       "move_gradient_origin": "ग्रेडिएंट मूल खिसकाएँ",
-      "generic_action": "क्रिया"
+      "generic_action": "क्रिया",
+      "change_screen": "लक्ष्य स्क्रीन बदलें",
+      "change_focus_mode": "फ़ोकस मोड बदलें",
+      "toggle_responsive": "रिस्पॉन्सिव स्केल टॉगल करें"
     },
     "auth_feedback": {
       "title": "प्रमाणीकरण संदेश",
@@ -367,7 +370,10 @@
       "notify_pasted_n": "%1 तत्व चिपकाए गए",
       "notify_pwd_shapes_only": "पासवर्ड आकार में केवल आकार या उपसमूह अनुमत हैं",
       "err_border_prefix": "बॉर्डर %1",
-      "toast_preset_saved": "प्रीसेट सहेजा गया!"
+      "toast_preset_saved": "प्रीसेट सहेजा गया!",
+      "msg_parse_fallback": "प्रीसेट '%1' पार्स नहीं हो सका; सुरक्षित बैकअप खोला गया",
+      "msg_external_change": "प्रीसेट बाहर से बदला गया — बिना सहेजे बदलाव सुरक्षित रखे गए",
+      "msg_saved_recovered": "फ़ॉलबैक से लोड हुआ; क्षतिग्रस्त फ़ाइल बचाने के लिए '%1' के रूप में सहेजा जा रहा है"
     },
     "wpop": {
       "clock_24_n": "24घंटे घड़ी",

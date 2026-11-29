@@ -4,7 +4,6 @@ import QtQuick.Effects
 import Quickshell
 import CripertoShell 1.0
 import "../controls"
-import "../.."
 import "."
 
 ColumnLayout {
@@ -85,7 +84,7 @@ ColumnLayout {
                         width: 13; height: 13
                         source: Theme.iconsPath + "lock.svg"
                         sourceSize: Qt.size(13, 13)
-                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: root.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                     }
                     Text {
@@ -391,7 +390,7 @@ ColumnLayout {
                         width: 13; height: 13
                         source: Theme.iconsPath + modelData.icon
                         sourceSize: Qt.size(13, 13)
-                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: root.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: alHov.hovered ? Theme.accent : Theme.text }
                     }
                     MouseArea {
@@ -602,7 +601,7 @@ ColumnLayout {
                     width: 12; height: 12
                     source: Theme.iconsPath + "refresh.svg"
                     sourceSize: Qt.size(12, 12)
-                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: root.visible
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                 }
                 Text {
@@ -778,7 +777,7 @@ ColumnLayout {
                             width: 11; height: 11
                             source: Theme.iconsPath + "content-copy.svg"
                             sourceSize: Qt.size(11, 11)
-                            layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                            layer.enabled: root.visible
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                         }
                         Text {

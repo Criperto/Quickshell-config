@@ -3,7 +3,6 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import CripertoShell 1.0
 import "../controls"
-import "../.."
 
 ColumnLayout {
     id: root

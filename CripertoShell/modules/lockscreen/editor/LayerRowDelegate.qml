@@ -355,7 +355,7 @@ Item {
                     source: Theme.iconsPath + "drag-indicator.svg"
                     sourceSize: Qt.size(11, 11)
                     opacity: (layerHover.hovered || layerDelegate.isBeingDragged) ? 0.70 : 0.20
-                    layer.enabled: layerDelegate.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: layerDelegate.visible
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: layerDelegate.isSelected ? Theme.accent : Theme.text }
                 }
 
@@ -375,7 +375,7 @@ Item {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                         }
-                        layer.enabled: (layerDelegate.isGroupHeader || layerDelegate.isMaskHeader) && layerDelegate.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: (layerDelegate.isGroupHeader || layerDelegate.isMaskHeader) && layerDelegate.visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: layerDelegate.isMaskHeader ? Theme.warning : (layerDelegate.isSelected ? Theme.accent : Theme.text)
@@ -402,7 +402,7 @@ Item {
                     source: Theme.iconsPath + layerDelegate.resolveItemIcon()
                     sourceSize: Qt.size(12, 12)
                     opacity: layerDelegate.isHidden ? 0.35 : (layerDelegate.isSelected ? 0.95 : 0.65)
-                    layer.enabled: (!layerDelegate.isGroupHeader && !layerDelegate.isMaskHeader) && layerDelegate.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: (!layerDelegate.isGroupHeader && !layerDelegate.isMaskHeader) && layerDelegate.visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: layerDelegate.isSelected ? Theme.accent : (layerDelegate.isMaskChild ? Theme.warning : Theme.text)
@@ -504,7 +504,7 @@ Item {
                         source: Theme.iconsPath + (layerDelegate.isHidden ? "visibility-off.svg" : "visibility.svg")
                         sourceSize: Qt.size(11, 11)
                         opacity: layerDelegate.isHidden ? 0.65 : (eyeHov.hovered ? 0.95 : 0.55)
-                        layer.enabled: (!layerDelegate.isRenaming && (layerHover.hovered || layerDelegate.isHidden)) && layerDelegate.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: (!layerDelegate.isRenaming && (layerHover.hovered || layerDelegate.isHidden)) && layerDelegate.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: layerDelegate.isHidden ? Theme.warning : Theme.text }
                     }
                     MouseArea {
@@ -527,7 +527,7 @@ Item {
                         source: Theme.iconsPath + "lock.svg"
                         sourceSize: Qt.size(11, 11)
                         opacity: layerDelegate.isLocked ? 0.85 : (lockHov.hovered ? 0.95 : 0.45)
-                        layer.enabled: (!layerDelegate.isRenaming && (layerHover.hovered || layerDelegate.isLocked)) && layerDelegate.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: (!layerDelegate.isRenaming && (layerHover.hovered || layerDelegate.isLocked)) && layerDelegate.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: layerDelegate.isLocked ? Theme.warning : Theme.text }
                     }
                     MouseArea {

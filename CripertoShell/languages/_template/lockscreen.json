@@ -126,7 +126,10 @@
       "adjust_gradient_end": "Adjust Gradient End",
       "adjust_gradient_width": "Adjust Gradient Width",
       "move_gradient_origin": "Move Gradient Origin",
-      "generic_action": "Action"
+      "generic_action": "Action",
+      "change_screen": "Change Target Screen",
+      "change_focus_mode": "Change Focus Mode",
+      "toggle_responsive": "Toggle Responsive Scale"
     },
     "auth_feedback": {
       "title": "",
@@ -353,7 +356,10 @@
       "notify_pasted_n": "%1 elements pasted",
       "notify_pwd_shapes_only": "Only shapes or subgroups are allowed inside Password Shapes",
       "err_border_prefix": "Border %1",
-      "toast_preset_saved": "Preset saved!"
+      "toast_preset_saved": "Preset saved!",
+      "msg_parse_fallback": "Preset '%1' could not be parsed; opened backup safely",
+      "msg_external_change": "Preset modified externally — unsaved edits preserved",
+      "msg_saved_recovered": "Loaded from fallback; saving as '%1' to protect damaged file"
     },
     "wpop": {
       "clock_24_n": "24h Clock",

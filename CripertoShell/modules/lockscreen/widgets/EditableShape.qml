@@ -20,10 +20,7 @@ WidgetWrapper {
     }
     readonly property bool isMaskTransparentFill: root.isMask && root.hasMaskTargets
 
-    // MPRIS & Reproductor Multimedia
-    property var playerOverride: undefined
-    readonly property var player: playerOverride !== undefined ? playerOverride : LockEnv.player
-    readonly property bool hasPlayer: Boolean(player)
+    // Visibilidad condicional si no hay media
     readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false
 
     // Propiedades de Forma
@@ -182,8 +179,6 @@ WidgetWrapper {
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
 
-    readonly property alias contentW: root.contentWidth
-    readonly property alias contentH: root.contentHeight
     objectDisplayName: (root.shapeData && root.shapeData.name) ? root.shapeData.name : I18n.t("lockscreen.widgets.unnamed_shape", "Shape")
 
 
@@ -317,50 +312,8 @@ WidgetWrapper {
         return ColorUtils.resolveColorWithAlpha(effectiveData.shadowColorChoice ?? "black", a)
     }
 
-    // Frosted Glass
-    readonly property bool objBlurEnabled: (!root.isMask) && (effectiveData ? (effectiveData.blurEnabled ?? false) : false)
-
-    readonly property real baseBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
-    readonly property string exprBlurAmount: root.getExpr("blurAmount")
-    LockPropertyDriver {
-        id: driverBlurAmount
-        propName: "blurAmount"
-        baseValue: root.baseBlurAmount
-        expression: root.exprBlurAmount
-        isHovered: root.isWidgetHovered
-        isPressed: root.isWidgetPressed
-    }
-    readonly property real objBlurAmount: {
-        var ba = root.exprBlurAmount !== "" ? driverBlurAmount.value : root.baseBlurAmount
-        return ba > 1.0 ? Math.max(0.0, Math.min(1.0, ba / 100.0)) : Math.max(0.0, Math.min(1.0, ba))
-    }
-
-    readonly property real baseBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
-    readonly property string exprBlurMax: root.getExpr("blurMax")
-    LockPropertyDriver {
-        id: driverBlurMax
-        propName: "blurMax"
-        baseValue: root.baseBlurMax
-        expression: root.exprBlurMax
-        isHovered: root.isWidgetHovered
-        isPressed: root.isWidgetPressed
-    }
-    readonly property real objBlurMax: Math.max(0.0, root.exprBlurMax !== "" ? driverBlurMax.value : root.baseBlurMax)
-
-    readonly property real baseGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
-    readonly property string exprGlassTintOpacity: root.getExpr("glassTintOpacity")
-    LockPropertyDriver {
-        id: driverGlassTintOpacity
-        propName: "glassTintOpacity"
-        baseValue: root.baseGlassTintOpacity
-        expression: root.exprGlassTintOpacity
-        isHovered: root.isWidgetHovered
-        isPressed: root.isWidgetPressed
-    }
-    readonly property real objGlassTintOpacity: {
-        var gto = root.exprGlassTintOpacity !== "" ? driverGlassTintOpacity.value : root.baseGlassTintOpacity
-        return gto > 1.0 ? Math.max(0.0, Math.min(1.0, gto / 100.0)) : Math.max(0.0, Math.min(1.0, gto))
-    }
+    // Frosted Glass (heredado de WidgetWrapper; deshabilitado para máscaras)
+    readonly property bool _allowBlur: !root.isMask
 
     // 1. capa de sombra exterior
     Item {

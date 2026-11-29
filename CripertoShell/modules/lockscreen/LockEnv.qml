@@ -49,6 +49,12 @@ Item {
 
     // Context ref opcional (enlazado por LockExpressionEngine/LockContext para authState/typing)
     property var lockContextRef: null
+    // Puente hacia la instancia activa de estado (LockscreenState o EditorState)
+    property var activeStateRef: null
+
+    // Demandas reactivas del preset activo (evitan ticks innecesarios cuando están en false)
+    property bool needsContinuousClock: false
+    property bool needsSecondsTick: false
 
     // Demanda reactiva de estadísticas del sistema (/proc) — Cero consumo si no se usan
     property int sysStatsDemandCount: 0
@@ -207,6 +213,7 @@ Item {
     readonly property color mediaAccent: (typeof MediaColors !== "undefined" && MediaColors.accentColor) ? MediaColors.accentColor : accent
     readonly property string currentLyric: {
         if (simOverrides.currentLyric !== undefined) return String(simOverrides.currentLyric)
+        if (!env.lockActive) return ""
         if (typeof LyricsService === "undefined") return ""
         var ls = LyricsService.lines
         if (ls && ls.length > 0) {
@@ -269,6 +276,7 @@ Item {
 
     // MEDIA PLAYER (MPRIS & MediaPrefs)
     readonly property var activePlayer: {
+        if (!env.lockActive) return null
         var _ = (typeof Mpris !== "undefined" && Mpris.players) ? Mpris.players.values : null
         if (typeof MediaPrefs !== "undefined" && typeof Mpris !== "undefined" && Mpris.players) {
             return MediaPrefs.pick(Mpris.players.values)
@@ -281,6 +289,7 @@ Item {
 
     Connections {
         target: env.activePlayer
+        enabled: env.lockActive
         ignoreUnknownSignals: true
         function onTrackArtUrlChanged() { env._playerMetaTick++ }
         function onTrackTitleChanged() { env._playerMetaTick++ }
@@ -380,46 +389,76 @@ Item {
         }
     }
 
-    function scanForMediaProgress(presetOrObjects) {
+    function scanPresetDemands(presetOrObjects) {
         if (!presetOrObjects) {
             needsMediaProgress = false
+            needsContinuousClock = false
+            needsSecondsTick = false
             return
         }
         var objects = Array.isArray(presetOrObjects) ? presetOrObjects : (presetOrObjects.objects || [])
-        var re = /\b(mediaProgress|mediaPosition|mediaLength)\b/
+        var mediaRe = /\b(mediaProgress|mediaPosition|mediaLength)\b/
+        var contRe = /(?:\b(?:t|millisecond)\b|\b(?:spin|pulse|osc|wave|wiggle|pingpong|saw|triangle)\s*\(|\btime(?:Second|Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\))/i
+        var secRe = /(?:\b(?:second|millisecond|dayProgress)\b|\btimeSecond\s*\(|\btime(?:Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\)|\$DATETIME\b|\$SECOND\b)/i
+
+        var wantMedia = false
+        var wantCont = false
+        var wantSec = false
+
+        function _scanStr(s) {
+            if (!s || typeof s !== "string") return
+            if (!wantMedia && mediaRe.test(s)) wantMedia = true
+            if (!wantCont && contRe.test(s)) wantCont = true
+            if (!wantSec && secRe.test(s)) wantSec = true
+        }
+
         for (var i = 0; i < objects.length; i++) {
             var obj = objects[i]
             if (!obj) continue
-            if (obj.visibleCondition && re.test(obj.visibleCondition)) {
-                needsMediaProgress = true
-                return
+            if (obj.type === "progress_widget") {
+                var psrc = (obj.progressSource !== undefined && obj.progressSource !== null) ? String(obj.progressSource) : "mediaProgress"
+                if (psrc === "mediaProgress") wantMedia = true
+                else if (psrc === "dayProgress") wantSec = true
             }
-            if (obj.hitbox && obj.hitbox.enabledWhen && re.test(obj.hitbox.enabledWhen)) {
-                needsMediaProgress = true
-                return
+            if (obj.type === "clock" && (obj.timeFormat === 1 || obj.timeFormat === 5)) {
+                wantSec = true
             }
+            _scanStr(obj.visibleCondition)
+            if (obj.hitbox) _scanStr(obj.hitbox.enabledWhen)
+            _scanStr(obj.customContent)
+            _scanStr(obj.textContent)
             if (obj.expressions && typeof obj.expressions === "object") {
                 for (var prop in obj.expressions) {
-                    if (typeof obj.expressions[prop] === "string" && re.test(obj.expressions[prop])) {
-                        needsMediaProgress = true
-                        return
-                    }
+                    _scanStr(obj.expressions[prop])
                 }
             }
+            if (obj.colors && typeof obj.colors === "object") {
+                for (var cprop in obj.colors) {
+                    _scanStr(obj.colors[cprop])
+                }
+            }
+            if (wantMedia && wantCont && wantSec) break
         }
-        needsMediaProgress = false
+        needsMediaProgress = wantMedia
+        needsContinuousClock = wantCont
+        needsSecondsTick = wantSec
+    }
+
+    function scanForMediaProgress(presetOrObjects) {
+        scanPresetDemands(presetOrObjects)
     }
 
     Connections {
-        target: (typeof LockscreenState !== "undefined") ? LockscreenState : null
+        target: env.activeStateRef
+        ignoreUnknownSignals: true
         function onObjectsChanged() {
-            env.scanForMediaProgress(LockscreenState.objects)
+            if (env.activeStateRef) env.scanPresetDemands(env.activeStateRef.objects)
         }
     }
 
     Component.onCompleted: {
-        if (typeof LockscreenState !== "undefined" && LockscreenState.objects) {
-            env.scanForMediaProgress(LockscreenState.objects)
+        if (env.activeStateRef && env.activeStateRef.objects) {
+            env.scanPresetDemands(env.activeStateRef.objects)
         }
     }
 

@@ -29,6 +29,22 @@ Item {
     readonly property bool isInteractivePreview: wrapper.isEditMode && wrapper.stateRef !== null && (wrapper.stateRef.passwordTestingActive || !wrapper.stateRef.hudVisible)
     readonly property bool isRuntimeInteractive: !wrapper.isEditMode || wrapper.isInteractivePreview
     property var screen: null
+    readonly property string screenName: (wrapper.screen && wrapper.screen.name) ? wrapper.screen.name : ""
+    readonly property real screenW: wrapper.screenWidth
+    readonly property real screenH: wrapper.screenHeight
+    readonly property real surfaceW: wrapper.screenWidth
+    readonly property real surfaceH: wrapper.screenHeight
+    readonly property real aspectRatio: wrapper.screenHeight > 0 ? (wrapper.screenWidth / wrapper.screenHeight) : 1.7778
+    readonly property bool isPortrait: wrapper.screenHeight > wrapper.screenWidth
+    readonly property bool isFocusedScreen: {
+        if (typeof HyprlandEvents !== "undefined" && wrapper.screenName !== "" && HyprlandEvents.focusedMonitor) {
+            return HyprlandEvents.focusedMonitor.name === wrapper.screenName
+        }
+        if (wrapper.stateRef && wrapper.stateRef.activeScreen && wrapper.screen) {
+            return wrapper.stateRef.activeScreen === wrapper.screen
+        }
+        return true
+    }
 
     property real baseContentWidth: effectiveData ? (effectiveData.baseWidth ?? effectiveData.width ?? 100) : 100
     property real baseContentHeight: effectiveData ? (effectiveData.baseHeight ?? effectiveData.height ?? 100) : 100
@@ -78,13 +94,23 @@ Item {
     readonly property bool isParentGroupLocked: isParentGroupSelected ? (wrapper.stateRef.locked ?? false) : (parentGroup ? (parentGroup.locked ?? false) : false)
     readonly property bool isEffectivelyLocked: (effectiveData ? (effectiveData.locked ?? false) : false) || isParentGroupLocked
 
-    // Escalado Responsivo (heredado del grupo si aplica)
+    // Posicionamiento & Escalado Responsivo (heredado del grupo si aplica)
+    readonly property string positionMode: effectiveData ? (effectiveData.positionMode ?? "ratio") : "ratio"
+    readonly property real anchorX: effectiveData ? (effectiveData.anchorX ?? 0.5) : 0.5
+    readonly property real anchorY: effectiveData ? (effectiveData.anchorY ?? 0.5) : 0.5
+    readonly property real anchorOffsetX: effectiveData ? (effectiveData.anchorOffsetX ?? 0.0) : 0.0
+    readonly property real anchorOffsetY: effectiveData ? (effectiveData.anchorOffsetY ?? 0.0) : 0.0
+    readonly property string scaleMode: {
+        if (isParentGroupSelected) return wrapper.stateRef.scaleMode ?? "fitMin"
+        if (parentGroup) return parentGroup.scaleMode ?? "fitMin"
+        return effectiveData ? (effectiveData.scaleMode ?? "fitMin") : "fitMin"
+    }
     readonly property bool responsiveScale: {
         if (isParentGroupSelected) return wrapper.stateRef.responsiveScale ?? false
         if (parentGroup) return parentGroup.responsiveScale ?? false
         return effectiveData ? (effectiveData.responsiveScale ?? true) : true
     }
-    readonly property real effectiveMonitorScale: responsiveScale ? wrapper.monitorScaleFactor : 1.0
+    readonly property real effectiveMonitorScale: LockGeometry.getEffectiveMonitorScale(effectiveData, parentGroup, wrapper.screenWidth, wrapper.screenHeight, wrapper.stateRef)
 
     // Parallax & Zoom radial alrededor del centro (heredado del grupo si aplica)
     readonly property bool isParentGroupParallax: isParentGroupSelected ? (wrapper.stateRef.parallaxFollow ?? false) : (parentGroup ? (parentGroup.parallaxFollow ?? false) : false)
@@ -133,12 +159,17 @@ Item {
     readonly property real basePosX: {
         if (parentGroup) {
             var grpPos = parentGroupWorldPos
-            var unrotX = effGroupOffsetX * grpPos.scaleX
-            var unrotY = effGroupOffsetY * grpPos.scaleY
+            var mScale = (grpPos.monScale !== undefined) ? grpPos.monScale : wrapper.effectiveMonitorScale
+            var unrotX = effGroupOffsetX * grpPos.scaleX * mScale
+            var unrotY = effGroupOffsetY * grpPos.scaleY * mScale
             var rad = grpPos.rot * (Math.PI / 180.0)
             var rotX = unrotX * Math.cos(rad) - unrotY * Math.sin(rad)
             var finalRotX = isPositionAnimating ? rotX : Math.round(rotX)
             return grpPos.x + finalRotX
+        }
+        if (wrapper.positionMode === "anchor") {
+            var rawAx = wrapper.anchorX * wrapper.screenWidth + wrapper.anchorOffsetX * wrapper.effectiveMonitorScale
+            return isPositionAnimating ? rawAx : Math.round(rawAx)
         }
         var rawX = effectiveData ? ((effectiveData.posX_ratio ?? 0.5) * wrapper.screenWidth) : (wrapper.screenWidth / 2)
         return isPositionAnimating ? rawX : Math.round(rawX)
@@ -146,12 +177,17 @@ Item {
     readonly property real basePosY: {
         if (parentGroup) {
             var grpPos = parentGroupWorldPos
-            var unrotX = effGroupOffsetX * grpPos.scaleX
-            var unrotY = effGroupOffsetY * grpPos.scaleY
+            var mScale = (grpPos.monScale !== undefined) ? grpPos.monScale : wrapper.effectiveMonitorScale
+            var unrotX = effGroupOffsetX * grpPos.scaleX * mScale
+            var unrotY = effGroupOffsetY * grpPos.scaleY * mScale
             var rad = grpPos.rot * (Math.PI / 180.0)
             var rotY = unrotX * Math.sin(rad) + unrotY * Math.cos(rad)
             var finalRotY = isPositionAnimating ? rotY : Math.round(rotY)
             return grpPos.y + finalRotY
+        }
+        if (wrapper.positionMode === "anchor") {
+            var rawAy = wrapper.anchorY * wrapper.screenHeight + wrapper.anchorOffsetY * wrapper.effectiveMonitorScale
+            return isPositionAnimating ? rawAy : Math.round(rawAy)
         }
         var rawY = effectiveData ? ((effectiveData.posY_ratio ?? 0.38) * wrapper.screenHeight) : (wrapper.screenHeight * 0.38)
         return isPositionAnimating ? rawY : Math.round(rawY)
@@ -397,7 +433,8 @@ Item {
     }
 
     // Desenfoque (Frosted Glass)
-    readonly property bool objBlurEnabled: (!effectiveData ? false : (effectiveData.blurEnabled ?? false)) && !objLiquidGlassEnabled
+    readonly property bool _allowBlur: true
+    readonly property bool objBlurEnabled: wrapper._allowBlur && (!effectiveData ? false : (effectiveData.blurEnabled ?? false)) && !objLiquidGlassEnabled
     readonly property real baseBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
     readonly property real baseBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
     readonly property real baseGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
@@ -625,10 +662,12 @@ Item {
     }
 
     readonly property bool _condUsesTyping: Boolean(visibleCondition && (visibleCondition.indexOf("passwordLength") !== -1 || visibleCondition.indexOf("isTypingPassword") !== -1 || visibleCondition.indexOf("authState") !== -1))
+    readonly property bool _condUsesSecond: Boolean(visibleCondition && (visibleCondition.indexOf("second") !== -1 || visibleCondition.indexOf("Second") !== -1 || visibleCondition.indexOf("dayProgress") !== -1))
     readonly property bool conditionSatisfied: {
         if (!visibleCondition || visibleCondition.trim() === "") return true
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_condUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_condUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         return LockExpressionEngine.evalCondition(visibleCondition, wrapper)
     }
 
@@ -704,16 +743,38 @@ Item {
     onUnscaledContentHeightChanged: queueSyncDimensions()
     onIsSelectedChanged: queueSyncDimensions()
     onVisibleChanged: queueSyncDimensions()
-    Component.onCompleted: {
-        queueSyncDimensions()
-        if (typeof LockElementRegistry !== "undefined" && effectiveData) {
-            LockElementRegistry.register(effectiveData.id, effectiveData.alias, wrapper)
+    property string _regId: ""
+    property string _regAlias: ""
+    property string _regScreen: ""
+
+    onScreenNameChanged: _reregisterElement()
+    onEffectiveDataChanged: _reregisterElement()
+
+    function _reregisterElement() {
+        if (typeof LockElementRegistry === "undefined") return
+        var nid = (effectiveData && effectiveData.id) ? String(effectiveData.id) : ""
+        var nalias = (effectiveData && effectiveData.alias) ? String(effectiveData.alias) : ""
+        var nscr = wrapper.screenName
+        if (_regId === nid && _regAlias === nalias && _regScreen === nscr) return
+        if (_regId !== "" || _regAlias !== "") {
+            LockElementRegistry.unregister(_regId, _regAlias, wrapper, _regScreen)
+        }
+        _regId = nid
+        _regAlias = nalias
+        _regScreen = nscr
+        if (nid !== "" || nalias !== "") {
+            LockElementRegistry.register(nid, nalias, wrapper, nscr)
         }
     }
 
+    Component.onCompleted: {
+        queueSyncDimensions()
+        _reregisterElement()
+    }
+
     Component.onDestruction: {
-        if (typeof LockElementRegistry !== "undefined" && effectiveData) {
-            LockElementRegistry.unregister(effectiveData.id, effectiveData.alias)
+        if (typeof LockElementRegistry !== "undefined" && (_regId !== "" || _regAlias !== "")) {
+            LockElementRegistry.unregister(_regId, _regAlias, wrapper, _regScreen)
         }
     }
 
@@ -811,10 +872,12 @@ Item {
     readonly property string hitboxEnabledWhen: hitboxData && hitboxData.enabledWhen ? hitboxData.enabledWhen : ""
 
     readonly property bool _hitboxUsesTyping: Boolean(hitboxEnabledWhen && (hitboxEnabledWhen.indexOf("passwordLength") !== -1 || hitboxEnabledWhen.indexOf("isTypingPassword") !== -1 || hitboxEnabledWhen.indexOf("authState") !== -1))
+    readonly property bool _hitboxUsesSecond: Boolean(hitboxEnabledWhen && (hitboxEnabledWhen.indexOf("second") !== -1 || hitboxEnabledWhen.indexOf("Second") !== -1 || hitboxEnabledWhen.indexOf("dayProgress") !== -1))
     readonly property bool hitboxConditionSatisfied: {
         if (!hitboxEnabledWhen || hitboxEnabledWhen.trim() === "") return true
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_hitboxUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_hitboxUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         return LockExpressionEngine.evalCondition(hitboxEnabledWhen, wrapper)
     }
 

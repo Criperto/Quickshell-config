@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import CripertoShell 1.0
 import "."
 import "widgets"
 
@@ -278,8 +279,9 @@ Item {
     }
 
     Component.onCompleted: {
-        if (typeof LockscreenState !== "undefined" && LockscreenState.objects && LockscreenState.objects.length > 0) {
-            scanPreset(LockscreenState.objects)
+        var st = (typeof LockEnv !== "undefined") ? LockEnv.activeStateRef : null
+        if (st && st.objects && st.objects.length > 0) {
+            scanPreset(st.objects)
         }
     }
 }

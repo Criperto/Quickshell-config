@@ -14,6 +14,10 @@ Item {
     property var player: undefined
     property string scopeId: "@"
     property string objId: ""
+    property string screenName: (parent && parent.screenName !== undefined) ? parent.screenName : ""
+    property real screenW: (parent && parent.screenWidth !== undefined) ? parent.screenWidth : 0
+    property real screenH: (parent && parent.screenHeight !== undefined) ? parent.screenHeight : 0
+    property bool isFocusedScreen: (parent && parent.isFocusedScreen !== undefined) ? parent.isFocusedScreen : true
 
     readonly property string tgKey: "__tg|" + (objId || "anon") + "|" + propName
     readonly property string cyKey: "__cy|" + (objId || "anon") + "|" + propName
@@ -126,7 +130,15 @@ Item {
         scopeId: driver.scopeId || "@",
         isHovered: driver.isHovered,
         isPressed: driver.isPressed,
-        baseValue: 0
+        baseValue: 0,
+        screenName: driver.screenName || "",
+        screenW: driver.screenW > 0 ? driver.screenW : LockEnv.screenW,
+        screenH: driver.screenH > 0 ? driver.screenH : LockEnv.screenH,
+        surfaceW: driver.screenW > 0 ? driver.screenW : LockEnv.screenW,
+        surfaceH: driver.screenH > 0 ? driver.screenH : LockEnv.screenH,
+        aspectRatio: (driver.screenW > 0 && driver.screenH > 0) ? (driver.screenW / driver.screenH) : (LockEnv.screenH > 0 ? LockEnv.screenW / LockEnv.screenH : 1.7778),
+        isPortrait: (driver.screenW > 0 && driver.screenH > 0) ? (driver.screenH > driver.screenW) : (LockEnv.screenH > LockEnv.screenW),
+        isFocusedScreen: driver.isFocusedScreen
     })
 
     function num(arg, fallback) {
@@ -259,6 +271,7 @@ Item {
     // Tokens Condicionales e Interactivos de Color
 
     readonly property bool _exprUsesTyping: Boolean(expression && (expression.indexOf("passwordLength") !== -1 || expression.indexOf("isTypingPassword") !== -1 || expression.indexOf("authState") !== -1))
+    readonly property bool _exprUsesSecond: Boolean(expression && (expression.indexOf("second") !== -1 || expression.indexOf("Second") !== -1 || expression.indexOf("dayProgress") !== -1))
 
     // Token Condicional Dinámico: when(cond, colA, colB, [duration], [easing]) / if(...) / ternario
     readonly property bool hasWhenToken: (compiled !== null && compiled.whenToken !== null) || hasTernaryColor
@@ -266,6 +279,7 @@ Item {
         if (!hasWhenToken) return false
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         if (hasTernaryColor && _ternaryParts) {
             return LockExpressionEngine.evalCondition(_ternaryParts.cond, driver.evalContext)
@@ -276,6 +290,7 @@ Item {
         if (!hasWhenToken) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         if (hasTernaryColor && _ternaryParts) return resolveColorArg(_ternaryParts.colTrue)
         return (compiled && compiled.whenToken && compiled.whenToken.args.length > 1) ? resolveColorArg(compiled.whenToken.args[1]) : LockEnv.accent
@@ -284,6 +299,7 @@ Item {
         if (!hasWhenToken) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         if (hasTernaryColor && _ternaryParts) return resolveColorArg(_ternaryParts.colFalse)
         return (compiled && compiled.whenToken && compiled.whenToken.args.length > 2) ? resolveColorArg(compiled.whenToken.args[2]) : baseColor
@@ -434,6 +450,7 @@ Item {
         if (!hasMixToken || compiled.mix.args.length === 0) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return resolveColorArg(compiled.mix.args[0])
     }
@@ -441,6 +458,7 @@ Item {
         if (!hasMixToken || compiled.mix.args.length <= 1) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return resolveColorArg(compiled.mix.args[1])
     }
@@ -448,6 +466,7 @@ Item {
         if (!hasMixToken || compiled.mix.args.length <= 2) return 0.0
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return num(compiled.mix.args[2], 0.0)
     }
@@ -458,6 +477,7 @@ Item {
         if (!hasColorModToken || !compiled.colorMod || !compiled.colorMod.rawExpr) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return resolveColorArg(compiled.colorMod.rawExpr)
     }
@@ -467,6 +487,7 @@ Item {
         if (!hasMorphToken || compiled.morph.args.length <= 1) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return resolveColorArg(compiled.morph.args[1])
     }
@@ -474,6 +495,7 @@ Item {
         if (!hasMorphToken || compiled.morph.args.length <= 2) return baseColor
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return resolveColorArg(compiled.morph.args[2])
     }
@@ -481,6 +503,7 @@ Item {
         if (!hasMorphToken || compiled.morph.args.length < 1) return 0.0
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         var condStr = compiled.morph.args[0]
         var motionStr = compiled.morph.args.length > 3 ? compiled.morph.args[3] : "spring"

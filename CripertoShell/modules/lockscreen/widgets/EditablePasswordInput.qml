@@ -20,9 +20,6 @@ WidgetWrapper {
     /** Contexto de autenticación PAM (LockContext) */
     property var context: null
 
-    /** Factor de escala de monitor asignado */
-    property real monitorScaleFactor: 1.0
-
     /** Señal emitida al hacer clic para enfocar la entrada en modo producción */
     signal inputClicked()
 
@@ -215,10 +212,10 @@ WidgetWrapper {
         ]
 
         // Aislar CurveRendering de proyección no afín
-        layer.enabled: root.objShadowEnabled && root.visible
+        layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
         layer.smooth: true
         layer.effect: MultiEffect {
-            shadowEnabled: root.objShadowEnabled
+            shadowEnabled: root.objShadowEnabled && !LockEnv.gamemodeActive
             shadowHorizontalOffset: root.objShadowOffsetX
             shadowVerticalOffset: root.objShadowOffsetY
             shadowBlur: root.objShadowBlur

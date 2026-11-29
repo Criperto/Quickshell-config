@@ -161,7 +161,7 @@ Item {
                     width: 14; height: 14
                     source: Theme.iconsPath + "apps.svg"
                     sourceSize: Qt.size(14, 14)
-                    layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                    layer.enabled: root.visible
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                 }
 
@@ -181,7 +181,7 @@ Item {
                         width: 11; height: 11
                         source: Theme.iconsPath + "close.svg"
                         sourceSize: Qt.size(11, 11)
-                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: root.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                     }
                     MouseArea {
@@ -305,7 +305,7 @@ Item {
                                             visible: !!modelData.previewIcon
                                             source: modelData.previewIcon ? (Theme.iconsPath + modelData.previewIcon) : ""
                                             sourceSize: Qt.size(16, 16)
-                                            layer.enabled: root.visible && !!modelData.previewIcon && !GamemodeService.gamemodeActive
+                                            layer.enabled: root.visible && !!modelData.previewIcon
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
                                                 colorizationColor: (canAdd && wCardHov.hovered) ? Theme.accent : Theme.text

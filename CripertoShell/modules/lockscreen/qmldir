@@ -13,10 +13,6 @@ EditableClock 1.0 widgets/EditableClock.qml
 EditableShape 1.0 widgets/EditableShape.qml
 EditableBattery 1.0 widgets/EditableBattery.qml
 EditableMedia 1.0 widgets/EditableMedia.qml
-singleton ColorUtils 1.0 ColorUtils.qml
-singleton LockGradientUtils 1.0 LockGradientUtils.qml
-singleton WidgetRegistry 1.0 widgets/WidgetRegistry.qml
-singleton TimeProvider 1.0 TimeProvider.qml
 WidgetWrapper 1.0 widgets/WidgetWrapper.qml
 PresetManager 1.0 editor/PresetManager.qml
 CanvasContextMenu 1.0 editor/CanvasContextMenu.qml
@@ -26,7 +22,6 @@ MarqueeSelection 1.0 editor/MarqueeSelection.qml
 SmartGuidesOverlay 1.0 editor/SmartGuidesOverlay.qml
 MaskLightboxModal 1.0 editor/MaskLightboxModal.qml
 PerspectiveTransform 1.0 widgets/PerspectiveTransform.qml
-singleton ShapeGeometryUtils 1.0 widgets/ShapeGeometryUtils.qml
 EditablePasswordInput 1.0 widgets/EditablePasswordInput.qml
 EditablePasswordSubmit 1.0 widgets/EditablePasswordSubmit.qml
 EditablePowerButton 1.0 widgets/EditablePowerButton.qml
@@ -35,17 +30,9 @@ EditableMediaButton 1.0 widgets/EditableMediaButton.qml
 EditableWeatherIcon 1.0 widgets/EditableWeatherIcon.qml
 MicroShapeRenderer 1.0 widgets/MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 widgets/CompositeGlyphRenderer.qml
-singleton LockBenchmark 1.0 LockBenchmark.qml
-singleton LockExpressionEngine 1.0 LockExpressionEngine.qml
 LockscreenObjectsLayer 1.0 LockscreenObjectsLayer.qml
 LockPropertyDriver 1.0 widgets/LockPropertyDriver.qml
 LockPropertyDriverImpl 1.0 widgets/LockPropertyDriverImpl.qml
 LockColorPropertyDriver 1.0 widgets/LockColorPropertyDriver.qml
-singleton LockStateStore 1.0 LockStateStore.qml
-singleton LockEnv 1.0 LockEnv.qml
-singleton LockActions 1.0 LockActions.qml
 AnimatedValue 1.0 widgets/AnimatedValue.qml
 AnimSlot 1.0 AnimSlot.qml
-singleton LockAnimSlots 1.0 LockAnimSlots.qml
-singleton LockClock 1.0 LockClock.qml
-singleton LockElementRegistry 1.0 LockElementRegistry.qml

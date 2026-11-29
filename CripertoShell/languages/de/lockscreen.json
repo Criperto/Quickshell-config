@@ -125,7 +125,10 @@
       "adjust_gradient_end": "Verlaufsende anpassen",
       "adjust_gradient_width": "Verlaufsbreite anpassen",
       "move_gradient_origin": "Verlaufsursprung verschieben",
-      "generic_action": "Aktion"
+      "generic_action": "Aktion",
+      "change_screen": "Zielbildschirm ändern",
+      "change_focus_mode": "Fokusmodus ändern",
+      "toggle_responsive": "Responsive Skalierung umschalten"
     },
     "depth_cutout": {
       "title": "Tiefeneffekt-Ausschnitt",
@@ -366,7 +369,10 @@
       "notify_pasted_n": "%1 Elemente eingefügt",
       "notify_pwd_shapes_only": "Nur Formen oder Untergruppen in Passwortformen erlaubt",
       "err_border_prefix": "Rahmen %1",
-      "toast_preset_saved": "Preset gespeichert!"
+      "toast_preset_saved": "Preset gespeichert!",
+      "msg_parse_fallback": "Preset '%1' konnte nicht gelesen werden; Sicherungskopie geladen",
+      "msg_external_change": "Preset extern geändert — ungespeicherte Änderungen behalten",
+      "msg_saved_recovered": "Aus Sicherung geladen; speichere als '%1' zum Schutz der beschädigten Datei"
     },
     "wpop": {
       "clock_24_n": "24h-Uhr",

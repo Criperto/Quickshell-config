@@ -14,6 +14,10 @@ Item {
     property var player: undefined
     property string scopeId: "@"
     property string objId: ""
+    property string screenName: ""
+    property real screenW: 0
+    property real screenH: 0
+    property bool isFocusedScreen: true
 
     readonly property string tgKey: "__tg|" + (objId || "anon") + "|" + propName
     readonly property string cyKey: "__cy|" + (objId || "anon") + "|" + propName
@@ -28,8 +32,10 @@ Item {
             var m = host.getMotion(propName)
             if (m) return m
         }
-        if (typeof LockscreenState !== "undefined" && LockscreenState.currentPreset && LockscreenState.currentPreset.meta && LockscreenState.currentPreset.meta.motionDefaults) {
-            var def = LockscreenState.currentPreset.meta.motionDefaults[propName] || LockscreenState.currentPreset.meta.motionDefaults["default"]
+        var st = (typeof LockEnv !== "undefined") ? LockEnv.activeStateRef : null
+        var meta = st ? (st.presetMeta || (st.currentPreset && st.currentPreset.meta)) : null
+        if (meta && meta.motionDefaults) {
+            var def = meta.motionDefaults[propName] || meta.motionDefaults["default"]
             if (def) return def
         }
         return null
@@ -161,7 +167,15 @@ Item {
         scopeId: driver.scopeId || "@",
         isHovered: driver.isHovered,
         isPressed: driver.isPressed,
-        baseValue: driver.baseValue
+        baseValue: driver.baseValue,
+        screenName: driver.screenName || "",
+        screenW: driver.screenW > 0 ? driver.screenW : LockEnv.screenW,
+        screenH: driver.screenH > 0 ? driver.screenH : LockEnv.screenH,
+        surfaceW: driver.screenW > 0 ? driver.screenW : LockEnv.screenW,
+        surfaceH: driver.screenH > 0 ? driver.screenH : LockEnv.screenH,
+        aspectRatio: (driver.screenW > 0 && driver.screenH > 0) ? (driver.screenW / driver.screenH) : (LockEnv.screenH > 0 ? LockEnv.screenW / LockEnv.screenH : 1.7778),
+        isPortrait: (driver.screenW > 0 && driver.screenH > 0) ? (driver.screenH > driver.screenW) : (LockEnv.screenH > LockEnv.screenW),
+        isFocusedScreen: driver.isFocusedScreen
     })
 
     function num(arg, fallback) {
@@ -171,6 +185,7 @@ Item {
     }
 
     readonly property bool _exprUsesTyping: Boolean(expression && (expression.indexOf("passwordLength") !== -1 || expression.indexOf("isTypingPassword") !== -1 || expression.indexOf("authState") !== -1))
+    readonly property bool _exprUsesSecond: Boolean(expression && (expression.indexOf("second") !== -1 || expression.indexOf("Second") !== -1 || expression.indexOf("dayProgress") !== -1))
 
     // Token Raíz: follow(expr, [motion])
     readonly property bool hasFollowToken: compiled !== null && compiled.follow !== null
@@ -178,6 +193,7 @@ Item {
         if (!hasFollowToken || compiled.follow.args.length === 0) return baseValue
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return num(compiled.follow.args[0], baseValue)
     }
@@ -353,12 +369,14 @@ Item {
         if (!hasWhenToken) return false
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         return LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver.evalContext)
     }
     readonly property real whenValTrue: {
         if (!hasWhenToken || compiled.whenToken.args.length <= 1) return 1.0
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver.evalContext)
     }
@@ -366,6 +384,7 @@ Item {
         if (!hasWhenToken || compiled.whenToken.args.length <= 2) return baseValue
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver.evalContext)
     }
@@ -627,6 +646,7 @@ Item {
         if (!hasMathFuncToken) return baseValue
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return LockExpressionEngine.evalNode(expression, driver.evalContext)
     }
@@ -738,9 +758,12 @@ Item {
     // Time Hands
     readonly property bool hasTimeToken: compiled !== null && (compiled.timeSecond || compiled.timeMinute || compiled.timeHour || compiled.timeHour24)
     readonly property real timeSecondVal: {
-        var s = LockEnv.second
-        var ms = (hasTimeToken && compiled.timeSecondSmooth) ? (LockEnv.millisecond || 0) : 0
-        return (s + ms / 1000.0) * 6.0
+        if (hasTimeToken && compiled.timeSecondSmooth) {
+            var _t = LockEnv.t
+            var d = new Date()
+            return (d.getSeconds() + d.getMilliseconds() / 1000.0) * 6.0
+        }
+        return LockEnv.second * 6.0
     }
     readonly property real timeMinuteVal: {
         var m = LockEnv.minute

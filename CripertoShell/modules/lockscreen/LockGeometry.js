@@ -66,6 +66,138 @@ function pivotOffset(pivotX, pivotY, width, height, rotDeg) {
     };
 }
 
+/**
+ * getScreenScaleFactors:
+ * Calcula factores de escala respecto a la resolución de referencia del preset (refW x refH).
+ * En Wayland, screen.width/height ya están en píxeles lógicos; nunca multiplicar por monitor.scale.
+ */
+function getScreenScaleFactors(sw, sh, refW, refH) {
+    var rw = (refW && refW > 0) ? Number(refW) : 1920.0;
+    var rh = (refH && refH > 0) ? Number(refH) : 1080.0;
+    var cw = (sw && sw > 0) ? Number(sw) : rw;
+    var ch = (sh && sh > 0) ? Number(sh) : rh;
+    var sx = cw / rw;
+    var sy = ch / rh;
+    return {
+        fitMin: Math.min(sx, sy),
+        height: sy,
+        width:  sx,
+        none:   1.0
+    };
+}
+
+function getEffectiveMonitorScale(obj, parentGroup, sw, sh, editorState) {
+    var refW = (editorState && editorState.refWidth > 0) ? editorState.refWidth : 1920.0;
+    var refH = (editorState && editorState.refHeight > 0) ? editorState.refHeight : 1080.0;
+    var isSel = Boolean(editorState && obj && editorState.selectedObjectId === obj.id);
+    var isGrpSel = Boolean(editorState && parentGroup && editorState.selectedObjectId === parentGroup.id);
+
+    var resp;
+    var mode;
+    if (parentGroup) {
+        resp = isGrpSel ? (editorState.responsiveScale ?? false) : (parentGroup.responsiveScale ?? false);
+        mode = isGrpSel ? (editorState.scaleMode ?? "fitMin") : (parentGroup.scaleMode ?? "fitMin");
+    } else if (obj) {
+        resp = isSel ? (editorState.responsiveScale ?? true) : (obj.responsiveScale ?? true);
+        mode = isSel ? (editorState.scaleMode ?? "fitMin") : (obj.scaleMode ?? "fitMin");
+    } else {
+        resp = true;
+        mode = "fitMin";
+    }
+
+    if (!resp || mode === "none") return 1.0;
+    var factors = getScreenScaleFactors(sw, sh, refW, refH);
+    if (mode === "height") return factors.height;
+    if (mode === "width") return factors.width;
+    return factors.fitMin;
+}
+
+function resolveTopLevelPos(item, isSel, sw, sh, editorState, animating) {
+    var monScale = getEffectiveMonitorScale(item, null, sw, sh, editorState);
+    var posMode = isSel ? (editorState.positionMode ?? "ratio") : (item ? (item.positionMode ?? "ratio") : "ratio");
+    var rawX, rawY;
+    if (posMode === "anchor") {
+        var ax = isSel ? (editorState.anchorX ?? 0.5) : (item ? (item.anchorX ?? 0.5) : 0.5);
+        var ay = isSel ? (editorState.anchorY ?? 0.5) : (item ? (item.anchorY ?? 0.5) : 0.5);
+        var ox = isSel ? (editorState.anchorOffsetX ?? 0.0) : (item ? (item.anchorOffsetX ?? 0.0) : 0.0);
+        var oy = isSel ? (editorState.anchorOffsetY ?? 0.0) : (item ? (item.anchorOffsetY ?? 0.0) : 0.0);
+        rawX = ax * sw + ox * monScale;
+        rawY = ay * sh + oy * monScale;
+    } else {
+        var rx = isSel ? (editorState.posX_ratio ?? 0.5) : (item ? (item.posX_ratio ?? 0.5) : 0.5);
+        var ry = isSel ? (editorState.posY_ratio ?? 0.5) : (item ? (item.posY_ratio ?? 0.5) : 0.5);
+        rawX = rx * sw;
+        rawY = ry * sh;
+    }
+    return {
+        x: animating ? rawX : Math.round(rawX),
+        y: animating ? rawY : Math.round(rawY),
+        monScale: monScale
+    };
+}
+
+function resolvePrimaryScreen(screens) {
+    if (!screens || screens.length === 0) return null;
+    for (var i = 0; i < screens.length; i++) {
+        var sc = screens[i];
+        if (sc && sc.x === 0 && sc.y === 0) return sc;
+    }
+    return screens[0];
+}
+
+function isScreenTargetMatch(targetScreen, sc, screens, targetScreenDesc, hMon) {
+    var ts = (targetScreen !== undefined && targetScreen !== null && targetScreen !== "") ? String(targetScreen) : "all";
+    if (ts === "all") return true;
+
+    var scList = screens || [];
+    var primarySc = resolvePrimaryScreen(scList);
+    var scName = (sc && sc.name) ? String(sc.name) : "";
+    var isPrimary = Boolean(primarySc && (sc === primarySc || (scName !== "" && primarySc.name && scName === primarySc.name)));
+
+    if (ts === "primary") return isPrimary;
+    if (ts === "secondary") {
+        if (scList.length > 1) {
+            var secSc = null;
+            for (var s = 0; s < scList.length; s++) {
+                if (scList[s] && scList[s] !== primarySc) { secSc = scList[s]; break; }
+            }
+            if (secSc) return (sc === secSc) || (scName !== "" && secSc.name && scName === secSc.name);
+        }
+        return isPrimary;
+    }
+    if (ts === "portrait") return Boolean(sc && sc.height > sc.width);
+    if (ts === "landscape") return Boolean(sc && sc.width >= sc.height);
+    if (scName !== "" && ts === scName) return true;
+
+    var exists = false;
+    for (var i = 0; i < scList.length; i++) {
+        if (scList[i] && scList[i].name === ts) {
+            exists = true;
+            break;
+        }
+    }
+    if (exists) return false;
+
+    if (targetScreenDesc && targetScreenDesc !== "") {
+        var scDesc = (sc && sc.description) ? String(sc.description) : ((hMon && hMon.description) ? String(hMon.description) : "");
+        var scModel = (sc && sc.model) ? String(sc.model) : ((hMon && hMon.model) ? String(hMon.model) : "");
+        if ((scDesc !== "" && scDesc === targetScreenDesc) || (scModel !== "" && scModel === targetScreenDesc)) {
+            return true;
+        }
+        for (var j = 0; j < scList.length; j++) {
+            var cand = scList[j];
+            if (!cand) continue;
+            var cd = cand.description ? String(cand.description) : "";
+            var cm = cand.model ? String(cand.model) : "";
+            if ((cd !== "" && cd === targetScreenDesc) || (cm !== "" && cm === targetScreenDesc)) {
+                return false;
+            }
+        }
+    }
+
+    return isPrimary;
+}
+
 function getGroupWorldPos(grp, screenW, screenH, editorState, isAnimating) {
     var sw = (screenW && screenW > 0) ? screenW : 1920;
     var sh = (screenH && screenH > 0) ? screenH : 1080;
@@ -77,17 +209,19 @@ function getGroupWorldPos(grp, screenW, screenH, editorState, isAnimating) {
             y: animating ? (sh * 0.5) : Math.round(sh * 0.5),
             rot: 0.0,
             scaleX: 1.0,
-            scaleY: 1.0
+            scaleY: 1.0,
+            monScale: 1.0
         };
     }
 
-    var isGrpSel = editorState && editorState.selectedObjectId === grp.id;
+    var isGrpSel = Boolean(editorState && editorState.selectedObjectId === grp.id);
     if (grp.groupId && editorState && typeof editorState.getObjectById === "function") {
         var p = editorState.getObjectById(grp.groupId);
         if (p) {
             var pPos = getGroupWorldPos(p, sw, sh, editorState, animating);
-            var offX = (isGrpSel ? (editorState.groupOffsetX ?? 0) : (grp.groupOffsetX ?? 0)) * pPos.scaleX;
-            var offY = (isGrpSel ? (editorState.groupOffsetY ?? 0) : (grp.groupOffsetY ?? 0)) * pPos.scaleY;
+            var pMonScale = (pPos.monScale !== undefined) ? pPos.monScale : 1.0;
+            var offX = (isGrpSel ? (editorState.groupOffsetX ?? 0) : (grp.groupOffsetX ?? 0)) * pPos.scaleX * pMonScale;
+            var offY = (isGrpSel ? (editorState.groupOffsetY ?? 0) : (grp.groupOffsetY ?? 0)) * pPos.scaleY * pMonScale;
             var rad = pPos.rot * (Math.PI / 180.0);
             var rotX = offX * Math.cos(rad) - offY * Math.sin(rad);
             var rotY = offX * Math.sin(rad) + offY * Math.cos(rad);
@@ -96,19 +230,16 @@ function getGroupWorldPos(grp, screenW, screenH, editorState, isAnimating) {
             var myRot = pPos.rot + (isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0));
             var mySx = pPos.scaleX * ((isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)));
             var mySy = pPos.scaleY * ((isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)));
-            return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy };
+            return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy, monScale: pMonScale };
         }
     }
 
-    var rx = isGrpSel ? (editorState.posX_ratio ?? 0.5) : (grp.posX_ratio ?? 0.5);
-    var ry = isGrpSel ? (editorState.posY_ratio ?? 0.5) : (grp.posY_ratio ?? 0.5);
+    var topPos = resolveTopLevelPos(grp, isGrpSel, sw, sh, editorState, animating);
     var rot = isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0);
     var sx = (isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0));
     var sy = (isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0));
-    var gx = animating ? (rx * sw) : Math.round(rx * sw);
-    var gy = animating ? (ry * sh) : Math.round(ry * sh);
 
-    return { x: gx, y: gy, rot: rot, scaleX: sx, scaleY: sy };
+    return { x: topPos.x, y: topPos.y, rot: rot, scaleX: sx, scaleY: sy, monScale: topPos.monScale };
 }
 
 function getObjectWorldPos(obj, screenW, screenH, editorState, isAnimating) {
@@ -122,36 +253,35 @@ function getObjectWorldPos(obj, screenW, screenH, editorState, isAnimating) {
             y: animating ? (sh * 0.5) : Math.round(sh * 0.5),
             rot: 0.0,
             scaleX: 1.0,
-            scaleY: 1.0
+            scaleY: 1.0,
+            monScale: 1.0
         };
     }
 
-    var isSel = editorState && editorState.selectedObjectId === obj.id;
+    var isSel = Boolean(editorState && editorState.selectedObjectId === obj.id);
     if (obj.groupId && editorState && typeof editorState.getObjectById === "function") {
         var grp = editorState.getObjectById(obj.groupId);
         if (grp) {
             var grpPos = getGroupWorldPos(grp, sw, sh, editorState, animating);
-            var offX = (isSel ? (editorState.groupOffsetX ?? 0) : (obj.groupOffsetX ?? 0)) * grpPos.scaleX;
-            var offY = (isSel ? (editorState.groupOffsetY ?? 0) : (obj.groupOffsetY ?? 0)) * grpPos.scaleY;
+            var gMonScale = (grpPos.monScale !== undefined) ? grpPos.monScale : 1.0;
+            var offX = (isSel ? (editorState.groupOffsetX ?? 0) : (obj.groupOffsetX ?? 0)) * grpPos.scaleX * gMonScale;
+            var offY = (isSel ? (editorState.groupOffsetY ?? 0) : (obj.groupOffsetY ?? 0)) * grpPos.scaleY * gMonScale;
             var rad = grpPos.rot * (Math.PI / 180.0);
             var rotX = offX * Math.cos(rad) - offY * Math.sin(rad);
             var rotY = offX * Math.sin(rad) + offY * Math.cos(rad);
             var wx = grpPos.x + (animating ? rotX : Math.round(rotX));
             var wy = grpPos.y + (animating ? rotY : Math.round(rotY));
-            return { x: wx, y: wy, rot: grpPos.rot, scaleX: grpPos.scaleX, scaleY: grpPos.scaleY };
+            return { x: wx, y: wy, rot: grpPos.rot, scaleX: grpPos.scaleX, scaleY: grpPos.scaleY, monScale: gMonScale };
         }
     }
 
-    var rx = isSel ? ((editorState.posX !== undefined ? editorState.posX / sw : editorState.posX_ratio) ?? 0.5) : (obj.posX_ratio ?? 0.5);
-    var ry = isSel ? ((editorState.posY !== undefined ? editorState.posY / sh : editorState.posY_ratio) ?? 0.5) : (obj.posY_ratio ?? 0.5);
-    var ox = animating ? (rx * sw) : Math.round(rx * sw);
-    var oy = animating ? (ry * sh) : Math.round(ry * sh);
-
+    var topPos = resolveTopLevelPos(obj, isSel, sw, sh, editorState, animating);
     return {
-        x: ox,
-        y: oy,
+        x: topPos.x,
+        y: topPos.y,
         rot: isSel ? (editorState.rotation ?? 0.0) : (obj.rotation ?? 0.0),
         scaleX: 1.0,
-        scaleY: 1.0
+        scaleY: 1.0,
+        monScale: topPos.monScale
     };
 }

@@ -382,7 +382,7 @@ Item {
                             width: 11; height: 11
                             source: Theme.iconsPath + "folder.svg"
                             sourceSize: Qt.size(11, 11)
-                            layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                            layer.enabled: root.visible
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
                         }
                         Text {
@@ -430,7 +430,7 @@ Item {
                             width: 11; height: 11
                             source: Theme.iconsPath + "add.svg"
                             sourceSize: Qt.size(11, 11)
-                            layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                            layer.enabled: root.visible
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: addBtnContainer.isPopoverOpen ? Theme.surface : Theme.accent }
                         }
                         Text {
@@ -564,7 +564,7 @@ Item {
                                 width: 10; height: 10
                                 source: Theme.iconsPath + "folder.svg"
                                 sourceSize: Qt.size(10, 10)
-                                layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                                layer.enabled: root.visible
                                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.surface }
                             }
                             Text {
@@ -595,7 +595,7 @@ Item {
                                 width: 10; height: 10
                                 source: Theme.iconsPath + "crop.svg"
                                 sourceSize: Qt.size(10, 10)
-                                layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                                layer.enabled: root.visible
                                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
                             }
                             Text {
@@ -636,7 +636,7 @@ Item {
                         width: 28; height: 28
                         source: Theme.iconsPath + "draft.svg"
                         sourceSize: Qt.size(28, 28)
-                        layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: root.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                     }
 
@@ -664,7 +664,7 @@ Item {
                                 width: 12; height: 12
                                 source: Theme.iconsPath + "add.svg"
                                 sourceSize: Qt.size(12, 12)
-                                layer.enabled: root.visible && !GamemodeService.gamemodeActive
+                                layer.enabled: root.visible
                                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                             }
                             Text {
@@ -753,7 +753,7 @@ Item {
                 width: 13; height: 13
                 source: Theme.iconsPath + "undo.svg"
                 sourceSize: Qt.size(13, 13)
-                layer.enabled: root.visible && root.isDraggingLayer && !GamemodeService.gamemodeActive
+                layer.enabled: root.visible && root.isDraggingLayer
                 layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
             }
             Text {
@@ -794,7 +794,7 @@ Item {
                 width: 13; height: 13
                 source: Theme.iconsPath + (root.dropIntent === "into_group" ? "folder.svg" : (root.dropIntent === "into_mask" ? "crop.svg" : (root.dropIntent === "extract" ? "undo.svg" : "drag-indicator.svg")))
                 sourceSize: Qt.size(13, 13)
-                layer.enabled: root.visible && root.isDraggingLayer && !GamemodeService.gamemodeActive
+                layer.enabled: root.visible && root.isDraggingLayer
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: root.dropIntent === "into_mask" ? Theme.warning : Theme.accent

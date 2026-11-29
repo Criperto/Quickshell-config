@@ -345,7 +345,7 @@ Item {
                         width: 11; height: 11
                         source: Theme.iconsPath + "close.svg"
                         sourceSize: Qt.size(11, 11)
-                        layer.enabled: studioRoot.visible && !GamemodeService.gamemodeActive
+                        layer.enabled: studioRoot.visible
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                     }
                     MouseArea {

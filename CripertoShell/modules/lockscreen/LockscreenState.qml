@@ -26,8 +26,15 @@ Item {
 
     // Propiedades de Selección y Filtros Multi-Pantalla
     property string targetScreen: "all"
+    property string targetScreenDesc: ""
     property string focusMode: "always"
     property bool responsiveScale: true
+    property string scaleMode: "fitMin"
+    property string positionMode: "ratio"
+    property real anchorX: 0.5
+    property real anchorY: 0.5
+    property real anchorOffsetX: 0.0
+    property real anchorOffsetY: 0.0
     property string previewFocusFilter: "all"
     property string layersFilterScreen: "all"
     property var clipboardObjects: []
@@ -49,6 +56,10 @@ Item {
     property string activePresetName: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset) ? LockscreenConfig.activePreset : "default"
 
     // Objetos y Capas
+    property int schemaVersion: 1
+    property real refWidth: 1920
+    property real refHeight: 1080
+    property var presetMeta: ({})
     property var objects: []
     property var _fastIdMap: ({})
     property int metaRevision: 0
@@ -575,11 +586,16 @@ Item {
             try {
                 var parsed = JSON.parse(txt)
                 if (parsed && Array.isArray(parsed.objects)) {
+                    PresetSanitizer.migratePreset(parsed)
                     root._loadStage = 0
                     root._presetLoadedOnce = true
+                    root.schemaVersion = Number(parsed.schemaVersion) || 1
+                    root.refWidth = (Number(parsed.refWidth) > 0) ? Number(parsed.refWidth) : 1920
+                    root.refHeight = (Number(parsed.refHeight) > 0) ? Number(parsed.refHeight) : 1080
+                    root.presetMeta = (parsed.meta && typeof parsed.meta === "object") ? parsed.meta : ({})
                     LockStateStore.replaceAll(parsed.state, parsed.objects)
                     LockAnimSlots.scanPreset(parsed.objects)
-                    LockEnv.scanForMediaProgress(parsed.objects)
+                    LockEnv.scanPresetDemands(parsed.objects)
                     root.objects = root.sanitizeObjects(parsed.objects)
                     if (parsed.name) {
                         root.activePresetName = parsed.name
@@ -600,10 +616,32 @@ Item {
         }
     }
 
+    onEnabledChanged: {
+        if (root.enabled) {
+            LockEnv.activeStateRef = root
+            if (root.objects && root.objects.length > 0) {
+                LockEnv.scanPresetDemands(root.objects)
+            }
+        } else if (LockEnv.activeStateRef === root) {
+            LockEnv.activeStateRef = null
+        }
+    }
+
     Component.onCompleted: {
-        if (!root.enabled) {
+        if (root.enabled) {
+            LockEnv.activeStateRef = root
+            if (root.objects && root.objects.length > 0) {
+                LockEnv.scanPresetDemands(root.objects)
+            }
+        } else {
             Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
         }
         LockBenchmark.log("LockscreenState", "Initialized - Preset: '" + root.activePresetName + "' (" + (root.objects ? root.objects.length : 0) + " objects currently loaded)")
+    }
+
+    Component.onDestruction: {
+        if (LockEnv.activeStateRef === root) {
+            LockEnv.activeStateRef = null
+        }
     }
 }

@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import CripertoShell 1.0
 
 Item {
     id: clock
@@ -9,10 +10,10 @@ Item {
     property bool active: (typeof LockEnv !== "undefined") ? LockEnv.lockActive : true
     property real _lastT: 0.0
 
-    readonly property bool running: active && LockEnv.animationsAllowed
+    readonly property bool running: active && LockEnv.animationsAllowed && LockEnv.needsContinuousClock
 
-    onActiveChanged: {
-        if (active) reset()
+    onRunningChanged: {
+        if (running) reset()
     }
 
     FrameAnimation {

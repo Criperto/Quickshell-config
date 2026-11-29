@@ -125,7 +125,10 @@
       "adjust_gradient_end": "调整渐变终点",
       "adjust_gradient_width": "调整渐变宽度",
       "move_gradient_origin": "移动渐变起点",
-      "generic_action": "操作"
+      "generic_action": "操作",
+      "change_screen": "更改目标屏幕",
+      "change_focus_mode": "更改聚焦模式",
+      "toggle_responsive": "切换响应式缩放"
     },
     "depth_cutout": {
       "title": "深度效果裁剪 (Depth Effect)",
@@ -366,7 +369,10 @@
       "notify_pasted_n": "已粘贴 %1 个元素",
       "notify_pwd_shapes_only": "密码图形内仅允许放置形状或子分组",
       "err_border_prefix": "边框 %1",
-      "toast_preset_saved": "预设已保存！"
+      "toast_preset_saved": "预设已保存！",
+      "msg_parse_fallback": "无法解析预设“%1”；已安全打开备份",
+      "msg_external_change": "预设已在外部被修改 — 已保留未保存的编辑",
+      "msg_saved_recovered": "从备用预设加载；正在另存为“%1”以保护损坏的文件"
     },
     "wpop": {
       "clock_24_n": "24小时时钟",

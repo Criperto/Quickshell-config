@@ -89,9 +89,10 @@ Item {
 
     property int contextRevision: 0
     property int typingRevision: 0
+    property int secondRevision: 0
     onHourChanged: contextRevision++
     onMinuteChanged: contextRevision++
-    onSecondChanged: contextRevision++
+    onSecondChanged: secondRevision++
     onHasCoverChanged: contextRevision++
     onHasMediaChanged: contextRevision++
     onIsAudioPlayingChanged: contextRevision++
@@ -112,7 +113,7 @@ Item {
     onNotifCountChanged: contextRevision++
     onIsDndChanged: contextRevision++
     onIsNightChanged: contextRevision++
-    onDayProgressChanged: contextRevision++
+    onDayProgressChanged: secondRevision++
     onWeatherTempChanged: contextRevision++
     onPasswordLengthChanged: typingRevision++
     onIsTypingPasswordChanged: typingRevision++
@@ -549,9 +550,9 @@ Item {
         return undefined
     }
 
-    function readElementProp(alias, propName) {
+    function readElementProp(alias, propName, screenName) {
         if (typeof LockElementRegistry !== "undefined" && typeof LockElementRegistry.readProp === "function") {
-            return LockElementRegistry.readProp(alias, propName)
+            return LockElementRegistry.readProp(alias, propName, screenName)
         }
         return undefined
     }

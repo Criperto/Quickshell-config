@@ -38,7 +38,15 @@ var _ALLOWED_QML_CTX_PROPS = {
     "isWidgetHovered": true,
     "isHovered": true,
     "isWidgetPressed": true,
-    "isPressed": true
+    "isPressed": true,
+    "screenName": true,
+    "screenW": true,
+    "screenH": true,
+    "surfaceW": true,
+    "surfaceH": true,
+    "aspectRatio": true,
+    "isPortrait": true,
+    "isFocusedScreen": true
 };
 
 var _ALLOWED_ELEM_PROPS = {
@@ -376,6 +384,27 @@ function makeContext(rawCtx, engineRef) {
             if (c.get && typeof c.get === "function") {
                 var v = c.get(name);
                 if (v !== undefined) return v;
+            }
+            if (name === "screenW" || name === "surfaceW") {
+                if (c.screenW !== undefined && c.screenW > 0) return c.screenW;
+                if (c.screenWidth !== undefined && c.screenWidth > 0) return c.screenWidth;
+            }
+            if (name === "screenH" || name === "surfaceH") {
+                if (c.screenH !== undefined && c.screenH > 0) return c.screenH;
+                if (c.screenHeight !== undefined && c.screenHeight > 0) return c.screenHeight;
+            }
+            if (name === "aspectRatio") {
+                var swLocal = (c.screenW > 0 ? c.screenW : c.screenWidth) || (engineRef ? engineRef.screenW : 1920);
+                var shLocal = (c.screenH > 0 ? c.screenH : c.screenHeight) || (engineRef ? engineRef.screenH : 1080);
+                return shLocal > 0 ? (swLocal / shLocal) : 1.7778;
+            }
+            if (name === "isPortrait") {
+                var swP = (c.screenW > 0 ? c.screenW : c.screenWidth) || (engineRef ? engineRef.screenW : 1920);
+                var shP = (c.screenH > 0 ? c.screenH : c.screenHeight) || (engineRef ? engineRef.screenH : 1080);
+                return (shP > swP) ? 1 : 0;
+            }
+            if (name === "isFocusedScreen" && c.isFocusedScreen !== undefined) {
+                return c.isFocusedScreen ? 1 : 0;
             }
             if (engineRef) {
                 if (name === "battery") return engineRef.batteryLevel ?? 85;
@@ -866,11 +895,13 @@ function evalDefaultFunction(name, argNodes, ctx) {
         var pName = argNodes[1].name || String(argNodes[1].value || evaluate(argNodes[1], ctx));
         if (_BLOCKED_IDENTIFIERS[pAlias] || _BLOCKED_IDENTIFIERS[pName]) return 0;
         if (ctx && ctx.engineRef && typeof ctx.engineRef.readElementProp === "function") {
-            var liveProp = ctx.engineRef.readElementProp(pAlias, pName);
+            var sName = (ctx.rawCtx && ctx.rawCtx.screenName) ? ctx.rawCtx.screenName : (ctx.screenName || "");
+            var liveProp = ctx.engineRef.readElementProp(pAlias, pName, sName);
             if (liveProp !== undefined) return liveProp;
         }
         if (typeof LockElementRegistry !== "undefined") {
-            return LockElementRegistry.readProp(pAlias, pName);
+            var regScreen = (ctx && ctx.rawCtx && ctx.rawCtx.screenName) ? ctx.rawCtx.screenName : (ctx && ctx.screenName ? ctx.screenName : "");
+            return LockElementRegistry.readProp(pAlias, pName, regScreen);
         }
         if (ctx && ctx.getProp && typeof ctx.getProp === "function") {
             return ctx.getProp(pAlias, pName);
