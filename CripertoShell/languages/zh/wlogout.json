@@ -4,5 +4,7 @@
     "lock": "锁定",
     "task_manager": "任务管理器"
   },
-  "hint": "按 Esc 取消"
+  "hint": "按 Esc 取消",
+  "confirm_countdown": "将在 %1 秒后执行",
+  "confirm_subhint": "再次点击立即执行 · 按 Esc 或点击空白处取消"
 }

@@ -4,5 +4,7 @@
     "lock": "ロック",
     "task_manager": "タスクマネージャー"
   },
-  "hint": "Escキーでキャンセル"
+  "hint": "Escキーでキャンセル",
+  "confirm_countdown": "%1秒後に実行",
+  "confirm_subhint": "もう一度クリックで即時実行・Esc または外をクリックでキャンセル"
 }

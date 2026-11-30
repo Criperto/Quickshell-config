@@ -26,6 +26,7 @@ Singleton {
     // boot). HYPRLAND_INSTANCE_SIGNATURE está disponible desde el arranque
     // del singleton.
     readonly property bool isHyprland: currentDesktop === "Hyprland" || !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
+    readonly property bool isUwsmSession: (Quickshell.env("UWSM_FINALIZE_VARNAMES") ?? "") !== ""
 
     Process {
         id: envDetect
@@ -617,7 +618,7 @@ Singleton {
             if (uiAction.exec) {
                 var cleanCmd = uiAction.exec.replace(/%[fFuUiIckK]/g, "").trim()
                 if (cleanCmd) {
-                    Hyprland.dispatch(_luaExecDispatch(cleanCmd))
+                    Hyprland.dispatch(_luaExecDispatch(_wrapUwsmShell(cleanCmd)))
                     return
                 }
             }
@@ -1749,11 +1750,18 @@ Singleton {
         return "hl.dsp.exec_cmd(\"" + escaped + "\")"
     }
 
+    function _wrapUwsmShell(cmd) {
+        if (!root.isUwsmSession) return cmd
+        var esc = cmd.replace(/'/g, "'\\''")
+        return "if command -v uwsm-app >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1; then exec uwsm-app -a criperto-app -- /bin/sh -c '" + esc + "'; else " + cmd + "; fi"
+    }
+
     function _doLaunchShell(cmd) {
+        var finalCmd = _wrapUwsmShell(cmd)
         if (root.isHyprland) {
-            Hyprland.dispatch(_luaExecDispatch(cmd))
+            Hyprland.dispatch(_luaExecDispatch(finalCmd))
         } else {
-            Quickshell.execDetached(["setsid", "-f", "/bin/sh", "-c", cmd])
+            Quickshell.execDetached(["setsid", "-f", "/bin/sh", "-c", finalCmd])
         }
     }
 
@@ -1794,6 +1802,9 @@ Singleton {
                 fullCmd = app.command.map(function(arg) {
                     return "'" + arg.replace(/'/g, "'\\''") + "'"
                 }).join(" ")
+            }
+            if (root.isUwsmSession) {
+                fullCmd = "if command -v uwsm-app >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1; then exec uwsm-app -- " + fullCmd + "; else exec " + fullCmd + "; fi"
             }
             Hyprland.dispatch(_luaExecDispatch(fullCmd))
         } else {

@@ -4,5 +4,7 @@
     "lock": "잠금",
     "task_manager": "작업 관리자"
   },
-  "hint": "취소하려면 Esc 키를 누르세요"
+  "hint": "취소하려면 Esc 키를 누르세요",
+  "confirm_countdown": "%1초 후 실행",
+  "confirm_subhint": "다시 클릭하여 즉시 실행 · Esc 또는 바깥 클릭으로 취소"
 }

@@ -69,10 +69,18 @@ cleanup_orphans() {
 if [[ "${1:-}" == "--restart" || "${1:-}" == "-r" ]]; then
     echo -e "\033[0;36m\033[1m⟳ Reiniciando proceso completo de Quickshell (quickshell -c CripertoShell -d)...\033[0m"
     cleanup_orphans
+    if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet cripertoshell.service 2>/dev/null; then
+        systemctl --user stop cripertoshell.service 2>/dev/null || true
+    fi
     killall quickshell 2>/dev/null || true
     sleep 0.6
     export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-    nohup quickshell -c CripertoShell -d >/dev/null 2>&1 &
+    if command -v uwsm >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1; then
+        systemctl --user import-environment QML_IMPORT_PATH 2>/dev/null || true
+        uwsm app -s s -t service -u cripertoshell.service -p PartOf=graphical-session.target -p After=graphical-session.target -- env QML_IMPORT_PATH="$QML_IMPORT_PATH" quickshell -c CripertoShell -d >/dev/null 2>&1 &
+    else
+        nohup quickshell -c CripertoShell -d >/dev/null 2>&1 &
+    fi
     sleep 0.8
     echo -e "\033[0;32m\033[1m✓ Daemon de Quickshell reiniciado con éxito.\033[0m"
     exit 0

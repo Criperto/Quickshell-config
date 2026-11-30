@@ -70,4 +70,10 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>
     [ "$HAS_ENV_LUA" -eq 1 ] && hyprctl reload 2>/dev/null || true
 fi
 
+# Propagar variables de cursor a systemd user si UWSM está activo
+if command -v uwsm >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1 && command -v systemctl >/dev/null 2>&1; then
+    XCURSOR_THEME="$THEME" XCURSOR_SIZE="$SIZE" HYPRCURSOR_THEME="$THEME" HYPRCURSOR_SIZE="$SIZE" \
+        systemctl --user import-environment XCURSOR_THEME XCURSOR_SIZE HYPRCURSOR_THEME HYPRCURSOR_SIZE 2>/dev/null || true
+fi
+
 echo "OK: cursor aplicado → $THEME ($SIZE px)"

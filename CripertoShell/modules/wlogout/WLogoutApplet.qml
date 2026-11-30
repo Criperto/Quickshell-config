@@ -34,6 +34,7 @@ Scope {
         root._open = true;
 
         if (loader.item) {
+            loader.item.cancelConfirmation();
             loader.item.refreshActiveScreen();
             Qt.callLater(function() {
                 if (root._open && root._openSeq === seq) {
@@ -46,6 +47,9 @@ Scope {
     function close() {
         if (!root._open && !root._animOpen) return;
 
+        if (loader.item) {
+            loader.item.cancelConfirmation();
+        }
         root._openSeq += 1;
         root._open = false;
         root._animOpen = false;

@@ -4,5 +4,7 @@
     "lock": "Lock",
     "task_manager": "Task manager"
   },
-  "hint": "Esc to cancel"
+  "hint": "Esc to cancel",
+  "confirm_countdown": "runs in %1s",
+  "confirm_subhint": "Click again to run now · Esc or click outside to cancel"
 }

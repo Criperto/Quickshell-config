@@ -13,46 +13,52 @@ Variants {
 
 	property list<LogoutButton> _defaultButtons: [
 		LogoutButton {
-			command: "systemctl poweroff"
-			keybind: Qt.Key_S
-			text:    I18n.t("lockscreen.power.shutdown")
-			icon:    "shutdown"
+			actionId:        "shutdown"
+			requiresConfirm: true
+			command:         "systemctl poweroff"
+			text:            I18n.t("lockscreen.power.shutdown")
+			icon:            "shutdown"
 		},
 
 		LogoutButton {
-			command: "systemctl reboot"
-			keybind: Qt.Key_R
-			text:    I18n.t("lockscreen.power.reboot")
-			icon:    "reboot"
+			actionId:        "reboot"
+			requiresConfirm: true
+			command:         "systemctl reboot"
+			text:            I18n.t("lockscreen.power.reboot")
+			icon:            "reboot"
 		},
 
 		LogoutButton {
-			command: "systemctl suspend"
-			keybind: Qt.Key_U
-			text:    I18n.t("lockscreen.power.suspend")
-			icon:    "suspend"
+			actionId:        "suspend"
+			requiresConfirm: true
+			command:         "systemctl suspend"
+			text:            I18n.t("lockscreen.power.suspend")
+			icon:            "suspend"
 		},
 
 		LogoutButton {
-			command: "loginctl lock-session"
-			keybind: Qt.Key_L
-			text:    I18n.t("wlogout.buttons.lock")
-			icon:    "lock"
+			actionId:        "lock"
+			requiresConfirm: false
+			command:         "loginctl lock-session"
+			text:            I18n.t("wlogout.buttons.lock")
+			icon:            "lock"
 		},
 
 		LogoutButton {
-			command: "uwsm stop; loginctl terminate-session $XDG_SESSION_ID"
-			keybind: Qt.Key_E
-			text:    I18n.t("lockscreen.power.logout")
-			icon:    "logout"
+			actionId:        "logout"
+			requiresConfirm: true
+			command:         "if command -v uwsm >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1; then exec uwsm stop; else exec loginctl terminate-session \"${XDG_SESSION_ID:-}\"; fi"
+			text:            I18n.t("lockscreen.power.logout")
+			icon:            "logout"
 		},
 
 		LogoutButton {
-			command:   HyprlandConfig.taskManager
-			keybind:   Qt.Key_T
-			text:      I18n.t("wlogout.buttons.task_manager")
-			icon:      "settings"
-			isSpecial: true
+			actionId:        "task_manager"
+			requiresConfirm: false
+			command:         HyprlandConfig.taskManager
+			text:            I18n.t("wlogout.buttons.task_manager")
+			icon:            "settings"
+			isSpecial:       true
 		}
 	]
 
@@ -81,6 +87,76 @@ Variants {
 			}
 		}
 		return null;
+	}
+
+	// Estado de confirmación diferida (30 s) para los botones destructivos/de sesión
+	property var pendingButton: null
+	property int remainingSeconds: 30
+	readonly property bool hasPendingConfirm: root.pendingButton !== null
+
+	function armConfirmation(btn) {
+		if (!btn) return;
+		root.pendingButton = btn;
+		root.remainingSeconds = 30;
+		root._confirmTimer.restart();
+	}
+
+	function cancelConfirmation() {
+		root._confirmTimer.stop();
+		if (root.pendingButton !== null) {
+			root.pendingButton = null;
+		}
+		root.remainingSeconds = 30;
+	}
+
+	function activateButton(btn) {
+		if (!btn) return;
+		if (btn.requiresConfirm) {
+			if (root.pendingButton === btn) {
+				root.cancelConfirmation();
+				btn.exec();
+				root.requestClose();
+			} else {
+				root.armConfirmation(btn);
+			}
+		} else {
+			root.cancelConfirmation();
+			btn.exec();
+			root.requestClose();
+		}
+	}
+
+	readonly property Timer _confirmTimer: Timer {
+		interval: 1000
+		repeat: true
+		running: root.open && root.hasPendingConfirm
+		onTriggered: {
+			if (!root.open || !root.pendingButton) {
+				stop();
+				return;
+			}
+			if (root.remainingSeconds > 1) {
+				root.remainingSeconds -= 1;
+			} else {
+				var btn = root.pendingButton;
+				root.cancelConfirmation();
+				if (btn) {
+					btn.exec();
+					root.requestClose();
+				}
+			}
+		}
+	}
+
+	onOpenChanged: {
+		if (!root.open) {
+			root.cancelConfirmation();
+		}
+	}
+
+	Component.onDestruction: {
+		root._confirmTimer.stop();
+		root.pendingButton = null;
 	}
 
 	// Radio base de esquinas basado en HyprlandConfig.rounding (máximo 60px antes de escalar)
@@ -116,7 +192,7 @@ Variants {
 
 	property string activeScreenName: resolveFocusedScreenName()
 
-	Connections {
+	readonly property Connections _hyprConn: Connections {
 		target: (typeof HyprlandEvents !== "undefined") ? HyprlandEvents : null
 		enabled: root.open
 		function onFocusedMonChanged() {
@@ -125,6 +201,7 @@ Variants {
 	}
 
 	function requestClose() {
+		root.cancelConfirmation();
 		if (!root.open) return;
 		root.closeRequested();
 	}
@@ -159,7 +236,9 @@ Variants {
 		readonly property int cardSpacing: Math.max(8, Math.round(22 * uiScale))
 		readonly property int labelGap: Math.max(6, Math.round(12 * uiScale))
 		readonly property int labelFontSize: Math.max(12, Math.round(Theme.fontSizeTitleLarge * resScale * fitScale))
+		readonly property int subHintFontSize: Math.max(11, Math.round(Theme.fontSizeSmall * resScale * fitScale))
 		readonly property int labelMaxWidth: cardSize + cardSpacing - Math.max(4, Math.round(6 * uiScale))
+		readonly property int labelReserveHeight: Math.round(labelFontSize * 2.6)
 
 		readonly property int taskFontSize: Math.max(11, Math.round(Theme.fontSizeTitle * resScale * fitScale))
 		readonly property int taskIconSize: Math.max(14, Math.round(20 * uiScale))
@@ -172,8 +251,33 @@ Variants {
 
 		function syncFocus() {
 			if (w.visible && w.isCurrentScreen && root.open) {
-				contentItem.forceActiveFocus();
+				keyScope.forceActiveFocus();
+				Qt.callLater(function() {
+					if (w.visible && w.isCurrentScreen && root.open) {
+						keyScope.forceActiveFocus();
+					}
+				});
+			} else if (!w.visible && w.activeFocusItem) {
+				w.activeFocusItem.focus = false;
 			}
+		}
+
+		function moveCardFocus(delta: int) {
+			var count = cardsRepeater.count;
+			if (count <= 0) return;
+			var currentIdx = -1;
+			for (var i = 0; i < count; i++) {
+				var it = cardsRepeater.itemAt(i);
+				if (it && it.activeFocus) {
+					currentIdx = i;
+					break;
+				}
+			}
+			var nextIdx = (currentIdx === -1)
+				? (delta >= 0 ? 0 : count - 1)
+				: (currentIdx + delta + count) % count;
+			var target = cardsRepeater.itemAt(nextIdx);
+			if (target) target.forceActiveFocus();
 		}
 
 		onIsCurrentScreenChanged: syncFocus()
@@ -188,15 +292,18 @@ Variants {
 
 		exclusionMode:               ExclusionMode.Ignore
 		WlrLayershell.layer:         WlrLayer.Overlay
-		WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+		WlrLayershell.keyboardFocus: (root.windowVisible && w.isCurrentScreen) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 		WlrLayershell.namespace:     "wlogout"
 
 		color: "transparent"
 
 		anchors { top: true; left: true; bottom: true; right: true }
 
-		contentItem {
+		FocusScope {
+			id: keyScope
+			anchors.fill: parent
 			focus: true
+
 			Keys.onPressed: event => {
 				if (!root.open) {
 					event.accepted = false;
@@ -205,21 +312,30 @@ Variants {
 
 				if (event.key === Qt.Key_Escape) {
 					event.accepted = true;
-					root.requestClose();
-				} else if ((event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0) {
-					var list = root.effectiveButtons;
-					for (let i = 0; i < list.length; i++) {
-						const btn = list[i];
-						if (btn && btn.keybind !== null && event.key === btn.keybind) {
-							event.accepted = true;
-							btn.exec();
-							root.requestClose();
-							return;
-						}
+					if (root.hasPendingConfirm) {
+						root.cancelConfirmation();
+					} else {
+						root.requestClose();
 					}
+					return;
+				}
+
+				if (root.hasPendingConfirm) {
+					if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+						event.accepted = true;
+						root.activateButton(root.pendingButton);
+					}
+					return;
+				}
+
+				if (event.key === Qt.Key_Left) {
+					event.accepted = true;
+					w.moveCardFocus(-1);
+				} else if (event.key === Qt.Key_Right) {
+					event.accepted = true;
+					w.moveCardFocus(1);
 				}
 			}
-		}
 
 		// Fondo oscurecido al 50% de negro con fade suave
 		Rectangle {
@@ -233,7 +349,7 @@ Variants {
 				NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
 			}
 
-			// Clic fuera del panel cierra + hover detecta cambio de pantalla del puntero
+			// Clic fuera del panel cancela confirmación pendiente (sin cerrar) o cierra si no hay confirmación
 			MouseArea {
 				id: backgroundArea
 				anchors.fill: parent
@@ -244,7 +360,13 @@ Variants {
 						root.activeScreenName = modelData.name;
 					}
 				}
-				onClicked: root.requestClose()
+				onClicked: {
+					if (root.hasPendingConfirm) {
+						root.cancelConfirmation();
+					} else {
+						root.requestClose();
+					}
+				}
 			}
 		}
 
@@ -252,8 +374,8 @@ Variants {
 		Item {
 			id: centerContainer
 			anchors.centerIn: parent
-			width: cardsRow.implicitWidth
-			height: cardsRow.implicitHeight
+			width: cardsRow.width
+			height: cardsRow.height
 
 			opacity: (w.isCurrentScreen && root.open) ? 1.0 : 0.0
 			visible: opacity > 0.001
@@ -264,30 +386,71 @@ Variants {
 				NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
 			}
 
-			Row {
+			Item {
 				id: cardsRow
-				spacing: w.cardSpacing
+				width: root.normalButtons.length * w.cardSize + Math.max(0, root.normalButtons.length - 1) * w.cardSpacing
+				height: w.cardSize + w.labelGap + w.labelReserveHeight
 				anchors.centerIn: parent
 
 				Repeater {
+					id: cardsRepeater
 					model: root.normalButtons
 
 					delegate: Item {
 						id: buttonItem
-						width: w.cardSize
-						height: cardBox.height + w.labelGap + labelText.implicitHeight
-						activeFocusOnTab: root.open && w.isCurrentScreen
-
-						readonly property bool isHovered: root.open && btnHover.containsMouse
-						readonly property bool isPressed: root.open && btnHover.pressed
 						readonly property var btnData: modelData
+						readonly property bool isPending: root.pendingButton !== null && root.pendingButton === btnData
+						readonly property bool isHiddenByPending: root.hasPendingConfirm && !isPending
+						readonly property real restX: index * (w.cardSize + w.cardSpacing)
+						readonly property real centerX: Math.round((cardsRow.width - width) / 2)
+
+						property bool _animateX: false
+						Connections {
+							target: root
+							function onOpenChanged() {
+								if (root.open) {
+									Qt.callLater(function() {
+										if (root.open) buttonItem._animateX = true;
+									});
+								} else {
+									buttonItem._animateX = false;
+								}
+							}
+						}
+
+						x: isPending ? centerX : restX
+						y: 0
+						z: isPending ? 10 : 0
+						width: w.cardSize
+						height: cardBox.height + w.labelGap + labelContainer.height
+
+						opacity: isHiddenByPending ? 0.0 : 1.0
+						enabled: root.open && !isHiddenByPending
+						activeFocusOnTab: root.open && w.isCurrentScreen && !isHiddenByPending
+
+						Behavior on x {
+							enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && buttonItem._animateX
+							SpringAnimation {
+								spring: 10.0
+								damping: 0.65
+								mass: 1.0
+								epsilon: 0.25
+							}
+						}
+
+						Behavior on opacity {
+							enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+							NumberAnimation { duration: 200; easing.type: Easing.OutQuad }
+						}
+
+						readonly property bool isHovered: root.open && !isHiddenByPending && btnHover.containsMouse
+						readonly property bool isPressed: root.open && !isHiddenByPending && btnHover.pressed
 
 						Keys.onPressed: event => {
-							if (!root.open) return;
+							if (!root.open || isHiddenByPending) return;
 							if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
 								if (btnData) {
-									btnData.exec();
-									root.requestClose();
+									root.activateButton(btnData);
 								}
 								event.accepted = true;
 							}
@@ -301,23 +464,28 @@ Variants {
 							anchors.horizontalCenter: parent.horizontalCenter
 							radius: w.scaledRadius
 							color: buttonItem.isHovered ? Theme.accent : Theme.surfaceCard
-							border.width: buttonItem.activeFocus ? 2 : 0
-							border.color: buttonItem.activeFocus
-								? (buttonItem.isHovered ? Theme.textOn(Theme.accent) : Theme.borderFocus)
-								: "transparent"
+							border.width: (buttonItem.activeFocus || buttonItem.isPending) ? 2 : 0
+							border.color: buttonItem.isPending
+								? (buttonItem.isHovered ? Theme.textOn(Theme.accent) : Theme.accent)
+								: (buttonItem.activeFocus
+									? (buttonItem.isHovered ? Theme.textOn(Theme.accent) : Theme.borderFocus)
+									: "transparent")
 
 							Behavior on color {
 								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 								ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
 							}
 
-							scale: buttonItem.isPressed ? 0.95 : (buttonItem.isHovered ? 1.08 : 1.0)
+							scale: buttonItem.isPending
+								? (buttonItem.isPressed ? 1.22 : (buttonItem.isHovered ? 1.32 : 1.28))
+								: (buttonItem.isPressed ? 0.95 : (buttonItem.isHovered ? 1.08 : 1.0))
+
 							Behavior on scale {
 								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 								SpringAnimation {
-									spring: 8.5
-									damping: 0.90
-									mass: 0.50
+									spring: 10.0
+									damping: 0.65
+									mass: 1.0
 									epsilon: 0.005
 								}
 							}
@@ -341,7 +509,9 @@ Variants {
 									source: btnIcon
 									anchors.fill: btnIcon
 									colorization: 1.0
-									colorizationColor: buttonItem.isHovered ? Theme.textOn(Theme.accent) : Theme.foreground
+									colorizationColor: buttonItem.isHovered
+										? Theme.textOn(Theme.accent)
+										: (buttonItem.isPending ? Theme.accent : Theme.foreground)
 									Behavior on colorizationColor {
 										enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 										ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
@@ -350,40 +520,108 @@ Variants {
 							}
 						}
 
-						Text {
-							id: labelText
+						Item {
+							id: labelContainer
 							anchors.top: cardBox.bottom
-							anchors.topMargin: w.labelGap
+							anchors.topMargin: w.labelGap + (buttonItem.isPending ? Math.round(w.cardSize * 0.22) : 0)
 							anchors.horizontalCenter: cardBox.horizontalCenter
-							width: w.labelMaxWidth
-							horizontalAlignment: Text.AlignHCenter
-							wrapMode: Text.WordWrap
+							width: buttonItem.isPending
+								? Math.min(Math.round(w.screenW * 0.86), Math.max(w.labelMaxWidth, Math.max(pendingRow.implicitWidth, subHintText.implicitWidth)))
+								: w.labelMaxWidth
+							height: buttonItem.isPending ? pendingCol.implicitHeight : normalLabelText.implicitHeight
 
-							text: btnData ? (btnData.text + (btnData.keybind !== null ? " [" + String.fromCharCode(btnData.keybind).toUpperCase() + "]" : "")) : ""
-							color: buttonItem.isHovered ? Theme.accent : Theme.foreground
-							font.family: Theme.fontFamily
-							font.pixelSize: w.labelFontSize
-							font.weight: Font.Medium
+							Behavior on anchors.topMargin {
+								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && buttonItem._animateX
+								SpringAnimation {
+									spring: 10.0
+									damping: 0.65
+									mass: 1.0
+									epsilon: 0.25
+								}
+							}
 
-							Behavior on color {
-								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-								ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
+							Text {
+								id: normalLabelText
+								anchors.horizontalCenter: parent.horizontalCenter
+								width: w.labelMaxWidth
+								horizontalAlignment: Text.AlignHCenter
+								wrapMode: Text.WordWrap
+								visible: !buttonItem.isPending
+								opacity: buttonItem.isPending ? 0.0 : 1.0
+
+								text: btnData ? btnData.text : ""
+								color: buttonItem.isHovered ? Theme.accent : Theme.foreground
+								font.family: Theme.fontFamily
+								font.pixelSize: w.labelFontSize
+								font.weight: Font.Medium
+
+								Behavior on color {
+									enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+									ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
+								}
+							}
+
+							Column {
+								id: pendingCol
+								anchors.horizontalCenter: parent.horizontalCenter
+								spacing: Math.round(6 * w.uiScale)
+								visible: buttonItem.isPending
+								opacity: buttonItem.isPending ? 1.0 : 0.0
+
+								Behavior on opacity {
+									enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+									NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
+								}
+
+								Row {
+									id: pendingRow
+									anchors.horizontalCenter: parent.horizontalCenter
+									spacing: Math.round(8 * w.uiScale)
+
+									Text {
+										text: btnData ? btnData.text : ""
+										color: buttonItem.isHovered ? Theme.accent : Theme.foreground
+										font.family: Theme.fontFamily
+										font.pixelSize: w.labelFontSize
+										font.weight: Font.DemiBold
+									}
+
+									Text {
+										text: "· " + I18n.t("wlogout.confirm_countdown", "se ejecutará en %1 s").replace("%1", root.remainingSeconds)
+										color: Theme.accent
+										font.family: Theme.fontFamily
+										font.pixelSize: w.labelFontSize
+										font.weight: Font.Medium
+									}
+								}
+
+								Text {
+									id: subHintText
+									anchors.horizontalCenter: parent.horizontalCenter
+									width: Math.min(implicitWidth, Math.round(w.screenW * 0.86))
+									horizontalAlignment: Text.AlignHCenter
+									wrapMode: Text.WordWrap
+									text: I18n.t("wlogout.confirm_subhint", "Clic de nuevo para ejecutar ahora · Esc o clic afuera para cancelar")
+									color: Theme.muted
+									font.family: Theme.fontFamily
+									font.pixelSize: w.subHintFontSize
+								}
 							}
 						}
 
 						MouseArea {
 							id: btnHover
-							anchors.top: parent.top
-							anchors.bottom: parent.bottom
-							anchors.horizontalCenter: parent.horizontalCenter
-							width: Math.max(parent.width, labelText.contentWidth)
-							enabled: root.open
+							anchors.top: cardBox.top
+							anchors.topMargin: buttonItem.isPending ? -Math.round(w.cardSize * 0.14) : 0
+							anchors.bottom: labelContainer.bottom
+							anchors.horizontalCenter: cardBox.horizontalCenter
+							width: buttonItem.isPending ? Math.round(w.cardSize * 1.28) : w.cardSize
+							enabled: root.open && !buttonItem.isHiddenByPending
 							hoverEnabled: true
 							cursorShape: Qt.PointingHandCursor
 							onClicked: {
 								if (btnData) {
-									btnData.exec();
-									root.requestClose();
+									root.activateButton(btnData);
 								}
 							}
 						}
@@ -392,34 +630,33 @@ Variants {
 			}
 		}
 
-		// Botón inferior independiente: Administrador de tareas [T]
+		// Botón inferior independiente: Administrador de tareas
 		Item {
 			id: taskManagerContainer
 			anchors.horizontalCenter: parent.horizontalCenter
 			anchors.bottom: parent.bottom
 			anchors.bottomMargin: w.bottomEdgeGap
-			activeFocusOnTab: root.open && w.isCurrentScreen && taskBtn !== null
+			activeFocusOnTab: root.open && w.isCurrentScreen && taskBtn !== null && !root.hasPendingConfirm
 
 			readonly property var taskBtn: root.specialButton
-			readonly property bool isHovered: root.open && taskHover.containsMouse
-			readonly property bool isPressed: root.open && taskHover.pressed
+			readonly property bool isHovered: root.open && !root.hasPendingConfirm && taskHover.containsMouse
+			readonly property bool isPressed: root.open && !root.hasPendingConfirm && taskHover.pressed
 
 			Keys.onPressed: event => {
-				if (!root.open || !taskBtn) return;
+				if (!root.open || !taskBtn || root.hasPendingConfirm) return;
 				if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-					taskBtn.exec();
-					root.requestClose();
+					root.activateButton(taskBtn);
 					event.accepted = true;
 				}
 			}
 
 			visible: taskBtn !== null && opacity > 0.001
-			opacity: (w.isCurrentScreen && root.open && taskBtn !== null) ? 1.0 : 0.0
-			enabled: w.isCurrentScreen && root.open && taskBtn !== null
+			opacity: (w.isCurrentScreen && root.open && taskBtn !== null && !root.hasPendingConfirm) ? 1.0 : 0.0
+			enabled: w.isCurrentScreen && root.open && taskBtn !== null && !root.hasPendingConfirm
 
 			Behavior on opacity {
 				enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-				NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
+				NumberAnimation { duration: 200; easing.type: Easing.OutQuad }
 			}
 
 			width: Math.min(Math.round(w.screenW * 0.92), taskRow.implicitWidth + w.taskPadX * 2)
@@ -444,9 +681,9 @@ Variants {
 				Behavior on scale {
 					enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 					SpringAnimation {
-						spring: 8.5
-						damping: 0.90
-						mass: 0.50
+						spring: 10.0
+						damping: 0.65
+						mass: 1.0
 						epsilon: 0.005
 					}
 				}
@@ -487,7 +724,7 @@ Variants {
 						anchors.verticalCenter: parent.verticalCenter
 						width: Math.min(implicitWidth, Math.max(80, Math.round(w.screenW * 0.92) - w.taskPadX * 2 - w.taskIconSize - w.taskSpacing))
 						elide: Text.ElideRight
-						text: (taskManagerContainer.taskBtn ? taskManagerContainer.taskBtn.text : "") + (taskManagerContainer.taskBtn && taskManagerContainer.taskBtn.keybind !== null ? " [" + String.fromCharCode(taskManagerContainer.taskBtn.keybind).toUpperCase() + "]" : "")
+						text: taskManagerContainer.taskBtn ? taskManagerContainer.taskBtn.text : ""
 						color: taskManagerContainer.isHovered ? Theme.textOn(Theme.accent) : Theme.foreground
 						font.family: Theme.fontFamily
 						font.pixelSize: w.taskFontSize
@@ -503,17 +740,17 @@ Variants {
 				MouseArea {
 					id: taskHover
 					anchors.fill: parent
-					enabled: root.open
+					enabled: root.open && !root.hasPendingConfirm
 					hoverEnabled: true
 					cursorShape: Qt.PointingHandCursor
 					onClicked: {
 						if (taskManagerContainer.taskBtn) {
-							taskManagerContainer.taskBtn.exec();
-							root.requestClose();
+							root.activateButton(taskManagerContainer.taskBtn);
 						}
 					}
 				}
 			}
+		}
 		}
 	}
 }

@@ -4,5 +4,7 @@
     "lock": "Khóa",
     "task_manager": "Trình quản lý tác vụ"
   },
-  "hint": "Nhấn Esc để hủy"
+  "hint": "Nhấn Esc để hủy",
+  "confirm_countdown": "sẽ chạy sau %1 giây",
+  "confirm_subhint": "Nhấn lại để chạy ngay · Esc hoặc nhấn ra ngoài để hủy"
 }

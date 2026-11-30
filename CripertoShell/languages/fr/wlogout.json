@@ -4,5 +4,7 @@
     "lock": "Verrouiller",
     "task_manager": "Gestionnaire des tâches"
   },
-  "hint": "Échap pour annuler"
+  "hint": "Échap pour annuler",
+  "confirm_countdown": "s’exécutera dans %1 s",
+  "confirm_subhint": "Cliquez à nouveau pour exécuter maintenant · Échap ou clic extérieur pour annuler"
 }
