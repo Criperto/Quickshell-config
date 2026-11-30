@@ -4,5 +4,7 @@
     "lock": "",
     "task_manager": ""
   },
-  "hint": ""
+  "hint": "",
+  "confirm_countdown": "",
+  "confirm_subhint": ""
 }

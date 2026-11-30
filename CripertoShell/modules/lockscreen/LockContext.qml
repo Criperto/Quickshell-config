@@ -230,7 +230,7 @@ Scope {
 		} else if (action === "suspend") {
 			cmd = ["systemctl", "suspend"]
 		} else if (action === "logout") {
-			cmd = ["sh", "-c", "uwsm stop || loginctl terminate-session \"$XDG_SESSION_ID\""]
+			cmd = ["sh", "-c", "if command -v uwsm >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1; then exec uwsm stop; else exec loginctl terminate-session \"${XDG_SESSION_ID:-}\"; fi"]
 		}
 
 		if (cmd.length > 0) {

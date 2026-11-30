@@ -4,5 +4,7 @@
     "lock": "Sperren",
     "task_manager": "Task-Manager"
   },
-  "hint": "Esc zum Abbrechen"
+  "hint": "Esc zum Abbrechen",
+  "confirm_countdown": "wird in %1 s ausgeführt",
+  "confirm_subhint": "Erneut klicken zum sofortigen Ausführen · Esc oder Klick außerhalb zum Abbrechen"
 }

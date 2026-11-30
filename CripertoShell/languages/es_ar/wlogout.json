@@ -4,5 +4,7 @@
     "lock": "Bloquear",
     "task_manager": "Administrador de tareas"
   },
-  "hint": "Esc para cancelar"
+  "hint": "Esc para cancelar",
+  "confirm_countdown": "se ejecutará en %1 s",
+  "confirm_subhint": "Clic de nuevo para ejecutar ahora · Esc o clic afuera para cancelar"
 }
