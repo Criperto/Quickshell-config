@@ -858,22 +858,23 @@ Item {
                 }
             }
 
+            readonly property real geomScaleFactor: Math.min(sX * uS * pScale * effMonScale, sY * uS * pScale * effMonScale)
             readonly property string sType: isMaskSelected ? editorState.shapeType : (modelData.shapeType ?? "rectangle")
             readonly property bool radIndep: isMaskSelected ? editorState.radiusIndependent : (modelData.radiusIndependent ?? false)
-            readonly property real radUni: isMaskSelected ? editorState.radiusUniform : (modelData.radiusUniform ?? 16.0)
-            readonly property real radTL: isMaskSelected ? editorState.radiusTopLeft : (modelData.radiusTopLeft ?? radUni)
-            readonly property real radTR: isMaskSelected ? editorState.radiusTopRight : (modelData.radiusTopRight ?? radUni)
-            readonly property real radBR: isMaskSelected ? editorState.radiusBottomRight : (modelData.radiusBottomRight ?? radUni)
-            readonly property real radBL: isMaskSelected ? editorState.radiusBottomLeft : (modelData.radiusBottomLeft ?? radUni)
+            readonly property real radUni: (isMaskSelected ? editorState.radiusUniform : (modelData.radiusUniform ?? 16.0)) * geomScaleFactor
+            readonly property real radTL: (isMaskSelected ? editorState.radiusTopLeft : (modelData.radiusTopLeft ?? (modelData.radiusUniform ?? 16.0))) * geomScaleFactor
+            readonly property real radTR: (isMaskSelected ? editorState.radiusTopRight : (modelData.radiusTopRight ?? (modelData.radiusUniform ?? 16.0))) * geomScaleFactor
+            readonly property real radBR: (isMaskSelected ? editorState.radiusBottomRight : (modelData.radiusBottomRight ?? (modelData.radiusUniform ?? 16.0))) * geomScaleFactor
+            readonly property real radBL: (isMaskSelected ? editorState.radiusBottomLeft : (modelData.radiusBottomLeft ?? (modelData.radiusUniform ?? 16.0))) * geomScaleFactor
 
             readonly property int polySides: isMaskSelected ? editorState.polygonSides : (modelData.polygonSides ?? 3)
-            readonly property real polyRadius: isMaskSelected ? editorState.polygonRadius : (modelData.polygonRadius ?? 0.0)
+            readonly property real polyRadius: (isMaskSelected ? editorState.polygonRadius : (modelData.polygonRadius ?? 0.0)) * geomScaleFactor
             readonly property real cStart: isMaskSelected ? editorState.circleStart : (modelData.circleStart ?? 0.0)
             readonly property real cSweep: isMaskSelected ? editorState.circleSweep : (modelData.circleSweep ?? 360.0)
             readonly property real cRatio: isMaskSelected ? editorState.circleRatio : (modelData.circleRatio ?? 0.0)
             readonly property int sPoints: isMaskSelected ? editorState.starPoints : (modelData.starPoints ?? 5)
             readonly property real sRatio: isMaskSelected ? editorState.starRatio : (modelData.starRatio ?? 0.382)
-            readonly property real sRadius: isMaskSelected ? editorState.starRadius : (modelData.starRadius ?? 0.0)
+            readonly property real sRadius: (isMaskSelected ? editorState.starRadius : (modelData.starRadius ?? 0.0)) * geomScaleFactor
 
             readonly property var maskFillGradient: isMaskSelected ? editorState.gradient : (modelData ? (modelData.gradient || null) : null)
             readonly property bool hasMaskFillGradient: Boolean(!stencilItem.isWpMask && stencilItem.maskFillGradient && stencilItem.maskFillGradient.enabled)

@@ -8,6 +8,7 @@ Item {
     required property real curW
     required property real curH
     required property real gizmoScale
+    property bool hasDynamicPosExpr: false
 
     visible: stateRef && stateRef.isInteracting
     anchors.horizontalCenter: parent.horizontalCenter
@@ -92,6 +93,13 @@ Item {
                 visible: !hudRow.isShapeParam
                 text: "Rot: " + Math.round(hudAssembly.stateRef.rotation) + "°"
                 color: Theme.color2 || Theme.accent
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+            Text { visible: !hudRow.isShapeParam && hudAssembly.hasDynamicPosExpr; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+            Text {
+                visible: !hudRow.isShapeParam && hudAssembly.hasDynamicPosExpr
+                text: I18n.t("lockscreen.editor.hud.fx_pos_controlled", "[fx] Controlled by expression")
+                color: Theme.warning
                 font { pixelSize: 10; bold: true; family: Theme.fontFamily }
             }
         }

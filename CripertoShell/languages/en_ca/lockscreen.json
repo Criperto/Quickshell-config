@@ -230,7 +230,7 @@
       "shortcuts_tt": "Keyboard and mouse shortcuts (?)",
       "free_edit": "Free Editing",
       "history_tt": "Edit History Timeline",
-      "res_sim_tt": "Simulate Monitor Resolution"
+      "res_sim_tt": "Simulate Monitor Resolution & Scale"
     },
     "shortcuts": {
       "cat_panels": "Panels & View",
@@ -287,7 +287,8 @@
       "mask_node": "Mask",
       "target_node": "Target",
       "radius_lbl": "Radius: ",
-      "sweep_lbl": "Sweep: "
+      "sweep_lbl": "Sweep: ",
+      "fx_pos_controlled": "[fx] Controlled by expression"
     },
     "layers_panel": {
       "title": "Layers",
@@ -999,7 +1000,13 @@
     "res": {
       "native": "Native (Physical Display)",
       "native_short": "Native",
-      "title": "Preview Viewport Resolution"
+      "title": "Preview Viewport & Scale",
+      "custom": "Custom",
+      "portrait_short": "Vertical",
+      "swap_axis": "Rotate W↔H",
+      "scale_title": "Display Scale (HiDPI)",
+      "custom_title": "Custom Resolution (W × H)",
+      "effective_fmt": "Logical viewport: %1 × %2 px"
     },
     "history_title": "Undo / Redo Timeline",
     "mixed_badge": "Mixed"

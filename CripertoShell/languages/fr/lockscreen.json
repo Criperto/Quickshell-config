@@ -229,7 +229,7 @@
       "shortcuts_tt": "Raccourcis clavier et souris (?)",
       "free_edit": "Édition libre",
       "history_tt": "Historique des actions",
-      "res_sim_tt": "Simuler la résolution du moniteur"
+      "res_sim_tt": "Simuler la résolution et l’échelle du moniteur"
     },
     "shortcuts": {
       "cat_panels": "Panneaux et Vue",
@@ -286,7 +286,8 @@
       "mask_node": "Masque",
       "target_node": "Cible",
       "radius_lbl": "Rayon : ",
-      "sweep_lbl": "Balayage : "
+      "sweep_lbl": "Balayage : ",
+      "fx_pos_controlled": "[fx] Contrôlé par expression"
     },
     "layers_panel": {
       "title": "Calques",
@@ -998,7 +999,13 @@
     "res": {
       "native": "Native (Écran physique)",
       "native_short": "Native",
-      "title": "Résolution de prévisualisation"
+      "title": "Résolution et Échelle Simulées",
+      "custom": "Personnalisée",
+      "portrait_short": "Vertical",
+      "swap_axis": "Pivoter L↔H",
+      "scale_title": "Échelle d’affichage (HiDPI)",
+      "custom_title": "Résolution personnalisée (L × H)",
+      "effective_fmt": "Zone logique : %1 × %2 px"
     },
     "history_title": "Historique Annuler / Rétablir",
     "mixed_badge": "Mixte"

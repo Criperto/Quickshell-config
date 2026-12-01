@@ -99,7 +99,6 @@ Item {
             else if (p.fn === "steptoggle" && !stepToggle) stepToggle = item
             else if (p.fn === "random" && !random) random = item
             else if (p.fn === "wiggle" && !wiggle) wiggle = item
-            else if ((p.fn === "morph" || p.fn === "anim" || p.fn === "clamp" || p.fn === "lerp" || p.fn === "map" || p.fn === "min" || p.fn === "max" || p.fn === "abs" || p.fn === "round" || p.fn === "floor" || p.fn === "ceil" || p.fn === "sign" || p.fn === "sqrt" || p.fn === "pow" || p.fn === "mod" || p.fn === "sin" || p.fn === "cos" || p.fn === "step" || p.fn === "smoothstep" || p.fn === "ease" || p.fn === "prop" || p.fn === "state") && !mathFunc) mathFunc = item
             else if (p.fn === "spin" && !spin) spin = item
             else if (p.fn === "add" && !add) add = item
             else if (p.fn === "pulse" && !pulse) pulse = item
@@ -128,6 +127,9 @@ Item {
                     var sDeg = parseFloat(p.args[0].replace(/[^0-9.-]/g, "") || "45")
                     spin = { fn: "spin", args: [String(sDeg)], op: tok.op }
                 }
+            }
+            else if (!mathFunc) {
+                mathFunc = item
             }
         }
 
@@ -187,7 +189,7 @@ Item {
     readonly property bool _exprUsesTyping: Boolean(expression && (expression.indexOf("passwordLength") !== -1 || expression.indexOf("isTypingPassword") !== -1 || expression.indexOf("authState") !== -1))
     readonly property bool _exprUsesSecond: Boolean(expression && (expression.indexOf("second") !== -1 || expression.indexOf("Second") !== -1 || expression.indexOf("dayProgress") !== -1))
     readonly property bool _exprUsesAudio: Boolean(expression && (expression.indexOf("audioPeak") !== -1 || expression.indexOf("audioBand") !== -1))
-    readonly property bool _exprUsesContTime: Boolean(expression && /\btime(?:Second|Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\)/i.test(expression))
+    readonly property bool _exprUsesContTime: Boolean(expression && /(?:\b(?:t|millisecond|millis|time)\b|\b(?:wave|pingpong|saw|triangle|stagger)\s*\(|\btime(?:Second|Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\))/i.test(expression))
 
     // Token Raíz: follow(expr, [motion])
     readonly property bool hasFollowToken: compiled !== null && compiled.follow !== null

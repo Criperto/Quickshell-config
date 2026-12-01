@@ -159,7 +159,8 @@ Item {
         id: audioSimPulseTimer
         interval: 50
         repeat: true
-        running: env.audioSimPulse && env.lockActive && !env.gamemodeActive
+        readonly property bool _needsFallbackAudioWave: env._wantCava && env._probeRan && !env._cavaAvailable
+        running: env.lockActive && !env.gamemodeActive && (env.audioSimPulse || _needsFallbackAudioWave)
         onTriggered: {
             env._simAudioWavePhase += 0.22
             env._audioRev++
@@ -462,7 +463,7 @@ Item {
         if (pk <= 0.001 && !env.audioSimPulse && simOverrides.audioPeak === undefined) {
             return [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
         }
-        var ph = env.audioSimPulse ? env._simAudioWavePhase : (env.t * 5.0)
+        var ph = (env.audioSimPulse || (env._wantCava && env._probeRan && !env._cavaAvailable)) ? env._simAudioWavePhase : (env.t * 5.0)
         var arr = new Array(16)
         for (var i = 0; i < 16; i++) {
             var envCurve = Math.sin(ph * 1.15 + i * 0.62) * 0.28 + Math.cos(ph * 0.75 + i * 0.31) * 0.18 + 0.54

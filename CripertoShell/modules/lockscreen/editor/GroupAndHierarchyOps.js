@@ -44,7 +44,7 @@ function getObjectWorldCenter(objects, obj, sW, sH, stateRef, LockGeometry) {
     return { x: gx, y: gy, rot: rot, scaleX: sx, scaleY: sy, monScale: monScale }
 }
 
-function recalculateGroupBounds(objects, groupId, sW, sH, selectedObjectId, LockGeometry) {
+function recalculateGroupBounds(objects, groupId, sW, sH, selectedObjectId, LockGeometry, stateRef) {
     if (!groupId) return null
     var grp = null
     var children = []
@@ -75,17 +75,30 @@ function recalculateGroupBounds(objects, groupId, sW, sH, selectedObjectId, Lock
     var driftY = Math.round((minY + maxY) / 2)
     if (driftX !== 0 || driftY !== 0) {
         var grpRot = (grp.rotation ?? 0.0) * (Math.PI / 180.0)
+        var grpMon = LockGeometry ? Math.max(0.01, LockGeometry.getEffectiveMonitorScale(grp, null, sW, sH, stateRef || null)) : 1.0
         var grpScaleX = (grp.scaleX ?? 1.0) * (grp.uniformScale ?? 1.0)
         var grpScaleY = (grp.scaleY ?? 1.0) * (grp.uniformScale ?? 1.0)
-        var worldDriftX = (driftX * grpScaleX) * Math.cos(grpRot) - (driftY * grpScaleY) * Math.sin(grpRot)
-        var worldDriftY = (driftX * grpScaleX) * Math.sin(grpRot) + (driftY * grpScaleY) * Math.cos(grpRot)
-        grp.posX_ratio = Number((((grp.posX_ratio ?? 0.5) * sW + worldDriftX) / sW).toFixed(4))
-        grp.posY_ratio = Number((((grp.posY_ratio ?? 0.5) * sH + worldDriftY) / sH).toFixed(4))
+        var worldDriftX = ((driftX * grpScaleX) * Math.cos(grpRot) - (driftY * grpScaleY) * Math.sin(grpRot)) * grpMon
+        var worldDriftY = ((driftX * grpScaleX) * Math.sin(grpRot) + (driftY * grpScaleY) * Math.cos(grpRot)) * grpMon
+        if ((grp.positionMode || "ratio") === "anchor") {
+            grp.anchorOffsetX = Number(((grp.anchorOffsetX ?? 0) + (worldDriftX / grpMon)).toFixed(1))
+            grp.anchorOffsetY = Number(((grp.anchorOffsetY ?? 0) + (worldDriftY / grpMon)).toFixed(1))
+            var anchoredPos = LockGeometry ? LockGeometry.resolveTopLevelPos(grp, false, sW, sH, stateRef || null, false) : null
+            grp.posX_ratio = anchoredPos ? Number((anchoredPos.x / sW).toFixed(4)) : Number((((grp.posX_ratio ?? 0.5) * sW + worldDriftX) / sW).toFixed(4))
+            grp.posY_ratio = anchoredPos ? Number((anchoredPos.y / sH).toFixed(4)) : Number((((grp.posY_ratio ?? 0.5) * sH + worldDriftY) / sH).toFixed(4))
+        } else {
+            grp.posX_ratio = Number((((grp.posX_ratio ?? 0.5) * sW + worldDriftX) / sW).toFixed(4))
+            grp.posY_ratio = Number((((grp.posY_ratio ?? 0.5) * sH + worldDriftY) / sH).toFixed(4))
+        }
         if (selectedObjectId === groupId) {
             statePatch.posX_ratio = grp.posX_ratio
             statePatch.posY_ratio = grp.posY_ratio
             statePatch.posX = Math.round(grp.posX_ratio * sW)
             statePatch.posY = Math.round(grp.posY_ratio * sH)
+            if ((grp.positionMode || "ratio") === "anchor") {
+                statePatch.anchorOffsetX = grp.anchorOffsetX
+                statePatch.anchorOffsetY = grp.anchorOffsetY
+            }
         }
         for (var dc = 0; dc < children.length; dc++) {
             children[dc].groupOffsetX = (children[dc].groupOffsetX ?? 0) - driftX
@@ -99,9 +112,11 @@ function recalculateGroupBounds(objects, groupId, sW, sH, selectedObjectId, Lock
         minY -= driftY; maxY -= driftY
 
         if (grp.groupId) {
-            grp.groupOffsetX = (grp.groupOffsetX ?? 0) + Math.round(worldDriftX)
-            grp.groupOffsetY = (grp.groupOffsetY ?? 0) + Math.round(worldDriftY)
-            var parentPatch = recalculateGroupBounds(objects, grp.groupId, sW, sH, selectedObjectId, LockGeometry)
+            var parentObj = getObjectById(objects, grp.groupId)
+            var pMon = (parentObj && LockGeometry) ? Math.max(0.01, LockGeometry.getEffectiveMonitorScale(grp, parentObj, sW, sH, stateRef || null)) : grpMon
+            grp.groupOffsetX = (grp.groupOffsetX ?? 0) + Math.round(worldDriftX / pMon)
+            grp.groupOffsetY = (grp.groupOffsetY ?? 0) + Math.round(worldDriftY / pMon)
+            var parentPatch = recalculateGroupBounds(objects, grp.groupId, sW, sH, selectedObjectId, LockGeometry, stateRef)
             if (parentPatch) {
                 for (var pk in parentPatch) statePatch[pk] = parentPatch[pk]
             }

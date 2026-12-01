@@ -230,7 +230,7 @@
       "shortcuts_tt": "Phím tắt và chuột (?)",
       "free_edit": "Chỉnh sửa tự do",
       "history_tt": "Lịch sử chỉnh sửa",
-      "res_sim_tt": "Mô phỏng độ phân giải màn hình"
+      "res_sim_tt": "Mô phỏng độ phân giải và tỉ lệ màn hình"
     },
     "shortcuts": {
       "cat_panels": "Bảng & Chế độ xem",
@@ -287,7 +287,8 @@
       "mask_node": "Mặt nạ",
       "target_node": "Đích",
       "radius_lbl": "Bán kính: ",
-      "sweep_lbl": "Góc quét: "
+      "sweep_lbl": "Góc quét: ",
+      "fx_pos_controlled": "[fx] Điều khiển bởi biểu thức"
     },
     "layers_panel": {
       "title": "Lớp",
@@ -999,7 +1000,13 @@
     "res": {
       "native": "Gốc (Màn hình thật)",
       "native_short": "Gốc",
-      "title": "Mô phỏng độ phân giải"
+      "title": "Độ phân giải & Tỉ lệ mô phỏng",
+      "custom": "Tùy chỉnh",
+      "portrait_short": "Dọc",
+      "swap_axis": "Xoay R↔C",
+      "scale_title": "Tỉ lệ hiển thị (HiDPI)",
+      "custom_title": "Độ phân giải tùy chỉnh (R × C)",
+      "effective_fmt": "Khung nhìn logic: %1 × %2 px"
     },
     "history_title": "Dòng thời gian Hoàn tác / Làm lại",
     "mixed_badge": "Hỗn hợp"

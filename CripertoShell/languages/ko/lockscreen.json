@@ -230,7 +230,7 @@
       "shortcuts_tt": "키보드 및 마우스 단축키 (?)",
       "free_edit": "자유 편집",
       "history_tt": "편집 기록 타임라인",
-      "res_sim_tt": "모니터 해상도 시뮬레이션"
+      "res_sim_tt": "모니터 해상도 및 배율 시뮬레이션"
     },
     "shortcuts": {
       "cat_panels": "패널 및 보기",
@@ -287,7 +287,8 @@
       "mask_node": "마스크",
       "target_node": "대상",
       "radius_lbl": "반경: ",
-      "sweep_lbl": "각도 범위: "
+      "sweep_lbl": "각도 범위: ",
+      "fx_pos_controlled": "[fx] 표현식으로 제어됨"
     },
     "layers_panel": {
       "title": "레이어",
@@ -999,7 +1000,13 @@
     "res": {
       "native": "네이티브 (실제 화면)",
       "native_short": "네이티브",
-      "title": "미리보기 해상도 시뮬레이션"
+      "title": "미리보기 해상도 및 배율",
+      "custom": "사용자 지정",
+      "portrait_short": "세로",
+      "swap_axis": "가로↔세로 회전",
+      "scale_title": "디스플레이 배율 (HiDPI)",
+      "custom_title": "사용자 지정 해상도 (가로 × 세로)",
+      "effective_fmt": "논리 뷰포트: %1 × %2 px"
     },
     "history_title": "실행 취소 / 다시 실행 기록",
     "mixed_badge": "혼합됨"

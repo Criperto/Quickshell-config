@@ -90,7 +90,7 @@ Item {
             id: artboardBorder
             anchors.fill: parent
             color: "transparent"
-            visible: root.stateRef && (Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01 || root.stateRef.canvasPanX !== 0 || root.stateRef.canvasPanY !== 0 || (root.stateRef.previewResolutionId && root.stateRef.previewResolutionId !== "native"))
+            visible: root.stateRef && (Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01 || root.stateRef.canvasPanX !== 0 || root.stateRef.canvasPanY !== 0 || Boolean(root.stateRef.isSimulatedViewport))
             border.color: Qt.rgba(1, 1, 1, 0.45)
             border.width: Math.max(1, Math.round(1.0 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0))))
             z: -1
@@ -113,11 +113,19 @@ Item {
                 Text {
                     id: artboardLabelText
                     anchors.centerIn: parent
-                    text: ((root.stateRef && root.stateRef.previewResolutionId && root.stateRef.previewResolutionId !== "native" && root.stateRef.activeResolutionPreset)
-                        ? root.stateRef.activeResolutionPreset.label
-                        : (root.screenName ? root.screenName : I18n.t("lockscreen.editor.hud.monitor", "Monitor")))
-                        + " · " + Math.round(root.screenWidth) + " × " + Math.round(root.screenHeight)
-                        + " (" + Math.round((root.stateRef ? root.stateRef.canvasZoom : 1.0) * 100) + "%)"
+                    text: {
+                        var st = root.stateRef
+                        var head = (st && st.previewResolutionId && st.previewResolutionId !== "native" && st.activeResolutionPreset)
+                            ? st.activeResolutionPreset.label
+                            : (root.screenName ? root.screenName : I18n.t("lockscreen.editor.hud.monitor", "Monitor"))
+                        var hasScale = Boolean(st && Math.abs((st.previewScale ?? 1.0) - 1.0) > 0.005)
+                        var rawInfo = (hasScale && st)
+                            ? (" · " + Math.round(st.basePreviewWidth) + " × " + Math.round(st.basePreviewHeight) + " @" + Number(st.previewScale).toFixed(2).replace(/\.00$/, "") + "× → ")
+                            : " · "
+                        var rotTag = (st && st.previewRotated) ? " ↕" : ""
+                        return head + rotTag + rawInfo + Math.round(root.screenWidth) + " × " + Math.round(root.screenHeight)
+                            + " (" + Math.round((st ? st.canvasZoom : 1.0) * 100) + "%)"
+                    }
                     color: Qt.rgba(1, 1, 1, 0.85)
                     font {
                         family: Theme.fontFamily

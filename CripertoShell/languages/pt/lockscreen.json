@@ -229,7 +229,7 @@
       "shortcuts_tt": "Atalhos de teclado e mouse (?)",
       "free_edit": "Edição Livre",
       "history_tt": "Histórico de Edição",
-      "res_sim_tt": "Simular Resolução do Monitor"
+      "res_sim_tt": "Simular Resolução e Escala do Monitor"
     },
     "shortcuts": {
       "cat_panels": "Painéis e Visualização",
@@ -286,7 +286,8 @@
       "mask_node": "Máscara",
       "target_node": "Alvo",
       "radius_lbl": "Raio: ",
-      "sweep_lbl": "Varredura: "
+      "sweep_lbl": "Varredura: ",
+      "fx_pos_controlled": "[fx] Controlado por expressão"
     },
     "layers_panel": {
       "title": "Camadas",
@@ -998,7 +999,13 @@
     "res": {
       "native": "Nativa (Tela Física)",
       "native_short": "Nativa",
-      "title": "Simular Resolução de Tela"
+      "title": "Resolução e Escala Simuladas",
+      "custom": "Personalizada",
+      "portrait_short": "Vertical",
+      "swap_axis": "Girar L↔A",
+      "scale_title": "Escala da Tela (HiDPI)",
+      "custom_title": "Resolução Personalizada (L × A)",
+      "effective_fmt": "Área lógica: %1 × %2 px"
     },
     "history_title": "Linha do Tempo (Desfazer / Refazer)",
     "mixed_badge": "Misto"

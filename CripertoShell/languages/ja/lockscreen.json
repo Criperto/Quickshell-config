@@ -229,7 +229,7 @@
       "shortcuts_tt": "キーボード・マウスショートカット (?)",
       "free_edit": "自由編集",
       "history_tt": "編集履歴タイムライン",
-      "res_sim_tt": "モニター解像度をシミュレート"
+      "res_sim_tt": "モニター解像度とスケールをシミュレート"
     },
     "shortcuts": {
       "cat_panels": "パネルと表示",
@@ -286,7 +286,8 @@
       "mask_node": "マスク",
       "target_node": "対象",
       "radius_lbl": "半径: ",
-      "sweep_lbl": "掃引角: "
+      "sweep_lbl": "掃引角: ",
+      "fx_pos_controlled": "[fx] 式で制御されています"
     },
     "layers_panel": {
       "title": "レイヤー",
@@ -998,7 +999,13 @@
     "res": {
       "native": "ネイティブ（実ディスプレイ）",
       "native_short": "ネイティブ",
-      "title": "プレビュー解像度をシミュレート"
+      "title": "プレビュー解像度とスケール",
+      "custom": "カスタム",
+      "portrait_short": "縦長",
+      "swap_axis": "縦横切替 W↔H",
+      "scale_title": "表示スケール (HiDPI)",
+      "custom_title": "カスタム解像度 (幅 × 高さ)",
+      "effective_fmt": "論理ビューポート: %1 × %2 px"
     },
     "history_title": "履歴（元に戻す / やり直し）",
     "mixed_badge": "混在"

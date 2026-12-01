@@ -217,6 +217,9 @@ Item {
     function getExpr(key) {
         return LockExprAccess.getExpr(key, wrapper.effectiveData || wrapper.objectData, wrapper.stateRef, wrapper.isSelected)
     }
+    readonly property bool hasDynamicPosExpr: parentGroup
+        ? (getExpr("groupOffsetX") !== "" || getExpr("groupOffsetY") !== "" || getExpr("posX") !== "" || getExpr("posY") !== "")
+        : (getExpr("posX") !== "" || getExpr("posY") !== "")
 
     readonly property var objMotion: effectiveData ? (effectiveData.motion || null) : null
     function getMotion(key) {
@@ -1162,8 +1165,19 @@ Item {
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             enabled: wrapper.isEditMode && !wrapper.isInteractivePreview && wrapper.objectData !== null && wrapper.stateRef && wrapper.stateRef.hudVisible && !wrapper.isEffectivelyLocked && !(wrapper.stateRef && wrapper.stateRef.spacePressed)
-            cursorShape: Qt.PointingHandCursor
+            cursorShape: _extDragStarted ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+            preventStealing: true
+
+            property var _extGizmo: null
+            property real _extStartCanvasX: 0
+            property real _extStartCanvasY: 0
+            property bool _extDragEligible: false
+            property bool _extDragStarted: false
+
             onPressed: mouse => {
+                _extDragEligible = false
+                _extDragStarted = false
+                _extGizmo = null
                 if (wrapper.screen && wrapper.stateRef) {
                     wrapper.stateRef.setActiveScreenDirectly(wrapper.screen)
                 }
@@ -1196,21 +1210,70 @@ Item {
                         wrapper.stateRef.selectObject(wrapper.objectData.id, isMulti)
                     }
                     wrapper.stateRef.requestEditorFocus()
+
+                    if (!isMulti && mouse.button === Qt.LeftButton && typeof wrapper.stateRef.getGizmoForScreen === "function") {
+                        var g = wrapper.stateRef.getGizmoForScreen(wrapper.screenName)
+                        if (g && typeof g.mapToCanvas === "function") {
+                            var cg = g.mapToCanvas(touchMA, mouse.x, mouse.y)
+                            _extGizmo = g
+                            _extStartCanvasX = cg.x
+                            _extStartCanvasY = cg.y
+                            _extDragEligible = true
+                        }
+                    }
                 }
                 mouse.accepted = true
             }
             onDoubleClicked: mouse => {
                 if (mouse.button !== Qt.LeftButton) return
+                _extDragEligible = false
                 if (wrapper.objectData && wrapper.stateRef) {
+                    if (typeof wrapper.stateRef.clearPendingGroupAutoSelect === "function") {
+                        wrapper.stateRef.clearPendingGroupAutoSelect()
+                    }
                     wrapper.stateRef.selectObject(wrapper.objectData.id, false)
                     wrapper.stateRef.requestEditorFocus()
                 }
                 mouse.accepted = true
             }
-            onPositionChanged: {
+            onPositionChanged: mouse => {
+                if (pressed && _extDragEligible && _extGizmo && wrapper.stateRef && !wrapper.stateRef.spacePressed) {
+                    var cg = _extGizmo.mapToCanvas(touchMA, mouse.x, mouse.y)
+                    if (!_extDragStarted) {
+                        if (Math.hypot(cg.x - _extStartCanvasX, cg.y - _extStartCanvasY) > 4) {
+                            _extDragStarted = true
+                            if (typeof wrapper.stateRef.clearPendingGroupAutoSelect === "function") {
+                                wrapper.stateRef.clearPendingGroupAutoSelect()
+                            }
+                            _extGizmo.beginExternalDrag(_extStartCanvasX, _extStartCanvasY)
+                        } else {
+                            return
+                        }
+                    }
+                    if (_extDragStarted) {
+                        _extGizmo.moveExternalDrag(cg.x, cg.y)
+                    }
+                    return
+                }
                 if (wrapper.stateRef && wrapper.stateRef.altPressed && wrapper.objectData) {
                     wrapper.stateRef.computeAltMeasure(wrapper.objectData.id, wrapper.screenWidth, wrapper.screenHeight)
                 }
+            }
+            onReleased: {
+                if (_extDragStarted && _extGizmo) {
+                    _extGizmo.endExternalDrag()
+                }
+                _extDragStarted = false
+                _extDragEligible = false
+                _extGizmo = null
+            }
+            onCanceled: {
+                if (_extDragStarted && _extGizmo) {
+                    _extGizmo.cancelExternalDrag()
+                }
+                _extDragStarted = false
+                _extDragEligible = false
+                _extGizmo = null
             }
             onExited: {
                 if (wrapper.stateRef) {
