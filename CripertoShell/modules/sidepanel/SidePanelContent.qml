@@ -111,7 +111,9 @@ ClippingRectangle {
     readonly property color activeVolColor: wifiOffColor
 
     readonly property bool privacyMenuOpen: morphingPrivacyCard.menuOpen
+    readonly property bool privacyExpandedToFull: privacyMenuOpen && privacyLoader.item && Boolean(privacyLoader.item.needsFullExpand)
     readonly property bool trayMenuOpen: morphingTrayCard.menuOpen
+    readonly property bool trayExpandedToFull: trayMenuOpen && trayLoader.item && Boolean(trayLoader.item.needsFullExpand)
     property var  trayButtonGeom: ({ x: topCenterOriginX, y: 16, width: 45, height: 4 })
     property bool trayFromGrid: false
     property bool trayCompactMode: false
@@ -132,7 +134,7 @@ ClippingRectangle {
         Theme.surface, 0.05, -0.04,
         (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled) ? 1.0 : 0.72)
     readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen || trayMenuOpen || powerprofileMenuOpen || wallpaperMenuOpen
-    readonly property bool notifsObscuredByPanel: activePage !== 0 || wifiMenuOpen || btMenuOpen || volMenuOpen || wallpaperMenuOpen || (trayMenuOpen && trayLoader.item && trayLoader.item.currentApp !== null)
+    readonly property bool notifsObscuredByPanel: activePage !== 0 || wifiMenuOpen || btMenuOpen || volMenuOpen || wallpaperMenuOpen || trayExpandedToFull || privacyExpandedToFull
     readonly property bool isNormalMenuVisible: visible && !notifsObscuredByPanel && !recordingMenuOpen && !powerprofileMenuOpen
     onIsNormalMenuVisibleChanged: {
         if (isNormalMenuVisible) osdDismissCheckTimer.restart()
@@ -148,10 +150,9 @@ ClippingRectangle {
             }
         }
     }
-    readonly property real mainContentTargetOpacity: (panelRoot.wallpaperMenuOpen || (panelRoot.trayMenuOpen && trayLoader.item && trayLoader.item.currentApp !== null)) ? 0 : (panelRoot.activePage === 0 ? 1 : 0)
+    readonly property real mainContentTargetOpacity: (panelRoot.wallpaperMenuOpen || panelRoot.trayExpandedToFull || panelRoot.privacyExpandedToFull) ? 0 : (panelRoot.activePage === 0 ? 1 : 0)
 
     property real topSectionHeight: 220
-    property var  privacyGeom: ({ x: 16, y: 16, width: panelRoot.width - 32, height: 220 })
     readonly property bool morphingPrivacyCardElevated: morphingPrivacyCard.elevated
 
     // Nightlight / Hyprsunset synchronization
@@ -297,7 +298,6 @@ ClippingRectangle {
 
     function _syncMenuOrigin(cleanName) {
         if (cleanName === "privacy") {
-            updatePrivacyGeom();
             return;
         }
         if (cleanName === "vol") {
@@ -313,20 +313,6 @@ ClippingRectangle {
         }
         var mappedId = (cleanName === "bt") ? "bluetooth" : cleanName;
         _applyTileOrigin(mappedId, true);
-    }
-    
-    function updatePrivacyGeom() {
-        if (panelRoot.activePage !== 0) return
-        var detailH = (morphingPrivacyCard && morphingPrivacyCard.detailViewItem && morphingPrivacyCard.detailViewItem.implicitHeight > 0)
-            ? morphingPrivacyCard.detailViewItem.implicitHeight
-            : 0
-        var h = Math.max(panelRoot.topSectionHeight, detailH)
-        panelRoot.privacyGeom = {
-            x: 16,
-            y: 16,
-            width: Math.max(300, panelRoot.width - 32),
-            height: h
-        }
     }
 
     function _normalizeMenuName(name) {
@@ -474,7 +460,7 @@ ClippingRectangle {
         height: parent.height - 44
         opacity: panelRoot.mainContentTargetOpacity
         visible: opacity > 0
-        enabled: panelRoot.activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !powerprofileMenuOpen && !wallpaperMenuOpen && !(trayMenuOpen && trayLoader.item && trayLoader.item.currentApp !== null)
+        enabled: panelRoot.activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !powerprofileMenuOpen && !wallpaperMenuOpen && !panelRoot.trayExpandedToFull && !panelRoot.privacyExpandedToFull
 
         Behavior on x {
             enabled: Theme.animationsEnabled
@@ -492,7 +478,6 @@ ClippingRectangle {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 0
-                visible: !panelRoot.privacyMenuOpen
 
                 ColumnLayout {
                     id: topSectionGroup
@@ -502,9 +487,8 @@ ClippingRectangle {
                     spacing: 16
 
                     onImplicitHeightChanged: {
-                        if (implicitHeight > 0 && !panelRoot.privacyMenuOpen) {
+                        if (implicitHeight > 0) {
                             panelRoot.topSectionHeight = implicitHeight
-                            panelRoot.updatePrivacyGeom()
                         }
                     }
 
@@ -522,14 +506,15 @@ ClippingRectangle {
                     }
                 }
 
-                // Espaciador dinámico animado cuando un submenú corto (Grabación / Bandeja / Energía) supera topSectionHeight
+                // Espaciador dinámico animado cuando un submenú (Privacidad / Grabación / Bandeja / Energía) supera topSectionHeight
                 Item {
                     id: submenuOverflowSpacer
                     Layout.fillWidth: true
                     readonly property real _cardH: {
+                        if (panelRoot.privacyMenuOpen && !panelRoot.privacyExpandedToFull) return morphingPrivacyCard.expandedHeight;
                         if (panelRoot.recordingMenuOpen) return morphingRecordCard.expandedHeight;
                         if (panelRoot.powerprofileMenuOpen) return morphingPowerCard.expandedHeight;
-                        if (panelRoot.trayMenuOpen && (!trayLoader.item || trayLoader.item.currentApp === null)) return morphingTrayCard.expandedHeight;
+                        if (panelRoot.trayMenuOpen && !panelRoot.trayExpandedToFull) return morphingTrayCard.expandedHeight;
                         return 0;
                     }
                     implicitHeight: Math.max(0, _cardH - panelRoot.topSectionHeight)
@@ -539,14 +524,6 @@ ClippingRectangle {
                         SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.25 }
                     }
                 }
-            }
-
-            // Placeholder para calcular geometría dinámica del submenú de Privacidad
-            Item {
-                id: privacySpacePlaceholder
-                Layout.fillWidth: true
-                visible: panelRoot.privacyMenuOpen
-                implicitHeight: visible ? panelRoot.privacyGeom.height : 0
             }
 
             // 3. sección notificaciones (oculta en editMode estilo Android)
@@ -722,25 +699,25 @@ ClippingRectangle {
         collapsedHeight: 4
         collapsedRadius: SidePanelConfig.effectiveCornerRadius
         expandedWidth: panelRoot.width - 32
-        expandedHeight: panelRoot.privacyGeom.height
+        expandedHeight: panelRoot.privacyExpandedToFull
+            ? Math.max(400, panelRoot.height - 32)
+            : Math.max(panelRoot.topSectionHeight,
+                (privacyLoader.item && privacyLoader.item.implicitHeight > 0)
+                    ? privacyLoader.item.implicitHeight
+                    : panelRoot.topSectionHeight)
         fadeFromZero: true
         fadeOutToZeroOnClose: true
-        fadeMainLayer: false
-        disableMainLayerOnOpen: false
-        restoreMainLayerOnClose: false
+        fadeMainLayer: panelRoot.privacyExpandedToFull
+        fadeTopSection: true
+        mainLayerOpacityOnOpen: panelRoot.privacyExpandedToFull ? 0 : 1
+        disableMainLayerOnOpen: panelRoot.privacyExpandedToFull
+        restoreMainLayerOnClose: true
         dynamicHeightSpring: true
         absorbClicks: true
+        requirePageZeroForVisible: true
+        activePage: panelRoot.activePage
         detailMargins: 0
         color: PrivacyState.sshActive ? Theme.privacySsh : Theme.privacyCamMic
-
-        detailViewItem.implicitHeight: privacyLoader.item ? privacyLoader.item.implicitHeight : 0
-        Connections {
-            target: morphingPrivacyCard.detailViewItem
-            function onImplicitHeightChanged() {
-                if (panelRoot.privacyMenuOpen)
-                    panelRoot.updatePrivacyGeom()
-            }
-        }
 
         detailChildren: Loader {
             id: privacyLoader
@@ -766,16 +743,16 @@ ClippingRectangle {
         collapsedHeight: panelRoot.trayFromGrid ? panelRoot.trayButtonGeom.height : 4
         collapsedRadius: panelRoot.trayFromGrid ? 16 : SidePanelConfig.effectiveCornerRadius
         expandedWidth: panelRoot.width - 32
-        expandedHeight: (trayLoader.item && trayLoader.item.currentApp !== null)
+        expandedHeight: panelRoot.trayExpandedToFull
             ? Math.max(400, panelRoot.height - 32)
             : Math.max(panelRoot.topSectionHeight, (trayLoader.item && trayLoader.item.implicitHeight > 0) ? trayLoader.item.implicitHeight : panelRoot.topSectionHeight)
         fadeFromZero: !panelRoot.trayFromGrid
         fadeOutToZeroOnClose: !panelRoot.trayFromGrid
-        fadeMainLayer: Boolean(trayLoader.item && trayLoader.item.currentApp !== null)
+        fadeMainLayer: panelRoot.trayExpandedToFull
         fadeTopSection: true
         restoreMainLayerOnClose: true
-        mainLayerOpacityOnOpen: (trayLoader.item && trayLoader.item.currentApp !== null) ? 0 : 1
-        disableMainLayerOnOpen: Boolean(trayLoader.item && trayLoader.item.currentApp !== null)
+        mainLayerOpacityOnOpen: panelRoot.trayExpandedToFull ? 0 : 1
+        disableMainLayerOnOpen: panelRoot.trayExpandedToFull
         dynamicHeightSpring: true
         absorbClicks: true
         requirePageZeroForVisible: true

@@ -18,8 +18,12 @@ Item {
     readonly property real targetCardWidth: (morphingCard && morphingCard.expandedWidth > 0)
         ? morphingCard.expandedWidth
         : ((panelRoot && panelRoot.width > 0) ? Math.max(300, panelRoot.width - 32) : 388)
+    readonly property real footerHeight: (manageFooter.implicitHeight > 0 ? manageFooter.implicitHeight : manageFooter.height)
     readonly property real baseContentHeight: recHeader.implicitHeight + Math.max(48, recActionRow.implicitHeight) + recToggles.implicitHeight + mainLayout.spacing * 2 + 28
-    readonly property bool showManageFooter: root.height >= (baseContentHeight + mainLayout.spacing + 42)
+    readonly property real targetCardHeight: (morphingCard && morphingCard.expandedHeight > 0)
+        ? morphingCard.expandedHeight
+        : ((panelRoot && panelRoot.topSectionHeight > 0) ? Math.max(panelRoot.topSectionHeight, baseContentHeight) : baseContentHeight)
+    readonly property bool showManageFooter: targetCardHeight >= (baseContentHeight + mainLayout.spacing + footerHeight)
 
     implicitHeight: baseContentHeight
 
@@ -30,7 +34,7 @@ Item {
         x: 14
         y: 14
         width: Math.max(240, root.targetCardWidth - 28)
-        height: Math.max(root.baseContentHeight - 28, root.height - 28)
+        height: Math.max(root.baseContentHeight - 28, root.targetCardHeight - 28)
 
         // Encabezado
         SubmenuHeader {
@@ -195,8 +199,9 @@ Item {
             overlayStyle: false
         }
 
-        // Pie opcional cuando hay espacio vertical disponible (como WiFi / Bluetooth)
+        // Pie opcional cuando hay espacio vertical disponible (precalculado antes de animar)
         SubmenuManageFooter {
+            id: manageFooter
             visible: root.showManageFooter
             text: I18n.t("applets.recording.manage", "Gestionar grabación")
             configSection: "recording"

@@ -15,7 +15,8 @@ Rectangle {
     property bool activeContrast: true
 
     Layout.fillWidth: true
-    height: 42
+    Layout.preferredHeight: 42
+    implicitHeight: 42
     radius: 12
     clip: true
 
