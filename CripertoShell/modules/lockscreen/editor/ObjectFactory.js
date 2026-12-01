@@ -40,6 +40,8 @@ function getDefaultNameForType(objects, type, i18n) {
     if (type === "media_lyrics") return tx("unnamed_lyrics", "Song Lyrics") + suffix
     if (type === "user_avatar") return tx("unnamed_avatar", "User Avatar") + suffix
     if (type === "notif_badge") return tx("unnamed_notif_badge", "Notifications Badge") + suffix
+    if (type === "notif_list") return tx("unnamed_notif_list", "Notifications List") + suffix
+    if (type === "notif_icon") return tx("unnamed_notif_icon", "Notification Icon") + " " + num
     if (type === "status_pill") return tx("unnamed_status_pill", "Status Pill") + " " + num
     return tx("unnamed_element", "Element") + " " + num
 }
@@ -180,6 +182,16 @@ function createObjectByType(opts) {
         progressShowLabel: true,
         statusKind: "wifi",
         hideWhenEmpty: false,
+        templateGroupId: "",
+        flowDirection: "top_to_bottom",
+        cardSpacing: 10,
+        maxItems: 10,
+        stackEffect: "list",
+        dismissMode: "swipe",
+        swipeThreshold: 0.35,
+        privacyOverride: "inherit",
+        notifImageRole: "appIcon",
+        isNotifTemplateGroup: false,
         hoverPressEffects: true,
         autoFingerprintIcon: true,
         isCustomColor: false,
@@ -238,5 +250,143 @@ function createObjectByType(opts) {
         fadeInMs: 150,
         fadeOutMs: 150,
         fadeDelayMs: 0
+    }
+}
+
+/**
+ * Crea un grupo plantilla editable de tarjeta de notificación y sus elementos hijos
+ * ({notif.app}, {notif.time}, {notif.title}, {notif.content}, iconos y botón opcional de descartar).
+ */
+function createNotifTemplateGroupObjects(opts) {
+    var objects = opts.objects || []
+    var tx = function(key, fallback) {
+        if (opts.i18n) return opts.i18n.t("lockscreen.widgets." + key, fallback)
+        return fallback
+    }
+    var baseZ = (opts.baseZ !== undefined) ? opts.baseZ : (objects.length + 1)
+    var stamp = Date.now()
+    var grpId = "group_notif_tpl_" + stamp
+
+    var refX = (opts.center && opts.center.x !== undefined) ? Number(opts.center.x) : 0.5
+    var refY = (opts.center && opts.center.y !== undefined) ? Number(opts.center.y) : 0.5
+    var grpCenter = {
+        x: Number(Math.max(0.18, Math.min(0.82, refX >= 0.5 ? refX - 0.24 : refX + 0.24)).toFixed(4)),
+        y: Number(Math.max(0.15, Math.min(0.85, refY)).toFixed(4))
+    }
+
+    function mkChild(type, suffixId, name, zOff, patch) {
+        var o = createObjectByType(Object.assign({}, opts, {
+            id: "ntpl_" + suffixId + "_" + stamp,
+            type: type,
+            name: name,
+            zIdx: baseZ + zOff,
+            center: grpCenter
+        }))
+        o.groupId = grpId
+        for (var k in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, k)) {
+                o[k] = patch[k]
+            }
+        }
+        return o
+    }
+
+    var bgShape = mkChild("shape", "bg", tx("notif_tpl_bg", "Card Background"), 1, {
+        groupOffsetX: 0,
+        groupOffsetY: 0,
+        baseWidth: 340,
+        baseHeight: 88,
+        shapeType: "rectangle",
+        radiusUniform: 18,
+        textColorChoice: "surface",
+        fillAlpha: 0.78,
+        strokeEnabled: true,
+        strokeWidth: 1.0,
+        strokeColorChoice: "accent"
+    })
+    var appIcon = mkChild("notif_icon", "appicon", tx("notif_tpl_appicon", "App Icon"), 2, {
+        groupOffsetX: -135,
+        groupOffsetY: 0,
+        baseWidth: 42,
+        baseHeight: 42,
+        notifImageRole: "appIcon",
+        hideWhenEmpty: false,
+        radiusUniform: 12,
+        textColorChoice: "accent",
+        fillAlpha: 0.22
+    })
+    var metaText = mkChild("custom_text", "meta", tx("notif_tpl_meta", "App & Time"), 3, {
+        groupOffsetX: -12,
+        groupOffsetY: -22,
+        baseWidth: 190,
+        baseHeight: 16,
+        customContent: "{notif.app} · {notif.time}",
+        baseFontSize: 11,
+        fontWeight: (opts.fontWeights && opts.fontWeights.medium) ? opts.fontWeights.medium : 50,
+        textColorChoice: "muted",
+        textAlign: "left"
+    })
+    var titleText = mkChild("custom_text", "title", tx("notif_tpl_title", "Title"), 4, {
+        groupOffsetX: -12,
+        groupOffsetY: -2,
+        baseWidth: 190,
+        baseHeight: 20,
+        customContent: "{notif.title}",
+        baseFontSize: 14,
+        fontWeight: (opts.fontWeights && opts.fontWeights.bold) ? opts.fontWeights.bold : 75,
+        textColorChoice: "text",
+        textAlign: "left"
+    })
+    var bodyText = mkChild("custom_text", "body", tx("notif_tpl_body", "Content"), 5, {
+        groupOffsetX: -12,
+        groupOffsetY: 20,
+        baseWidth: 190,
+        baseHeight: 26,
+        customContent: "{notif.content}",
+        baseFontSize: 12,
+        fontWeight: (opts.fontWeights && opts.fontWeights.normal) ? opts.fontWeights.normal : 25,
+        textColorChoice: "subtext",
+        textAlign: "left"
+    })
+    var imgPreview = mkChild("notif_icon", "image", tx("notif_tpl_image", "Attachment Image"), 6, {
+        groupOffsetX: 112,
+        groupOffsetY: 4,
+        baseWidth: 44,
+        baseHeight: 44,
+        notifImageRole: "image",
+        hideWhenEmpty: true,
+        radiusUniform: 10,
+        textColorChoice: "surface",
+        fillAlpha: 0.25
+    })
+    var dismissBtn = mkChild("custom_text", "dismiss", tx("notif_tpl_dismiss", "Dismiss Button"), 7, {
+        groupOffsetX: 150,
+        groupOffsetY: -26,
+        baseWidth: 22,
+        baseHeight: 22,
+        customContent: "×",
+        baseFontSize: 15,
+        fontWeight: (opts.fontWeights && opts.fontWeights.bold) ? opts.fontWeights.bold : 75,
+        textColorChoice: "muted",
+        textAlign: "center",
+        visibleCondition: "canDismissNotif",
+        actions: { onTap: "notif(\"dismiss\")" }
+    })
+
+    var grp = createObjectByType(Object.assign({}, opts, {
+        id: grpId,
+        type: "group",
+        name: opts.name || tx("notif_tpl_group", "Notification Card Template"),
+        zIdx: baseZ,
+        center: grpCenter
+    }))
+    grp.isNotifTemplateGroup = true
+    grp.baseWidth = 340
+    grp.baseHeight = 88
+    grp.childrenIds = [bgShape.id, appIcon.id, metaText.id, titleText.id, bodyText.id, imgPreview.id, dismissBtn.id]
+
+    return {
+        group: grp,
+        children: [bgShape, appIcon, metaText, titleText, bodyText, imgPreview, dismissBtn]
     }
 }

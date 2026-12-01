@@ -188,6 +188,14 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
+    Text {
+        text: I18n.t("lockscreen.editor.inter.actions_hint_extra", "Also available: kblayout(\"next\") · notif(\"dismiss\") · notif(\"clear_all\") · unlock()")
+        color: Theme.accent
+        font { family: "monospace"; pixelSize: 9 }
+        wrapMode: Text.WordWrap
+        Layout.fillWidth: true
+    }
+
     ColumnLayout {
         id: actionsCol
         Layout.fillWidth: true

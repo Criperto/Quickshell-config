@@ -43,7 +43,17 @@ var NO_SELECTION_DEFAULTS = {
     progressThickness: 8.0,
     progressShowLabel: true,
     statusKind: "wifi",
-    hideWhenEmpty: false
+    hideWhenEmpty: false,
+    templateGroupId: "",
+    flowDirection: "top_to_bottom",
+    cardSpacing: 10,
+    maxItems: 10,
+    stackEffect: "list",
+    dismissMode: "swipe",
+    swipeThreshold: 0.35,
+    privacyOverride: "inherit",
+    notifImageRole: "appIcon",
+    isNotifTemplateGroup: false
 }
 
 var FIELD_SPECS = [
@@ -119,6 +129,16 @@ var FIELD_SPECS = [
     { prop: "progressShowLabel", def: true },
     { prop: "statusKind", def: "wifi" },
     { prop: "hideWhenEmpty", def: false },
+    { prop: "templateGroupId", def: "" },
+    { prop: "flowDirection", def: "top_to_bottom" },
+    { prop: "cardSpacing", round: 1, def: 10 },
+    { prop: "maxItems", round: 0, def: 10 },
+    { prop: "stackEffect", def: "list" },
+    { prop: "dismissMode", def: "swipe" },
+    { prop: "swipeThreshold", round: 2, def: 0.35 },
+    { prop: "privacyOverride", def: "inherit" },
+    { prop: "notifImageRole", def: "appIcon" },
+    { prop: "isNotifTemplateGroup", def: false },
     { prop: "hoverPressEffects", def: true, batch: true },
     { prop: "powerAction", defFn: function(o) {
         return o.type === "power_reboot" ? "reboot" : (o.type === "power_suspend" ? "suspend" : (o.type === "power_logout" ? "logout" : "shutdown"))
@@ -219,6 +239,8 @@ var SYNC_WATCH_PROPS = [
     "iconName", "autoFingerprintIcon", "hoverPressEffects", "powerAction", "mediaAction",
     "progressSource", "progressStyle", "progressThickness", "progressShowLabel",
     "statusKind", "hideWhenEmpty",
+    "templateGroupId", "flowDirection", "cardSpacing", "maxItems", "stackEffect",
+    "dismissMode", "swipeThreshold", "privacyOverride", "notifImageRole", "isNotifTemplateGroup",
     "hideWhenNoCover", "hideWhenNoMedia", "visibleCondition",
     "textColorChoice", "isCustomColor", "customHex", "customHue", "customSat", "customVal",
     "strokeEnabled", "strokeWidth", "strokeColorChoice", "isCustomStrokeColor",
@@ -284,6 +306,12 @@ function resolveActiveContentSize(obj) {
     }
     if (t === "notif_badge") {
         return { w: obj.baseWidth ?? 72, h: obj.baseHeight ?? 34 }
+    }
+    if (t === "notif_list") {
+        return { w: obj.baseWidth ?? 360, h: obj.baseHeight ?? 340 }
+    }
+    if (t === "notif_icon") {
+        return { w: obj.baseWidth ?? 42, h: obj.baseHeight ?? 42 }
     }
     if (t === "status_pill") {
         return { w: obj.baseWidth ?? 136, h: obj.baseHeight ?? 32 }

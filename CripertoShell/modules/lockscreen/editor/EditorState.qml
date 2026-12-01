@@ -773,6 +773,17 @@ Item {
         if (tpl.hideWhenNoCover !== undefined) newObj.hideWhenNoCover = tpl.hideWhenNoCover
         if (tpl.hideWhenNoMedia !== undefined) newObj.hideWhenNoMedia = tpl.hideWhenNoMedia
         if (tpl.visibleCondition !== undefined) newObj.visibleCondition = tpl.visibleCondition
+        if (tpl.templateGroupId !== undefined) newObj.templateGroupId = tpl.templateGroupId
+        if (tpl.flowDirection !== undefined) newObj.flowDirection = tpl.flowDirection
+        if (tpl.cardSpacing !== undefined) newObj.cardSpacing = tpl.cardSpacing
+        if (tpl.maxItems !== undefined) newObj.maxItems = tpl.maxItems
+        if (tpl.stackEffect !== undefined) newObj.stackEffect = tpl.stackEffect
+        if (tpl.dismissMode !== undefined) newObj.dismissMode = tpl.dismissMode
+        if (tpl.swipeThreshold !== undefined) newObj.swipeThreshold = tpl.swipeThreshold
+        if (tpl.privacyOverride !== undefined) newObj.privacyOverride = tpl.privacyOverride
+        if (tpl.notifImageRole !== undefined) newObj.notifImageRole = tpl.notifImageRole
+        if (tpl.hideWhenEmpty !== undefined) newObj.hideWhenEmpty = tpl.hideWhenEmpty
+        if (tpl.isNotifTemplateGroup !== undefined) newObj.isNotifTemplateGroup = tpl.isNotifTemplateGroup
 
         var center = getViewportCenterRatio()
         newObj.posX_ratio = center.x
@@ -1732,6 +1743,57 @@ Item {
             }
         }
         commitAction(I18n.t("lockscreen.editor.actions.pwd_shapes", "Password Shapes"))
+    }
+
+    /**
+     * Crea un grupo plantilla editable de tarjeta de notificación y lo vincula al widget notif_list seleccionado.
+     */
+    function createNotifTemplateGroupForSelectedList() {
+        var listObj = (selectedObject && selectedObject.type === "notif_list") ? selectedObject : null
+        var primaryScr = (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
+        var refCenter = listObj
+            ? { x: Number(listObj.posX_ratio ?? 0.5), y: Number(listObj.posY_ratio ?? 0.5) }
+            : getViewportCenterRatio()
+
+        var bundle = ObjectFactory.createNotifTemplateGroupObjects({
+            i18n: I18n,
+            objects: objects,
+            baseZ: objects.length + 1,
+            center: refCenter,
+            activeScreen: root.activeScreen,
+            primaryScreen: primaryScr,
+            WidgetRegistry: WidgetRegistry,
+            Theme: Theme,
+            LockGradientUtils: LockGradientUtils,
+            fontWeights: { medium: Font.Medium, normal: Font.Normal, bold: Font.Bold }
+        })
+
+        var newArr = objects.slice()
+        newArr.push(bundle.group)
+        for (var i = 0; i < bundle.children.length; i++) {
+            newArr.push(bundle.children[i])
+        }
+        if (listObj) {
+            for (var j = 0; j < newArr.length; j++) {
+                if (newArr[j].id === listObj.id) {
+                    newArr[j] = Object.assign({}, newArr[j], { templateGroupId: bundle.group.id })
+                    break
+                }
+            }
+        }
+
+        objects = newArr
+        recalculateGroupBounds(bundle.group.id)
+        commitObjectsNow()
+        if (listObj && selectedObjectId === listObj.id) {
+            syncFromSelectedObject()
+        } else {
+            selectedObjectId = bundle.group.id
+            selectedObjectIds = [bundle.group.id]
+            syncFromSelectedObject()
+        }
+        commitAction(I18n.t("lockscreen.editor.notif.create_tpl_act", "Create Notification Template"))
+        return bundle.group.id
     }
 
     function removeFromGroup(childId) {
@@ -2728,6 +2790,16 @@ Item {
     property string authActionRequiredText: ""
     property bool isPasswordShapesGroup: false
     property string passwordInputId: ""
+    property string templateGroupId: ""
+    property string flowDirection: "top_to_bottom"
+    property real cardSpacing: 10
+    property int maxItems: 10
+    property string stackEffect: "list"
+    property string dismissMode: "swipe"
+    property real swipeThreshold: 0.35
+    property string privacyOverride: "inherit"
+    property string notifImageRole: "appIcon"
+    property bool isNotifTemplateGroup: false
 
     /**
      * Comprueba recursivamente si un objeto o cualquiera de sus ancestros pertenece

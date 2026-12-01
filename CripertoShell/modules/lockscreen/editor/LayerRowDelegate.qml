@@ -95,6 +95,8 @@ Item {
         if (t === "media_lyrics") return "library-music.svg"
         if (t === "user_avatar") return "smile.svg"
         if (t === "notif_badge") return "notifications.svg"
+        if (t === "notif_list") return "notifications.svg"
+        if (t === "notif_icon") return "image.svg"
         if (t === "status_pill") return "activity.svg"
         if (t === "custom_text") return "edit.svg"
         if (t === "password_input") return "lock.svg"
