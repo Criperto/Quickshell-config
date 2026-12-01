@@ -133,9 +133,7 @@ Scope {
                     color: "transparent"
 
                     readonly property bool _reportOsdRect: NotificationStore.osdModel.count > 0
-                        && SidePanelConfig.runtimePanelOpen
-                        && screenScope.modelData
-                        && SidePanelConfig.runtimePanelScreen === screenScope.modelData.name
+                        && cardList.shiftAsideForPanel
 
                     Binding {
                         target: SidePanelConfig
@@ -174,7 +172,6 @@ Scope {
                             )
                         )
                         readonly property bool shiftAsideForPanel: SidePanelConfig.runtimePanelOpen
-                            && SidePanelConfig.runtimeNotifsObscured
                             && screenScope.modelData
                             && SidePanelConfig.runtimePanelScreen === screenScope.modelData.name
                         readonly property real panelOffset: SidePanelConfig.effectiveMargin

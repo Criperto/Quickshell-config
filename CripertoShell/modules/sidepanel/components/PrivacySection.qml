@@ -20,8 +20,8 @@ ColumnLayout {
         spacing: 6
 
         Image {
-            width: 14
-            height: 14
+            Layout.preferredWidth: 14
+            Layout.preferredHeight: 14
             source: Theme.iconsPath + secRoot.iconName
             sourceSize: Qt.size(14, 14)
             layer.enabled: visible
@@ -46,13 +46,19 @@ ColumnLayout {
         model: secRoot.model
 
         delegate: RowLayout {
-            required property var modelData
+            id: itemRow
+            required property var model
+            readonly property string itemLabel: (typeof itemRow.model === "string")
+                ? itemRow.model
+                : ((itemRow.model && itemRow.model[secRoot.labelProp] !== undefined && itemRow.model[secRoot.labelProp] !== null)
+                    ? String(itemRow.model[secRoot.labelProp])
+                    : "")
             Layout.fillWidth: true
             spacing: 8
 
             Rectangle {
-                width: 5
-                height: 5
+                Layout.preferredWidth: 5
+                Layout.preferredHeight: 5
                 radius: 3
                 color: secRoot.contentColor
                 opacity: 0.7
@@ -60,7 +66,7 @@ ColumnLayout {
             }
 
             Text {
-                text: modelData[secRoot.labelProp] ?? ""
+                text: itemRow.itemLabel
                 color: secRoot.contentColor
                 elide: Text.ElideRight
                 Layout.fillWidth: true
