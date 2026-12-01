@@ -460,6 +460,9 @@ Item {
         if (env.activeStateRef && env.activeStateRef.objects) {
             env.scanPresetDemands(env.activeStateRef.objects)
         }
+        if (env.lockActive) {
+            kbQueryProc.running = true
+        }
     }
 
     // MPRIS position / length in seconds (safe reading)
@@ -496,16 +499,130 @@ Item {
         return Math.min(1.0, Math.max(0.0, pos / len))
     }
 
-    // Osd / capslock / password state
+    // Osd / capslock / password / biometría / teclado XKB
     readonly property bool capsLockActive: {
         if (simOverrides.isCapsLock !== undefined) return Boolean(simOverrides.isCapsLock)
         if (simOverrides.capsLockActive !== undefined) return Boolean(simOverrides.capsLockActive)
+        if (lockContextRef && lockContextRef.capsLockActive !== undefined) return Boolean(lockContextRef.capsLockActive)
         return (typeof OsdManager !== "undefined") ? !!OsdManager.capsOn : false
     }
 
     readonly property bool isWrongPassword: {
         if (simOverrides.isWrongPassword !== undefined) return Boolean(simOverrides.isWrongPassword)
-        return false
+        return (lockContextRef && lockContextRef.showFailure !== undefined) ? Boolean(lockContextRef.showFailure) : false
+    }
+
+    readonly property string pendingPowerAction: {
+        if (simOverrides.pendingPowerAction !== undefined) return String(simOverrides.pendingPowerAction)
+        return (lockContextRef && lockContextRef.pendingPowerAction !== undefined) ? String(lockContextRef.pendingPowerAction || "") : ""
+    }
+    readonly property bool hasPendingPowerAction: pendingPowerAction !== ""
+
+    readonly property bool fingerprintAvailable: {
+        if (simOverrides.fingerprintAvailable !== undefined) return Boolean(simOverrides.fingerprintAvailable)
+        return (lockContextRef && lockContextRef.fingerprintAvailable !== undefined) ? Boolean(lockContextRef.fingerprintAvailable) : false
+    }
+    readonly property bool fingerprintScanning: {
+        if (simOverrides.fingerprintScanning !== undefined) return Boolean(simOverrides.fingerprintScanning)
+        return (lockContextRef && lockContextRef.fingerprintScanning !== undefined) ? Boolean(lockContextRef.fingerprintScanning) : false
+    }
+    readonly property string fingerprintState: {
+        if (simOverrides.fingerprintState !== undefined) return String(simOverrides.fingerprintState)
+        return (lockContextRef && lockContextRef.fingerprintState !== undefined) ? String(lockContextRef.fingerprintState || "idle") : "idle"
+    }
+    readonly property string pamMessage: {
+        if (simOverrides.pamMessage !== undefined) return String(simOverrides.pamMessage)
+        return (lockContextRef && lockContextRef.pamInfoMessage !== undefined) ? String(lockContextRef.pamInfoMessage || "") : ""
+    }
+    readonly property int lockoutSeconds: {
+        if (simOverrides.lockoutSeconds !== undefined) return Math.max(0, Math.round(Number(simOverrides.lockoutSeconds) || 0))
+        return (lockContextRef && lockContextRef.lockoutSecondsRemaining !== undefined) ? Math.max(0, Number(lockContextRef.lockoutSecondsRemaining) || 0) : 0
+    }
+
+    // Detección de layout de teclado (XKB / Hyprland) sin procesos persistentes
+    property string _rawKbLayoutFull: ""
+    property string _rawKbLayoutShort: ""
+
+    function _extractShortKbCode(keymapName) {
+        var raw = String(keymapName || "").trim()
+        if (raw === "") return ""
+        var lower = raw.toLowerCase()
+        var paren = raw.match(/\(([A-Za-z]{2,3})\)/)
+        if (paren && paren[1]) {
+            var code = paren[1].toUpperCase()
+            if (code !== "US" && code !== "UK" && code !== "GB" && code !== "BR" && code !== "DE" && code !== "FR" && code !== "ES" && code !== "IT" && code !== "PT" && code !== "RU") {
+                code = ""
+            }
+            if (code !== "") return code === "GB" ? "UK" : code
+        }
+        var prefixMap = [
+            ["spanish", "ES"], ["español", "ES"], ["english", "EN"], ["french", "FR"], ["français", "FR"],
+            ["german", "DE"], ["deutsch", "DE"], ["portuguese", "PT"], ["português", "PT"],
+            ["italian", "IT"], ["russian", "RU"], ["japanese", "JA"], ["korean", "KO"],
+            ["chinese", "ZH"], ["hindi", "HI"], ["thai", "TH"], ["vietnamese", "VI"],
+            ["latin american", "LA"], ["latam", "LA"]
+        ]
+        for (var i = 0; i < prefixMap.length; i++) {
+            if (lower.indexOf(prefixMap[i][0]) !== -1) return prefixMap[i][1]
+        }
+        var alpha = raw.replace(/[^A-Za-z]/g, "")
+        return alpha.length >= 2 ? alpha.slice(0, 2).toUpperCase() : raw.toUpperCase()
+    }
+
+    function _setRawKbLayout(keymapName) {
+        var full = String(keymapName || "").trim()
+        if (full === "") return
+        env._rawKbLayoutFull = full
+        env._rawKbLayoutShort = env._extractShortKbCode(full)
+    }
+
+    readonly property string keyboardLayoutFull: simOverrides.keyboardLayout !== undefined ? String(simOverrides.keyboardLayout) : _rawKbLayoutFull
+    readonly property string keyboardLayoutShort: simOverrides.keyboardLayout !== undefined ? _extractShortKbCode(String(simOverrides.keyboardLayout)) : _rawKbLayoutShort
+    readonly property string keyboardLayout: keyboardLayoutShort
+
+    Process {
+        id: kbQueryProc
+        command: ["hyprctl", "devices", "-j"]
+        running: false
+        stdout: StdioCollector { id: kbQueryCollector }
+        onExited: (code, status) => {
+            if (code !== 0) return
+            try {
+                var parsed = JSON.parse(kbQueryCollector.text || "{}")
+                var kbs = parsed.keyboards || []
+                var fallbackMap = ""
+                for (var i = 0; i < kbs.length; i++) {
+                    var k = kbs[i]
+                    if (!k || !k.active_keymap) continue
+                    if (k.main) {
+                        env._setRawKbLayout(k.active_keymap)
+                        return
+                    }
+                    if (fallbackMap === "") fallbackMap = k.active_keymap
+                }
+                if (fallbackMap !== "") env._setRawKbLayout(fallbackMap)
+            } catch(e) {}
+        }
+    }
+
+    Connections {
+        target: (typeof HyprlandEvents !== "undefined") ? HyprlandEvents : null
+        enabled: env.lockActive
+        ignoreUnknownSignals: true
+        function onActivelayout(keyboard, layout) {
+            if (layout) env._setRawKbLayout(layout)
+        }
+    }
+
+    onLockActiveChanged: {
+        if (env.lockActive) {
+            kbQueryProc.running = false
+            kbQueryProc.running = true
+        }
+    }
+
+    Component.onDestruction: {
+        if (kbQueryProc.running) kbQueryProc.running = false
     }
 
     // Weather

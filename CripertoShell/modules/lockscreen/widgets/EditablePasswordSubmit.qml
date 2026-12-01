@@ -12,9 +12,14 @@ WidgetWrapper {
     signal submitClicked()
 
     function triggerSubmit() {
-        if (root.context && !root.context.unlockInProgress) {
-            root.context.tryUnlock()
+        if (!root.context || root.context.unlockInProgress) return
+        if (root._showFingerprintMode) {
+            if (typeof root.context.triggerFingerprintScan === "function") {
+                root.context.triggerFingerprintScan()
+            }
+            return
         }
+        root.context.tryUnlock()
     }
 
     objectData: submitData
@@ -32,6 +37,18 @@ WidgetWrapper {
     visualGraphicHeight: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
 
     readonly property string iconName: (effectiveData && effectiveData.iconName) ? effectiveData.iconName : "send.svg"
+    readonly property bool _fpAutoEnabled: effectiveData ? (effectiveData.autoFingerprintIcon !== false) : true
+    readonly property int _fpTextLen: (root.context && root.context.currentText !== undefined && String(root.context.currentText).length > 0)
+        ? String(root.context.currentText).length
+        : (LockEnv.hasSimOverride("passwordLength") ? LockEnv.passwordLength : 0)
+    readonly property bool _fpAvail: LockEnv.hasSimOverride("fingerprintAvailable")
+        ? LockEnv.fingerprintAvailable
+        : (root.context ? !!root.context.fingerprintAvailable : false)
+    readonly property bool _showFingerprintMode: _fpAutoEnabled && _fpAvail && _fpTextLen === 0
+    readonly property string effectiveIconName: _showFingerprintMode
+        ? ((LockEnv.fingerprintState === "error") ? "fingerprint-off.svg" : "fingerprint.svg")
+        : root.iconName
+    readonly property bool _fpScanningActive: _showFingerprintMode && LockEnv.fingerprintScanning
     readonly property bool hoverPressEffects: effectiveData ? (effectiveData.hoverPressEffects ?? true) : true
     isInteractivelyHovered: !root.isEditMode && !root.hasActions && btnArea.containsMouse
     isInteractivelyPressed: !root.isEditMode && !root.hasActions && btnArea.pressed
@@ -134,11 +151,21 @@ WidgetWrapper {
                 id: iconImage
                 anchors.fill: parent
                 visible: !root.objLiquidGlassEnabled
-                source: Theme.iconsPath + root.iconName
+                source: Theme.iconsPath + root.effectiveIconName
                 sourceSize: Qt.size(iconBuffer.baseSize, iconBuffer.baseSize)
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 mipmap: true
+
+                SequentialAnimation on opacity {
+                    running: root._fpScanningActive && root.visible && LockEnv.animationsAllowed && !root.objLiquidGlassEnabled
+                    loops: Animation.Infinite
+                    NumberAnimation { from: 1.0; to: 0.45; duration: 650; easing.type: Easing.InOutSine }
+                    NumberAnimation { from: 0.45; to: 1.0; duration: 650; easing.type: Easing.InOutSine }
+                    onRunningChanged: {
+                        if (!running) iconImage.opacity = 1.0
+                    }
+                }
 
                 scale: (root.isRuntimeInteractive && root.hoverPressEffects)
                     ? (root.isWidgetPressed ? 0.90 : (root.isWidgetHovered ? 1.08 : 1.0))

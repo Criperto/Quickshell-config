@@ -31,6 +31,35 @@ Singleton {
             "label": "Blur Wallpaper",
             "comment": "Difuminar el fondo de pantalla en el lockscreen en todos los modos (desactiva el recorte de máscara)"
         },
+        {
+            "key": "enableFingerprint",
+            "type": "bool",
+            "default": true,
+            "label": "Fingerprint Unlock",
+            "comment": "Habilitar desbloqueo por huella dactilar (fprintd) cuando exista un lector con huellas registradas"
+        },
+        { "header": "Idle & Screen Power" },
+        {
+            "key": "lockIdleDpmsEnabled",
+            "type": "bool",
+            "default": false,
+            "label": "Lockscreen Idle Dim & DPMS",
+            "comment": "Atenuar y apagar la pantalla por inactividad mientras la sesión está bloqueada"
+        },
+        {
+            "key": "lockIdleDimSeconds",
+            "type": "int",
+            "default": 20,
+            "label": "Idle Dim Delay (s)",
+            "comment": "Segundos de inactividad antes de atenuar la pantalla bloqueada (0 = desactivado)"
+        },
+        {
+            "key": "lockIdleDpmsSeconds",
+            "type": "int",
+            "default": 45,
+            "label": "Idle DPMS Off Delay (s)",
+            "comment": "Segundos de inactividad antes de apagar los monitores (DPMS) con pantalla bloqueada"
+        },
         { "header": "Editor Guides & Snapping" },
         {
             "key": "guidelinesVisible",
@@ -79,6 +108,10 @@ Singleton {
     property string activePreset: "default"
     property bool requirePowerAuth: true
     property bool blurWallpaper: false
+    property bool enableFingerprint: true
+    property bool lockIdleDpmsEnabled: false
+    property int lockIdleDimSeconds: 20
+    property int lockIdleDpmsSeconds: 45
     property bool guidelinesVisible: false
     property bool showThirds: true
     property bool showCenter: true

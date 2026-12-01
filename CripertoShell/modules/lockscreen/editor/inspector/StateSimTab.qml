@@ -242,6 +242,41 @@ ColumnLayout {
             type: "bool"
         },
         {
+            key: "fingerprintAvailable",
+            label: I18n.t("lockscreen.editor.sim.v_fpAvail", "Fingerprint Reader (fingerprintAvailable)"),
+            type: "bool"
+        },
+        {
+            key: "fingerprintScanning",
+            label: I18n.t("lockscreen.editor.sim.v_fpScanning", "Fingerprint Scanning (fingerprintScanning)"),
+            type: "bool"
+        },
+        {
+            key: "fingerprintState",
+            label: I18n.t("lockscreen.editor.sim.v_fpState", "Fingerprint State (fingerprintState)"),
+            type: "fpState"
+        },
+        {
+            key: "pamMessage",
+            label: I18n.t("lockscreen.editor.sim.v_pamMsg", "PAM Message (pamMessage)"),
+            type: "text"
+        },
+        {
+            key: "lockoutSeconds",
+            label: I18n.t("lockscreen.editor.sim.v_lockout", "Lockout Countdown (lockoutSeconds)"),
+            type: "slider",
+            from: 0,
+            to: 300,
+            stepSize: 1,
+            decimals: 0,
+            suffix: " s"
+        },
+        {
+            key: "keyboardLayout",
+            label: I18n.t("lockscreen.editor.sim.v_kbLayout", "Keyboard Layout (keyboardLayout)"),
+            type: "kbLayout"
+        },
+        {
             key: "hour",
             label: I18n.t("lockscreen.editor.sim.v_hour", "Clock Hour (hour)"),
             type: "slider",
@@ -637,6 +672,12 @@ ColumnLayout {
                 if (modelData.key === "volume") return LockEnv.masterVolume
                 if (modelData.key === "isCapsLock") return LockEnv.capsLockActive
                 if (modelData.key === "isWrongPassword") return LockEnv.isWrongPassword
+                if (modelData.key === "fingerprintAvailable") return LockEnv.fingerprintAvailable
+                if (modelData.key === "fingerprintScanning") return LockEnv.fingerprintScanning
+                if (modelData.key === "fingerprintState") return LockEnv.fingerprintState
+                if (modelData.key === "pamMessage") return LockEnv.pamMessage
+                if (modelData.key === "lockoutSeconds") return LockEnv.lockoutSeconds
+                if (modelData.key === "keyboardLayout") return LockEnv.keyboardLayoutFull || LockEnv.keyboardLayoutShort
                 if (modelData.key === "hour") return LockEnv.hour
                 if (modelData.key === "minute") return LockEnv.minute
                 if (modelData.key === "second") return LockEnv.second
@@ -810,6 +851,88 @@ ColumnLayout {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: LockEnv.setSimOverride("authState", ac.modelData)
+                            }
+                        }
+                    }
+                }
+
+                // Control según tipo: Fingerprint State
+                Flow {
+                    visible: modelData.type === "fpState"
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Repeater {
+                        model: ["idle", "scanning", "match", "no_match", "error"]
+                        delegate: Rectangle {
+                            id: fps
+                            required property string modelData
+                            readonly property bool isCur: String(sysVarCard.currentVal) === modelData
+                            implicitWidth: fpsTxt.implicitWidth + 12
+                            height: 24
+                            radius: 4
+                            color: isCur ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                            border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            border.width: 1
+
+                            Text {
+                                id: fpsTxt
+                                anchors.centerIn: parent
+                                text: fps.modelData
+                                color: fps.isCur ? Theme.accent : Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 9; bold: fps.isCur }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: LockEnv.setSimOverride("fingerprintState", fps.modelData)
+                            }
+                        }
+                    }
+                }
+
+                // Control según tipo: Text Input (PAM message, etc.)
+                Rule9TextInput {
+                    visible: modelData.type === "text"
+                    Layout.fillWidth: true
+                    text: String(sysVarCard.currentVal || "")
+                    placeholder: I18n.t("lockscreen.editor.sim.text_ph", "Simulated message…")
+                    showClearBtn: true
+                    onTextModified: newText => {
+                        LockEnv.setSimOverride(modelData.key, newText)
+                    }
+                }
+
+                // Control según tipo: Keyboard Layout Quick Picker
+                Flow {
+                    visible: modelData.type === "kbLayout"
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Repeater {
+                        model: ["English (US)", "Spanish (Latin American)", "Spanish (Spain)", "French", "German"]
+                        delegate: Rectangle {
+                            id: kbl
+                            required property string modelData
+                            readonly property bool isCur: String(sysVarCard.currentVal) === modelData
+                            implicitWidth: kblTxt.implicitWidth + 12
+                            height: 24
+                            radius: 4
+                            color: isCur ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                            border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            border.width: 1
+
+                            Text {
+                                id: kblTxt
+                                anchors.centerIn: parent
+                                text: kbl.modelData
+                                color: kbl.isCur ? Theme.accent : Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 9; bold: kbl.isCur }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: LockEnv.setSimOverride("keyboardLayout", kbl.modelData)
                             }
                         }
                     }
