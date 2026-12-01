@@ -520,19 +520,29 @@ Scope {
         }
 
         // Input mask: limita los eventos de mouse al backdrop y panelCard,
-        // excluyendo el área activa del OSD para permitir interacción directa cuando el OSD se desplaza.
+        // excluyendo el área activa del OSD solo cuando el OSD ya se desplazó fuera de panelCard.
         mask: Region {
             item: backdropMouseArea
             Region {
-                readonly property bool hasOsdMask: SidePanelConfig.runtimeOsdW > 0
+                readonly property bool osdOverlapsCard: panelCard.width > 0
+                    && SidePanelConfig.runtimeOsdX < (panelCard.x + panelCard.width)
+                    && (SidePanelConfig.runtimeOsdX + SidePanelConfig.runtimeOsdW) > panelCard.x
+                    && SidePanelConfig.runtimeOsdY < (panelCard.y + panelCard.height)
+                    && (SidePanelConfig.runtimeOsdY + SidePanelConfig.runtimeOsdH) > panelCard.y
+                readonly property bool hasOsdMask: SidePanelConfig.runtimePanelOpen
+                    && SidePanelConfig.runtimeOsdW > 0
                     && SidePanelConfig.runtimeOsdH > 0
                     && panelWin.screen !== null
                     && SidePanelConfig.runtimePanelScreen === panelWin.screen.name
+                    && !osdOverlapsCard
                 intersection: Intersection.Subtract
                 x: hasOsdMask ? SidePanelConfig.runtimeOsdX : 0
                 y: hasOsdMask ? SidePanelConfig.runtimeOsdY : 0
                 width: hasOsdMask ? SidePanelConfig.runtimeOsdW : 0
                 height: hasOsdMask ? SidePanelConfig.runtimeOsdH : 0
+            }
+            Region {
+                item: panelCard
             }
         }
 
