@@ -214,7 +214,9 @@
       "test_btn": "Test",
       "test_tt": "Test typing password and interactivity (F8 / Esc)",
       "shortcuts_tt": "Keyboard and mouse shortcuts (?)",
-      "free_edit": "Free Editing"
+      "free_edit": "Free Editing",
+      "history_tt": "Edit History Timeline",
+      "res_sim_tt": "Simulate Monitor Resolution"
     },
     "shortcuts": {
       "cat_panels": "Panels & View",
@@ -366,7 +368,25 @@
       "toast_preset_saved": "Preset saved!",
       "msg_parse_fallback": "Preset '%1' could not be parsed; opened backup safely",
       "msg_external_change": "Preset modified externally — unsaved edits preserved",
-      "msg_saved_recovered": "Loaded from fallback; saving as '%1' to protect damaged file"
+      "msg_saved_recovered": "Loaded from fallback; saving as '%1' to protect damaged file",
+      "msg_sanitized": "Preset repaired (%1 schema adjustments)",
+      "import_title": "Import Lockscreen Preset (JSON)",
+      "msg_imported": "Imported preset '%1'",
+      "msg_import_err": "Invalid or unreadable JSON preset",
+      "export_title": "Export Lockscreen Preset (JSON)",
+      "msg_exported": "Preset exported successfully",
+      "msg_export_err": "Could not export preset",
+      "msg_autosave_restored": "Autosave restored — remember to Save",
+      "autosave_found": "Unsaved autosave found for '%1'",
+      "restore_btn": "Restore",
+      "discard_btn": "Discard",
+      "unsaved_guard_msg": "You have unsaved changes in '%1'. Save before switching?",
+      "guard_save": "Save & Switch",
+      "guard_discard": "Discard",
+      "save_as_ph": "Save As name…",
+      "save_as_btn": "Save As",
+      "import_btn": "Import JSON",
+      "export_btn": "Export JSON"
     },
     "wpop": {
       "clock_24_n": "24h Clock",
@@ -961,7 +981,14 @@
       "tpl_banner_desc": "Hidden when locked; rendered once per notification. Edit child texts using {notif.title}, {notif.content}, {notif.app}, {notif.time}, add Notification Icon widgets, or set onTap: notif(\"dismiss\").",
       "div_list": "Notifications Container",
       "div_icon": "Notification Media Role"
-    }
+    },
+    "res": {
+      "native": "Native (Physical Display)",
+      "native_short": "Native",
+      "title": "Preview Viewport Resolution"
+    },
+    "history_title": "Undo / Redo Timeline",
+    "mixed_badge": "Mixed"
   },
   "media_no_playback": "",
   "action_auth_shutdown": "",

@@ -18,8 +18,37 @@ import Quickshell.Widgets
 Item {
     id: root
 
+    readonly property string _thumbsDir: {
+        var xdg = Quickshell.env("XDG_CONFIG_HOME")
+        var cfg = (xdg && xdg.trim() !== "") ? xdg.trim() : ((Quickshell.env("HOME") || "") + "/.config")
+        return cfg + "/cripertoshell/presets/lockscreens/.thumbs"
+    }
+    property var _availableThumbs: ({})
+
+    Process {
+        id: cfgThumbsProc
+        property var _tmp: ({})
+        command: ["find", root._thumbsDir, "-maxdepth", "1", "-name", "*.png", "-printf", "%f\n"]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                var fn = String(line || "").trim()
+                if (fn.endsWith(".png") && fn.length > 4) cfgThumbsProc._tmp[fn.slice(0, -4)] = true
+            }
+        }
+        onExited: {
+            root._availableThumbs = Object.assign({}, cfgThumbsProc._tmp)
+            cfgThumbsProc._tmp = ({})
+        }
+    }
+
     Component.onCompleted: {
         LockscreenConfig.refreshPresets()
+        cfgThumbsProc.running = true
+    }
+
+    Component.onDestruction: {
+        cfgThumbsProc.running = false
     }
 
     // Invocaciones de Procesos Desacoplados
@@ -492,22 +521,43 @@ Item {
                                 Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                                 spacing: 10
 
-                                // Ícono de carpeta / preset
+                                // Miniatura de preset o ícono fallback
                                 Rectangle {
-                                    implicitWidth: 34
-                                    implicitHeight: 34
+                                    implicitWidth: 48
+                                    implicitHeight: 28
                                     radius: 6
+                                    clip: true
                                     color: prow.isActive
                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                                         : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                                    border.color: prow.isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : "transparent"
+                                    border.width: 1
+
+                                    readonly property bool hasThumb: Boolean(root._availableThumbs && root._availableThumbs[prow.presetName])
+                                    readonly property string thumbUri: hasThumb
+                                        ? ("file://" + root._thumbsDir + "/" + prow.presetName + ".png")
+                                        : ""
+
+                                    Image {
+                                        id: cfgThumbImg
+                                        anchors.fill: parent
+                                        visible: parent.hasThumb && status === Image.Ready
+                                        source: parent.thumbUri
+                                        sourceSize: Qt.size(160, 90)
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        cache: false
+                                        smooth: true
+                                    }
 
                                     Image {
                                         anchors.centerIn: parent
-                                        width: 18; height: 18
-                                        sourceSize: Qt.size(18, 18)
+                                        visible: !parent.hasThumb || cfgThumbImg.status !== Image.Ready
+                                        width: 16; height: 16
+                                        sourceSize: Qt.size(16, 16)
                                         source: Theme.iconsPath + "folder.svg"
                                         smooth: true
-                                        layer.enabled: true
+                                        layer.enabled: visible
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
                                             colorizationColor: prow.isActive ? Theme.accent : Theme.muted

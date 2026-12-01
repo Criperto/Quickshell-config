@@ -227,7 +227,9 @@
       "test_btn": "测试",
       "test_tt": "测试密码输入与交互 (F8 / Esc)",
       "shortcuts_tt": "键盘与鼠标快捷键 (?)",
-      "free_edit": "自由编辑"
+      "free_edit": "自由编辑",
+      "history_tt": "编辑历史时间线",
+      "res_sim_tt": "模拟显示器分辨率"
     },
     "shortcuts": {
       "cat_panels": "面板与视图",
@@ -379,7 +381,25 @@
       "toast_preset_saved": "预设已保存！",
       "msg_parse_fallback": "无法解析预设“%1”；已安全打开备份",
       "msg_external_change": "预设已在外部被修改 — 已保留未保存的编辑",
-      "msg_saved_recovered": "从备用预设加载；正在另存为“%1”以保护损坏的文件"
+      "msg_saved_recovered": "从备用预设加载；正在另存为“%1”以保护损坏的文件",
+      "msg_sanitized": "已修复预设（%1 项架构调整）",
+      "import_title": "导入锁屏预设 (JSON)",
+      "msg_imported": "已导入预设 '%1'",
+      "msg_import_err": "无效或无法读取的 JSON 预设",
+      "export_title": "导出锁屏预设 (JSON)",
+      "msg_exported": "预设导出成功",
+      "msg_export_err": "无法导出预设",
+      "msg_autosave_restored": "已恢复自动保存 — 请记得点击保存",
+      "autosave_found": "发现 '%1' 的未保存自动备份",
+      "restore_btn": "恢复",
+      "discard_btn": "丢弃",
+      "unsaved_guard_msg": "'%1' 有未保存的更改。切换前是否保存？",
+      "guard_save": "保存并切换",
+      "guard_discard": "不保存",
+      "save_as_ph": "另存为名称…",
+      "save_as_btn": "另存为",
+      "import_btn": "导入 JSON",
+      "export_btn": "导出 JSON"
     },
     "wpop": {
       "clock_24_n": "24小时时钟",
@@ -974,7 +994,14 @@
       "tpl_banner_desc": "锁屏时隐藏，并按每条通知渲染。子元素支持 {notif.title}、{notif.content}、{notif.app}、{notif.time}、通知图标及 onTap: notif(\"dismiss\")。",
       "div_list": "通知容器",
       "div_icon": "通知媒体角色"
-    }
+    },
+    "res": {
+      "native": "原生分辨率（物理屏幕）",
+      "native_short": "原生",
+      "title": "预览屏幕分辨率"
+    },
+    "history_title": "撤销 / 重做历史",
+    "mixed_badge": "混合值"
   },
   "wrong_password": "密码错误",
   "media_no_playback": "无播放",

@@ -227,7 +227,9 @@
       "test_btn": "Testen",
       "test_tt": "Passworteingabe und Interaktion testen (F8 / Esc)",
       "shortcuts_tt": "Tastatur- und Mauskürzel (?)",
-      "free_edit": "Freies Bearbeiten"
+      "free_edit": "Freies Bearbeiten",
+      "history_tt": "Bearbeitungsverlauf",
+      "res_sim_tt": "Monitorauflösung simulieren"
     },
     "shortcuts": {
       "cat_panels": "Bereiche & Ansicht",
@@ -379,7 +381,25 @@
       "toast_preset_saved": "Preset gespeichert!",
       "msg_parse_fallback": "Preset '%1' konnte nicht gelesen werden; Sicherungskopie geladen",
       "msg_external_change": "Preset extern geändert — ungespeicherte Änderungen behalten",
-      "msg_saved_recovered": "Aus Sicherung geladen; speichere als '%1' zum Schutz der beschädigten Datei"
+      "msg_saved_recovered": "Aus Sicherung geladen; speichere als '%1' zum Schutz der beschädigten Datei",
+      "msg_sanitized": "Preset repariert (%1 Schema-Anpassungen)",
+      "import_title": "Sperrbildschirm-Preset importieren (JSON)",
+      "msg_imported": "Preset '%1' importiert",
+      "msg_import_err": "Ungültige oder unlesbare JSON-Datei",
+      "export_title": "Sperrbildschirm-Preset exportieren (JSON)",
+      "msg_exported": "Preset erfolgreich exportiert",
+      "msg_export_err": "Preset konnte nicht exportiert werden",
+      "msg_autosave_restored": "Autosave wiederhergestellt — Speichern nicht vergessen",
+      "autosave_found": "Ungespeicherte Sicherung für '%1' gefunden",
+      "restore_btn": "Wiederherstellen",
+      "discard_btn": "Verwerfen",
+      "unsaved_guard_msg": "Ungespeicherte Änderungen in '%1'. Vor dem Wechsel speichern?",
+      "guard_save": "Speichern & Wechseln",
+      "guard_discard": "Verwerfen",
+      "save_as_ph": "Speichern unter…",
+      "save_as_btn": "Speichern als",
+      "import_btn": "JSON importieren",
+      "export_btn": "JSON exportieren"
     },
     "wpop": {
       "clock_24_n": "24h-Uhr",
@@ -974,7 +994,14 @@
       "tpl_banner_desc": "Im Sperrzustand ausgeblendet; pro Benachrichtigung gerendert. Nutze {notif.title}, {notif.content}, {notif.app}, {notif.time}, Notification Icons oder onTap: notif(\"dismiss\").",
       "div_list": "Benachrichtigungs-Container",
       "div_icon": "Medienrolle der Benachrichtigung"
-    }
+    },
+    "res": {
+      "native": "Nativ (Physisches Display)",
+      "native_short": "Nativ",
+      "title": "Vorschau-Auflösung simulieren"
+    },
+    "history_title": "Verlauf (Rückgängig / Wiederholen)",
+    "mixed_badge": "Gemischt"
   },
   "wrong_password": "Falsches Passwort",
   "media_no_playback": "Keine Wiedergabe",

@@ -227,7 +227,9 @@
       "test_btn": "テスト",
       "test_tt": "パスワード入力と操作をテスト (F8 / Esc)",
       "shortcuts_tt": "キーボード・マウスショートカット (?)",
-      "free_edit": "自由編集"
+      "free_edit": "自由編集",
+      "history_tt": "編集履歴タイムライン",
+      "res_sim_tt": "モニター解像度をシミュレート"
     },
     "shortcuts": {
       "cat_panels": "パネルと表示",
@@ -379,7 +381,25 @@
       "toast_preset_saved": "プリセットを保存しました！",
       "msg_parse_fallback": "プリセット「%1」を解析できないためバックアップを読み込みました",
       "msg_external_change": "プリセットが外部で変更されました — 未保存の変更を保持しています",
-      "msg_saved_recovered": "バックアップから読み込み中 — 破損ファイルを保護するため「%1」として保存します"
+      "msg_saved_recovered": "バックアップから読み込み中 — 破損ファイルを保護するため「%1」として保存します",
+      "msg_sanitized": "プリセットを修復しました (%1 件)",
+      "import_title": "プリセットを読み込む (JSON)",
+      "msg_imported": "プリセット '%1' を読み込みました",
+      "msg_import_err": "無効または読み取れない JSON ファイルです",
+      "export_title": "プリセットを書き出す (JSON)",
+      "msg_exported": "プリセットを書き出しました",
+      "msg_export_err": "プリセットを書き出せませんでした",
+      "msg_autosave_restored": "自動保存を復元しました（保存を忘れずに）",
+      "autosave_found": "'%1' の未保存の自動保存が見つかりました",
+      "restore_btn": "復元",
+      "discard_btn": "破棄",
+      "unsaved_guard_msg": "'%1' に未保存の変更があります。切り替える前に保存しますか？",
+      "guard_save": "保存して切替",
+      "guard_discard": "破棄",
+      "save_as_ph": "別名で保存…",
+      "save_as_btn": "別名保存",
+      "import_btn": "JSON読込",
+      "export_btn": "JSON書出"
     },
     "wpop": {
       "clock_24_n": "24時間時計",
@@ -974,7 +994,14 @@
       "tpl_banner_desc": "ロック時は非表示で通知ごとに展開されます。子要素で {notif.title}, {notif.content}, {notif.app}, {notif.time} や通知アイコン、onTap: notif(\"dismiss\") が使えます。",
       "div_list": "通知コンテナ",
       "div_icon": "通知メディア役割"
-    }
+    },
+    "res": {
+      "native": "ネイティブ（実ディスプレイ）",
+      "native_short": "ネイティブ",
+      "title": "プレビュー解像度をシミュレート"
+    },
+    "history_title": "履歴（元に戻す / やり直し）",
+    "mixed_badge": "混在"
   },
   "wrong_password": "パスワードが正しくありません",
   "media_no_playback": "再生停止中",

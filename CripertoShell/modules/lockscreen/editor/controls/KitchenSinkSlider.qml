@@ -119,6 +119,26 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 5
 
+                // Badge [Mixed] en multi-selección con valores distintos
+                Rectangle {
+                    id: mixedBadge
+                    visible: Boolean(slRoot.propertyKey !== "" && slRoot.stateRef && typeof slRoot.stateRef.isFieldMixed === "function" && slRoot.stateRef.isFieldMixed(slRoot.propertyKey))
+                    implicitWidth: mixedBadgeText.implicitWidth + 8
+                    implicitHeight: 16
+                    radius: 4
+                    color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20)
+                    border.color: Theme.warning
+                    border.width: 1
+
+                    Text {
+                        id: mixedBadgeText
+                        anchors.centerIn: parent
+                        text: I18n.t("lockscreen.editor.mixed_badge", "Mixed")
+                        color: Theme.warning
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                    }
+                }
+
                 // Badge [fx] clickable para abrir Studio [fx]
                 Rectangle {
                     id: fxBadge

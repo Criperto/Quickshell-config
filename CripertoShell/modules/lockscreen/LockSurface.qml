@@ -646,8 +646,10 @@ Item {
         // Silenciado para evitar saturar la consola en cada fotograma
     }
 
-    readonly property real sWidth: root.width > 0 ? root.width : ((effectiveScreen && effectiveScreen.width > 0) ? effectiveScreen.width : 1920)
-    readonly property real sHeight: root.height > 0 ? root.height : ((effectiveScreen && effectiveScreen.height > 0) ? effectiveScreen.height : 1080)
+    readonly property real physicalWidth: root.width > 0 ? root.width : ((effectiveScreen && effectiveScreen.width > 0) ? effectiveScreen.width : 1920)
+    readonly property real physicalHeight: root.height > 0 ? root.height : ((effectiveScreen && effectiveScreen.height > 0) ? effectiveScreen.height : 1080)
+    readonly property real sWidth: (root.isEditMode && editorState && root.isActiveEditorScreen && editorState.screenWidth > 0) ? editorState.screenWidth : root.physicalWidth
+    readonly property real sHeight: (root.isEditMode && editorState && root.isActiveEditorScreen && editorState.screenHeight > 0) ? editorState.screenHeight : root.physicalHeight
 
     readonly property bool isMultiScreen: (Quickshell.screens ? Quickshell.screens.length : 1) > 1
     readonly property bool isPrimaryScreen: (screen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)) || (root.screenName !== "" && Quickshell.screens && Quickshell.screens.length > 0 && root.screenName === Quickshell.screens[0].name)
@@ -684,13 +686,31 @@ Item {
 
     // Motor de escalado responsivo respecto a la resolución de referencia (refWidth x refHeight; sin doble escala HiDPI)
     function getScreenScaleFactor(sc) {
-        if (!sc) return root.monitorScaleFactor
         var rw = (root.editorState && root.editorState.refWidth > 0) ? root.editorState.refWidth : 1920.0
         var rh = (root.editorState && root.editorState.refHeight > 0) ? root.editorState.refHeight : 1080.0
+        if (!sc || sc === root.screen) {
+            return LockGeometry.getScreenScaleFactors(root.sWidth, root.sHeight, rw, rh).fitMin
+        }
         return LockGeometry.getScreenScaleFactors(sc.width, sc.height, rw, rh).fitMin
     }
 
     readonly property real monitorScaleFactor: getScreenScaleFactor(root.screen)
+
+    Connections {
+        target: root.editorState
+        ignoreUnknownSignals: true
+        function onThumbnailCaptureRequested(presetName, destPath) {
+            if (!root.isEditMode || !root.isPrimaryScreen || !root.visible) return
+            if (!canvasZoomContainer || canvasZoomContainer.width <= 0 || canvasZoomContainer.height <= 0) return
+            canvasZoomContainer.grabToImage(function(res) {
+                if (res && res.saveToFile(destPath)) {
+                    if (root.editorState && typeof root.editorState.notifyThumbnailSaved === "function") {
+                        root.editorState.notifyThumbnailSaved(presetName)
+                    }
+                }
+            }, Qt.size(320, 180))
+        }
+    }
 
     // Helper para verificar si existe al menos un widget de campo de contraseña en el layout
     readonly property bool hasPasswordInputWidget: {
@@ -1298,6 +1318,18 @@ Item {
             target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
             property: "screenHeight"
             value: root.sHeight
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "hudWidth"
+            value: root.physicalWidth
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "hudHeight"
+            value: root.physicalHeight
             when: editorLoader.status === Loader.Ready
         }
         Binding {
