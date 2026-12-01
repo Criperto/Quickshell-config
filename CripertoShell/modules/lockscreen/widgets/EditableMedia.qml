@@ -176,7 +176,7 @@ WidgetWrapper {
                             text: "🎵"
                             font {
                                 family: Theme.fontFamily
-                                pixelSize: Math.max(12, Math.round(28 * root.effScaleY))
+                                pixelSize: Math.max(6, Math.round(28 * root.effScaleY))
                             }
                         }
                     }
@@ -194,7 +194,7 @@ WidgetWrapper {
                             Layout.fillWidth: true
                             font {
                                 family: Theme.fontFamily
-                                pixelSize: Math.max(10, Math.round(14 * root.effScaleY))
+                                pixelSize: Math.max(5, Math.round(14 * root.effScaleY))
                                 bold: true
                             }
                         }
@@ -207,7 +207,7 @@ WidgetWrapper {
                             Layout.fillWidth: true
                             font {
                                 family: Theme.fontFamily
-                                pixelSize: Math.max(9, Math.round(11 * root.effScaleY))
+                                pixelSize: Math.max(4, Math.round(11 * root.effScaleY))
                             }
                         }
                     }
@@ -230,7 +230,7 @@ WidgetWrapper {
                                 color: Theme.text
                                 font {
                                     family: Theme.fontFamily
-                                    pixelSize: Math.max(10, Math.round(13 * root.effScaleY))
+                                    pixelSize: Math.max(5, Math.round(13 * root.effScaleY))
                                 }
                             }
                             MouseArea {
@@ -258,7 +258,7 @@ WidgetWrapper {
                                 color: Theme.background
                                 font {
                                     family: Theme.fontFamily
-                                    pixelSize: Math.max(11, Math.round(15 * root.effScaleY))
+                                    pixelSize: Math.max(5, Math.round(15 * root.effScaleY))
                                 }
                             }
                             MouseArea {
@@ -281,7 +281,7 @@ WidgetWrapper {
                                 color: Theme.text
                                 font {
                                     family: Theme.fontFamily
-                                    pixelSize: Math.max(10, Math.round(13 * root.effScaleY))
+                                    pixelSize: Math.max(5, Math.round(13 * root.effScaleY))
                                 }
                             }
                             MouseArea {

@@ -695,6 +695,12 @@ Item {
     }
 
     readonly property real monitorScaleFactor: getScreenScaleFactor(root.screen)
+    readonly property real screenDpr: {
+        if (root.isEditMode && editorState && root.isActiveEditorScreen && editorState.isSimulatedViewport) {
+            return Math.max(1.0, Number(editorState.previewScale) || 1.0)
+        }
+        return (root.screen && root.screen.devicePixelRatio > 0) ? root.screen.devicePixelRatio : 1.0
+    }
 
     Connections {
         target: root.editorState
@@ -810,8 +816,8 @@ Item {
         // Si el wallpaper está difuminado, no renderizar wallpaper_mask en modo normal ni test
         if (obj.type === "wallpaper_mask" && root.isWallpaperBlurred && !root.isEditMode) return false
 
-        // Si no está en modo edición, ocultar objetos pertenecientes a Formas de Contraseña o Grupos Plantilla de Notificación
-        if (!root.isEditMode) {
+        // Si no está en modo edición (o está activo Probar interactivo), ocultar Formas de Contraseña y Grupos Plantilla de Notificación
+        if (!root.isEditMode || (root.editorState && (root.editorState.passwordTestingActive || !root.editorState.hudVisible))) {
             var tplRefs = {}
             if (root.editorState && root.editorState.objects) {
                 var allObjs = root.editorState.objects
@@ -1078,7 +1084,7 @@ Item {
                 smooth: true
                 asynchronous: root.isEditMode || root.isTestMode
                 cache: false
-                sourceSize.width: Math.max(1, Math.round(root.sWidth * (root.effectiveParallaxEnabled ? 1.15 : 1.0) * (root.zoomPercent / 100.0)))
+                sourceSize.width: Math.min(3840, Math.max(1, Math.round(root.sWidth * root.screenDpr * (root.effectiveParallaxEnabled ? 1.15 : 1.0) * (root.zoomPercent / 100.0))))
 
                 layer.enabled: root.isWallpaperBlurred && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
@@ -1249,6 +1255,7 @@ Item {
         sWidth: root.sWidth
         sHeight: root.sHeight
         monitorScaleFactor: root.getScreenScaleFactor(root.screen)
+        screenDpr: root.screenDpr
         wallpaperItem: wallpaper
         wallpaperPath: root.monitorWallpaperPath
         editorState: root.editorState

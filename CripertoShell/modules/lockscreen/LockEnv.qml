@@ -495,12 +495,116 @@ Item {
         return lo + (hi - lo) * v
     }
 
+    // Puente de notificaciones unificado (Daemon in-process o IPC en procesos secundarios Edit/Test)
+    property int _notifStoreRev: 0
+    property var _ipcNotifs: []
+    property int _ipcUnreadCount: 0
+    property bool _ipcDnd: false
+    readonly property bool _useIpcNotifs: (typeof NotificationStore === "undefined") || !NotificationStore.ownsServer
+
+    Connections {
+        target: (typeof NotificationStore !== "undefined" && NotificationStore.model) ? NotificationStore.model : null
+        enabled: !env._useIpcNotifs
+        ignoreUnknownSignals: true
+        function onCountChanged() { env._notifStoreRev++ }
+        function onRowsInserted() { env._notifStoreRev++ }
+        function onRowsRemoved() { env._notifStoreRev++ }
+        function onDataChanged() { env._notifStoreRev++ }
+        function onModelReset() { env._notifStoreRev++ }
+    }
+
+    Connections {
+        target: (typeof NotificationStore !== "undefined") ? NotificationStore : null
+        enabled: !env._useIpcNotifs
+        ignoreUnknownSignals: true
+        function on_PersistedTsChanged() { env._notifStoreRev++ }
+    }
+
+    function refreshLockNotifications() {
+        if (!env._useIpcNotifs || !env.lockActive) return
+        if (!notifIpcProc.running) {
+            notifIpcProc.running = true
+        }
+    }
+
+    on_UseIpcNotifsChanged: {
+        if (env._useIpcNotifs && env.lockActive) {
+            env.refreshLockNotifications()
+        }
+    }
+
+    Process {
+        id: notifIpcProc
+        command: ["qs", "-c", "CripertoShell", "ipc", "call", "shell", "getLockNotifications"]
+        running: false
+        stdout: StdioCollector { id: notifIpcCollector }
+        onExited: (code, status) => {
+            if (code !== 0) return
+            var raw = (notifIpcCollector.text || "").trim()
+            if (!raw) return
+            // Unwrap possible JSON string quoting if IPC wrapped output
+            try {
+                var parsed = JSON.parse(raw)
+                if (typeof parsed === "string") parsed = JSON.parse(parsed)
+                if (parsed && typeof parsed === "object") {
+                    env._ipcDnd = !!parsed.doNotDisturb
+                    env._ipcUnreadCount = Math.max(0, Number(parsed.unreadCount) || 0)
+                    env._ipcNotifs = Array.isArray(parsed.items) ? parsed.items : []
+                }
+            } catch(e) {}
+        }
+    }
+
+    Timer {
+        id: notifIpcTimer
+        interval: 2500
+        repeat: true
+        triggeredOnStart: true
+        running: env.lockActive && env._useIpcNotifs
+        onTriggered: env.refreshLockNotifications()
+    }
+
+    readonly property var lockNotifications: {
+        var _r = env._notifStoreRev
+        if (env._useIpcNotifs) return env._ipcNotifs || []
+        if (typeof NotificationStore !== "undefined" && typeof NotificationStore.getSnapshotList === "function") {
+            return NotificationStore.getSnapshotList()
+        }
+        return []
+    }
+
+    function dismissLockNotification(nid) {
+        if (nid === undefined || nid === null) return
+        if (!env._useIpcNotifs && typeof NotificationStore !== "undefined" && typeof NotificationStore.dismissNotif === "function") {
+            NotificationStore.dismissNotif(nid)
+            return
+        }
+        var cur = env._ipcNotifs || []
+        var next = []
+        var nStr = String(nid)
+        for (var i = 0; i < cur.length; i++) {
+            if (cur[i] && String(cur[i].notifId) !== nStr) next.push(cur[i])
+        }
+        env._ipcNotifs = next
+        Quickshell.execDetached(["qs", "-c", "CripertoShell", "ipc", "call", "shell", "dismissNotification", nStr])
+    }
+
+    function clearLockNotifications() {
+        if (!env._useIpcNotifs && typeof NotificationStore !== "undefined" && typeof NotificationStore.clearAll === "function") {
+            NotificationStore.clearAll()
+            return
+        }
+        env._ipcNotifs = []
+        Quickshell.execDetached(["qs", "-c", "CripertoShell", "ipc", "call", "shell", "clearAllNotifications"])
+    }
+
     // Sistema, privacidad, notificaciones, clima, media y autenticación
     readonly property bool isMuted: simOverrides.isMuted !== undefined ? Boolean(simOverrides.isMuted) : ((typeof OsdManager !== "undefined") ? !!OsdManager.muted : false)
     readonly property bool isRecording: simOverrides.isRecording !== undefined ? Boolean(simOverrides.isRecording) : ((typeof RecordingState !== "undefined") ? !!RecordingState.recording : false)
     readonly property bool isMicActive: simOverrides.isMicActive !== undefined ? Boolean(simOverrides.isMicActive) : ((typeof PrivacyState !== "undefined") ? !!PrivacyState.micActive : false)
-    readonly property int notifCount: simOverrides.notifCount !== undefined ? Math.max(0, Math.round(Number(simOverrides.notifCount) || 0)) : ((typeof NotificationStore !== "undefined") ? Math.max(0, Number(NotificationStore.unreadCount) || 0) : 0)
-    readonly property bool isDnd: simOverrides.isDnd !== undefined ? Boolean(simOverrides.isDnd) : ((typeof NotificationStore !== "undefined") ? !!NotificationStore.doNotDisturb : false)
+    readonly property int notifCount: simOverrides.notifCount !== undefined ? Math.max(0, Math.round(Number(simOverrides.notifCount) || 0)) : env.lockNotifications.length
+    readonly property int notifUnreadCount: simOverrides.notifCount !== undefined ? Math.max(0, Math.round(Number(simOverrides.notifCount) || 0)) : (env._useIpcNotifs ? env._ipcUnreadCount : ((typeof NotificationStore !== "undefined") ? Math.max(0, Number(NotificationStore.unreadCount) || 0) : 0))
+    readonly property bool isDnd: simOverrides.isDnd !== undefined ? Boolean(simOverrides.isDnd) : (env._useIpcNotifs ? env._ipcDnd : ((typeof NotificationStore !== "undefined") ? !!NotificationStore.doNotDisturb : false))
     readonly property bool isNight: simOverrides.isNight !== undefined ? Boolean(simOverrides.isNight) : ((typeof WeatherService !== "undefined" && WeatherService.isDay !== undefined) ? !WeatherService.isDay : (hour < 6 || hour >= 20))
     readonly property real dayProgress: simOverrides.dayProgress !== undefined ? Math.max(0.0, Math.min(1.0, Number(simOverrides.dayProgress) || 0.0)) : ((hour * 3600 + minute * 60 + second) / 86400.0)
     readonly property real weatherTemp: simOverrides.weatherTemp !== undefined ? (Number(simOverrides.weatherTemp) || 0.0) : ((typeof WeatherService !== "undefined" && WeatherService.currentTemp !== undefined && !isNaN(Number(WeatherService.currentTemp))) ? Number(WeatherService.currentTemp) : 0.0)
@@ -556,9 +660,9 @@ Item {
     }
     readonly property real volume: masterVolume
 
-    // Screen (t5.2)
-    readonly property real screenW: (typeof Quickshell !== "undefined" && Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].width : 1920
-    readonly property real screenH: (typeof Quickshell !== "undefined" && Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].height : 1080
+    // Screen (t5.2) — respeta viewport simulado en el Editor
+    readonly property real screenW: (env.activeStateRef && env.activeStateRef.screenWidth > 0) ? env.activeStateRef.screenWidth : ((typeof Quickshell !== "undefined" && Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].width : 1920)
+    readonly property real screenH: (env.activeStateRef && env.activeStateRef.screenHeight > 0) ? env.activeStateRef.screenHeight : ((typeof Quickshell !== "undefined" && Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].height : 1080)
 
     // Time & clock (t5.2)
     readonly property real t: (typeof LockClock !== "undefined") ? LockClock.t : 0.0
@@ -947,10 +1051,13 @@ Item {
         if (env.lockActive) {
             kbQueryProc.running = false
             kbQueryProc.running = true
+            if (env._useIpcNotifs) env.refreshLockNotifications()
         }
     }
 
     Component.onDestruction: {
+        if (notifIpcProc.running) notifIpcProc.running = false
+        notifIpcTimer.stop()
         if (kbQueryProc.running) kbQueryProc.running = false
         if (sensorProbeProc.running) sensorProbeProc.running = false
         if (cavaProc.running) cavaProc.running = false

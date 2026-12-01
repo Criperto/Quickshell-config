@@ -217,7 +217,7 @@ Item {
     }
     readonly property real effMonitorScale: (stateRef && stateRef.selectedObject)
         ? LockGeometry.getEffectiveMonitorScale(stateRef.selectedObject, parentGroup, targetScreenWidth, targetScreenHeight, stateRef)
-        : (responsiveScale ? getScreenScale(objectScreen) : 1.0)
+        : (responsiveScale ? LockGeometry.getScreenScaleFactors(targetScreenWidth, targetScreenHeight, (stateRef && stateRef.refWidth > 0) ? stateRef.refWidth : 1920.0, (stateRef && stateRef.refHeight > 0) ? stateRef.refHeight : 1080.0).fitMin : 1.0)
 
     // Resolución de la pantalla asignada al objeto para posicionamiento relativo en lienzo multi-pantalla
     readonly property var objectScreen: {

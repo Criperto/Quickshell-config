@@ -133,7 +133,7 @@ WidgetWrapper {
                 spacing: Math.max(4, Math.round(6 * root.minScale))
 
                 Image {
-                    readonly property int iconPx: Math.max(10, Math.round(Math.min(root.contentHeight * 0.52, 16 * root.minScale)))
+                    readonly property int iconPx: Math.max(6, Math.round(Math.min(root.contentHeight * 0.52, 16 * root.minScale)))
                     width: iconPx
                     height: iconPx
                     source: Theme.iconsPath + (root.isDnd ? "notifications-off.svg" : (root.count > 0 ? "notifications-unread.svg" : "notifications.svg"))
@@ -150,7 +150,7 @@ WidgetWrapper {
                     color: root.count > 0 ? Theme.text : Theme.muted
                     font {
                         family: root.resolvedFontFamily
-                        pixelSize: Math.max(9, Math.round((effectiveData ? (effectiveData.baseFontSize ?? 12) : 12) * root.minScale))
+                        pixelSize: Math.max(5, Math.round((effectiveData ? (effectiveData.baseFontSize ?? 12) : 12) * root.minScale))
                         weight: effectiveData ? (effectiveData.fontWeight ?? Font.Bold) : Font.Bold
                         italic: effectiveData ? Boolean(effectiveData.fontItalic) : false
                     }

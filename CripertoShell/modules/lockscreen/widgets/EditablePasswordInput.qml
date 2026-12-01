@@ -84,8 +84,8 @@ WidgetWrapper {
     readonly property real effGlyphSizeRaw: root.exprGlyphSize !== "" ? driverGlyphSize.value : root.baseGlyphSize
 
     readonly property real effectiveGlyphSize: isCustomShapesActive
-        ? Math.max(4, Math.round(effGlyphSizeRaw * effScaleY))
-        : Math.max(6, Math.round(root.renderedFontSize * 0.45))
+        ? Math.max(3, Math.round(effGlyphSizeRaw * effScaleY))
+        : Math.max(3, Math.round(root.renderedFontSize * 0.45))
 
     readonly property real baseGlyphSpacing: effectiveData ? (effectiveData.glyphSpacing ?? 10) : 10
     readonly property string exprGlyphSpacing: root.getExpr("glyphSpacing")
@@ -124,7 +124,7 @@ WidgetWrapper {
         enabled: root.exprFontSize !== ""
     }
     readonly property real baseFontSize: root.exprFontSize !== "" ? driverFontSize.value : root.baseRawFontSize
-    readonly property real renderedFontSize: Math.max(8, Math.round(baseFontSize * effScaleY))
+    readonly property real renderedFontSize: Math.max(4, Math.round(baseFontSize * effScaleY))
 
     readonly property int effectiveFontWeight: effectiveData ? (effectiveData.fontWeight ?? Font.Normal) : Font.Normal
     readonly property bool effectiveFontItalic: effectiveData ? (effectiveData.fontItalic ?? false) : false
@@ -175,8 +175,9 @@ WidgetWrapper {
 
     // Sombras
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
-    readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
-    readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
+    readonly property real _shadowScale: Math.min(root.effScaleX, root.effScaleY)
+    readonly property real objShadowOffsetX: (effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0) * _shadowScale
+    readonly property real objShadowOffsetY: (effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0) * _shadowScale
     readonly property real objShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
     readonly property color objShadowColor: {
         if (!effectiveData) return "#000000"
@@ -326,7 +327,7 @@ WidgetWrapper {
                     id: dotsRow
                     spacing: root.isCustomShapesActive
                         ? Math.round(root.effGlyphSpacingRaw * effScaleX)
-                        : Math.max(4, Math.round(root.renderedFontSize * 0.35))
+                        : Math.max(2, Math.round(root.renderedFontSize * 0.35))
                     anchors.verticalCenter: parent.verticalCenter
 
                     // Posicionamiento horizontal según textAlign y auto-scroll cuando desborda:

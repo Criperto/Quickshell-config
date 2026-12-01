@@ -813,6 +813,59 @@ ColumnLayout {
             }
         }
 
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            visible: root.stateRef && root.stateRef.responsiveScale
+
+            Text {
+                text: I18n.t("lockscreen.editor.sec.scale_mode", "Scaling Criterion")
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Repeater {
+                    model: [
+                        { id: "fitMin", label: I18n.t("lockscreen.editor.sec.sm_fit", "Auto Fit") },
+                        { id: "height", label: I18n.t("lockscreen.editor.sec.sm_height", "Height") },
+                        { id: "width",  label: I18n.t("lockscreen.editor.sec.sm_width", "Width") },
+                        { id: "none",   label: I18n.t("lockscreen.editor.sec.sm_none", "1:1 DPI") }
+                    ]
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property bool isCur: (root.stateRef ? (root.stateRef.scaleMode ?? "fitMin") : "fitMin") === modelData.id
+                        Layout.fillWidth: true
+                        height: 22
+                        radius: 6
+                        color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                        border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        border.width: 1
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            color: isCur ? Theme.surface : Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: isCur }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!root.stateRef) return
+                                root.stateRef.scaleMode = modelData.id
+                                root.stateRef.setObjectScaleMode(root.stateRef.selectedObjectId, modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         RowLayout {
             Layout.fillWidth: true
             spacing: 6

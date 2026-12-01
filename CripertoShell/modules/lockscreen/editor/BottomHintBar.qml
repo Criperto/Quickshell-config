@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import CripertoShell 1.0
+import "../LockGeometry.js" as LockGeometry
 
 Item {
     id: root
@@ -25,7 +26,7 @@ Item {
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
     }
 
-    width: Math.min(root.screenWidth - 28, Math.max(320, dockRow.implicitWidth + 20))
+    width: Math.min(root.hudWidth - 28, Math.max(320, dockRow.implicitWidth + 20))
     height: 40
 
     property string hoverTip: ""
@@ -457,12 +458,33 @@ Item {
         border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
         border.width: 1
 
+        function syncInputsFromState() {
+            if (!root.stateRef) return
+            customWInput.text = String(Math.round(root.stateRef.basePreviewWidth || root.stateRef.customPreviewWidth || 1920))
+            customHInput.text = String(Math.round(root.stateRef.basePreviewHeight || root.stateRef.customPreviewHeight || 1080))
+            customScaleInput.text = Number(root.stateRef.previewScale ?? 1.0).toFixed(2).replace(/\.?0+$/, "")
+        }
+
         onVisibleChanged: {
-            if (visible && root.stateRef) {
-                customWInput.text = String(Math.round(root.stateRef.basePreviewWidth || root.stateRef.customPreviewWidth || 1920))
-                customHInput.text = String(Math.round(root.stateRef.basePreviewHeight || root.stateRef.customPreviewHeight || 1080))
-                customScaleInput.text = Number(root.stateRef.previewScale ?? 1.0).toFixed(2).replace(/\.?0+$/, "")
+            if (visible) syncInputsFromState()
+        }
+
+        Connections {
+            target: root.stateRef
+            enabled: resPopup.visible
+            ignoreUnknownSignals: true
+            function onScreenWidthChanged() { if (!customWInput.activeFocus && !customHInput.activeFocus) resPopup.syncInputsFromState() }
+            function onScreenHeightChanged() { if (!customWInput.activeFocus && !customHInput.activeFocus) resPopup.syncInputsFromState() }
+            function onPreviewScaleChanged() { if (!customScaleInput.activeFocus) resPopup.syncInputsFromState() }
+        }
+
+        function applyCustomScaleInput() {
+            if (!root.stateRef || typeof root.stateRef.setPreviewScale !== "function") return
+            var sv = parseFloat(customScaleInput.text.replace(",", "."))
+            if (!isNaN(sv)) {
+                root.stateRef.setPreviewScale(sv, root.hudWidth, root.hudHeight)
             }
+            customScaleInput.text = Number(root.stateRef.previewScale ?? 1.0).toFixed(2).replace(/\.?0+$/, "")
         }
 
         function applyCustomInputs() {
@@ -470,13 +492,18 @@ Item {
             var cw = parseInt(customWInput.text, 10)
             var ch = parseInt(customHInput.text, 10)
             var cs = parseFloat(customScaleInput.text.replace(",", "."))
-            if (isNaN(cw) || cw < 320) cw = Math.round(root.stateRef.basePreviewWidth || 1920)
-            if (isNaN(ch) || ch < 320) ch = Math.round(root.stateRef.basePreviewHeight || 1080)
+            var curW = Math.round(root.stateRef.basePreviewWidth || 1920)
+            var curH = Math.round(root.stateRef.basePreviewHeight || 1080)
+            if (isNaN(cw) || cw < 320) cw = curW
+            if (isNaN(ch) || ch < 320) ch = curH
             if (isNaN(cs) || cs < 0.5) cs = root.stateRef.previewScale || 1.0
-            root.stateRef.setCustomPreviewResolution(cw, ch, cs, root.hudWidth, root.hudHeight)
-            customWInput.text = String(root.stateRef.customPreviewWidth)
-            customHInput.text = String(root.stateRef.customPreviewHeight)
-            customScaleInput.text = Number(root.stateRef.previewScale).toFixed(2).replace(/\.?0+$/, "")
+
+            if (cw === curW && ch === curH && root.stateRef.previewResolutionId !== "custom") {
+                root.stateRef.setPreviewScale(cs, root.hudWidth, root.hudHeight)
+            } else {
+                root.stateRef.setCustomPreviewResolution(cw, ch, cs, root.hudWidth, root.hudHeight)
+            }
+            resPopup.syncInputsFromState()
             root.stateRef.requestEditorFocus()
         }
 
@@ -664,15 +691,10 @@ Item {
                             validator: DoubleValidator { bottom: 0.5; top: 3.0; decimals: 2; notation: DoubleValidator.StandardNotation }
                             CustomTextCursor {}
                             onAccepted: {
-                                if (root.stateRef && typeof root.stateRef.setPreviewScale === "function") {
-                                    var sv = parseFloat(text.replace(",", "."))
-                                    if (!isNaN(sv)) {
-                                        root.stateRef.setPreviewScale(sv, root.hudWidth, root.hudHeight)
-                                        text = Number(root.stateRef.previewScale).toFixed(2).replace(/\.?0+$/, "")
-                                    }
-                                    root.stateRef.requestEditorFocus()
-                                }
+                                resPopup.applyCustomScaleInput()
+                                if (root.stateRef) root.stateRef.requestEditorFocus()
                             }
+                            onEditingFinished: resPopup.applyCustomScaleInput()
                         }
                     }
                 }
@@ -765,14 +787,20 @@ Item {
                 }
             }
 
-            // Resumen de viewport lógico efectivo
+            // Resumen de viewport lógico y factor de escala proporcional activo
             Text {
                 Layout.fillWidth: true
-                text: root.stateRef
-                    ? (I18n.t("lockscreen.editor.res.effective_fmt", "Logical viewport: %1 × %2 px")
-                        .replace("%1", String(Math.round(root.stateRef.screenWidth)))
-                        .replace("%2", String(Math.round(root.stateRef.screenHeight))))
-                    : ""
+                text: {
+                    if (!root.stateRef) return ""
+                    var lw = Math.round(root.stateRef.screenWidth)
+                    var lh = Math.round(root.stateRef.screenHeight)
+                    var fit = LockGeometry.getScreenScaleFactors(lw, lh, root.stateRef.refWidth, root.stateRef.refHeight).fitMin
+                    var fitTxt = Number(fit).toFixed(2).replace(/\.?0+$/, "")
+                    return I18n.t("lockscreen.editor.res.effective_fit_fmt", "Logical: %1 × %2 px · Fit: %3×")
+                        .replace("%1", String(lw))
+                        .replace("%2", String(lh))
+                        .replace("%3", fitTxt)
+                }
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 9 }
                 elide: Text.ElideRight

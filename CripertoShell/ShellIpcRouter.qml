@@ -98,6 +98,10 @@ Scope {
             NotificationStore.clearAll();
         }
 
+        function dismissNotification(nid: int) {
+            NotificationStore.dismissNotif(nid);
+        }
+
         function toggleDnd() {
             NotificationStore.doNotDisturb = !NotificationStore.doNotDisturb;
         }
@@ -110,9 +114,20 @@ Scope {
             return JSON.stringify({
                 "doNotDisturb": NotificationStore.doNotDisturb,
                 "unreadCount": NotificationStore.unreadCount,
+                "totalCount": NotificationStore.model ? NotificationStore.model.count : 0,
                 "accentColor": router._colorToHex(Theme.accent),
                 "mutedColor": router._colorToHex(Theme.muted),
                 "textColor": router._colorToHex(Theme.text)
+            });
+        }
+
+        function getLockNotifications(): string {
+            var items = (typeof NotificationStore.getSnapshotList === "function") ? NotificationStore.getSnapshotList() : [];
+            return JSON.stringify({
+                "doNotDisturb": NotificationStore.doNotDisturb,
+                "unreadCount": NotificationStore.unreadCount,
+                "totalCount": items.length,
+                "items": items
             });
         }
 

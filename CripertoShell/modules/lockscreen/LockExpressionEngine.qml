@@ -1335,19 +1335,34 @@ Item {
     }
 
     /**
+     * Determina si un token `{...}` es un marcador de plantilla de notificación (no un comando).
+     */
+    function isTemplatePlaceholder(token) {
+        if (!token || typeof token !== "string") return false
+        var c = token.trim()
+        return /^notif\.[a-zA-Z0-9_]+$/.test(c)
+    }
+
+    /**
      * Interpola todos los bloques {comando} en una cadena de texto.
+     * Preserva marcadores de plantilla de notificación ({notif.*}) sin tratarlos como shell.
      * Si los comandos están desactivados o no están en la lista blanca, devuelve aviso seguro.
      */
-    function interpolateCommands(str) {
+    function interpolateCommands(str, preserveTemplates) {
         if (!str || typeof str !== "string") return ""
         if (str.indexOf("{") === -1 || str.indexOf("}") === -1) return str
 
-        if (!engine.allowCommands) {
-            return str.replace(/\{([^}]+)\}/g, I18n.t("lockscreen.expr.cmds_disabled", "[commands disabled]"))
-        }
+        var keepTpl = Boolean(preserveTemplates)
+        var shortTpl = { "title": true, "content": true, "app": true, "time": true }
 
         return str.replace(/\{([^}]+)\}/g, function(match, cmd) {
             var c = cmd.trim()
+            if (isTemplatePlaceholder(c) || (keepTpl && shortTpl[c] === true)) {
+                return match
+            }
+            if (!engine.allowCommands) {
+                return I18n.t("lockscreen.expr.cmds_disabled", "[commands disabled]")
+            }
             if (!isCommandAllowed(c)) {
                 return I18n.t("lockscreen.expr.cmd_not_allowed", "[Not allowed: unauthorized command]")
             }
