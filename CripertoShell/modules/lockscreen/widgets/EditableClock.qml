@@ -131,6 +131,10 @@ WidgetWrapper {
                 screenName: root.screenName,
                 screenW: root.screenWidth,
                 screenH: root.screenHeight,
+                surfaceW: root.screenWidth,
+                surfaceH: root.screenHeight,
+                aspectRatio: root.aspectRatio,
+                isPortrait: root.isPortrait,
                 isFocusedScreen: root.isFocusedScreen
             }
             var withExpr = LockExpressionEngine.interpolateTextExpressions(rawTxt, textCtx, null)
@@ -164,6 +168,10 @@ WidgetWrapper {
                     screenName: root.screenName,
                     screenW: root.screenWidth,
                     screenH: root.screenHeight,
+                    surfaceW: root.screenWidth,
+                    surfaceH: root.screenHeight,
+                    aspectRatio: root.aspectRatio,
+                    isPortrait: root.isPortrait,
                     isFocusedScreen: root.isFocusedScreen
                 }
                 var evaluated = LockExpressionEngine.interpolateCommands(

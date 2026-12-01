@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
 import CripertoShell 1.0
 
 Item {
@@ -29,6 +30,7 @@ Item {
     }
 
     function clearAllSimOverrides() {
+        audioSimPulse = false
         if (Object.keys(simOverrides).length === 0) return
         simOverrides = ({})
     }
@@ -61,8 +63,36 @@ Item {
     property bool exprUsesSysStats: false
     readonly property bool _pollSysStats: lockActive && (sysStatsDemandCount > 0 || exprUsesSysStats)
 
+    // Demanda reactiva de Audio (PwNodePeakMonitor / cava) — Cero consumo en pausa o sin demanda
+    property int audioPeakDemandCount: 0
+    property bool exprUsesAudioPeak: false
+    property int audioBandsDemandCount: 0
+    property bool exprUsesAudioBands: false
+    property bool audioSimPulse: false
+    property real _simAudioWavePhase: 0.0
+    property int _audioRev: 0
+
+    property bool _probeRan: false
+    property bool _cavaAvailable: false
+    property string _cpuTempPath: ""
+    property string _gpuTempPath: ""
+    property var _cavaBands: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+
+    readonly property bool _wantAudioPeak: lockActive && !gamemodeActive && isAudioPlaying
+        && (audioPeakDemandCount > 0 || exprUsesAudioPeak || audioBandsDemandCount > 0 || exprUsesAudioBands)
+    readonly property bool _wantCava: lockActive && !gamemodeActive && isAudioPlaying
+        && (audioBandsDemandCount > 0 || exprUsesAudioBands)
+
     property real _rawCpuUsage: 0.0
     property real _rawRamUsage: 0.0
+    property real _rawCpuTemp: 0.0
+    property real _rawGpuTemp: 0.0
+    property real _rawNetDownKbps: 0.0
+    property real _rawNetUpKbps: 0.0
+    property bool _rawVpnActive: false
+    property double _prevNetRxBytes: 0.0
+    property double _prevNetTxBytes: 0.0
+    property double _prevNetMs: 0.0
     property string _rawUptimeText: "0m"
     property double _prevCpuTotal: 0.0
     property double _prevCpuIdle: 0.0
@@ -70,8 +100,18 @@ Item {
 
     on_PollSysStatsChanged: {
         if (_pollSysStats) {
+            if (!env._probeRan && !sensorProbeProc.running) sensorProbeProc.running = true
             _cpuNeedsPrime = (_prevCpuTotal === 0.0)
             refreshSysStats()
+        }
+    }
+
+    on_WantCavaChanged: {
+        if (_wantCava && !env._probeRan && !sensorProbeProc.running) {
+            sensorProbeProc.running = true
+        }
+        if (!_wantCava) {
+            env._cavaBands = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
         }
     }
 
@@ -79,13 +119,111 @@ Item {
         procStatFile.reload()
         procMemFile.reload()
         procUptimeFile.reload()
+        procNetDevFile.reload()
+        procNetRouteFile.reload()
+        if (_cpuTempPath !== "") cpuTempFile.reload()
+        if (_gpuTempPath !== "") gpuTempFile.reload()
     }
 
     function ensureSysStatsPrimed() {
+        if (!env._probeRan && !sensorProbeProc.running) sensorProbeProc.running = true
         if (!exprUsesSysStats) {
             exprUsesSysStats = true
             _cpuNeedsPrime = (_prevCpuTotal === 0.0)
             refreshSysStats()
+        }
+    }
+
+    function ensureAudioPeakPrimed() {
+        if (!env._probeRan && !sensorProbeProc.running) sensorProbeProc.running = true
+        if (!exprUsesAudioPeak) exprUsesAudioPeak = true
+    }
+
+    function ensureAudioBandsPrimed() {
+        if (!env._probeRan && !sensorProbeProc.running) sensorProbeProc.running = true
+        if (!exprUsesAudioBands) exprUsesAudioBands = true
+    }
+
+    PwObjectTracker {
+        objects: (env._wantAudioPeak && typeof Pipewire !== "undefined" && Pipewire.defaultAudioSink) ? [Pipewire.defaultAudioSink] : []
+    }
+
+    PwNodePeakMonitor {
+        id: sinkPeakMonitor
+        node: (env._wantAudioPeak && typeof Pipewire !== "undefined") ? Pipewire.defaultAudioSink : null
+        enabled: env._wantAudioPeak && node !== null
+        onPeakChanged: env._audioRev++
+    }
+
+    Timer {
+        id: audioSimPulseTimer
+        interval: 50
+        repeat: true
+        running: env.audioSimPulse && env.lockActive && !env.gamemodeActive
+        onTriggered: {
+            env._simAudioWavePhase += 0.22
+            env._audioRev++
+        }
+    }
+
+    Process {
+        id: sensorProbeProc
+        running: false
+        command: [
+            "sh", "-c",
+            'command -v cava >/dev/null 2>&1 && echo "CAVA=1" || echo "CAVA=0"; '
+            + 'for f in /sys/class/hwmon/hwmon*/name; do '
+            + '[ -r "$f" ] || continue; n=$(cat "$f" 2>/dev/null); d=${f%/name}; t="$d/temp1_input"; [ -r "$t" ] || continue; '
+            + 'case "$n" in k10temp|coretemp|zenpower|fam15h_power|x86_pkg_temp) echo "CPU=$t" ;; '
+            + 'amdgpu|radeon|nouveau|i915|xe|nvgpu) echo "GPU=$t" ;; esac; done; '
+            + 'for z in /sys/class/thermal/thermal_zone*/type; do '
+            + '[ -r "$z" ] || continue; zt=$(cat "$z" 2>/dev/null); zd=${z%/type}; [ -r "$zd/temp" ] || continue; '
+            + 'case "$zt" in x86_pkg_temp|cpu-thermal|soc_thermal|acpitz) echo "THERM=$zd/temp" ;; esac; done'
+        ]
+        property string _thermFallback: ""
+        stdout: SplitParser {
+            onRead: data => {
+                var line = String(data || "").trim()
+                if (line === "CAVA=1") env._cavaAvailable = true
+                else if (line === "CAVA=0") env._cavaAvailable = false
+                else if (line.indexOf("CPU=") === 0 && env._cpuTempPath === "") env._cpuTempPath = line.slice(4)
+                else if (line.indexOf("GPU=") === 0 && env._gpuTempPath === "") env._gpuTempPath = line.slice(4)
+                else if (line.indexOf("THERM=") === 0 && sensorProbeProc._thermFallback === "") sensorProbeProc._thermFallback = line.slice(6)
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            if (env._cpuTempPath === "" && _thermFallback !== "") {
+                env._cpuTempPath = _thermFallback
+            }
+            env._probeRan = true
+            if (env._pollSysStats) {
+                if (env._cpuTempPath !== "") cpuTempFile.reload()
+                if (env._gpuTempPath !== "") gpuTempFile.reload()
+            }
+        }
+    }
+
+    Process {
+        id: cavaProc
+        running: env._wantCava && env._probeRan && env._cavaAvailable && !env.audioSimPulse
+        command: [
+            "sh", "-c",
+            'cfg="${XDG_RUNTIME_DIR:-/tmp}/qs-lock-cava.ini"; '
+            + 'printf "[general]\\nbars = 16\\nframerate = 30\\nsleep_timer = 2\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 1000\\n" > "$cfg" && exec cava -p "$cfg"'
+        ]
+        stdout: SplitParser {
+            onRead: data => {
+                var s = String(data || "").trim()
+                if (s === "") return
+                var parts = s.split(";")
+                var next = new Array(16)
+                for (var i = 0; i < 16; i++) {
+                    var v = (i < parts.length && parts[i] !== "") ? (parseInt(parts[i], 10) || 0) : 0
+                    next[i] = Math.max(0.0, Math.min(1.0, v / 1000.0))
+                }
+                env._cavaBands = next
+                env._audioRev++
+            }
         }
     }
 
@@ -186,9 +324,162 @@ Item {
         }
     }
 
+    FileView {
+        id: cpuTempFile
+        path: env._cpuTempPath
+        preload: false
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            var v = parseFloat(String(text() || "").trim())
+            if (!isNaN(v)) {
+                env._rawCpuTemp = Math.round((v > 200 ? (v / 1000.0) : v) * 10) / 10
+            }
+        }
+    }
+
+    FileView {
+        id: gpuTempFile
+        path: env._gpuTempPath
+        preload: false
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            var v = parseFloat(String(text() || "").trim())
+            if (!isNaN(v)) {
+                env._rawGpuTemp = Math.round((v > 200 ? (v / 1000.0) : v) * 10) / 10
+            }
+        }
+    }
+
+    FileView {
+        id: procNetDevFile
+        path: "/proc/net/dev"
+        preload: false
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            var txt = text()
+            if (!txt) return
+            var lines = txt.split("\n")
+            var totalRx = 0
+            var totalTx = 0
+            for (var i = 2; i < lines.length; i++) {
+                var l = lines[i].trim()
+                if (l === "") continue
+                var colon = l.indexOf(":")
+                if (colon === -1) continue
+                var iface = l.slice(0, colon).trim()
+                if (iface === "lo") continue
+                var cols = l.slice(colon + 1).trim().split(/\s+/)
+                if (cols.length < 9) continue
+                totalRx += Number(cols[0]) || 0
+                totalTx += Number(cols[8]) || 0
+            }
+            var now = Date.now()
+            if (env._prevNetMs > 0 && now > env._prevNetMs && totalRx >= env._prevNetRxBytes && totalTx >= env._prevNetTxBytes) {
+                var dtSec = (now - env._prevNetMs) / 1000.0
+                env._rawNetDownKbps = Math.round(((totalRx - env._prevNetRxBytes) / 1024.0 / dtSec) * 10) / 10
+                env._rawNetUpKbps = Math.round(((totalTx - env._prevNetTxBytes) / 1024.0 / dtSec) * 10) / 10
+            }
+            env._prevNetRxBytes = totalRx
+            env._prevNetTxBytes = totalTx
+            env._prevNetMs = now
+        }
+    }
+
+    FileView {
+        id: procNetRouteFile
+        path: "/proc/net/route"
+        preload: false
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            var txt = text()
+            if (!txt) { env._rawVpnActive = false; return }
+            var lines = txt.split("\n")
+            var vpnRe = /^(tun|tap|wg|tailscale|proton|mullvad|nordlynx|ppp)\d*/i
+            var active = false
+            for (var i = 1; i < lines.length; i++) {
+                var cols = lines[i].trim().split(/\s+/)
+                if (cols.length > 0 && vpnRe.test(cols[0])) {
+                    active = true
+                    break
+                }
+            }
+            env._rawVpnActive = active
+        }
+    }
+
     readonly property real cpuUsage: simOverrides.cpuUsage !== undefined ? Math.max(0, Math.min(100, Number(simOverrides.cpuUsage) || 0)) : _rawCpuUsage
     readonly property real ramUsage: simOverrides.ramUsage !== undefined ? Math.max(0, Math.min(100, Number(simOverrides.ramUsage) || 0)) : _rawRamUsage
+    readonly property real cpuTemp: simOverrides.cpuTemp !== undefined ? Math.max(0, Math.min(130, Number(simOverrides.cpuTemp) || 0)) : _rawCpuTemp
+    readonly property real gpuTemp: simOverrides.gpuTemp !== undefined ? Math.max(0, Math.min(130, Number(simOverrides.gpuTemp) || 0)) : _rawGpuTemp
+    readonly property real netDownKbps: simOverrides.netDownKbps !== undefined ? Math.max(0, Number(simOverrides.netDownKbps) || 0) : _rawNetDownKbps
+    readonly property real netUpKbps: simOverrides.netUpKbps !== undefined ? Math.max(0, Number(simOverrides.netUpKbps) || 0) : _rawNetUpKbps
+    readonly property bool isWifiConnected: simOverrides.isWifiConnected !== undefined
+        ? Boolean(simOverrides.isWifiConnected)
+        : (typeof WifiState !== "undefined" ? (!!WifiState.isConnected || !!WifiState.ethernetConnected) : false)
+    readonly property int wifiSignal: {
+        if (simOverrides.wifiSignal !== undefined) return Math.max(0, Math.min(100, Math.round(Number(simOverrides.wifiSignal) || 0)))
+        if (typeof WifiState === "undefined") return 0
+        if (WifiState.isConnected) {
+            var lvl = Math.max(0, Math.min(3, Math.round(Number(WifiState.signalLevel) || 0)))
+            return lvl === 0 ? 0 : (lvl === 1 ? 33 : (lvl === 2 ? 66 : 100))
+        }
+        return WifiState.ethernetConnected ? 100 : 0
+    }
+    readonly property string wifiSsid: {
+        if (simOverrides.wifiSsid !== undefined) return String(simOverrides.wifiSsid)
+        if (typeof WifiState === "undefined") return ""
+        if (WifiState.isConnected) return String(WifiState.currentSsid || "")
+        if (WifiState.ethernetConnected) return String(WifiState.ethernetConnection || "Ethernet")
+        return ""
+    }
+    readonly property bool isVpnActive: simOverrides.isVpnActive !== undefined ? Boolean(simOverrides.isVpnActive) : _rawVpnActive
     readonly property string uptimeText: simOverrides.uptimeText !== undefined ? String(simOverrides.uptimeText) : _rawUptimeText
+
+    readonly property real audioPeak: {
+        var _r = env._audioRev
+        if (env.audioSimPulse) {
+            var ph = env._simAudioWavePhase
+            return Math.max(0.05, Math.min(1.0, 0.48 + 0.35 * Math.sin(ph) + 0.14 * Math.sin(ph * 2.3)))
+        }
+        if (simOverrides.audioPeak !== undefined) return Math.max(0.0, Math.min(1.0, Number(simOverrides.audioPeak) || 0))
+        if (env._wantAudioPeak && sinkPeakMonitor.enabled) return Math.max(0.0, Math.min(1.0, Number(sinkPeakMonitor.peak) || 0))
+        return 0.0
+    }
+
+    readonly property var audioBands: {
+        var _r = env._audioRev
+        if (simOverrides.audioBands !== undefined && Array.isArray(simOverrides.audioBands)) {
+            return simOverrides.audioBands
+        }
+        if (!env.audioSimPulse && simOverrides.audioPeak === undefined && env._wantCava && env._cavaAvailable && cavaProc.running) {
+            return env._cavaBands
+        }
+        var pk = env.audioPeak
+        if (pk <= 0.001 && !env.audioSimPulse && simOverrides.audioPeak === undefined) {
+            return [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+        }
+        var ph = env.audioSimPulse ? env._simAudioWavePhase : (env.t * 5.0)
+        var arr = new Array(16)
+        for (var i = 0; i < 16; i++) {
+            var envCurve = Math.sin(ph * 1.15 + i * 0.62) * 0.28 + Math.cos(ph * 0.75 + i * 0.31) * 0.18 + 0.54
+            var tilt = 1.0 - (i / 22.0)
+            arr[i] = Math.max(0.0, Math.min(1.0, pk * envCurve * tilt * 1.25))
+        }
+        return arr
+    }
+
+    function audioBand(idx, minVal, maxVal) {
+        var lo = (minVal !== undefined && !isNaN(Number(minVal))) ? Number(minVal) : 0.0
+        var hi = (maxVal !== undefined && !isNaN(Number(maxVal))) ? Number(maxVal) : 1.0
+        var bi = Math.max(0, Math.min(15, Math.floor(Number(idx) || 0)))
+        var bands = env.audioBands
+        var v = (bands && bi < bands.length) ? Math.max(0.0, Math.min(1.0, Number(bands[bi]) || 0.0)) : 0.0
+        return lo + (hi - lo) * v
+    }
 
     // Sistema, privacidad, notificaciones, clima, media y autenticación
     readonly property bool isMuted: simOverrides.isMuted !== undefined ? Boolean(simOverrides.isMuted) : ((typeof OsdManager !== "undefined") ? !!OsdManager.muted : false)
@@ -394,22 +685,34 @@ Item {
             needsMediaProgress = false
             needsContinuousClock = false
             needsSecondsTick = false
+            exprUsesSysStats = false
+            exprUsesAudioPeak = false
+            exprUsesAudioBands = false
             return
         }
         var objects = Array.isArray(presetOrObjects) ? presetOrObjects : (presetOrObjects.objects || [])
         var mediaRe = /\b(mediaProgress|mediaPosition|mediaLength)\b/
         var contRe = /(?:\b(?:t|millisecond)\b|\b(?:spin|pulse|osc|wave|wiggle|pingpong|saw|triangle)\s*\(|\btime(?:Second|Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\))/i
         var secRe = /(?:\b(?:second|millisecond|dayProgress)\b|\btimeSecond\s*\(|\btime(?:Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\)|\$DATETIME\b|\$SECOND\b)/i
+        var sysRe = /\b(cpuUsage|ramUsage|cpuTemp|gpuTemp|netDownKbps|netUpKbps|isVpnActive)\b|\$(CPU|RAM|UPTIME|CPU_TEMP|GPU_TEMP|NET_DOWN|NET_UP)\b/
+        var pkRe = /\baudioPeak\b/
+        var bandRe = /\b(audioBand|audioBands)\b/
 
         var wantMedia = false
         var wantCont = false
         var wantSec = false
+        var wantSys = false
+        var wantPk = false
+        var wantBand = false
 
         function _scanStr(s) {
             if (!s || typeof s !== "string") return
             if (!wantMedia && mediaRe.test(s)) wantMedia = true
             if (!wantCont && contRe.test(s)) wantCont = true
             if (!wantSec && secRe.test(s)) wantSec = true
+            if (!wantSys && sysRe.test(s)) wantSys = true
+            if (!wantPk && pkRe.test(s)) wantPk = true
+            if (!wantBand && bandRe.test(s)) wantBand = true
         }
 
         for (var i = 0; i < objects.length; i++) {
@@ -419,6 +722,7 @@ Item {
                 var psrc = (obj.progressSource !== undefined && obj.progressSource !== null) ? String(obj.progressSource) : "mediaProgress"
                 if (psrc === "mediaProgress") wantMedia = true
                 else if (psrc === "dayProgress") wantSec = true
+                else if (psrc === "cpuUsage" || psrc === "ramUsage") wantSys = true
             }
             if (obj.type === "clock" && (obj.timeFormat === 1 || obj.timeFormat === 5)) {
                 wantSec = true
@@ -437,11 +741,16 @@ Item {
                     _scanStr(obj.colors[cprop])
                 }
             }
-            if (wantMedia && wantCont && wantSec) break
         }
         needsMediaProgress = wantMedia
         needsContinuousClock = wantCont
         needsSecondsTick = wantSec
+        exprUsesSysStats = wantSys
+        exprUsesAudioPeak = wantPk
+        exprUsesAudioBands = wantBand
+        if ((wantSys || wantPk || wantBand) && !env._probeRan && !sensorProbeProc.running) {
+            sensorProbeProc.running = true
+        }
     }
 
     function scanForMediaProgress(presetOrObjects) {
@@ -623,11 +932,13 @@ Item {
 
     Component.onDestruction: {
         if (kbQueryProc.running) kbQueryProc.running = false
+        if (sensorProbeProc.running) sensorProbeProc.running = false
+        if (cavaProc.running) cavaProc.running = false
     }
 
     // Weather
     readonly property var currentTemperature: (typeof WeatherService !== "undefined" && WeatherService.currentTemp !== undefined) ? WeatherService.currentTemp : null
-    readonly property string weatherIcon: (typeof WeatherService !== "undefined" && WeatherService.weatherIcon) ? WeatherService.weatherIcon : ""
+    readonly property string weatherIcon: (typeof WeatherService !== "undefined" && WeatherService.weatherCode !== undefined && WeatherService.weatherCode !== null) ? String(WeatherService.weatherCode) : ""
 
     // Config
     readonly property bool allowCommands: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.allowCommands !== undefined) ? !!LockscreenConfig.allowCommands : false

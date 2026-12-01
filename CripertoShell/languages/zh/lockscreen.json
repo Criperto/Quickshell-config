@@ -466,7 +466,9 @@
       "nlist_n": "通知列表",
       "nlist_s": "动态卡片",
       "nicon_n": "通知图标",
-      "nicon_s": "应用 / 附件"
+      "nicon_s": "应用 / 附件",
+      "analog_clock_n": "模拟时钟",
+      "analog_clock_s": "可编辑图形组"
     },
     "sim": {
       "global_scope": "全局",
@@ -521,7 +523,16 @@
       "v_pamMsg": "PAM 消息 (pamMessage)",
       "v_lockout": "锁定倒计时 (lockoutSeconds)",
       "v_kbLayout": "键盘布局 (keyboardLayout)",
-      "text_ph": "模拟消息…"
+      "text_ph": "模拟消息…",
+      "v_audioPeak": "音频峰值 (audioPeak)",
+      "v_cpuTemp": "CPU 温度 (cpuTemp)",
+      "v_gpuTemp": "GPU 温度 (gpuTemp)",
+      "v_netDown": "下载速率 (netDownKbps)",
+      "v_netUp": "上传速率 (netUpKbps)",
+      "v_wifiConn": "网络已连接 (isWifiConnected)",
+      "v_wifiSig": "Wi-Fi 信号 (wifiSignal)",
+      "v_vpnActive": "VPN 激活 (isVpnActive)",
+      "audio_pulse_sim": "模拟实时音频波形 (audioPeak / audioBand)"
     },
     "sec": {
       "pwd_palette_title": "密码图形面板",
@@ -1058,7 +1069,19 @@
     "notif_tpl_body": "正文",
     "notif_tpl_image": "附件图像",
     "notif_tpl_dismiss": "关闭按钮",
-    "notif_tpl_group": "通知模板"
+    "notif_tpl_group": "通知模板",
+    "offline": "离线",
+    "aclk_dial": "表盘",
+    "aclk_ring": "内圈",
+    "aclk_t12": "12点刻度",
+    "aclk_t6": "6点刻度",
+    "aclk_t3": "3点刻度",
+    "aclk_t9": "9点刻度",
+    "aclk_hour": "时针",
+    "aclk_min": "分针",
+    "aclk_sec": "秒针",
+    "aclk_cap": "中心轴帽",
+    "analog_clock_group": "模拟时钟"
   },
   "expr": {
     "no_output": "[无输出]",
@@ -1150,7 +1173,21 @@
       "hasNotifImage": "通知是否包含附件图像 (0/1)",
       "hasNotifAppIcon": "通知是否有应用图标 (0/1)",
       "notifUrgency": "通知紧急程度 (0=低, 1=普通, 2=紧急)",
-      "notifIndex": "notif_list 中卡片的从零起始索引"
+      "notifIndex": "notif_list 中卡片的从零起始索引",
+      "cpuTemp": "CPU 传感器温度 (°C)",
+      "gpuTemp": "GPU 传感器温度 (°C)",
+      "netDownKbps": "网络下载速率 (KB/s)",
+      "netUpKbps": "网络上传速率 (KB/s)",
+      "isWifiConnected": "Wi-Fi 或有线连接状态 (0/1)",
+      "wifiSignal": "Wi-Fi 信号强度 (0 - 100)",
+      "wifiSsid": "当前网络名称 (SSID)",
+      "isVpnActive": "VPN / WireGuard 隧道激活 (0/1)",
+      "audioPeak": "实时音频峰值 (0.0 - 1.0)",
+      "surfaceW": "当前显示器宽度 (px)",
+      "surfaceH": "当前显示器高度 (px)",
+      "aspectRatio": "屏幕宽高比",
+      "isPortrait": "是否为竖屏 (0/1)",
+      "isFocusedScreen": "当前聚焦显示器为 1 (0/1)"
     },
     "recipes": {
       "color_active_t": "活跃 vs 空闲",
@@ -1186,7 +1223,13 @@
       "num_clock_sec_t": "秒针",
       "num_clock_sec_d": "真实模拟时钟角度",
       "num_audio_cond_t": "音频条件",
-      "num_audio_cond_d": "响应式不透明度或系数"
+      "num_audio_cond_d": "响应式不透明度或系数",
+      "num_audio_band_t": "频谱均衡器柱",
+      "num_audio_band_d": "随频段变化的实时高度",
+      "num_audio_bass_t": "音频峰值弹跳",
+      "num_audio_bass_d": "随音频输出峰值脉动缩放",
+      "num_portrait_w_t": "竖屏自适应宽度",
+      "num_portrait_w_d": "根据屏幕方向自动适配宽度"
     },
     "funcs": {
       "smooth": "边界间平滑 0..1 埃尔米特插值。",

@@ -180,6 +180,20 @@ Item {
             { name: "authState",      val: LockEnv.authState,                    desc: I18n.t("lockscreen.expr.vars.authState", "Auth state (idle|typing|checking|fail)") },
             { name: "cpuUsage",       val: Math.round(LockEnv.cpuUsage) + "%",   desc: I18n.t("lockscreen.expr.vars.cpuUsage", "Live CPU usage (0 - 100)") },
             { name: "ramUsage",       val: Math.round(LockEnv.ramUsage) + "%",   desc: I18n.t("lockscreen.expr.vars.ramUsage", "Live RAM usage (0 - 100)") },
+            { name: "cpuTemp",        val: Math.round(LockEnv.cpuTemp) + "°C",   desc: I18n.t("lockscreen.expr.vars.cpuTemp", "CPU sensor temperature (°C)") },
+            { name: "gpuTemp",        val: Math.round(LockEnv.gpuTemp) + "°C",   desc: I18n.t("lockscreen.expr.vars.gpuTemp", "GPU sensor temperature (°C)") },
+            { name: "netDownKbps",    val: Math.round(LockEnv.netDownKbps) + " KB/s", desc: I18n.t("lockscreen.expr.vars.netDownKbps", "Network download rate (KB/s)") },
+            { name: "netUpKbps",      val: Math.round(LockEnv.netUpKbps) + " KB/s",   desc: I18n.t("lockscreen.expr.vars.netUpKbps", "Network upload rate (KB/s)") },
+            { name: "isWifiConnected",val: String(LockEnv.isWifiConnected),      desc: I18n.t("lockscreen.expr.vars.isWifiConnected", "Wi-Fi or Ethernet connected (0/1)") },
+            { name: "wifiSignal",     val: String(LockEnv.wifiSignal) + "%",     desc: I18n.t("lockscreen.expr.vars.wifiSignal", "Wi-Fi signal percentage (0 - 100)") },
+            { name: "wifiSsid",       val: LockEnv.wifiSsid || "-",              desc: I18n.t("lockscreen.expr.vars.wifiSsid", "Active network name (SSID)") },
+            { name: "isVpnActive",    val: String(LockEnv.isVpnActive),          desc: I18n.t("lockscreen.expr.vars.isVpnActive", "Active VPN / WireGuard tunnel (0/1)") },
+            { name: "audioPeak",      val: LockEnv.audioPeak.toFixed(2),         desc: I18n.t("lockscreen.expr.vars.audioPeak", "Live audio output peak level (0.0 - 1.0)") },
+            { name: "surfaceW",       val: Math.round(LockEnv.screenW) + "px",   desc: I18n.t("lockscreen.expr.vars.surfaceW", "Current monitor surface width (px)") },
+            { name: "surfaceH",       val: Math.round(LockEnv.screenH) + "px",   desc: I18n.t("lockscreen.expr.vars.surfaceH", "Current monitor surface height (px)") },
+            { name: "aspectRatio",    val: LockEnv.screenH > 0 ? (LockEnv.screenW / LockEnv.screenH).toFixed(2) : "1.78", desc: I18n.t("lockscreen.expr.vars.aspectRatio", "Surface width/height aspect ratio") },
+            { name: "isPortrait",     val: LockEnv.screenH > LockEnv.screenW ? "1" : "0", desc: I18n.t("lockscreen.expr.vars.isPortrait", "Screen is vertical/portrait (0/1)") },
+            { name: "isFocusedScreen",val: "0/1",                                desc: I18n.t("lockscreen.expr.vars.isFocusedScreen", "True on monitor with active focus (0/1)") },
             { name: "pi",             val: "3.1416",                             desc: I18n.t("lockscreen.expr.vars.pi", "Pi constant") }
         ]
         // Variables locales de grupo / state
@@ -220,7 +234,10 @@ Item {
             { title: I18n.t("lockscreen.expr.recipes.num_hover_scale_t", "Smooth Hover Scale"), expr: "morph(isHovered, 1.0, 1.08, 160, OutBack)", desc: I18n.t("lockscreen.expr.recipes.num_hover_scale_d", "Smooth zoom on hover") },
             { title: I18n.t("lockscreen.expr.recipes.num_intro_t", "One-Shot Intro"), expr: "once(0.4, 1.0, 260, 0, OutBack)", desc: I18n.t("lockscreen.expr.recipes.num_intro_d", "Animation when lockscreen appears") },
             { title: I18n.t("lockscreen.expr.recipes.num_clock_sec_t", "Second Hand"), expr: "second * 6", desc: I18n.t("lockscreen.expr.recipes.num_clock_sec_d", "True analog clock angle") },
-            { title: I18n.t("lockscreen.expr.recipes.num_audio_cond_t", "Audio Conditional"), expr: "when(isPlaying, 1.0, 0.35, 200)", desc: I18n.t("lockscreen.expr.recipes.num_audio_cond_d", "Reactive opacity or factor") }
+            { title: I18n.t("lockscreen.expr.recipes.num_audio_cond_t", "Audio Conditional"), expr: "when(isPlaying, 1.0, 0.35, 200)", desc: I18n.t("lockscreen.expr.recipes.num_audio_cond_d", "Reactive opacity or factor") },
+            { title: I18n.t("lockscreen.expr.recipes.num_audio_band_t", "Spectrum Equalizer Bar"), expr: "audioBand(0, 12, 140)", desc: I18n.t("lockscreen.expr.recipes.num_audio_band_d", "Reactive height by audio frequency band") },
+            { title: I18n.t("lockscreen.expr.recipes.num_audio_bass_t", "Bass Peak Bounce"), expr: "lerp(1.0, 1.32, audioPeak)", desc: I18n.t("lockscreen.expr.recipes.num_audio_bass_d", "Reactive scale pulsing with output audio peak") },
+            { title: I18n.t("lockscreen.expr.recipes.num_portrait_w_t", "Portrait Responsive Width"), expr: "when(isPortrait, surfaceW * 0.85, 380)", desc: I18n.t("lockscreen.expr.recipes.num_portrait_w_d", "Adapts element width per screen orientation") }
         ]
 
     readonly property var catalogFunctions: {

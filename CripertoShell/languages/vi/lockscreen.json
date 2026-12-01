@@ -467,7 +467,9 @@
       "nlist_n": "Danh sách thông báo",
       "nlist_s": "Thẻ động",
       "nicon_n": "Biểu tượng thông báo",
-      "nicon_s": "Ứng dụng / Ảnh đính kèm"
+      "nicon_s": "Ứng dụng / Ảnh đính kèm",
+      "analog_clock_n": "Đồng hồ kim",
+      "analog_clock_s": "Nhóm hình chỉnh sửa được"
     },
     "sim": {
       "global_scope": "Toàn cục",
@@ -522,7 +524,16 @@
       "v_pamMsg": "Thông báo PAM (pamMessage)",
       "v_lockout": "Đếm ngược khóa tài khoản (lockoutSeconds)",
       "v_kbLayout": "Bố cục bàn phím (keyboardLayout)",
-      "text_ph": "Thông báo mô phỏng…"
+      "text_ph": "Thông báo mô phỏng…",
+      "v_audioPeak": "Đỉnh âm thanh (audioPeak)",
+      "v_cpuTemp": "Nhiệt độ CPU (cpuTemp)",
+      "v_gpuTemp": "Nhiệt độ GPU (gpuTemp)",
+      "v_netDown": "Tải xuống (netDownKbps)",
+      "v_netUp": "Tải lên (netUpKbps)",
+      "v_wifiConn": "Kết nối mạng (isWifiConnected)",
+      "v_wifiSig": "Tín hiệu Wi-Fi (wifiSignal)",
+      "v_vpnActive": "VPN hoạt động (isVpnActive)",
+      "audio_pulse_sim": "Mô phỏng sóng âm thanh trực tiếp"
     },
     "sec": {
       "pwd_palette_title": "Bảng hình mật khẩu",
@@ -1058,7 +1069,19 @@
     "notif_tpl_body": "Nội dung",
     "notif_tpl_image": "Ảnh đính kèm",
     "notif_tpl_dismiss": "Nút đóng",
-    "notif_tpl_group": "Mẫu thông báo"
+    "notif_tpl_group": "Mẫu thông báo",
+    "offline": "Ngoại tuyến",
+    "aclk_dial": "Mặt đồng hồ",
+    "aclk_ring": "Vòng trong",
+    "aclk_t12": "Vạch 12h",
+    "aclk_t6": "Vạch 6h",
+    "aclk_t3": "Vạch 3h",
+    "aclk_t9": "Vạch 9h",
+    "aclk_hour": "Kim giờ",
+    "aclk_min": "Kim phút",
+    "aclk_sec": "Kim giây",
+    "aclk_cap": "Trục tâm",
+    "analog_clock_group": "Đồng hồ kim"
   },
   "expr": {
     "no_output": "[không có kết quả]",
@@ -1150,7 +1173,21 @@
       "hasNotifImage": "Thông báo có ảnh đính kèm (0/1)",
       "hasNotifAppIcon": "Thông báo có icon ứng dụng (0/1)",
       "notifUrgency": "Mức độ khẩn cấp (0=thấp, 1=thường, 2=khẩn)",
-      "notifIndex": "Chỉ số thẻ bắt đầu từ 0 trong notif_list"
+      "notifIndex": "Chỉ số thẻ bắt đầu từ 0 trong notif_list",
+      "cpuTemp": "Nhiệt độ CPU (°C)",
+      "gpuTemp": "Nhiệt độ GPU (°C)",
+      "netDownKbps": "Tốc độ tải xuống (KB/s)",
+      "netUpKbps": "Tốc độ tải lên (KB/s)",
+      "isWifiConnected": "Đã kết nối mạng (0/1)",
+      "wifiSignal": "Cường độ Wi-Fi (0 - 100)",
+      "wifiSsid": "Tên mạng hiện tại (SSID)",
+      "isVpnActive": "Đang bật VPN / WireGuard (0/1)",
+      "audioPeak": "Đỉnh âm lượng đầu ra (0.0 - 1.0)",
+      "surfaceW": "Chiều rộng màn hình hiện tại (px)",
+      "surfaceH": "Chiều cao màn hình hiện tại (px)",
+      "aspectRatio": "Tỷ lệ khung hình",
+      "isPortrait": "Màn hình dọc (0/1)",
+      "isFocusedScreen": "Là 1 trên màn hình đang chọn (0/1)"
     },
     "recipes": {
       "color_active_t": "Hoạt động vs Nghỉ",
@@ -1186,7 +1223,13 @@
       "num_clock_sec_t": "Kim giây",
       "num_clock_sec_d": "Góc đồng hồ kim thực tế",
       "num_audio_cond_t": "Điều kiện âm thanh",
-      "num_audio_cond_d": "Độ mờ hoặc hệ số phản hồi"
+      "num_audio_cond_d": "Độ mờ hoặc hệ số phản hồi",
+      "num_audio_band_t": "Thanh cân bằng phổ âm",
+      "num_audio_band_d": "Chiều cao theo dải tần âm thanh",
+      "num_audio_bass_t": "Nảy theo đỉnh âm lượng",
+      "num_audio_bass_d": "Phóng to thu nhỏ theo đỉnh âm thanh",
+      "num_portrait_w_t": "Chiều rộng linh hoạt theo hướng màn",
+      "num_portrait_w_d": "Tùy chỉnh độ rộng theo chiều màn hình"
     },
     "funcs": {
       "smooth": "Chuyển tiếp Hermite mượt 0..1 giữa các ngưỡng.",

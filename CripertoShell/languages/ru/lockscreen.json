@@ -466,7 +466,9 @@
       "nlist_n": "Список уведомлений",
       "nlist_s": "Динамические карточки",
       "nicon_n": "Иконка уведомления",
-      "nicon_s": "Приложение / Вложение"
+      "nicon_s": "Приложение / Вложение",
+      "analog_clock_n": "Аналоговые часы",
+      "analog_clock_s": "Группа фигур"
     },
     "sim": {
       "global_scope": "Глобально",
@@ -521,7 +523,16 @@
       "v_pamMsg": "Сообщение PAM (pamMessage)",
       "v_lockout": "Таймер блокировки (lockoutSeconds)",
       "v_kbLayout": "Раскладка клавиатуры (keyboardLayout)",
-      "text_ph": "Симулируемое сообщение…"
+      "text_ph": "Симулируемое сообщение…",
+      "v_audioPeak": "Аудиопик (audioPeak)",
+      "v_cpuTemp": "Темп. CPU (cpuTemp)",
+      "v_gpuTemp": "Темп. GPU (gpuTemp)",
+      "v_netDown": "Загрузка сети (netDownKbps)",
+      "v_netUp": "Отдача сети (netUpKbps)",
+      "v_wifiConn": "Сеть активна (isWifiConnected)",
+      "v_wifiSig": "Сигнал Wi-Fi (wifiSignal)",
+      "v_vpnActive": "VPN активен (isVpnActive)",
+      "audio_pulse_sim": "Симуляция живой аудиоволны"
     },
     "sec": {
       "pwd_palette_title": "Палитра фигур пароля",
@@ -1058,7 +1069,19 @@
     "notif_tpl_body": "Текст",
     "notif_tpl_image": "Вложенное фото",
     "notif_tpl_dismiss": "Кнопка закрытия",
-    "notif_tpl_group": "Шаблон уведомления"
+    "notif_tpl_group": "Шаблон уведомления",
+    "offline": "Офлайн",
+    "aclk_dial": "Циферблат",
+    "aclk_ring": "Внутреннее кольцо",
+    "aclk_t12": "Метка 12ч",
+    "aclk_t6": "Метка 6ч",
+    "aclk_t3": "Метка 3ч",
+    "aclk_t9": "Метка 9ч",
+    "aclk_hour": "Часовая стрелка",
+    "aclk_min": "Минутная стрелка",
+    "aclk_sec": "Секундная стрелка",
+    "aclk_cap": "Центральная ось",
+    "analog_clock_group": "Аналоговые часы"
   },
   "expr": {
     "no_output": "[нет вывода]",
@@ -1150,7 +1173,21 @@
       "hasNotifImage": "Есть прикреплённое фото (0/1)",
       "hasNotifAppIcon": "Есть иконка приложения (0/1)",
       "notifUrgency": "Важность уведомления (0=низк., 1=обычн., 2=крит.)",
-      "notifIndex": "Индекс карточки с 0 в notif_list"
+      "notifIndex": "Индекс карточки с 0 в notif_list",
+      "cpuTemp": "Температура CPU (°C)",
+      "gpuTemp": "Температура GPU (°C)",
+      "netDownKbps": "Скорость загрузки (КБ/с)",
+      "netUpKbps": "Скорость отдачи (КБ/с)",
+      "isWifiConnected": "Сеть подключена (0/1)",
+      "wifiSignal": "Уровень сигнала Wi-Fi (0 - 100)",
+      "wifiSsid": "Имя активной сети (SSID)",
+      "isVpnActive": "Активный VPN / WireGuard (0/1)",
+      "audioPeak": "Пик аудиовыхода (0.0 - 1.0)",
+      "surfaceW": "Ширина экрана монитора (px)",
+      "surfaceH": "Высота экрана монитора (px)",
+      "aspectRatio": "Соотношение сторон экрана",
+      "isPortrait": "Вертикальный экран (0/1)",
+      "isFocusedScreen": "1 на активном мониторе (0/1)"
     },
     "recipes": {
       "color_active_t": "Активен vs Ожидание",
@@ -1186,7 +1223,13 @@
       "num_clock_sec_t": "Секундная стрелка",
       "num_clock_sec_d": "Реальный угол аналоговых часов",
       "num_audio_cond_t": "Условие по аудио",
-      "num_audio_cond_d": "Реактивная прозрачность"
+      "num_audio_cond_d": "Реактивная прозрачность",
+      "num_audio_band_t": "Полоса эквалайзера",
+      "num_audio_band_d": "Высота по полосе частот",
+      "num_audio_bass_t": "Пульс по пику баса",
+      "num_audio_bass_d": "Масштаб пульсирует под аудиопик",
+      "num_portrait_w_t": "Адаптивная ширина (портрет)",
+      "num_portrait_w_d": "Меняет ширину для вертикальных мониторов"
     },
     "funcs": {
       "smooth": "Плавный переход Эрмита 0..1 между границами.",

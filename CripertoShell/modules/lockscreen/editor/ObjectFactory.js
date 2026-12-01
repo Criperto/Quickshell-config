@@ -390,3 +390,120 @@ function createNotifTemplateGroupObjects(opts) {
         children: [bgShape, appIcon, metaText, titleText, bodyText, imgPreview, dismissBtn]
     }
 }
+
+/**
+ * Crea un grupo prearmado de Reloj Analógico compuesto enteramente por figuras editables
+ * (esfera, anillo interior, marcas 12/3/6/9, agujas horaria/minutero/segundero y eje central).
+ */
+function createAnalogClockGroup(opts) {
+    var objects = opts.objects || []
+    var tx = function(key, fallback) {
+        if (opts.i18n) return opts.i18n.t("lockscreen.widgets." + key, fallback)
+        return fallback
+    }
+    var baseZ = (opts.baseZ !== undefined) ? opts.baseZ : (objects.length + 1)
+    var stamp = Date.now()
+    var grpId = "group_analog_" + stamp
+    var grpCenter = opts.center || { x: 0.5, y: 0.5 }
+
+    function mkPart(suffixId, name, zOff, patch) {
+        var o = createObjectByType(Object.assign({}, opts, {
+            id: "aclk_" + suffixId + "_" + stamp,
+            type: "shape",
+            name: name,
+            zIdx: baseZ + zOff,
+            center: grpCenter
+        }))
+        o.groupId = grpId
+        for (var k in patch) {
+            if (Object.prototype.hasOwnProperty.call(patch, k)) {
+                o[k] = patch[k]
+            }
+        }
+        return o
+    }
+
+    var dial = mkPart("dial", tx("aclk_dial", "Clock Dial"), 1, {
+        groupOffsetX: 0, groupOffsetY: 0,
+        baseWidth: 220, baseHeight: 220,
+        shapeType: "circle", textColorChoice: "surface", fillAlpha: 0.55,
+        strokeEnabled: true, strokeWidth: 1.5, strokeColorChoice: "accent"
+    })
+    var innerRing = mkPart("ring", tx("aclk_ring", "Inner Ring"), 2, {
+        groupOffsetX: 0, groupOffsetY: 0,
+        baseWidth: 196, baseHeight: 196,
+        shapeType: "circle", textColorChoice: "text", fillAlpha: 0.0,
+        strokeEnabled: true, strokeWidth: 1.0, strokeColorChoice: "muted"
+    })
+    var tick12 = mkPart("t12", tx("aclk_t12", "Marker 12h"), 3, {
+        groupOffsetX: 0, groupOffsetY: -86,
+        baseWidth: 4, baseHeight: 14, radiusUniform: 2,
+        shapeType: "rectangle", textColorChoice: "accent", fillAlpha: 0.95
+    })
+    var tick6 = mkPart("t6", tx("aclk_t6", "Marker 6h"), 4, {
+        groupOffsetX: 0, groupOffsetY: 88,
+        baseWidth: 4, baseHeight: 10, radiusUniform: 2,
+        shapeType: "rectangle", textColorChoice: "muted", fillAlpha: 0.75
+    })
+    var tick3 = mkPart("t3", tx("aclk_t3", "Marker 3h"), 5, {
+        groupOffsetX: 88, groupOffsetY: 0,
+        baseWidth: 10, baseHeight: 4, radiusUniform: 2,
+        shapeType: "rectangle", textColorChoice: "muted", fillAlpha: 0.75
+    })
+    var tick9 = mkPart("t9", tx("aclk_t9", "Marker 9h"), 6, {
+        groupOffsetX: -88, groupOffsetY: 0,
+        baseWidth: 10, baseHeight: 4, radiusUniform: 2,
+        shapeType: "rectangle", textColorChoice: "muted", fillAlpha: 0.75
+    })
+    var hourHand = mkPart("hour", tx("aclk_hour", "Hour Hand"), 7, {
+        groupOffsetX: 0, groupOffsetY: -16,
+        baseWidth: 7, baseHeight: 48, radiusUniform: 3.5,
+        shapeType: "rectangle", textColorChoice: "text", fillAlpha: 1.0,
+        expressions: {
+            groupOffsetX: "sin(timeHour(true) * 0.0174533) * 16",
+            groupOffsetY: "-cos(timeHour(true) * 0.0174533) * 16",
+            rotation: "timeHour(true)"
+        }
+    })
+    var minHand = mkPart("min", tx("aclk_min", "Minute Hand"), 8, {
+        groupOffsetX: 0, groupOffsetY: -25,
+        baseWidth: 5, baseHeight: 70, radiusUniform: 2.5,
+        shapeType: "rectangle", textColorChoice: "text", fillAlpha: 0.95,
+        expressions: {
+            groupOffsetX: "sin(timeMinute(true) * 0.0174533) * 25",
+            groupOffsetY: "-cos(timeMinute(true) * 0.0174533) * 25",
+            rotation: "timeMinute(true)"
+        }
+    })
+    var secHand = mkPart("sec", tx("aclk_sec", "Second Hand"), 9, {
+        groupOffsetX: 0, groupOffsetY: -26,
+        baseWidth: 2, baseHeight: 84, radiusUniform: 1.0,
+        shapeType: "rectangle", textColorChoice: "accent", fillAlpha: 1.0,
+        expressions: {
+            groupOffsetX: "sin(timeSecond(false) * 0.0174533) * 26",
+            groupOffsetY: "-cos(timeSecond(false) * 0.0174533) * 26",
+            rotation: "timeSecond(false)"
+        }
+    })
+    var centerCap = mkPart("cap", tx("aclk_cap", "Center Pivot"), 10, {
+        groupOffsetX: 0, groupOffsetY: 0,
+        baseWidth: 12, baseHeight: 12,
+        shapeType: "circle", textColorChoice: "accent", fillAlpha: 1.0
+    })
+
+    var parts = [dial, innerRing, tick12, tick6, tick3, tick9, hourHand, minHand, secHand, centerCap]
+    var grp = createObjectByType(Object.assign({}, opts, {
+        id: grpId,
+        type: "group",
+        name: opts.name || tx("analog_clock_group", "Analog Clock"),
+        zIdx: baseZ,
+        center: grpCenter
+    }))
+    grp.baseWidth = 220
+    grp.baseHeight = 220
+    grp.groupWidth = 220
+    grp.groupHeight = 220
+    grp.childrenIds = parts.map(function(p) { return p.id })
+
+    return { group: grp, children: parts }
+}

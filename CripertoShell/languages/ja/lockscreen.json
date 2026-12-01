@@ -466,7 +466,9 @@
       "nlist_n": "通知リスト",
       "nlist_s": "動的カード",
       "nicon_n": "通知アイコン",
-      "nicon_s": "アプリ / 添付"
+      "nicon_s": "アプリ / 添付",
+      "analog_clock_n": "アナログ時計",
+      "analog_clock_s": "編集可能グループ"
     },
     "sim": {
       "global_scope": "グローバル",
@@ -521,7 +523,16 @@
       "v_pamMsg": "PAMメッセージ (pamMessage)",
       "v_lockout": "ロックアウト秒数 (lockoutSeconds)",
       "v_kbLayout": "キーボード配列 (keyboardLayout)",
-      "text_ph": "シミュレートされたメッセージ…"
+      "text_ph": "シミュレートされたメッセージ…",
+      "v_audioPeak": "オーディオピーク (audioPeak)",
+      "v_cpuTemp": "CPU温度 (cpuTemp)",
+      "v_gpuTemp": "GPU温度 (gpuTemp)",
+      "v_netDown": "下り速度 (netDownKbps)",
+      "v_netUp": "上り速度 (netUpKbps)",
+      "v_wifiConn": "ネットワーク接続 (isWifiConnected)",
+      "v_wifiSig": "Wi-Fi信号 (wifiSignal)",
+      "v_vpnActive": "VPN 有効 (isVpnActive)",
+      "audio_pulse_sim": "ライブ音声波形をシミュレート"
     },
     "sec": {
       "pwd_palette_title": "パスワード図形パレット",
@@ -1058,7 +1069,19 @@
     "notif_tpl_body": "本文",
     "notif_tpl_image": "添付画像",
     "notif_tpl_dismiss": "消去ボタン",
-    "notif_tpl_group": "通知テンプレート"
+    "notif_tpl_group": "通知テンプレート",
+    "offline": "オフライン",
+    "aclk_dial": "文字盤",
+    "aclk_ring": "内リング",
+    "aclk_t12": "12時マーカー",
+    "aclk_t6": "6時マーカー",
+    "aclk_t3": "3時マーカー",
+    "aclk_t9": "9時マーカー",
+    "aclk_hour": "時針",
+    "aclk_min": "分針",
+    "aclk_sec": "秒針",
+    "aclk_cap": "中心軸",
+    "analog_clock_group": "アナログ時計"
   },
   "expr": {
     "no_output": "[出力なし]",
@@ -1150,7 +1173,21 @@
       "hasNotifImage": "通知に添付画像があるか (0/1)",
       "hasNotifAppIcon": "通知にアプリアイコンがあるか (0/1)",
       "notifUrgency": "通知の緊急度 (0=低, 1=通常, 2=重要)",
-      "notifIndex": "notif_list 内の 0 始まりカードインデックス"
+      "notifIndex": "notif_list 内の 0 始まりカードインデックス",
+      "cpuTemp": "CPU温度 (°C)",
+      "gpuTemp": "GPU温度 (°C)",
+      "netDownKbps": "ダウンロード速度 (KB/s)",
+      "netUpKbps": "アップロード速度 (KB/s)",
+      "isWifiConnected": "Wi-Fi / 有線接続状態 (0/1)",
+      "wifiSignal": "Wi-Fi信号強度 (0 - 100)",
+      "wifiSsid": "接続中のネットワーク名 (SSID)",
+      "isVpnActive": "VPN / WireGuard トンネル有効 (0/1)",
+      "audioPeak": "オーディオ出力ピーク (0.0 - 1.0)",
+      "surfaceW": "現在モニターの論理幅 (px)",
+      "surfaceH": "現在モニターの論理高 (px)",
+      "aspectRatio": "画面アスペクト比",
+      "isPortrait": "縦向き画面 (0/1)",
+      "isFocusedScreen": "フォーカス中モニターで 1 (0/1)"
     },
     "recipes": {
       "color_active_t": "再生中 vs 待機",
@@ -1186,7 +1223,13 @@
       "num_clock_sec_t": "秒針",
       "num_clock_sec_d": "実時計の秒針角度",
       "num_audio_cond_t": "音声条件",
-      "num_audio_cond_d": "反応型不透明度または係数"
+      "num_audio_cond_d": "反応型不透明度または係数",
+      "num_audio_band_t": "スペクトラムバー",
+      "num_audio_band_d": "周波数帯域ごとの高さ連動",
+      "num_audio_bass_t": "オーディオピークバウンス",
+      "num_audio_bass_d": "出力ピークに合わせて拡大縮小",
+      "num_portrait_w_t": "縦向き対応幅",
+      "num_portrait_w_d": "縦横向きで要素幅を自動調整"
     },
     "funcs": {
       "smooth": "境界間の滑らかな 0..1 エルミート補間。",

@@ -156,6 +156,7 @@ var registry = {
     "wiggle": { kind: "kinematic", minArgs: 2, maxArgs: 2, signature: "wiggle(freq, amp)", desc: "Organic multi-frequency micro-vibration.", snippet: "wiggle(3, 8)" },
     "battery": { kind: "system", minArgs: 2, maxArgs: 2, signature: "battery(at0, at100)", desc: "Interpolates according to battery level.", snippet: "battery(0, 360)" },
     "audiovol": { kind: "system", minArgs: 2, maxArgs: 2, signature: "audiovol(at0, at1)", desc: "Interpolates according to master volume.", snippet: "audiovol(0, 100)" },
+    "audioband": { kind: "system", minArgs: 1, maxArgs: 3, signature: "audioBand(band, [min], [max])", desc: "Frequency spectrum band (0-15) mapped to [min, max].", snippet: "audioBand(0, 10, 140)", eval: _coreEval("audioband") },
     "isaudioplaying": { kind: "system", minArgs: 2, maxArgs: 2, signature: "isaudioplaying(ifPlaying, ifNot)", desc: "Switches value based on media playback.", snippet: "isaudioplaying(1.0, 0.4)" },
     "timesecond":  { kind: "system", minArgs: 0, maxArgs: 1, signature: "timeSecond([smooth])", desc: "Second hand angle (0-360°).", snippet: "timeSecond(true)", eval: _coreEval("timesecond") },
     "timeminute":  { kind: "system", minArgs: 0, maxArgs: 1, signature: "timeMinute([smooth])", desc: "Minute hand angle (0-360°).", snippet: "timeMinute(true)", eval: _coreEval("timeminute") },

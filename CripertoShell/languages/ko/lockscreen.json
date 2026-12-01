@@ -467,7 +467,9 @@
       "nlist_n": "알림 목록",
       "nlist_s": "동적 카드",
       "nicon_n": "알림 아이콘",
-      "nicon_s": "앱 / 첨부 이미지"
+      "nicon_s": "앱 / 첨부 이미지",
+      "analog_clock_n": "아날로그 시계",
+      "analog_clock_s": "편집 가능 도형 그룹"
     },
     "sim": {
       "global_scope": "전역",
@@ -522,7 +524,16 @@
       "v_pamMsg": "PAM 메시지 (pamMessage)",
       "v_lockout": "잠금 카운트다운 (lockoutSeconds)",
       "v_kbLayout": "키보드 레이아웃 (keyboardLayout)",
-      "text_ph": "시뮬레이션된 메시지…"
+      "text_ph": "시뮬레이션된 메시지…",
+      "v_audioPeak": "오디오 피크 (audioPeak)",
+      "v_cpuTemp": "CPU 온도 (cpuTemp)",
+      "v_gpuTemp": "GPU 온도 (gpuTemp)",
+      "v_netDown": "다운로드 속도 (netDownKbps)",
+      "v_netUp": "업로드 속도 (netUpKbps)",
+      "v_wifiConn": "네트워크 연결 (isWifiConnected)",
+      "v_wifiSig": "Wi-Fi 신호 (wifiSignal)",
+      "v_vpnActive": "VPN 활성 (isVpnActive)",
+      "audio_pulse_sim": "실시간 오디오 파형 시뮬레이션"
     },
     "sec": {
       "pwd_palette_title": "비밀번호 도형 팔레트",
@@ -1058,7 +1069,19 @@
     "notif_tpl_body": "내용",
     "notif_tpl_image": "첨부 이미지",
     "notif_tpl_dismiss": "닫기 버튼",
-    "notif_tpl_group": "알림 템플릿"
+    "notif_tpl_group": "알림 템플릿",
+    "offline": "오프라인",
+    "aclk_dial": "시계 다이얼",
+    "aclk_ring": "내부 링",
+    "aclk_t12": "12시 눈금",
+    "aclk_t6": "6시 눈금",
+    "aclk_t3": "3시 눈금",
+    "aclk_t9": "9시 눈금",
+    "aclk_hour": "시침",
+    "aclk_min": "분침",
+    "aclk_sec": "초침",
+    "aclk_cap": "중심 축",
+    "analog_clock_group": "아날로그 시계"
   },
   "expr": {
     "no_output": "[출력 없음]",
@@ -1150,7 +1173,21 @@
       "hasNotifImage": "알림 첨부 이미지 여부 (0/1)",
       "hasNotifAppIcon": "알림 앱 아이콘 여부 (0/1)",
       "notifUrgency": "알림 중요도 (0=낮음, 1=보통, 2=긴급)",
-      "notifIndex": "notif_list 내 카드 인덱스 (0부터)"
+      "notifIndex": "notif_list 내 카드 인덱스 (0부터)",
+      "cpuTemp": "CPU 온도 (°C)",
+      "gpuTemp": "GPU 온도 (°C)",
+      "netDownKbps": "다운로드 속도 (KB/s)",
+      "netUpKbps": "업로드 속도 (KB/s)",
+      "isWifiConnected": "네트워크 연결 상태 (0/1)",
+      "wifiSignal": "Wi-Fi 신호 세기 (0 - 100)",
+      "wifiSsid": "연결된 네트워크 이름 (SSID)",
+      "isVpnActive": "VPN / WireGuard 터널 활성 (0/1)",
+      "audioPeak": "실시간 오디오 피크 (0.0 - 1.0)",
+      "surfaceW": "현재 모니터 너비 (px)",
+      "surfaceH": "현재 모니터 높이 (px)",
+      "aspectRatio": "화면 종횡비",
+      "isPortrait": "세로 화면 여부 (0/1)",
+      "isFocusedScreen": "포커스된 모니터에서 1 (0/1)"
     },
     "recipes": {
       "color_active_t": "활성 vs 대기",
@@ -1186,7 +1223,13 @@
       "num_clock_sec_t": "초침",
       "num_clock_sec_d": "실제 아날로그 시계 각도",
       "num_audio_cond_t": "오디오 조건부",
-      "num_audio_cond_d": "반응형 불투명도/계수"
+      "num_audio_cond_d": "반응형 불투명도/계수",
+      "num_audio_band_t": "스펙트럼 이퀄라이저 바",
+      "num_audio_band_d": "주파수 대역에 따른 높이 변화",
+      "num_audio_bass_t": "오디오 피크 바운스",
+      "num_audio_bass_d": "출력 피크에 맞춰 크기 조절",
+      "num_portrait_w_t": "화면 방향 반응형 너비",
+      "num_portrait_w_d": "화면 가로/세로에 따른 너비 조정"
     },
     "funcs": {
       "smooth": "경계 사이 부드러운 0..1 에르미트 전환.",

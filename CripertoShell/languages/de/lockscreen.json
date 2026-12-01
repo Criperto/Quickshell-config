@@ -466,7 +466,9 @@
       "nlist_n": "Benachrichtigungsliste",
       "nlist_s": "Dynamische Karten",
       "nicon_n": "Benachrichtigungssymbol",
-      "nicon_s": "App / Anhang"
+      "nicon_s": "App / Anhang",
+      "analog_clock_n": "Analoguhr",
+      "analog_clock_s": "Bearbeitbare Gruppe"
     },
     "sim": {
       "global_scope": "Global",
@@ -521,7 +523,16 @@
       "v_pamMsg": "PAM-Meldung (pamMessage)",
       "v_lockout": "Sperrzeit-Countdown (lockoutSeconds)",
       "v_kbLayout": "Tastaturlayout (keyboardLayout)",
-      "text_ph": "Simulierte Meldung…"
+      "text_ph": "Simulierte Meldung…",
+      "v_audioPeak": "Audio-Pegel (audioPeak)",
+      "v_cpuTemp": "CPU-Temp. (cpuTemp)",
+      "v_gpuTemp": "GPU-Temp. (gpuTemp)",
+      "v_netDown": "Netto-Download (netDownKbps)",
+      "v_netUp": "Netto-Upload (netUpKbps)",
+      "v_wifiConn": "Netzwerk verbunden (isWifiConnected)",
+      "v_wifiSig": "WLAN-Signal (wifiSignal)",
+      "v_vpnActive": "VPN Aktiv (isVpnActive)",
+      "audio_pulse_sim": "Live-Audiowelle simulieren"
     },
     "sec": {
       "pwd_palette_title": "Passwortformen-Palette",
@@ -1058,7 +1069,19 @@
     "notif_tpl_body": "Inhalt",
     "notif_tpl_image": "Anhangsbild",
     "notif_tpl_dismiss": "Schließen-Taste",
-    "notif_tpl_group": "Benachrichtigungsvorlage"
+    "notif_tpl_group": "Benachrichtigungsvorlage",
+    "offline": "Offline",
+    "aclk_dial": "Zifferblatt",
+    "aclk_ring": "Innenring",
+    "aclk_t12": "Marke 12h",
+    "aclk_t6": "Marke 6h",
+    "aclk_t3": "Marke 3h",
+    "aclk_t9": "Marke 9h",
+    "aclk_hour": "Stundenzeiger",
+    "aclk_min": "Minutenzeiger",
+    "aclk_sec": "Sekundenzeiger",
+    "aclk_cap": "Mittelpunkt",
+    "analog_clock_group": "Analoguhr"
   },
   "expr": {
     "no_output": "[keine Ausgabe]",
@@ -1150,7 +1173,21 @@
       "hasNotifImage": "Benachrichtigung hat Anhangsbild (0/1)",
       "hasNotifAppIcon": "Benachrichtigung hat App-Symbol (0/1)",
       "notifUrgency": "Dringlichkeitsstufe (0=niedrig, 1=normal, 2=kritisch)",
-      "notifIndex": "Nullbasierter Index der Karte in notif_list"
+      "notifIndex": "Nullbasierter Index der Karte in notif_list",
+      "cpuTemp": "CPU-Temperatur (°C)",
+      "gpuTemp": "GPU-Temperatur (°C)",
+      "netDownKbps": "Downloadrate (KB/s)",
+      "netUpKbps": "Uploadrate (KB/s)",
+      "isWifiConnected": "WLAN oder Ethernet verbunden (0/1)",
+      "wifiSignal": "WLAN-Signalstärke (0 - 100)",
+      "wifiSsid": "Aktiver Netzwerkname (SSID)",
+      "isVpnActive": "Aktiver VPN-/WireGuard-Tunnel (0/1)",
+      "audioPeak": "Audio-Ausgangspegel (0.0 - 1.0)",
+      "surfaceW": "Monitor-Oberflächenbreite (px)",
+      "surfaceH": "Monitor-Oberflächenhöhe (px)",
+      "aspectRatio": "Seitenverhältnis (Breite/Höhe)",
+      "isPortrait": "Bildschirm im Hochformat (0/1)",
+      "isFocusedScreen": "1 auf fokussiertem Monitor (0/1)"
     },
     "recipes": {
       "color_active_t": "Aktiv vs Inaktiv",
@@ -1186,7 +1223,13 @@
       "num_clock_sec_t": "Sekundenzeiger",
       "num_clock_sec_d": "Echter Analoguhr-Winkel",
       "num_audio_cond_t": "Audio-Bedingung",
-      "num_audio_cond_d": "Reaktive Deckkraft oder Faktor"
+      "num_audio_cond_d": "Reaktive Deckkraft oder Faktor",
+      "num_audio_band_t": "Spektrum-Equalizer-Balken",
+      "num_audio_band_d": "Reaktive Höhe nach Frequenzband",
+      "num_audio_bass_t": "Bass-Peak-Puls",
+      "num_audio_bass_d": "Skalierung reagiert auf Audio-Ausgang",
+      "num_portrait_w_t": "Hochformat-Anpassungsbreite",
+      "num_portrait_w_d": "Passt Breite je nach Bildschirmausrichtung an"
     },
     "funcs": {
       "smooth": "Geglätteter 0..1-Hermite-Übergang.",

@@ -42,7 +42,11 @@ Item {
         "isMuted": 1, "isRecording": 1, "isMicActive": 1, "notifCount": 1,
         "isDnd": 1, "isNight": 1, "dayProgress": 1,
         "passwordLength": 1, "isTypingPassword": 1, "authState": 1,
-        "cpuUsage": 1, "ramUsage": 1, "weatherTemp": 1
+        "cpuUsage": 1, "ramUsage": 1, "weatherTemp": 1,
+        "cpuTemp": 1, "gpuTemp": 1, "netDownKbps": 1, "netUpKbps": 1,
+        "isWifiConnected": 1, "wifiSignal": 1, "wifiSsid": 1, "isVpnActive": 1,
+        "audioPeak": 1, "audioBands": 1,
+        "surfaceW": 1, "surfaceH": 1, "aspectRatio": 1, "isPortrait": 1, "isFocusedScreen": 1
     })
 
     function resolveKey(name, scopeId) {
