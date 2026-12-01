@@ -184,9 +184,33 @@ Singleton {
         }
     }
 
+    property bool _hostRegistered: false
+    signal requestShow(string mode, string moduleId, string ssid, bool requiresPassword)
+
     function open()   { visible = true }
     function close()  { visible = false }
     function toggle() { visible = !visible }
+
+    // Apertura/navegación workspace-aware y resiliente a cierres externos vía host ConfigApp (o IPC fallback).
+    function openWindow() {
+        if (_hostRegistered) {
+            requestShow("open", "", "", false)
+        } else {
+            Quickshell.execDetached(["qs", "-c", "CripertoShell", "ipc", "call", "configApp", "open"])
+        }
+    }
+
+    function selectWindow(moduleId) {
+        if (!moduleId) {
+            openWindow()
+            return
+        }
+        if (_hostRegistered) {
+            requestShow("select", moduleId, "", false)
+        } else {
+            Quickshell.execDetached(["qs", "-c", "CripertoShell", "ipc", "call", "configApp", "select", moduleId])
+        }
+    }
 
     function select(moduleId) {
         var targetId = moduleId === "hyprland" ? "hyprland_general" : moduleId

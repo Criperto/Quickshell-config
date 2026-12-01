@@ -1379,8 +1379,9 @@ Scope {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (!root.currentItem) return
-                            if (root.currentItem.app) {
-                                AppService.launch(root.currentItem.app)
+                            var targetApp = AppService.resolveApp(root.currentItem.app, root.currentItem.appId)
+                            if (targetApp) {
+                                AppService.launch(targetApp)
                             } else {
                                 var cmd = root.currentItem.appId || root.currentItem.windowClass
                                 if (cmd) {

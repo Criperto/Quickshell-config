@@ -409,8 +409,11 @@ Item {
                             Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
                         }
                     }
-                } else if (slotRoot.item && slotRoot.item.app) {
-                    AppService.launch(slotRoot.item.app)
+                } else if (slotRoot.item) {
+                    var targetApp = AppService.resolveApp(slotRoot.item.app, slotRoot.item.appId)
+                    if (targetApp) {
+                        AppService.launch(targetApp)
+                    }
                 }
             } else if (mouse.button === Qt.MiddleButton) {
                 if (slotRoot.hasInstance && slotRoot.dockPreviewMenu) {

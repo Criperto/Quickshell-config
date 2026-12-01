@@ -677,8 +677,9 @@ Scope {
                     if (!id || seen[id]) continue
                     var app = AppService.appById(id)
                     if (!app) {
-                        if (id in localClassCache) app = localClassCache[id]
-                        else { app = AppService.appByWindowClass(id); localClassCache[id] = app }
+                        var lookupCls = id.replace(/^__cls:/, "")
+                        if (lookupCls in localClassCache) app = localClassCache[lookupCls]
+                        else { app = AppService.appByWindowClass(lookupCls); localClassCache[lookupCls] = app }
                     }
                     var tls = _toplevelsForApp(id, app, _map, localClassCache)
                     
@@ -692,6 +693,12 @@ Scope {
                         seen[app.id.toLowerCase()] = true
                         seen[app.id.replace(/\.desktop$/i, "").toLowerCase()] = true
                         seen["__cls:" + app.id.replace(/\.desktop$/i, "").toLowerCase()] = true
+                    }
+                    if (app && app.isVirtual && app.startupClass) {
+                        var vScLower = app.startupClass.toLowerCase()
+                        seen[app.startupClass] = true
+                        seen[vScLower] = true
+                        seen["__cls:" + vScLower] = true
                     }
 
                     for (var t = 0; t < tls.length; t++) {
