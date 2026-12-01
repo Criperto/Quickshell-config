@@ -260,12 +260,89 @@ Item {
     }
 
     property var cachedTreeList: []
+    property var _rowObjMap: ({})
+
+    ListModel {
+        id: layersListModel
+    }
+
+    function getLayerObj(oid) {
+        var _mr = root.stateRef ? root.stateRef.metaRevision : 0
+        if (!oid) return null
+        if (root.stateRef && typeof root.stateRef.getObjectById === "function") {
+            var live = root.stateRef.getObjectById(oid)
+            if (live) return live
+        }
+        return root._rowObjMap[oid] || null
+    }
+
+    function _encodeContinuationsMask(arr) {
+        if (!Array.isArray(arr) || arr.length === 0) return 0
+        var m = 0
+        var n = Math.min(30, arr.length)
+        for (var i = 0; i < n; i++) {
+            if (arr[i]) m |= (1 << i)
+        }
+        return m
+    }
+
+    function _syncLayersListModel() {
+        var list = root.filteredTreeList || []
+        var objMap = {}
+        var desired = new Array(list.length)
+        for (var i = 0; i < list.length; i++) {
+            var row = list[i]
+            var o = (row && row.data) ? row.data : row
+            var rid = (o && o.id) ? String(o.id) : ""
+            if (rid !== "" && o) objMap[rid] = o
+            desired[i] = {
+                rowId: rid,
+                treeType: String((row && row.treeType) ? row.treeType : "root"),
+                treeIndent: Number((row && row.treeIndent) ? row.treeIndent : 0),
+                isCollapsed: Boolean(row && row.isCollapsed),
+                childrenCount: Number((row && row.childrenCount) ? row.childrenCount : 0),
+                isInsideGroupLast: Boolean(row && row.isInsideGroupLast),
+                parentGroupId: String((row && row.parentGroupId) ? row.parentGroupId : ""),
+                isLastMaskChild: Boolean(row && row.isLastMaskChild),
+                continuationsMask: _encodeContinuationsMask(row ? row.ancestorContinuations : null)
+            }
+        }
+        root._rowObjMap = objMap
+
+        while (layersListModel.count > desired.length) {
+            layersListModel.remove(layersListModel.count - 1)
+        }
+        for (var idx = 0; idx < desired.length; idx++) {
+            var d = desired[idx]
+            if (idx < layersListModel.count) {
+                var cur = layersListModel.get(idx)
+                if (cur.rowId === d.rowId) {
+                    if (cur.treeType !== d.treeType) layersListModel.setProperty(idx, "treeType", d.treeType)
+                    if (cur.treeIndent !== d.treeIndent) layersListModel.setProperty(idx, "treeIndent", d.treeIndent)
+                    if (cur.isCollapsed !== d.isCollapsed) layersListModel.setProperty(idx, "isCollapsed", d.isCollapsed)
+                    if (cur.childrenCount !== d.childrenCount) layersListModel.setProperty(idx, "childrenCount", d.childrenCount)
+                    if (cur.isInsideGroupLast !== d.isInsideGroupLast) layersListModel.setProperty(idx, "isInsideGroupLast", d.isInsideGroupLast)
+                    if (cur.parentGroupId !== d.parentGroupId) layersListModel.setProperty(idx, "parentGroupId", d.parentGroupId)
+                    if (cur.isLastMaskChild !== d.isLastMaskChild) layersListModel.setProperty(idx, "isLastMaskChild", d.isLastMaskChild)
+                    if (cur.continuationsMask !== d.continuationsMask) layersListModel.setProperty(idx, "continuationsMask", d.continuationsMask)
+                } else {
+                    layersListModel.set(idx, d)
+                }
+            } else {
+                layersListModel.append(d)
+            }
+        }
+    }
 
     on_LayerTreeSignatureChanged: {
         cachedTreeList = buildLayerTree()
     }
+    onFilteredTreeListChanged: {
+        _syncLayersListModel()
+    }
     Component.onCompleted: {
         cachedTreeList = buildLayerTree()
+        _syncLayersListModel()
     }
 
     function buildLayerTree() {
@@ -702,7 +779,7 @@ Item {
                     cacheBuffer: 144
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
-                    model: root.filteredTreeList
+                    model: layersListModel
                     onFlickingChanged: if (flicking) {
                         root.openGroupMenuId = ""
                         root.openMaskMenuId = ""

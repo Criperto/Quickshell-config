@@ -228,7 +228,9 @@
       "test_btn": "Thử",
       "test_tt": "Thử nhập mật khẩu và tương tác (F8 / Esc)",
       "shortcuts_tt": "Phím tắt và chuột (?)",
-      "free_edit": "Chỉnh sửa tự do"
+      "free_edit": "Chỉnh sửa tự do",
+      "history_tt": "Lịch sử chỉnh sửa",
+      "res_sim_tt": "Mô phỏng độ phân giải màn hình"
     },
     "shortcuts": {
       "cat_panels": "Bảng & Chế độ xem",
@@ -380,7 +382,25 @@
       "toast_preset_saved": "Đã lưu preset!",
       "msg_parse_fallback": "Không thể đọc preset '%1'; đã mở bản dự phòng an toàn",
       "msg_external_change": "Preset đã bị sửa bên ngoài — vẫn giữ các thay đổi chưa lưu",
-      "msg_saved_recovered": "Đã tải từ bản dự phòng; đang lưu thành '%1' để bảo vệ tệp hỏng"
+      "msg_saved_recovered": "Đã tải từ bản dự phòng; đang lưu thành '%1' để bảo vệ tệp hỏng",
+      "msg_sanitized": "Đã sửa preset (%1 điều chỉnh)",
+      "import_title": "Nhập preset màn hình khóa (JSON)",
+      "msg_imported": "Đã nhập preset '%1'",
+      "msg_import_err": "Tệp JSON không hợp lệ hoặc không đọc được",
+      "export_title": "Xuất preset màn hình khóa (JSON)",
+      "msg_exported": "Đã xuất preset thành công",
+      "msg_export_err": "Không thể xuất preset",
+      "msg_autosave_restored": "Đã khôi phục bản tự lưu — nhớ nhấn Lưu",
+      "autosave_found": "Tìm thấy bản tự lưu chưa lưu cho '%1'",
+      "restore_btn": "Khôi phục",
+      "discard_btn": "Bỏ qua",
+      "unsaved_guard_msg": "Có thay đổi chưa lưu trong '%1'. Lưu trước khi chuyển?",
+      "guard_save": "Lưu & Chuyển",
+      "guard_discard": "Hủy thay đổi",
+      "save_as_ph": "Lưu với tên…",
+      "save_as_btn": "Lưu thành",
+      "import_btn": "Nhập JSON",
+      "export_btn": "Xuất JSON"
     },
     "wpop": {
       "clock_24_n": "Đồng hồ 24h",
@@ -975,7 +995,14 @@
       "tpl_banner_desc": "Ẩn khi khóa và nhân bản theo mỗi thông báo. Hỗ trợ {notif.title}, {notif.content}, {notif.app}, {notif.time}, biểu tượng và notif(\"dismiss\").",
       "div_list": "Khung danh sách thông báo",
       "div_icon": "Vai trò ảnh thông báo"
-    }
+    },
+    "res": {
+      "native": "Gốc (Màn hình thật)",
+      "native_short": "Gốc",
+      "title": "Mô phỏng độ phân giải"
+    },
+    "history_title": "Dòng thời gian Hoàn tác / Làm lại",
+    "mixed_badge": "Hỗn hợp"
   },
   "media_no_playback": "Không có nội dung đang phát",
   "action_auth_shutdown": "Mở khóa để tắt máy",

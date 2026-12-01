@@ -227,7 +227,9 @@
       "test_btn": "Tester",
       "test_tt": "Tester mot de passe et interactivité (F8 / Échap)",
       "shortcuts_tt": "Raccourcis clavier et souris (?)",
-      "free_edit": "Édition libre"
+      "free_edit": "Édition libre",
+      "history_tt": "Historique des actions",
+      "res_sim_tt": "Simuler la résolution du moniteur"
     },
     "shortcuts": {
       "cat_panels": "Panneaux et Vue",
@@ -379,7 +381,25 @@
       "toast_preset_saved": "Préréglage enregistré !",
       "msg_parse_fallback": "Impossible d'analyser le préréglage '%1' ; secours chargé",
       "msg_external_change": "Préréglage modifié en externe — modifications conservées",
-      "msg_saved_recovered": "Chargé depuis le secours ; enregistrement sous '%1' pour protéger le fichier"
+      "msg_saved_recovered": "Chargé depuis le secours ; enregistrement sous '%1' pour protéger le fichier",
+      "msg_sanitized": "Préréglage réparé (%1 ajustements)",
+      "import_title": "Importer un préréglage (JSON)",
+      "msg_imported": "Préréglage '%1' importé",
+      "msg_import_err": "Fichier JSON invalide ou illisible",
+      "export_title": "Exporter un préréglage (JSON)",
+      "msg_exported": "Préréglage exporté avec succès",
+      "msg_export_err": "Impossible d'exporter le préréglage",
+      "msg_autosave_restored": "Sauvegarde auto restaurée — pensez à enregistrer",
+      "autosave_found": "Sauvegarde auto trouvée pour '%1'",
+      "restore_btn": "Restaurer",
+      "discard_btn": "Ignorer",
+      "unsaved_guard_msg": "Modifications non enregistrées dans '%1'. Enregistrer avant de changer ?",
+      "guard_save": "Enregistrer & Changer",
+      "guard_discard": "Ignorer",
+      "save_as_ph": "Enregistrer sous…",
+      "save_as_btn": "Enregistrer sous",
+      "import_btn": "Importer JSON",
+      "export_btn": "Exporter JSON"
     },
     "wpop": {
       "clock_24_n": "Horloge 24h",
@@ -974,7 +994,14 @@
       "tpl_banner_desc": "Masqué au verrouillage ; rendu par notification. Utilisez {notif.title}, {notif.content}, {notif.app}, {notif.time}, des icônes de notif ou onTap : notif(\"dismiss\").",
       "div_list": "Conteneur de notifications",
       "div_icon": "Rôle média de notification"
-    }
+    },
+    "res": {
+      "native": "Native (Écran physique)",
+      "native_short": "Native",
+      "title": "Résolution de prévisualisation"
+    },
+    "history_title": "Historique Annuler / Rétablir",
+    "mixed_badge": "Mixte"
   },
   "wrong_password": "Mot de passe incorrect",
   "media_no_playback": "Aucune lecture",

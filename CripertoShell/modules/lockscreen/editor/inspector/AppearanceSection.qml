@@ -10,7 +10,27 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 8
 
-    SectionDivider { label: I18n.t("lockscreen.editor.app.elem_color", "Element Color") }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 6
+        SectionDivider { Layout.fillWidth: true; label: I18n.t("lockscreen.editor.app.elem_color", "Element Color") }
+        Rectangle {
+            visible: Boolean(root.stateRef && typeof root.stateRef.isFieldMixed === "function" && (root.stateRef.isFieldMixed("textColorChoice") || root.stateRef.isFieldMixed("isCustomColor")))
+            implicitWidth: appMixTxt.implicitWidth + 8
+            implicitHeight: 16
+            radius: 4
+            color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20)
+            border.color: Theme.warning
+            border.width: 1
+            Text {
+                id: appMixTxt
+                anchors.centerIn: parent
+                text: I18n.t("lockscreen.editor.mixed_badge", "Mixed")
+                color: Theme.warning
+                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+            }
+        }
+    }
 
     readonly property bool isWeatherIcon: root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "weather_icon"
     readonly property bool isWeatherColorLocked: isWeatherIcon && WeatherConfig.useColoredIcons

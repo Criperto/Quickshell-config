@@ -228,7 +228,9 @@
       "test_btn": "Probar",
       "test_tt": "Probar contraseña e interactividad (F8 / Esc)",
       "shortcuts_tt": "Atajos de teclado y ratón (?)",
-      "free_edit": "Editando Libre"
+      "free_edit": "Editando Libre",
+      "history_tt": "Historial de Edición",
+      "res_sim_tt": "Simular Resolución del Monitor"
     },
     "shortcuts": {
       "cat_panels": "Paneles y Vista",
@@ -380,7 +382,25 @@
       "toast_preset_saved": "¡Preset guardado!",
       "msg_parse_fallback": "No se pudo analizar el ajuste '%1'; se abrió la copia de respaldo",
       "msg_external_change": "Ajuste modificado externamente — se conservan los cambios sin guardar",
-      "msg_saved_recovered": "Cargado desde respaldo; guardando como '%1' para proteger el archivo dañado"
+      "msg_saved_recovered": "Cargado desde respaldo; guardando como '%1' para proteger el archivo dañado",
+      "msg_sanitized": "Preset reparado (%1 ajustes de esquema)",
+      "import_title": "Importar Preset de Lockscreen (JSON)",
+      "msg_imported": "Preset '%1' importado",
+      "msg_import_err": "Archivo JSON inválido o ilegible",
+      "export_title": "Exportar Preset de Lockscreen (JSON)",
+      "msg_exported": "Preset exportado correctamente",
+      "msg_export_err": "No se pudo exportar el preset",
+      "msg_autosave_restored": "Autoguardado restaurado — recuerda Guardar",
+      "autosave_found": "Hay un autoguardado sin guardar para '%1'",
+      "restore_btn": "Restaurar",
+      "discard_btn": "Descartar",
+      "unsaved_guard_msg": "Tienes cambios sin guardar en '%1'. ¿Guardar antes de cambiar?",
+      "guard_save": "Guardar y cambiar",
+      "guard_discard": "Descartar",
+      "save_as_ph": "Guardar como…",
+      "save_as_btn": "Guardar como",
+      "import_btn": "Importar JSON",
+      "export_btn": "Exportar JSON"
     },
     "wpop": {
       "clock_24_n": "Reloj 24h",
@@ -975,7 +995,14 @@
       "tpl_banner_desc": "Oculto al bloquear; se clona por cada notificación. Usa {notif.title}, {notif.content}, {notif.app}, {notif.time} en textos hijos, añade iconos de notificación o configura onTap: notif(\"dismiss\").",
       "div_list": "Contenedor de Notificaciones",
       "div_icon": "Rol de Imagen de Notificación"
-    }
+    },
+    "res": {
+      "native": "Nativa (Pantalla Física)",
+      "native_short": "Nativa",
+      "title": "Simular Resolución de Pantalla"
+    },
+    "history_title": "Línea de Tiempo (Deshacer / Rehacer)",
+    "mixed_badge": "Mixto"
   },
   "media_no_playback": "Sin Reproducción",
   "action_auth_shutdown": "Desbloquear para apagar",

@@ -14,11 +14,25 @@ Item {
     readonly property string shellRoot: (editorState ? editorState._configDir : (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell"
     readonly property string configDir: (editorState ? editorState._configDir : (Quickshell.env("HOME") + "/.config")) + "/cripertoshell"
     readonly property string presetsDir: editorState ? editorState.presetsDir : ""
+    readonly property string thumbsDir: presetsDir !== "" ? (presetsDir + "/.thumbs") : ""
     readonly property string fallbackPresetsDir: editorState ? editorState.fallbackPresetsDir : ""
     readonly property string lockscreenConfPath: editorState ? editorState.lockscreenConfPath : ""
+    readonly property string autosavePath: {
+        var cache = Quickshell.env("XDG_CACHE_HOME")
+        if (!cache || cache.trim() === "") cache = (Quickshell.env("HOME") || "/tmp") + "/.cache"
+        return cache.trim() + "/cripertoshell/lockscreen_autosave.json"
+    }
     readonly property string seedScriptPath: shellRoot + "/scripts/settings/seed-lockscreen-presets.sh"
     readonly property var builtinNames: ["default", "default_liquidglass"]
     readonly property var reservedNames: ["default", "default_liquidglass", "active"]
+
+    property int thumbnailRevision: 0
+    property var availableThumbs: ({})
+    property bool hasRecoverableAutosave: false
+    property string recoverablePresetName: ""
+    property var _recoverablePayload: null
+    property string _loadedDiskObjectsJson: ""
+    property bool _skipNextAutosaveCheck: false
 
     property bool _seedRanOnce: false
     property bool loadedFromFallback: false
@@ -110,6 +124,43 @@ Item {
         listPresetsProc.tempPresets = []
         listPresetsProc.running = false
         listPresetsProc.running = true
+        refreshThumbsList()
+    }
+
+    Process {
+        id: listThumbsProc
+        property var _tempThumbs: ({})
+        command: ["find", root.thumbsDir, "-maxdepth", "1", "-name", "*.png", "-printf", "%f\n"]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                var fn = String(line || "").trim()
+                if (fn.endsWith(".png") && fn.length > 4) {
+                    listThumbsProc._tempThumbs[fn.slice(0, -4)] = true
+                }
+            }
+        }
+        onExited: {
+            root.availableThumbs = Object.assign({}, listThumbsProc._tempThumbs)
+            listThumbsProc._tempThumbs = ({})
+        }
+    }
+
+    function refreshThumbsList() {
+        if (!root.thumbsDir) return
+        listThumbsProc._tempThumbs = ({})
+        listThumbsProc.running = false
+        listThumbsProc.running = true
+    }
+
+    function markThumbnailReady(pName) {
+        if (!pName) return
+        var next = Object.assign({}, root.availableThumbs)
+        delete next[pName]
+        root.availableThumbs = next
+        next[pName] = true
+        root.availableThumbs = next
+        root.thumbnailRevision++
     }
 
     // Serializar estado a JSON
@@ -151,7 +202,8 @@ Item {
     // Aplicar objeto JSON al EditorState
     function applyJsonObject(obj) {
         if (!obj || !root.editorState) return
-        PresetSanitizer.migratePreset(obj)
+        var sanWarnings = []
+        PresetSanitizer.migratePreset(obj, sanWarnings)
         var es = root.editorState
         es.schemaVersion = (Number(obj.schemaVersion) > 0) ? Number(obj.schemaVersion) : 1
         es.refWidth = (Number(obj.refWidth) > 0) ? Number(obj.refWidth) : 1920
@@ -159,7 +211,7 @@ Item {
         es.presetMeta = (obj.meta && typeof obj.meta === "object") ? Object.assign({}, obj.meta) : ({})
         LockStateStore.replaceAll(obj.state, obj.objects)
         if (obj.objects && Array.isArray(obj.objects) && obj.objects.length > 0) {
-            es.objects = PresetSanitizer.sanitizeObjects(obj.objects)
+            es.objects = PresetSanitizer.sanitizeObjects(obj.objects, sanWarnings)
         } else {
             var single = es.createObjectByType("clock", "clock_1", I18n.t("lockscreen.widgets.main_clock", "Main Clock"), 1)
             var fields = ["posX_ratio","posY_ratio","baseWidth","baseHeight","scaleX","scaleY",
@@ -185,6 +237,15 @@ Item {
         es.syncFromSelectedObject()
         if (typeof es.resetHistory === "function") {
             es.resetHistory()
+        }
+        root._loadedDiskObjectsJson = JSON.stringify(es.objects || [])
+        if (sanWarnings.length > 0) {
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_sanitized", "Preset repaired (%1 schema adjustments)").replace("%1", String(sanWarnings.length)), "warn")
+        }
+        if (root._skipNextAutosaveCheck) {
+            root._skipNextAutosaveCheck = false
+        } else {
+            autosaveReader.reload()
         }
     }
 
@@ -407,6 +468,8 @@ Item {
             root._syncActiveConfigAndSymlink(pName)
             es.activePresetName = pName
             if (typeof es.markPresetSaved === "function") es.markPresetSaved()
+            root.discardAutosave()
+            root.scheduleThumbnailCapture(pName)
             es.notify(I18n.t("lockscreen.editor.presets_ui.msg_saved", "Preset '%1' saved!").replace("%1", pName), "save")
         } else {
             console.warn("[PresetManager] Error guardando preset " + pName + ":", error)
@@ -541,6 +604,237 @@ Item {
         deletePresetProc.running = true
     }
 
+    // Guardar Como / Thumbnails / Importar y Exportar JSON / Autoguardado 30s
+    function savePresetAs(newName) {
+        if (!root.editorState) return
+        var es = root.editorState
+        var clean = PresetSanitizer.sanitizePresetName(newName || "")
+        if (clean === "") {
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_bad_chars", "Invalid preset name (use letters, numbers, '_' or '-')"), "warn")
+            return
+        }
+        if (PresetSanitizer.isReservedPresetName(clean)) {
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_reserved_name", "Cannot save with reserved name '%1'").replace("%1", clean), "warn")
+            return
+        }
+        es.activePresetName = clean
+        root.saveCurrentPreset(clean)
+    }
+
+    property string _pendingThumbPreset: ""
+
+    Timer {
+        id: thumbCaptureDelay
+        interval: 120
+        repeat: false
+        onTriggered: {
+            if (!root.editorState || !root.thumbsDir || !root._pendingThumbPreset) return
+            var p = root._pendingThumbPreset
+            root._pendingThumbPreset = ""
+            root.editorState.thumbnailCaptureRequested(p, root.thumbsDir + "/" + p + ".png")
+        }
+    }
+
+    function scheduleThumbnailCapture(pName) {
+        if (!pName || !root.thumbsDir) return
+        Quickshell.execDetached(["mkdir", "-p", root.thumbsDir])
+        root._pendingThumbPreset = pName
+        thumbCaptureDelay.restart()
+    }
+
+    // Importar & Exportar vía XDG Desktop Portal (qs-helper file-picker)
+    readonly property string qsHelperBin: root.shellRoot + "/bin/qs-helper"
+    property string _pendingImportPath: ""
+    property string _pendingExportPath: ""
+
+    Process {
+        id: importPickerProc
+        command: [
+            root.qsHelperBin, "file-picker",
+            "--title", I18n.t("lockscreen.editor.presets_ui.import_title", "Import Lockscreen Preset (JSON)"),
+            "--filter", "JSON:*.json"
+        ]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                var p = String(line || "").trim()
+                if (p !== "" && p !== "undefined") root._pendingImportPath = p
+            }
+        }
+        onExited: code => {
+            var sel = root._pendingImportPath
+            root._pendingImportPath = ""
+            if (code === 0 && sel !== "") {
+                importFileReader.path = sel
+                importFileReader.reload()
+            }
+        }
+    }
+
+    FileView {
+        id: importFileReader
+        path: ""
+        preload: false
+        printErrors: false
+        onLoaded: {
+            if (!root.editorState) return
+            var es = root.editorState
+            try {
+                var parsed = JSON.parse(text())
+                if (!parsed || typeof parsed !== "object") throw new Error("Invalid JSON")
+                var rawBase = (parsed.name && String(parsed.name).trim() !== "") ? String(parsed.name) : "imported_preset"
+                var cleanName = PresetSanitizer.sanitizePresetName(rawBase) || "imported_preset"
+                if (PresetSanitizer.isReservedPresetName(cleanName)) cleanName = cleanName + "_custom"
+                if (es.availablePresets && es.availablePresets.indexOf(cleanName) !== -1) {
+                    cleanName = cleanName + "_" + (Date.now() % 10000)
+                }
+                parsed.name = cleanName
+                root._skipNextAutosaveCheck = true
+                root.applyJsonObject(parsed)
+                es.activePresetName = cleanName
+                root.saveCurrentPreset(cleanName)
+                es.notify(I18n.t("lockscreen.editor.presets_ui.msg_imported", "Imported preset '%1'").replace("%1", cleanName), "save")
+            } catch (e) {
+                console.warn("[PresetManager] Import error:", e)
+                es.notify(I18n.t("lockscreen.editor.presets_ui.msg_import_err", "Invalid or unreadable JSON preset"), "warn")
+            }
+        }
+    }
+
+    function importPresetFromFile() {
+        if (importPickerProc.running) return
+        root._pendingImportPath = ""
+        importPickerProc.running = true
+    }
+
+    Process {
+        id: exportPickerProc
+        command: [
+            root.qsHelperBin, "file-picker", "--save",
+            "--title", I18n.t("lockscreen.editor.presets_ui.export_title", "Export Lockscreen Preset (JSON)"),
+            "--current-name", ((root.editorState && root.editorState.activePresetName) ? root.editorState.activePresetName : "preset") + ".json",
+            "--filter", "JSON:*.json"
+        ]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                var p = String(line || "").trim()
+                if (p !== "" && p !== "undefined") root._pendingExportPath = p
+            }
+        }
+        onExited: code => {
+            var dest = root._pendingExportPath
+            root._pendingExportPath = ""
+            if (code === 0 && dest !== "" && root.editorState) {
+                if (!dest.toLowerCase().endsWith(".json")) dest += ".json"
+                var data = root.serializeState(root.editorState.activePresetName)
+                exportFileWriter.path = dest
+                exportFileWriter.setText(JSON.stringify(data, null, 2))
+            }
+        }
+    }
+
+    FileView {
+        id: exportFileWriter
+        atomicWrites: true
+        printErrors: true
+        onSaved: {
+            if (root.editorState) {
+                root.editorState.notify(I18n.t("lockscreen.editor.presets_ui.msg_exported", "Preset exported successfully"), "save")
+            }
+        }
+        onSaveFailed: {
+            if (root.editorState) {
+                root.editorState.notify(I18n.t("lockscreen.editor.presets_ui.msg_export_err", "Could not export preset"), "warn")
+            }
+        }
+    }
+
+    function exportActivePreset() {
+        if (exportPickerProc.running) return
+        root._pendingExportPath = ""
+        exportPickerProc.running = true
+    }
+
+    // Autoguardado cada 30s en $XDG_CACHE_HOME/cripertoshell/lockscreen_autosave.json
+    Timer {
+        id: autosaveTimer
+        interval: 30000
+        repeat: true
+        running: Boolean(root.editorState && root.editorState.hasUnsavedChanges)
+        onTriggered: {
+            if (!root.editorState || !root.editorState.hasUnsavedChanges) return
+            var cacheDir = root.autosavePath.slice(0, root.autosavePath.lastIndexOf("/"))
+            Quickshell.execDetached(["mkdir", "-p", cacheDir])
+            var payload = {
+                presetName: root.editorState.activePresetName || "",
+                savedAtMs: Date.now(),
+                data: root.serializeState(root.editorState.activePresetName)
+            }
+            autosaveWriter.path = root.autosavePath
+            autosaveWriter.setText(JSON.stringify(payload))
+        }
+    }
+
+    FileView {
+        id: autosaveWriter
+        atomicWrites: true
+        printErrors: false
+    }
+
+    FileView {
+        id: autosaveReader
+        path: root.autosavePath
+        preload: false
+        printErrors: false
+        onLoaded: {
+            if (!root.editorState) return
+            try {
+                var txt = (text() || "").trim()
+                if (txt === "" || txt === "{}") {
+                    root.hasRecoverableAutosave = false
+                    root._recoverablePayload = null
+                    return
+                }
+                var parsed = JSON.parse(txt)
+                if (!parsed || !parsed.data || !parsed.presetName) return
+                var ageMs = Date.now() - (Number(parsed.savedAtMs) || 0)
+                if (ageMs < 0 || ageMs > 7 * 86400 * 1000) return
+                if (parsed.presetName !== root.editorState.activePresetName) return
+                var autoJson = JSON.stringify((parsed.data && parsed.data.objects) ? parsed.data.objects : [])
+                if (autoJson !== "" && autoJson !== root._loadedDiskObjectsJson) {
+                    root._recoverablePayload = parsed.data
+                    root.recoverablePresetName = parsed.presetName
+                    root.hasRecoverableAutosave = true
+                }
+            } catch (e) {
+                root.hasRecoverableAutosave = false
+            }
+        }
+    }
+
+    function restoreAutosave() {
+        if (!root.hasRecoverableAutosave || !root._recoverablePayload || !root.editorState) return
+        var data = root._recoverablePayload
+        root._skipNextAutosaveCheck = true
+        root.applyJsonObject(data)
+        if (typeof root.editorState.markPresetDirty === "function") {
+            root.editorState.markPresetDirty()
+        }
+        root.hasRecoverableAutosave = false
+        root._recoverablePayload = null
+        root.editorState.notify(I18n.t("lockscreen.editor.presets_ui.msg_autosave_restored", "Autosave restored — remember to Save"), "info")
+    }
+
+    function discardAutosave() {
+        root.hasRecoverableAutosave = false
+        root.recoverablePresetName = ""
+        root._recoverablePayload = null
+        if (root.autosavePath !== "") {
+            Quickshell.execDetached(["rm", "-f", "--", root.autosavePath])
+        }
+    }
+
     Component.onDestruction: {
         seedPresetsProc.running = false
         listPresetsProc.running = false
@@ -549,5 +843,8 @@ Item {
         applySymlinkProc.running = false
         saveEnsureDirProc.running = false
         deletePresetProc.running = false
+        importPickerProc.running = false
+        exportPickerProc.running = false
+        listThumbsProc.running = false
     }
 }

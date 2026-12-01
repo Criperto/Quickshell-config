@@ -13,11 +13,53 @@ import "MaskAndDepthOps.js" as MaskAndDepthOps
 Item {
     id: root
 
-    // Referencia de pantalla y contenedor
+    // Referencia de pantalla, simulador de resoluciones y contenedor
     property var activeScreen: null
     property string activeScreenName: activeScreen ? (activeScreen.name ?? "") : ""
-    property real screenWidth: activeScreen ? activeScreen.width : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 1920)
-    property real screenHeight: activeScreen ? activeScreen.height : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].height : 1080)
+    readonly property real nativeScreenWidth: activeScreen ? activeScreen.width : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 1920)
+    readonly property real nativeScreenHeight: activeScreen ? activeScreen.height : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].height : 1080)
+
+    property string previewResolutionId: "native"
+    readonly property var resolutionPresets: [
+        { id: "native",    label: I18n.t("lockscreen.editor.res.native", "Native"), w: 0,    h: 0 },
+        { id: "720p",      label: "720p (1280×720)",                               w: 1280, h: 720 },
+        { id: "laptop",    label: "Laptop (1366×768)",                             w: 1366, h: 768 },
+        { id: "1080p",     label: "1080p (1920×1080)",                           w: 1920, h: 1080 },
+        { id: "1440p",     label: "1440p (2560×1440)",                           w: 2560, h: 1440 },
+        { id: "4k_1x",     label: "4K 1× (3840×2160)",                           w: 3840, h: 2160 },
+        { id: "4k_2x",     label: "4K 2× HiDPI (1920×1080)",                     w: 1920, h: 1080 },
+        { id: "ultrawide", label: "Ultrawide (3440×1440)",                       w: 3440, h: 1440 },
+        { id: "portrait",  label: "Portrait (1080×1920)",                        w: 1080, h: 1920 }
+    ]
+
+    readonly property var activeResolutionPreset: {
+        for (var i = 0; i < resolutionPresets.length; i++) {
+            if (resolutionPresets[i].id === previewResolutionId) return resolutionPresets[i]
+        }
+        return resolutionPresets[0]
+    }
+
+    property real screenWidth: (activeResolutionPreset && activeResolutionPreset.w > 0) ? activeResolutionPreset.w : nativeScreenWidth
+    property real screenHeight: (activeResolutionPreset && activeResolutionPreset.h > 0) ? activeResolutionPreset.h : nativeScreenHeight
+
+    function setPreviewResolution(resId, hudW, hudH) {
+        var nextId = resId || "native"
+        if (previewResolutionId !== nextId) previewResolutionId = nextId
+        if (nextId === "native") {
+            resetZoom()
+            return
+        }
+        var artW = screenWidth
+        var artH = screenHeight
+        var vpW = (hudW > 0) ? hudW : nativeScreenWidth
+        var vpH = (hudH > 0) ? hudH : nativeScreenHeight
+        var usableW = Math.max(240, vpW - 580)
+        var usableH = Math.max(200, vpH - 110)
+        var fitScale = Math.max(0.15, Math.min(1.5, Math.min(usableW / Math.max(1, artW), usableH / Math.max(1, artH)) * 0.92))
+        canvasZoom = Number(fitScale.toFixed(3))
+        canvasPanX = Math.round((vpW - artW * canvasZoom) * 0.5)
+        canvasPanY = Math.round((vpH - 48 - artH * canvasZoom) * 0.5)
+    }
 
     function setActiveScreenDirectly(s) {
         if (s && activeScreen !== s) {
@@ -123,6 +165,11 @@ Item {
     readonly property alias lastUndoActionName: historyManager.lastUndoActionName
     readonly property alias lastRedoActionName: historyManager.lastRedoActionName
     readonly property alias isRestoringHistory: historyManager.isRestoring
+    readonly property alias historyTimeline: historyManager.timelineEntries
+
+    function jumpToHistoryStep(idx) {
+        historyManager.jumpToTimelineIndex(idx)
+    }
 
     function undo() {
         if (canUndo) {
@@ -140,6 +187,7 @@ Item {
     }
     function resetHistory() { historyManager.resetHistory() }
     function markPresetSaved() { historyManager.markSaved() }
+    function markPresetDirty() { historyManager.markDirty() }
     function beginTransaction(actionName) { historyManager.beginTransaction(actionName) }
     function endTransaction() { historyManager.endTransaction() }
     function cancelTransaction() { historyManager.cancelTransaction() }
@@ -2928,9 +2976,47 @@ Item {
         }
     }
 
+    property var mixedFields: ({})
+    function isFieldMixed(propName) {
+        return Boolean(mixedFields && mixedFields[propName])
+    }
+
+    function _recomputeMixedFields() {
+        var ids = selectedObjectIds || []
+        if (ids.length <= 1) {
+            if (Object.keys(mixedFields).length > 0) mixedFields = ({})
+            return
+        }
+        var objs = []
+        for (var i = 0; i < ids.length; i++) {
+            var o = getObjectById(ids[i])
+            if (o) objs.push(o)
+        }
+        if (objs.length <= 1) {
+            if (Object.keys(mixedFields).length > 0) mixedFields = ({})
+            return
+        }
+        var nextMixed = {}
+        var specs = EditorFieldMap.FIELD_SPECS
+        for (var s = 0; s < specs.length; s++) {
+            var sp = specs[s]
+            var k = sp.key || sp.prop
+            var refVal = (objs[0][k] !== undefined) ? objs[0][k] : sp.def
+            for (var j = 1; j < objs.length; j++) {
+                var v = (objs[j][k] !== undefined) ? objs[j][k] : sp.def
+                if (v !== refVal) {
+                    nextMixed[sp.prop] = true
+                    break
+                }
+            }
+        }
+        mixedFields = nextMixed
+    }
+
     function syncFromSelectedObject() {
         var obj = selectedObject
         if (!obj) {
+            if (Object.keys(mixedFields).length > 0) mixedFields = ({})
             isSyncing = true
             for (var k in EditorFieldMap.NO_SELECTION_DEFAULTS) {
                 _setStateProp(k, EditorFieldMap.NO_SELECTION_DEFAULTS[k])
@@ -2987,6 +3073,7 @@ Item {
         }
         _internalPosUpdating = false
         isSyncing = false
+        _recomputeMixedFields()
     }
 
     function cloneObj(o) {
@@ -3565,14 +3652,27 @@ Item {
     }
 
     // Thin wrappers (mantiene API pública hacia InspectorPanel)
+    signal thumbnailCaptureRequested(string presetName, string destPath)
+    readonly property alias thumbsDir: presetManager.thumbsDir
+    readonly property alias thumbnailRevision: presetManager.thumbnailRevision
+    readonly property alias availableThumbs: presetManager.availableThumbs
+    readonly property alias hasRecoverableAutosave: presetManager.hasRecoverableAutosave
+    readonly property alias recoverablePresetName: presetManager.recoverablePresetName
+
+    function notifyThumbnailSaved(pName)       { presetManager.markThumbnailReady(pName) }
     function refreshPresetsList()              { presetManager.refreshPresetsList() }
     function serializeState(n)                 { return presetManager.serializeState(n) }
     function applyJsonObject(obj)              { presetManager.applyJsonObject(obj) }
     function loadPreset(name)                  { presetManager.loadPreset(name) }
     function applyPresetAsActive(name)         { presetManager.applyPresetAsActive(name) }
     function saveCurrentPreset(name)           { presetManager.saveCurrentPreset(name) }
+    function savePresetAs(newName)             { presetManager.savePresetAs(newName) }
     function createNewPresetFromDefault(name)  { presetManager.createNewPresetFromDefault(name) }
     function deletePreset(name)                { presetManager.deletePreset(name) }
+    function importPresetFromFile()            { presetManager.importPresetFromFile() }
+    function exportActivePreset()              { presetManager.exportActivePreset() }
+    function restoreAutosave()                 { presetManager.restoreAutosave() }
+    function discardAutosave()                 { presetManager.discardAutosave() }
     // Alineaciones Rápidas
     function _alignVisualHelper(targetCenterX, targetCenterY) {
         var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale

@@ -14,6 +14,8 @@ Item {
     property string wallpaperPath: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
+    property real hudWidth: screenWidth
+    property real hudHeight: screenHeight
     property string screenName: ""
     property bool isPrimaryScreen: false
     property real monitorScaleFactor: 1.0
@@ -88,7 +90,7 @@ Item {
             id: artboardBorder
             anchors.fill: parent
             color: "transparent"
-            visible: root.stateRef && (Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01 || root.stateRef.canvasPanX !== 0 || root.stateRef.canvasPanY !== 0)
+            visible: root.stateRef && (Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01 || root.stateRef.canvasPanX !== 0 || root.stateRef.canvasPanY !== 0 || (root.stateRef.previewResolutionId && root.stateRef.previewResolutionId !== "native"))
             border.color: Qt.rgba(1, 1, 1, 0.45)
             border.width: Math.max(1, Math.round(1.0 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0))))
             z: -1
@@ -111,7 +113,11 @@ Item {
                 Text {
                     id: artboardLabelText
                     anchors.centerIn: parent
-                    text: (root.screenName ? root.screenName : I18n.t("lockscreen.editor.hud.monitor", "Monitor")) + " · " + Math.round(root.screenWidth) + " × " + Math.round(root.screenHeight) + " (" + Math.round((root.stateRef ? root.stateRef.canvasZoom : 1.0) * 100) + "%)"
+                    text: ((root.stateRef && root.stateRef.previewResolutionId && root.stateRef.previewResolutionId !== "native" && root.stateRef.activeResolutionPreset)
+                        ? root.stateRef.activeResolutionPreset.label
+                        : (root.screenName ? root.screenName : I18n.t("lockscreen.editor.hud.monitor", "Monitor")))
+                        + " · " + Math.round(root.screenWidth) + " × " + Math.round(root.screenHeight)
+                        + " (" + Math.round((root.stateRef ? root.stateRef.canvasZoom : 1.0) * 100) + "%)"
                     color: Qt.rgba(1, 1, 1, 0.85)
                     font {
                         family: Theme.fontFamily
@@ -238,9 +244,9 @@ Item {
         visible: active
         anchors {
             left: parent.left
-            leftMargin: Math.max(10, Math.min(18, Math.round(root.screenWidth * 0.012)))
+            leftMargin: Math.max(10, Math.min(18, Math.round(root.hudWidth * 0.012)))
             top: parent.top
-            topMargin: Math.max(10, Math.round((root.screenHeight - (hintBarLoader.height + 20) - height) / 2))
+            topMargin: Math.max(10, Math.round((root.hudHeight - (hintBarLoader.height + 20) - height) / 2))
         }
         sourceComponent: Component {
             LayersPanel {
@@ -248,8 +254,8 @@ Item {
                 underLayer: root.underLayer
                 wallpaperItem: root.wallpaperItem
                 wallpaperPath: root.wallpaperPath
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
+                screenWidth: root.hudWidth
+                screenHeight: root.hudHeight
                 screenName: root.screenName
             }
         }
@@ -262,9 +268,9 @@ Item {
         visible: active
         anchors {
             right: parent.right
-            rightMargin: Math.max(10, Math.min(18, Math.round(root.screenWidth * 0.012)))
+            rightMargin: Math.max(10, Math.min(18, Math.round(root.hudWidth * 0.012)))
             top: parent.top
-            topMargin: Math.max(10, Math.round((root.screenHeight - (hintBarLoader.height + 20) - height) / 2))
+            topMargin: Math.max(10, Math.round((root.hudHeight - (hintBarLoader.height + 20) - height) / 2))
         }
         sourceComponent: Component {
             InspectorPanel {
@@ -272,8 +278,8 @@ Item {
                 underLayer: root.underLayer
                 wallpaperItem: root.wallpaperItem
                 wallpaperPath: root.wallpaperPath
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
+                screenWidth: root.hudWidth
+                screenHeight: root.hudHeight
                 screenName: root.screenName
                 isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
             }
@@ -288,7 +294,7 @@ Item {
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
-            bottomMargin: Math.max(8, Math.min(12, Math.round(root.screenHeight * 0.012)))
+            bottomMargin: Math.max(8, Math.min(12, Math.round(root.hudHeight * 0.012)))
         }
         sourceComponent: Component {
             BottomHintBar {
@@ -296,8 +302,10 @@ Item {
                 underLayer: root.underLayer
                 wallpaperItem: root.wallpaperItem
                 wallpaperPath: root.wallpaperPath
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
+                screenWidth: root.hudWidth
+                screenHeight: root.hudHeight
+                hudWidth: root.hudWidth
+                hudHeight: root.hudHeight
                 isParallaxPreviewEnabled: (root.stateRef && root.stateRef.parallaxPreviewEnabled !== undefined) ? root.stateRef.parallaxPreviewEnabled : root.isParallaxPreviewEnabled
             }
         }
@@ -314,8 +322,8 @@ Item {
             AddWidgetPopover {
                 stateRef: root.stateRef
                 anchorPanel: layersPanelLoader
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
+                screenWidth: root.hudWidth
+                screenHeight: root.hudHeight
             }
         }
     }
@@ -331,8 +339,8 @@ Item {
             ExpressionBuilderPopover {
                 stateRef: root.stateRef
                 anchorPanel: inspectorLoader
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
+                screenWidth: root.hudWidth
+                screenHeight: root.hudHeight
             }
         }
     }
@@ -347,8 +355,8 @@ Item {
         sourceComponent: Component {
             ShortcutsOverlayModal {
                 stateRef: root.stateRef
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
+                screenWidth: root.hudWidth
+                screenHeight: root.hudHeight
             }
         }
     }
@@ -363,8 +371,8 @@ Item {
         sourceComponent: Component {
             CanvasContextMenu {
                 stateRef: root.stateRef
-                screenWidth: root.screenWidth
-                screenHeight: root.screenHeight
+                screenWidth: root.hudWidth
+                screenHeight: root.hudHeight
             }
         }
     }

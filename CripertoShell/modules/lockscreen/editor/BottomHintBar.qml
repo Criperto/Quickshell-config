@@ -12,7 +12,11 @@ Item {
     property string wallpaperPath: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
+    property real hudWidth: screenWidth
+    property real hudHeight: screenHeight
     property bool isParallaxPreviewEnabled: true
+    property bool historyPopupOpen: false
+    property bool resolutionPopupOpen: false
 
     visible: stateRef ? (stateRef.hudVisible && (stateRef.hintBarVisible !== false)) : false
     opacity: visible ? 1.0 : 0.0
@@ -173,6 +177,17 @@ Item {
             onTriggered: if (root.stateRef) root.stateRef.redo()
         }
 
+        DockBtn {
+            iconName: "recent.svg"
+            active: root.historyPopupOpen
+            enabledBtn: !!(root.stateRef && root.stateRef.historyTimeline && root.stateRef.historyTimeline.length > 0)
+            tooltipText: I18n.t("lockscreen.editor.hints.history_tt", "Edit History Timeline")
+            onTriggered: {
+                root.resolutionPopupOpen = false
+                root.historyPopupOpen = !root.historyPopupOpen
+            }
+        }
+
         DockSep {}
 
         // 2. Toggles de Workspace
@@ -297,6 +312,22 @@ Item {
 
         DockSep {}
 
+        // 3b. Simulador de Resoluciones
+        DockBtn {
+            label: (root.stateRef && root.stateRef.previewResolutionId && root.stateRef.previewResolutionId !== "native")
+                ? root.stateRef.previewResolutionId.toUpperCase()
+                : I18n.t("lockscreen.editor.res.native_short", "Native")
+            iconName: "monitor.svg"
+            active: root.resolutionPopupOpen || Boolean(root.stateRef && root.stateRef.previewResolutionId && root.stateRef.previewResolutionId !== "native")
+            tooltipText: I18n.t("lockscreen.editor.hints.res_sim_tt", "Simulate Monitor Resolution")
+            onTriggered: {
+                root.historyPopupOpen = false
+                root.resolutionPopupOpen = !root.resolutionPopupOpen
+            }
+        }
+
+        DockSep {}
+
         // 4. Probar contraseña + Atajos (?)
         DockBtn {
             label: (root.stateRef && root.stateRef.passwordTestingActive) ? I18n.t("lockscreen.editor.hints.free_edit", "Free Editing") : I18n.t("lockscreen.editor.hints.test_btn", "Test")
@@ -312,6 +343,154 @@ Item {
             active: !!(root.stateRef && root.stateRef.shortcutsModalOpen)
             tooltipText: I18n.t("lockscreen.editor.hints.shortcuts_tt", "Keyboard and mouse shortcuts (?)")
             onTriggered: if (root.stateRef) root.stateRef.shortcutsModalOpen = !root.stateRef.shortcutsModalOpen
+        }
+    }
+
+    // Popup de Línea de Tiempo de Historial
+    Rectangle {
+        visible: root.visible && root.historyPopupOpen && root.stateRef && root.stateRef.historyTimeline && root.stateRef.historyTimeline.length > 0
+        z: 99998
+        anchors.left: parent.left
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 10
+        width: 240
+        height: Math.min(260, histCol.implicitHeight + 16)
+        radius: 12
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 0.96)
+        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+        border.width: 1
+
+        ColumnLayout {
+            id: histCol
+            anchors { fill: parent; margins: 8 }
+            spacing: 4
+
+            Text {
+                text: I18n.t("lockscreen.editor.history_title", "Undo / Redo Timeline")
+                color: Theme.accent
+                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+            }
+
+            Flickable {
+                id: histFlick
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(210, histListCol.implicitHeight)
+                contentWidth: width - histVbar.reservedSpace
+                contentHeight: histListCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                CustomScrollBar {
+                    id: histVbar
+                    flickable: histFlick
+                }
+
+                ColumnLayout {
+                    id: histListCol
+                    width: histFlick.contentWidth
+                    spacing: 3
+
+                    Repeater {
+                        model: root.stateRef ? root.stateRef.historyTimeline : []
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            height: 24
+                            radius: 6
+                            color: modelData.isCurrent
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                                : (hHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent")
+                            border.color: modelData.isCurrent ? Theme.accent : "transparent"
+                            border.width: 1
+                            opacity: modelData.isFuture ? 0.50 : 1.0
+                            HoverHandler { id: hHov }
+
+                            Text {
+                                anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                text: (modelData.isCurrent ? "● " : (modelData.isFuture ? "○ " : "• ")) + (modelData.actionName || "")
+                                color: modelData.isCurrent ? Theme.accent : Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 10; bold: modelData.isCurrent }
+                                elide: Text.ElideRight
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.stateRef && typeof root.stateRef.jumpToHistoryStep === "function") {
+                                        root.stateRef.jumpToHistoryStep(modelData.stackPos)
+                                    }
+                                    root.historyPopupOpen = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Popup de Selector de Resolución Simulada
+    Rectangle {
+        visible: root.visible && root.resolutionPopupOpen && root.stateRef
+        z: 99998
+        anchors.right: parent.right
+        anchors.rightMargin: 60
+        anchors.bottom: parent.top
+        anchors.bottomMargin: 10
+        width: 230
+        height: resCol.implicitHeight + 16
+        radius: 12
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 0.96)
+        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+        border.width: 1
+
+        ColumnLayout {
+            id: resCol
+            anchors { fill: parent; margins: 8 }
+            spacing: 3
+
+            Text {
+                text: I18n.t("lockscreen.editor.res.title", "Preview Viewport Resolution")
+                color: Theme.accent
+                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+            }
+
+            Repeater {
+                model: root.stateRef ? root.stateRef.resolutionPresets : []
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property bool isCur: root.stateRef && root.stateRef.previewResolutionId === modelData.id
+                    Layout.fillWidth: true
+                    height: 24
+                    radius: 6
+                    color: isCur
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                        : (rHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent")
+                    border.color: isCur ? Theme.accent : "transparent"
+                    border.width: 1
+                    HoverHandler { id: rHov }
+
+                    Text {
+                        anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        text: modelData.label
+                        color: isCur ? Theme.accent : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 10; bold: isCur }
+                        elide: Text.ElideRight
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.stateRef && typeof root.stateRef.setPreviewResolution === "function") {
+                                root.stateRef.setPreviewResolution(modelData.id, root.hudWidth, root.hudHeight)
+                            }
+                            root.resolutionPopupOpen = false
+                        }
+                    }
+                }
+            }
         }
     }
 

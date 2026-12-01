@@ -8,25 +8,27 @@ import "../widgets"
 Item {
     id: layerDelegate
 
-    required property var modelData
+    required property string rowId
+    required property string treeType
+    required property int treeIndent
+    required property bool isCollapsed
+    required property int childrenCount
+    required property bool isInsideGroupLast
+    required property string parentGroupId
+    required property bool isLastMaskChild
+    required property int continuationsMask
     required property int index
     required property var stateRef
     required property var layersRoot
 
-    readonly property var itemObj: (modelData && modelData.data) ? modelData.data : modelData
-    readonly property string treeType: (modelData && modelData.treeType) ? modelData.treeType : "root"
-    readonly property int treeIndent: (modelData && modelData.treeIndent) ? modelData.treeIndent : 0
+    readonly property var itemObj: (layersRoot && typeof layersRoot.getLayerObj === "function") ? (layersRoot.getLayerObj(rowId) || ({ id: rowId })) : ({ id: rowId })
     readonly property bool isGroupHeader: treeType === "group_header"
     readonly property bool isGroupChild: treeType === "group_child"
     readonly property bool isMaskHeader: treeType === "mask_header"
     readonly property bool isMaskChild: treeType === "mask_child"
     readonly property bool isMask: isMaskHeader || treeType === "mask"
     readonly property bool isMaskedTarget: isMaskChild || treeType === "masked_target"
-    readonly property bool isCollapsed: modelData.isCollapsed ?? false
-    readonly property int childrenCount: modelData.childrenCount ?? 0
-    readonly property bool isInsideGroupLast: modelData.isInsideGroupLast ?? false
-    readonly property bool isGroupMember: (modelData && !!modelData.parentGroupId) || isGroupChild
-    readonly property bool isLastMaskChild: (modelData && !!modelData.isLastMaskChild) ?? false
+    readonly property bool isGroupMember: (parentGroupId !== "") || isGroupChild
     readonly property bool isBeingDragged: !!(layersRoot && layersRoot.isDraggingLayer && layersRoot.draggedLayerId === itemObj.id)
 
     readonly property bool isSelected: stateRef ? stateRef.isObjectSelected(itemObj.id) : false
@@ -155,8 +157,7 @@ Item {
                     width: 18
                     height: layerDelegate.height
                     readonly property bool isConnectingLevel: (colItem.index === layerDelegate.treeIndent - 1)
-                    readonly property var continuations: (layerDelegate.modelData && layerDelegate.modelData.ancestorContinuations) ? layerDelegate.modelData.ancestorContinuations : []
-                    readonly property bool hasContinuation: colItem.index < continuations.length ? continuations[colItem.index] : false
+                    readonly property bool hasContinuation: ((layerDelegate.continuationsMask >> colItem.index) & 1) === 1
 
                     Rectangle {
                         visible: !colItem.isConnectingLevel && colItem.hasContinuation
