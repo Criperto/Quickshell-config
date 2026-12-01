@@ -16,12 +16,24 @@ Item {
     property var screen: null
     property string screenName: ""
     property bool isPrimaryScreen: false
-    readonly property bool isDragging: dragBody.pressed
+    readonly property bool isDragging: dragBody.pressed || _externalDragging
+    property bool _externalDragging: false
     property Item canvasContainer: null
     property int _memberVisualRev: 0
     property var _snapCache: null
     property real _snapCacheW: 0
     property real _snapCacheH: 0
+
+    Component.onCompleted: {
+        if (root.stateRef && typeof root.stateRef.registerGizmo === "function") {
+            root.stateRef.registerGizmo(root.screenName || "@", root)
+        }
+    }
+    Component.onDestruction: {
+        if (root.stateRef && typeof root.stateRef.unregisterGizmo === "function") {
+            root.stateRef.unregisterGizmo(root.screenName || "@", root)
+        }
+    }
 
     Connections {
         target: root.stateRef
@@ -231,8 +243,16 @@ Item {
 
     readonly property real screenRelOffsetX: (objectScreen && root.screen && objectScreen !== root.screen) ? (objectScreen.x - root.screen.x) : 0
     readonly property real screenRelOffsetY: (objectScreen && root.screen && objectScreen !== root.screen) ? (objectScreen.y - root.screen.y) : 0
-    readonly property real targetScreenWidth: (objectScreen && objectScreen.width > 0) ? objectScreen.width : root.screenWidth
-    readonly property real targetScreenHeight: (objectScreen && objectScreen.height > 0) ? objectScreen.height : root.screenHeight
+    readonly property bool isObjectOnThisScreen: !objectScreen || objectScreen === root.screen || (root.screenName !== "" && objectScreen.name === root.screenName)
+    readonly property real targetScreenWidth: isObjectOnThisScreen ? root.screenWidth : ((objectScreen && objectScreen.width > 0) ? objectScreen.width : root.screenWidth)
+    readonly property real targetScreenHeight: isObjectOnThisScreen ? root.screenHeight : ((objectScreen && objectScreen.height > 0) ? objectScreen.height : root.screenHeight)
+
+    readonly property var liveWidget: {
+        var _rr = LockElementRegistry.registryRevision
+        if (isGroupSelected || hasMultiSelection || !stateRef || !stateRef.selectedObjectId) return null
+        return LockElementRegistry.getElement(stateRef.selectedObjectId, root.screenName)
+    }
+    readonly property bool hasLiveSingleWidget: Boolean(!isGroupSelected && !hasMultiSelection && liveWidget && isObjectOnThisScreen)
 
     readonly property real localBasePosX: {
         if (!stateRef) return screenRelOffsetX + Math.round(targetScreenWidth / 2)
@@ -278,6 +298,8 @@ Item {
     // Cálculo reactivo automático de los límites de los hijos de un grupo
     readonly property var groupChildrenBounds: {
         if (!isGroupSelected || !stateRef || !stateRef.selectedObject || !stateRef.objects) return null
+        var _vr = root._memberVisualRev
+        var _rr = LockElementRegistry.registryRevision
         var grpId = stateRef.selectedObject.id
         var count = 0
         var minL = 999999, maxR = -999999, minT = 999999, maxB = -999999
@@ -285,10 +307,44 @@ Item {
 
         var grpScaleX = (stateRef.scaleX ?? 1.0) * (stateRef.uniformScale ?? 1.0)
         var grpScaleY = (stateRef.scaleY ?? 1.0) * (stateRef.uniformScale ?? 1.0)
+        var grpRotDeg = stateRef.rotation ?? 0.0
+        var grpRotRad = -grpRotDeg * (Math.PI / 180.0)
+        var grpMonSafe = Math.max(0.01, pScale * effMonitorScale)
 
         for (var i = 0; i < stateRef.objects.length; i++) {
             var o = stateRef.objects[i]
             if (o.groupId === grpId) {
+                var mLive = root.isObjectOnThisScreen ? LockElementRegistry.getElement(o.id, root.screenName) : null
+                if (mLive && o.type !== "group") {
+                    var dxW = mLive.objPosX - (localBasePosX + effParallaxX - screenRelOffsetX)
+                    var dyW = mLive.objPosY - (localBasePosY + effParallaxY - screenRelOffsetY)
+                    var lxW = dxW * Math.cos(grpRotRad) - dyW * Math.sin(grpRotRad)
+                    var lyW = dxW * Math.sin(grpRotRad) + dyW * Math.cos(grpRotRad)
+                    var sxLocal = lxW / grpMonSafe
+                    var syLocal = lyW / grpMonSafe
+                    var lw = mLive.visualWidth / grpMonSafe
+                    var lh = mLive.visualHeight / grpMonSafe
+                    var relRot = ((mLive.objRotation ?? 0.0) - grpRotDeg) * (Math.PI / 180.0)
+                    var bbW = Math.abs(lw * Math.cos(relRot)) + Math.abs(lh * Math.sin(relRot))
+                    var bbH = Math.abs(lw * Math.sin(relRot)) + Math.abs(lh * Math.cos(relRot))
+
+                    minL = Math.min(minL, sxLocal - bbW / 2)
+                    maxR = Math.max(maxR, sxLocal + bbW / 2)
+                    minT = Math.min(minT, syLocal - bbH / 2)
+                    maxB = Math.max(maxB, syLocal + bbH / 2)
+
+                    var uWLive = lw / Math.max(0.01, grpScaleX)
+                    var uHLive = lh / Math.max(0.01, grpScaleY)
+                    var uXLive = sxLocal / Math.max(0.01, grpScaleX)
+                    var uYLive = syLocal / Math.max(0.01, grpScaleY)
+                    minUnscaledL = Math.min(minUnscaledL, uXLive - uWLive / 2)
+                    maxUnscaledR = Math.max(maxUnscaledR, uXLive + uWLive / 2)
+                    minUnscaledT = Math.min(minUnscaledT, uYLive - uHLive / 2)
+                    maxUnscaledB = Math.max(maxUnscaledB, uYLive + uHLive / 2)
+                    count++
+                    continue
+                }
+
                 var offX = o.groupOffsetX ?? 0
                 var offY = o.groupOffsetY ?? 0
                 var oScaleX = (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
@@ -362,15 +418,19 @@ Item {
 
     readonly property real curW: (isGroupSelected && groupChildrenBounds)
         ? Math.max(30, groupChildrenBounds.scaledW * pScale * effMonitorScale)
-        : (isGroupChild
-            ? Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * effGroupScaleX * pScale * effMonitorScale)
-            : Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale * effMonitorScale))
+        : (hasLiveSingleWidget
+            ? Math.max(4, liveWidget.visualWidth)
+            : (isGroupChild
+                ? Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * effGroupScaleX * pScale * effMonitorScale)
+                : Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale * effMonitorScale)))
 
     readonly property real curH: (isGroupSelected && groupChildrenBounds)
         ? Math.max(30, groupChildrenBounds.scaledH * pScale * effMonitorScale)
-        : (isGroupChild
-            ? Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * effGroupScaleY * pScale * effMonitorScale)
-            : Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale * effMonitorScale))
+        : (hasLiveSingleWidget
+            ? Math.max(4, liveWidget.visualHeight)
+            : (isGroupChild
+                ? Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * effGroupScaleY * pScale * effMonitorScale)
+                : Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale * effMonitorScale)))
 
     readonly property bool hasMultiSelection: stateRef && stateRef.selectedObjectIds && stateRef.selectedObjectIds.length > 1
 
@@ -432,13 +492,17 @@ Item {
         ? Math.round(multiSelectionBounds.x + effParallaxX)
         : (isGroupSelected && groupChildrenBounds)
             ? Math.round((localBasePosX + effParallaxX + groupRotCenterOffsetX) - curW / 2)
-            : Math.round((visualCenterPos.x + effParallaxX) - curW / 2)
+            : (hasLiveSingleWidget
+                ? Math.round((screenRelOffsetX + liveWidget.objPosX) - curW / 2)
+                : Math.round((visualCenterPos.x + effParallaxX) - curW / 2))
 
     y: (hasMultiSelection && multiSelectionBounds)
         ? Math.round(multiSelectionBounds.y + effParallaxY)
         : (isGroupSelected && groupChildrenBounds)
             ? Math.round((localBasePosY + effParallaxY + groupRotCenterOffsetY) - curH / 2)
-            : Math.round((visualCenterPos.y + effParallaxY) - curH / 2)
+            : (hasLiveSingleWidget
+                ? Math.round((screenRelOffsetY + liveWidget.objPosY) - curH / 2)
+                : Math.round((visualCenterPos.y + effParallaxY) - curH / 2))
 
     readonly property real gizmoPerspX: hasMultiSelection ? 0.0 : ((stateRef ? (stateRef.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0))
     readonly property real gizmoPerspY: hasMultiSelection ? 0.0 : ((stateRef ? (stateRef.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0))
@@ -446,7 +510,7 @@ Item {
 
     width: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.w) : curW
     height: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.h) : curH
-    rotation: hasMultiSelection ? 0 : ((stateRef ? (stateRef.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0))
+    rotation: hasMultiSelection ? 0 : (hasLiveSingleWidget ? liveWidget.objRotation : ((stateRef ? (stateRef.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)))
     transformOrigin: Item.Center
 
     transform: PerspectiveTransform {
@@ -515,6 +579,29 @@ Item {
         radius: Math.max(1, Math.round(4 * root.gizmoScale))
     }
 
+    function beginExternalDrag(canvasX, canvasY) {
+        if (!root.visible || !root.stateRef || !root.stateRef.selectedObject) return
+        root._externalDragging = true
+        dragBody.beginDragAtCanvas(canvasX, canvasY, true)
+    }
+
+    function moveExternalDrag(canvasX, canvasY) {
+        if (!root._externalDragging) return
+        dragBody.stepDragToCanvas(canvasX, canvasY)
+    }
+
+    function endExternalDrag() {
+        if (!root._externalDragging) return
+        root._externalDragging = false
+        dragBody.finishDrag(false)
+    }
+
+    function cancelExternalDrag() {
+        if (!root._externalDragging) return
+        root._externalDragging = false
+        dragBody.cancelDrag()
+    }
+
     // Marcos de miembros individuales durante selección múltiple o selección de grupo
     Repeater {
         model: root.hasMultiSelection
@@ -527,39 +614,71 @@ Item {
                 var _vr = root._memberVisualRev
                 return root.stateRef ? root.stateRef.getObjectById(modelData) : null
             }
+            readonly property var mLive: {
+                var _rr = LockElementRegistry.registryRevision
+                if (!root.isObjectOnThisScreen || !mObj || mObj.type === "group") return null
+                return LockElementRegistry.getElement(modelData, root.screenName)
+            }
             visible: mObj !== null
 
             readonly property real grpScaleX: root.isGroupSelected ? (root.stateRef.scaleX * root.stateRef.uniformScale) : 1.0
             readonly property real grpScaleY: root.isGroupSelected ? (root.stateRef.scaleY * root.stateRef.uniformScale) : 1.0
             readonly property var _mWorld: (!root.isGroupSelected && mObj && root.stateRef)
-                ? LockGeometry.getObjectWorldPos(mObj, root.screenWidth, root.screenHeight, root.stateRef, false)
+                ? LockGeometry.getObjectWorldPos(mObj, root.targetScreenWidth, root.targetScreenHeight, root.stateRef, false)
                 : null
             readonly property real _mMonScale: (!root.isGroupSelected && mObj && root.stateRef)
-                ? LockGeometry.getEffectiveMonitorScale(mObj, mObj.groupId ? root.stateRef.getObjectById(mObj.groupId) : null, root.screenWidth, root.screenHeight, root.stateRef)
+                ? LockGeometry.getEffectiveMonitorScale(mObj, mObj.groupId ? root.stateRef.getObjectById(mObj.groupId) : null, root.targetScreenWidth, root.targetScreenHeight, root.stateRef)
                 : 1.0
 
-            readonly property real mOx: mObj
-                ? (root.isGroupSelected
-                    ? Math.round(root.width / 2 + ((mObj.groupOffsetX ?? 0) * grpScaleX - (root.groupChildrenBounds ? root.groupChildrenBounds.centerOffsetX : 0)) * root.pScale * root.effMonitorScale)
-                    : (_mWorld ? _mWorld.x : Math.round((mObj.posX_ratio ?? 0.5) * root.screenWidth)))
-                : 0
-            readonly property real mOy: mObj
-                ? (root.isGroupSelected
-                    ? Math.round(root.height / 2 + ((mObj.groupOffsetY ?? 0) * grpScaleY - (root.groupChildrenBounds ? root.groupChildrenBounds.centerOffsetY : 0)) * root.pScale * root.effMonitorScale)
-                    : (_mWorld ? _mWorld.y : Math.round((mObj.posY_ratio ?? 0.5) * root.screenHeight)))
-                : 0
-            readonly property real mOw: mObj
-                ? ((mObj.type === "group" ? (mObj.groupWidth || 200) : Math.max(30, (mObj.activeContentWidth > 0 ? mObj.activeContentWidth : (mObj.baseWidth || 320)) * (mObj.scaleX || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleX * (root.isGroupSelected ? root.pScale * root.effMonitorScale : _mMonScale))
-                : 30
-            readonly property real mOh: mObj
-                ? ((mObj.type === "group" ? (mObj.groupHeight || 200) : Math.max(30, (mObj.activeContentHeight > 0 ? mObj.activeContentHeight : (mObj.baseHeight || 130)) * (mObj.scaleY || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleY * (root.isGroupSelected ? root.pScale * root.effMonitorScale : _mMonScale))
-                : 30
+            readonly property real _liveRelX: {
+                if (!mLive) return 0
+                if (!root.isGroupSelected) return mLive.objPosX + root.screenRelOffsetX
+                var vx = (mLive.objPosX + root.screenRelOffsetX) - (root.x + root.width / 2)
+                var vy = (mLive.objPosY + root.screenRelOffsetY) - (root.y + root.height / 2)
+                var r = -(root.rotation ?? 0.0) * (Math.PI / 180.0)
+                return root.width / 2 + (vx * Math.cos(r) - vy * Math.sin(r))
+            }
+            readonly property real _liveRelY: {
+                if (!mLive) return 0
+                if (!root.isGroupSelected) return mLive.objPosY + root.screenRelOffsetY
+                var vx = (mLive.objPosX + root.screenRelOffsetX) - (root.x + root.width / 2)
+                var vy = (mLive.objPosY + root.screenRelOffsetY) - (root.y + root.height / 2)
+                var r = -(root.rotation ?? 0.0) * (Math.PI / 180.0)
+                return root.height / 2 + (vx * Math.sin(r) + vy * Math.cos(r))
+            }
+
+            readonly property real mOx: mLive
+                ? Math.round(_liveRelX)
+                : (mObj
+                    ? (root.isGroupSelected
+                        ? Math.round(root.width / 2 + ((mObj.groupOffsetX ?? 0) * grpScaleX - (root.groupChildrenBounds ? root.groupChildrenBounds.centerOffsetX : 0)) * root.pScale * root.effMonitorScale)
+                        : (_mWorld ? (_mWorld.x + root.screenRelOffsetX) : Math.round((mObj.posX_ratio ?? 0.5) * root.targetScreenWidth + root.screenRelOffsetX)))
+                    : 0)
+            readonly property real mOy: mLive
+                ? Math.round(_liveRelY)
+                : (mObj
+                    ? (root.isGroupSelected
+                        ? Math.round(root.height / 2 + ((mObj.groupOffsetY ?? 0) * grpScaleY - (root.groupChildrenBounds ? root.groupChildrenBounds.centerOffsetY : 0)) * root.pScale * root.effMonitorScale)
+                        : (_mWorld ? (_mWorld.y + root.screenRelOffsetY) : Math.round((mObj.posY_ratio ?? 0.5) * root.targetScreenHeight + root.screenRelOffsetY)))
+                    : 0)
+            readonly property real mOw: mLive
+                ? Math.max(4, mLive.visualWidth)
+                : (mObj
+                    ? ((mObj.type === "group" ? (mObj.groupWidth || 200) : Math.max(30, (mObj.activeContentWidth > 0 ? mObj.activeContentWidth : (mObj.baseWidth || 320)) * (mObj.scaleX || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleX * (root.isGroupSelected ? root.pScale * root.effMonitorScale : _mMonScale))
+                    : 30)
+            readonly property real mOh: mLive
+                ? Math.max(4, mLive.visualHeight)
+                : (mObj
+                    ? ((mObj.type === "group" ? (mObj.groupHeight || 200) : Math.max(30, (mObj.activeContentHeight > 0 ? mObj.activeContentHeight : (mObj.baseHeight || 130)) * (mObj.scaleY || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleY * (root.isGroupSelected ? root.pScale * root.effMonitorScale : _mMonScale))
+                    : 30)
 
             x: Math.round(root.isGroupSelected ? (mOx - mOw / 2) : ((mOx - mOw / 2) - root.x))
             y: Math.round(root.isGroupSelected ? (mOy - mOh / 2) : ((mOy - mOh / 2) - root.y))
             width: Math.round(mOw)
             height: Math.round(mOh)
-            rotation: mObj ? (mObj.rotation ?? 0.0) : 0
+            rotation: mLive
+                ? (root.isGroupSelected ? ((mLive.objRotation ?? 0.0) - (root.rotation ?? 0.0)) : (mLive.objRotation ?? 0.0))
+                : (mObj ? (mObj.rotation ?? 0.0) : 0)
             transformOrigin: Item.Center
 
             Rectangle {
@@ -575,9 +694,11 @@ Item {
     // 1. CUERPO DE ARRASTRE CENTRAL (Move Position)
     MouseArea {
         id: dragBody
-        anchors.fill: parent
-        anchors.margins: Math.min(12, Math.max(2, Math.round(Math.min(parent.width, parent.height) * 0.15)))
-        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        z: 5
+        anchors.centerIn: parent
+        width: Math.max(24, parent.width - Math.min(12, Math.max(0, Math.round(parent.width * 0.14))))
+        height: Math.max(24, parent.height - Math.min(12, Math.max(0, Math.round(parent.height * 0.14))))
+        cursorShape: (pressed || root._externalDragging) ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         preventStealing: true
 
@@ -588,51 +709,14 @@ Item {
         property var startPositions: ({})
         property bool hasDragged: false
         property bool _suppressNextRelease: false
+        property string _pendingDrillChildId: ""
 
-        onPressed: mouse => {
-            hasDragged = false
+        function beginDragAtCanvas(cx, cy, forceStarted) {
+            hasDragged = Boolean(forceStarted)
             _suppressNextRelease = false
-            if (root.stateRef) root.stateRef.requestEditorFocus()
-            if (mouse.button === Qt.MiddleButton || (root.stateRef && root.stateRef.spacePressed)) {
-                mouse.accepted = false
-                return
-            }
-            if (mouse.button === Qt.RightButton) {
-                if (root.stateRef) {
-                    var rgp = mapToItem(null, mouse.x, mouse.y)
-                    root.stateRef.showContextMenu(rgp.x, rgp.y, root.stateRef.selectedObjectId)
-                }
-                mouse.accepted = true
-                return
-            }
-            if ((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)) {
-                if (root.stateRef && root.stateRef.selectedObjectId) {
-                    root.stateRef.selectObject(root.stateRef.selectedObjectId, true)
-                    mouse.accepted = true
-                    return
-                }
-            }
-            var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
-            // Doble clic consecutivo rápido iniciando sobre grupo no seleccionado aún
-            if (root.isGroupSelected && root.stateRef && root.stateRef.selectedObject && typeof root.stateRef.consumePendingGroupDoubleClick === "function") {
-                var pendingChildId = root.stateRef.consumePendingGroupDoubleClick(root.stateRef.selectedObject.id, gp.x, gp.y)
-                if (pendingChildId !== "") {
-                    var drillChild = root.findChildAt(gp.x, gp.y, root.stateRef.selectedObject.id)
-                    var pObj = !drillChild ? root.stateRef.getObjectById(pendingChildId) : null
-                    var chosenId = drillChild ? drillChild.id : ((pObj && pObj.groupId === root.stateRef.selectedObject.id) ? pendingChildId : "")
-                    if (chosenId !== "") {
-                        _suppressNextRelease = true
-                        root.invalidateSnapCache()
-                        root.stateRef.selectObject(chosenId, false)
-                        root.stateRef.requestEditorFocus()
-                        mouse.accepted = true
-                        return
-                    }
-                }
-            }
             root.invalidateSnapCache()
-            startMouseX = gp.x
-            startMouseY = gp.y
+            startMouseX = cx
+            startMouseY = cy
             startPosX = root.localBasePosX
             startPosY = root.localBasePosY
             root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.move", "Move element"))
@@ -659,222 +743,228 @@ Item {
             startPositions = sp
         }
 
-        onPositionChanged: mouse => {
-            if (pressed) {
-                var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
-                var dx = gp.x - startMouseX
-                var dy = gp.y - startMouseY
-                if (!hasDragged && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
-                    hasDragged = true
+        function stepDragToCanvas(cx, cy) {
+            var dx = cx - startMouseX
+            var dy = cy - startMouseY
+            if (!hasDragged && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
+                hasDragged = true
+                _pendingDrillChildId = ""
+                if (root.stateRef && typeof root.stateRef.clearPendingGroupAutoSelect === "function") {
+                    root.stateRef.clearPendingGroupAutoSelect()
                 }
-                if (!hasDragged) return
+            }
+            if (!hasDragged) return
 
-                var rawX = startPosX + dx
-                var rawY = startPosY + dy
+            var rawX = startPosX + dx
+            var rawY = startPosY + dy
 
-                // Global compositor coordinates
-                var originX = (root.screen && root.screen.x !== undefined) ? root.screen.x : 0
-                var originY = (root.screen && root.screen.y !== undefined) ? root.screen.y : 0
-                var globalX = originX + rawX
-                var globalY = originY + rawY
+            // Global compositor coordinates
+            var originX = (root.screen && root.screen.x !== undefined) ? root.screen.x : 0
+            var originY = (root.screen && root.screen.y !== undefined) ? root.screen.y : 0
+            var globalX = originX + rawX
+            var globalY = originY + rawY
 
-                // Find screen containing (globalX, globalY)
-                var targetScreen = root.screen
-                if (Quickshell.screens && Quickshell.screens.length > 0) {
-                    targetScreen = Quickshell.screens[0]
-                    var minDistanceSq = Number.MAX_VALUE
-                    for (var sIdx = 0; sIdx < Quickshell.screens.length; sIdx++) {
-                        var sc = Quickshell.screens[sIdx]
-                        if (globalX >= sc.x && globalX < (sc.x + sc.width) &&
-                            globalY >= sc.y && globalY < (sc.y + sc.height)) {
-                            targetScreen = sc
-                            minDistanceSq = 0
-                            break
-                        }
-                        var cx = Math.max(sc.x, Math.min(sc.x + sc.width, globalX))
-                        var cy = Math.max(sc.y, Math.min(sc.y + sc.height, globalY))
-                        var dSq = (globalX - cx) * (globalX - cx) + (globalY - cy) * (globalY - cy)
-                        if (dSq < minDistanceSq) {
-                            minDistanceSq = dSq
-                            targetScreen = sc
-                        }
+            // Find screen containing (globalX, globalY)
+            var targetScreen = root.screen
+            if (root.stateRef && root.stateRef.isSimulatedViewport && rawX >= 0 && rawX <= root.screenWidth && rawY >= 0 && rawY <= root.screenHeight) {
+                targetScreen = root.screen
+            } else if (Quickshell.screens && Quickshell.screens.length > 0) {
+                targetScreen = Quickshell.screens[0]
+                var minDistanceSq = Number.MAX_VALUE
+                for (var sIdx = 0; sIdx < Quickshell.screens.length; sIdx++) {
+                    var sc = Quickshell.screens[sIdx]
+                    if (globalX >= sc.x && globalX < (sc.x + sc.width) &&
+                        globalY >= sc.y && globalY < (sc.y + sc.height)) {
+                        targetScreen = sc
+                        minDistanceSq = 0
+                        break
+                    }
+                    var cxClamp = Math.max(sc.x, Math.min(sc.x + sc.width, globalX))
+                    var cyClamp = Math.max(sc.y, Math.min(sc.y + sc.height, globalY))
+                    var dSq = (globalX - cxClamp) * (globalX - cxClamp) + (globalY - cyClamp) * (globalY - cyClamp)
+                    if (dSq < minDistanceSq) {
+                        minDistanceSq = dSq
+                        targetScreen = sc
                     }
                 }
+            }
 
-                var tWidth = (targetScreen && targetScreen.width > 0) ? targetScreen.width : root.screenWidth
-                var tHeight = (targetScreen && targetScreen.height > 0) ? targetScreen.height : root.screenHeight
-                var tOriginX = (targetScreen && targetScreen.x !== undefined) ? targetScreen.x : originX
-                var tOriginY = (targetScreen && targetScreen.y !== undefined) ? targetScreen.y : originY
+            var sameAsRootScreen = !targetScreen || targetScreen === root.screen || (root.screenName !== "" && targetScreen.name === root.screenName)
+            var tWidth = sameAsRootScreen ? root.screenWidth : ((targetScreen && targetScreen.width > 0) ? targetScreen.width : root.screenWidth)
+            var tHeight = sameAsRootScreen ? root.screenHeight : ((targetScreen && targetScreen.height > 0) ? targetScreen.height : root.screenHeight)
+            var tOriginX = sameAsRootScreen ? originX : ((targetScreen && targetScreen.x !== undefined) ? targetScreen.x : originX)
+            var tOriginY = sameAsRootScreen ? originY : ((targetScreen && targetScreen.y !== undefined) ? targetScreen.y : originY)
 
-                var localX = globalX - tOriginX
-                var localY = globalY - tOriginY
+            var localX = globalX - tOriginX
+            var localY = globalY - tOriginY
 
-                var cPos = LockGeometry.anchorToVisualCenter(localX, localY, root.currentPivotX, root.currentPivotY, root.curW, root.curH, root.rotation)
-                var snapped = root.checkSnapping(cPos.x, cPos.y, tWidth, tHeight)
-                var anc = LockGeometry.visualCenterToAnchor(snapped.x, snapped.y, root.currentPivotX, root.currentPivotY, root.curW, root.curH, root.rotation)
-                var newX = Math.round(anc.x)
-                var newY = Math.round(anc.y)
+            var cPos = LockGeometry.anchorToVisualCenter(localX, localY, root.currentPivotX, root.currentPivotY, root.curW, root.curH, root.rotation)
+            var snapped = root.checkSnapping(cPos.x, cPos.y, tWidth, tHeight)
+            var anc = LockGeometry.visualCenterToAnchor(snapped.x, snapped.y, root.currentPivotX, root.currentPivotY, root.curW, root.curH, root.rotation)
+            var newX = Math.round(anc.x)
+            var newY = Math.round(anc.y)
 
-                var newRatioX = Number((newX / tWidth).toFixed(4))
-                var newRatioY = Number((newY / tHeight).toFixed(4))
+            var newRatioX = Number((newX / tWidth).toFixed(4))
+            var newRatioY = Number((newY / tHeight).toFixed(4))
 
-                var primarySc = LockGeometry.resolvePrimaryScreen(Quickshell.screens ?? [])
-                var isPrimary = Boolean(primarySc && targetScreen === primarySc)
-                var targetScreenId = isPrimary ? "primary" : (targetScreen ? (targetScreen.name || "primary") : "primary")
-                var targetScreenDesc = isPrimary ? "" : (targetScreen ? (targetScreen.description || targetScreen.model || "") : "")
+            var primarySc = LockGeometry.resolvePrimaryScreen(Quickshell.screens ?? [])
+            var isPrimary = Boolean(primarySc && targetScreen === primarySc)
+            var targetScreenId = isPrimary ? "primary" : (targetScreen ? (targetScreen.name || "primary") : "primary")
+            var targetScreenDesc = isPrimary ? "" : (targetScreen ? (targetScreen.description || targetScreen.model || "") : "")
 
-                if (targetScreen && root.stateRef.activeScreen !== targetScreen) {
-                    root.stateRef.setActiveScreenDirectly(targetScreen)
-                }
+            if (targetScreen && root.stateRef.activeScreen !== targetScreen) {
+                root.stateRef.setActiveScreenDirectly(targetScreen)
+            }
 
-                if (root.stateRef.selectedObject) {
-                    var curTs = root.stateRef.selectedObject.targetScreen ?? "all"
-                    if (curTs !== "all" && curTs !== targetScreenId) {
-                        root.stateRef.selectedObject.targetScreen = targetScreenId
-                        root.stateRef.selectedObject.targetScreenDesc = targetScreenDesc
-                        root.stateRef.targetScreen = targetScreenId
-                        root.stateRef.targetScreenDesc = targetScreenDesc
-                        if (root.stateRef.selectedObject.type === "group") {
-                            for (var cIdx = 0; cIdx < root.stateRef.objects.length; cIdx++) {
-                                if (root.stateRef.objects[cIdx].groupId === root.stateRef.selectedObject.id) {
-                                    root.stateRef.objects[cIdx].targetScreen = targetScreenId
-                                    root.stateRef.objects[cIdx].targetScreenDesc = targetScreenDesc
-                                }
-                            }
-                        }
-                    }
-                    if (root.stateRef.selectedObject.groupId) {
-                        var pGrp = root.stateRef.getObjectById(root.stateRef.selectedObject.groupId)
-                        if (pGrp) {
-                            var pPos = root.getGroupWorldPos(pGrp)
-                            var pGrpX = pPos.x
-                            var pGrpY = pPos.y
-                            var pMonScale = (pPos.monScale !== undefined && pPos.monScale > 0.001) ? pPos.monScale : 1.0
-                            var pScaleX = (pPos.scaleX <= 0.001 ? 1.0 : pPos.scaleX) * pMonScale
-                            var pScaleY = (pPos.scaleY <= 0.001 ? 1.0 : pPos.scaleY) * pMonScale
-                            var diffX = newX - pGrpX
-                            var diffY = newY - pGrpY
-                            var pRotRad = (pPos.rot ?? 0.0) * (Math.PI / 180.0)
-                            var unrotDiffX = diffX * Math.cos(pRotRad) + diffY * Math.sin(pRotRad)
-                            var unrotDiffY = -diffX * Math.sin(pRotRad) + diffY * Math.cos(pRotRad)
-                            var newOffX = Math.round(unrotDiffX / pScaleX)
-                            var newOffY = Math.round(unrotDiffY / pScaleY)
-                            root.stateRef.selectedObject.groupOffsetX = newOffX
-                            root.stateRef.selectedObject.groupOffsetY = newOffY
-                            root.stateRef.groupOffsetX = newOffX
-                            root.stateRef.groupOffsetY = newOffY
-                        }
-                    } else if (root.stateRef.selectedObject.positionMode === "anchor") {
-                        var topMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(root.stateRef.selectedObject, null, tWidth, tHeight, root.stateRef))
-                        var ancOffX = Number(((newX - (root.stateRef.selectedObject.anchorX ?? 0.5) * tWidth) / topMon).toFixed(1))
-                        var ancOffY = Number(((newY - (root.stateRef.selectedObject.anchorY ?? 0.5) * tHeight) / topMon).toFixed(1))
-                        root.stateRef.selectedObject.anchorOffsetX = ancOffX
-                        root.stateRef.selectedObject.anchorOffsetY = ancOffY
-                        root.stateRef.anchorOffsetX = ancOffX
-                        root.stateRef.anchorOffsetY = ancOffY
-                    }
-                    root.stateRef.selectedObject.posX_ratio = Number(newRatioX.toFixed(4))
-                    root.stateRef.selectedObject.posY_ratio = Number(newRatioY.toFixed(4))
+            if (root.stateRef.selectedObject) {
+                var curTs = root.stateRef.selectedObject.targetScreen ?? "all"
+                if (curTs !== "all" && curTs !== targetScreenId) {
+                    root.stateRef.selectedObject.targetScreen = targetScreenId
+                    root.stateRef.selectedObject.targetScreenDesc = targetScreenDesc
+                    root.stateRef.targetScreen = targetScreenId
+                    root.stateRef.targetScreenDesc = targetScreenDesc
                     if (root.stateRef.selectedObject.type === "group") {
-                        var grpMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(root.stateRef.selectedObject, null, tWidth, tHeight, root.stateRef))
-                        var grpRotRad = (root.stateRef.selectedObject.rotation ?? 0.0) * (Math.PI / 180.0)
-                        var grpScX = (root.stateRef.selectedObject.scaleX ?? 1.0) * (root.stateRef.selectedObject.uniformScale ?? 1.0) * grpMon
-                        var grpScY = (root.stateRef.selectedObject.scaleY ?? 1.0) * (root.stateRef.selectedObject.uniformScale ?? 1.0) * grpMon
                         for (var cIdx = 0; cIdx < root.stateRef.objects.length; cIdx++) {
-                            var chObj = root.stateRef.objects[cIdx]
-                            if (chObj.groupId === root.stateRef.selectedObject.id) {
-                                var unX = (chObj.groupOffsetX ?? 0) * grpScX
-                                var unY = (chObj.groupOffsetY ?? 0) * grpScY
-                                var cAbsX = newX + (unX * Math.cos(grpRotRad) - unY * Math.sin(grpRotRad))
-                                var cAbsY = newY + (unX * Math.sin(grpRotRad) + unY * Math.cos(grpRotRad))
-                                chObj.posX_ratio = Number((cAbsX / tWidth).toFixed(4))
-                                chObj.posY_ratio = Number((cAbsY / tHeight).toFixed(4))
+                            if (root.stateRef.objects[cIdx].groupId === root.stateRef.selectedObject.id) {
+                                root.stateRef.objects[cIdx].targetScreen = targetScreenId
+                                root.stateRef.objects[cIdx].targetScreenDesc = targetScreenDesc
                             }
                         }
                     }
                 }
+                if (root.stateRef.selectedObject.groupId) {
+                    var pGrp = root.stateRef.getObjectById(root.stateRef.selectedObject.groupId)
+                    if (pGrp) {
+                        var pPos = root.getGroupWorldPos(pGrp)
+                        var pGrpX = pPos.x
+                        var pGrpY = pPos.y
+                        var pMonScale = (pPos.monScale !== undefined && pPos.monScale > 0.001) ? pPos.monScale : 1.0
+                        var pScaleX = (pPos.scaleX <= 0.001 ? 1.0 : pPos.scaleX) * pMonScale
+                        var pScaleY = (pPos.scaleY <= 0.001 ? 1.0 : pPos.scaleY) * pMonScale
+                        var diffX = newX - pGrpX
+                        var diffY = newY - pGrpY
+                        var pRotRad = (pPos.rot ?? 0.0) * (Math.PI / 180.0)
+                        var unrotDiffX = diffX * Math.cos(pRotRad) + diffY * Math.sin(pRotRad)
+                        var unrotDiffY = -diffX * Math.sin(pRotRad) + diffY * Math.cos(pRotRad)
+                        var newOffX = Math.round(unrotDiffX / pScaleX)
+                        var newOffY = Math.round(unrotDiffY / pScaleY)
+                        root.stateRef.selectedObject.groupOffsetX = newOffX
+                        root.stateRef.selectedObject.groupOffsetY = newOffY
+                        root.stateRef.groupOffsetX = newOffX
+                        root.stateRef.groupOffsetY = newOffY
+                    }
+                } else if (root.stateRef.selectedObject.positionMode === "anchor") {
+                    var topMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(root.stateRef.selectedObject, null, tWidth, tHeight, root.stateRef))
+                    var ancOffX = Number(((newX - (root.stateRef.selectedObject.anchorX ?? 0.5) * tWidth) / topMon).toFixed(1))
+                    var ancOffY = Number(((newY - (root.stateRef.selectedObject.anchorY ?? 0.5) * tHeight) / topMon).toFixed(1))
+                    root.stateRef.selectedObject.anchorOffsetX = ancOffX
+                    root.stateRef.selectedObject.anchorOffsetY = ancOffY
+                    root.stateRef.anchorOffsetX = ancOffX
+                    root.stateRef.anchorOffsetY = ancOffY
+                }
+                root.stateRef.selectedObject.posX_ratio = newRatioX
+                root.stateRef.selectedObject.posY_ratio = newRatioY
+                if (root.stateRef.selectedObject.type === "group") {
+                    var grpMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(root.stateRef.selectedObject, null, tWidth, tHeight, root.stateRef))
+                    var grpRotRad = (root.stateRef.selectedObject.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var grpScX = (root.stateRef.selectedObject.scaleX ?? 1.0) * (root.stateRef.selectedObject.uniformScale ?? 1.0) * grpMon
+                    var grpScY = (root.stateRef.selectedObject.scaleY ?? 1.0) * (root.stateRef.selectedObject.uniformScale ?? 1.0) * grpMon
+                    for (var cIdx = 0; cIdx < root.stateRef.objects.length; cIdx++) {
+                        var chObj = root.stateRef.objects[cIdx]
+                        if (chObj.groupId === root.stateRef.selectedObject.id) {
+                            var unX = (chObj.groupOffsetX ?? 0) * grpScX
+                            var unY = (chObj.groupOffsetY ?? 0) * grpScY
+                            var cAbsX = newX + (unX * Math.cos(grpRotRad) - unY * Math.sin(grpRotRad))
+                            var cAbsY = newY + (unX * Math.sin(grpRotRad) + unY * Math.cos(grpRotRad))
+                            chObj.posX_ratio = Number((cAbsX / tWidth).toFixed(4))
+                            chObj.posY_ratio = Number((cAbsY / tHeight).toFixed(4))
+                        }
+                    }
+                }
+            }
+            if (typeof root.stateRef.setDragScreenPosition === "function") {
+                var effSW = root.stateRef.screenWidth > 0 ? root.stateRef.screenWidth : tWidth
+                var effSH = root.stateRef.screenHeight > 0 ? root.stateRef.screenHeight : tHeight
+                root.stateRef.setDragScreenPosition(
+                    Math.round(newRatioX * effSW),
+                    Math.round(newRatioY * effSH),
+                    newRatioX,
+                    newRatioY
+                )
+            } else {
                 root.stateRef.posX = Math.round(newRatioX * root.stateRef.screenWidth)
                 root.stateRef.posY = Math.round(newRatioY * root.stateRef.screenHeight)
+            }
 
-                // Mover los demás objetos seleccionados proporcionalmente sin reconstruir objects[]
-                if (root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1 && startPositions) {
-                    var deltaRatioX = (newX - startPosX) / tWidth
-                    var deltaRatioY = (newY - startPosY) / tHeight
-                    var deltaPxX = dx
-                    var deltaPxY = dy
-                    var objsRef = root.stateRef.objects
-                    var dirtyMultiIds = []
-                    for (var i = 0; i < objsRef.length; i++) {
-                        var oItem = objsRef[i]
-                        var oId = oItem.id
-                        if (oId !== root.stateRef.selectedObjectId && oItem.type !== "wallpaper_mask" && startPositions[oId]) {
-                            var curTsMulti = oItem.targetScreen ?? "all"
-                            if (curTsMulti !== "all" && curTsMulti !== targetScreenId) {
-                                oItem.targetScreen = targetScreenId
-                            }
-                            if (oItem.groupId) {
-                                var mGrp = root.stateRef.getObjectById(oItem.groupId)
-                                var mMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(oItem, mGrp, tWidth, tHeight, root.stateRef))
-                                var mScX = mGrp ? ((mGrp.scaleX ?? 1.0) * (mGrp.uniformScale ?? 1.0) * mMon) : mMon
-                                var mScY = mGrp ? ((mGrp.scaleY ?? 1.0) * (mGrp.uniformScale ?? 1.0) * mMon) : mMon
-                                oItem.groupOffsetX = Math.round(startPositions[oId].groupOffsetX + deltaPxX / Math.max(0.01, mScX))
-                                oItem.groupOffsetY = Math.round(startPositions[oId].groupOffsetY + deltaPxY / Math.max(0.01, mScY))
-                            } else if (oItem.positionMode === "anchor") {
-                                var topMonMulti = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(oItem, null, tWidth, tHeight, root.stateRef))
-                                oItem.anchorOffsetX = Number(((startPositions[oId].anchorOffsetX ?? 0) + (deltaRatioX * tWidth) / topMonMulti).toFixed(1))
-                                oItem.anchorOffsetY = Number(((startPositions[oId].anchorOffsetY ?? 0) + (deltaRatioY * tHeight) / topMonMulti).toFixed(1))
-                            }
-                            oItem.posX_ratio = Number((startPositions[oId].x + deltaRatioX).toFixed(4))
-                            oItem.posY_ratio = Number((startPositions[oId].y + deltaRatioY).toFixed(4))
-                            dirtyMultiIds.push(oId)
+            // Mover los demás objetos seleccionados proporcionalmente sin reconstruir objects[]
+            if (root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1 && startPositions) {
+                var deltaRatioX = (newX - startPosX) / tWidth
+                var deltaRatioY = (newY - startPosY) / tHeight
+                var deltaPxX = dx
+                var deltaPxY = dy
+                var objsRef = root.stateRef.objects
+                var dirtyMultiIds = []
+                for (var i = 0; i < objsRef.length; i++) {
+                    var oItem = objsRef[i]
+                    var oId = oItem.id
+                    if (oId !== root.stateRef.selectedObjectId && oItem.type !== "wallpaper_mask" && startPositions[oId]) {
+                        var curTsMulti = oItem.targetScreen ?? "all"
+                        if (curTsMulti !== "all" && curTsMulti !== targetScreenId) {
+                            oItem.targetScreen = targetScreenId
                         }
+                        if (oItem.groupId) {
+                            var mGrp = root.stateRef.getObjectById(oItem.groupId)
+                            var mMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(oItem, mGrp, tWidth, tHeight, root.stateRef))
+                            var mScX = mGrp ? ((mGrp.scaleX ?? 1.0) * (mGrp.uniformScale ?? 1.0) * mMon) : mMon
+                            var mScY = mGrp ? ((mGrp.scaleY ?? 1.0) * (mGrp.uniformScale ?? 1.0) * mMon) : mMon
+                            oItem.groupOffsetX = Math.round(startPositions[oId].groupOffsetX + deltaPxX / Math.max(0.01, mScX))
+                            oItem.groupOffsetY = Math.round(startPositions[oId].groupOffsetY + deltaPxY / Math.max(0.01, mScY))
+                        } else if (oItem.positionMode === "anchor") {
+                            var topMonMulti = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(oItem, null, tWidth, tHeight, root.stateRef))
+                            oItem.anchorOffsetX = Number(((startPositions[oId].anchorOffsetX ?? 0) + (deltaRatioX * tWidth) / topMonMulti).toFixed(1))
+                            oItem.anchorOffsetY = Number(((startPositions[oId].anchorOffsetY ?? 0) + (deltaRatioY * tHeight) / topMonMulti).toFixed(1))
+                        }
+                        oItem.posX_ratio = Number((startPositions[oId].x + deltaRatioX).toFixed(4))
+                        oItem.posY_ratio = Number((startPositions[oId].y + deltaRatioY).toFixed(4))
+                        dirtyMultiIds.push(oId)
                     }
-                    if (dirtyMultiIds.length > 0 && typeof root.stateRef.notifyObjectUpdated === "function") {
-                        root.stateRef.notifyObjectUpdated(dirtyMultiIds, false, true)
-                    }
+                }
+                if (dirtyMultiIds.length > 0 && typeof root.stateRef.notifyObjectUpdated === "function") {
+                    root.stateRef.notifyObjectUpdated(dirtyMultiIds, false, true)
                 }
             }
         }
 
-        onDoubleClicked: mouse => {
-            if (_suppressNextRelease) {
-                mouse.accepted = true
-                return
-            }
-            if (mouse.button !== Qt.LeftButton) return
-            if (root.isGroupSelected && root.stateRef && root.stateRef.selectedObject) {
-                var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
-                var clickedChild = root.findChildAt(gp.x, gp.y, root.stateRef.selectedObject.id)
-                if (clickedChild) {
-                    root.stateRef.isInteracting = false
-                    root.stateRef.activeInteractionType = ""
-                    root.clearSnapFlags()
-                    root.stateRef.dragSpacingInfo = []
-                    root.invalidateSnapCache()
-                    startPositions = {}
-                    hasDragged = false
-                    _suppressNextRelease = true
-                    root.stateRef.cancelTransaction()
-                    root.stateRef.selectObject(clickedChild.id, false)
-                    root.stateRef.requestEditorFocus()
-                    mouse.accepted = true
-                }
-            }
-        }
-
-        onReleased: {
+        function finishDrag(allowPendingDrill) {
             if (_suppressNextRelease) {
                 _suppressNextRelease = false
+                _pendingDrillChildId = ""
                 root.invalidateSnapCache()
                 return
             }
+            var didDrag = hasDragged
+            var drillId = _pendingDrillChildId
             hasDragged = false
+            _pendingDrillChildId = ""
             root.stateRef.isInteracting = false
             root.stateRef.activeInteractionType = ""
             root.clearSnapFlags()
             root.stateRef.dragSpacingInfo = []
             root.invalidateSnapCache()
             startPositions = {}
+
+            if (!didDrag && allowPendingDrill && drillId !== "") {
+                root.stateRef.cancelTransaction()
+                root.stateRef.selectObject(drillId, false)
+                root.stateRef.requestEditorFocus()
+                return
+            }
+            if (!didDrag) {
+                root.stateRef.cancelTransaction()
+                root.stateRef.requestEditorFocus()
+                return
+            }
+
             var affectedGids = {}
             if (root.stateRef.selectedObject && root.stateRef.selectedObject.groupId) {
                 affectedGids[root.stateRef.selectedObject.groupId] = true
@@ -901,8 +991,11 @@ Item {
             root.stateRef.endTransaction()
             root.stateRef.requestEditorFocus()
         }
-        onCanceled: {
+
+        function cancelDrag() {
             _suppressNextRelease = false
+            hasDragged = false
+            _pendingDrillChildId = ""
             root.invalidateSnapCache()
             root.stateRef.isInteracting = false
             root.stateRef.activeInteractionType = ""
@@ -911,6 +1004,78 @@ Item {
             startPositions = {}
             root.stateRef.cancelTransaction()
         }
+
+        onPressed: mouse => {
+            _pendingDrillChildId = ""
+            if (root.stateRef) root.stateRef.requestEditorFocus()
+            if (mouse.button === Qt.MiddleButton || (root.stateRef && root.stateRef.spacePressed)) {
+                mouse.accepted = false
+                return
+            }
+            if (mouse.button === Qt.RightButton) {
+                if (root.stateRef) {
+                    var rgp = mapToItem(null, mouse.x, mouse.y)
+                    root.stateRef.showContextMenu(rgp.x, rgp.y, root.stateRef.selectedObjectId)
+                }
+                mouse.accepted = true
+                return
+            }
+            if ((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)) {
+                if (root.stateRef && root.stateRef.selectedObjectId) {
+                    root.stateRef.selectObject(root.stateRef.selectedObjectId, true)
+                    mouse.accepted = true
+                    return
+                }
+            }
+            var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
+            // Guardar posible drill-down sin abortar un drag inmediato sobre el grupo
+            if (root.isGroupSelected && root.stateRef && root.stateRef.selectedObject && typeof root.stateRef.consumePendingGroupDoubleClick === "function") {
+                var pendingChildId = root.stateRef.consumePendingGroupDoubleClick(root.stateRef.selectedObject.id, gp.x, gp.y)
+                if (pendingChildId !== "") {
+                    var drillChild = root.findChildAt(gp.x, gp.y, root.stateRef.selectedObject.id)
+                    var pObj = !drillChild ? root.stateRef.getObjectById(pendingChildId) : null
+                    _pendingDrillChildId = drillChild ? drillChild.id : ((pObj && pObj.groupId === root.stateRef.selectedObject.id) ? pendingChildId : "")
+                }
+            }
+            beginDragAtCanvas(gp.x, gp.y, false)
+        }
+
+        onPositionChanged: mouse => {
+            if (pressed) {
+                var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
+                stepDragToCanvas(gp.x, gp.y)
+            }
+        }
+
+        onDoubleClicked: mouse => {
+            if (_suppressNextRelease) {
+                mouse.accepted = true
+                return
+            }
+            if (mouse.button !== Qt.LeftButton) return
+            if (root.isGroupSelected && root.stateRef && root.stateRef.selectedObject) {
+                var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
+                var clickedChild = root.findChildAt(gp.x, gp.y, root.stateRef.selectedObject.id)
+                if (clickedChild) {
+                    _pendingDrillChildId = ""
+                    root.stateRef.isInteracting = false
+                    root.stateRef.activeInteractionType = ""
+                    root.clearSnapFlags()
+                    root.stateRef.dragSpacingInfo = []
+                    root.invalidateSnapCache()
+                    startPositions = {}
+                    hasDragged = false
+                    _suppressNextRelease = true
+                    root.stateRef.cancelTransaction()
+                    root.stateRef.selectObject(clickedChild.id, false)
+                    root.stateRef.requestEditorFocus()
+                    mouse.accepted = true
+                }
+            }
+        }
+
+        onReleased: mouse => finishDrag(mouse && mouse.button === Qt.LeftButton)
+        onCanceled: cancelDrag()
     }
 
     // 2. tiradores laterales (estiramiento / deformación independiente)
@@ -986,7 +1151,10 @@ Item {
         readonly property bool isHorizontal: edge === "left" || edge === "right"
         readonly property real sign: (edge === "bottom" || edge === "right") ? 1.0 : -1.0
 
-        visible: isHorizontal ? ((parent.height * root.zoomLevel) >= 42) : ((parent.width * root.zoomLevel) >= 42)
+        z: 15
+        visible: isHorizontal
+            ? ((parent.height * root.zoomLevel) >= 52 && (parent.width * root.zoomLevel) >= 24)
+            : ((parent.width * root.zoomLevel) >= 52 && (parent.height * root.zoomLevel) >= 24)
         x: {
             if (edge === "top" || edge === "bottom") return Math.round(parent.width / 2 - 14)
             if (edge === "left") return -5
@@ -1011,7 +1179,7 @@ Item {
         MouseArea {
             id: edgeMa
             anchors.fill: parent
-            anchors.margins: -4
+            anchors.margins: -2
             cursorShape: edgeHandleItem.isHorizontal ? Qt.SizeHorCursor : Qt.SizeVerCursor
             preventStealing: true
 
@@ -1157,6 +1325,7 @@ Item {
     // 3. tiradores de esquina (redimensionado / escala figma con / sin shift)
     component CornerHandle: Rectangle {
         id: handle
+        z: 16
         width: 12
         height: 12
         radius: 3
@@ -1187,7 +1356,7 @@ Item {
         MouseArea {
             id: handleMa
             anchors.fill: parent
-            anchors.margins: Math.min(root.width, root.height) < 32 ? -2 : -6
+            anchors.margins: (Math.min(root.width, root.height) * root.zoomLevel) < 40 ? 0 : -5
             cursorShape: (cornerIdx === 0 || cornerIdx === 2) ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
             preventStealing: true
 
@@ -1313,6 +1482,7 @@ Item {
     readonly property bool isRectShape: root.stateRef.selectedObject && (root.stateRef.selectedObject.type === "shape" || root.stateRef.selectedObject.type === "media_art") && !root.isCircleShape && !root.isPolygonShape && !root.isStarShape
 
     ShapeParamHandles {
+        z: 14
         gizmoRoot: root
         stateRef: root.stateRef
     }
@@ -1415,6 +1585,7 @@ Item {
     // 4.5. TIRADOR DE PIVOTE INTERACTIVO (Punto de Anclaje con Snapping)
     Item {
         id: pivotHandleAssembly
+        readonly property bool pivotInteractive: ((Math.min(root.width, root.height) * root.zoomLevel) >= 64) || !!(root.stateRef && root.stateRef.altPressed)
         visible: !root.hasMultiSelection && root.stateRef && root.stateRef.selectedObjectId && !root.isGroupSelected
         x: root.width * root.currentPivotX
         y: root.height * root.currentPivotY
@@ -1426,6 +1597,7 @@ Item {
             width: 14
             height: 14
             radius: 7
+            opacity: pivotMa.enabled ? 1.0 : 0.35
             color: pivotMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : (pivotHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent")
             border.color: Theme.accent
             border.width: 1.5
@@ -1464,7 +1636,8 @@ Item {
             MouseArea {
                 id: pivotMa
                 anchors.fill: parent
-                anchors.margins: -6
+                anchors.margins: -2
+                enabled: pivotHandleAssembly.pivotInteractive
                 cursorShape: Qt.PointingHandCursor
                 preventStealing: true
 
@@ -1541,5 +1714,6 @@ Item {
         curW: root.curW
         curH: root.curH
         gizmoScale: root.gizmoScale
+        hasDynamicPosExpr: Boolean(root.liveWidget && root.liveWidget.hasDynamicPosExpr)
     }
 }

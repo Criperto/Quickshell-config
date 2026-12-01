@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
 import ".."
+import "../LockGeometry.js" as LockGeometry
 import "EditorFieldMap.js" as EditorFieldMap
 import "GroupAndHierarchyOps.js" as GroupAndHierarchyOps
 import "TransformAndAlignOps.js" as TransformAndAlignOps
@@ -20,32 +21,53 @@ Item {
     readonly property real nativeScreenHeight: activeScreen ? activeScreen.height : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].height : 1080)
 
     property string previewResolutionId: "native"
+    property real previewScale: 1.0
+    property bool previewRotated: false
+    property int customPreviewWidth: 1920
+    property int customPreviewHeight: 1080
     readonly property var resolutionPresets: [
         { id: "native",    label: I18n.t("lockscreen.editor.res.native", "Native"), w: 0,    h: 0 },
         { id: "720p",      label: "720p (1280×720)",                               w: 1280, h: 720 },
         { id: "laptop",    label: "Laptop (1366×768)",                             w: 1366, h: 768 },
         { id: "1080p",     label: "1080p (1920×1080)",                           w: 1920, h: 1080 },
         { id: "1440p",     label: "1440p (2560×1440)",                           w: 2560, h: 1440 },
-        { id: "4k_1x",     label: "4K 1× (3840×2160)",                           w: 3840, h: 2160 },
-        { id: "4k_2x",     label: "4K 2× HiDPI (1920×1080)",                     w: 1920, h: 1080 },
+        { id: "4k_1x",     label: "4K (3840×2160)",                              w: 3840, h: 2160 },
         { id: "ultrawide", label: "Ultrawide (3440×1440)",                       w: 3440, h: 1440 },
         { id: "portrait",  label: "Portrait (1080×1920)",                        w: 1080, h: 1920 }
     ]
 
     readonly property var activeResolutionPreset: {
+        if (previewResolutionId === "custom") {
+            return {
+                id: "custom",
+                label: I18n.t("lockscreen.editor.res.custom", "Custom"),
+                w: customPreviewWidth,
+                h: customPreviewHeight
+            }
+        }
         for (var i = 0; i < resolutionPresets.length; i++) {
             if (resolutionPresets[i].id === previewResolutionId) return resolutionPresets[i]
         }
         return resolutionPresets[0]
     }
 
-    property real screenWidth: (activeResolutionPreset && activeResolutionPreset.w > 0) ? activeResolutionPreset.w : nativeScreenWidth
-    property real screenHeight: (activeResolutionPreset && activeResolutionPreset.h > 0) ? activeResolutionPreset.h : nativeScreenHeight
+    readonly property real _rawPreviewWidth: {
+        if (previewResolutionId === "custom") return Math.max(320, Math.min(7680, customPreviewWidth))
+        return (activeResolutionPreset && activeResolutionPreset.w > 0) ? activeResolutionPreset.w : nativeScreenWidth
+    }
+    readonly property real _rawPreviewHeight: {
+        if (previewResolutionId === "custom") return Math.max(320, Math.min(7680, customPreviewHeight))
+        return (activeResolutionPreset && activeResolutionPreset.h > 0) ? activeResolutionPreset.h : nativeScreenHeight
+    }
+    readonly property real basePreviewWidth: previewRotated ? _rawPreviewHeight : _rawPreviewWidth
+    readonly property real basePreviewHeight: previewRotated ? _rawPreviewWidth : _rawPreviewHeight
+    readonly property bool isSimulatedViewport: previewResolutionId !== "native" || Math.abs(previewScale - 1.0) > 0.005 || previewRotated
 
-    function setPreviewResolution(resId, hudW, hudH) {
-        var nextId = resId || "native"
-        if (previewResolutionId !== nextId) previewResolutionId = nextId
-        if (nextId === "native") {
+    property real screenWidth: Math.max(320, Math.round(basePreviewWidth / Math.max(0.5, Math.min(3.0, previewScale))))
+    property real screenHeight: Math.max(320, Math.round(basePreviewHeight / Math.max(0.5, Math.min(3.0, previewScale))))
+
+    function _fitViewportToPreview(hudW, hudH) {
+        if (!isSimulatedViewport) {
             resetZoom()
             return
         }
@@ -59,6 +81,50 @@ Item {
         canvasZoom = Number(fitScale.toFixed(3))
         canvasPanX = Math.round((vpW - artW * canvasZoom) * 0.5)
         canvasPanY = Math.round((vpH - 48 - artH * canvasZoom) * 0.5)
+    }
+
+    function setPreviewResolution(resId, hudW, hudH) {
+        var nextId = resId || "native"
+        if (nextId === "native") {
+            previewRotated = false
+            previewScale = 1.0
+        }
+        if (previewResolutionId !== nextId) previewResolutionId = nextId
+        if (nextId !== "custom" && nextId !== "native" && activeResolutionPreset && activeResolutionPreset.w > 0) {
+            customPreviewWidth = activeResolutionPreset.w
+            customPreviewHeight = activeResolutionPreset.h
+        }
+        _fitViewportToPreview(hudW, hudH)
+    }
+
+    function setCustomPreviewResolution(w, h, scaleVal, hudW, hudH) {
+        var nw = Math.max(320, Math.min(7680, Math.round(Number(w) || customPreviewWidth)))
+        var nh = Math.max(320, Math.min(7680, Math.round(Number(h) || customPreviewHeight)))
+        customPreviewWidth = nw
+        customPreviewHeight = nh
+        previewRotated = false
+        previewResolutionId = "custom"
+        if (scaleVal !== undefined && !isNaN(Number(scaleVal))) {
+            previewScale = Math.max(0.5, Math.min(3.0, Number(Number(scaleVal).toFixed(2))))
+        }
+        _fitViewportToPreview(hudW, hudH)
+    }
+
+    function setPreviewScale(scaleVal, hudW, hudH) {
+        var ns = Math.max(0.5, Math.min(3.0, Number(Number(scaleVal || 1.0).toFixed(2))))
+        if (Math.abs(previewScale - ns) > 0.001) previewScale = ns
+        _fitViewportToPreview(hudW, hudH)
+    }
+
+    function togglePreviewOrientation(hudW, hudH) {
+        if (previewResolutionId === "custom") {
+            var tmp = customPreviewWidth
+            customPreviewWidth = customPreviewHeight
+            customPreviewHeight = tmp
+        } else {
+            previewRotated = !previewRotated
+        }
+        _fitViewportToPreview(hudW, hudH)
     }
 
     function setActiveScreenDirectly(s) {
@@ -255,7 +321,29 @@ Item {
     property int _selectedVisualRev: 0
     property var _pendingDirtyIds: ({})
     property var _pendingGroupAutoSelect: null
+    property var _gizmosByScreen: ({})
     signal objectUpdated(var updatedIds)
+
+    function registerGizmo(screenKey, gizmoItem) {
+        var k = (screenKey && screenKey !== "") ? String(screenKey) : "@"
+        _gizmosByScreen[k] = gizmoItem
+    }
+
+    function unregisterGizmo(screenKey, gizmoItem) {
+        var k = (screenKey && screenKey !== "") ? String(screenKey) : "@"
+        if (_gizmosByScreen[k] === gizmoItem) {
+            delete _gizmosByScreen[k]
+        }
+    }
+
+    function getGizmoForScreen(screenKey) {
+        var k = (screenKey && screenKey !== "") ? String(screenKey) : "@"
+        return _gizmosByScreen[k] || _gizmosByScreen["@"] || null
+    }
+
+    function clearPendingGroupAutoSelect() {
+        _pendingGroupAutoSelect = null
+    }
 
     ListModel {
         id: objectsModel
@@ -932,7 +1020,7 @@ Item {
     function recalculateGroupBounds(groupId) {
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
-        var patch = GroupAndHierarchyOps.recalculateGroupBounds(objects, groupId, sW, sH, selectedObjectId, LockGeometry)
+        var patch = GroupAndHierarchyOps.recalculateGroupBounds(objects, groupId, sW, sH, selectedObjectId, LockGeometry, root)
         if (!patch) return
         for (var k in patch) root[k] = patch[k]
     }
@@ -2648,6 +2736,20 @@ Item {
         }
     }
 
+    function setDragScreenPosition(pxX, pxY, ratioX, ratioY) {
+        _internalPosUpdating = true
+        var rx = Number(ratioX.toFixed(4))
+        var ry = Number(ratioY.toFixed(4))
+        if (Math.abs(rx - posX_ratio) > 0.0001) posX_ratio = rx
+        if (Math.abs(ry - posY_ratio) > 0.0001) posY_ratio = ry
+        var nx = Math.round(pxX)
+        var ny = Math.round(pxY)
+        if (posX !== nx) posX = nx
+        if (posY !== ny) posY = ny
+        _internalPosUpdating = false
+        syncToSelectedObject()
+    }
+
     onPosXChanged: {
         if (!isSyncing && !_internalPosUpdating && screenWidth > 0) {
             _internalPosUpdating = true
@@ -3063,7 +3165,7 @@ Item {
                 _setStateProp("posY", Math.round(rY * screenHeight))
             }
         } else {
-            var topPos = LockGeometry.resolveTopLevelPos(obj, true, screenWidth, screenHeight, root, false)
+            var topPos = LockGeometry.resolveTopLevelPos(obj, false, screenWidth, screenHeight, root, false)
             var rX2 = screenWidth > 0 ? Number((topPos.x / screenWidth).toFixed(4)) : (obj.posX_ratio ?? 0.5)
             var rY2 = screenHeight > 0 ? Number((topPos.y / screenHeight).toFixed(4)) : (obj.posY_ratio ?? 0.38)
             _setStateProp("posX_ratio", rX2)

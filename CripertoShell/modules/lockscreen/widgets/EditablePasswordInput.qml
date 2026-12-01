@@ -247,20 +247,21 @@ WidgetWrapper {
             anchors.fill: parent
             active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
+                readonly property real minScale: Math.min(root.effScaleX, root.effScaleY)
                 anchors.fill: parent
                 shapeMode: 0.0
-                radiusTopLeft: 12
-                radiusTopRight: 12
-                radiusBottomRight: 12
-                radiusBottomLeft: 12
+                radiusTopLeft: Math.round(12 * minScale)
+                radiusTopRight: Math.round(12 * minScale)
+                radiusBottomRight: Math.round(12 * minScale)
+                radiusBottomLeft: Math.round(12 * minScale)
                 sharedSource: root.sharedWallpaperGlassSource
                 wallpaperItem: root.wallpaperItem
                 centerPos: Qt.point(root.objPosX, root.objPosY)
                 screenSize: Qt.size(root.screenWidth, root.screenHeight)
                 rotation: root.objRotation
 
-                bezel: root.objLiquidBezel
-                thickness: root.objLiquidThickness
+                bezel: Math.max(1.0, root.objLiquidBezel * minScale)
+                thickness: root.objLiquidThickness * minScale
                 ior: root.objLiquidIor
                 dispersion: root.objLiquidDispersion
                 frost: root.objLiquidFrost
@@ -444,7 +445,7 @@ WidgetWrapper {
         // Indicador visual de modo prueba activo en el editor
         Rectangle {
             anchors.fill: parent
-            radius: 8
+            radius: Math.round(8 * Math.min(root.effScaleX, root.effScaleY))
             color: "transparent"
             border.color: Theme.accent
             border.width: 1.5

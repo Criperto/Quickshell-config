@@ -7,6 +7,7 @@ Item {
     property var elementsByScreen: ({})
     property var elementsById: ({})
     property var elementsByAlias: ({})
+    property int registryRevision: 0
     property var _warnedCycles: new Set()
     property var _activeResolutions: new Set()
 
@@ -32,6 +33,7 @@ Item {
             bucket.byAlias[alias] = wrapper
             elementsByAlias[alias] = wrapper
         }
+        registryRevision++
     }
 
     function unregister(id, alias, wrapper, screenName) {
@@ -43,6 +45,7 @@ Item {
         }
         if (id && elementsById[id] && (!wrapper || elementsById[id] === wrapper)) delete elementsById[id]
         if (alias && elementsByAlias[alias] && (!wrapper || elementsByAlias[alias] === wrapper)) delete elementsByAlias[alias]
+        registryRevision++
     }
 
     function getElement(aliasOrId, screenName) {

@@ -230,7 +230,7 @@
       "shortcuts_tt": "Atajos de teclado y ratón (?)",
       "free_edit": "Editando Libre",
       "history_tt": "Historial de Edición",
-      "res_sim_tt": "Simular Resolución del Monitor"
+      "res_sim_tt": "Simular Resolución y Escala de Monitor"
     },
     "shortcuts": {
       "cat_panels": "Paneles y Vista",
@@ -287,7 +287,8 @@
       "mask_node": "Máscara",
       "target_node": "Objetivo",
       "radius_lbl": "Radio: ",
-      "sweep_lbl": "Barrido: "
+      "sweep_lbl": "Barrido: ",
+      "fx_pos_controlled": "[fx] Controlado por expresión"
     },
     "layers_panel": {
       "title": "Capas",
@@ -999,7 +1000,13 @@
     "res": {
       "native": "Nativa (Pantalla Física)",
       "native_short": "Nativa",
-      "title": "Simular Resolución de Pantalla"
+      "title": "Resolución y Escala Simulada",
+      "custom": "Personalizada",
+      "portrait_short": "Vertical",
+      "swap_axis": "Rotar W↔H",
+      "scale_title": "Escala de Pantalla (HiDPI)",
+      "custom_title": "Resolución Personalizada (Ancho × Alto)",
+      "effective_fmt": "Área lógica resultante: %1 × %2 px"
     },
     "history_title": "Línea de Tiempo (Deshacer / Rehacer)",
     "mixed_badge": "Mixto"

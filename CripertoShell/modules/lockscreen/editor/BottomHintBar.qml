@@ -314,12 +314,23 @@ Item {
 
         // 3b. Simulador de Resoluciones
         DockBtn {
-            label: (root.stateRef && root.stateRef.previewResolutionId && root.stateRef.previewResolutionId !== "native")
-                ? root.stateRef.previewResolutionId.toUpperCase()
-                : I18n.t("lockscreen.editor.res.native_short", "Native")
+            label: {
+                if (!root.stateRef || !root.stateRef.isSimulatedViewport) {
+                    return I18n.t("lockscreen.editor.res.native_short", "Native")
+                }
+                var idTxt = (root.stateRef.previewResolutionId === "custom")
+                    ? (Math.round(root.stateRef.basePreviewWidth) + "×" + Math.round(root.stateRef.basePreviewHeight))
+                    : ((root.stateRef.previewResolutionId && root.stateRef.previewResolutionId !== "native")
+                        ? root.stateRef.previewResolutionId.toUpperCase()
+                        : I18n.t("lockscreen.editor.res.native_short", "Native"))
+                var sc = root.stateRef.previewScale ?? 1.0
+                var scTxt = Math.abs(sc - 1.0) > 0.005 ? (" @" + Number(sc).toFixed(2).replace(/\.?0+$/, "") + "×") : ""
+                var rotTxt = root.stateRef.previewRotated ? " ↕" : ""
+                return idTxt + rotTxt + scTxt
+            }
             iconName: "monitor.svg"
-            active: root.resolutionPopupOpen || Boolean(root.stateRef && root.stateRef.previewResolutionId && root.stateRef.previewResolutionId !== "native")
-            tooltipText: I18n.t("lockscreen.editor.hints.res_sim_tt", "Simulate Monitor Resolution")
+            active: root.resolutionPopupOpen || Boolean(root.stateRef && root.stateRef.isSimulatedViewport)
+            tooltipText: I18n.t("lockscreen.editor.hints.res_sim_tt", "Simulate Monitor Resolution & Scale")
             onTriggered: {
                 root.historyPopupOpen = false
                 root.resolutionPopupOpen = !root.resolutionPopupOpen
@@ -430,66 +441,341 @@ Item {
         }
     }
 
-    // Popup de Selector de Resolución Simulada
+    // Popup de Selector de Resolución Simulada, Escala y Orientación
     Rectangle {
+        id: resPopup
         visible: root.visible && root.resolutionPopupOpen && root.stateRef
         z: 99998
         anchors.right: parent.right
         anchors.rightMargin: 60
         anchors.bottom: parent.top
         anchors.bottomMargin: 10
-        width: 230
-        height: resCol.implicitHeight + 16
+        width: 286
+        height: resCol.implicitHeight + 18
         radius: 12
         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 0.96)
         border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
         border.width: 1
 
+        onVisibleChanged: {
+            if (visible && root.stateRef) {
+                customWInput.text = String(Math.round(root.stateRef.basePreviewWidth || root.stateRef.customPreviewWidth || 1920))
+                customHInput.text = String(Math.round(root.stateRef.basePreviewHeight || root.stateRef.customPreviewHeight || 1080))
+                customScaleInput.text = Number(root.stateRef.previewScale ?? 1.0).toFixed(2).replace(/\.?0+$/, "")
+            }
+        }
+
+        function applyCustomInputs() {
+            if (!root.stateRef) return
+            var cw = parseInt(customWInput.text, 10)
+            var ch = parseInt(customHInput.text, 10)
+            var cs = parseFloat(customScaleInput.text.replace(",", "."))
+            if (isNaN(cw) || cw < 320) cw = Math.round(root.stateRef.basePreviewWidth || 1920)
+            if (isNaN(ch) || ch < 320) ch = Math.round(root.stateRef.basePreviewHeight || 1080)
+            if (isNaN(cs) || cs < 0.5) cs = root.stateRef.previewScale || 1.0
+            root.stateRef.setCustomPreviewResolution(cw, ch, cs, root.hudWidth, root.hudHeight)
+            customWInput.text = String(root.stateRef.customPreviewWidth)
+            customHInput.text = String(root.stateRef.customPreviewHeight)
+            customScaleInput.text = Number(root.stateRef.previewScale).toFixed(2).replace(/\.?0+$/, "")
+            root.stateRef.requestEditorFocus()
+        }
+
         ColumnLayout {
             id: resCol
-            anchors { fill: parent; margins: 8 }
-            spacing: 3
+            anchors { fill: parent; margins: 9 }
+            spacing: 6
 
-            Text {
-                text: I18n.t("lockscreen.editor.res.title", "Preview Viewport Resolution")
-                color: Theme.accent
-                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
-            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
 
-            Repeater {
-                model: root.stateRef ? root.stateRef.resolutionPresets : []
-                delegate: Rectangle {
-                    required property var modelData
-                    readonly property bool isCur: root.stateRef && root.stateRef.previewResolutionId === modelData.id
+                Text {
                     Layout.fillWidth: true
-                    height: 24
-                    radius: 6
-                    color: isCur
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                        : (rHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent")
-                    border.color: isCur ? Theme.accent : "transparent"
-                    border.width: 1
-                    HoverHandler { id: rHov }
+                    text: I18n.t("lockscreen.editor.res.title", "Preview Viewport & Scale")
+                    color: Theme.accent
+                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                    elide: Text.ElideRight
+                }
 
-                    Text {
-                        anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                        text: modelData.label
-                        color: isCur ? Theme.accent : Theme.text
-                        font { family: Theme.fontFamily; pixelSize: 10; bold: isCur }
-                        elide: Text.ElideRight
+                // Botón rápido Vertical / Horizontal (⇄ W↔H)
+                Rectangle {
+                    id: orientBtn
+                    readonly property bool isVert: root.stateRef ? (root.stateRef.screenHeight > root.stateRef.screenWidth) : false
+                    implicitWidth: orientRow.implicitWidth + 12
+                    height: 22
+                    radius: 6
+                    color: isVert
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
+                        : (orientHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                    border.color: isVert ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.16)
+                    border.width: 1
+                    HoverHandler { id: orientHov }
+
+                    RowLayout {
+                        id: orientRow
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        Image {
+                            width: 11; height: 11
+                            sourceSize: Qt.size(11, 11)
+                            source: Theme.iconsPath + "phone.svg"
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: orientBtn.isVert ? Theme.accent : Theme.text
+                            }
+                        }
+                        Text {
+                            text: orientBtn.isVert
+                                ? I18n.t("lockscreen.editor.res.portrait_short", "Vertical")
+                                : I18n.t("lockscreen.editor.res.swap_axis", "Rotate W↔H")
+                            color: orientBtn.isVert ? Theme.accent : Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                        }
                     }
 
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (root.stateRef && typeof root.stateRef.setPreviewResolution === "function") {
-                                root.stateRef.setPreviewResolution(modelData.id, root.hudWidth, root.hudHeight)
+                            if (root.stateRef && typeof root.stateRef.togglePreviewOrientation === "function") {
+                                root.stateRef.togglePreviewOrientation(root.hudWidth, root.hudHeight)
+                                customWInput.text = String(Math.round(root.stateRef.basePreviewWidth))
+                                customHInput.text = String(Math.round(root.stateRef.basePreviewHeight))
                             }
-                            root.resolutionPopupOpen = false
                         }
                     }
                 }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                Repeater {
+                    model: root.stateRef ? root.stateRef.resolutionPresets : []
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property bool isCur: root.stateRef && root.stateRef.previewResolutionId === modelData.id
+                        Layout.fillWidth: true
+                        height: 22
+                        radius: 6
+                        color: isCur
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                            : (rHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent")
+                        border.color: isCur ? Theme.accent : "transparent"
+                        border.width: 1
+                        HoverHandler { id: rHov }
+
+                        Text {
+                            anchors { left: parent.left; right: parent.right; leftMargin: 8; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                            text: modelData.label
+                            color: isCur ? Theme.accent : Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 10; bold: isCur }
+                            elide: Text.ElideRight
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.stateRef && typeof root.stateRef.setPreviewResolution === "function") {
+                                    root.stateRef.setPreviewResolution(modelData.id, root.hudWidth, root.hudHeight)
+                                    customWInput.text = String(Math.round(root.stateRef.basePreviewWidth))
+                                    customHInput.text = String(Math.round(root.stateRef.basePreviewHeight))
+                                    customScaleInput.text = Number(root.stateRef.previewScale ?? 1.0).toFixed(2).replace(/\.?0+$/, "")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(1, 1, 1, 0.08) }
+
+            // Escala simulada (HiDPI)
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Text {
+                    text: I18n.t("lockscreen.editor.res.scale_title", "Display Scale (HiDPI)")
+                    color: Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Repeater {
+                        model: [1.0, 1.25, 1.5, 1.75, 2.0]
+                        delegate: Rectangle {
+                            required property real modelData
+                            readonly property bool isCurSc: root.stateRef && Math.abs((root.stateRef.previewScale ?? 1.0) - modelData) < 0.01
+                            Layout.fillWidth: true
+                            height: 22
+                            radius: 6
+                            color: isCurSc
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
+                                : (scHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.09) : Qt.rgba(1, 1, 1, 0.05))
+                            border.color: isCurSc ? Theme.accent : Qt.rgba(1, 1, 1, 0.10)
+                            border.width: 1
+                            HoverHandler { id: scHov }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData + "×"
+                                color: isCurSc ? Theme.accent : Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 9; bold: isCurSc }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.stateRef && typeof root.stateRef.setPreviewScale === "function") {
+                                        root.stateRef.setPreviewScale(modelData, root.hudWidth, root.hudHeight)
+                                        customScaleInput.text = String(modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: 46
+                        height: 22
+                        radius: 6
+                        color: Qt.rgba(0, 0, 0, 0.28)
+                        border.color: customScaleInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.14)
+                        border.width: 1
+
+                        TextInput {
+                            id: customScaleInput
+                            anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
+                            verticalAlignment: TextInput.AlignVCenter
+                            horizontalAlignment: TextInput.AlignHCenter
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                            selectByMouse: true
+                            clip: true
+                            validator: DoubleValidator { bottom: 0.5; top: 3.0; decimals: 2; notation: DoubleValidator.StandardNotation }
+                            CustomTextCursor {}
+                            onAccepted: {
+                                if (root.stateRef && typeof root.stateRef.setPreviewScale === "function") {
+                                    var sv = parseFloat(text.replace(",", "."))
+                                    if (!isNaN(sv)) {
+                                        root.stateRef.setPreviewScale(sv, root.hudWidth, root.hudHeight)
+                                        text = Number(root.stateRef.previewScale).toFixed(2).replace(/\.?0+$/, "")
+                                    }
+                                    root.stateRef.requestEditorFocus()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Resolución personalizada (W × H)
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                Text {
+                    text: I18n.t("lockscreen.editor.res.custom_title", "Custom Resolution (W × H)")
+                    color: Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 24
+                        radius: 6
+                        color: Qt.rgba(0, 0, 0, 0.28)
+                        border.color: customWInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.14)
+                        border.width: 1
+
+                        TextInput {
+                            id: customWInput
+                            anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+                            verticalAlignment: TextInput.AlignVCenter
+                            horizontalAlignment: TextInput.AlignHCenter
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 10 }
+                            selectByMouse: true
+                            clip: true
+                            validator: IntValidator { bottom: 320; top: 7680 }
+                            CustomTextCursor {}
+                            onAccepted: resPopup.applyCustomInputs()
+                        }
+                    }
+
+                    Text { text: "×"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: 24
+                        radius: 6
+                        color: Qt.rgba(0, 0, 0, 0.28)
+                        border.color: customHInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.14)
+                        border.width: 1
+
+                        TextInput {
+                            id: customHInput
+                            anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+                            verticalAlignment: TextInput.AlignVCenter
+                            horizontalAlignment: TextInput.AlignHCenter
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 10 }
+                            selectByMouse: true
+                            clip: true
+                            validator: IntValidator { bottom: 320; top: 7680 }
+                            CustomTextCursor {}
+                            onAccepted: resPopup.applyCustomInputs()
+                        }
+                    }
+
+                    Rectangle {
+                        width: 28; height: 24; radius: 6
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
+                        border.color: Theme.accent
+                        border.width: 1
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 13; height: 13
+                            sourceSize: Qt.size(13, 13)
+                            source: Theme.iconsPath + "check.svg"
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: resPopup.applyCustomInputs()
+                        }
+                    }
+                }
+            }
+
+            // Resumen de viewport lógico efectivo
+            Text {
+                Layout.fillWidth: true
+                text: root.stateRef
+                    ? (I18n.t("lockscreen.editor.res.effective_fmt", "Logical viewport: %1 × %2 px")
+                        .replace("%1", String(Math.round(root.stateRef.screenWidth)))
+                        .replace("%2", String(Math.round(root.stateRef.screenHeight))))
+                    : ""
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 9 }
+                elide: Text.ElideRight
             }
         }
     }

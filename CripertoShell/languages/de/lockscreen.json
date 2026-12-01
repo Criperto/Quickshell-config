@@ -229,7 +229,7 @@
       "shortcuts_tt": "Tastatur- und Mauskürzel (?)",
       "free_edit": "Freies Bearbeiten",
       "history_tt": "Bearbeitungsverlauf",
-      "res_sim_tt": "Monitorauflösung simulieren"
+      "res_sim_tt": "Monitor-Auflösung und Skalierung simulieren"
     },
     "shortcuts": {
       "cat_panels": "Bereiche & Ansicht",
@@ -286,7 +286,8 @@
       "mask_node": "Maske",
       "target_node": "Ziel",
       "radius_lbl": "Radius: ",
-      "sweep_lbl": "Winkel: "
+      "sweep_lbl": "Winkel: ",
+      "fx_pos_controlled": "[fx] Durch Ausdruck gesteuert"
     },
     "layers_panel": {
       "title": "Ebenen",
@@ -998,7 +999,13 @@
     "res": {
       "native": "Nativ (Physisches Display)",
       "native_short": "Nativ",
-      "title": "Vorschau-Auflösung simulieren"
+      "title": "Vorschau-Auflösung & Skalierung",
+      "custom": "Benutzerdefiniert",
+      "portrait_short": "Vertikal",
+      "swap_axis": "B↔H drehen",
+      "scale_title": "Anzeigeskalierung (HiDPI)",
+      "custom_title": "Eigene Auflösung (B × H)",
+      "effective_fmt": "Logischer Bereich: %1 × %2 px"
     },
     "history_title": "Verlauf (Rückgängig / Wiederholen)",
     "mixed_badge": "Gemischt"

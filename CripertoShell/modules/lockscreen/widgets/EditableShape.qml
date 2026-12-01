@@ -34,7 +34,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real radiusUniform: driverRadiusUniform.value
+    readonly property real radiusUniform: Math.max(0.0, driverRadiusUniform.value * geomScaleFactor)
     readonly property bool radiusIndependent: effectiveData ? (effectiveData.radiusIndependent ?? false) : false
     LockPropertyDriver {
         id: driverRadiusTopLeft
@@ -44,7 +44,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real radiusTopLeft: Math.max(0.0, driverRadiusTopLeft.value)
+    readonly property real radiusTopLeft: Math.max(0.0, driverRadiusTopLeft.value * geomScaleFactor)
 
     LockPropertyDriver {
         id: driverRadiusTopRight
@@ -54,7 +54,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real radiusTopRight: Math.max(0.0, driverRadiusTopRight.value)
+    readonly property real radiusTopRight: Math.max(0.0, driverRadiusTopRight.value * geomScaleFactor)
 
     LockPropertyDriver {
         id: driverRadiusBottomRight
@@ -64,7 +64,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real radiusBottomRight: Math.max(0.0, driverRadiusBottomRight.value)
+    readonly property real radiusBottomRight: Math.max(0.0, driverRadiusBottomRight.value * geomScaleFactor)
 
     LockPropertyDriver {
         id: driverRadiusBottomLeft
@@ -74,7 +74,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real radiusBottomLeft: Math.max(0.0, driverRadiusBottomLeft.value)
+    readonly property real radiusBottomLeft: Math.max(0.0, driverRadiusBottomLeft.value * geomScaleFactor)
 
     // Polígono / Triángulo
     LockPropertyDriver {
@@ -95,7 +95,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real polygonRadius: Math.max(0.0, driverPolygonRadius.value)
+    readonly property real polygonRadius: Math.max(0.0, driverPolygonRadius.value * geomScaleFactor)
 
     // Círculo / Arco / Dona
     LockPropertyDriver {
@@ -163,7 +163,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real starRadius: Math.max(0.0, driverStarRadius.value)
+    readonly property real starRadius: Math.max(0.0, driverStarRadius.value * geomScaleFactor)
 
     baseContentWidth: effectiveData ? (effectiveData.baseWidth ?? 240) : 240
     baseContentHeight: effectiveData ? (effectiveData.baseHeight ?? 160) : 160
@@ -173,6 +173,7 @@ WidgetWrapper {
     readonly property real baseH: driverHeight.value
     readonly property real effScaleX: Math.max(0.01, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real effScaleY: Math.max(0.01, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+    readonly property real geomScaleFactor: Math.min(root.effScaleX, root.effScaleY)
 
     contentWidth: Math.max(0, (root.isPositionAnimating || root.isSizeAnimating) ? (baseW * effScaleX) : Math.round(baseW * effScaleX))
     contentHeight: Math.max(0, (root.isPositionAnimating || root.isSizeAnimating) ? (baseH * effScaleY) : Math.round(baseH * effScaleY))
@@ -213,7 +214,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real objStrokeWidth: Math.max(0.0, driverStrokeWidth.value)
+    readonly property real objStrokeWidth: driverStrokeWidth.value > 0 ? Math.max(0.5, driverStrokeWidth.value * geomScaleFactor) : 0.0
 
     readonly property color objStrokeColor: {
         if (!effectiveData) return Theme.accent
@@ -274,7 +275,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real objShadowOffsetX: root.exprShadowOffsetX !== "" ? driverShadowOffsetX.value : root.baseShadowOffsetX
+    readonly property real objShadowOffsetX: (root.exprShadowOffsetX !== "" ? driverShadowOffsetX.value : root.baseShadowOffsetX) * geomScaleFactor
 
     readonly property real baseShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
     readonly property string exprShadowOffsetY: root.getExpr("shadowOffsetY")
@@ -286,7 +287,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real objShadowOffsetY: root.exprShadowOffsetY !== "" ? driverShadowOffsetY.value : root.baseShadowOffsetY
+    readonly property real objShadowOffsetY: (root.exprShadowOffsetY !== "" ? driverShadowOffsetY.value : root.baseShadowOffsetY) * geomScaleFactor
 
     readonly property real baseShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
     readonly property string exprShadowBlur: root.getExpr("shadowBlur")
@@ -673,8 +674,8 @@ WidgetWrapper {
                 radiusBottomRight: root.radiusIndependent ? root.radiusBottomRight : root.radiusUniform
                 radiusBottomLeft: root.radiusIndependent ? root.radiusBottomLeft : root.radiusUniform
 
-                bezel: root.objLiquidBezel
-                thickness: root.objLiquidThickness
+                bezel: Math.max(1.0, root.objLiquidBezel * root.geomScaleFactor)
+                thickness: root.objLiquidThickness * root.geomScaleFactor
                 ior: root.objLiquidIor
                 dispersion: root.objLiquidDispersion
                 frost: root.objLiquidFrost

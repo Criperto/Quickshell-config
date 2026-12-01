@@ -98,6 +98,10 @@ Item {
         function getMouseArea() { return dotMa }
     }
 
+    readonly property real geomScaleFactor: (gizmoRoot && gizmoRoot.effBaseW > 0 && gizmoRoot.effBaseH > 0)
+        ? Math.max(0.01, Math.min(gizmoRoot.curW / gizmoRoot.effBaseW, gizmoRoot.curH / gizmoRoot.effBaseH))
+        : 1.0
+
     component CornerRadiusDot: ParamDotHandle {
         property string corner: "tl"
         visible: handlesRoot.gizmoRoot.isRectShape && Math.min(handlesRoot.width, handlesRoot.height) >= 54 * handlesRoot.gizmoRoot.gizmoScale
@@ -112,8 +116,9 @@ Item {
         onDragMoved: (gp) => {
             var ld = handlesRoot._localMouseDelta(gp, startX, startY)
             var delta = corner === "tl" ? (ld.x + ld.y) : (corner === "tr" ? (-ld.x + ld.y) : (corner === "br" ? (-ld.x - ld.y) : (ld.x - ld.y)))
-            var maxR = Math.min(handlesRoot.gizmoRoot.curW, handlesRoot.gizmoRoot.curH) / 2
-            var newR = Math.max(0, Math.min(maxR, origValue + delta * 0.5))
+            var sc = handlesRoot.geomScaleFactor
+            var maxR = Math.min(handlesRoot.gizmoRoot.effBaseW, handlesRoot.gizmoRoot.effBaseH) / 2
+            var newR = Math.max(0, Math.min(maxR, origValue + (delta * 0.5) / sc))
             if (handlesRoot.stateRef.radiusIndependent) handlesRoot.stateRef.setCornerRadius(corner, newR)
             else handlesRoot.stateRef.setUniformRadius(newR)
         }
@@ -195,7 +200,7 @@ Item {
         id: polyRadiusHandle
         visible: handlesRoot.gizmoRoot.isPolygonShape
         readonly property real maxR: Math.min(handlesRoot.radiusX, handlesRoot.radiusY) * 0.45
-        readonly property real cr: Math.max(0.0, Math.min(maxR, handlesRoot.stateRef.polygonRadius ?? 0.0))
+        readonly property real cr: Math.max(0.0, Math.min(maxR, (handlesRoot.stateRef.polygonRadius ?? 0.0) * handlesRoot.geomScaleFactor))
         readonly property real crOffset: 14.0 + (maxR > 0 ? (cr / maxR) * (handlesRoot.radiusY * 0.5) : 0.0)
         x: Math.round(handlesRoot.centerX - 4)
         y: Math.round((handlesRoot.centerY - handlesRoot.radiusY) + crOffset - 4)
@@ -205,8 +210,9 @@ Item {
         onDragStarted: { origValue = handlesRoot.stateRef.polygonRadius ?? 0.0 }
         onDragMoved: (gp) => {
             var ldy = handlesRoot._localMouseDelta(gp, startX, startY).y
-            var maxAllowed = Math.min(handlesRoot.gizmoRoot.curW, handlesRoot.gizmoRoot.curH) * 0.45
-            handlesRoot.stateRef.polygonRadius = Number(Math.max(0.0, Math.min(maxAllowed, origValue + ldy * 0.8)).toFixed(1))
+            var sc = handlesRoot.geomScaleFactor
+            var maxAllowed = Math.min(handlesRoot.gizmoRoot.effBaseW, handlesRoot.gizmoRoot.effBaseH) * 0.45
+            handlesRoot.stateRef.polygonRadius = Number(Math.max(0.0, Math.min(maxAllowed, origValue + (ldy * 0.8) / sc)).toFixed(1))
         }
     }
 
@@ -252,7 +258,7 @@ Item {
         id: starRadiusHandle
         visible: handlesRoot.gizmoRoot.isStarShape
         readonly property real maxR: Math.min(handlesRoot.radiusX, handlesRoot.radiusY) * 0.45
-        readonly property real rad: Math.max(0.0, Math.min(maxR, handlesRoot.stateRef.starRadius ?? 0.0))
+        readonly property real rad: Math.max(0.0, Math.min(maxR, (handlesRoot.stateRef.starRadius ?? 0.0) * handlesRoot.geomScaleFactor))
         readonly property real crOffset: 14.0 + (maxR > 0 ? (rad / maxR) * (handlesRoot.radiusY * 0.4) : 0.0)
         x: Math.round(handlesRoot.centerX - 4)
         y: Math.round((handlesRoot.centerY - handlesRoot.radiusY) + crOffset - 4)
@@ -262,8 +268,9 @@ Item {
         onDragStarted: { origValue = handlesRoot.stateRef.starRadius ?? 0.0 }
         onDragMoved: (gp) => {
             var ldy = handlesRoot._localMouseDelta(gp, startX, startY).y
-            var maxAllowed = Math.min(handlesRoot.gizmoRoot.curW, handlesRoot.gizmoRoot.curH) * 0.35
-            handlesRoot.stateRef.starRadius = Number(Math.max(0.0, Math.min(maxAllowed, origValue + ldy * 0.8)).toFixed(1))
+            var sc = handlesRoot.geomScaleFactor
+            var maxAllowed = Math.min(handlesRoot.gizmoRoot.effBaseW, handlesRoot.gizmoRoot.effBaseH) * 0.35
+            handlesRoot.stateRef.starRadius = Number(Math.max(0.0, Math.min(maxAllowed, origValue + (ldy * 0.8) / sc)).toFixed(1))
         }
     }
 

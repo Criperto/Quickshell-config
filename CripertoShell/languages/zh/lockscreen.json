@@ -229,7 +229,7 @@
       "shortcuts_tt": "键盘与鼠标快捷键 (?)",
       "free_edit": "自由编辑",
       "history_tt": "编辑历史时间线",
-      "res_sim_tt": "模拟显示器分辨率"
+      "res_sim_tt": "模拟显示器分辨率与缩放"
     },
     "shortcuts": {
       "cat_panels": "面板与视图",
@@ -286,7 +286,8 @@
       "mask_node": "蒙版",
       "target_node": "目标",
       "radius_lbl": "半径: ",
-      "sweep_lbl": "扫描角: "
+      "sweep_lbl": "扫描角: ",
+      "fx_pos_controlled": "[fx] 由表达式控制"
     },
     "layers_panel": {
       "title": "图层",
@@ -998,7 +999,13 @@
     "res": {
       "native": "原生分辨率（物理屏幕）",
       "native_short": "原生",
-      "title": "预览屏幕分辨率"
+      "title": "预览分辨率与缩放",
+      "custom": "自定义",
+      "portrait_short": "竖屏",
+      "swap_axis": "旋转 宽↔高",
+      "scale_title": "显示缩放 (HiDPI)",
+      "custom_title": "自定义分辨率 (宽 × 高)",
+      "effective_fmt": "逻辑视口: %1 × %2 px"
     },
     "history_title": "撤销 / 重做历史",
     "mixed_badge": "混合值"
