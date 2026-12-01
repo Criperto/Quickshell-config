@@ -57,8 +57,8 @@ WidgetWrapper {
     }
 
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
-    readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 2.0) : 2.0
-    readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 4.0) : 4.0
+    readonly property real objShadowOffsetX: (effectiveData ? (effectiveData.shadowOffsetX ?? 2.0) : 2.0) * root.minScale
+    readonly property real objShadowOffsetY: (effectiveData ? (effectiveData.shadowOffsetY ?? 4.0) : 4.0) * root.minScale
     readonly property real objShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
     readonly property color objShadowColor: {
         if (!effectiveData) return "#000000"
@@ -148,7 +148,7 @@ WidgetWrapper {
             }
             font {
                 family: root.resolvedFontFamily
-                pixelSize: Math.max(9, Math.round((effectiveData ? (effectiveData.baseFontSize ?? 16) : 16) * root.minScale))
+                pixelSize: Math.max(5, Math.round((effectiveData ? (effectiveData.baseFontSize ?? 16) : 16) * root.minScale))
                 weight: effectiveData ? (effectiveData.fontWeight ?? Font.Medium) : Font.Medium
                 italic: effectiveData ? Boolean(effectiveData.fontItalic) : false
                 letterSpacing: effectiveData ? (effectiveData.letterSpacing ?? 0.0) : 0.0

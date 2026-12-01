@@ -37,7 +37,7 @@ WidgetWrapper {
     readonly property bool hideWhenEmpty: effectiveData ? Boolean(effectiveData.hideWhenEmpty) : false
 
     readonly property bool isHorizontalFlow: flowDirection === "left_to_right" || flowDirection === "right_to_left"
-    readonly property bool allowDismissNow: !root.isEditMode
+    readonly property bool allowDismissNow: (!root.isEditMode || root.isInteractivePreview)
         && (typeof LockscreenConfig === "undefined" || LockscreenConfig.allowNotifDismissOnLock === true)
         && root.dismissMode !== "none"
     readonly property bool swipeEnabled: allowDismissNow && (dismissMode === "swipe" || dismissMode === "both")
@@ -104,9 +104,9 @@ WidgetWrapper {
     readonly property real tplScale: isHorizontalFlow
         ? Math.min(minScale, (root.contentHeight - 4) / Math.max(1, templateBounds.h))
         : Math.min(minScale, cardW / Math.max(1, templateBounds.w))
-    readonly property real cardH: Math.max(36, Math.round(templateBounds.h * tplScale))
+    readonly property real cardH: Math.max(20, Math.round(templateBounds.h * tplScale))
 
-    // Modelo unificado con privacidad aplicada (En Editor muestra demo, en Runtime muestra NotificationStore.model)
+    // Modelo unificado con privacidad aplicada (En Editor muestra demo, en Runtime/Probar muestra LockEnv.lockNotifications incluyendo leídas)
     ListModel { id: cardsModel }
 
     function redactEntry(raw, idx) {
@@ -161,12 +161,11 @@ WidgetWrapper {
             return
         }
 
-        if (typeof NotificationStore === "undefined" || !NotificationStore.model) return
-        var src = NotificationStore.model
-        var total = src.count
+        var srcList = LockEnv.lockNotifications || []
+        var total = srcList.length
         var limit = root.maxItems > 0 ? Math.min(total, root.maxItems) : total
         for (var i = 0; i < limit; i++) {
-            var row = src.get(i)
+            var row = srcList[i]
             if (row) cardsModel.append(redactEntry(row, i))
         }
     }
@@ -178,25 +177,20 @@ WidgetWrapper {
     Component.onCompleted: syncCards()
 
     Connections {
-        target: (typeof NotificationStore !== "undefined" && NotificationStore.model) ? NotificationStore.model : null
+        target: LockEnv
         ignoreUnknownSignals: true
-        function onCountChanged() { root.syncCards() }
-        function onRowsInserted() { root.syncCards() }
-        function onRowsRemoved() { root.syncCards() }
-        function onDataChanged() { root.syncCards() }
+        function onLockNotificationsChanged() { root.syncCards() }
     }
     Connections {
         target: I18n
         function onCurrentLanguageChanged() { root.syncCards() }
     }
 
-    readonly property bool isEmptyCollapsed: !root.isEditMode && root.hideWhenEmpty && cardsModel.count === 0
+    readonly property bool isEmptyCollapsed: (!root.isEditMode || root.isInteractivePreview) && root.hideWhenEmpty && cardsModel.count === 0
 
     function performDismiss(nid) {
         if (!root.allowDismissNow) return
-        if (typeof NotificationStore !== "undefined" && typeof NotificationStore.dismissNotif === "function") {
-            NotificationStore.dismissNotif(nid)
-        }
+        LockEnv.dismissLockNotification(nid)
     }
 
     Item {
@@ -464,14 +458,14 @@ WidgetWrapper {
                                     Text {
                                         text: cardDelegate.appName
                                         color: Theme.accent
-                                        font { family: Theme.fontFamily; pixelSize: Math.max(9, Math.round(10 * root.minScale)); bold: true }
+                                        font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(10 * root.minScale)); bold: true }
                                         elide: Text.ElideRight
                                     }
                                     Item { Layout.fillWidth: true }
                                     Text {
                                         text: cardDelegate.timestamp
                                         color: Theme.muted
-                                        font { family: Theme.fontFamily; pixelSize: Math.max(9, Math.round(10 * root.minScale)) }
+                                        font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(10 * root.minScale)) }
                                     }
                                 }
 
@@ -479,7 +473,7 @@ WidgetWrapper {
                                     Layout.fillWidth: true
                                     text: cardDelegate.title
                                     color: Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: Math.max(10, Math.round(12 * root.minScale)); bold: true }
+                                    font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(12 * root.minScale)); bold: true }
                                     elide: Text.ElideRight
                                 }
 
@@ -487,7 +481,7 @@ WidgetWrapper {
                                     Layout.fillWidth: true
                                     text: cardDelegate.content
                                     color: Theme.muted
-                                    font { family: Theme.fontFamily; pixelSize: Math.max(9, Math.round(11 * root.minScale)) }
+                                    font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(11 * root.minScale)) }
                                     elide: Text.ElideRight
                                     maximumLineCount: 2
                                     wrapMode: Text.Wrap

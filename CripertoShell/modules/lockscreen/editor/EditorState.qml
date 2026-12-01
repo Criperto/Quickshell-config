@@ -4022,6 +4022,11 @@ Item {
         _applyGroupAwareMetaField(id, "responsiveScale", resp, I18n.t("lockscreen.editor.actions.toggle_responsive", "Toggle Responsive Scale"))
     }
 
+    function setObjectScaleMode(id, mode) {
+        var validMode = (mode === "height" || mode === "width" || mode === "none") ? mode : "fitMin"
+        _applyGroupAwareMetaField(id, "scaleMode", validMode, I18n.t("lockscreen.editor.actions.change_scale_mode", "Change Scale Mode"))
+    }
+
     function moveObjectToScreen(id, targetMon) {
         setObjectTargetScreen(id, targetMon)
     }

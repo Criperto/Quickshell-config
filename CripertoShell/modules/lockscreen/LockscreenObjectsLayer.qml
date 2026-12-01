@@ -21,6 +21,7 @@ Item {
     property real sWidth: (screen && screen.width > 0) ? screen.width : width
     property real sHeight: (screen && screen.height > 0) ? screen.height : height
     property real monitorScaleFactor: 1.0
+    property real screenDpr: (screen && screen.devicePixelRatio > 0) ? screen.devicePixelRatio : 1.0
     property Item wallpaperItem: null
     property string wallpaperPath: ""
     property var editorState: null
@@ -65,7 +66,10 @@ Item {
         sourceRect: layerRoot.wallpaperItem ? Qt.rect(-layerRoot.wallpaperItem.x, -layerRoot.wallpaperItem.y, layerRoot.sWidth, layerRoot.sHeight) : Qt.rect(0, 0, layerRoot.sWidth, layerRoot.sHeight)
         width: layerRoot.sWidth
         height: layerRoot.sHeight
-        textureSize: Qt.size(Math.round(layerRoot.sWidth), Math.round(layerRoot.sHeight))
+        textureSize: Qt.size(
+            Math.min(2048, Math.max(1, Math.round(layerRoot.sWidth * layerRoot.screenDpr))),
+            Math.min(2048, Math.max(1, Math.round(layerRoot.sHeight * layerRoot.screenDpr)))
+        )
     }
     readonly property var sharedWallpaperGlassSource: sharedWallpaperGlassSourceItem
 
@@ -164,8 +168,8 @@ Item {
                     width: layerRoot.sWidth
                     height: layerRoot.sHeight
                     textureSize: Qt.size(
-                        Math.min(2048, Math.max(1, Math.round(layerRoot.sWidth))),
-                        Math.min(2048, Math.max(1, Math.round(layerRoot.sHeight)))
+                        Math.min(2048, Math.max(1, Math.round(layerRoot.sWidth * layerRoot.screenDpr))),
+                        Math.min(2048, Math.max(1, Math.round(layerRoot.sHeight * layerRoot.screenDpr)))
                     )
                 }
 
@@ -187,8 +191,8 @@ Item {
                     smooth: true
                     sourceItem: sharedBlurredEffect
                     textureSize: Qt.size(
-                        Math.min(2048, Math.max(1, Math.round(layerRoot.sWidth))),
-                        Math.min(2048, Math.max(1, Math.round(layerRoot.sHeight)))
+                        Math.min(2048, Math.max(1, Math.round(layerRoot.sWidth * layerRoot.screenDpr))),
+                        Math.min(2048, Math.max(1, Math.round(layerRoot.sHeight * layerRoot.screenDpr)))
                     )
                 }
             }
@@ -390,8 +394,8 @@ Item {
         // Si el wallpaper está difuminado, no renderizar wallpaper_mask en modo normal ni test
         if (obj.type === "wallpaper_mask" && layerRoot.isWallpaperBlurred && !layerRoot.isEditMode) return false
 
-        // Si no está en modo edición, ocultar objetos pertenecientes a Formas de Contraseña o Grupos Plantilla de Notificación
-        if (!layerRoot.isEditMode) {
+        // Si no está en modo edición (o está activo Probar interactivo), ocultar Formas de Contraseña y Grupos Plantilla de Notificación
+        if (!layerRoot.isEditMode || layerRoot.isInteractivePreview) {
             if (obj.isPasswordShapesGroup || obj.isNotifTemplateGroup || layerRoot.referencedNotifTemplateGroupIds[obj.id]) return false
             if (obj.groupId && layerRoot.editorState) {
                 var cur = layerRoot.editorState.getObjectById(obj.groupId)
@@ -736,7 +740,7 @@ Item {
             readonly property real sY: driverScaleY.value
             readonly property real uS: driverUniformScale.value
 
-            readonly property real effMonScale: (modelData && (modelData.responsiveScale ?? true)) ? layerRoot.monitorScaleFactor : 1.0
+            readonly property real effMonScale: (stencilItem.maskWorldPos && stencilItem.maskWorldPos.monScale !== undefined) ? stencilItem.maskWorldPos.monScale : ((modelData && (modelData.responsiveScale ?? true)) ? layerRoot.monitorScaleFactor : 1.0)
             readonly property real cW: Math.max(10, bW * sX * uS * pScale * effMonScale)
             readonly property real cH: Math.max(10, bH * sY * uS * pScale * effMonScale)
 

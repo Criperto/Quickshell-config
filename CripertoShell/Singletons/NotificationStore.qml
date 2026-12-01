@@ -78,6 +78,20 @@ Singleton {
     property bool _tsFileLoadedOk: false
     property bool tsLoaded: false
 
+    readonly property bool _isSecondaryEnv: (Quickshell.env("QS_LOCK_EDIT") === "1")
+        || (Quickshell.env("QS_LOCK_TEST") === "1")
+        || (Quickshell.env("QS_NO_NOTIF_SERVER") === "1")
+    property bool _isSecondaryRuntime: false
+    readonly property bool isSecondaryProcess: _isSecondaryEnv || _isSecondaryRuntime
+    readonly property bool ownsServer: !isSecondaryProcess
+    on_IsSecondaryRuntimeChanged: {
+        if (_isSecondaryRuntime) {
+            if (dndFileWatcher.running) dndFileWatcher.running = false
+            if (dndReadProcess.running) dndReadProcess.running = false
+            dndWatcherRestartTimer.stop()
+        }
+    }
+
     readonly property string dndFilePath: {
         var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");
         if (runtimeDir) return runtimeDir + "/quickshell-dnd";
@@ -109,8 +123,19 @@ Singleton {
         id: pidCheckProc
         command: ["sh", "-c",
             "L=\"$1\"; S=\"$2\"; CPID=$PPID; " +
-            "if [ -f \"$L\" ] && [ \"$(cat \"$L\" 2>/dev/null)\" = \"$CPID\" ]; then " +
-            "  echo reload; " +
+            "if [ \"${QS_LOCK_EDIT:-}\" = \"1\" ] || [ \"${QS_LOCK_TEST:-}\" = \"1\" ] || [ \"${QS_NO_NOTIF_SERVER:-}\" = \"1\" ]; then " +
+            "  echo secondary; " +
+            "elif [ -f \"$L\" ]; then " +
+            "  OLD=$(cat \"$L\" 2>/dev/null || true); " +
+            "  if [ \"$OLD\" = \"$CPID\" ]; then " +
+            "    echo reload; " +
+            "  elif [ -n \"$OLD\" ] && kill -0 \"$OLD\" 2>/dev/null && tr '\\0' ' ' < \"/proc/$OLD/cmdline\" 2>/dev/null | grep -q quickshell; then " +
+            "    echo secondary; " +
+            "  else " +
+            "    echo \"$CPID\" > \"$L\"; " +
+            "    rm -f \"$S\"; " +
+            "    echo fresh; " +
+            "  fi; " +
             "else " +
             "  echo \"$CPID\" > \"$L\"; " +
             "  rm -f \"$S\"; " +
@@ -120,13 +145,19 @@ Singleton {
             root._pidPath,
             root._tsPath
         ]
-        running: true
+        running: !root._isSecondaryEnv
         stdout: SplitParser {
             onRead: function(line) {
-                if (line.trim() === "reload") root._wasReload = true
+                var tag = line.trim()
+                if (tag === "reload") root._wasReload = true
+                else if (tag === "secondary") root._isSecondaryRuntime = true
             }
         }
         onExited: {
+            if (root.isSecondaryProcess) {
+                root.tsLoaded = true
+                return
+            }
             if (tsFile.path === root._tsPath) tsFile.reload()
             else tsFile.path = root._tsPath
         }
@@ -181,7 +212,7 @@ Singleton {
     }
 
     function _saveTs() {
-        if (!tsLoaded) return
+        if (!tsLoaded || root.isSecondaryProcess) return
         try {
             var data = {
                 "active": root._persistedTs,
@@ -190,6 +221,32 @@ Singleton {
             }
             tsFile.setText(JSON.stringify(data))
         } catch(e) {}
+    }
+
+    /**
+     * Devuelve una instantánea serializable de todas las notificaciones activas (leídas y no leídas).
+     */
+    function getSnapshotList() {
+        var out = []
+        for (var i = 0; i < storedModel.count; i++) {
+            var r = storedModel.get(i)
+            if (!r) continue
+            var k = String(r.notifId)
+            var tsObj = root._persistedTs ? root._persistedTs[k] : null
+            out.push({
+                "notifId": r.notifId,
+                "appName": String(r.appName || ""),
+                "appIcon": String(r.appIcon || ""),
+                "summary": String(r.summary || ""),
+                "bodyRaw": String(r.bodyRaw || ""),
+                "bodyPlain": String(r.bodyPlain || ""),
+                "urgency": Number(r.urgency !== undefined ? r.urgency : 1),
+                "imgSrc": String(r.imgSrc || ""),
+                "timestamp": String(r.timestamp || ""),
+                "unread": Boolean(tsObj && tsObj.unread)
+            })
+        }
+        return out
     }
 
     function _syncPersistedHiddenProgress(save) {
@@ -289,6 +346,7 @@ Singleton {
     //     Si dndSummaryEnabled está activo y hubo notifs durante el silencio,
     //     disparar dndNotifyProcess con el resumen.
     onDoNotDisturbChanged: {
+        if (root.isSecondaryProcess) return
         dndWriteProcess.command = [
             "sh", "-c",
             "echo " + (doNotDisturb ? "on" : "off") + " > " + dndFilePath
@@ -362,7 +420,7 @@ Singleton {
     Process {
         id: dndFileWatcher
         command: ["sh", "-c", "touch " + dndFilePath + " && exec inotifywait -m -q -e close_write --format '%e' " + dndFilePath]
-        running: true
+        running: !root.isSecondaryProcess
         stdout: SplitParser {
             onRead: function(line) {
                 dndReadProcess.running = false
@@ -377,6 +435,7 @@ Singleton {
             }
         }
         onExited: {
+            if (root.isSecondaryProcess) return
             root._watcherFailures++
             if (root._watcherFailures <= 3) {
                 dndWatcherRestartTimer.start()
@@ -415,7 +474,9 @@ Singleton {
         id: dndWatcherRestartTimer
         interval: 5000
         repeat:   false
-        onTriggered: dndFileWatcher.running = true
+        onTriggered: {
+            if (!root.isSecondaryProcess) dndFileWatcher.running = true
+        }
     }
 
     // Proceso para sobreescribir el archivo DND con "on"/"off" tras un toggle
@@ -1154,7 +1215,12 @@ Singleton {
     }
 
     Component.onCompleted: {
-        dndReadProcess.running = true
+        if (root._isSecondaryEnv) {
+            root.tsLoaded = true
+        }
+        if (!root.isSecondaryProcess) {
+            dndReadProcess.running = true
+        }
         if (NotifOsdConfig.autoDndEnabled) {
             root.doNotDisturb = root.activeWorkspaceHasFullscreen
         }
@@ -1376,6 +1442,7 @@ Singleton {
         imageSupported:       true
 
         onNotification: function(notif) {
+            if (root.isSecondaryProcess) return
             notif.tracked = true
             if (!root.tsLoaded) {
                 root._pendingNotifs.push(notif)

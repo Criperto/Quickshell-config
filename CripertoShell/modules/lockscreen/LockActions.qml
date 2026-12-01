@@ -386,12 +386,10 @@ Item {
                 var canDismiss = (typeof LockscreenConfig === "undefined" || LockscreenConfig.allowNotifDismissOnLock === true)
                 if (!canDismiss) break
                 var nAct = args.length >= 1 ? unquote(args[0]).toLowerCase() : "dismiss"
-                if (typeof NotificationStore !== "undefined") {
-                    if (nAct === "clear_all" && typeof NotificationStore.clearAll === "function") {
-                        NotificationStore.clearAll()
-                    } else if (nAct === "dismiss" && effectiveCtx.notifId !== undefined && effectiveCtx.notifId !== null && typeof NotificationStore.dismissNotif === "function") {
-                        NotificationStore.dismissNotif(effectiveCtx.notifId)
-                    }
+                if (nAct === "clear_all") {
+                    LockEnv.clearLockNotifications()
+                } else if (nAct === "dismiss" && effectiveCtx.notifId !== undefined && effectiveCtx.notifId !== null) {
+                    LockEnv.dismissLockNotification(effectiveCtx.notifId)
                 }
                 break
             }

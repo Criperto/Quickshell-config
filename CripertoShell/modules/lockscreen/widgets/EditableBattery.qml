@@ -198,7 +198,7 @@ WidgetWrapper {
                             color: Theme.text
                             font {
                                 family: Theme.fontFamily
-                                pixelSize: Math.max(10, Math.round(16 * root.effScaleY))
+                                pixelSize: Math.max(5, Math.round(16 * root.effScaleY))
                                 bold: true
                             }
                         }
@@ -210,7 +210,7 @@ WidgetWrapper {
                             color: Theme.accent
                             font {
                                 family: Theme.fontFamily
-                                pixelSize: Math.max(8, Math.round(13 * root.effScaleY))
+                                pixelSize: Math.max(5, Math.round(13 * root.effScaleY))
                             }
                         }
                     }
@@ -225,7 +225,7 @@ WidgetWrapper {
                         color: Theme.muted
                         font {
                             family: Theme.fontFamily
-                            pixelSize: Math.max(8, Math.round(10 * root.effScaleY))
+                            pixelSize: Math.max(4, Math.round(10 * root.effScaleY))
                         }
                     }
                 }

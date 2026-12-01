@@ -118,6 +118,28 @@ WidgetWrapper {
     // Texto / Contenido a Renderizar según Tipo de Objeto
     readonly property string objType: root.clockData ? (root.clockData.type ?? "clock") : (effectiveData ? (effectiveData.type ?? effectiveData.objectType ?? "clock") : "clock")
 
+    readonly property bool isNotifTemplateItem: {
+        var d = effectiveData
+        if (!d || !root.stateRef) return false
+        if (d.isNotifTemplateGroup === true) return true
+        var objs = root.stateRef.objects || []
+        var referenced = {}
+        for (var i = 0; i < objs.length; i++) {
+            var o = objs[i]
+            if (o && o.type === "notif_list" && o.templateGroupId) referenced[o.templateGroupId] = true
+        }
+        if (referenced[d.id] === true) return true
+        var cur = d
+        var guard = 0
+        while (cur && cur.groupId && guard++ < 64) {
+            var p = root.stateRef.getObjectById(cur.groupId)
+            if (!p) break
+            if (p.isNotifTemplateGroup === true || referenced[p.id] === true) return true
+            cur = p
+        }
+        return false
+    }
+
     readonly property string displayString: {
         if (objType === "date") {
             var df = effectiveData ? (effectiveData.dateFormat ?? 0) : 0
@@ -139,7 +161,7 @@ WidgetWrapper {
             }
             var withExpr = LockExpressionEngine.interpolateTextExpressions(rawTxt, textCtx, null)
             var withMacros = LockExpressionEngine.interpolateMacros(withExpr, null)
-            return LockExpressionEngine.interpolateCommands(withMacros)
+            return LockExpressionEngine.interpolateCommands(withMacros, root.isNotifTemplateItem)
         }
         if (objType === "weather_temp") {
             if (root.isEditMode && (!WeatherConfig.enabled || WeatherService.currentTemp === undefined || isNaN(WeatherService.currentTemp))) {
@@ -293,7 +315,7 @@ WidgetWrapper {
         isPressed: root.isWidgetPressed
     }
     readonly property real effBaseFontSize: root.exprFontSize !== "" ? driverFontSize.value : root.baseRawFontSize
-    readonly property real renderedFontSize: Math.max(8, root.isSizeAnimating ? (effBaseFontSize * effScaleY * effectiveMonitorScale) : Math.round(effBaseFontSize * effScaleY * effectiveMonitorScale))
+    readonly property real renderedFontSize: Math.max(4, root.isSizeAnimating ? (effBaseFontSize * effScaleY * effectiveMonitorScale) : Math.round(effBaseFontSize * effScaleY * effectiveMonitorScale))
 
     // Dimensiones del Contenido (Base Desacoplada & Renderizada)
     readonly property real unscaledContentW: {
@@ -327,7 +349,7 @@ WidgetWrapper {
 
     // Marquee para Título, Artista y Fecha cuando el texto desborda el viewport
     readonly property bool trackTextOverflows: isViewportConstrainedText && (timeText.implicitWidth > (root.contentW - 4))
-    readonly property real marqueeGap: 36
+    readonly property real marqueeGap: Math.max(12, Math.round(36 * effScaleY * effectiveMonitorScale))
     readonly property real marqueeStride: timeText.implicitWidth + marqueeGap
     property real marqueeOffset: 0
 
@@ -734,8 +756,9 @@ WidgetWrapper {
     }
 
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
-    readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
-    readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
+    readonly property real _shadowScale: Math.min(root.effScaleX, root.effScaleY) * root.effectiveMonitorScale
+    readonly property real objShadowOffsetX: (effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0) * _shadowScale
+    readonly property real objShadowOffsetY: (effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0) * _shadowScale
     readonly property real objShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
     readonly property color objShadowColor: {
         if (!effectiveData) return Qt.rgba(0, 0, 0, 0.85)

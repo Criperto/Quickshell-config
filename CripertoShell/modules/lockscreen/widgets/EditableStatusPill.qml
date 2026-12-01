@@ -192,7 +192,7 @@ WidgetWrapper {
                     }
                     font {
                         family: root.resolvedFontFamily
-                        pixelSize: Math.max(8, Math.round((effectiveData ? (effectiveData.baseFontSize ?? 12) : 12) * root.minScale))
+                        pixelSize: Math.max(5, Math.round((effectiveData ? (effectiveData.baseFontSize ?? 12) : 12) * root.minScale))
                         weight: effectiveData ? (effectiveData.fontWeight ?? Font.Medium) : Font.Medium
                         italic: effectiveData ? Boolean(effectiveData.fontItalic) : false
                     }

@@ -73,8 +73,8 @@ Item {
 
     readonly property real effScaleX: Math.max(0.05, numProp("scaleX", 1.0) * numProp("uniformScale", 1.0))
     readonly property real effScaleY: Math.max(0.05, numProp("scaleY", 1.0) * numProp("uniformScale", 1.0))
-    readonly property real cw: Math.max(8, numProp("baseWidth", cType === "custom_text" ? 200 : (cType === "notif_icon" ? 40 : 300)) * effScaleX * cardScale)
-    readonly property real ch: Math.max(8, numProp("baseHeight", cType === "custom_text" ? 24 : (cType === "notif_icon" ? 40 : 80)) * effScaleY * cardScale)
+    readonly property real cw: Math.max(4, numProp("baseWidth", cType === "custom_text" ? 200 : (cType === "notif_icon" ? 40 : 300)) * effScaleX * cardScale)
+    readonly property real ch: Math.max(4, numProp("baseHeight", cType === "custom_text" ? 24 : (cType === "notif_icon" ? 40 : 80)) * effScaleY * cardScale)
     readonly property real offX: (numProp("groupOffsetX", 0) - tplCenterX) * cardScale
     readonly property real offY: (numProp("groupOffsetY", 0) - tplCenterY) * cardScale
 
@@ -209,11 +209,11 @@ Item {
         horizontalAlignment: cell.resolvedHAlign
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.Wrap
-        maximumLineCount: Math.max(1, Math.floor(cell.height / Math.max(10, font.pixelSize * 1.15)))
+        maximumLineCount: Math.max(1, Math.floor(cell.height / Math.max(5, font.pixelSize * 1.15)))
         elide: Text.ElideRight
         font {
             family: cell.resolvedFontFamily
-            pixelSize: Math.max(9, Math.round(cell.numProp("baseFontSize", 13) * cell.effScaleY * cell.cardScale))
+            pixelSize: Math.max(4, Math.round(cell.numProp("baseFontSize", 13) * cell.effScaleY * cell.cardScale))
             weight: Math.round(cell.numProp("fontWeight", Font.Normal))
             italic: cell.boolProp("fontItalic", false)
             letterSpacing: cell.numProp("letterSpacing", 0)
@@ -227,6 +227,9 @@ Item {
         if (cell.notifImgRole === "image") {
             var s = String(cell.notifItem.imgSrc || "")
             if (s === "") return ""
+            if (s.startsWith("image://qsimage/") && typeof NotificationStore !== "undefined" && NotificationStore.isSecondaryProcess) {
+                return ""
+            }
             return s.startsWith("/") ? ("file://" + s) : s
         }
         var ic = String(cell.notifItem.appIcon || "")
@@ -255,10 +258,10 @@ Item {
         }
 
         Image {
-            readonly property real pad: Math.max(3, Math.round(Math.min(cell.width, cell.height) * 0.24))
+            readonly property real pad: Math.max(2, Math.round(Math.min(cell.width, cell.height) * 0.24))
             anchors.centerIn: parent
-            width: Math.max(10, cell.width - pad * 2)
-            height: Math.max(10, cell.height - pad * 2)
+            width: Math.max(6, cell.width - pad * 2)
+            height: Math.max(6, cell.height - pad * 2)
             visible: cell.resolvedIconUrl === "" && (cell.notifImgRole === "appIcon" || cell.isEditMode)
             source: Theme.iconsPath + (cell.notifImgRole === "image" ? "image.svg" : "notifications.svg")
             sourceSize: Qt.size(width, height)
@@ -291,9 +294,10 @@ Item {
             mouse.accepted = true
             var act = cell.tapActionStr
             if (act.indexOf("notif") !== -1 && (act.indexOf("dismiss") !== -1) && cell.notifItem) {
-                if (typeof LockscreenConfig === "undefined" || LockscreenConfig.allowNotifDismissOnLock) {
+                if (cell.allowDismissNow) {
                     cell.dismissRequested(cell.notifItem.notifId)
                 }
+                return
             }
             LockActions.run(act, {
                 elementId: cell.childData ? (cell.childData.id || "") : "",
