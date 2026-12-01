@@ -54,6 +54,20 @@ Item {
     readonly property real targetCardWidth: (morphingCard && morphingCard.expandedWidth > 0)
         ? morphingCard.expandedWidth
         : ((panelRoot && panelRoot.width > 0) ? Math.max(300, panelRoot.width - 32) : 388)
+    readonly property real panelHeightBudget: (panelRoot && panelRoot.height > 0) ? panelRoot.height : 900
+    readonly property real topBaseHeight: (panelRoot && panelRoot.topSectionHeight > 0) ? panelRoot.topSectionHeight : 220
+    readonly property real headerHeight: trayHeader.implicitHeight > 0 ? trayHeader.implicitHeight : 32
+    readonly property real chromeHeight: headerHeight + trayDivider.implicitHeight + mainLayout.spacing * 2 + 28
+    readonly property int emptyMenuH: 52
+    readonly property int menuRawH: menuColumn.implicitHeight > 0 ? Math.ceil(menuColumn.implicitHeight) + 4 : emptyMenuH
+    readonly property real maxExpandedCardHeight: Math.max(400, panelHeightBudget - 32)
+    readonly property real maxMenuViewportH: Math.max(120, maxExpandedCardHeight - chromeHeight)
+    readonly property real neededMenuCardHeight: chromeHeight + menuRawH
+    readonly property real compactMenuMaxCardHeight: Math.max(topBaseHeight, Math.min(Math.floor(panelHeightBudget * 0.42), panelHeightBudget - 220))
+    readonly property bool needsFullExpand: currentApp !== null && neededMenuCardHeight > compactMenuMaxCardHeight
+    readonly property real targetCardHeight: needsFullExpand
+        ? maxExpandedCardHeight
+        : Math.max(topBaseHeight, chromeHeight + (currentApp !== null ? menuRawH : contentContainer.gridContentH))
 
     implicitHeight: mainLayout.implicitHeight + 28
 
@@ -92,10 +106,11 @@ Item {
         x: 14
         y: 14
         width: Math.max(240, root.targetCardWidth - 28)
-        height: Math.max(mainLayout.implicitHeight, root.height - 28)
+        height: Math.max(120, root.targetCardHeight - 28)
 
         // Encabezado
         SubmenuHeader {
+            id: trayHeader
             contentColor: Theme.text
             backRadius: 10
             backIconSize: 16
@@ -125,8 +140,10 @@ Item {
 
         // Línea divisoria
         Rectangle {
+            id: trayDivider
             Layout.fillWidth: true
-            height: 1
+            Layout.preferredHeight: 1
+            implicitHeight: 1
             color: Theme.text
             opacity: 0.15
         }
@@ -139,13 +156,12 @@ Item {
             readonly property int iconCount: SystemTray.items.values ? SystemTray.items.values.length : 0
             readonly property int emptyH: Math.max(52, emptyTrayText.implicitHeight + 18)
             readonly property int gridH: Math.max(iconGridView.tileSize + 18, Math.ceil(iconFlow.implicitHeight) + 8)
-            readonly property int maxGridH: (root.panelRoot && root.panelRoot.height > 0)
-                ? Math.max(160, Math.floor(root.panelRoot.height * 0.42))
-                : 320
+            readonly property int maxGridH: Math.max(160, Math.floor(root.panelHeightBudget * 0.42))
+            readonly property int gridContentH: iconCount === 0 ? emptyH : Math.min(maxGridH, gridH)
             implicitHeight: root.currentApp !== null
-                ? 320
-                : (iconCount === 0 ? emptyH : Math.min(maxGridH, gridH))
-            Layout.minimumHeight: root.currentApp !== null ? 160 : implicitHeight
+                ? Math.min(root.menuRawH, root.maxMenuViewportH)
+                : gridContentH
+            Layout.minimumHeight: (root.currentApp !== null && root.needsFullExpand) ? 160 : implicitHeight
             clip: true
 
             // Vista 1: cuadrícula de íconos (izq a der, arriba a abajo)
@@ -257,6 +273,7 @@ Item {
             ScrollView {
                 id: menuScrollView
                 anchors.fill: parent
+                contentWidth: availableWidth
                 property real slideX: root.currentApp !== null ? 0 : 35
                 opacity: root.currentApp !== null ? 1 : 0
                 visible: opacity > 0
@@ -371,7 +388,7 @@ Item {
                                         height: 14
                                         source: Theme.iconsPath + "chevron-right.svg"
                                         sourceSize: Qt.size(14, 14)
-                                        layer.enabled: true
+                                        layer.enabled: visible && root.visible
                                         layer.effect: MultiEffect {
                                             colorization: 1
                                             colorizationColor: Theme.muted
