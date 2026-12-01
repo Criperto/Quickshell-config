@@ -57,7 +57,9 @@ Item {
     readonly property real panelHeightBudget: (panelRoot && panelRoot.height > 0) ? panelRoot.height : 900
     readonly property real topBaseHeight: (panelRoot && panelRoot.topSectionHeight > 0) ? panelRoot.topSectionHeight : 220
     readonly property real headerHeight: trayHeader.implicitHeight > 0 ? trayHeader.implicitHeight : 32
-    readonly property real chromeHeight: headerHeight + trayDivider.implicitHeight + mainLayout.spacing * 2 + 28
+    readonly property real chromeHeight: headerHeight
+        + (currentApp !== null ? (trayDivider.implicitHeight + mainLayout.spacing * 2) : mainLayout.spacing)
+        + 28
     readonly property int emptyMenuH: 52
     readonly property int menuRawH: menuColumn.implicitHeight > 0 ? Math.ceil(menuColumn.implicitHeight) + 4 : emptyMenuH
     readonly property real maxExpandedCardHeight: Math.max(400, panelHeightBudget - 32)
@@ -138,9 +140,10 @@ Item {
             }
         }
 
-        // Línea divisoria
+        // Línea divisoria (solo dentro del menú de una app; la vista inicial de íconos queda limpia)
         Rectangle {
             id: trayDivider
+            visible: root.currentApp !== null
             Layout.fillWidth: true
             Layout.preferredHeight: 1
             implicitHeight: 1
