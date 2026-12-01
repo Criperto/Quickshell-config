@@ -73,12 +73,12 @@ Item {
     ]
 
     readonly property var fileManagerMeta: ({
-        "nautilus":   { companions: ["xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "org.gnome.Nautilus.desktop", terminal: false },
-        "dolphin":    { companions: ["xdg-desktop-portal-kde"], portal: "kde", desktopId: "org.kde.dolphin.desktop", terminal: false },
-        "thunar":     { companions: ["gvfs", "tumbler", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "thunar.desktop", terminal: false },
-        "pcmanfm":    { companions: ["gvfs", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "pcmanfm.desktop", terminal: false },
-        "pcmanfm-qt": { companions: ["gvfs", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "pcmanfm-qt.desktop", terminal: false },
-        "nemo":       { companions: ["gvfs", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "nemo.desktop", terminal: false },
+        "nautilus":   { companions: ["xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "org.gnome.Nautilus.desktop", launchCmd: "nautilus --new-window", terminal: false },
+        "dolphin":    { companions: ["xdg-desktop-portal-kde"], portal: "kde", desktopId: "org.kde.dolphin.desktop", launchCmd: "dolphin", terminal: false },
+        "thunar":     { companions: ["gvfs", "tumbler", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "thunar.desktop", launchCmd: "thunar", terminal: false },
+        "pcmanfm":    { companions: ["gvfs", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "pcmanfm.desktop", launchCmd: "pcmanfm", terminal: false },
+        "pcmanfm-qt": { companions: ["gvfs", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "pcmanfm-qt.desktop", launchCmd: "pcmanfm-qt", terminal: false },
+        "nemo":       { companions: ["gvfs", "xdg-desktop-portal-gtk"], portal: "gtk", desktopId: "nemo.desktop", launchCmd: "nemo", terminal: false },
         "yazi":       { companions: ["xdg-desktop-portal-termfilechooser"], portal: "termfilechooser", desktopId: "yazi.desktop", terminal: true },
         "lf":         { companions: ["xdg-desktop-portal-termfilechooser"], portal: "termfilechooser", desktopId: "lf.desktop", terminal: true },
         "ranger":     { companions: ["xdg-desktop-portal-termfilechooser"], portal: "termfilechooser", desktopId: "ranger.desktop", terminal: true }
@@ -173,37 +173,19 @@ Item {
     function _shouldApplyFileManager() {
         var fm = page.selectedFileManagerItem
         if (!fm) return false
-        var nautilusWasInstalled = !!page._initialInstalledMap["nautilus"]
-        if (fm.pkg === "nautilus" && nautilusWasInstalled) {
-            if (!page.fileManagerUserSelected || page.defaultFileManagerDesktop === "org.gnome.Nautilus.desktop" || page.defaultFileManagerDesktop === "") {
-                return false
-            }
-            return true
-        }
         if (page.fileManagerUserSelected) return true
-        var fmDesk = (fm.desktopId || (page.fileManagerMeta[fm.pkg] ? page.fileManagerMeta[fm.pkg].desktopId : "")).toLowerCase()
-        if (page.defaultFileManagerDesktop !== "" && fmDesk === page.defaultFileManagerDesktop.toLowerCase()) {
-            return true
-        }
-        if (!nautilusWasInstalled && fm.installed) return true
+        var fmDesk = page._resolveFileManagerDesktop(fm).toLowerCase()
+        var defF = (page.defaultFileManagerDesktop || "").toLowerCase()
+        if (defF === "" || defF !== fmDesk) return true
         return false
     }
 
     function _shouldApplyTerminal() {
         var term = page.selectedTerminalItem
         if (!term) return false
-        var kittyWasInstalled = !!page._initialInstalledMap["kitty"]
-        if (term.pkg === "kitty" && kittyWasInstalled) {
-            if (!page.terminalUserSelected || page.defaultTerminalPkg === "kitty" || page.defaultTerminalPkg === "") {
-                return false
-            }
-            return true
-        }
         if (page.terminalUserSelected) return true
-        if (page.defaultTerminalPkg !== "" && term.pkg.toLowerCase() === page.defaultTerminalPkg.toLowerCase()) {
-            return true
-        }
-        if (!kittyWasInstalled && term.installed) return true
+        var defT = (page.defaultTerminalPkg || "").toLowerCase()
+        if (defT === "" || defT !== term.pkg.toLowerCase()) return true
         return false
     }
 
@@ -283,22 +265,7 @@ Item {
         var replaceCsv = ""
         var termExec = ""
         var termName = ""
-
-        if (applyFm) {
-            var fmSpec = page.fileManagerMeta[fm.pkg] || {}
-            fmDesk = page._resolveFileManagerDesktop(fm)
-            fmAppId = fmDesk.replace(/\.desktop$/i, "")
-            portalBackend = fmSpec.portal || "gtk"
-            isTerm = !!fmSpec.terminal
-            var replaceIds = []
-            for (var k in page.fileManagerMeta) {
-                var d = page.fileManagerMeta[k].desktopId || (k + ".desktop")
-                replaceIds.push(d.replace(/\.desktop$/i, ""))
-            }
-            replaceCsv = replaceIds.join(",")
-            termExec = fm.pkg
-            termName = page._displayNameFor(fm, true)
-        }
+        var fmCmd = ""
 
         var termItem = page.selectedTerminalItem
         var activeTermSpec = (termItem && page.terminalMeta[termItem.pkg]) ? page.terminalMeta[termItem.pkg] : page.terminalMeta["kitty"]
@@ -315,9 +282,26 @@ Item {
         }
         var tReplaceCsv = termReplaceIds.join(",")
 
+        if (applyFm) {
+            var fmSpec = page.fileManagerMeta[fm.pkg] || {}
+            fmDesk = page._resolveFileManagerDesktop(fm)
+            fmAppId = fmDesk.replace(/\.desktop$/i, "")
+            portalBackend = fmSpec.portal || "gtk"
+            isTerm = !!fmSpec.terminal
+            var replaceIds = []
+            for (var k in page.fileManagerMeta) {
+                var d = page.fileManagerMeta[k].desktopId || (k + ".desktop")
+                replaceIds.push(d.replace(/\.desktop$/i, ""))
+            }
+            replaceCsv = replaceIds.join(",")
+            termExec = fm.pkg
+            termName = page._displayNameFor(fm, true)
+            fmCmd = isTerm ? (tExecPrefix + " " + fm.pkg) : (fmSpec.launchCmd || fm.pkg)
+        }
+
         if (page.testMode) {
             if (bDesk !== "") console.log("[Welcome TEST] Browser MIME ->", bDesk, "| pinDockApp ->", bAppId)
-            if (applyFm) console.log("[Welcome TEST] FileManager MIME ->", fmDesk, "| portal ->", portalBackend, "| replaceOrPinDockApp:", replaceCsv, "->", fmAppId)
+            if (applyFm) console.log("[Welcome TEST] FileManager MIME ->", fmDesk, "| cmd:", fmCmd, "| portal ->", portalBackend, "| replaceOrPinDockApp:", replaceCsv, "->", fmAppId)
             if (applyTerm) console.log("[Welcome TEST] Terminal ->", termItem.pkg, "| bin:", tBin, "| desktop:", tDesk, "| replaceOrPinDockApp:", tReplaceCsv, "->", tAppId)
             page.completed()
             return
@@ -354,8 +338,17 @@ Item {
             "  [ -f \"$CFG/hyprland-mimeapps.list\" ] && set_mime_file \"$CFG/hyprland-mimeapps.list\" \"$M\" \"$D\"; " +
             "  [ -f \"$DATA/applications/mimeapps.list\" ] && set_mime_file \"$DATA/applications/mimeapps.list\" \"$M\" \"$D\"; " +
             "}; " +
+            "set_kb_shortcut() { " +
+            "  KEY_NAME=\"$1\"; NEW_CMD=\"$2\"; " +
+            "  HYPR=\"$CFG/hypr\"; LOCAL=\"$HYPR/local\"; mkdir -p \"$LOCAL\"; " +
+            "  KB_BASE=\"$HYPR/defaults/keybinduser.lua\"; KB_LOCAL=\"$LOCAL/keybinduser.local.lua\"; " +
+            "  if [ -f \"$KB_LOCAL\" ] || [ -f \"$KB_BASE\" ]; then " +
+            "    [ -f \"$KB_LOCAL\" ] || cp -f \"$KB_BASE\" \"$KB_LOCAL\"; " +
+            "    awk -v kn=\"$KEY_NAME\" -v cmd=\"$NEW_CMD\" 'BEGIN{hit=0; pat=\"--[[:space:]]*Name:[[:space:]]*\\\"\" kn \"\\\"\"} $0 ~ pat {hit=1;print;next} hit==1 && /hl\\.bind\\(/{sub(/hl\\.dsp\\.exec_cmd\\(\"[^\"]*\"\\)/,\"hl.dsp.exec_cmd(\\\"\" cmd \"\\\")\");hit=0} {print}' \"$KB_LOCAL\" > \"$KB_LOCAL.tmp.$$\" && mv \"$KB_LOCAL.tmp.$$\" \"$KB_LOCAL\"; " +
+            "  fi; " +
+            "}; " +
             "B_DESK=\"$1\"; B_APP=\"$2\"; APPLY_FM=\"$3\"; FM_DESK=\"$4\"; FM_APP=\"$5\"; PORTAL=\"$6\"; CSV=\"$7\"; TERM_APP=\"$8\"; PKG=\"$9\"; TNAME=\"${10}\"; " +
-            "APPLY_TERM=\"${11}\"; T_BIN=\"${12}\"; T_PREFIX=\"${13}\"; T_DESK=\"${14}\"; T_APP=\"${15}\"; T_RCSV=\"${16}\"; T_TFC=\"${17}\"; " +
+            "APPLY_TERM=\"${11}\"; T_BIN=\"${12}\"; T_PREFIX=\"${13}\"; T_DESK=\"${14}\"; T_APP=\"${15}\"; T_RCSV=\"${16}\"; T_TFC=\"${17}\"; FM_CMD=\"${18}\"; " +
             "CFG=\"${XDG_CONFIG_HOME:-$HOME/.config}\"; " +
             "if [ -n \"$B_DESK\" ]; then " +
             "  xdg-settings set default-web-browser \"$B_DESK\" >/dev/null 2>&1 || true; " +
@@ -375,11 +368,7 @@ Item {
             "      printf '\\nhl.env(\"TERMINAL\", \"%s\")\\n' \"$T_BIN\" >> \"$ENV_LOCAL\"; " +
             "    fi; " +
             "  fi; " +
-            "  KB_BASE=\"$HYPR/defaults/keybinduser.lua\"; KB_LOCAL=\"$LOCAL/keybinduser.local.lua\"; " +
-            "  if [ -f \"$KB_LOCAL\" ] || [ -f \"$KB_BASE\" ]; then " +
-            "    [ -f \"$KB_LOCAL\" ] || cp -f \"$KB_BASE\" \"$KB_LOCAL\"; " +
-            "    awk -v tb=\"$T_BIN\" 'BEGIN{hit=0} /--[[:space:]]*Name:[[:space:]]*\"config\\.shortcuts\\.terminal\"/{hit=1;print;next} hit==1 && /hl\\.bind\\(/{sub(/hl\\.dsp\\.exec_cmd\\(\"[^\"]*\"\\)/,\"hl.dsp.exec_cmd(\\\"\" tb \"\\\")\");hit=0} {print}' \"$KB_LOCAL\" > \"$KB_LOCAL.tmp.$$\" && mv \"$KB_LOCAL.tmp.$$\" \"$KB_LOCAL\"; " +
-            "  fi; " +
+            "  set_kb_shortcut \"config.shortcuts.terminal\" \"$T_BIN\"; " +
             "  for XTF in \"$CFG/xdg-terminals.list\" \"$CFG/hyprland-xdg-terminals.list\"; do " +
             "    if [ \"$XTF\" = \"$CFG/xdg-terminals.list\" ] || [ -f \"$XTF\" ]; then " +
             "      { printf '%s\\n' \"$T_DESK\"; [ -f \"$XTF\" ] && grep -Fxv \"$T_DESK\" \"$XTF\" || true; } > \"$XTF.tmp.$$\" && mv \"$XTF.tmp.$$\" \"$XTF\"; " +
@@ -394,7 +383,6 @@ Item {
             "    fi; " +
             "  fi; " +
             "  qs -c CripertoShell ipc call shell replaceOrPinDockApp \"$T_RCSV\" \"$T_APP\" >/dev/null 2>&1 || true; " +
-            "  hyprctl reload >/dev/null 2>&1 || true; " +
             "fi; " +
             "if [ \"$APPLY_FM\" = \"1\" ]; then " +
             "  if [ \"$TERM_APP\" = \"1\" ] && [ ! -f \"/usr/share/applications/$FM_DESK\" ]; then " +
@@ -403,6 +391,10 @@ Item {
             "    update-desktop-database \"$HOME/.local/share/applications\" >/dev/null 2>&1 || true; " +
             "  fi; " +
             "  set_mime_all \"inode/directory\" \"$FM_DESK\"; " +
+            "  if [ -n \"$FM_CMD\" ]; then " +
+            "    set_kb_shortcut \"config.shortcuts.filemanager\" \"$FM_CMD\"; " +
+            "    set_kb_shortcut \"config.shortcuts.explorer\" \"$FM_CMD\"; " +
+            "  fi; " +
             "  PDIR=\"$CFG/xdg-desktop-portal\"; " +
             "  mkdir -p \"$PDIR\"; " +
             "  for PF in \"$PDIR/portals.conf\" \"$PDIR/hyprland-portals.conf\"; do " +
@@ -417,13 +409,16 @@ Item {
             "  done; " +
             "  systemctl --user try-restart xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-kde xdg-desktop-portal-termfilechooser >/dev/null 2>&1 || true; " +
             "  qs -c CripertoShell ipc call shell replaceOrPinDockApp \"$CSV\" \"$FM_APP\" >/dev/null 2>&1 || true; " +
+            "fi; " +
+            "if [ \"$APPLY_TERM\" = \"1\" ] || [ \"$APPLY_FM\" = \"1\" ]; then " +
+            "  hyprctl reload >/dev/null 2>&1 || true; " +
             "fi"
 
         applyDefaultsProc.command = [
             "/bin/sh", "-c", script, "_",
             bDesk, bAppId, applyFm ? "1" : "0", fmDesk, fmAppId,
             portalBackend, replaceCsv, isTerm ? "1" : "0", termExec, termName,
-            applyTerm ? "1" : "0", tBin, tExecPrefix, tDesk, tAppId, tReplaceCsv, tTfcCmd
+            applyTerm ? "1" : "0", tBin, tExecPrefix, tDesk, tAppId, tReplaceCsv, tTfcCmd, fmCmd
         ]
         applyDefaultsProc.running = true
     }
@@ -587,6 +582,8 @@ Item {
             "CFG=\"${XDG_CONFIG_HOME:-$HOME/.config}\"; " +
             "B=$(xdg-settings get default-web-browser 2>/dev/null || true); " +
             "F=$(xdg-mime query default inode/directory 2>/dev/null || true); " +
+            "DATA=\"${XDG_DATA_HOME:-$HOME/.local/share}\"; " +
+            "case \"$F\" in \"\"|kitty-open.desktop|nautilus-autorun-software.desktop|org.gnome.baobab.desktop) F=\"\" ;; *) [ -f \"$DATA/applications/$F\" ] || [ -f \"/usr/local/share/applications/$F\" ] || [ -f \"/usr/share/applications/$F\" ] || F=\"\" ;; esac; " +
             "T=''; " +
             "for KB in \"$CFG/hypr/local/keybinduser.local.lua\" \"$CFG/hypr/defaults/keybinduser.lua\" \"$CFG/hypr/keybinduser.lua\"; do " +
             "  if [ -f \"$KB\" ]; then " +

@@ -1244,7 +1244,7 @@ Singleton {
     property string browser: "xdg-open https://"
     property string mail: "thunderbird"
     property string terminal: "kitty"
-    property string fileManager: "dolphin"
+    property string fileManager: "xdg-open ~"
     property string calculator: "gnome-calculator"
     property string tools: "sone"
     property string taskManager: "kitty --title btm btm"
