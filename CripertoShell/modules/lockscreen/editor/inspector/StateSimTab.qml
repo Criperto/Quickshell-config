@@ -400,6 +400,76 @@ ColumnLayout {
             stepSize: 1,
             decimals: 0,
             suffix: "%"
+        },
+        {
+            key: "audioPeak",
+            label: I18n.t("lockscreen.editor.sim.v_audioPeak", "Audio Peak (audioPeak)"),
+            type: "slider",
+            from: 0.0,
+            to: 1.0,
+            stepSize: 0.05,
+            decimals: 2,
+            suffix: ""
+        },
+        {
+            key: "cpuTemp",
+            label: I18n.t("lockscreen.editor.sim.v_cpuTemp", "CPU Temp (cpuTemp)"),
+            type: "slider",
+            from: 25,
+            to: 105,
+            stepSize: 1,
+            decimals: 0,
+            suffix: "°C"
+        },
+        {
+            key: "gpuTemp",
+            label: I18n.t("lockscreen.editor.sim.v_gpuTemp", "GPU Temp (gpuTemp)"),
+            type: "slider",
+            from: 25,
+            to: 105,
+            stepSize: 1,
+            decimals: 0,
+            suffix: "°C"
+        },
+        {
+            key: "netDownKbps",
+            label: I18n.t("lockscreen.editor.sim.v_netDown", "Net Download (netDownKbps)"),
+            type: "slider",
+            from: 0,
+            to: 50000,
+            stepSize: 250,
+            decimals: 0,
+            suffix: " KB/s"
+        },
+        {
+            key: "netUpKbps",
+            label: I18n.t("lockscreen.editor.sim.v_netUp", "Net Upload (netUpKbps)"),
+            type: "slider",
+            from: 0,
+            to: 25000,
+            stepSize: 250,
+            decimals: 0,
+            suffix: " KB/s"
+        },
+        {
+            key: "isWifiConnected",
+            label: I18n.t("lockscreen.editor.sim.v_wifiConn", "Network Connected (isWifiConnected)"),
+            type: "bool"
+        },
+        {
+            key: "wifiSignal",
+            label: I18n.t("lockscreen.editor.sim.v_wifiSig", "Wi-Fi Signal (wifiSignal)"),
+            type: "slider",
+            from: 0,
+            to: 100,
+            stepSize: 5,
+            decimals: 0,
+            suffix: "%"
+        },
+        {
+            key: "isVpnActive",
+            label: I18n.t("lockscreen.editor.sim.v_vpnActive", "VPN Active (isVpnActive)"),
+            type: "bool"
         }
     ]
 
@@ -465,6 +535,26 @@ ColumnLayout {
                     checked: root.stateRef.passwordTestingActive
                     onToggled: val => {
                         root.stateRef.passwordTestingActive = val
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: I18n.t("lockscreen.editor.sim.audio_pulse_sim", "Simulate Live Audio Wave (audioPeak / audioBand)")
+                    color: LockEnv.audioSimPulse ? Theme.accent : Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: 10; bold: LockEnv.audioSimPulse }
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+
+                SquishySwitch {
+                    checked: LockEnv.audioSimPulse
+                    onToggled: val => {
+                        LockEnv.audioSimPulse = val
                     }
                 }
             }
@@ -694,6 +784,14 @@ ColumnLayout {
                 if (modelData.key === "authState") return LockEnv.authState
                 if (modelData.key === "cpuUsage") return LockEnv.cpuUsage
                 if (modelData.key === "ramUsage") return LockEnv.ramUsage
+                if (modelData.key === "audioPeak") return LockEnv.audioPeak
+                if (modelData.key === "cpuTemp") return LockEnv.cpuTemp
+                if (modelData.key === "gpuTemp") return LockEnv.gpuTemp
+                if (modelData.key === "netDownKbps") return LockEnv.netDownKbps
+                if (modelData.key === "netUpKbps") return LockEnv.netUpKbps
+                if (modelData.key === "isWifiConnected") return LockEnv.isWifiConnected
+                if (modelData.key === "wifiSignal") return LockEnv.wifiSignal
+                if (modelData.key === "isVpnActive") return LockEnv.isVpnActive
                 return false
             }
 

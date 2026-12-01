@@ -464,3 +464,24 @@ Gracias al sistema universal de pivote (`pivotX`, `pivotY`) y las funciones de t
   - `user_avatar`: Avatar circular recortado con fallback en inicial de `UserInfo`.
   - `notif_badge`: Badge con conteo real `notifCount`, indicador `DND` y ocultamiento automático opcional.
   - `status_pill`: Píldora reactiva para Wi-Fi/Ethernet, Bluetooth, Batería, Grabación, Micrófono o No Molestar.
+
+---
+
+## 13. Audio Reactivo, Sensores de Hardware/Red y Variables por Monitor (Fase 6)
+
+- **Audio Reactivo bajo Demanda (`PwNodePeakMonitor` + `cava`)**:
+  - `audioPeak`: Nivel de salida global en tiempo real (`0.0` a `1.0`). Solo activo cuando `lockActive && isAudioPlaying && !gamemodeActive` y existe al menos un widget o expresión que lo lea.
+  - `audioBand(band, [min], [max])`: Bandas de espectro de frecuencia (`0..15`, sub-graves → agudos) mapeadas a `[min, max]` (default `0..1`). Usa `cava` cuando está disponible o síntesis armónica desde `audioPeak`. Ejemplo de ecualizador en barra: `height: audioBand(0, 10, 140)`.
+  - `audioBands`: Arreglo completo de las 16 bandas normalizadas.
+- **Sensores de Temperatura, Red y VPN (solo activos si se usan)**:
+  - `cpuTemp`, `gpuTemp`: Temperaturas en °C leídas de `hwmon` (`k10temp`/`coretemp`, `amdgpu`/`i915`/`nouveau`) o `thermal_zone`.
+  - `netDownKbps`, `netUpKbps`: Tasa de descarga/subida de red en `KB/s` vía `/proc/net/dev`.
+  - `isWifiConnected`, `wifiSignal` (`0..100`), `wifiSsid`, `isVpnActive` (`0/1`, interfaces `tun`/`wg`/`tailscale` activas en `/proc/net/route`).
+  - Macros rápidos para texto: `$CPU_TEMP`, `$GPU_TEMP`, `$NET_DOWN`, `$NET_UP`, `$WIFI_SSID`.
+- **Reloj Analógico Editable (Grupo)**:
+  - La plantilla **Analog Clock** crea un grupo de figuras puras con las fórmulas `sin(timeHour(true) * 0.0174533) * r`, `-cos(...) * r` y `rotation: timeHour(true)` (junto a `timeMinute(true)` y `timeSecond(false)`).
+- **Contexto Multi-Monitor por Superficie (`LockSurface`)**:
+  - `surfaceW`, `surfaceH`: Dimensiones lógicas exactas del monitor donde se renderiza cada elemento.
+  - `aspectRatio`: Relación de aspecto (`surfaceW / surfaceH`, ej. `1.78` o `0.56`).
+  - `isPortrait`: `1` en pantallas verticales (`surfaceH > surfaceW`), `0` en horizontales. Ejemplo: `when(isPortrait, surfaceW * 0.85, 380)`.
+  - `isFocusedScreen`: `1` si ese monitor tiene actualmente el foco en el compositor, `0` en caso contrario.

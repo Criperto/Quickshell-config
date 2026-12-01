@@ -467,7 +467,9 @@
       "nlist_n": "รายการแจ้งเตือน",
       "nlist_s": "การ์ดแบบไดนามิก",
       "nicon_n": "ไอคอนแจ้งเตือน",
-      "nicon_s": "แอป / ไฟล์แนบ"
+      "nicon_s": "แอป / ไฟล์แนบ",
+      "analog_clock_n": "นาฬิกาเข็ม",
+      "analog_clock_s": "กลุ่มรูปทรงที่แก้ไขได้"
     },
     "sim": {
       "global_scope": "ส่วนกลาง",
@@ -522,7 +524,16 @@
       "v_pamMsg": "ข้อความ PAM (pamMessage)",
       "v_lockout": "นับถอยหลังล็อกเอาต์ (lockoutSeconds)",
       "v_kbLayout": "ผังแป้นพิมพ์ (keyboardLayout)",
-      "text_ph": "ข้อความจำลอง…"
+      "text_ph": "ข้อความจำลอง…",
+      "v_audioPeak": "ระดับเสียงพีค (audioPeak)",
+      "v_cpuTemp": "อุณหภูมิ CPU (cpuTemp)",
+      "v_gpuTemp": "อุณหภูมิ GPU (gpuTemp)",
+      "v_netDown": "ดาวน์โหลด (netDownKbps)",
+      "v_netUp": "อัปโหลด (netUpKbps)",
+      "v_wifiConn": "เชื่อมต่อเครือข่าย (isWifiConnected)",
+      "v_wifiSig": "สัญญาณ Wi-Fi (wifiSignal)",
+      "v_vpnActive": "เปิดใช้งาน VPN (isVpnActive)",
+      "audio_pulse_sim": "จำลองคลื่นเสียงแบบเรียลไทม์"
     },
     "sec": {
       "pwd_palette_title": "ชุดรูปทรงรหัสผ่าน",
@@ -1058,7 +1069,19 @@
     "notif_tpl_body": "เนื้อหา",
     "notif_tpl_image": "รูปภาพแนบ",
     "notif_tpl_dismiss": "ปุ่มปิด",
-    "notif_tpl_group": "เทมเพลตแจ้งเตือน"
+    "notif_tpl_group": "เทมเพลตแจ้งเตือน",
+    "offline": "ออฟไลน์",
+    "aclk_dial": "หน้าปัดนาฬิกา",
+    "aclk_ring": "วงแหวนด้านใน",
+    "aclk_t12": "ขีด 12 น.",
+    "aclk_t6": "ขีด 6 น.",
+    "aclk_t3": "ขีด 3 น.",
+    "aclk_t9": "ขีด 9 น.",
+    "aclk_hour": "เข็มชั่วโมง",
+    "aclk_min": "เข็มนาที",
+    "aclk_sec": "เข็มวินาที",
+    "aclk_cap": "หมุดกลาง",
+    "analog_clock_group": "นาฬิกาเข็ม"
   },
   "expr": {
     "no_output": "[ไม่มีเอาต์พุต]",
@@ -1150,7 +1173,21 @@
       "hasNotifImage": "แจ้งเตือนมีรูปแนบ (0/1)",
       "hasNotifAppIcon": "แจ้งเตือนมีไอคอนแอป (0/1)",
       "notifUrgency": "ระดับความเร่งด่วน (0=ต่ำ, 1=ปกติ, 2=วิกฤต)",
-      "notifIndex": "ดัชนีการ์ดเริ่มจาก 0 ใน notif_list"
+      "notifIndex": "ดัชนีการ์ดเริ่มจาก 0 ใน notif_list",
+      "cpuTemp": "อุณหภูมิ CPU (°C)",
+      "gpuTemp": "อุณหภูมิ GPU (°C)",
+      "netDownKbps": "ความเร็วดาวน์โหลด (KB/s)",
+      "netUpKbps": "ความเร็วอัปโหลด (KB/s)",
+      "isWifiConnected": "เชื่อมต่อ Wi-Fi หรือสาย (0/1)",
+      "wifiSignal": "ความแรงสัญญาณ Wi-Fi (0 - 100)",
+      "wifiSsid": "ชื่อเครือข่ายปัจจุบัน (SSID)",
+      "isVpnActive": "เปิดใช้งาน VPN / WireGuard (0/1)",
+      "audioPeak": "ระดับเสียงออกเรียลไทม์ (0.0 - 1.0)",
+      "surfaceW": "ความกว้างจอปัจจุบัน (px)",
+      "surfaceH": "ความสูงจอปัจจุบัน (px)",
+      "aspectRatio": "อัตราส่วนหน้าจอ",
+      "isPortrait": "จอแนวตั้ง (0/1)",
+      "isFocusedScreen": "เป็น 1 บนจอที่โฟกัส (0/1)"
     },
     "recipes": {
       "color_active_t": "ทำงาน vs พัก",
@@ -1186,7 +1223,13 @@
       "num_clock_sec_t": "เข็มวินาที",
       "num_clock_sec_d": "มุมเข็มนาฬิกาอนาล็อกจริง",
       "num_audio_cond_t": "เงื่อนไขเสียง",
-      "num_audio_cond_d": "ความทึบหรือตัวคูณแบบตอบสนอง"
+      "num_audio_cond_d": "ความทึบหรือตัวคูณแบบตอบสนอง",
+      "num_audio_band_t": "แท่งอีควอไลเซอร์สเปกตรัม",
+      "num_audio_band_d": "ความสูงเปลี่ยนตามย่านความถี่เสียง",
+      "num_audio_bass_t": "เด้งตามจังหวะเสียงพีค",
+      "num_audio_bass_d": "ขยายตามระดับเสียงแบบเรียลไทม์",
+      "num_portrait_w_t": "ความกว้างปรับตามแนวหน้าจอ",
+      "num_portrait_w_d": "ปรับความกว้างตามจอแนวตั้ง/แนวนอน"
     },
     "funcs": {
       "smooth": "การเปลี่ยนผ่าน Hermite นุ่มนวล 0..1",

@@ -467,7 +467,9 @@
       "nlist_n": "सूचना सूची",
       "nlist_s": "डायनामिक कार्ड",
       "nicon_n": "सूचना आइकन",
-      "nicon_s": "ऐप / संलग्नक"
+      "nicon_s": "ऐप / संलग्नक",
+      "analog_clock_n": "एनालॉग घड़ी",
+      "analog_clock_s": "संपादन योग्य समूह"
     },
     "sim": {
       "global_scope": "वैश्विक",
@@ -522,7 +524,16 @@
       "v_pamMsg": "PAM संदेश (pamMessage)",
       "v_lockout": "लॉकआउट उलटी गिनती (lockoutSeconds)",
       "v_kbLayout": "कीबोर्ड लेआउट (keyboardLayout)",
-      "text_ph": "नकली संदेश…"
+      "text_ph": "नकली संदेश…",
+      "v_audioPeak": "ऑडियो पीक (audioPeak)",
+      "v_cpuTemp": "CPU तापमान (cpuTemp)",
+      "v_gpuTemp": "GPU तापमान (gpuTemp)",
+      "v_netDown": "नेट डाउनलोड (netDownKbps)",
+      "v_netUp": "नेट अपलोड (netUpKbps)",
+      "v_wifiConn": "नेटवर्क कनेक्टेड (isWifiConnected)",
+      "v_wifiSig": "वाई-फ़ाई सिग्नल (wifiSignal)",
+      "v_vpnActive": "VPN सक्रिय (isVpnActive)",
+      "audio_pulse_sim": "लाइव ऑडियो तरंग सिमुलेट करें"
     },
     "sec": {
       "pwd_palette_title": "पासवर्ड आकार पैलेट",
@@ -1058,7 +1069,19 @@
     "notif_tpl_body": "सामग्री",
     "notif_tpl_image": "संलग्न छवि",
     "notif_tpl_dismiss": "खारिज बटन",
-    "notif_tpl_group": "सूचना टेम्प्लेट"
+    "notif_tpl_group": "सूचना टेम्प्लेट",
+    "offline": "ऑफ़लाइन",
+    "aclk_dial": "घड़ी डायल",
+    "aclk_ring": "आंतरिक रिंग",
+    "aclk_t12": "12 बजे चिह्न",
+    "aclk_t6": "6 बजे चिह्न",
+    "aclk_t3": "3 बजे चिह्न",
+    "aclk_t9": "9 बजे चिह्न",
+    "aclk_hour": "घंटे की सुई",
+    "aclk_min": "मिनट की सुई",
+    "aclk_sec": "सेकंड की सुई",
+    "aclk_cap": "केंद्र धुरी",
+    "analog_clock_group": "एनालॉग घड़ी"
   },
   "expr": {
     "no_output": "[कोई आउटपुट नहीं]",
@@ -1150,7 +1173,21 @@
       "hasNotifImage": "सूचना में संलग्न छवि है (0/1)",
       "hasNotifAppIcon": "सूचना में ऐप आइकन है (0/1)",
       "notifUrgency": "सूचना प्राथमिकता (0=कम, 1=सामान्य, 2=गंभीर)",
-      "notifIndex": "notif_list में कार्ड का शून्य-आधारित इंडेक्स"
+      "notifIndex": "notif_list में कार्ड का शून्य-आधारित इंडेक्स",
+      "cpuTemp": "CPU तापमान (°C)",
+      "gpuTemp": "GPU तापमान (°C)",
+      "netDownKbps": "नेट डाउनलोड गति (KB/s)",
+      "netUpKbps": "नेट अपलोड गति (KB/s)",
+      "isWifiConnected": "वाई-फ़ाई/ईथरनेट जुड़ा है (0/1)",
+      "wifiSignal": "वाई-फ़ाई सिग्नल (0 - 100)",
+      "wifiSsid": "सक्रिय नेटवर्क नाम (SSID)",
+      "isVpnActive": "VPN / WireGuard सक्रिय (0/1)",
+      "audioPeak": "लाइव ऑडियो पीक (0.0 - 1.0)",
+      "surfaceW": "वर्तमान मॉनिटर चौड़ाई (px)",
+      "surfaceH": "वर्तमान मॉनिटर ऊँचाई (px)",
+      "aspectRatio": "स्क्रीन पहलू अनुपात",
+      "isPortrait": "पोर्ट्रेट स्क्रीन (0/1)",
+      "isFocusedScreen": "फ़ोकस किए गए मॉनिटर पर 1 (0/1)"
     },
     "recipes": {
       "color_active_t": "सक्रिय बनाम निष्क्रिय",
@@ -1186,7 +1223,13 @@
       "num_clock_sec_t": "सेकंड की सुई",
       "num_clock_sec_d": "वास्तविक एनालॉग घड़ी कोण",
       "num_audio_cond_t": "ऑडियो सशर्त",
-      "num_audio_cond_d": "प्रतिक्रियाशील अपारदर्शिता या गुणक"
+      "num_audio_cond_d": "प्रतिक्रियाशील अपारदर्शिता या गुणक",
+      "num_audio_band_t": "स्पेक्ट्रम इक्वलाइज़र बार",
+      "num_audio_band_d": "ऑडियो आवृत्ति बैंड के अनुसार ऊँचाई",
+      "num_audio_bass_t": "ऑडियो पीक बाउंस",
+      "num_audio_bass_d": "ऑडियो पीक के साथ स्केल बदलें",
+      "num_portrait_w_t": "पोर्ट्रेट उत्तरदायी चौड़ाई",
+      "num_portrait_w_d": "स्क्रीन दिशा के अनुसार चौड़ाई बदलें"
     },
     "funcs": {
       "smooth": "सीमाओं के बीच स्मूथ 0..1 हर्मिट संक्रमण।",

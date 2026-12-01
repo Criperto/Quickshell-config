@@ -89,6 +89,17 @@ Item {
     }
     readonly property real cpuUsage: LockEnv.cpuUsage
     readonly property real ramUsage: LockEnv.ramUsage
+    readonly property real cpuTemp: LockEnv.cpuTemp
+    readonly property real gpuTemp: LockEnv.gpuTemp
+    readonly property real netDownKbps: LockEnv.netDownKbps
+    readonly property real netUpKbps: LockEnv.netUpKbps
+    readonly property bool isWifiConnected: LockEnv.isWifiConnected
+    readonly property int wifiSignal: LockEnv.wifiSignal
+    readonly property string wifiSsid: LockEnv.wifiSsid
+    readonly property bool isVpnActive: LockEnv.isVpnActive
+    readonly property real audioPeak: LockEnv.audioPeak
+    readonly property var audioBands: LockEnv.audioBands
+    readonly property int audioRevision: LockEnv._audioRev
 
     onLockContextChanged: {
         if (LockEnv.lockContextRef !== lockContext) {
@@ -138,6 +149,14 @@ Item {
     onAuthStateChanged: typingRevision++
     onCpuUsageChanged: contextRevision++
     onRamUsageChanged: contextRevision++
+    onCpuTempChanged: contextRevision++
+    onGpuTempChanged: contextRevision++
+    onNetDownKbpsChanged: contextRevision++
+    onNetUpKbpsChanged: contextRevision++
+    onIsWifiConnectedChanged: contextRevision++
+    onWifiSignalChanged: contextRevision++
+    onWifiSsidChanged: contextRevision++
+    onIsVpnActiveChanged: contextRevision++
 
     Connections {
         target: LockEnv
@@ -931,6 +950,27 @@ Item {
         if (macroName === "$KB_LAYOUT") {
             return engine.keyboardLayout ? String(engine.keyboardLayout) : ""
         }
+        if (macroName === "$CPU_TEMP") {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            return Math.round(LockEnv.cpuTemp) + "°C"
+        }
+        if (macroName === "$GPU_TEMP") {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            return Math.round(LockEnv.gpuTemp) + "°C"
+        }
+        if (macroName === "$NET_DOWN") {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            var dn = Number(LockEnv.netDownKbps) || 0
+            return dn < 1024 ? (Math.round(dn) + " KB/s") : ((dn / 1024.0).toFixed(1) + " MB/s")
+        }
+        if (macroName === "$NET_UP") {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            var up = Number(LockEnv.netUpKbps) || 0
+            return up < 1024 ? (Math.round(up) + " KB/s") : ((up / 1024.0).toFixed(1) + " MB/s")
+        }
+        if (macroName === "$WIFI_SSID") {
+            return LockEnv.wifiSsid || (LockEnv.isWifiConnected ? "Connected" : I18n.t("lockscreen.widgets.offline", "Offline"))
+        }
         return ""
     }
 
@@ -1050,6 +1090,27 @@ Item {
         if (out.indexOf("$RAM") !== -1) {
             if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
             out = out.split("$RAM").join(Math.round(LockEnv.ramUsage) + "%")
+        }
+        if (out.indexOf("$CPU_TEMP") !== -1) {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            out = out.split("$CPU_TEMP").join(Math.round(LockEnv.cpuTemp) + "°C")
+        }
+        if (out.indexOf("$GPU_TEMP") !== -1) {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            out = out.split("$GPU_TEMP").join(Math.round(LockEnv.gpuTemp) + "°C")
+        }
+        if (out.indexOf("$NET_DOWN") !== -1) {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            var dn = Number(LockEnv.netDownKbps) || 0
+            out = out.split("$NET_DOWN").join(dn < 1024 ? (Math.round(dn) + " KB/s") : ((dn / 1024.0).toFixed(1) + " MB/s"))
+        }
+        if (out.indexOf("$NET_UP") !== -1) {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            var up = Number(LockEnv.netUpKbps) || 0
+            out = out.split("$NET_UP").join(up < 1024 ? (Math.round(up) + " KB/s") : ((up / 1024.0).toFixed(1) + " MB/s"))
+        }
+        if (out.indexOf("$WIFI_SSID") !== -1) {
+            out = out.split("$WIFI_SSID").join(LockEnv.wifiSsid || (LockEnv.isWifiConnected ? "Connected" : I18n.t("lockscreen.widgets.offline", "Offline")))
         }
         if (out.indexOf("$DATETIME") !== -1) {
             var dt = (typeof TimeProvider !== "undefined" && TimeProvider.currentDate) ? TimeProvider.currentDate : new Date()

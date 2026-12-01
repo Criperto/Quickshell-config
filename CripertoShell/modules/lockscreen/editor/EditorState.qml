@@ -614,6 +614,36 @@ Item {
 
     function addNewObjectFromTemplate(tpl) {
         if (!tpl) return null
+        if (tpl.isAnalogClockGroup) {
+            if (!canAddObjectType("shape")) return null
+            var primaryScrAclk = (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
+            var aclkBundle = ObjectFactory.createAnalogClockGroup({
+                i18n: I18n,
+                objects: objects,
+                baseZ: objects.length + 1,
+                center: getViewportCenterRatio(),
+                activeScreen: root.activeScreen,
+                primaryScreen: primaryScrAclk,
+                WidgetRegistry: WidgetRegistry,
+                Theme: Theme,
+                LockGradientUtils: LockGradientUtils,
+                fontWeights: { medium: Font.Medium, normal: Font.Normal, bold: Font.Bold }
+            })
+            var nextAclk = objects.slice()
+            nextAclk.push(aclkBundle.group)
+            for (var aci = 0; aci < aclkBundle.children.length; aci++) {
+                nextAclk.push(aclkBundle.children[aci])
+            }
+            objects = nextAclk
+            recalculateGroupBounds(aclkBundle.group.id)
+            selectedObjectId = aclkBundle.group.id
+            selectedObjectIds = [aclkBundle.group.id]
+            syncFromSelectedObject()
+            commitObjectsNow()
+            commitAction(I18n.t("lockscreen.editor.actions.add_prefix", "Add %1").replace("%1", aclkBundle.group.name))
+            requestEditorFocus()
+            return aclkBundle.group
+        }
         if (tpl.isCompositeClock2x2) {
             if (!canAddObjectType("clock")) return null
             var nowMs = Date.now()

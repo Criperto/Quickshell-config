@@ -272,6 +272,7 @@ Item {
 
     readonly property bool _exprUsesTyping: Boolean(expression && (expression.indexOf("passwordLength") !== -1 || expression.indexOf("isTypingPassword") !== -1 || expression.indexOf("authState") !== -1))
     readonly property bool _exprUsesSecond: Boolean(expression && (expression.indexOf("second") !== -1 || expression.indexOf("Second") !== -1 || expression.indexOf("dayProgress") !== -1))
+    readonly property bool _exprUsesAudio: Boolean(expression && (expression.indexOf("audioPeak") !== -1 || expression.indexOf("audioBand") !== -1))
 
     // Token Condicional Dinámico: when(cond, colA, colB, [duration], [easing]) / if(...) / ternario
     readonly property bool hasWhenToken: (compiled !== null && compiled.whenToken !== null) || hasTernaryColor
@@ -280,6 +281,7 @@ Item {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
+        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         if (hasTernaryColor && _ternaryParts) {
             return LockExpressionEngine.evalCondition(_ternaryParts.cond, driver.evalContext)
@@ -467,6 +469,7 @@ Item {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
+        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return num(compiled.mix.args[2], 0.0)
     }
@@ -478,6 +481,7 @@ Item {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
+        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return resolveColorArg(compiled.colorMod.rawExpr)
     }

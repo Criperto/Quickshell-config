@@ -186,6 +186,8 @@ Item {
 
     readonly property bool _exprUsesTyping: Boolean(expression && (expression.indexOf("passwordLength") !== -1 || expression.indexOf("isTypingPassword") !== -1 || expression.indexOf("authState") !== -1))
     readonly property bool _exprUsesSecond: Boolean(expression && (expression.indexOf("second") !== -1 || expression.indexOf("Second") !== -1 || expression.indexOf("dayProgress") !== -1))
+    readonly property bool _exprUsesAudio: Boolean(expression && (expression.indexOf("audioPeak") !== -1 || expression.indexOf("audioBand") !== -1))
+    readonly property bool _exprUsesContTime: Boolean(expression && /\btime(?:Second|Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\)/i.test(expression))
 
     // Token Raíz: follow(expr, [motion])
     readonly property bool hasFollowToken: compiled !== null && compiled.follow !== null
@@ -194,6 +196,8 @@ Item {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
+        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
+        var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return num(compiled.follow.args[0], baseValue)
     }
@@ -370,6 +374,7 @@ Item {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
+        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         return LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver.evalContext)
     }
     readonly property real whenValTrue: {
@@ -377,6 +382,8 @@ Item {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
+        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
+        var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver.evalContext)
     }
@@ -385,6 +392,8 @@ Item {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
+        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
+        var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver.evalContext)
     }
@@ -647,6 +656,8 @@ Item {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
+        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
+        var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return LockExpressionEngine.evalNode(expression, driver.evalContext)
     }

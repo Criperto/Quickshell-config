@@ -467,7 +467,9 @@
       "nlist_n": "Notification List",
       "nlist_s": "Dynamic Cards",
       "nicon_n": "Notification Icon",
-      "nicon_s": "App / Attachment"
+      "nicon_s": "App / Attachment",
+      "analog_clock_n": "Analog Clock",
+      "analog_clock_s": "Editable Shapes Group"
     },
     "sim": {
       "global_scope": "Global",
@@ -522,7 +524,16 @@
       "v_pamMsg": "PAM Message (pamMessage)",
       "v_lockout": "Lockout Countdown (lockoutSeconds)",
       "v_kbLayout": "Keyboard Layout (keyboardLayout)",
-      "text_ph": "Simulated message…"
+      "text_ph": "Simulated message…",
+      "v_audioPeak": "Audio Peak (audioPeak)",
+      "v_cpuTemp": "CPU Temp (cpuTemp)",
+      "v_gpuTemp": "GPU Temp (gpuTemp)",
+      "v_netDown": "Net Download (netDownKbps)",
+      "v_netUp": "Net Upload (netUpKbps)",
+      "v_wifiConn": "Network Connected (isWifiConnected)",
+      "v_wifiSig": "Wi-Fi Signal (wifiSignal)",
+      "v_vpnActive": "VPN Active (isVpnActive)",
+      "audio_pulse_sim": "Simulate Live Audio Wave (audioPeak / audioBand)"
     },
     "sec": {
       "pwd_palette_title": "Password Shapes Palette",
@@ -1058,7 +1069,19 @@
     "notif_tpl_body": "Content",
     "notif_tpl_image": "Attachment Image",
     "notif_tpl_dismiss": "Dismiss Button",
-    "notif_tpl_group": "Notification Card Template"
+    "notif_tpl_group": "Notification Card Template",
+    "offline": "Offline",
+    "aclk_dial": "Clock Dial",
+    "aclk_ring": "Inner Ring",
+    "aclk_t12": "Marker 12h",
+    "aclk_t6": "Marker 6h",
+    "aclk_t3": "Marker 3h",
+    "aclk_t9": "Marker 9h",
+    "aclk_hour": "Hour Hand",
+    "aclk_min": "Minute Hand",
+    "aclk_sec": "Second Hand",
+    "aclk_cap": "Center Pivot",
+    "analog_clock_group": "Analog Clock"
   },
   "expr": {
     "no_output": "[no output]",
@@ -1150,7 +1173,21 @@
       "hasNotifImage": "Notification has attached image (0/1)",
       "hasNotifAppIcon": "Notification has app icon (0/1)",
       "notifUrgency": "Notification urgency level (0=low, 1=normal, 2=critical)",
-      "notifIndex": "Zero-based index of card inside notif_list"
+      "notifIndex": "Zero-based index of card inside notif_list",
+      "cpuTemp": "CPU sensor temperature (°C)",
+      "gpuTemp": "GPU sensor temperature (°C)",
+      "netDownKbps": "Network download rate (KB/s)",
+      "netUpKbps": "Network upload rate (KB/s)",
+      "isWifiConnected": "Wi-Fi or Ethernet connected (0/1)",
+      "wifiSignal": "Wi-Fi signal percentage (0 - 100)",
+      "wifiSsid": "Active network name (SSID)",
+      "isVpnActive": "Active VPN / WireGuard tunnel (0/1)",
+      "audioPeak": "Live audio output peak level (0.0 - 1.0)",
+      "surfaceW": "Current monitor surface width (px)",
+      "surfaceH": "Current monitor surface height (px)",
+      "aspectRatio": "Surface width/height aspect ratio",
+      "isPortrait": "Screen is vertical/portrait (0/1)",
+      "isFocusedScreen": "True on monitor with active focus (0/1)"
     },
     "recipes": {
       "color_active_t": "Active vs Idle",
@@ -1186,7 +1223,13 @@
       "num_clock_sec_t": "Second Hand",
       "num_clock_sec_d": "True analog clock angle",
       "num_audio_cond_t": "Audio Conditional",
-      "num_audio_cond_d": "Reactive opacity or factor"
+      "num_audio_cond_d": "Reactive opacity or factor",
+      "num_audio_band_t": "Spectrum Equalizer Bar",
+      "num_audio_band_d": "Reactive height by audio frequency band",
+      "num_audio_bass_t": "Bass Peak Bounce",
+      "num_audio_bass_d": "Reactive scale pulsing with output audio peak",
+      "num_portrait_w_t": "Portrait Responsive Width",
+      "num_portrait_w_d": "Adapts element width per screen orientation"
     },
     "funcs": {
       "smooth": "Smoothed 0..1 Hermite transition between edges.",

@@ -466,7 +466,9 @@
       "nlist_n": "Lista de Notificações",
       "nlist_s": "Cartões dinâmicos",
       "nicon_n": "Ícone de Notificação",
-      "nicon_s": "App / Anexo"
+      "nicon_s": "App / Anexo",
+      "analog_clock_n": "Relógio Analógico",
+      "analog_clock_s": "Grupo editável"
     },
     "sim": {
       "global_scope": "Global",
@@ -521,7 +523,16 @@
       "v_pamMsg": "Mensagem PAM (pamMessage)",
       "v_lockout": "Bloqueio Faillock (lockoutSeconds)",
       "v_kbLayout": "Layout de Teclado (keyboardLayout)",
-      "text_ph": "Mensagem simulada…"
+      "text_ph": "Mensagem simulada…",
+      "v_audioPeak": "Pico de Áudio (audioPeak)",
+      "v_cpuTemp": "Temp. CPU (cpuTemp)",
+      "v_gpuTemp": "Temp. GPU (gpuTemp)",
+      "v_netDown": "Download Rede (netDownKbps)",
+      "v_netUp": "Upload Rede (netUpKbps)",
+      "v_wifiConn": "Rede Conectada (isWifiConnected)",
+      "v_wifiSig": "Sinal Wi-Fi (wifiSignal)",
+      "v_vpnActive": "VPN Ativa (isVpnActive)",
+      "audio_pulse_sim": "Simular onda de áudio ao vivo"
     },
     "sec": {
       "pwd_palette_title": "Paleta de Formas de Senha",
@@ -1058,7 +1069,19 @@
     "notif_tpl_body": "Conteúdo",
     "notif_tpl_image": "Imagem anexa",
     "notif_tpl_dismiss": "Botão descartar",
-    "notif_tpl_group": "Modelo de cartão"
+    "notif_tpl_group": "Modelo de cartão",
+    "offline": "Desconectado",
+    "aclk_dial": "Mostrador",
+    "aclk_ring": "Anel interno",
+    "aclk_t12": "Marca 12h",
+    "aclk_t6": "Marca 6h",
+    "aclk_t3": "Marca 3h",
+    "aclk_t9": "Marca 9h",
+    "aclk_hour": "Ponteiro das horas",
+    "aclk_min": "Ponteiro dos minutos",
+    "aclk_sec": "Ponteiro dos segundos",
+    "aclk_cap": "Pivô central",
+    "analog_clock_group": "Relógio analógico"
   },
   "expr": {
     "no_output": "[sem saída]",
@@ -1150,7 +1173,21 @@
       "hasNotifImage": "A notificação possui imagem anexa (0/1)",
       "hasNotifAppIcon": "A notificação possui ícone do app (0/1)",
       "notifUrgency": "Nível de urgência (0=baixa, 1=normal, 2=crítica)",
-      "notifIndex": "Índice base 0 do cartão em notif_list"
+      "notifIndex": "Índice base 0 do cartão em notif_list",
+      "cpuTemp": "Temperatura da CPU (°C)",
+      "gpuTemp": "Temperatura da GPU (°C)",
+      "netDownKbps": "Taxa de download (KB/s)",
+      "netUpKbps": "Taxa de upload (KB/s)",
+      "isWifiConnected": "Wi-Fi ou Ethernet conectado (0/1)",
+      "wifiSignal": "Sinal Wi-Fi (0 - 100)",
+      "wifiSsid": "Nome da rede ativa (SSID)",
+      "isVpnActive": "Túnel VPN / WireGuard ativo (0/1)",
+      "audioPeak": "Pico de áudio ao vivo (0.0 - 1.0)",
+      "surfaceW": "Largura lógica do monitor (px)",
+      "surfaceH": "Altura lógica do monitor (px)",
+      "aspectRatio": "Proporção largura/altura",
+      "isPortrait": "Tela em modo retrato (0/1)",
+      "isFocusedScreen": "1 no monitor com foco ativo (0/1)"
     },
     "recipes": {
       "color_active_t": "Ativo vs Inativo",
@@ -1186,7 +1223,13 @@
       "num_clock_sec_t": "Ponteiro dos Segundos",
       "num_clock_sec_d": "Ângulo real do relógio analógico",
       "num_audio_cond_t": "Condicional com Áudio",
-      "num_audio_cond_d": "Opacidade ou fator reativo"
+      "num_audio_cond_d": "Opacidade ou fator reativo",
+      "num_audio_band_t": "Barra Equalizadora",
+      "num_audio_band_d": "Altura reativa por banda de áudio",
+      "num_audio_bass_t": "Pulso por Pico de Áudio",
+      "num_audio_bass_d": "Escala reativa ao pico de áudio",
+      "num_portrait_w_t": "Largura Responsiva por Orientação",
+      "num_portrait_w_d": "Adapta largura pela orientação da tela"
     },
     "funcs": {
       "smooth": "Transição hermite suavizada 0..1 entre bordas.",

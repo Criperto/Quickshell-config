@@ -429,7 +429,7 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "hasNotifAppIcon") return 0;
                 if (name === "notifUrgency") return 1;
                 if (name === "notifIndex") return 0;
-                if (name === "$WRONG_PASS" || name === "$CAPSLOCK" || name === "$PAM_MSG" || name === "$FAILLOCK" || name === "$POWER_ACTION" || name === "$FINGERPRINT" || name === "$KB_LAYOUT" || name === "$KB_LAYOUT_FULL") {
+                if (name === "$WRONG_PASS" || name === "$CAPSLOCK" || name === "$PAM_MSG" || name === "$FAILLOCK" || name === "$POWER_ACTION" || name === "$FINGERPRINT" || name === "$KB_LAYOUT" || name === "$KB_LAYOUT_FULL" || name === "$CPU_TEMP" || name === "$GPU_TEMP" || name === "$NET_DOWN" || name === "$NET_UP" || name === "$WIFI_SSID") {
                     if (engineRef.resolveTextMacro) return engineRef.resolveTextMacro(name, c.textOverrides || null);
                 }
                 if (name === "t") return engineRef.t !== undefined ? engineRef.t : 0;
@@ -459,6 +459,22 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "authState") return engineRef.authState !== undefined ? engineRef.authState : "idle";
                 if (name === "cpuUsage") return engineRef.cpuUsage !== undefined ? engineRef.cpuUsage : 0;
                 if (name === "ramUsage") return engineRef.ramUsage !== undefined ? engineRef.ramUsage : 0;
+                if (name === "cpuTemp") return engineRef.cpuTemp !== undefined ? engineRef.cpuTemp : 0;
+                if (name === "gpuTemp") return engineRef.gpuTemp !== undefined ? engineRef.gpuTemp : 0;
+                if (name === "netDownKbps") return engineRef.netDownKbps !== undefined ? engineRef.netDownKbps : 0;
+                if (name === "netUpKbps") return engineRef.netUpKbps !== undefined ? engineRef.netUpKbps : 0;
+                if (name === "isWifiConnected") return engineRef.isWifiConnected ? 1 : 0;
+                if (name === "wifiSignal") return engineRef.wifiSignal !== undefined ? engineRef.wifiSignal : 0;
+                if (name === "wifiSsid") return engineRef.wifiSsid || "";
+                if (name === "isVpnActive") return engineRef.isVpnActive ? 1 : 0;
+                if (name === "audioPeak") {
+                    if (typeof LockEnv !== "undefined" && !LockEnv.exprUsesAudioPeak && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureAudioPeakPrimed);
+                    return engineRef.audioPeak !== undefined ? engineRef.audioPeak : 0;
+                }
+                if (name === "audioBands") {
+                    if (typeof LockEnv !== "undefined" && !LockEnv.exprUsesAudioBands && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureAudioBandsPrimed);
+                    return engineRef.audioBands || [];
+                }
 
                 if (engineRef.hasState && engineRef.hasState(name, scopeId)) {
                     return engineRef.getState(name, scopeId);
@@ -515,6 +531,37 @@ function makeContext(rawCtx, engineRef) {
                     if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
                     return LockEnv.ramUsage;
                 }
+                if (name === "cpuTemp") {
+                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
+                    return LockEnv.cpuTemp;
+                }
+                if (name === "gpuTemp") {
+                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
+                    return LockEnv.gpuTemp;
+                }
+                if (name === "netDownKbps") {
+                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
+                    return LockEnv.netDownKbps;
+                }
+                if (name === "netUpKbps") {
+                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
+                    return LockEnv.netUpKbps;
+                }
+                if (name === "isWifiConnected") return LockEnv.isWifiConnected ? 1 : 0;
+                if (name === "wifiSignal") return LockEnv.wifiSignal;
+                if (name === "wifiSsid") return LockEnv.wifiSsid || "";
+                if (name === "isVpnActive") {
+                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
+                    return LockEnv.isVpnActive ? 1 : 0;
+                }
+                if (name === "audioPeak") {
+                    if (!LockEnv.exprUsesAudioPeak && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureAudioPeakPrimed);
+                    return LockEnv.audioPeak;
+                }
+                if (name === "audioBands") {
+                    if (!LockEnv.exprUsesAudioBands && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureAudioBandsPrimed);
+                    return LockEnv.audioBands;
+                }
             }
             if (typeof LockClock !== "undefined" && name === "t") {
                 return LockClock.t;
@@ -534,6 +581,9 @@ function makeContext(rawCtx, engineRef) {
             if (name === "canDismissNotif") return (typeof LockscreenConfig === "undefined" || LockscreenConfig.allowNotifDismissOnLock) ? 1 : 0;
             if (name === "hasNotifImage" || name === "hasNotifAppIcon" || name === "notifIndex") return 0;
             if (name === "notifUrgency") return 1;
+            if (name === "audioPeak" || name === "cpuTemp" || name === "gpuTemp" || name === "netDownKbps" || name === "netUpKbps" || name === "wifiSignal" || name === "isWifiConnected" || name === "isVpnActive") return 0;
+            if (name === "wifiSsid") return "";
+            if (name === "audioBands") return [];
 
             if (!_warnedIdentifiers.has(name)) {
                 _warnedIdentifiers.add(name);
@@ -954,6 +1004,27 @@ function evalDefaultFunction(name, argNodes, ctx) {
         }
         return evaluateEase(easeName, tVal);
     }
+    if (fn === "audioband") {
+        var bIdx = argNodes.length > 0 ? Math.max(0, Math.min(15, Math.floor(Number(evaluate(argNodes[0], ctx)) || 0))) : 0;
+        var bMin = argNodes.length > 1 ? Number(evaluate(argNodes[1], ctx)) : 0.0;
+        var bMax = argNodes.length > 2 ? Number(evaluate(argNodes[2], ctx)) : 1.0;
+        if (isNaN(bMin)) bMin = 0.0;
+        if (isNaN(bMax)) bMax = 1.0;
+        if (typeof LockEnv !== "undefined") {
+            if (!LockEnv.exprUsesAudioBands && typeof Qt !== "undefined" && Qt.callLater) {
+                Qt.callLater(LockEnv.ensureAudioBandsPrimed);
+            }
+            return LockEnv.audioBand(bIdx, bMin, bMax);
+        }
+        var rawBands = (ctx && typeof ctx.get === "function") ? ctx.get("audioBands") : null;
+        if (Array.isArray(rawBands) && bIdx < rawBands.length) {
+            var rv = Math.max(0.0, Math.min(1.0, Number(rawBands[bIdx]) || 0.0));
+            return bMin + (bMax - bMin) * rv;
+        }
+        var rawPk = (ctx && typeof ctx.get === "function") ? Math.max(0.0, Math.min(1.0, Number(ctx.get("audioPeak")) || 0.0)) : 0.0;
+        return bMin + (bMax - bMin) * rawPk;
+    }
+
     if (fn === "prop") {
         if (argNodes.length < 2) return 0;
         var pAlias = argNodes[0].name || String(argNodes[0].value || evaluate(argNodes[0], ctx));
