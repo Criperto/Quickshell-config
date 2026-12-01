@@ -861,7 +861,10 @@ Singleton {
                 name: title,
                 exec: "qs -c CripertoShell ipc call configApp select " + mid,
                 execute: (function(targetId) {
-                    return function() { ConfigAppState.select(targetId) }
+                    return function() {
+                        ConfigAppState.selectWindow(targetId)
+                        if (ConfigAppState.visible) root._markConfigAppFinished()
+                    }
                 })(mid)
             })
         }
@@ -984,7 +987,8 @@ Singleton {
             runInTerminal: false,
             isVirtual: true,
             execute: function() {
-                ConfigAppState.open()
+                ConfigAppState.openWindow()
+                if (ConfigAppState.visible) root._markConfigAppFinished()
             },
             actions: configActions
         }
@@ -1287,6 +1291,13 @@ Singleton {
         }
     }
 
+    function _markConfigAppFinished() {
+        root.markFinished("quickshell-config.desktop")
+        root.markFinished("quickshell-config")
+        root.markFinished("qs-config.desktop")
+        root.markFinished("qs-config")
+    }
+
     Connections {
         target: ConfigAppState
         function onRecentModuleIdsChanged() {
@@ -1294,10 +1305,7 @@ Singleton {
         }
         function onVisibleChanged() {
             if (ConfigAppState.visible) {
-                root.markFinished("quickshell-config.desktop")
-                root.markFinished("quickshell-config")
-                root.markFinished("qs-config.desktop")
-                root.markFinished("qs-config")
+                root._markConfigAppFinished()
             }
         }
     }
@@ -1325,6 +1333,15 @@ Singleton {
             root.appsVersion++
             root.appsReady()
         }
+    }
+
+    function resolveApp(appObj, appId) {
+        if (appObj) return appObj
+        if (!appId) return null
+        var direct = root.appById(appId)
+        if (direct) return direct
+        var clean = String(appId).replace(/^__cls:/, "")
+        return clean ? root.appByWindowClass(clean) : null
     }
 
     function appById(id) {
@@ -1452,6 +1469,7 @@ Singleton {
         if (!cls && !title) return null
         var tStr = (title || "").toString()
         var cStr = (cls || "").toString()
+        if (cStr.startsWith("__cls:")) cStr = cStr.substring(6)
         if (tStr === "qs-config" || cStr === "qs-config" || (cStr === "org.quickshell" && tStr === "qs-config")) {
             return root.appById("quickshell-config.desktop")
         }

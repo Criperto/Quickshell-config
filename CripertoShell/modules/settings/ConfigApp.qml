@@ -15,6 +15,16 @@ import CripertoShell 1.0
 Scope {
     id: root
 
+    Component.onCompleted: ConfigAppState._hostRegistered = true
+    Component.onDestruction: ConfigAppState._hostRegistered = false
+
+    Connections {
+        target: ConfigAppState
+        function onRequestShow(mode, moduleId, ssid, requiresPassword) {
+            root._showOrMoveWindow(mode, moduleId, ssid, requiresPassword)
+        }
+    }
+
     // Workspace-aware open/toggle
     // Usa Hyprland.toplevels + Hyprland.dispatch — sin Process, síncrono.
     // mismo ws + toggle → cierra. distinto ws → mueve silenciosamente y enfoca
@@ -168,7 +178,12 @@ Scope {
             if (ConfigAppState.visible) {
                 lingerTimer.stop()
                 root.keepActive = true
-                if (loader.item) loader.item._rebuildFilterCache()
+                if (loader.item) {
+                    if (!loader.item.visible) {
+                        loader.item.visible = Qt.binding(() => ConfigAppState.visible)
+                    }
+                    loader.item._rebuildFilterCache()
+                }
                 if (ConfigAppState.activeModuleId === "storage") {
                     root._storagePollingStarted = true;
                     StorageInfo.startRemovablePolling();
@@ -364,6 +379,9 @@ Scope {
                         win.activeFocusItem.focus = false
                     }
                     rootItem.compactSidebarOpen = false
+                    if (ConfigAppState.visible) {
+                        ConfigAppState.close()
+                    }
                 }
             }
 
