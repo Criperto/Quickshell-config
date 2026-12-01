@@ -74,6 +74,7 @@ Item {
 
     property bool _probeRan: false
     property bool _cavaAvailable: false
+    property bool _cavaPipewire: false
     property string _cpuTempPath: ""
     property string _gpuTempPath: ""
     property var _cavaBands: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
@@ -157,12 +158,12 @@ Item {
 
     Timer {
         id: audioSimPulseTimer
-        interval: 50
+        interval: 33
         repeat: true
         readonly property bool _needsFallbackAudioWave: env._wantCava && env._probeRan && !env._cavaAvailable
         running: env.lockActive && !env.gamemodeActive && (env.audioSimPulse || _needsFallbackAudioWave)
         onTriggered: {
-            env._simAudioWavePhase += 0.22
+            env._simAudioWavePhase += 0.26
             env._audioRev++
         }
     }
@@ -173,6 +174,7 @@ Item {
         command: [
             "sh", "-c",
             'command -v cava >/dev/null 2>&1 && echo "CAVA=1" || echo "CAVA=0"; '
+            + 'test -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pipewire-0" && echo "CAVA_PW=1" || echo "CAVA_PW=0"; '
             + 'for f in /sys/class/hwmon/hwmon*/name; do '
             + '[ -r "$f" ] || continue; n=$(cat "$f" 2>/dev/null); d=${f%/name}; t="$d/temp1_input"; [ -r "$t" ] || continue; '
             + 'case "$n" in k10temp|coretemp|zenpower|fam15h_power|x86_pkg_temp) echo "CPU=$t" ;; '
@@ -187,6 +189,8 @@ Item {
                 var line = String(data || "").trim()
                 if (line === "CAVA=1") env._cavaAvailable = true
                 else if (line === "CAVA=0") env._cavaAvailable = false
+                else if (line === "CAVA_PW=1") env._cavaPipewire = true
+                else if (line === "CAVA_PW=0") env._cavaPipewire = false
                 else if (line.indexOf("CPU=") === 0 && env._cpuTempPath === "") env._cpuTempPath = line.slice(4)
                 else if (line.indexOf("GPU=") === 0 && env._gpuTempPath === "") env._gpuTempPath = line.slice(4)
                 else if (line.indexOf("THERM=") === 0 && sensorProbeProc._thermFallback === "") sensorProbeProc._thermFallback = line.slice(6)
@@ -210,7 +214,9 @@ Item {
         command: [
             "sh", "-c",
             'cfg="${XDG_RUNTIME_DIR:-/tmp}/qs-lock-cava.ini"; '
-            + 'printf "[general]\\nbars = 16\\nframerate = 30\\nsleep_timer = 2\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 1000\\n" > "$cfg" && exec cava -p "$cfg"'
+            + 'printf "[general]\\nbars = 16\\nframerate = 60\\nautosens = 1\\nsensitivity = 280\\nsleep_timer = 0\\nlower_cutoff_freq = 45\\nhigher_cutoff_freq = 12000\\n'
+            + (env._cavaPipewire ? '[input]\\nmethod = pipewire\\nsource = auto\\n' : '')
+            + '[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 1000\\nchannels = mono\\nmono_option = average\\n[smoothing]\\nmonstercat = 0\\nnoise_reduction = 22\\n" > "$cfg" && exec cava -p "$cfg"'
         ]
         stdout: SplitParser {
             onRead: data => {
@@ -457,7 +463,14 @@ Item {
             return simOverrides.audioBands
         }
         if (!env.audioSimPulse && simOverrides.audioPeak === undefined && env._wantCava && env._cavaAvailable && cavaProc.running) {
-            return env._cavaBands
+            var cb = env._cavaBands
+            var cbPeak = 0.0
+            for (var ci = 0; cb && ci < cb.length; ci++) {
+                if (cb[ci] > cbPeak) cbPeak = cb[ci]
+            }
+            if (cbPeak > 0.008 || env.audioPeak <= 0.02) {
+                return cb
+            }
         }
         var pk = env.audioPeak
         if (pk <= 0.001 && !env.audioSimPulse && simOverrides.audioPeak === undefined) {
@@ -756,6 +769,12 @@ Item {
 
     function scanForMediaProgress(presetOrObjects) {
         scanPresetDemands(presetOrObjects)
+    }
+
+    onActiveStateRefChanged: {
+        if (env.activeStateRef && env.activeStateRef.objects) {
+            env.scanPresetDemands(env.activeStateRef.objects)
+        }
     }
 
     Connections {
