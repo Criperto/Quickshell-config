@@ -52,7 +52,41 @@ Scope {
 
         onUnlocked: {
             LockBenchmark.log("Unlock", "Session unlocked successfully (Embedded) - Releasing WlSessionLock")
+            lockContext.isDimmed = false
+            if (typeof PowerManagementService !== "undefined" && PowerManagementService._dpmsOff) {
+                PowerManagementService.restoreDpms()
+            }
             root.isLocked = false
+        }
+    }
+
+    // Monitores de inactividad exclusivos mientras la sesión está bloqueada (ext-idle-notify-v1)
+    IdleMonitor {
+        id: lockDimMonitor
+        timeout: Math.max(1, LockscreenConfig.lockIdleDimSeconds)
+        enabled: root.isLocked && LockscreenConfig.lockIdleDpmsEnabled && LockscreenConfig.lockIdleDimSeconds > 0
+        respectInhibitors: true
+        onIsIdleChanged: {
+            lockContext.isDimmed = isIdle
+        }
+    }
+
+    IdleMonitor {
+        id: lockDpmsMonitor
+        timeout: Math.max(5, LockscreenConfig.lockIdleDpmsSeconds)
+        enabled: root.isLocked && LockscreenConfig.lockIdleDpmsEnabled && LockscreenConfig.lockIdleDpmsSeconds > 0
+        respectInhibitors: true
+        onIsIdleChanged: {
+            if (isIdle) {
+                if (typeof PowerManagementService !== "undefined") {
+                    PowerManagementService.triggerDpms()
+                }
+            } else {
+                lockContext.isDimmed = false
+                if (typeof PowerManagementService !== "undefined") {
+                    PowerManagementService.restoreDpms()
+                }
+            }
         }
     }
 

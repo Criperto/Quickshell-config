@@ -458,7 +458,7 @@ Item {
     }
 
     function canAddObjectType(type) {
-        if (type === "password_input" || type === "password_submit" || type === "auth_feedback") {
+        if (type === "password_input" || type === "password_submit") {
             var count = 0
             for (var i = 0; i < objects.length; i++) {
                 if (objects[i].type === type) count++
@@ -488,7 +488,6 @@ Item {
         var errors = []
         var passInputCount = 0
         var passSubmitCount = 0
-        var authFeedbackCount = 0
         var powerActionCounts = {
             "shutdown": 0,
             "reboot": 0,
@@ -502,8 +501,6 @@ Item {
                 passInputCount++
             } else if (obj.type === "password_submit") {
                 passSubmitCount++
-            } else if (obj.type === "auth_feedback") {
-                authFeedbackCount++
             } else if (WidgetRegistry.isPowerButton(obj.type)) {
                 var act = getObjectPowerAction(obj)
                 if (powerActionCounts[act] !== undefined) {
@@ -519,9 +516,6 @@ Item {
         }
         if (passSubmitCount > 1) {
             errors.push(I18n.t("lockscreen.editor.presets_ui.dup_pwd_submit", "Submit Button (%1)").replace("%1", passSubmitCount))
-        }
-        if (authFeedbackCount > 1) {
-            errors.push(I18n.t("lockscreen.editor.presets_ui.dup_auth_fb", "Authentication Message (%1)").replace("%1", authFeedbackCount))
         }
         if (powerActionCounts["shutdown"] > 1) {
             errors.push(I18n.t("lockscreen.editor.presets_ui.dup_shutdown", "Shut Down Button (%1)").replace("%1", powerActionCounts["shutdown"]))
@@ -557,14 +551,6 @@ Item {
                 if (objects[j].type === "password_submit") psCount++
             }
             return psCount > 1
-        }
-
-        if (target.type === "auth_feedback") {
-            var afCount = 0
-            for (var a = 0; a < objects.length; a++) {
-                if (objects[a].type === "auth_feedback") afCount++
-            }
-            return afCount > 1
         }
 
         if (WidgetRegistry.isPowerButton(target.type)) {
@@ -1870,6 +1856,11 @@ Item {
         syncToSelectedObject()
     }
 
+    function setAutoFingerprintIcon(val) {
+        autoFingerprintIcon = val
+        syncToSelectedObject()
+    }
+
     function setPowerAction(val) {
         powerAction = val
         var icon = "shutdown.svg"
@@ -2625,6 +2616,7 @@ Item {
     property string statusKind: "wifi"
     property bool hideWhenEmpty: false
     property bool hoverPressEffects: true
+    property bool autoFingerprintIcon: true
     property string powerAction: "shutdown"
     property string mediaAction: "play_pause"
     property bool hideWhenNoCover: false

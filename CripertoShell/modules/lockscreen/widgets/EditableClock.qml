@@ -16,10 +16,12 @@ WidgetWrapper {
     property alias timeTextItem: timeTextItem
 
     readonly property bool isAuthFeedback: root.objType === "auth_feedback"
-    readonly property bool isWrongPassword: root.context ? (root.context.showFailure ?? false) : false
-    readonly property bool isCapsLockOn: root.context ? (root.context.capsLockActive ?? false) : false
-    readonly property string pendingPowerAction: root.context ? (root.context.pendingPowerAction ?? "") : ""
+    readonly property bool isWrongPassword: LockEnv.hasSimOverride("isWrongPassword") ? LockEnv.isWrongPassword : (root.context ? (root.context.showFailure ?? false) : false)
+    readonly property bool isCapsLockOn: (LockEnv.hasSimOverride("isCapsLock") || LockEnv.hasSimOverride("capsLockActive")) ? LockEnv.capsLockActive : (root.context ? (root.context.capsLockActive ?? false) : false)
+    readonly property string pendingPowerAction: LockEnv.hasSimOverride("pendingPowerAction") ? LockEnv.pendingPowerAction : (root.context ? (root.context.pendingPowerAction ?? "") : "")
     readonly property bool hasPendingPowerAction: pendingPowerAction !== ""
+    readonly property string _rawAuthCustom: (isAuthFeedback && effectiveData) ? String(effectiveData.customContent ?? "") : ""
+    readonly property bool isComposableAuth: isAuthFeedback && _rawAuthCustom.trim() !== "" && _rawAuthCustom !== "Quickshell Lockscreen"
 
     property real authShakeX: 0
 
@@ -123,8 +125,16 @@ WidgetWrapper {
         }
         if (objType === "custom_text") {
             var _ = root._cmdRev
+            var _ctxRev = LockExpressionEngine.contextRevision
             var rawTxt = effectiveData ? (effectiveData.customContent ?? effectiveData.customText ?? "Quickshell Lockscreen") : "Quickshell Lockscreen"
-            var withMacros = LockExpressionEngine.interpolateMacros(rawTxt)
+            var textCtx = {
+                screenName: root.screenName,
+                screenW: root.screenWidth,
+                screenH: root.screenHeight,
+                isFocusedScreen: root.isFocusedScreen
+            }
+            var withExpr = LockExpressionEngine.interpolateTextExpressions(rawTxt, textCtx, null)
+            var withMacros = LockExpressionEngine.interpolateMacros(withExpr, null)
             return LockExpressionEngine.interpolateCommands(withMacros)
         }
         if (objType === "weather_temp") {
@@ -138,34 +148,74 @@ WidgetWrapper {
         }
         if (objType === "auth_feedback") {
             var _lang = I18n.currentLanguage
+            var _aCtxRev = LockExpressionEngine.contextRevision
+            var _aCmdRev = root._cmdRev
+            var wrongOv = effectiveData && effectiveData.wrongPasswordText ? effectiveData.wrongPasswordText : ""
+            var capsOv = effectiveData && effectiveData.capsLockText ? effectiveData.capsLockText : ""
+            var actOv = effectiveData && effectiveData.actionRequiredText ? effectiveData.actionRequiredText : ""
+
+            if (root.isComposableAuth) {
+                var overrides = {
+                    wrongPasswordText: wrongOv,
+                    capsLockText: capsOv,
+                    actionRequiredText: actOv
+                }
+                var authExprCtx = {
+                    screenName: root.screenName,
+                    screenW: root.screenWidth,
+                    screenH: root.screenHeight,
+                    isFocusedScreen: root.isFocusedScreen
+                }
+                var evaluated = LockExpressionEngine.interpolateCommands(
+                    LockExpressionEngine.interpolateMacros(
+                        LockExpressionEngine.interpolateTextExpressions(root._rawAuthCustom, authExprCtx, overrides),
+                        overrides
+                    )
+                )
+                if (evaluated === "" && root.isEditMode && !root.isInteractivePreview) {
+                    var pv = effectiveData ? (effectiveData.previewState ?? "fail") : "fail"
+                    if (pv === "caps") return capsOv !== "" ? capsOv : I18n.t("lockscreen.capslock_on", "⇪ Caps Lock active")
+                    if (pv === "action") return LockAuthMessages.formatActionMessage("shutdown", actOv, I18n)
+                    if (pv === "pam") return I18n.t("lockscreen.editor.auth_feedback.preview_pam_sample", "PAM: Authentication notice")
+                    if (pv === "fingerprint") return I18n.t("lockscreen.fp_ready", "Fingerprint ready")
+                    return wrongOv !== "" ? wrongOv : I18n.t("lockscreen.wrong_password", "Incorrect password")
+                }
+                return evaluated
+            }
+
             if (root.isEditMode && !root.isInteractivePreview) {
                 var pState = effectiveData ? (effectiveData.previewState ?? "fail") : "fail"
                 if (pState === "caps") {
-                    return (effectiveData && effectiveData.capsLockText && effectiveData.capsLockText !== "")
-                        ? effectiveData.capsLockText
-                        : I18n.t("lockscreen.capslock_on", "⇪ Caps Lock active")
+                    return capsOv !== "" ? capsOv : I18n.t("lockscreen.capslock_on", "⇪ Caps Lock active")
                 }
                 if (pState === "action") {
-                    var tplEdit = (effectiveData && effectiveData.actionRequiredText) ? effectiveData.actionRequiredText : ""
-                    return LockAuthMessages.formatActionMessage("shutdown", tplEdit, I18n)
+                    return LockAuthMessages.formatActionMessage("shutdown", actOv, I18n)
                 }
-                return (effectiveData && effectiveData.wrongPasswordText && effectiveData.wrongPasswordText !== "")
-                    ? effectiveData.wrongPasswordText
-                    : I18n.t("lockscreen.wrong_password", "Incorrect password")
+                if (pState === "pam") {
+                    return LockEnv.pamMessage !== "" ? LockEnv.pamMessage : I18n.t("lockscreen.editor.auth_feedback.preview_pam_sample", "PAM: Authentication notice")
+                }
+                if (pState === "fingerprint") {
+                    return LockExpressionEngine.resolveTextMacro("$FINGERPRINT", overrides) || I18n.t("lockscreen.fp_ready", "Fingerprint ready")
+                }
+                return wrongOv !== "" ? wrongOv : I18n.t("lockscreen.wrong_password", "Incorrect password")
             }
             if (root.isWrongPassword) {
-                return (effectiveData && effectiveData.wrongPasswordText && effectiveData.wrongPasswordText !== "")
-                    ? effectiveData.wrongPasswordText
-                    : I18n.t("lockscreen.wrong_password", "Incorrect password")
+                return wrongOv !== "" ? wrongOv : I18n.t("lockscreen.wrong_password", "Incorrect password")
+            }
+            if (LockEnv.lockoutSeconds > 0) {
+                return LockExpressionEngine.resolveTextMacro("$FAILLOCK", null)
+            }
+            if (LockEnv.pamMessage !== "") {
+                return LockEnv.pamMessage
             }
             if (root.hasPendingPowerAction) {
-                var tplRun = (effectiveData && effectiveData.actionRequiredText) ? effectiveData.actionRequiredText : ""
-                return LockAuthMessages.formatActionMessage(root.pendingPowerAction, tplRun, I18n)
+                return LockAuthMessages.formatActionMessage(root.pendingPowerAction, actOv, I18n)
             }
             if (root.isCapsLockOn) {
-                return (effectiveData && effectiveData.capsLockText && effectiveData.capsLockText !== "")
-                    ? effectiveData.capsLockText
-                    : I18n.t("lockscreen.capslock_on", "⇪ Caps Lock active")
+                return capsOv !== "" ? capsOv : I18n.t("lockscreen.capslock_on", "⇪ Caps Lock active")
+            }
+            if (LockEnv.fingerprintAvailable && (LockEnv.fingerprintState === "no_match" || LockEnv.fingerprintState === "error")) {
+                return LockExpressionEngine.resolveTextMacro("$FINGERPRINT", null)
             }
             return ""
         }
@@ -373,9 +423,15 @@ WidgetWrapper {
                 if (pState === "action") {
                     return effectiveData && effectiveData.actionRequiredColor ? effectiveData.actionRequiredColor : (Theme.warning || Theme.accent)
                 }
+                if (pState === "pam" || pState === "fingerprint") {
+                    return ColorUtils.resolveColor((effectiveData && effectiveData.textColorChoice) ? effectiveData.textColorChoice : "accent")
+                }
                 return effectiveData && effectiveData.wrongPasswordColor ? effectiveData.wrongPasswordColor : Theme.danger
             }
             if (root.isWrongPassword) {
+                return effectiveData && effectiveData.wrongPasswordColor ? effectiveData.wrongPasswordColor : Theme.danger
+            }
+            if (LockEnv.lockoutSeconds > 0 || (root.context && root.context.pamInfoIsError)) {
                 return effectiveData && effectiveData.wrongPasswordColor ? effectiveData.wrongPasswordColor : Theme.danger
             }
             if (root.hasPendingPowerAction) {
@@ -384,7 +440,11 @@ WidgetWrapper {
             if (root.isCapsLockOn) {
                 return effectiveData && effectiveData.capsLockColor ? effectiveData.capsLockColor : Theme.warning
             }
-            return Theme.danger
+            if (root.isComposableAuth && effectiveData) {
+                if (effectiveData.isCustomColor) return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, 1.0)
+                return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
+            }
+            return Theme.accent || Theme.danger
         }
         if (!effectiveData) return Theme.text
         if (effectiveData.isCustomColor) return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, 1.0)

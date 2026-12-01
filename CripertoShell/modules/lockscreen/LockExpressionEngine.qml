@@ -6,6 +6,7 @@ import Quickshell.Services.Mpris
 import CripertoShell 1.0
 import "LockExprCore.js" as LockExprCore
 import "LockFunctions.js" as LockFunctions
+import "LockAuthMessages.js" as LockAuthMessages
 
 Item {
     id: engine
@@ -35,6 +36,15 @@ Item {
         }
         return false
     }
+    readonly property string pendingPowerAction: LockEnv.pendingPowerAction
+    readonly property bool hasPendingPowerAction: LockEnv.hasPendingPowerAction
+    readonly property bool fingerprintAvailable: LockEnv.fingerprintAvailable
+    readonly property bool fingerprintScanning: LockEnv.fingerprintScanning
+    readonly property string fingerprintState: LockEnv.fingerprintState
+    readonly property string pamMessage: LockEnv.pamMessage
+    readonly property int lockoutSeconds: LockEnv.lockoutSeconds
+    readonly property string keyboardLayout: LockEnv.keyboardLayoutShort
+    readonly property string keyboardLayoutFull: LockEnv.keyboardLayoutFull
 
     readonly property real t: LockEnv.t
     readonly property real mediaProgress: LockEnv.mediaProgress
@@ -101,6 +111,14 @@ Item {
     onBatteryLevelChanged: contextRevision++
     onIsCapsLockChanged: contextRevision++
     onIsWrongPasswordChanged: contextRevision++
+    onPendingPowerActionChanged: contextRevision++
+    onFingerprintAvailableChanged: contextRevision++
+    onFingerprintScanningChanged: contextRevision++
+    onFingerprintStateChanged: contextRevision++
+    onPamMessageChanged: contextRevision++
+    onLockoutSecondsChanged: contextRevision++
+    onKeyboardLayoutChanged: contextRevision++
+    onKeyboardLayoutFullChanged: contextRevision++
     onActivePlayerChanged: contextRevision++
     onCanNextChanged: contextRevision++
     onCanPrevChanged: contextRevision++
@@ -869,12 +887,98 @@ Item {
         return currentVal
     }
 
-    // 4. INTERPOLACIÓN DE MACROS DE TEXTO ($USER, $HOST, $BATTERY, etc.)
+    // 4. INTERPOLACIÓN DE MACROS Y EXPRESIONES DE TEXTO ($USER, $WRONG_PASS, {{ expr }}, etc.)
 
-    function interpolateMacros(str) {
+    function resolveTextMacro(macroName, overrides) {
+        var ov = overrides || ({})
+        if (macroName === "$WRONG_PASS") {
+            if (!engine.isWrongPassword) return ""
+            return (ov.wrongPasswordText && String(ov.wrongPasswordText).trim() !== "")
+                ? String(ov.wrongPasswordText)
+                : I18n.t("lockscreen.wrong_password", "Incorrect password")
+        }
+        if (macroName === "$CAPSLOCK") {
+            if (!engine.isCapsLock) return ""
+            return (ov.capsLockText && String(ov.capsLockText).trim() !== "")
+                ? String(ov.capsLockText)
+                : I18n.t("lockscreen.capslock_on", "⇪ Caps Lock active")
+        }
+        if (macroName === "$PAM_MSG") {
+            return engine.pamMessage ? String(engine.pamMessage) : ""
+        }
+        if (macroName === "$FAILLOCK") {
+            var secs = Number(engine.lockoutSeconds) || 0
+            if (secs <= 0) return ""
+            return I18n.t("lockscreen.faillock_wait", "Account locked (%1s remaining)").replace("%1", String(secs))
+        }
+        if (macroName === "$POWER_ACTION") {
+            if (!engine.hasPendingPowerAction) return ""
+            var actTpl = (ov.actionRequiredText && String(ov.actionRequiredText).trim() !== "") ? String(ov.actionRequiredText) : ""
+            return LockAuthMessages.formatActionMessage(engine.pendingPowerAction, actTpl, I18n)
+        }
+        if (macroName === "$FINGERPRINT") {
+            if (!engine.fingerprintAvailable) return ""
+            var fst = engine.fingerprintState
+            if (fst === "scanning") return I18n.t("lockscreen.fp_scanning", "Place your finger on the reader")
+            if (fst === "no_match") return I18n.t("lockscreen.fp_no_match", "Fingerprint not recognized")
+            if (fst === "error") return I18n.t("lockscreen.fp_error", "Fingerprint reader error")
+            if (fst === "match") return I18n.t("lockscreen.fp_match", "Fingerprint verified")
+            return I18n.t("lockscreen.fp_ready", "Fingerprint ready")
+        }
+        if (macroName === "$KB_LAYOUT_FULL") {
+            return engine.keyboardLayoutFull ? String(engine.keyboardLayoutFull) : ""
+        }
+        if (macroName === "$KB_LAYOUT") {
+            return engine.keyboardLayout ? String(engine.keyboardLayout) : ""
+        }
+        return ""
+    }
+
+    function interpolateTextExpressions(str, contextObj, overrides) {
+        if (!str || typeof str !== "string") return ""
+        if (str.indexOf("{{") === -1 || str.indexOf("}}") === -1) return str
+        var evalCtx = (contextObj && typeof contextObj === "object") ? Object.assign({}, contextObj) : ({})
+        if (overrides && typeof overrides === "object") {
+            evalCtx.textOverrides = overrides
+        }
+        return str.replace(/\{\{([\s\S]*?)\}\}/g, function(match, expr) {
+            var clean = String(expr || "").trim()
+            if (clean === "") return ""
+            var res = LockExprCore.evalValue(clean, evalCtx, engine)
+            if (res === undefined || res === null || res === false) return ""
+            return String(res)
+        })
+    }
+
+    function interpolateMacros(str, overrides) {
         if (!str || typeof str !== "string") return ""
         if (str.indexOf("$") === -1) return str
         var out = str
+
+        if (out.indexOf("$WRONG_PASS") !== -1) {
+            out = out.split("$WRONG_PASS").join(resolveTextMacro("$WRONG_PASS", overrides))
+        }
+        if (out.indexOf("$CAPSLOCK") !== -1) {
+            out = out.split("$CAPSLOCK").join(resolveTextMacro("$CAPSLOCK", overrides))
+        }
+        if (out.indexOf("$PAM_MSG") !== -1) {
+            out = out.split("$PAM_MSG").join(resolveTextMacro("$PAM_MSG", overrides))
+        }
+        if (out.indexOf("$FAILLOCK") !== -1) {
+            out = out.split("$FAILLOCK").join(resolveTextMacro("$FAILLOCK", overrides))
+        }
+        if (out.indexOf("$POWER_ACTION") !== -1) {
+            out = out.split("$POWER_ACTION").join(resolveTextMacro("$POWER_ACTION", overrides))
+        }
+        if (out.indexOf("$FINGERPRINT") !== -1) {
+            out = out.split("$FINGERPRINT").join(resolveTextMacro("$FINGERPRINT", overrides))
+        }
+        if (out.indexOf("$KB_LAYOUT_FULL") !== -1) {
+            out = out.split("$KB_LAYOUT_FULL").join(resolveTextMacro("$KB_LAYOUT_FULL", overrides))
+        }
+        if (out.indexOf("$KB_LAYOUT") !== -1) {
+            out = out.split("$KB_LAYOUT").join(resolveTextMacro("$KB_LAYOUT", overrides))
+        }
 
         if (out.indexOf("$USERNAME") !== -1) {
             out = out.split("$USERNAME").join(engine.resolvedUsername)

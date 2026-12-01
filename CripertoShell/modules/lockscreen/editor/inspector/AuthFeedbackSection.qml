@@ -135,6 +135,134 @@ ColumnLayout {
                 }
             }
         }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 28
+                radius: 6
+                readonly property bool isActive: (root.stateRef && root.stateRef.authPreviewState === "pam")
+                color: isActive
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                    : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.40)
+                border.color: isActive ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                border.width: isActive ? 1.5 : 1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: I18n.t("lockscreen.editor.auth_feedback.preview_pam", "PAM Message")
+                    color: parent.isActive ? Theme.accent : Theme.text
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: parent.isActive }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.stateRef) root.stateRef.authPreviewState = "pam"
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 28
+                radius: 6
+                readonly property bool isActive: (root.stateRef && root.stateRef.authPreviewState === "fingerprint")
+                color: isActive
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                    : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.40)
+                border.color: isActive ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                border.width: isActive ? 1.5 : 1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: I18n.t("lockscreen.editor.auth_feedback.preview_fp", "Fingerprint")
+                    color: parent.isActive ? Theme.accent : Theme.text
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: parent.isActive }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.stateRef) root.stateRef.authPreviewState = "fingerprint"
+                    }
+                }
+            }
+        }
+    }
+
+    // 1b. Modo Composable (Macros y Expresiones Simultáneas)
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        Text {
+            text: I18n.t("lockscreen.editor.auth_feedback.composable_label", "Composable Text / Macros (optional)")
+            color: Theme.muted
+            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+        }
+
+        Rule9TextInput {
+            text: (root.stateRef && root.stateRef.customContent && root.stateRef.customContent !== "Quickshell Lockscreen") ? root.stateRef.customContent : ""
+            placeholder: I18n.t("lockscreen.editor.auth_feedback.composable_ph", "Empty = Auto priority | e.g. $CAPSLOCK or {{ join(\" · \", ...) }}")
+            showClearBtn: true
+            onTextModified: newText => {
+                if (root.stateRef) root.stateRef.customContent = newText
+            }
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 4
+
+            component AuthMacroChip: Rectangle {
+                id: amc
+                property string chipLabel: ""
+                property string chipTemplate: ""
+                implicitWidth: amcTxt.implicitWidth + 12
+                height: 22
+                radius: 5
+                color: amcHov.hovered
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                border.color: amcHov.hovered ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                border.width: 1
+                HoverHandler { id: amcHov }
+                Text {
+                    id: amcTxt
+                    anchors.centerIn: parent
+                    text: amc.chipLabel
+                    color: amcHov.hovered ? Theme.accent : Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.stateRef) root.stateRef.customContent = amc.chipTemplate
+                    }
+                }
+            }
+
+            AuthMacroChip {
+                chipLabel: I18n.t("lockscreen.editor.auth_feedback.preset_auto", "Auto (Single)")
+                chipTemplate: ""
+            }
+            AuthMacroChip {
+                chipLabel: I18n.t("lockscreen.editor.auth_feedback.preset_join", "Combine All (join)")
+                chipTemplate: "{{ join(\" · \", $WRONG_PASS, $FAILLOCK, $PAM_MSG, $POWER_ACTION, $CAPSLOCK, $FINGERPRINT) }}"
+            }
+            AuthMacroChip { chipLabel: "$WRONG_PASS"; chipTemplate: "$WRONG_PASS" }
+            AuthMacroChip { chipLabel: "$CAPSLOCK"; chipTemplate: "$CAPSLOCK" }
+            AuthMacroChip { chipLabel: "$PAM_MSG"; chipTemplate: "$PAM_MSG" }
+            AuthMacroChip { chipLabel: "$FAILLOCK"; chipTemplate: "$FAILLOCK" }
+            AuthMacroChip { chipLabel: "$POWER_ACTION"; chipTemplate: "$POWER_ACTION" }
+            AuthMacroChip { chipLabel: "$FINGERPRINT"; chipTemplate: "$FINGERPRINT" }
+            AuthMacroChip { chipLabel: "$KB_LAYOUT"; chipTemplate: "$KB_LAYOUT" }
+        }
     }
 
     // 2. Switch Animación Shake

@@ -159,6 +159,51 @@ ColumnLayout {
                 }
             }
         }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 4
+
+            component TextMacroBtn: Rectangle {
+                id: tmb
+                property string tok: ""
+                implicitWidth: tmbTxt.implicitWidth + 10
+                height: 20
+                radius: 4
+                color: tmbHov.hovered
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                border.color: tmbHov.hovered ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                border.width: 1
+                HoverHandler { id: tmbHov }
+                Text {
+                    id: tmbTxt
+                    anchors.centerIn: parent
+                    text: tmb.tok
+                    color: tmbHov.hovered ? Theme.accent : Theme.muted
+                    font { family: "monospace"; pixelSize: 9; bold: tmbHov.hovered }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (!root.stateRef) return
+                        var cur = root.stateRef.customContent || ""
+                        if (cur === "Quickshell Lockscreen" || cur === "") root.stateRef.customContent = tmb.tok
+                        else root.stateRef.customContent = cur + " " + tmb.tok
+                    }
+                }
+            }
+
+            TextMacroBtn { tok: "$WRONG_PASS" }
+            TextMacroBtn { tok: "$CAPSLOCK" }
+            TextMacroBtn { tok: "$PAM_MSG" }
+            TextMacroBtn { tok: "$POWER_ACTION" }
+            TextMacroBtn { tok: "$FINGERPRINT" }
+            TextMacroBtn { tok: "$KB_LAYOUT" }
+            TextMacroBtn { tok: "$NOTIFS" }
+            TextMacroBtn { tok: "$BATTERY" }
+        }
     }
 
     // Selector de Fuentes y Variaciones

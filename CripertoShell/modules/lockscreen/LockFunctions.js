@@ -38,6 +38,42 @@ var registry = {
             return registry["when"].eval(argNodes, ctx, evaluateFn);
         }
     },
+    "whentext": {
+        kind: "text",
+        minArgs: 2,
+        maxArgs: 3,
+        signature: "whenText(cond, ifTrue, [ifFalse])",
+        desc: "Returns a string based on condition.",
+        snippet: "whenText(isCapsLock, '⇪ Caps Lock', '')",
+        eval: _coreEval("whentext")
+    },
+    "join": {
+        kind: "text",
+        minArgs: 2,
+        maxArgs: 16,
+        signature: "join(sep, part1, part2, ...)",
+        desc: "Joins non-empty text segments with a separator.",
+        snippet: "join(' · ', $WRONG_PASS, $PAM_MSG, $CAPSLOCK)",
+        eval: _coreEval("join")
+    },
+    "firstnonempty": {
+        kind: "text",
+        minArgs: 1,
+        maxArgs: 16,
+        signature: "firstNonEmpty(a, b, ...)",
+        desc: "Returns the first non-empty text value.",
+        snippet: "firstNonEmpty($WRONG_PASS, $PAM_MSG, $CAPSLOCK)",
+        eval: _coreEval("firstnonempty")
+    },
+    "plural": {
+        kind: "text",
+        minArgs: 3,
+        maxArgs: 3,
+        signature: "plural(n, singular, pluralText)",
+        desc: "Selects singular or plural label for count n.",
+        snippet: "plural(notifCount, '1 notification', notifCount + ' notifications')",
+        eval: _coreEval("plural")
+    },
 
     // Matemáticas Puras (delegadas a LockExprCore)
     "clamp":      { kind: "math", minArgs: 3, maxArgs: 3, eval: _coreEval("clamp") },

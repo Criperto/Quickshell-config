@@ -982,10 +982,23 @@ Item {
         z: -2
     }
 
-    // Cambio automático de pantalla activa al pasar el puntero del mouse
+    function wakeFromIdle() {
+        if (root.isEditMode) return
+        if (root.context && root.context.isDimmed) {
+            root.context.isDimmed = false
+        }
+        if (typeof PowerManagementService !== "undefined" && PowerManagementService._dpmsOff) {
+            PowerManagementService.restoreDpms()
+        }
+    }
+
+    // Cambio automático de pantalla activa al pasar el puntero del mouse y despertar de atenuación/DPMS
     HoverHandler {
         id: surfaceHover
         onHoveredChanged: {
+            if (hovered) {
+                root.wakeFromIdle()
+            }
             if (hovered && root.screen && root.context && root.context.activeScreen !== root.screen) {
                 root.context.activeScreen = root.screen
             }
@@ -994,6 +1007,11 @@ Item {
                 if (!sel || root.isObjectVisibleForScreen(sel)) {
                     root.editorState.setActiveScreenDirectly(root.screen)
                 }
+            }
+        }
+        onPointChanged: {
+            if (root.context && root.context.isDimmed) {
+                root.wakeFromIdle()
             }
         }
     }
@@ -1214,7 +1232,7 @@ Item {
             if (!root.isEditMode) hiddenPasswordInput.forceActiveFocus()
         }
         onSubmitClicked: {
-            if (!root.isEditMode && root.context) root.context.tryUnlock()
+            if (!root.isEditMode) hiddenPasswordInput.forceActiveFocus()
         }
         onActionTriggered: act => {
             if (!root.isEditMode && root.context) hiddenPasswordInput.forceActiveFocus()
@@ -1403,6 +1421,7 @@ Item {
         enabled: root.context ? (!root.context.unlockInProgress && (!root.isEditMode || (editorState && editorState.passwordTestingActive))) : false
 
         onTextChanged: {
+            root.wakeFromIdle()
             if (root.context && root.context.currentText !== text) {
                 root.context.currentText = text
             }
@@ -1434,6 +1453,7 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            root.wakeFromIdle()
             if (typeof OsdManager === "undefined") {
                 if (event.key === Qt.Key_CapsLock) {
                     if (root.context) {
@@ -1472,6 +1492,20 @@ Item {
                 // Permitir que TextInput procese libremente la escritura de contraseña
                 return
             }
+        }
+    }
+
+    // Overlay de atenuación por inactividad en lockscreen (DPMS wake-safe, sin touches en blur/hyprsunset)
+    Rectangle {
+        id: lockIdleDimOverlay
+        anchors.fill: parent
+        z: 5000
+        color: "#000000"
+        opacity: (!root.isEditMode && root.context && root.context.isDimmed) ? 0.72 : 0.0
+        visible: opacity > 0.001
+        Behavior on opacity {
+            enabled: !root.isEditMode && LockEnv.animationsAllowed
+            NumberAnimation { duration: 600; easing.type: Easing.InOutCubic }
         }
     }
 

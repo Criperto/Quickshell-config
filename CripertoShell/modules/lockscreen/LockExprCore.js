@@ -415,6 +415,18 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "hasBattery") return engineRef.hasBattery ? 1 : 0;
                 if (name === "isCapsLock") return engineRef.isCapsLock ? 1 : 0;
                 if (name === "isWrongPassword") return engineRef.isWrongPassword ? 1 : 0;
+                if (name === "hasPendingPowerAction") return engineRef.hasPendingPowerAction ? 1 : 0;
+                if (name === "pendingPowerAction") return engineRef.pendingPowerAction || "";
+                if (name === "pamMessage") return engineRef.pamMessage || "";
+                if (name === "lockoutSeconds") return engineRef.lockoutSeconds || 0;
+                if (name === "fingerprintAvailable") return engineRef.fingerprintAvailable ? 1 : 0;
+                if (name === "fingerprintScanning") return engineRef.fingerprintScanning ? 1 : 0;
+                if (name === "fingerprintState") return engineRef.fingerprintState || "idle";
+                if (name === "keyboardLayout" || name === "keyboardLayoutShort") return engineRef.keyboardLayout || "";
+                if (name === "keyboardLayoutFull") return engineRef.keyboardLayoutFull || "";
+                if (name === "$WRONG_PASS" || name === "$CAPSLOCK" || name === "$PAM_MSG" || name === "$FAILLOCK" || name === "$POWER_ACTION" || name === "$FINGERPRINT" || name === "$KB_LAYOUT" || name === "$KB_LAYOUT_FULL") {
+                    if (engineRef.resolveTextMacro) return engineRef.resolveTextMacro(name, c.textOverrides || null);
+                }
                 if (name === "t") return engineRef.t !== undefined ? engineRef.t : 0;
                 if (name === "mediaProgress") return engineRef.mediaProgress !== undefined ? engineRef.mediaProgress : 0;
                 if (name === "mediaPosition") return engineRef.mediaPosition !== undefined ? engineRef.mediaPosition : 0;
@@ -457,6 +469,15 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "battery") return LockEnv.batteryPercentage;
                 if (name === "isCapsLock") return LockEnv.capsLockActive ? 1 : 0;
                 if (name === "isWrongPassword") return LockEnv.isWrongPassword ? 1 : 0;
+                if (name === "hasPendingPowerAction") return LockEnv.hasPendingPowerAction ? 1 : 0;
+                if (name === "pendingPowerAction") return LockEnv.pendingPowerAction || "";
+                if (name === "pamMessage") return LockEnv.pamMessage || "";
+                if (name === "lockoutSeconds") return LockEnv.lockoutSeconds || 0;
+                if (name === "fingerprintAvailable") return LockEnv.fingerprintAvailable ? 1 : 0;
+                if (name === "fingerprintScanning") return LockEnv.fingerprintScanning ? 1 : 0;
+                if (name === "fingerprintState") return LockEnv.fingerprintState || "idle";
+                if (name === "keyboardLayout" || name === "keyboardLayoutShort") return LockEnv.keyboardLayoutShort || "";
+                if (name === "keyboardLayoutFull") return LockEnv.keyboardLayoutFull || "";
                 if (name === "mediaProgress") return LockEnv.mediaProgress;
                 if (name === "mediaPosition") return LockEnv.mediaPosition;
                 if (name === "mediaLength") return LockEnv.mediaLength;
@@ -614,6 +635,42 @@ function evalDefaultFunction(name, argNodes, ctx) {
         var fromVal = evaluate(argNodes[1], ctx);
         var toVal = evaluate(argNodes[2], ctx);
         return fromVal + (toVal - fromVal) * tVal;
+    }
+
+    // Funciones de texto composable (strings)
+    if (fn === "whentext") {
+        if (argNodes.length < 2) return "";
+        var wtCond = Boolean(evaluate(argNodes[0], ctx));
+        var wtOut = wtCond ? evaluate(argNodes[1], ctx) : (argNodes.length >= 3 ? evaluate(argNodes[2], ctx) : "");
+        return (wtOut === undefined || wtOut === null || wtOut === false) ? "" : String(wtOut);
+    }
+    if (fn === "join") {
+        if (argNodes.length < 2) return "";
+        var jSep = String(evaluate(argNodes[0], ctx) ?? "");
+        var jParts = [];
+        for (var ji = 1; ji < argNodes.length; ji++) {
+            var jVal = evaluate(argNodes[ji], ctx);
+            if (jVal !== undefined && jVal !== null && jVal !== false) {
+                var jStr = String(jVal).trim();
+                if (jStr !== "") jParts.push(jStr);
+            }
+        }
+        return jParts.join(jSep);
+    }
+    if (fn === "firstnonempty") {
+        for (var fi = 0; fi < argNodes.length; fi++) {
+            var fVal = evaluate(argNodes[fi], ctx);
+            if (fVal !== undefined && fVal !== null && fVal !== false) {
+                var fStr = String(fVal).trim();
+                if (fStr !== "") return fStr;
+            }
+        }
+        return "";
+    }
+    if (fn === "plural") {
+        var plCount = argNodes.length > 0 ? Number(evaluate(argNodes[0], ctx)) : 0;
+        var plRaw = (plCount === 1) ? (argNodes.length > 1 ? evaluate(argNodes[1], ctx) : "") : (argNodes.length > 2 ? evaluate(argNodes[2], ctx) : "");
+        return (plRaw === undefined || plRaw === null) ? "" : String(plRaw);
     }
 
     // Condicionales lazy: solo evalúan la rama requerida
@@ -1142,6 +1199,23 @@ function evalNode(nodeOrStr, contextObj, engineRef) {
     var ctx = makeContext(contextObj, engineRef);
     var res = evaluate(ast, ctx);
     return (typeof res === "number") ? res : (Number(res) || 0);
+}
+
+/**
+ * Evalúa cualquier expresión devolviendo su valor sin coerción numérica (string | number | boolean).
+ */
+function evalValue(nodeOrStr, contextObj, engineRef) {
+    if (typeof nodeOrStr === "number" || typeof nodeOrStr === "boolean") return nodeOrStr;
+    if (!nodeOrStr || typeof nodeOrStr !== "string") return "";
+    var s = nodeOrStr.trim();
+    if (s === "") return "";
+
+    var ast = parse(s);
+    if (!ast) return s;
+
+    var ctx = makeContext(contextObj, engineRef);
+    var res = evaluate(ast, ctx);
+    return (res === undefined || res === null) ? "" : res;
 }
 
 /**

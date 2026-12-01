@@ -20,7 +20,8 @@ Item {
         "delay": true,
         "cancel": true,
         "media": true,
-        "fire": true
+        "fire": true,
+        "kblayout": true
     })
 
     // Descompone una cadena de comandos separados por ';' respetando paréntesis y comillas
@@ -372,6 +373,12 @@ Item {
                     var fireAlias = unquote(args[0])
                     var fireEvent = unquote(args[1])
                     fireAction(fireAlias, fireEvent, effectiveCtx)
+                }
+                break
+            case "kblayout":
+                var kbDir = args.length >= 1 ? unquote(args[0]).toLowerCase() : "next"
+                if (kbDir === "next" || kbDir === "prev" || /^\d+$/.test(kbDir)) {
+                    Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", kbDir])
                 }
                 break
             }

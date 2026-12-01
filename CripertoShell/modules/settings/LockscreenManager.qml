@@ -270,6 +270,56 @@ Item {
                 }
             }
 
+            SettingsRow {
+                hoverHighlight: true
+                clickable: true
+                title: I18n.t("config.lockscreen.enable_fingerprint", "Desbloqueo con huella dactilar")
+                comment: I18n.t("config.lockscreen.enable_fingerprint_desc", "Usar fprintd en paralelo a la contraseña si hay un lector y dedos registrados")
+                onClicked: LockscreenConfig.enableFingerprint = !LockscreenConfig.enableFingerprint
+                SettingsSwitch {
+                    elastic: true
+                    checked: LockscreenConfig.enableFingerprint
+                    onToggled: LockscreenConfig.enableFingerprint = !LockscreenConfig.enableFingerprint
+                }
+            }
+
+            SettingsRow {
+                hoverHighlight: true
+                clickable: true
+                title: I18n.t("config.lockscreen.idle_dpms_enabled", "Atenuar y apagar pantalla al estar bloqueado")
+                comment: I18n.t("config.lockscreen.idle_dpms_enabled_desc", "Atenúa el lockscreen y apaga los monitores por DPMS tras inactividad")
+                onClicked: LockscreenConfig.lockIdleDpmsEnabled = !LockscreenConfig.lockIdleDpmsEnabled
+                SettingsSwitch {
+                    elastic: true
+                    checked: LockscreenConfig.lockIdleDpmsEnabled
+                    onToggled: LockscreenConfig.lockIdleDpmsEnabled = !LockscreenConfig.lockIdleDpmsEnabled
+                }
+            }
+
+            SettingsSlider {
+                visible: LockscreenConfig.lockIdleDpmsEnabled
+                Layout.leftMargin: 12
+                title: I18n.t("config.lockscreen.idle_dim_seconds", "Espera para atenuar (s)")
+                value: LockscreenConfig.lockIdleDimSeconds
+                minVal: 0
+                maxVal: 600
+                stepSize: 5
+                suffix: " s"
+                onMoved: newVal => LockscreenConfig.lockIdleDimSeconds = Math.round(newVal)
+            }
+
+            SettingsSlider {
+                visible: LockscreenConfig.lockIdleDpmsEnabled
+                Layout.leftMargin: 12
+                title: I18n.t("config.lockscreen.idle_dpms_seconds", "Espera para apagar pantalla (DPMS)")
+                value: LockscreenConfig.lockIdleDpmsSeconds
+                minVal: 5
+                maxVal: 1800
+                stepSize: 5
+                suffix: " s"
+                onMoved: newVal => LockscreenConfig.lockIdleDpmsSeconds = Math.round(newVal)
+            }
+
             // Sección: Fondo y Apariencia
             SettingsHeader {
                 topSpacing: 12; bottomSpacing: 6; titlePixelSize: Theme.fontSizeBodySecondary

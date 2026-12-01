@@ -33,7 +33,6 @@ ColumnLayout {
 
     readonly property bool hasAppearance: !isGroup && !isWallpaperMask
         && objType !== "shape"
-        && objType !== "auth_feedback"
         && !WidgetRegistry.isMediaArt(objType)
 
     readonly property bool hasWidgetSpecificCard: !isGroup && (
