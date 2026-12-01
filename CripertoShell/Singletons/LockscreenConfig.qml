@@ -38,6 +38,20 @@ Singleton {
             "label": "Fingerprint Unlock",
             "comment": "Habilitar desbloqueo por huella dactilar (fprintd) cuando exista un lector con huellas registradas"
         },
+        {
+            "key": "allowNotifDismissOnLock",
+            "type": "bool",
+            "default": false,
+            "label": "Allow Notification Dismiss on Lockscreen",
+            "comment": "Permitir deslizar o presionar X para descartar notificaciones mientras la pantalla está bloqueada"
+        },
+        {
+            "key": "notifPrivacyMode",
+            "type": "string",
+            "default": "hide_body",
+            "label": "Lockscreen Notification Privacy",
+            "comment": "Nivel de privacidad de notificaciones bloqueado: full | hide_body | count_only"
+        },
         { "header": "Idle & Screen Power" },
         {
             "key": "lockIdleDpmsEnabled",
@@ -109,6 +123,8 @@ Singleton {
     property bool requirePowerAuth: true
     property bool blurWallpaper: false
     property bool enableFingerprint: true
+    property bool allowNotifDismissOnLock: false
+    property string notifPrivacyMode: "hide_body"
     property bool lockIdleDpmsEnabled: false
     property int lockIdleDimSeconds: 20
     property int lockIdleDpmsSeconds: 45

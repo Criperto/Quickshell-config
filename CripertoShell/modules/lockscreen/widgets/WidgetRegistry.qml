@@ -38,6 +38,8 @@ QtObject {
         "media_lyrics": "media_lyrics",
         "user_avatar": "user_avatar",
         "notif_badge": "notif_badge",
+        "notif_list": "notif_list",
+        "notif_icon": "notif_icon",
         "status_pill": "status_pill"
     })
 
@@ -113,6 +115,14 @@ QtObject {
         return type === "notif_badge"
     }
 
+    function isNotifList(type) {
+        return type === "notif_list"
+    }
+
+    function isNotifIcon(type) {
+        return type === "notif_icon"
+    }
+
     function isStatusPill(type) {
         return type === "status_pill"
     }
@@ -131,6 +141,8 @@ QtObject {
         if (type === "progress_widget") return { width: 220, height: 22 }
         if (type === "user_avatar") return { width: 88, height: 88 }
         if (type === "notif_badge") return { width: 72, height: 34 }
+        if (type === "notif_list") return { width: 360, height: 340 }
+        if (type === "notif_icon") return { width: 42, height: 42 }
         if (type === "status_pill") return { width: 136, height: 32 }
         if (isMediaButton(type)) return { width: 44, height: 44 }
         if (type === "shape") return { width: 240, height: 160 }

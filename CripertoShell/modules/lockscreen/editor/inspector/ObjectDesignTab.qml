@@ -26,6 +26,8 @@ ColumnLayout {
         && objType !== "password_submit"
         && objType !== "user_avatar"
         && objType !== "progress_widget"
+        && objType !== "notif_list"
+        && objType !== "notif_icon"
         && !WidgetRegistry.isPowerButton(objType)
         && !WidgetRegistry.isMediaArt(objType)
         && !WidgetRegistry.isMediaButton(objType)
@@ -33,6 +35,7 @@ ColumnLayout {
 
     readonly property bool hasAppearance: !isGroup && !isWallpaperMask
         && objType !== "shape"
+        && objType !== "notif_list"
         && !WidgetRegistry.isMediaArt(objType)
 
     readonly property bool hasWidgetSpecificCard: !isGroup && (
@@ -47,7 +50,20 @@ ColumnLayout {
         || objType === "progress_widget"
         || objType === "status_pill"
         || objType === "notif_badge"
+        || objType === "notif_list"
+        || objType === "notif_icon"
     )
+
+    readonly property bool isSelectedNotifTemplateGroup: {
+        if (!root.isGroup || !root.selObj || !root.stateRef) return false
+        if (Boolean(root.stateRef.isNotifTemplateGroup)) return true
+        var gid = root.selObj.id
+        var objs = root.stateRef.objects || []
+        for (var i = 0; i < objs.length; i++) {
+            if (objs[i] && objs[i].type === "notif_list" && objs[i].templateGroupId === gid) return true
+        }
+        return false
+    }
 
     Layout.fillWidth: true
     spacing: 8
@@ -94,6 +110,46 @@ ColumnLayout {
                 }
                 Text {
                     text: I18n.t("lockscreen.editor.sec.pwd_palette_desc", "Shapes and subgroups inside are rendered as glyphs when typing the password.")
+                    color: Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 9 }
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+            }
+        }
+
+        // Banner informativo grupo plantilla de tarjetas de notificación
+        Rectangle {
+            visible: root.isSelectedNotifTemplateGroup
+            Layout.fillWidth: true
+            implicitHeight: nTplBanner.implicitHeight + 16
+            radius: 8
+            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+            border.color: Theme.accent
+            border.width: 1
+
+            ColumnLayout {
+                id: nTplBanner
+                anchors { fill: parent; margins: 8 }
+                spacing: 4
+
+                RowLayout {
+                    spacing: 6
+                    Image {
+                        width: 13; height: 13
+                        source: Theme.iconsPath + "notifications.svg"
+                        sourceSize: Qt.size(13, 13)
+                        layer.enabled: root.visible
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                    }
+                    Text {
+                        text: I18n.t("lockscreen.editor.notif.tpl_banner_title", "Notification Card Template")
+                        color: Theme.accent
+                        font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                    }
+                }
+                Text {
+                    text: I18n.t("lockscreen.editor.notif.tpl_banner_desc", "Hidden when locked; rendered once per notification. Edit child texts using {notif.title}, {notif.content}, {notif.app}, {notif.time}, add Notification Icon widgets, or set onTap: notif(\"dismiss\").")
                     color: Theme.text
                     font { family: Theme.fontFamily; pixelSize: 9 }
                     wrapMode: Text.WordWrap
@@ -267,6 +323,8 @@ ColumnLayout {
             if (root.objType === "progress_widget") return I18n.t("lockscreen.editor.sec.div_progress", "Meter & Progress")
             if (root.objType === "status_pill") return I18n.t("lockscreen.editor.sec.div_status_pill", "Status Indicator")
             if (root.objType === "notif_badge") return I18n.t("lockscreen.editor.sec.div_notif", "Notifications Behavior")
+            if (root.objType === "notif_list") return I18n.t("lockscreen.editor.notif.div_list", "Notifications Container")
+            if (root.objType === "notif_icon") return I18n.t("lockscreen.editor.notif.div_icon", "Notification Media Role")
             return I18n.t("lockscreen.editor.sec.div_widget_settings", "Widget Settings")
         }
         iconName: root.objType === "shape" ? "crop.svg" : (root.isWallpaperMask ? "wallpaper.svg" : "settings.svg")
@@ -321,6 +379,14 @@ ColumnLayout {
             onToggled: val => {
                 if (root.stateRef) root.stateRef.hideWhenEmpty = val
             }
+        }
+        NotifListSection {
+            visible: root.objType === "notif_list"
+            stateRef: root.stateRef
+        }
+        NotifIconSection {
+            visible: root.objType === "notif_icon"
+            stateRef: root.stateRef
         }
     }
 

@@ -213,6 +213,8 @@ Item {
         "media_lyrics":    { file: "EditableLyrics.qml",         dataProp: "lyricsData",   hasContext: false, isClock: false },
         "user_avatar":     { file: "EditableAvatar.qml",         dataProp: "avatarData",   hasContext: false, isClock: false },
         "notif_badge":     { file: "EditableNotifBadge.qml",     dataProp: "badgeData",    hasContext: false, isClock: false },
+        "notif_list":      { file: "EditableNotifList.qml",      dataProp: "listData",     hasContext: true,  isClock: false },
+        "notif_icon":      { file: "EditableNotifIcon.qml",      dataProp: "iconData",     hasContext: false, isClock: false },
         "status_pill":     { file: "EditableStatusPill.qml",     dataProp: "statusData",   hasContext: false, isClock: false },
         "clock":           { file: "EditableClock.qml",          dataProp: "clockData",    hasContext: true,  isClock: true  }
     })
@@ -232,6 +234,8 @@ Item {
         if (WidgetRegistry.isMediaLyrics(type)) return _widgetSpecs.media_lyrics
         if (WidgetRegistry.isUserAvatar(type)) return _widgetSpecs.user_avatar
         if (WidgetRegistry.isNotifBadge(type)) return _widgetSpecs.notif_badge
+        if (WidgetRegistry.isNotifList(type)) return _widgetSpecs.notif_list
+        if (WidgetRegistry.isNotifIcon(type)) return _widgetSpecs.notif_icon
         if (WidgetRegistry.isStatusPill(type)) return _widgetSpecs.status_pill
         return _widgetSpecs.clock
     }
@@ -358,6 +362,19 @@ Item {
         }
     }
 
+    readonly property var referencedNotifTemplateGroupIds: {
+        var _mr = layerRoot.editorState ? layerRoot.editorState.metaRevision : 0
+        var objs = (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
+        var map = {}
+        for (var i = 0; i < objs.length; i++) {
+            var o = objs[i]
+            if (o && o.type === "notif_list" && o.templateGroupId) {
+                map[o.templateGroupId] = true
+            }
+        }
+        return map
+    }
+
     // Coincidencia de pantalla destino para este artboard específico (soporta roles, orientación y fallback EDID)
     function isScreenTargetMatch(targetScreen, targetScreenDesc) {
         var screens = Quickshell.screens ?? []
@@ -373,14 +390,14 @@ Item {
         // Si el wallpaper está difuminado, no renderizar wallpaper_mask en modo normal ni test
         if (obj.type === "wallpaper_mask" && layerRoot.isWallpaperBlurred && !layerRoot.isEditMode) return false
 
-        // Si no está en modo edición, ocultar objetos pertenecientes a Formas de Contraseña
+        // Si no está en modo edición, ocultar objetos pertenecientes a Formas de Contraseña o Grupos Plantilla de Notificación
         if (!layerRoot.isEditMode) {
-            if (obj.isPasswordShapesGroup) return false
+            if (obj.isPasswordShapesGroup || obj.isNotifTemplateGroup || layerRoot.referencedNotifTemplateGroupIds[obj.id]) return false
             if (obj.groupId && layerRoot.editorState) {
                 var cur = layerRoot.editorState.getObjectById(obj.groupId)
                 var guardCur = 0
                 while (cur && guardCur++ < 64) {
-                    if (cur.isPasswordShapesGroup) return false
+                    if (cur.isPasswordShapesGroup || cur.isNotifTemplateGroup || layerRoot.referencedNotifTemplateGroupIds[cur.id]) return false
                     cur = cur.groupId ? layerRoot.editorState.getObjectById(cur.groupId) : null
                 }
             }
@@ -1240,6 +1257,8 @@ Item {
                     && !WidgetRegistry.isMediaLyrics(t)
                     && !WidgetRegistry.isUserAvatar(t)
                     && !WidgetRegistry.isNotifBadge(t)
+                    && !WidgetRegistry.isNotifList(t)
+                    && !WidgetRegistry.isNotifIcon(t)
                     && !WidgetRegistry.isStatusPill(t)
             }
 

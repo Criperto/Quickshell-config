@@ -424,6 +424,11 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "fingerprintState") return engineRef.fingerprintState || "idle";
                 if (name === "keyboardLayout" || name === "keyboardLayoutShort") return engineRef.keyboardLayout || "";
                 if (name === "keyboardLayoutFull") return engineRef.keyboardLayoutFull || "";
+                if (name === "canDismissNotif") return (typeof LockscreenConfig === "undefined" || LockscreenConfig.allowNotifDismissOnLock) ? 1 : 0;
+                if (name === "hasNotifImage") return 0;
+                if (name === "hasNotifAppIcon") return 0;
+                if (name === "notifUrgency") return 1;
+                if (name === "notifIndex") return 0;
                 if (name === "$WRONG_PASS" || name === "$CAPSLOCK" || name === "$PAM_MSG" || name === "$FAILLOCK" || name === "$POWER_ACTION" || name === "$FINGERPRINT" || name === "$KB_LAYOUT" || name === "$KB_LAYOUT_FULL") {
                     if (engineRef.resolveTextMacro) return engineRef.resolveTextMacro(name, c.textOverrides || null);
                 }
@@ -526,6 +531,9 @@ function makeContext(rawCtx, engineRef) {
             if (name === "baseValue") return c.baseValue !== undefined ? c.baseValue : 0;
             if (name === "isHovered") return (c.isWidgetHovered ?? c.isHovered ?? false) ? 1 : 0;
             if (name === "isPressed") return (c.isWidgetPressed ?? c.isPressed ?? false) ? 1 : 0;
+            if (name === "canDismissNotif") return (typeof LockscreenConfig === "undefined" || LockscreenConfig.allowNotifDismissOnLock) ? 1 : 0;
+            if (name === "hasNotifImage" || name === "hasNotifAppIcon" || name === "notifIndex") return 0;
+            if (name === "notifUrgency") return 1;
 
             if (!_warnedIdentifiers.has(name)) {
                 _warnedIdentifiers.add(name);

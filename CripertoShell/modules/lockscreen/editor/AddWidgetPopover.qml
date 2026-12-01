@@ -62,6 +62,8 @@ Item {
         { category: "info", name: I18n.t("lockscreen.editor.wpop.pill_n", "Status Pill"), type: "status_pill", baseWidth: 136, baseHeight: 32, previewIcon: "activity.svg", previewSub: I18n.t("lockscreen.editor.wpop.pill_s", "Net / BT / Mic"), previewFontBold: true },
         { category: "info", name: I18n.t("lockscreen.editor.wpop.avatar_n", "User Avatar"), type: "user_avatar", baseWidth: 88, baseHeight: 88, previewIcon: "smile.svg", previewSub: I18n.t("lockscreen.editor.wpop.avatar_s", "Circular Photo"), previewFontBold: true },
         { category: "info", name: I18n.t("lockscreen.editor.wpop.notif_n", "Notifications"), type: "notif_badge", baseWidth: 72, baseHeight: 34, previewIcon: "notifications.svg", previewSub: I18n.t("lockscreen.editor.wpop.notif_s", "Counter Badge"), previewFontBold: true },
+        { category: "info", name: I18n.t("lockscreen.editor.wpop.nlist_n", "Notification List"), type: "notif_list", baseWidth: 360, baseHeight: 340, previewIcon: "notifications.svg", previewSub: I18n.t("lockscreen.editor.wpop.nlist_s", "Dynamic Cards"), previewFontBold: true },
+        { category: "info", name: I18n.t("lockscreen.editor.wpop.nicon_n", "Notification Icon"), type: "notif_icon", baseWidth: 42, baseHeight: 42, previewIcon: "image.svg", previewSub: I18n.t("lockscreen.editor.wpop.nicon_s", "App / Attachment"), previewFontBold: true },
 
         // Formas y recorte
         { category: "shapes", name: I18n.t("lockscreen.editor.wpop.rect_n", "Rectangle / Card"), type: "shape", shapeType: "rectangle", baseWidth: 260, baseHeight: 140, radiusUniform: 16, vectorShapeKind: "rect", previewSub: I18n.t("lockscreen.editor.wpop.rect_s", "2D Shape"), previewFontBold: true },

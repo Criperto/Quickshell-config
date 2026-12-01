@@ -790,14 +790,24 @@ Item {
         // Si el wallpaper está difuminado, no renderizar wallpaper_mask en modo normal ni test
         if (obj.type === "wallpaper_mask" && root.isWallpaperBlurred && !root.isEditMode) return false
 
-        // Si no está en modo edición, ocultar objetos pertenecientes a la paleta de Formas de Contraseña
+        // Si no está en modo edición, ocultar objetos pertenecientes a Formas de Contraseña o Grupos Plantilla de Notificación
         if (!root.isEditMode) {
-            if (obj.isPasswordShapesGroup) return false
+            var tplRefs = {}
+            if (root.editorState && root.editorState.objects) {
+                var allObjs = root.editorState.objects
+                for (var ti = 0; ti < allObjs.length; ti++) {
+                    var to = allObjs[ti]
+                    if (to && to.type === "notif_list" && to.templateGroupId) {
+                        tplRefs[to.templateGroupId] = true
+                    }
+                }
+            }
+            if (obj.isPasswordShapesGroup || obj.isNotifTemplateGroup || tplRefs[obj.id]) return false
             if (obj.groupId && root.editorState) {
                 var cur = root.editorState.getObjectById(obj.groupId)
                 var guardCur = 0
                 while (cur && guardCur++ < 64) {
-                    if (cur.isPasswordShapesGroup) return false
+                    if (cur.isPasswordShapesGroup || cur.isNotifTemplateGroup || tplRefs[cur.id]) return false
                     cur = cur.groupId ? root.editorState.getObjectById(cur.groupId) : null
                 }
             }

@@ -16,6 +16,11 @@ var RESERVED_NAMES = {
 
 var _VALID_SCALE_MODES = { "fitMin": true, "height": true, "width": true, "none": true };
 var _VALID_POS_MODES = { "ratio": true, "anchor": true };
+var _VALID_NOTIF_FLOWS = { "top_to_bottom": true, "bottom_to_top": true, "left_to_right": true, "right_to_left": true };
+var _VALID_NOTIF_STACKS = { "list": true, "cascade": true };
+var _VALID_NOTIF_DISMISS = { "swipe": true, "button": true, "both": true, "none": true };
+var _VALID_NOTIF_PRIVACY = { "inherit": true, "full": true, "hide_body": true, "count_only": true };
+var _VALID_NOTIF_IMG_ROLES = { "appIcon": true, "image": true };
 
 var _RE_VALID_NAME = /^[A-Za-z0-9_\-áéíóúÁÉÍÓÚñÑüÜ]{1,64}$/;
 
@@ -91,6 +96,33 @@ function sanitizeObjects(list) {
         if (obj.anchorOffsetY !== undefined) {
             var aoy = Number(obj.anchorOffsetY);
             obj.anchorOffsetY = isFinite(aoy) ? aoy : 0.0;
+        }
+        if (obj.flowDirection !== undefined && !_VALID_NOTIF_FLOWS[obj.flowDirection]) {
+            obj.flowDirection = "top_to_bottom";
+        }
+        if (obj.stackEffect !== undefined && !_VALID_NOTIF_STACKS[obj.stackEffect]) {
+            obj.stackEffect = "list";
+        }
+        if (obj.dismissMode !== undefined && !_VALID_NOTIF_DISMISS[obj.dismissMode]) {
+            obj.dismissMode = "swipe";
+        }
+        if (obj.privacyOverride !== undefined && !_VALID_NOTIF_PRIVACY[obj.privacyOverride]) {
+            obj.privacyOverride = "inherit";
+        }
+        if (obj.notifImageRole !== undefined && !_VALID_NOTIF_IMG_ROLES[obj.notifImageRole]) {
+            obj.notifImageRole = "appIcon";
+        }
+        if (obj.maxItems !== undefined) {
+            var mi = Number(obj.maxItems);
+            obj.maxItems = isFinite(mi) ? Math.max(0, Math.min(100, Math.round(mi))) : 10;
+        }
+        if (obj.swipeThreshold !== undefined) {
+            var st = Number(obj.swipeThreshold);
+            obj.swipeThreshold = isFinite(st) ? Math.max(0.1, Math.min(0.85, st)) : 0.35;
+        }
+        if (obj.cardSpacing !== undefined) {
+            var cs = Number(obj.cardSpacing);
+            obj.cardSpacing = isFinite(cs) ? Math.max(0, Math.min(200, cs)) : 10;
         }
 
         var seen = {};

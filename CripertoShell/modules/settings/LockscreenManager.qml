@@ -286,6 +286,32 @@ Item {
             SettingsRow {
                 hoverHighlight: true
                 clickable: true
+                title: I18n.t("config.lockscreen.allow_notif_dismiss", "Permitir borrar notificaciones bloqueado")
+                comment: I18n.t("config.lockscreen.allow_notif_dismiss_desc", "Habilita deslizar o usar el botón X para descartar notificaciones sin desbloquear")
+                onClicked: LockscreenConfig.allowNotifDismissOnLock = !LockscreenConfig.allowNotifDismissOnLock
+                SettingsSwitch {
+                    elastic: true
+                    checked: LockscreenConfig.allowNotifDismissOnLock
+                    onToggled: LockscreenConfig.allowNotifDismissOnLock = !LockscreenConfig.allowNotifDismissOnLock
+                }
+            }
+
+            SettingsSegmentedPicker {
+                Layout.topMargin: 2
+                Layout.bottomMargin: 4
+                title: I18n.t("config.lockscreen.notif_privacy_mode", "Privacidad de notificaciones en lockscreen")
+                currentValue: LockscreenConfig.notifPrivacyMode || "hide_body"
+                options: [
+                    { "value": "full",       "label": I18n.t("config.lockscreen.notif_priv_full", "Completa") },
+                    { "value": "hide_body",  "label": I18n.t("config.lockscreen.notif_priv_hide_body", "Ocultar contenido") },
+                    { "value": "count_only", "label": I18n.t("config.lockscreen.notif_priv_count", "Privacidad máxima") }
+                ]
+                onSelected: val => { LockscreenConfig.notifPrivacyMode = val }
+            }
+
+            SettingsRow {
+                hoverHighlight: true
+                clickable: true
                 title: I18n.t("config.lockscreen.idle_dpms_enabled", "Atenuar y apagar pantalla al estar bloqueado")
                 comment: I18n.t("config.lockscreen.idle_dpms_enabled_desc", "Atenúa el lockscreen y apaga los monitores por DPMS tras inactividad")
                 onClicked: LockscreenConfig.lockIdleDpmsEnabled = !LockscreenConfig.lockIdleDpmsEnabled

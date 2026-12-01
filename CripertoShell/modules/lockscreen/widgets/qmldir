@@ -18,6 +18,9 @@ EditableProgress 1.0 EditableProgress.qml
 EditableLyrics 1.0 EditableLyrics.qml
 EditableAvatar 1.0 EditableAvatar.qml
 EditableNotifBadge 1.0 EditableNotifBadge.qml
+EditableNotifIcon 1.0 EditableNotifIcon.qml
+EditableNotifList 1.0 EditableNotifList.qml
+NotifCardChildRenderer 1.0 NotifCardChildRenderer.qml
 EditableStatusPill 1.0 EditableStatusPill.qml
 MicroShapeRenderer 1.0 MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 CompositeGlyphRenderer.qml

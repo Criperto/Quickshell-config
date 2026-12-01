@@ -21,7 +21,8 @@ Item {
         "cancel": true,
         "media": true,
         "fire": true,
-        "kblayout": true
+        "kblayout": true,
+        "notif": true
     })
 
     // Descompone una cadena de comandos separados por ';' respetando paréntesis y comillas
@@ -379,6 +380,18 @@ Item {
                 var kbDir = args.length >= 1 ? unquote(args[0]).toLowerCase() : "next"
                 if (kbDir === "next" || kbDir === "prev" || /^\d+$/.test(kbDir)) {
                     Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", kbDir])
+                }
+                break
+            case "notif":
+                var canDismiss = (typeof LockscreenConfig === "undefined" || LockscreenConfig.allowNotifDismissOnLock === true)
+                if (!canDismiss) break
+                var nAct = args.length >= 1 ? unquote(args[0]).toLowerCase() : "dismiss"
+                if (typeof NotificationStore !== "undefined") {
+                    if (nAct === "clear_all" && typeof NotificationStore.clearAll === "function") {
+                        NotificationStore.clearAll()
+                    } else if (nAct === "dismiss" && effectiveCtx.notifId !== undefined && effectiveCtx.notifId !== null && typeof NotificationStore.dismissNotif === "function") {
+                        NotificationStore.dismissNotif(effectiveCtx.notifId)
+                    }
                 }
                 break
             }
