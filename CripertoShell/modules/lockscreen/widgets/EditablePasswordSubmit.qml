@@ -58,13 +58,26 @@ WidgetWrapper {
     isInteractivelyHovered: !root.isEditMode && !root.hasActions && btnArea.containsMouse
     isInteractivelyPressed: !root.isEditMode && !root.hasActions && btnArea.pressed
 
-    readonly property color effectiveColor: {
+    readonly property color baseTextColor: {
         if (!effectiveData) return Theme.accent
         if (effectiveData.isCustomColor) {
             return ColorUtils.resolveCustomColor(effectiveData.customHex, effectiveData.customHue, effectiveData.customSat, effectiveData.customVal)
         }
         return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "accent")
     }
+
+    LockColorPropertyDriver {
+        id: driverTextColor
+        propName: "textColor"
+        baseColor: root.baseTextColor
+        expression: root.getExpr("textColor")
+        scopeId: root.scopeId
+        objId: root.stableObjId
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+
+    readonly property color effectiveColor: root.getExpr("textColor") !== "" ? driverTextColor.value : root.baseTextColor
     readonly property var effectiveGradient: effectiveData ? (effectiveData.gradient || null) : null
     readonly property bool hasGradient: Boolean(root.effectiveGradient && root.effectiveGradient.enabled)
 
