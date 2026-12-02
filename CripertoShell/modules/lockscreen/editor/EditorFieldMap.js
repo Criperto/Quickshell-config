@@ -199,11 +199,11 @@ var FIELD_SPECS = [
     { prop: "focusMode", def: "always" },
     { prop: "responsiveScale", def: true },
     { prop: "scaleMode", def: "fitMin" },
-    { prop: "positionMode", def: "ratio" },
-    { prop: "anchorX", round: 3, def: 0.5 },
-    { prop: "anchorY", round: 3, def: 0.5 },
-    { prop: "anchorOffsetX", round: 1, def: 0.0 },
-    { prop: "anchorOffsetY", round: 1, def: 0.0 },
+    { prop: "positionMode", def: "ratio", batch: true },
+    { prop: "anchorX", round: 3, def: 0.5, batch: true },
+    { prop: "anchorY", round: 3, def: 0.5, batch: true },
+    { prop: "anchorOffsetX", round: 1, def: 0.0, batch: true },
+    { prop: "anchorOffsetY", round: 1, def: 0.0, batch: true },
     { prop: "useCustomShapes", def: false },
     { prop: "glyphGroupId", def: "" },
     { prop: "glyphDistribution", def: "cycle" },
@@ -409,7 +409,7 @@ function syncFromObject(root, obj, themeDanger, themeWarning, boldFontWeight, Lo
         var spec = FIELD_SPECS[i]
         var k = spec.key || spec.prop
         var raw = obj[k]
-        var nextVal = (raw === undefined || (raw === null && spec.defFn))
+        var nextVal = (raw === undefined || raw === null)
             ? (spec.defFn ? spec.defFn(obj) : spec.def)
             : raw
         _assign(root, spec.prop, nextVal)
@@ -431,8 +431,10 @@ function syncFromObject(root, obj, themeDanger, themeWarning, boldFontWeight, Lo
     _assign(root, "maskTargetId", obj.maskTargetId ?? (nextMaskTargets.length > 0 ? nextMaskTargets[0] : ""))
     _assign(root, "maskModelName", (obj.maskModelName && obj.maskModelName !== "silueta") ? obj.maskModelName : "birefnet-general")
 
-    root.gradient = obj.gradient ? LockGradientUtils.clone(obj.gradient, "accent", "color4") : LockGradientUtils.createDefaultGradient("accent", "color4")
-    root.strokeGradient = obj.strokeGradient ? LockGradientUtils.clone(obj.strokeGradient, "accent", "text") : LockGradientUtils.createDefaultGradient("accent", "text")
+    var nextGrad = obj.gradient ? LockGradientUtils.clone(obj.gradient, "accent", "color4") : LockGradientUtils.createDefaultGradient("accent", "color4")
+    if (!shallowDictEqual(root.gradient, nextGrad)) root.gradient = nextGrad
+    var nextStrokeGrad = obj.strokeGradient ? LockGradientUtils.clone(obj.strokeGradient, "accent", "text") : LockGradientUtils.createDefaultGradient("accent", "text")
+    if (!shallowDictEqual(root.strokeGradient, nextStrokeGrad)) root.strokeGradient = nextStrokeGrad
 
     var switchedObj = (root._lastGradientSyncId !== obj.id)
     root._lastGradientSyncId = obj.id
@@ -558,6 +560,7 @@ function syncToObject(root, obj, objects, selectedObjectId, selectedObjectIds, L
     obj.fontWeight = root.fontWeight
     obj.maskTargetIds = root.maskTargetIds ? root.maskTargetIds.slice() : []
     obj.maskTargetId = root.maskTargetId ? root.maskTargetId : (obj.maskTargetIds.length > 0 ? obj.maskTargetIds[0] : null)
+    obj.maskModelName = root.maskModelName || "birefnet-general"
     obj.gradient = LockGradientUtils.clone(root.gradient, "accent", "color4")
     obj.strokeGradient = LockGradientUtils.clone(root.strokeGradient, "accent", "text")
 

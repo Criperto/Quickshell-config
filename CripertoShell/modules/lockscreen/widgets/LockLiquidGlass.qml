@@ -39,7 +39,7 @@ Item {
 
     // Gamemode y visibilidad
     readonly property bool isGamemodeActive: (typeof GamemodeService !== "undefined" && !!GamemodeService.gamemodeActive) || (typeof LockEnv !== "undefined" && !!LockEnv.gamemodeActive)
-    readonly property bool effectiveActive: root.active && !isGamemodeActive
+    readonly property bool effectiveActive: root.visible && root.active && !isGamemodeActive
 
     // Fallback de Textura si no se provee sharedSource
     ShaderEffectSource {
@@ -75,12 +75,13 @@ Item {
     // Minitextura 128x128 estática para Tinte con Degradado (carga diferida)
     Loader {
         id: tintGradLoader
-        active: root.hasTintGradient
+        active: root.effectiveActive && root.hasTintGradient
         sourceComponent: Component {
             LockGradientFill {
                 width: 128
                 height: 128
                 visible: false
+                active: root.effectiveActive && root.hasTintGradient
                 gradientData: root.tintGradient
             }
         }
@@ -90,7 +91,7 @@ Item {
         id: tintSourceProxy
         visible: false
         live: false
-        sourceItem: (root.hasTintGradient && tintGradLoader.item) ? tintGradLoader.item : null
+        sourceItem: (root.effectiveActive && root.hasTintGradient && tintGradLoader.item) ? tintGradLoader.item : null
         textureSize: Qt.size(128, 128)
         smooth: true
         onSourceItemChanged: if (sourceItem) root._refreshTintProxy()
@@ -98,8 +99,11 @@ Item {
     }
 
     function _refreshTintProxy() {
-        if (root.hasTintGradient && tintSourceProxy.sourceItem) {
-            Qt.callLater(function() { tintSourceProxy.scheduleUpdate() })
+        if (root.effectiveActive && root.hasTintGradient && tintSourceProxy.sourceItem) {
+            Qt.callLater(function() {
+                if (!root || !tintSourceProxy || !root.hasTintGradient) return
+                tintSourceProxy.scheduleUpdate()
+            })
         }
     }
 
@@ -107,6 +111,14 @@ Item {
         target: root
         function onTintGradientChanged() { root._refreshTintProxy() }
         function onHasTintGradientChanged() { root._refreshTintProxy() }
+        function onEffectiveActiveChanged() { if (root.effectiveActive) root._refreshTintProxy() }
+    }
+
+    Connections {
+        target: LockEnv
+        enabled: root.effectiveActive && root.hasTintGradient
+        ignoreUnknownSignals: true
+        function onMediaAccentChanged() { root._refreshTintProxy() }
     }
 
     Connections {

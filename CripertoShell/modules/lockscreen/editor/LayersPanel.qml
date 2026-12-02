@@ -348,7 +348,22 @@ Item {
     function buildLayerTree() {
         var raw = (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
         var filter = root.stateRef ? (root.stateRef.layersFilterScreen ?? "all") : "all"
-        return LayerTreeBuilder.buildLayerTree(raw, filter, I18n)
+        var screenMeta = null
+        if (filter !== "all" && typeof Quickshell !== "undefined" && Quickshell.screens) {
+            for (var i = 0; i < Quickshell.screens.length; i++) {
+                var scr = Quickshell.screens[i]
+                if (scr && scr.name === filter) {
+                    screenMeta = {
+                        isPrimary: (i === 0),
+                        isSecondary: (i > 0),
+                        isPortrait: (scr.height > scr.width),
+                        isLandscape: (scr.width >= scr.height)
+                    }
+                    break
+                }
+            }
+        }
+        return LayerTreeBuilder.buildLayerTree(raw, filter, I18n, screenMeta)
     }
     readonly property var filteredTreeList: {
         var list = cachedTreeList || []

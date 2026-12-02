@@ -351,7 +351,7 @@ function parse(str) {
 
     var res = parseWithError(trimmed);
     if (!res.ast && res.error && !_warnedSyntax.has(trimmed)) {
-        _warnedSyntax.add(trimmed);
+        if (_warnedSyntax.size < 500) _warnedSyntax.add(trimmed);
         console.warn("[LockExprCore] Error de sintaxis en '" + trimmed + "':", res.error);
     }
     return res.ast;
@@ -406,6 +406,7 @@ function makeContext(rawCtx, engineRef) {
             if (name === "isFocusedScreen" && c.isFocusedScreen !== undefined) {
                 return c.isFocusedScreen ? 1 : 0;
             }
+            if (name === "pi" || name === "PI") return Math.PI;
             if (engineRef) {
                 if (name === "battery") return engineRef.batteryLevel ?? 85;
                 if (name === "isPlaying" || name === "isAudioPlaying") return engineRef.isAudioPlaying ? 1 : 0;
@@ -424,7 +425,7 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "fingerprintState") return engineRef.fingerprintState || "idle";
                 if (name === "keyboardLayout" || name === "keyboardLayoutShort") return engineRef.keyboardLayout || "";
                 if (name === "keyboardLayoutFull") return engineRef.keyboardLayoutFull || "";
-                if (name === "canDismissNotif") return (typeof LockscreenConfig === "undefined" || LockscreenConfig.allowNotifDismissOnLock) ? 1 : 0;
+                if (name === "canDismissNotif") return engineRef.canDismissNotif ? 1 : 0;
                 if (name === "hasNotifImage") return 0;
                 if (name === "hasNotifAppIcon") return 0;
                 if (name === "notifUrgency") return 1;
@@ -432,7 +433,8 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "$WRONG_PASS" || name === "$CAPSLOCK" || name === "$PAM_MSG" || name === "$FAILLOCK" || name === "$POWER_ACTION" || name === "$FINGERPRINT" || name === "$KB_LAYOUT" || name === "$KB_LAYOUT_FULL" || name === "$CPU_TEMP" || name === "$GPU_TEMP" || name === "$NET_DOWN" || name === "$NET_UP" || name === "$WIFI_SSID") {
                     if (engineRef.resolveTextMacro) return engineRef.resolveTextMacro(name, c.textOverrides || null);
                 }
-                if (name === "t") return engineRef.t !== undefined ? engineRef.t : 0;
+                if (name === "t" || name === "time") return engineRef.t !== undefined ? engineRef.t : 0;
+                if (name === "millisecond") return engineRef.liveMillisecond !== undefined ? engineRef.liveMillisecond : (engineRef.millisecond !== undefined ? engineRef.millisecond : 0);
                 if (name === "mediaProgress") return engineRef.mediaProgress !== undefined ? engineRef.mediaProgress : 0;
                 if (name === "mediaPosition") return engineRef.mediaPosition !== undefined ? engineRef.mediaPosition : 0;
                 if (name === "mediaLength") return engineRef.mediaLength !== undefined ? engineRef.mediaLength : 0;
@@ -440,8 +442,8 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "isLoop") return engineRef.isLoop !== undefined ? engineRef.isLoop : 0;
                 if (name === "canNext") return engineRef.canNext ? 1 : 0;
                 if (name === "canPrev") return engineRef.canPrev ? 1 : 0;
-                if (name === "screenW") return engineRef.screenW !== undefined ? engineRef.screenW : 1920;
-                if (name === "screenH") return engineRef.screenH !== undefined ? engineRef.screenH : 1080;
+                if (name === "screenW" || name === "surfaceW") return engineRef.screenW !== undefined ? engineRef.screenW : 1920;
+                if (name === "screenH" || name === "surfaceH") return engineRef.screenH !== undefined ? engineRef.screenH : 1080;
                 if (name === "volume" || name === "audioVol") return engineRef.volume !== undefined ? engineRef.volume : 0.7;
                 if (name === "hour") return engineRef.hour !== undefined ? engineRef.hour : 0;
                 if (name === "minute") return engineRef.minute !== undefined ? engineRef.minute : 0;
@@ -457,22 +459,22 @@ function makeContext(rawCtx, engineRef) {
                 if (name === "passwordLength") return engineRef.passwordLength !== undefined ? engineRef.passwordLength : 0;
                 if (name === "isTypingPassword") return engineRef.isTypingPassword ? 1 : 0;
                 if (name === "authState") return engineRef.authState !== undefined ? engineRef.authState : "idle";
-                if (name === "cpuUsage") return engineRef.cpuUsage !== undefined ? engineRef.cpuUsage : 0;
-                if (name === "ramUsage") return engineRef.ramUsage !== undefined ? engineRef.ramUsage : 0;
-                if (name === "cpuTemp") return engineRef.cpuTemp !== undefined ? engineRef.cpuTemp : 0;
-                if (name === "gpuTemp") return engineRef.gpuTemp !== undefined ? engineRef.gpuTemp : 0;
-                if (name === "netDownKbps") return engineRef.netDownKbps !== undefined ? engineRef.netDownKbps : 0;
-                if (name === "netUpKbps") return engineRef.netUpKbps !== undefined ? engineRef.netUpKbps : 0;
+                if (name === "cpuUsage") { if (engineRef.primeSysStats) engineRef.primeSysStats(); return engineRef.cpuUsage !== undefined ? engineRef.cpuUsage : 0; }
+                if (name === "ramUsage") { if (engineRef.primeSysStats) engineRef.primeSysStats(); return engineRef.ramUsage !== undefined ? engineRef.ramUsage : 0; }
+                if (name === "cpuTemp") { if (engineRef.primeSysStats) engineRef.primeSysStats(); return engineRef.cpuTemp !== undefined ? engineRef.cpuTemp : 0; }
+                if (name === "gpuTemp") { if (engineRef.primeSysStats) engineRef.primeSysStats(); return engineRef.gpuTemp !== undefined ? engineRef.gpuTemp : 0; }
+                if (name === "netDownKbps") { if (engineRef.primeSysStats) engineRef.primeSysStats(); return engineRef.netDownKbps !== undefined ? engineRef.netDownKbps : 0; }
+                if (name === "netUpKbps") { if (engineRef.primeSysStats) engineRef.primeSysStats(); return engineRef.netUpKbps !== undefined ? engineRef.netUpKbps : 0; }
                 if (name === "isWifiConnected") return engineRef.isWifiConnected ? 1 : 0;
                 if (name === "wifiSignal") return engineRef.wifiSignal !== undefined ? engineRef.wifiSignal : 0;
                 if (name === "wifiSsid") return engineRef.wifiSsid || "";
-                if (name === "isVpnActive") return engineRef.isVpnActive ? 1 : 0;
+                if (name === "isVpnActive") { if (engineRef.primeSysStats) engineRef.primeSysStats(); return engineRef.isVpnActive ? 1 : 0; }
                 if (name === "audioPeak") {
-                    if (typeof LockEnv !== "undefined" && !LockEnv.exprUsesAudioPeak && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureAudioPeakPrimed);
+                    if (engineRef.primeAudioPeak) engineRef.primeAudioPeak();
                     return engineRef.audioPeak !== undefined ? engineRef.audioPeak : 0;
                 }
                 if (name === "audioBands") {
-                    if (typeof LockEnv !== "undefined" && !LockEnv.exprUsesAudioBands && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureAudioBandsPrimed);
+                    if (engineRef.primeAudioBands) engineRef.primeAudioBands();
                     return engineRef.audioBands || [];
                 }
 
@@ -480,105 +482,16 @@ function makeContext(rawCtx, engineRef) {
                     return engineRef.getState(name, scopeId);
                 }
             }
-            if (typeof LockEnv !== "undefined") {
-                if (name === "t") return LockEnv.t;
-                if (name === "isPlaying" || name === "isAudioPlaying") return LockEnv.isAudioPlaying ? 1 : 0;
-                if (name === "hasMedia") return LockEnv.hasMedia ? 1 : 0;
-                if (name === "hasCover") return LockEnv.hasCover ? 1 : 0;
-                if (name === "isCharging") return LockEnv.isCharging ? 1 : 0;
-                if (name === "hasBattery") return LockEnv.hasBattery ? 1 : 0;
-                if (name === "battery") return LockEnv.batteryPercentage;
-                if (name === "isCapsLock") return LockEnv.capsLockActive ? 1 : 0;
-                if (name === "isWrongPassword") return LockEnv.isWrongPassword ? 1 : 0;
-                if (name === "hasPendingPowerAction") return LockEnv.hasPendingPowerAction ? 1 : 0;
-                if (name === "pendingPowerAction") return LockEnv.pendingPowerAction || "";
-                if (name === "pamMessage") return LockEnv.pamMessage || "";
-                if (name === "lockoutSeconds") return LockEnv.lockoutSeconds || 0;
-                if (name === "fingerprintAvailable") return LockEnv.fingerprintAvailable ? 1 : 0;
-                if (name === "fingerprintScanning") return LockEnv.fingerprintScanning ? 1 : 0;
-                if (name === "fingerprintState") return LockEnv.fingerprintState || "idle";
-                if (name === "keyboardLayout" || name === "keyboardLayoutShort") return LockEnv.keyboardLayoutShort || "";
-                if (name === "keyboardLayoutFull") return LockEnv.keyboardLayoutFull || "";
-                if (name === "mediaProgress") return LockEnv.mediaProgress;
-                if (name === "mediaPosition") return LockEnv.mediaPosition;
-                if (name === "mediaLength") return LockEnv.mediaLength;
-                if (name === "isShuffle") return LockEnv.isShuffle;
-                if (name === "isLoop") return LockEnv.isLoop;
-                if (name === "canNext") return LockEnv.canNext ? 1 : 0;
-                if (name === "canPrev") return LockEnv.canPrev ? 1 : 0;
-                if (name === "screenW") return LockEnv.screenW;
-                if (name === "screenH") return LockEnv.screenH;
-                if (name === "volume" || name === "audioVol") return LockEnv.volume;
-                if (name === "hour") return LockEnv.hour;
-                if (name === "minute") return LockEnv.minute;
-                if (name === "second") return LockEnv.second;
-                if (name === "isMuted") return LockEnv.isMuted ? 1 : 0;
-                if (name === "isRecording") return LockEnv.isRecording ? 1 : 0;
-                if (name === "isMicActive") return LockEnv.isMicActive ? 1 : 0;
-                if (name === "notifCount") return LockEnv.notifCount;
-                if (name === "isDnd") return LockEnv.isDnd ? 1 : 0;
-                if (name === "isNight") return LockEnv.isNight ? 1 : 0;
-                if (name === "dayProgress") return LockEnv.dayProgress;
-                if (name === "weatherTemp") return LockEnv.weatherTemp;
-                if (name === "passwordLength") return LockEnv.passwordLength;
-                if (name === "isTypingPassword") return LockEnv.isTypingPassword ? 1 : 0;
-                if (name === "authState") return LockEnv.authState;
-                if (name === "cpuUsage") {
-                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
-                    return LockEnv.cpuUsage;
-                }
-                if (name === "ramUsage") {
-                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
-                    return LockEnv.ramUsage;
-                }
-                if (name === "cpuTemp") {
-                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
-                    return LockEnv.cpuTemp;
-                }
-                if (name === "gpuTemp") {
-                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
-                    return LockEnv.gpuTemp;
-                }
-                if (name === "netDownKbps") {
-                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
-                    return LockEnv.netDownKbps;
-                }
-                if (name === "netUpKbps") {
-                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
-                    return LockEnv.netUpKbps;
-                }
-                if (name === "isWifiConnected") return LockEnv.isWifiConnected ? 1 : 0;
-                if (name === "wifiSignal") return LockEnv.wifiSignal;
-                if (name === "wifiSsid") return LockEnv.wifiSsid || "";
-                if (name === "isVpnActive") {
-                    if (!LockEnv.exprUsesSysStats && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureSysStatsPrimed);
-                    return LockEnv.isVpnActive ? 1 : 0;
-                }
-                if (name === "audioPeak") {
-                    if (!LockEnv.exprUsesAudioPeak && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureAudioPeakPrimed);
-                    return LockEnv.audioPeak;
-                }
-                if (name === "audioBands") {
-                    if (!LockEnv.exprUsesAudioBands && typeof Qt !== "undefined" && Qt.callLater) Qt.callLater(LockEnv.ensureAudioBandsPrimed);
-                    return LockEnv.audioBands;
-                }
-            }
-            if (typeof LockClock !== "undefined" && name === "t") {
-                return LockClock.t;
-            }
             if (c.hasState && typeof c.hasState === "function" && c.hasState(name, scopeId)) {
                 return c.getState(name, scopeId);
             }
             if (!isQmlObj && c.state && typeof c.state === "object" && Object.prototype.hasOwnProperty.call(c.state, name)) {
                 return c.state[name];
             }
-            if (typeof LockStateStore !== "undefined" && LockStateStore.has && LockStateStore.has(name, scopeId)) {
-                return LockStateStore.get(name, scopeId);
-            }
             if (name === "baseValue") return c.baseValue !== undefined ? c.baseValue : 0;
             if (name === "isHovered") return (c.isWidgetHovered ?? c.isHovered ?? false) ? 1 : 0;
             if (name === "isPressed") return (c.isWidgetPressed ?? c.isPressed ?? false) ? 1 : 0;
-            if (name === "canDismissNotif") return (typeof LockscreenConfig === "undefined" || LockscreenConfig.allowNotifDismissOnLock) ? 1 : 0;
+            if (name === "canDismissNotif") return (engineRef && engineRef.canDismissNotif !== undefined) ? (engineRef.canDismissNotif ? 1 : 0) : 1;
             if (name === "hasNotifImage" || name === "hasNotifAppIcon" || name === "notifIndex") return 0;
             if (name === "notifUrgency") return 1;
             if (name === "audioPeak" || name === "cpuTemp" || name === "gpuTemp" || name === "netDownKbps" || name === "netUpKbps" || name === "wifiSignal" || name === "isWifiConnected" || name === "isVpnActive") return 0;
@@ -586,7 +499,7 @@ function makeContext(rawCtx, engineRef) {
             if (name === "audioBands") return [];
 
             if (!_warnedIdentifiers.has(name)) {
-                _warnedIdentifiers.add(name);
+                if (_warnedIdentifiers.size < 500) _warnedIdentifiers.add(name);
                 console.warn("[LockExprCore] Identificador no reconocido:", name, "(asumiendo 0)");
             }
             return 0;
@@ -613,9 +526,9 @@ function nodeToString(node) {
         case "unary":
             return node.op + nodeToString(node.expr);
         case "binary":
-            return nodeToString(node.left) + " " + node.op + " " + nodeToString(node.right);
+            return "(" + nodeToString(node.left) + " " + node.op + " " + nodeToString(node.right) + ")";
         case "ternary":
-            return nodeToString(node.cond) + " ? " + nodeToString(node.consequent) + " : " + nodeToString(node.alternate);
+            return "(" + nodeToString(node.cond) + " ? " + nodeToString(node.consequent) + " : " + nodeToString(node.alternate) + ")";
         case "call":
             return node.name + "(" + (node.args ? node.args.map(nodeToString).join(", ") : "") + ")";
         default:
@@ -644,7 +557,7 @@ function evalDefaultFunction(name, argNodes, ctx) {
         var key = scopeId + "|" + condStr + "|" + normMotion + "|" + delayMs;
 
         if (ctx && ctx.engineRef && typeof ctx.engineRef.getAnimSlotValue === "function") {
-            var liveVal = ctx.engineRef.getAnimSlotValue(scopeId, condStr, normMotion, delayMs);
+            var liveVal = ctx.engineRef.getAnimSlotValue(scopeId, condStr, normMotion, delayMs, ctx.rawCtx);
             if (liveVal !== undefined) return liveVal;
         }
 
@@ -675,7 +588,7 @@ function evalDefaultFunction(name, argNodes, ctx) {
 
         var tVal = undefined;
         if (ctx && ctx.engineRef && typeof ctx.engineRef.getAnimSlotValue === "function") {
-            tVal = ctx.engineRef.getAnimSlotValue(mScopeId, mCondStr, mNormMotion, mDelayMs);
+            tVal = ctx.engineRef.getAnimSlotValue(mScopeId, mCondStr, mNormMotion, mDelayMs, ctx.rawCtx);
         }
         if (tVal === undefined && typeof LockAnimSlots !== "undefined" && LockAnimSlots.slotsByKey) {
             if (LockAnimSlots.slotsByKey[mKey]) {
@@ -902,12 +815,13 @@ function evalDefaultFunction(name, argNodes, ctx) {
     // Funciones matemáticas adicionales de la Fase 5
     if (fn === "floor") return Math.floor(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0);
     if (fn === "ceil") return Math.ceil(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0);
-    if (fn === "sqrt") return Math.sqrt(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0);
+    if (fn === "sqrt") return Math.sqrt(Math.max(0, Number(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0) || 0));
     if (fn === "sign") return Math.sign(argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0);
     if (fn === "pow") {
         var b = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
         var e = argNodes.length > 1 ? evaluate(argNodes[1], ctx) : 1;
-        return Math.pow(b, e);
+        var pr = Math.pow(b, e);
+        return isFinite(pr) ? pr : 0;
     }
     if (fn === "mod") {
         var ma = argNodes.length > 0 ? evaluate(argNodes[0], ctx) : 0;
@@ -1010,11 +924,11 @@ function evalDefaultFunction(name, argNodes, ctx) {
         var bMax = argNodes.length > 2 ? Number(evaluate(argNodes[2], ctx)) : 1.0;
         if (isNaN(bMin)) bMin = 0.0;
         if (isNaN(bMax)) bMax = 1.0;
-        if (typeof LockEnv !== "undefined") {
-            if (!LockEnv.exprUsesAudioBands && typeof Qt !== "undefined" && Qt.callLater) {
-                Qt.callLater(LockEnv.ensureAudioBandsPrimed);
+        if (ctx && ctx.engineRef) {
+            if (ctx.engineRef.primeAudioBands) ctx.engineRef.primeAudioBands();
+            if (typeof ctx.engineRef.audioBand === "function") {
+                return ctx.engineRef.audioBand(bIdx, bMin, bMax);
             }
-            return LockEnv.audioBand(bIdx, bMin, bMax);
         }
         var rawBands = (ctx && typeof ctx.get === "function") ? ctx.get("audioBands") : null;
         if (Array.isArray(rawBands) && bIdx < rawBands.length) {
@@ -1034,10 +948,6 @@ function evalDefaultFunction(name, argNodes, ctx) {
             var sName = (ctx.rawCtx && ctx.rawCtx.screenName) ? ctx.rawCtx.screenName : (ctx.screenName || "");
             var liveProp = ctx.engineRef.readElementProp(pAlias, pName, sName);
             if (liveProp !== undefined) return liveProp;
-        }
-        if (typeof LockElementRegistry !== "undefined") {
-            var regScreen = (ctx && ctx.rawCtx && ctx.rawCtx.screenName) ? ctx.rawCtx.screenName : (ctx && ctx.screenName ? ctx.screenName : "");
-            return LockElementRegistry.readProp(pAlias, pName, regScreen);
         }
         if (ctx && ctx.getProp && typeof ctx.getProp === "function") {
             return ctx.getProp(pAlias, pName);
@@ -1067,8 +977,14 @@ function evaluateFnCall(name, argNodes, ctx) {
     return evalDefaultFunction(name, argNodes, ctx);
 }
 
+var _easeNameCache = {};
 function evaluateEase(easingName, t) {
-    var name = (easingName || "linear").toLowerCase().replace(/[^a-z]/g, "");
+    var rawName = easingName || "linear";
+    var name = _easeNameCache[rawName];
+    if (name === undefined) {
+        name = String(rawName).toLowerCase().replace(/[^a-z]/g, "");
+        _easeNameCache[rawName] = name;
+    }
     var x = Math.max(0, Math.min(1, Number(t) || 0));
 
     if (name === "linear") return x;
@@ -1206,7 +1122,7 @@ function evaluate(ast, ctx) {
 function isCadExpr(str) {
     if (!str || typeof str !== "string") return false;
     var s = str.trim();
-    if (/^(\+=|-=|\*=|\/=|[-+*\/])\s*[\d.]+$/.test(s)) return true;
+    if (/^(\+=|-=|\*=|\/=|[+*\/]|-\s+)\s*[\d.]+$/.test(s)) return true;
     return false;
 }
 
@@ -1258,16 +1174,10 @@ function evalCad(str, currentVal, from, to) {
  * Interfaz pública principal: evalúa cualquier nodo o expresión numérica
  */
 function evalNode(nodeOrStr, contextObj, engineRef) {
-    if (typeof nodeOrStr === "number") return nodeOrStr;
+    if (typeof nodeOrStr === "number") return isFinite(nodeOrStr) ? nodeOrStr : 0;
     if (!nodeOrStr || typeof nodeOrStr !== "string") return 0;
     var s = nodeOrStr.trim();
     if (s === "") return 0;
-
-    // Atajos CAD explícitos relativos
-    if (isCadExpr(s)) {
-        var curVal = (contextObj && contextObj.baseValue !== undefined) ? contextObj.baseValue : 0;
-        return evalCad(s, curVal);
-    }
 
     var ast = parse(s);
     if (!ast) {
@@ -1277,7 +1187,8 @@ function evalNode(nodeOrStr, contextObj, engineRef) {
 
     var ctx = makeContext(contextObj, engineRef);
     var res = evaluate(ast, ctx);
-    return (typeof res === "number") ? res : (Number(res) || 0);
+    var numRes = (typeof res === "number") ? res : Number(res);
+    return (!isNaN(numRes) && isFinite(numRes)) ? numRes : 0;
 }
 
 /**

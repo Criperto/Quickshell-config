@@ -24,6 +24,9 @@ Item {
     /** Color de reserva para formas sin color asignado */
     property color fallbackColor: "#ffffff"
 
+    /** Límite de profundidad recursiva para evitar ciclos infinitos */
+    property int depth: 0
+
     implicitWidth: glyphWidth
     implicitHeight: glyphHeight
 
@@ -141,10 +144,11 @@ Item {
                 Loader {
                     id: childLoader
                     anchors.fill: parent
-                    source: childData.type === "group" ? "CompositeGlyphRenderer.qml" : ""
+                    source: (childData.type === "group" && root.depth < 8) ? "CompositeGlyphRenderer.qml" : ""
                     sourceComponent: childData.type !== "group" ? microShapeComponent : undefined
                     onLoaded: {
-                        if (childData.type === "group" && item) {
+                        if (childData.type === "group" && root.depth < 8 && item) {
+                            item.depth = root.depth + 1
                             item.groupData = childData
                             item.stateRef = root.stateRef
                             item.scopeId = Qt.binding(function() { return root.scopeId })

@@ -9,6 +9,7 @@ QtObject {
         "clock": "clock",
         "date": "clock",
         "custom_text": "clock",
+        "group": "group",
         "shape": "shape",
         "battery": "battery",
         "media": "media",
@@ -156,10 +157,10 @@ QtObject {
 
     function getVisualGraphicDimensions(obj) {
         if (!obj) return { width: 100, height: 100 }
-        var bw = (obj.activeContentWidth > 0 ? obj.activeContentWidth : (obj.baseWidth || 200))
-        var bh = (obj.activeContentHeight > 0 ? obj.activeContentHeight : (obj.baseHeight || 100))
-        var sx = (obj.scaleX || 1.0) * (obj.uniformScale || 1.0)
-        var sy = (obj.scaleY || 1.0) * (obj.uniformScale || 1.0)
+        var bw = (obj.activeContentWidth > 0 ? obj.activeContentWidth : (obj.baseWidth ?? 200))
+        var bh = (obj.activeContentHeight > 0 ? obj.activeContentHeight : (obj.baseHeight ?? 100))
+        var sx = (obj.scaleX ?? 1.0) * (obj.uniformScale ?? 1.0)
+        var sy = (obj.scaleY ?? 1.0) * (obj.uniformScale ?? 1.0)
         var w = Math.max(10, bw * sx)
         var h = Math.max(10, bh * sy)
 

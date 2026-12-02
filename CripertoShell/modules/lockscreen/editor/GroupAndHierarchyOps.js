@@ -361,6 +361,13 @@ function ungroupObject(objects, groupId, sW, sH, stateRef, LockGeometry) {
                 o.groupOffsetY = null
                 o.responsiveScale = grp.responsiveScale ?? true
                 o.scaleMode = grp.scaleMode ?? "fitMin"
+                if (o.positionMode === "anchor") {
+                    var ax = (o.anchorX !== undefined && o.anchorX !== null) ? Number(o.anchorX) : 0.5
+                    var ay = (o.anchorY !== undefined && o.anchorY !== null) ? Number(o.anchorY) : 0.5
+                    var uMonScale = LockGeometry.getEffectiveMonitorScale(o, null, sW, sH, stateRef)
+                    o.anchorOffsetX = Number(((absX - ax * sW) / uMonScale).toFixed(1))
+                    o.anchorOffsetY = Number(((absY - ay * sH) / uMonScale).toFixed(1))
+                }
             }
             o.scaleX = Number(((o.scaleX ?? 1.0) * (grp.scaleX ?? 1.0)).toFixed(3))
             o.scaleY = Number(((o.scaleY ?? 1.0) * (grp.scaleY ?? 1.0)).toFixed(3))

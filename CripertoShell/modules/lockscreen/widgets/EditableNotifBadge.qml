@@ -94,7 +94,7 @@ WidgetWrapper {
 
         Loader {
             anchors.fill: parent
-            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            active: root.visible && !root.collapsedOut && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
                 anchors.fill: parent
                 shapeMode: 0.0

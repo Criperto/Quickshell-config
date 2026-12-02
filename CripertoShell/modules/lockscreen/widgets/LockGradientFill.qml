@@ -7,6 +7,7 @@ Item {
     id: root
 
     property var gradientData: null
+    property bool active: true
 
     // Dummy 2x2 como textura GPU real para cumplir binding = 1 sin nullptr en RHI cuando useSourceAlpha == 0.0
     Rectangle {
@@ -15,7 +16,7 @@ Item {
         height: 2
         color: "#ffffff"
         visible: false
-        layer.enabled: true
+        layer.enabled: root.active
         layer.textureSize: Qt.size(2, 2)
     }
 

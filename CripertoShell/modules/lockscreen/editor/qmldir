@@ -19,3 +19,4 @@ AddWidgetPopover 1.0 AddWidgetPopover.qml
 LayerRowDelegate 1.0 LayerRowDelegate.qml
 ExpressionBuilderPopover 1.0 ExpressionBuilderPopover.qml
 ShortcutsOverlayModal 1.0 ShortcutsOverlayModal.qml
+AnchorVisualizer 1.0 AnchorVisualizer.qml

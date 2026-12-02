@@ -77,6 +77,7 @@ Item {
     property bool _cavaPipewire: false
     property string _cpuTempPath: ""
     property string _gpuTempPath: ""
+    readonly property var _zeroBands: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
     property var _cavaBands: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 
     readonly property bool _wantAudioPeak: lockActive && !gamemodeActive && isAudioPlaying
@@ -112,7 +113,7 @@ Item {
             sensorProbeProc.running = true
         }
         if (!_wantCava) {
-            env._cavaBands = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+            env._cavaBands = env._zeroBands
         }
     }
 
@@ -248,7 +249,6 @@ Item {
         interval: 2000
         repeat: true
         running: env._pollSysStats
-        triggeredOnStart: true
         onTriggered: env.refreshSysStats()
     }
 
@@ -474,7 +474,7 @@ Item {
         }
         var pk = env.audioPeak
         if (pk <= 0.001 && !env.audioSimPulse && simOverrides.audioPeak === undefined) {
-            return [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+            return env._zeroBands
         }
         var ph = (env.audioSimPulse || (env._wantCava && env._probeRan && !env._cavaAvailable)) ? env._simAudioWavePhase : (env.t * 5.0)
         var arr = new Array(16)
@@ -533,6 +533,8 @@ Item {
         }
     }
 
+    property string _lastIpcNotifsRaw: ""
+
     Process {
         id: notifIpcProc
         command: ["qs", "-c", "CripertoShell", "ipc", "call", "shell", "getLockNotifications"]
@@ -541,7 +543,8 @@ Item {
         onExited: (code, status) => {
             if (code !== 0) return
             var raw = (notifIpcCollector.text || "").trim()
-            if (!raw) return
+            if (!raw || raw === env._lastIpcNotifsRaw) return
+            env._lastIpcNotifsRaw = raw
             // Unwrap possible JSON string quoting if IPC wrapped output
             try {
                 var parsed = JSON.parse(raw)
@@ -585,6 +588,7 @@ Item {
         for (var i = 0; i < cur.length; i++) {
             if (cur[i] && String(cur[i].notifId) !== nStr) next.push(cur[i])
         }
+        env._lastIpcNotifsRaw = ""
         env._ipcNotifs = next
         Quickshell.execDetached(["qs", "-c", "CripertoShell", "ipc", "call", "shell", "dismissNotification", nStr])
     }
@@ -594,6 +598,7 @@ Item {
             NotificationStore.clearAll()
             return
         }
+        env._lastIpcNotifsRaw = ""
         env._ipcNotifs = []
         Quickshell.execDetached(["qs", "-c", "CripertoShell", "ipc", "call", "shell", "clearAllNotifications"])
     }
@@ -656,7 +661,7 @@ Item {
     readonly property real masterVolume: {
         if (simOverrides.volume !== undefined) return Number(simOverrides.volume)
         if (simOverrides.masterVolume !== undefined) return Number(simOverrides.masterVolume)
-        return (typeof AudioConfig !== "undefined" && AudioConfig.masterVolume !== undefined) ? AudioConfig.masterVolume : 0.7
+        return (typeof OsdManager !== "undefined" && OsdManager.volume !== undefined) ? Number(OsdManager.volume) : 0.7
     }
     readonly property real volume: masterVolume
 
@@ -810,11 +815,11 @@ Item {
         }
         var objects = Array.isArray(presetOrObjects) ? presetOrObjects : (presetOrObjects.objects || [])
         var mediaRe = /\b(mediaProgress|mediaPosition|mediaLength)\b/
-        var contRe = /(?:\b(?:t|millisecond)\b|\b(?:spin|pulse|osc|wave|wiggle|pingpong|saw|triangle)\s*\(|\btime(?:Second|Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\))/i
+        var contRe = /(?:\b(?:t|time|millisecond)\b|\b(?:spin|pulse|osc|wave|wiggle|pingpong|saw|triangle)\s*\(|\btime(?:Second|Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\))/i
         var secRe = /(?:\b(?:second|millisecond|dayProgress)\b|\btimeSecond\s*\(|\btime(?:Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\)|\$DATETIME\b|\$SECOND\b)/i
         var sysRe = /\b(cpuUsage|ramUsage|cpuTemp|gpuTemp|netDownKbps|netUpKbps|isVpnActive)\b|\$(CPU|RAM|UPTIME|CPU_TEMP|GPU_TEMP|NET_DOWN|NET_UP)\b/
-        var pkRe = /\baudioPeak\b/
-        var bandRe = /\b(audioBand|audioBands)\b/
+        var pkRe = /\baudioPeak\b/i
+        var bandRe = /\b(audioBand|audioBands)\b/i
 
         var wantMedia = false
         var wantCont = false
@@ -835,7 +840,8 @@ Item {
 
         for (var i = 0; i < objects.length; i++) {
             var obj = objects[i]
-            if (!obj) continue
+            if (!obj || obj.visible === false) continue
+            if (obj.type === "media" || obj.type === "media_position") wantMedia = true
             if (obj.type === "progress_widget") {
                 var psrc = (obj.progressSource !== undefined && obj.progressSource !== null) ? String(obj.progressSource) : "mediaProgress"
                 if (psrc === "mediaProgress") wantMedia = true

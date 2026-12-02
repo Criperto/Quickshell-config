@@ -30,14 +30,22 @@ WidgetWrapper {
         return Boolean(effectiveData.hideWhenEmpty)
     }
 
+    readonly property var _effectiveNotif: notifContext
+        ? notifContext
+        : ((LockEnv.lockNotifications && LockEnv.lockNotifications.length > 0) ? LockEnv.lockNotifications[0] : null)
+
     readonly property string rawSourceUrl: {
-        if (notifContext) {
+        var ctx = root._effectiveNotif
+        if (ctx) {
             if (notifImageRole === "image") {
-                var img = String(notifContext.imgSrc || "")
+                var img = String(ctx.imgSrc || "")
                 if (img === "") return ""
+                if (img.startsWith("image://qsimage/") && typeof NotificationStore !== "undefined" && NotificationStore.isSecondaryProcess) {
+                    return ""
+                }
                 return img.startsWith("/") ? ("file://" + img) : img
             }
-            var appIc = String(notifContext.appIcon || "")
+            var appIc = String(ctx.appIcon || "")
             if (appIc !== "" && typeof NotificationStore !== "undefined" && NotificationStore.resolveIconUrl) {
                 return String(NotificationStore.resolveIconUrl(appIc) || "")
             }
@@ -46,7 +54,7 @@ WidgetWrapper {
         return ""
     }
 
-    readonly property bool hasResolvedImage: rawSourceUrl !== ""
+    readonly property bool hasResolvedImage: rawSourceUrl !== "" && notifImgItem.status !== Image.Error
     readonly property bool hiddenEmpty: !root.isEditMode && root.hideWhenEmpty && !root.hasResolvedImage
 
     readonly property real cornerRad: {
@@ -95,6 +103,7 @@ WidgetWrapper {
             color: root.hasResolvedImage && root.notifImageRole === "image" ? "transparent" : root.bgCol
 
             Image {
+                id: notifImgItem
                 anchors.fill: parent
                 anchors.margins: root.notifImageRole === "image" ? 0 : Math.max(2, Math.round(root.contentHeight * 0.16))
                 visible: root.hasResolvedImage

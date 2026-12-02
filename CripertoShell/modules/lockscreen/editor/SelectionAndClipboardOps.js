@@ -64,6 +64,10 @@ function computePastePlan(clipboardObjects, objects, canAddObjectTypeFn, isArray
         } else {
             item.posX_ratio = Math.min(0.95, (item.posX_ratio ?? 0.5) + 0.03)
             item.posY_ratio = Math.min(0.95, (item.posY_ratio ?? 0.5) + 0.03)
+            if (item.positionMode === "anchor") {
+                item.anchorOffsetX = Number(((item.anchorOffsetX ?? 0) + 24).toFixed(1))
+                item.anchorOffsetY = Number(((item.anchorOffsetY ?? 0) + 24).toFixed(1))
+            }
         }
 
         if (item.type === "group" && item.childrenIds) {

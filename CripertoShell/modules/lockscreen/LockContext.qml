@@ -20,6 +20,7 @@ Scope {
 	property bool unlockSuccess: false
 	property bool _completedUnlock: false
 	property bool testMode: false
+	property bool active: true
 	property bool capsLockActive: (typeof OsdManager !== "undefined") ? OsdManager.capsOn : false
 	property bool isDimmed: false
 
@@ -175,17 +176,34 @@ Scope {
 		cacheFile.reload()
 		typeFile.reload()
 		if (typeof LockStateStore !== "undefined") LockStateStore.reset()
+		if (typeof LockActions !== "undefined") LockActions.cancelAll()
 		if (typeof LockBenchmark !== "undefined") LockBenchmark.reset()
 		if (typeof LockClock !== "undefined") LockClock.reset()
-		root.probeFingerprint()
+		if (root.active && !root.testMode) root.probeFingerprint()
 		root._emitReadyOnce("embedded")
+	}
+
+	onActiveChanged: {
+		if (!root.active) {
+			unlockFallbackTimer.stop()
+			pendingPowerTimeoutTimer.stop()
+			fpRetryTimer.stop()
+			lockoutTimer.stop()
+			if (fpDeviceProc.running) fpDeviceProc.running = false
+			if (fpListProc.running) fpListProc.running = false
+			if (pam.active) pam.abort()
+			if (fprintPam.active) fprintPam.abort()
+			if (typeof LockActions !== "undefined") LockActions.cancelAll()
+			root.fingerprintScanning = false
+			root.currentText = ""
+		}
 	}
 
 	Component.onCompleted: {
 		root.activeScreen = resolveInitialScreen()
 		root.wallpaperPath = root._resolveWallpaper()
 		LockBenchmark.log("LockContext", "Completed - ActiveScreen: " + (root.activeScreen ? root.activeScreen.name : "null") + " - Wallpaper: " + root.wallpaperPath)
-		root.probeFingerprint()
+		if (root.active && !root.testMode) root.probeFingerprint()
 		root._emitReadyOnce(root.testMode ? "testMode" : "immediate")
 	}
 
@@ -322,7 +340,7 @@ Scope {
 	}
 
 	function probeFingerprint() {
-		if (root.testMode || !root.fingerprintEnabled) {
+		if (!root.active || root.testMode || !root.fingerprintEnabled) {
 			root._fpHardwareAvailable = false
 			root._fpEnrolledCount = 0
 			root.fingerprintState = "unavailable"
@@ -334,14 +352,14 @@ Scope {
 	}
 
 	function _maybeAutoStartFingerprint() {
-		if (root.testMode || root._fpAutoStartedThisLock || root.unlockSuccess || root._completedUnlock) return
+		if (!root.active || root.testMode || root._fpAutoStartedThisLock || root.unlockSuccess || root._completedUnlock) return
 		if (!root.fingerprintAvailable || root.fingerprintScanning || fprintPam.active) return
 		root._fpAutoStartedThisLock = true
 		root.triggerFingerprintScan()
 	}
 
 	function triggerFingerprintScan() {
-		if (root.testMode || !root.fingerprintAvailable || root.unlockSuccess || root._completedUnlock) return
+		if (!root.active || root.testMode || !root.fingerprintAvailable || root.unlockSuccess || root._completedUnlock) return
 		if (root.fingerprintScanning || fprintPam.active) return
 		fpRetryTimer.stop()
 		root.fingerprintScanning = true
@@ -462,6 +480,7 @@ Scope {
 		pendingPowerTimeoutTimer.stop()
 		fpRetryTimer.stop()
 		lockoutTimer.stop()
+		if (typeof LockActions !== "undefined") LockActions.cancelAll()
 		if (!fromFingerprint && fprintPam.active) {
 			fprintPam.abort()
 		}

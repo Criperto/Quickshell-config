@@ -19,14 +19,15 @@ Item {
         AnimSlot {}
     }
 
-    function createSlot(slotKey, normCond, resolvedMotion, delayMsVal, scopeId) {
+    function createSlot(slotKey, normCond, resolvedMotion, delayMsVal, scopeId, extraCtxVal) {
         if (animSlots.slotsByKey[slotKey]) return animSlots.slotsByKey[slotKey]
         var slot = animSlotComponent.createObject(animSlots, {
             key: slotKey,
             cond: normCond,
             motion: resolvedMotion,
             delayMs: delayMsVal,
-            scopeId: scopeId
+            scopeId: scopeId,
+            extraCtx: extraCtxVal || null
         })
         if (slot) {
             animSlots.slotsByKey[slotKey] = slot
@@ -34,7 +35,9 @@ Item {
         return slot
     }
 
-    function getOrCreateValue(scopeId, condStr, rawMotion, delayMs) {
+    readonly property var _reScopedCond: /\b(?:isHovered|isPressed|isWidgetHovered|isWidgetPressed|isPortrait|screenW|screenH|surfaceW|surfaceH|aspectRatio|isFocusedScreen|baseValue)\b/
+
+    function getOrCreateValue(scopeId, condStr, rawMotion, delayMs, extraCtx) {
         var normMotion = (rawMotion || "spring").trim()
         if ((normMotion.startsWith('"') && normMotion.endsWith('"')) || (normMotion.startsWith("'") && normMotion.endsWith("'"))) {
             normMotion = normMotion.slice(1, -1).trim()
@@ -43,10 +46,17 @@ Item {
         var normCond = (condStr || "").trim()
         var d = parseInt(delayMs) || 0
         var sId = scopeId || "@"
-        var slotKey = sId + "|" + normCond + "|" + normMotion + "|" + d
+        var isInstScoped = Boolean(extraCtx && _reScopedCond.test(normCond))
+        var instKey = isInstScoped
+            ? (String(extraCtx.objId || extraCtx.elementId || "") + "@" + String(extraCtx.screenName || ""))
+            : ""
+        var slotKey = (instKey ? (sId + "#" + instKey) : sId) + "|" + normCond + "|" + normMotion + "|" + d
 
         var slot = animSlots.slotsByKey[slotKey]
         if (slot) {
+            if (isInstScoped && slot.extraCtx !== extraCtx) {
+                slot.extraCtx = extraCtx
+            }
             return slot.value
         }
 
@@ -54,7 +64,7 @@ Item {
         if (resolvedMotion && resolvedMotion.kind === "spring") {
             resolvedMotion.epsilon = Math.min(0.0015, resolvedMotion.epsilon || 0.0015)
         }
-        slot = createSlot(slotKey, normCond, resolvedMotion, d, sId)
+        slot = createSlot(slotKey, normCond, resolvedMotion, d, sId, isInstScoped ? extraCtx : null)
         return slot ? slot.value : 0.0
     }
 

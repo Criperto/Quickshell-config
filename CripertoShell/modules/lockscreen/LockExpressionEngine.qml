@@ -22,6 +22,9 @@ Item {
     readonly property real batteryLevel: LockEnv.batteryPercentage
     property var lockContext: null
     readonly property bool isCapsLock: {
+        if (LockEnv.hasSimOverride("isCapsLock")) {
+            return Boolean(LockEnv.simOverrides.isCapsLock)
+        }
         if (lockContext && lockContext.capsLockActive !== undefined) {
             return Boolean(lockContext.capsLockActive)
         }
@@ -61,6 +64,18 @@ Item {
     readonly property int minute: LockEnv.minute
     readonly property real second: LockEnv.second
     readonly property real millisecond: LockEnv.millisecond
+    readonly property real liveMillisecond: LockEnv.hasSimOverride("millisecond")
+        ? LockEnv.millisecond
+        : ((LockEnv.t >= 0 && LockClock.running) ? new Date().getMilliseconds() : LockEnv.millisecond)
+    readonly property bool canDismissNotif: (typeof LockscreenConfig === "undefined" || LockscreenConfig.allowNotifDismissOnLock === true)
+
+    function primeSysStats() { if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed) }
+    function primeAudioPeak() { if (!LockEnv.exprUsesAudioPeak) Qt.callLater(LockEnv.ensureAudioPeakPrimed) }
+    function primeAudioBands() { if (!LockEnv.exprUsesAudioBands) Qt.callLater(LockEnv.ensureAudioBandsPrimed) }
+    function audioBand(idx, lo, hi) { return LockEnv.audioBand(idx, lo, hi) }
+    function readElementProp(alias, propName, sName) {
+        return (typeof LockElementRegistry !== "undefined") ? LockElementRegistry.readProp(alias, propName, sName) : 0
+    }
     readonly property bool isMuted: LockEnv.isMuted
     readonly property bool isRecording: LockEnv.isRecording
     readonly property bool isMicActive: LockEnv.isMicActive
@@ -139,6 +154,7 @@ Item {
     onIsMutedChanged: contextRevision++
     onIsRecordingChanged: contextRevision++
     onIsMicActiveChanged: contextRevision++
+    onVolumeChanged: contextRevision++
     onNotifCountChanged: contextRevision++
     onIsDndChanged: contextRevision++
     onIsNightChanged: contextRevision++
@@ -266,8 +282,8 @@ Item {
 
     readonly property var _knownFunctions: LockFunctions.getKnownMap()
     readonly property var _knownColors: ({
-        "accent": true, "text": true, "background": true, "surface": true,
-        "muted": true, "border": true, "white": true, "black": true,
+        "accent": true, "mediaaccent": true, "text": true, "background": true, "surface": true,
+        "muted": true, "subtext": true, "border": true, "white": true, "black": true,
         "warning": true, "danger": true, "success": true,
         "color0": true, "color1": true, "color2": true, "color3": true,
         "color4": true, "color5": true, "color6": true, "color7": true,
@@ -442,9 +458,9 @@ Item {
         if (!str || typeof str !== "string") return currentVal
         var s = str.trim()
 
-        if (s.startsWith("-") && !/^-\d/.test(s) && !s.startsWith("-=")) {
+        if (s.startsWith("-") && !s.startsWith("-=")) {
             var negVal = parseFloat(s.substring(1))
-            if (from !== undefined && from >= 0) {
+            if (!/^-\d/.test(s) && from !== undefined && from >= 0) {
                 return isNaN(negVal) ? currentVal : (currentVal - negVal)
             }
             return isNaN(negVal) ? currentVal : -negVal
@@ -517,6 +533,7 @@ Item {
                 cur += c
             } else if (c === ')') {
                 depth--
+                if (depth < 0) return null
                 cur += c
             } else if (c === ',' && depth === 0) {
                 args.push(cur.trim())
@@ -580,16 +597,9 @@ Item {
         return (typeof LockStateStore !== "undefined") ? LockStateStore.get(name, scopeId) : 0
     }
 
-    function getAnimSlotValue(scopeId, condStr, motionStr, delayMs) {
+    function getAnimSlotValue(scopeId, condStr, motionStr, delayMs, extraCtx) {
         if (typeof LockAnimSlots !== "undefined" && typeof LockAnimSlots.getOrCreateValue === "function") {
-            return LockAnimSlots.getOrCreateValue(scopeId, condStr, motionStr, delayMs)
-        }
-        return undefined
-    }
-
-    function readElementProp(alias, propName, screenName) {
-        if (typeof LockElementRegistry !== "undefined" && typeof LockElementRegistry.readProp === "function") {
-            return LockElementRegistry.readProp(alias, propName, screenName)
+            return LockAnimSlots.getOrCreateValue(scopeId, condStr, motionStr, delayMs, extraCtx)
         }
         return undefined
     }
@@ -746,6 +756,9 @@ Item {
         if (_springPresets[lower]) {
             var sp = _springPresets[lower]
             return { kind: "spring", type: Easing.OutCubic, spring: sp.k, damping: sp.d, mass: 1.0, epsilon: defaultEps, modulus: 0 }
+        }
+        if (/^\d+(?:\.\d+)?$/.test(lower)) {
+            return { kind: "ease", duration: Math.max(10, Math.round(Number(lower))), type: Easing.OutCubic, bezierCurve: [] }
         }
 
         var springMatch = s.match(/^(?:spring|springsmooth|springsoft|springsnappy|springbouncy)\s*\((.*)\)$/i)
@@ -1045,7 +1058,8 @@ Item {
             out = out.split("$ARTIST").join(ar)
         }
         if (out.indexOf("$WEATHER_TEMP") !== -1) {
-            var wt = LockEnv.currentTemperature ? (LockEnv.currentTemperature + "°") : "--°"
+            var wtNum = Number(LockEnv.currentTemperature)
+            var wt = (LockEnv.currentTemperature !== null && LockEnv.currentTemperature !== undefined && !isNaN(wtNum)) ? (wtNum + "°") : "--°"
             out = out.split("$WEATHER_TEMP").join(wt)
         }
         if (out.indexOf("$WEATHER_DESC") !== -1) {
@@ -1083,6 +1097,10 @@ Item {
         if (out.indexOf("$NOTIFS") !== -1) {
             out = out.split("$NOTIFS").join(String(LockEnv.notifCount))
         }
+        if (out.indexOf("$CPU_TEMP") !== -1) {
+            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
+            out = out.split("$CPU_TEMP").join(Math.round(LockEnv.cpuTemp) + "°C")
+        }
         if (out.indexOf("$CPU") !== -1) {
             if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
             out = out.split("$CPU").join(Math.round(LockEnv.cpuUsage) + "%")
@@ -1090,10 +1108,6 @@ Item {
         if (out.indexOf("$RAM") !== -1) {
             if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
             out = out.split("$RAM").join(Math.round(LockEnv.ramUsage) + "%")
-        }
-        if (out.indexOf("$CPU_TEMP") !== -1) {
-            if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)
-            out = out.split("$CPU_TEMP").join(Math.round(LockEnv.cpuTemp) + "°C")
         }
         if (out.indexOf("$GPU_TEMP") !== -1) {
             if (!LockEnv.exprUsesSysStats) Qt.callLater(LockEnv.ensureSysStatsPrimed)

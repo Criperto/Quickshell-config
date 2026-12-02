@@ -83,8 +83,10 @@ WidgetWrapper {
             var oy = isSel ? Number(root.stateRef.groupOffsetY ?? 0) : Number(c.groupOffsetY ?? 0)
             var sx = isSel ? Number(root.stateRef.scaleX ?? 1) * Number(root.stateRef.uniformScale ?? 1) : Number(c.scaleX ?? 1) * Number(c.uniformScale ?? 1)
             var sy = isSel ? Number(root.stateRef.scaleY ?? 1) * Number(root.stateRef.uniformScale ?? 1) : Number(c.scaleY ?? 1) * Number(c.uniformScale ?? 1)
-            var cw = Number(c.baseWidth ?? 200) * sx
-            var ch = Number(c.baseHeight ?? 36) * sy
+            var bw = isSel ? Number(root.stateRef.baseWidth ?? (c.baseWidth ?? 200)) : Number(c.baseWidth ?? 200)
+            var bh = isSel ? Number(root.stateRef.baseHeight ?? (c.baseHeight ?? 36)) : Number(c.baseHeight ?? 36)
+            var cw = bw * sx
+            var ch = bh * sy
             minX = Math.min(minX, ox - cw * 0.5)
             maxX = Math.max(maxX, ox + cw * 0.5)
             minY = Math.min(minY, oy - ch * 0.5)
@@ -98,16 +100,17 @@ WidgetWrapper {
         }
     }
 
-    readonly property real cardW: isHorizontalFlow
-        ? Math.max(80, Math.round(templateBounds.w * minScale))
-        : Math.max(80, Math.round(root.contentWidth - (vbar.isShowing ? vbar.reservedSpace : 0)))
     readonly property real tplScale: isHorizontalFlow
         ? Math.min(minScale, (root.contentHeight - 4) / Math.max(1, templateBounds.h))
-        : Math.min(minScale, cardW / Math.max(1, templateBounds.w))
+        : Math.min(minScale, Math.max(80, Math.round(root.contentWidth - vbar.reservedSpace)) / Math.max(1, templateBounds.w))
+    readonly property real cardW: isHorizontalFlow
+        ? Math.max(80, Math.round(templateBounds.w * tplScale))
+        : Math.max(80, Math.round(root.contentWidth - (vbar.isShowing ? vbar.reservedSpace : 0)))
     readonly property real cardH: Math.max(20, Math.round(templateBounds.h * tplScale))
 
     // Modelo unificado con privacidad aplicada (En Editor muestra demo, en Runtime/Probar muestra LockEnv.lockNotifications incluyendo leídas)
     ListModel { id: cardsModel }
+    property var _dismissingIds: ({})
 
     function redactEntry(raw, idx) {
         var mode = root.effectivePrivacyMode
@@ -130,6 +133,7 @@ WidgetWrapper {
             outTitle = I18n.t("lockscreen.notif.hidden_unknown", "Unknown")
             outContent = I18n.t("lockscreen.notif.hidden_content", "Hidden content, unlock to read")
             outImg = ""
+            appIc = ""
         }
 
         return {
@@ -146,27 +150,73 @@ WidgetWrapper {
     }
 
     function syncCards() {
-        cardsModel.clear()
         var lang_ = I18n.currentLanguage
+        var desired = []
         if (root.isEditMode && !root.isInteractivePreview) {
             var demos = [
-                { notifId: -1, appName: "Discord", appIcon: "discord", summary: "Ana", bodyPlain: "Te envié el preset nuevo para el lockscreen", imgSrc: "", timestamp: "15:42", urgency: 1 },
-                { notifId: -2, appName: "Spotify", appIcon: "spotify", summary: "Reproduciendo ahora", bodyPlain: "Daft Punk - Instant Crush", imgSrc: "", timestamp: "15:39", urgency: 0 },
-                { notifId: -3, appName: "System", appIcon: "dialog-information", summary: "Actualización lista", bodyPlain: "Reinicia para aplicar los cambios pendientes", imgSrc: "", timestamp: "15:20", urgency: 2 }
+                { notifId: -1, appName: "Discord", appIcon: "discord", summary: "Ana", bodyPlain: I18n.t("lockscreen.notif.demo_1", "Sent you the new lockscreen preset"), imgSrc: "", timestamp: "15:42", urgency: 1 },
+                { notifId: -2, appName: "Spotify", appIcon: "spotify", summary: I18n.t("lockscreen.notif.demo_2_title", "Now Playing"), bodyPlain: "Daft Punk - Instant Crush", imgSrc: "", timestamp: "15:39", urgency: 0 },
+                { notifId: -3, appName: "System", appIcon: "dialog-information", summary: I18n.t("lockscreen.notif.demo_3_title", "Update Ready"), bodyPlain: I18n.t("lockscreen.notif.demo_3_body", "Restart to apply pending updates"), imgSrc: "", timestamp: "15:20", urgency: 2 }
             ]
-            var dLimit = root.maxItems > 0 ? Math.min(demos.length, root.maxItems) : demos.length
+            var targetDemoCount = LockEnv.hasSimOverride("notifCount")
+                ? Math.max(0, Math.min(20, LockEnv.notifCount))
+                : demos.length
+            var dLimit = root.maxItems > 0 ? Math.min(targetDemoCount, root.maxItems) : targetDemoCount
             for (var d = 0; d < dLimit; d++) {
-                cardsModel.append(redactEntry(demos[d], d))
+                var baseDemo = demos[d % demos.length]
+                var rowDemo = (d < demos.length) ? baseDemo : {
+                    notifId: -(d + 1),
+                    appName: baseDemo.appName,
+                    appIcon: baseDemo.appIcon,
+                    summary: baseDemo.summary + " #" + (d + 1),
+                    bodyPlain: baseDemo.bodyPlain,
+                    imgSrc: "",
+                    timestamp: baseDemo.timestamp,
+                    urgency: baseDemo.urgency
+                }
+                desired.push(redactEntry(rowDemo, d))
             }
-            return
+        } else {
+            var srcList = LockEnv.lockNotifications || []
+            var total = srcList.length
+            var limit = root.maxItems > 0 ? Math.min(total, root.maxItems) : total
+            for (var i = 0; i < limit; i++) {
+                var row = srcList[i]
+                if (!row) continue
+                if (root._dismissingIds[String(row.notifId)]) continue
+                desired.push(redactEntry(row, desired.length))
+            }
         }
 
-        var srcList = LockEnv.lockNotifications || []
-        var total = srcList.length
-        var limit = root.maxItems > 0 ? Math.min(total, root.maxItems) : total
-        for (var i = 0; i < limit; i++) {
-            var row = srcList[i]
-            if (row) cardsModel.append(redactEntry(row, i))
+        // In-place diff by notifId to preserve delegates, scroll position, and FBOs
+        var desiredIds = {}
+        for (var di = 0; di < desired.length; di++) desiredIds[String(desired[di].notifId)] = true
+        for (var rm = cardsModel.count - 1; rm >= 0; rm--) {
+            if (!desiredIds[String(cardsModel.get(rm).notifId)]) {
+                cardsModel.remove(rm, 1)
+            }
+        }
+        var roleKeys = ["appName", "title", "content", "appIcon", "imgSrc", "timestamp", "urgency", "index"]
+        for (var ti = 0; ti < desired.length; ti++) {
+            var entry = desired[ti]
+            var eid = String(entry.notifId)
+            var foundIdx = -1
+            for (var fi = ti; fi < cardsModel.count; fi++) {
+                if (String(cardsModel.get(fi).notifId) === eid) {
+                    foundIdx = fi
+                    break
+                }
+            }
+            if (foundIdx === -1) {
+                cardsModel.insert(ti, entry)
+            } else {
+                if (foundIdx !== ti) cardsModel.move(foundIdx, ti, 1)
+                var cur = cardsModel.get(ti)
+                for (var rk = 0; rk < roleKeys.length; rk++) {
+                    var k = roleKeys[rk]
+                    if (cur[k] !== entry[k]) cardsModel.setProperty(ti, k, entry[k])
+                }
+            }
         }
     }
 
@@ -190,7 +240,12 @@ WidgetWrapper {
 
     function performDismiss(nid) {
         if (!root.allowDismissNow) return
+        var nKey = String(nid)
+        var nextDis = Object.assign({}, root._dismissingIds)
+        nextDis[nKey] = true
+        root._dismissingIds = nextDis
         LockEnv.dismissLockNotification(nid)
+        syncCards()
     }
 
     Item {
@@ -201,7 +256,7 @@ WidgetWrapper {
         height: root.contentHeight
         rotation: root.objRotation
         opacity: root.isEmptyCollapsed ? 0.0 : root.objOpacity
-        visible: root.visible && !root.isEmptyCollapsed && (root.isEditMode || root.objOpacity > 0.001)
+        visible: root.visible && (root.isEditMode || opacity > 0.001)
         transformOrigin: Item.Center
         clip: true
 
@@ -322,6 +377,10 @@ WidgetWrapper {
                     transformOrigin: Item.Center
                     opacity: _dismissing ? 0.0 : (cascadeAlpha * (1.0 - swipeProgress * 0.45))
 
+                    Behavior on opacity {
+                        enabled: LockEnv.animationsAllowed
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
                     Behavior on scale {
                         enabled: LockEnv.animationsAllowed
                         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
@@ -338,6 +397,7 @@ WidgetWrapper {
                     function triggerCardDismiss() {
                         if (_dismissing || !root.allowDismissNow) return
                         _dismissing = true
+                        dismissCommitTimer.pendingId = cardDelegate.notifId
                         if (root.isHorizontalFlow) {
                             cardSurface.y = (cardSurface.y >= 0 ? 1 : -1) * (cardSurface.height + 24)
                         } else {
@@ -348,9 +408,12 @@ WidgetWrapper {
 
                     Timer {
                         id: dismissCommitTimer
+                        property var pendingId: undefined
                         interval: 150
                         repeat: false
-                        onTriggered: root.performDismiss(cardDelegate.notifId)
+                        onTriggered: {
+                            if (pendingId !== undefined) root.performDismiss(pendingId)
+                        }
                     }
 
                     DragHandler {
@@ -392,123 +455,130 @@ WidgetWrapper {
                         }
                     }
 
-                    // 2. Fallback elegante si no hay Grupo Plantilla vinculado todavía
-                    Rectangle {
-                        visible: !root.hasTemplateGroup
+                    // 2. Fallback elegante si no hay Grupo Plantilla vinculado todavía (perezoso)
+                    Loader {
                         anchors.fill: parent
-                        radius: Math.round(14 * root.minScale)
-                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.78)
-                        border.color: cardDelegate.urgency === 2
-                            ? Theme.danger
-                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
-                        border.width: 1
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.margins: Math.round(10 * root.minScale)
-                            spacing: Math.round(10 * root.minScale)
-
-                            ClippingRectangle {
-                                id: defIconBox
-                                Layout.preferredWidth: Math.round(36 * root.minScale)
-                                Layout.preferredHeight: Math.round(36 * root.minScale)
-                                radius: Math.round(10 * root.minScale)
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-
-                                readonly property string srcUrl: {
-                                    var img = cardDelegate.imgSrc
-                                    if (img !== "") return img.startsWith("/") ? ("file://" + img) : img
-                                    var ic = cardDelegate.appIcon
-                                    if (ic !== "" && typeof NotificationStore !== "undefined" && NotificationStore.resolveIconUrl) {
-                                        return String(NotificationStore.resolveIconUrl(ic) || "")
-                                    }
-                                    return ""
-                                }
-
-                                Image {
-                                    anchors.fill: parent
-                                    anchors.margins: cardDelegate.imgSrc !== "" ? 0 : Math.round(6 * root.minScale)
-                                    visible: defIconBox.srcUrl !== ""
-                                    source: defIconBox.srcUrl
-                                    sourceSize: Qt.size(64, 64)
-                                    fillMode: cardDelegate.imgSrc !== "" ? Image.PreserveAspectCrop : Image.PreserveAspectFit
-                                    asynchronous: true
-                                    cache: false
-                                }
-                                CrispSvgIcon {
-                                    anchors.centerIn: parent
-                                    width: Math.max(6, Math.round(18 * root.minScale))
-                                    height: Math.max(6, Math.round(18 * root.minScale))
-                                    visible: defIconBox.srcUrl === ""
-                                    source: Theme.iconsPath + "notifications.svg"
-                                    colorizationColor: Theme.accent
-                                    colorizeEnabled: true
-                                }
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                spacing: 2
+                        active: !root.hasTemplateGroup
+                        sourceComponent: Component {
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Math.round(14 * root.minScale)
+                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.78)
+                                border.color: cardDelegate.urgency === 2
+                                    ? Theme.danger
+                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
+                                border.width: 1
 
                                 RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
-                                    Text {
-                                        text: cardDelegate.appName
-                                        color: Theme.accent
-                                        font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(10 * root.minScale)); bold: true }
-                                        elide: Text.ElideRight
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                    Text {
-                                        text: cardDelegate.timestamp
-                                        color: Theme.muted
-                                        font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(10 * root.minScale)) }
-                                    }
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: cardDelegate.title
-                                    color: Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(12 * root.minScale)); bold: true }
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: cardDelegate.content
-                                    color: Theme.muted
-                                    font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(11 * root.minScale)) }
-                                    elide: Text.ElideRight
-                                    maximumLineCount: 2
-                                    wrapMode: Text.Wrap
-                                }
-                            }
-
-                            Rectangle {
-                                visible: root.buttonEnabled
-                                Layout.preferredWidth: Math.round(24 * root.minScale)
-                                Layout.preferredHeight: Math.round(24 * root.minScale)
-                                Layout.alignment: Qt.AlignTop
-                                radius: Math.round(12 * root.minScale)
-                                color: defCloseHov.hovered
-                                    ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.28)
-                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                                HoverHandler { id: defCloseHov }
-                                CrispSvgIcon {
-                                    anchors.centerIn: parent
-                                    width: Math.max(6, Math.round(12 * root.minScale))
-                                    height: Math.max(6, Math.round(12 * root.minScale))
-                                    source: Theme.iconsPath + "close.svg"
-                                    colorizationColor: defCloseHov.hovered ? Theme.danger : Theme.text
-                                    colorizeEnabled: true
-                                }
-                                MouseArea {
                                     anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: cardSurface.triggerCardDismiss()
+                                    anchors.margins: Math.round(10 * root.minScale)
+                                    spacing: Math.round(10 * root.minScale)
+
+                                    ClippingRectangle {
+                                        id: defIconBox
+                                        Layout.preferredWidth: Math.round(36 * root.minScale)
+                                        Layout.preferredHeight: Math.round(36 * root.minScale)
+                                        radius: Math.round(10 * root.minScale)
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+
+                                        readonly property string srcUrl: {
+                                            var img = cardDelegate.imgSrc
+                                            if (img !== "" && !(img.startsWith("image://qsimage/") && typeof NotificationStore !== "undefined" && NotificationStore.isSecondaryProcess)) {
+                                                return img.startsWith("/") ? ("file://" + img) : img
+                                            }
+                                            var ic = cardDelegate.appIcon
+                                            if (ic !== "" && typeof NotificationStore !== "undefined" && NotificationStore.resolveIconUrl) {
+                                                return String(NotificationStore.resolveIconUrl(ic) || "")
+                                            }
+                                            return ""
+                                        }
+
+                                        Image {
+                                            anchors.fill: parent
+                                            anchors.margins: cardDelegate.imgSrc !== "" ? 0 : Math.round(6 * root.minScale)
+                                            visible: defIconBox.srcUrl !== ""
+                                            source: defIconBox.srcUrl
+                                            sourceSize: Qt.size(64, 64)
+                                            fillMode: cardDelegate.imgSrc !== "" ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                                            asynchronous: true
+                                            cache: false
+                                        }
+                                        CrispSvgIcon {
+                                            anchors.centerIn: parent
+                                            width: Math.max(6, Math.round(18 * root.minScale))
+                                            height: Math.max(6, Math.round(18 * root.minScale))
+                                            visible: defIconBox.srcUrl === ""
+                                            source: Theme.iconsPath + "notifications.svg"
+                                            colorizationColor: Theme.accent
+                                            colorizeEnabled: true
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        spacing: 2
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6
+                                            Text {
+                                                text: cardDelegate.appName
+                                                color: Theme.accent
+                                                font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(10 * root.minScale)); bold: true }
+                                                elide: Text.ElideRight
+                                            }
+                                            Item { Layout.fillWidth: true }
+                                            Text {
+                                                text: cardDelegate.timestamp
+                                                color: Theme.muted
+                                                font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(10 * root.minScale)) }
+                                            }
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: cardDelegate.title
+                                            color: Theme.text
+                                            font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(12 * root.minScale)); bold: true }
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: cardDelegate.content
+                                            color: Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: Math.max(5, Math.round(11 * root.minScale)) }
+                                            elide: Text.ElideRight
+                                            maximumLineCount: 2
+                                            wrapMode: Text.Wrap
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        visible: root.buttonEnabled
+                                        Layout.preferredWidth: Math.round(24 * root.minScale)
+                                        Layout.preferredHeight: Math.round(24 * root.minScale)
+                                        Layout.alignment: Qt.AlignTop
+                                        radius: Math.round(12 * root.minScale)
+                                        color: defCloseHov.hovered
+                                            ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.28)
+                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                        HoverHandler { id: defCloseHov }
+                                        CrispSvgIcon {
+                                            anchors.centerIn: parent
+                                            width: Math.max(6, Math.round(12 * root.minScale))
+                                            height: Math.max(6, Math.round(12 * root.minScale))
+                                            source: Theme.iconsPath + "close.svg"
+                                            colorizationColor: defCloseHov.hovered ? Theme.danger : Theme.text
+                                            colorizeEnabled: true
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: cardSurface.triggerCardDismiss()
+                                        }
+                                    }
                                 }
                             }
                         }

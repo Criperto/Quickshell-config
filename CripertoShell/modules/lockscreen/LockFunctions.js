@@ -19,6 +19,9 @@ var registry = {
         kind: "flow",
         minArgs: 2,
         maxArgs: 5,
+        signature: "when(cond, ifTrue, [ifFalse])",
+        desc: "Evaluates ifTrue when cond is true, otherwise ifFalse.",
+        snippet: "when(isPlaying, 1.0, 0.4)",
         eval: function(argNodes, ctx, evaluateFn) {
             if (!argNodes || argNodes.length < 2) return 0;
             var cond = Boolean(evaluateFn(argNodes[0], ctx));
@@ -34,6 +37,9 @@ var registry = {
         kind: "flow",
         minArgs: 2,
         maxArgs: 5,
+        signature: "if(cond, ifTrue, [ifFalse])",
+        desc: "Alias of when().",
+        snippet: "if(hasMedia, 100, 0)",
         eval: function(argNodes, ctx, evaluateFn) {
             return registry["when"].eval(argNodes, ctx, evaluateFn);
         }
@@ -76,31 +82,31 @@ var registry = {
     },
 
     // Matemáticas Puras (delegadas a LockExprCore)
-    "clamp":      { kind: "math", minArgs: 3, maxArgs: 3, eval: _coreEval("clamp") },
-    "lerp":       { kind: "math", minArgs: 3, maxArgs: 3, eval: _coreEval("lerp") },
-    "map":        { kind: "math", minArgs: 5, maxArgs: 5, eval: _coreEval("map") },
-    "min":        { kind: "math", minArgs: 2, maxArgs: 2, eval: _coreEval("min") },
-    "max":        { kind: "math", minArgs: 2, maxArgs: 2, eval: _coreEval("max") },
-    "abs":        { kind: "math", minArgs: 1, maxArgs: 1, eval: _coreEval("abs") },
-    "round":      { kind: "math", minArgs: 1, maxArgs: 1, eval: _coreEval("round") },
-    "sin":        { kind: "math", minArgs: 1, maxArgs: 2, eval: _coreEval("sin") },
-    "cos":        { kind: "math", minArgs: 1, maxArgs: 2, eval: _coreEval("cos") },
-    "random":     { kind: "math", minArgs: 2, maxArgs: 3, eval: _coreEval("random") },
-    "floor":      { kind: "math", minArgs: 1, maxArgs: 1, eval: _coreEval("floor") },
-    "ceil":       { kind: "math", minArgs: 1, maxArgs: 1, eval: _coreEval("ceil") },
-    "sqrt":       { kind: "math", minArgs: 1, maxArgs: 1, eval: _coreEval("sqrt") },
-    "sign":       { kind: "math", minArgs: 1, maxArgs: 1, eval: _coreEval("sign") },
-    "pow":        { kind: "math", minArgs: 2, maxArgs: 2, eval: _coreEval("pow") },
-    "mod":        { kind: "math", minArgs: 2, maxArgs: 2, eval: _coreEval("mod") },
-    "step":       { kind: "math", minArgs: 2, maxArgs: 2, eval: _coreEval("step") },
-    "smoothstep": { kind: "math", minArgs: 3, maxArgs: 3, eval: _coreEval("smoothstep") },
+    "clamp":      { kind: "math", minArgs: 3, maxArgs: 3, signature: "clamp(val, min, max)", desc: "Clamps val between min and max.", snippet: "clamp(audioPeak * 1.4, 0.2, 1.0)", eval: _coreEval("clamp") },
+    "lerp":       { kind: "math", minArgs: 3, maxArgs: 3, signature: "lerp(a, b, t)", desc: "Linearly interpolates between a and b by t (0..1).", snippet: "lerp(0.95, 1.35, audioPeak)", eval: _coreEval("lerp") },
+    "map":        { kind: "math", minArgs: 5, maxArgs: 5, signature: "map(v, inMin, inMax, outMin, outMax)", desc: "Maps v from [inMin, inMax] to [outMin, outMax].", snippet: "map(battery, 0, 100, 10, 200)", eval: _coreEval("map") },
+    "min":        { kind: "math", minArgs: 2, maxArgs: 2, signature: "min(a, b)", desc: "Returns the smaller of a and b.", snippet: "min(screenW, 420)", eval: _coreEval("min") },
+    "max":        { kind: "math", minArgs: 2, maxArgs: 2, signature: "max(a, b)", desc: "Returns the larger of a and b.", snippet: "max(24, audioPeak * 120)", eval: _coreEval("max") },
+    "abs":        { kind: "math", minArgs: 1, maxArgs: 1, signature: "abs(x)", desc: "Returns the absolute value of x.", snippet: "abs(sin(t))", eval: _coreEval("abs") },
+    "round":      { kind: "math", minArgs: 1, maxArgs: 1, signature: "round(x)", desc: "Rounds x to the nearest integer.", snippet: "round(cpuUsage)", eval: _coreEval("round") },
+    "sin":        { kind: "math", minArgs: 1, maxArgs: 2, signature: "sin(angleRad, [amp])", desc: "Sine wave multiplied by optional amplitude.", snippet: "sin(time * 2) * 12", eval: _coreEval("sin") },
+    "cos":        { kind: "math", minArgs: 1, maxArgs: 2, signature: "cos(angleRad, [amp])", desc: "Cosine wave multiplied by optional amplitude.", snippet: "cos(time * 2) * 12", eval: _coreEval("cos") },
+    "random":     { kind: "math", minArgs: 2, maxArgs: 3, signature: "random(min, max, [intervalSec])", desc: "Random value in [min, max], refreshed every intervalSec.", snippet: "random(-8, 8, 1.5)", eval: _coreEval("random") },
+    "floor":      { kind: "math", minArgs: 1, maxArgs: 1, signature: "floor(x)", desc: "Rounds x down to the nearest integer.", snippet: "floor(mediaPosition)", eval: _coreEval("floor") },
+    "ceil":       { kind: "math", minArgs: 1, maxArgs: 1, signature: "ceil(x)", desc: "Rounds x up to the nearest integer.", snippet: "ceil(cpuUsage)", eval: _coreEval("ceil") },
+    "sqrt":       { kind: "math", minArgs: 1, maxArgs: 1, signature: "sqrt(x)", desc: "Square root of x (clamped >= 0).", snippet: "sqrt(audioPeak) * 100", eval: _coreEval("sqrt") },
+    "sign":       { kind: "math", minArgs: 1, maxArgs: 1, signature: "sign(x)", desc: "Returns -1, 0, or 1 based on the sign of x.", snippet: "sign(sin(t))", eval: _coreEval("sign") },
+    "pow":        { kind: "math", minArgs: 2, maxArgs: 2, signature: "pow(base, exp)", desc: "Raises base to the power of exp.", snippet: "pow(audioPeak, 2) * 100", eval: _coreEval("pow") },
+    "mod":        { kind: "math", minArgs: 2, maxArgs: 2, signature: "mod(a, b)", desc: "Remainder of a divided by b.", snippet: "mod(second, 10)", eval: _coreEval("mod") },
+    "step":       { kind: "math", minArgs: 2, maxArgs: 2, signature: "step(edge, x)", desc: "Returns 0 if x < edge, otherwise 1.", snippet: "step(0.5, mediaProgress)", eval: _coreEval("step") },
+    "smoothstep": { kind: "math", minArgs: 3, maxArgs: 3, signature: "smoothstep(edge0, edge1, x)", desc: "Smooth 0..1 Hermite interpolation between edges.", snippet: "smoothstep(0.1, 0.9, mediaProgress)", eval: _coreEval("smoothstep") },
     "smooth":     { kind: "math", minArgs: 3, maxArgs: 3, signature: "smooth(edge0, edge1, x)", desc: "Smoothed 0..1 Hermite transition between edges.", snippet: "smooth(0.2, 0.8, mediaProgress)", eval: _coreEval("smooth") },
     "remapclamp": { kind: "math", minArgs: 5, maxArgs: 5, signature: "remapClamp(v, inMin, inMax, outMin, outMax)", desc: "Maps and clamps the result to the target range.", snippet: "remapClamp(cpuUsage, 0, 100, 12, 220)", eval: _coreEval("remapclamp") },
     "saw":        { kind: "math", minArgs: 1, maxArgs: 4, signature: "saw(t, [period], [min], [max])", desc: "Periodic sawtooth wave 0..1 or [min, max].", snippet: "saw(time, 2.0, 0, 360)", eval: _coreEval("saw") },
     "triangle":   { kind: "math", minArgs: 1, maxArgs: 4, signature: "triangle(t, [period], [min], [max])", desc: "Linear back-and-forth triangle wave.", snippet: "triangle(time, 3.0, 0.4, 1.0)", eval: _coreEval("triangle") },
     "pingpong":   { kind: "math", minArgs: 1, maxArgs: 2, signature: "pingpong(t, [length])", desc: "Continuous linear bounce between 0 and length.", snippet: "pingpong(time * 2, 1.0)", eval: _coreEval("pingpong") },
     "stagger":    { kind: "math", minArgs: 4, maxArgs: 4, signature: "stagger(index, delay, duration, t)", desc: "Index-staggered 0..1 progress for waves.", snippet: "stagger(0, 0.12, 0.35, anim(expanded))", eval: _coreEval("stagger") },
-    "ease":       { kind: "math", minArgs: 2, maxArgs: 2, eval: _coreEval("ease") },
+    "ease":       { kind: "math", minArgs: 2, maxArgs: 2, signature: "ease(curve, t)", desc: "Applies a named easing curve to progress t (0..1).", snippet: "ease('OutCubic', mediaProgress)", eval: _coreEval("ease") },
     "state": {
         kind: "state",
         minArgs: 1,
@@ -124,9 +130,9 @@ var registry = {
             if (!argNodes || argNodes.length < 2) return 0;
             var alias = argNodes[0].name || String(argNodes[0].value || evaluateFn(argNodes[0], ctx));
             var propName = argNodes[1].name || String(argNodes[1].value || evaluateFn(argNodes[1], ctx));
-            if (typeof LockElementRegistry !== "undefined") {
+            if (ctx && ctx.engineRef && typeof ctx.engineRef.readElementProp === "function") {
                 var sName = (ctx && ctx.rawCtx && ctx.rawCtx.screenName) ? ctx.rawCtx.screenName : ((ctx && ctx.screenName) ? ctx.screenName : "");
-                return LockElementRegistry.readProp(alias, propName, sName);
+                return ctx.engineRef.readElementProp(alias, propName, sName);
             }
             if (ctx && ctx.getProp && typeof ctx.getProp === "function") {
                 return ctx.getProp(alias, propName);

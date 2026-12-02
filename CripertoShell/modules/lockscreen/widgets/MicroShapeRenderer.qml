@@ -534,7 +534,7 @@ Item {
                 id: microStencilContainer
                 anchors.fill: parent
                 visible: false
-                layer.enabled: root.isMaskActive
+                layer.enabled: root.isMaskActive && root.visible
                 layer.smooth: true
 
                 Repeater {
@@ -554,9 +554,9 @@ Item {
             Item {
                 id: microShapeWrapper
                 anchors.fill: parent
-                layer.enabled: root.isMaskActive
+                layer.enabled: root.isMaskActive && root.visible
                 layer.smooth: true
-                layer.effect: root.isMaskActive ? microMaskEffectComp : null
+                layer.effect: (root.isMaskActive && root.visible) ? microMaskEffectComp : null
 
                 // A. Rectángulo Estándar (Radio Unificado)
                 Rectangle {
@@ -572,9 +572,9 @@ Item {
                     smooth: true
                     border.width: (!root.hasStrokeGradient && !root.hasFillGradient && root.strokeEnabled) ? root.vectorStrokeWidth : 0
                     border.color: (!root.hasStrokeGradient && !root.hasFillGradient && root.strokeEnabled) ? root.strokeColor : "transparent"
-                    layer.enabled: root.hasFillGradient
+                    layer.enabled: root.hasFillGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: root.hasFillGradient ? fillGradEffectComp : null
+                    layer.effect: (root.hasFillGradient && visible && root.visible) ? fillGradEffectComp : null
                 }
                 Rectangle {
                     anchors.fill: parent
@@ -585,9 +585,9 @@ Item {
                     smooth: true
                     border.width: root.vectorStrokeWidth
                     border.color: root.hasStrokeGradient ? "#ffffff" : root.strokeColor
-                    layer.enabled: root.hasStrokeGradient
+                    layer.enabled: root.hasStrokeGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
+                    layer.effect: (root.hasStrokeGradient && visible && root.visible) ? strokeGradEffectComp : null
                 }
 
                 // B. Rectángulo con Esquinas Independientes (bajo demanda)
@@ -615,9 +615,9 @@ Item {
                                 preferredRendererType: Shape.CurveRenderer
                                 antialiasing: true
                                 smooth: true
-                                layer.enabled: root.hasFillGradient
+                                layer.enabled: root.hasFillGradient && root.visible
                                 layer.smooth: true
-                                layer.effect: root.hasFillGradient ? fillGradEffectComp : null
+                                layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
 
                                 ShapePath {
                                     fillColor: root.hasFillGradient ? "#ffffff" : root.fillColor
@@ -637,9 +637,9 @@ Item {
                                         preferredRendererType: Shape.CurveRenderer
                                         antialiasing: true
                                         smooth: true
-                                        layer.enabled: root.hasStrokeGradient
+                                        layer.enabled: root.hasStrokeGradient && root.visible
                                         layer.smooth: true
-                                        layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
+                                        layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
                                         ShapePath {
                                             fillColor: "transparent"
                                             strokeColor: root.hasStrokeGradient ? "#ffffff" : root.strokeColor
@@ -679,9 +679,9 @@ Item {
                                 preferredRendererType: Shape.CurveRenderer
                                 antialiasing: true
                                 smooth: true
-                                layer.enabled: root.hasFillGradient
+                                layer.enabled: root.hasFillGradient && root.visible
                                 layer.smooth: true
-                                layer.effect: root.hasFillGradient ? fillGradEffectComp : null
+                                layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
 
                                 ShapePath {
                                     fillColor: root.hasFillGradient ? "#ffffff" : root.fillColor
@@ -701,9 +701,9 @@ Item {
                                         preferredRendererType: Shape.CurveRenderer
                                         antialiasing: true
                                         smooth: true
-                                        layer.enabled: root.hasStrokeGradient
+                                        layer.enabled: root.hasStrokeGradient && root.visible
                                         layer.smooth: true
-                                        layer.effect: root.hasStrokeGradient ? strokeGradEffectComp : null
+                                        layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
                                         ShapePath {
                                             fillColor: "transparent"
                                             strokeColor: root.hasStrokeGradient ? "#ffffff" : root.strokeColor

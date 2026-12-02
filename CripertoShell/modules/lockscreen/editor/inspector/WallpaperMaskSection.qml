@@ -66,31 +66,39 @@ ColumnLayout {
     }
 
     // Solicitud imperativa de verificación / generación para todos los monitores
+    property bool _ensureScheduled: false
     function triggerEnsure() {
-        if (root.isWallpaperBlurred) return
+        if (!root.visible || root.isWallpaperBlurred) return
         if (typeof WallpaperMaskService === "undefined") return
-
-        var ensured = {}
-        if (typeof Quickshell !== "undefined" && Quickshell.screens) {
-            for (var i = 0; i < Quickshell.screens.length; i++) {
-                var scr = Quickshell.screens[i]
-                if (!scr || !scr.name) continue
-                var wp = root.stateRef ? root.stateRef.getWallpaperForScreen(scr.name) : ""
-                if (wp && wp !== "" && !ensured[wp]) {
-                    ensured[wp] = true
-                    var m = WallpaperMaskService.getEffectiveModelForWallpaper(wp, curModel)
-                    WallpaperMaskService.ensureMask(wp, m, curInvert, curChoke, scr.name)
+        if (_ensureScheduled) return
+        _ensureScheduled = true
+        Qt.callLater(function() {
+            _ensureScheduled = false
+            if (!root.visible || root.isWallpaperBlurred || typeof WallpaperMaskService === "undefined") return
+            var ensured = {}
+            if (typeof Quickshell !== "undefined" && Quickshell.screens) {
+                for (var i = 0; i < Quickshell.screens.length; i++) {
+                    var scr = Quickshell.screens[i]
+                    if (!scr || !scr.name) continue
+                    var wp = root.stateRef ? root.stateRef.getWallpaperForScreen(scr.name) : ""
+                    if (wp && wp !== "" && !ensured[wp]) {
+                        ensured[wp] = true
+                        var m = WallpaperMaskService.getEffectiveModelForWallpaper(wp, curModel)
+                        WallpaperMaskService.ensureMask(wp, m, curInvert, curChoke, scr.name)
+                    }
                 }
             }
-        }
-        // Fallback
-        var anyEnsured = false
-        for (var k in ensured) { anyEnsured = true; break }
-        if (!anyEnsured && currentWallpaperPath !== "") {
-            var fm = WallpaperMaskService.getEffectiveModelForWallpaper(currentWallpaperPath, curModel)
-            WallpaperMaskService.ensureMask(currentWallpaperPath, fm, curInvert, curChoke)
-        }
+            // Fallback
+            var anyEnsured = false
+            for (var k in ensured) { anyEnsured = true; break }
+            if (!anyEnsured && currentWallpaperPath !== "") {
+                var fm = WallpaperMaskService.getEffectiveModelForWallpaper(currentWallpaperPath, curModel)
+                WallpaperMaskService.ensureMask(currentWallpaperPath, fm, curInvert, curChoke)
+            }
+        })
     }
+
+    onVisibleChanged: if (visible) triggerEnsure()
 
     Component.onCompleted: {
         triggerEnsure()

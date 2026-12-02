@@ -1,6 +1,5 @@
 import QtQuick
 import CripertoShell 1.0
-import ".."
 import "../LockFunctions.js" as LockFunctions
 
 Item {
@@ -167,6 +166,7 @@ Item {
 
     readonly property var evalContext: ({
         scopeId: driver.scopeId || "@",
+        objId: driver.objId || "",
         isHovered: driver.isHovered,
         isPressed: driver.isPressed,
         baseValue: driver.baseValue,
@@ -188,7 +188,8 @@ Item {
 
     readonly property bool _exprUsesTyping: Boolean(expression && (expression.indexOf("passwordLength") !== -1 || expression.indexOf("isTypingPassword") !== -1 || expression.indexOf("authState") !== -1))
     readonly property bool _exprUsesSecond: Boolean(expression && (expression.indexOf("second") !== -1 || expression.indexOf("Second") !== -1 || expression.indexOf("dayProgress") !== -1))
-    readonly property bool _exprUsesAudio: Boolean(expression && (expression.indexOf("audioPeak") !== -1 || expression.indexOf("audioBand") !== -1))
+    readonly property bool _exprUsesAudio: Boolean(expression && /\b(?:audioPeak|audioBand|audioBands)\b/i.test(expression))
+    readonly property bool _exprUsesAnimSlot: Boolean(expression && /\b(?:anim|morph)\s*\(/i.test(expression))
     readonly property bool _exprUsesContTime: Boolean(expression && /(?:\b(?:t|millisecond|millis|time)\b|\b(?:wave|pingpong|saw|triangle|stagger)\s*\(|\btime(?:Second|Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\))/i.test(expression))
 
     // Token Raíz: follow(expr, [motion])
@@ -200,7 +201,7 @@ Item {
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
-        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         return num(compiled.follow.args[0], baseValue)
     }
     readonly property var followResolvedEasing: {
@@ -236,6 +237,8 @@ Item {
 
     property real onceEaseVal: onceFrom
     property real onceSpringTarget: onceFrom
+    property bool _onceSpringBypass: false
+    property bool _completed: false
 
     Loader {
         id: onceSpringLoader
@@ -244,16 +247,17 @@ Item {
             AnimatedValue {
                 target: driver.onceSpringTarget
                 motion: driver.onceResolvedEasing
-                animated: LockEnv.animationsAllowed && driver.hasOnceToken && driver.isOnceSpring
+                animated: LockEnv.animationsAllowed && driver.hasOnceToken && driver.isOnceSpring && !driver._onceSpringBypass
             }
         }
     }
 
     Timer {
         id: onceSpringDelayTimer
-        interval: Math.max(0, driver.onceDelay)
+        interval: Math.max(1, driver.onceDelay)
         repeat: false
         onTriggered: {
+            driver._onceSpringBypass = false
             driver.onceSpringTarget = driver.onceTo
         }
     }
@@ -278,17 +282,16 @@ Item {
     function replayOnce() {
         if (hasOnceToken && LockEnv.animationsAllowed) {
             if (isOnceSpring) {
+                onceSpringDelayTimer.stop()
+                _onceSpringBypass = true
                 onceSpringTarget = onceFrom
-                if (onceDelay > 0) {
-                    onceSpringDelayTimer.restart()
-                } else {
-                    onceSpringTarget = onceTo
-                }
+                onceSpringDelayTimer.restart()
             } else {
                 onceEaseVal = onceFrom
                 onceAnim.restart()
             }
         } else if (hasOnceToken) {
+            _onceSpringBypass = false
             onceSpringTarget = onceTo
             onceEaseVal = onceTo
         }
@@ -307,11 +310,12 @@ Item {
     }
 
     Component.onCompleted: {
+        _completed = true
         replayOnce()
     }
 
     onExpressionChanged: {
-        replayOnce()
+        if (_completed) replayOnce()
     }
 
     // Token interactivo Hover
@@ -349,8 +353,12 @@ Item {
 
     readonly property var interactiveMotion: {
         var isP = driver.hasPressToken && driver.isPressed
-        var res = isP ? driver.pressResolvedEasing : (driver.hasHoverToken ? driver.hoverResolvedEasing : ({ kind: "ease", duration: 200, type: Easing.OutCubic, bezierCurve: [] }))
-        var dur = isP ? driver.pressDuration : (driver.hasHoverToken ? driver.hoverDuration : 200)
+        var res = isP
+            ? driver.pressResolvedEasing
+            : (driver.hasHoverToken ? driver.hoverResolvedEasing : (driver.hasPressToken ? driver.pressResolvedEasing : ({ kind: "ease", duration: 200, type: Easing.OutCubic, bezierCurve: [] })))
+        var dur = isP
+            ? driver.pressDuration
+            : (driver.hasHoverToken ? driver.hoverDuration : (driver.hasPressToken ? driver.pressDuration : 200))
         return Object.assign({}, res, { duration: dur })
     }
 
@@ -379,29 +387,24 @@ Item {
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         return LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver.evalContext)
     }
-    readonly property real whenValTrue: {
-        if (!hasWhenToken || compiled.whenToken.args.length <= 1) return 1.0
-        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
-        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
-        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
-        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
-        var _ct = _exprUsesContTime ? LockEnv.t : 0
-        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return LockExpressionEngine.evalNode(compiled.whenToken.args[1], driver.evalContext)
-    }
-    readonly property real whenValFalse: {
-        if (!hasWhenToken || compiled.whenToken.args.length <= 2) return baseValue
-        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
-        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
-        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
-        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
-        var _ct = _exprUsesContTime ? LockEnv.t : 0
-        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return LockExpressionEngine.evalNode(compiled.whenToken.args[2], driver.evalContext)
-    }
     property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
     readonly property var whenResolvedEasing: hasWhenToken && compiled.whenToken.args.length > 4 ? LockExpressionEngine.resolveEasing(compiled.whenToken.args[4], driver.propName) : LockExpressionEngine.resolveEasing(driver.effectiveMotion || "InOutQuad", driver.propName)
-    readonly property real whenTargetVal: whenConditionSatisfied ? whenValTrue : whenValFalse
+    readonly property real whenTargetVal: {
+        if (!hasWhenToken) return baseValue
+        if (whenConditionSatisfied) {
+            if (compiled.whenToken.args.length <= 1) return 1.0
+        } else {
+            if (compiled.whenToken.args.length <= 2) return baseValue
+        }
+        var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
+        var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
+        var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
+        var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
+        var _ct = _exprUsesContTime ? LockEnv.t : 0
+        var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var argStr = whenConditionSatisfied ? compiled.whenToken.args[1] : compiled.whenToken.args[2]
+        return num(argStr, baseValue)
+    }
 
     Loader {
         id: whenAnimLoader
@@ -449,9 +452,14 @@ Item {
         var args = compiled.cycle.args
         var last = args[args.length - 1].trim()
         var isLastEasing = false
-        var lower = last.toLowerCase()
-        if (lower.startsWith("spring") || lower.startsWith("bezier") || lower === "material" || lower === "standard" || lower.includes("cubic") || lower.includes("quad")) {
-            isLastEasing = true
+        if (last !== "" && isNaN(Number(last))) {
+            var lower = last.toLowerCase().replace(/^["']|["']$/g, "")
+            if (lower.startsWith("spring") || lower.startsWith("bezier") || lower.startsWith("cubic-bezier")
+                || lower === "material" || lower === "standard" || lower === "decelerate" || lower === "accelerate" || lower === "emphasized"
+                || lower === "linear" || lower === "sine" || lower === "easein" || lower === "easeout" || lower === "easeinout" || lower === "inout"
+                || /^(?:in|out|inout)(?:quad|cubic|quart|quint|sine|expo|circ|back|bounce|elastic)$/.test(lower)) {
+                isLastEasing = true
+            }
         }
         var cnt = isLastEasing ? Math.max(1, args.length - 1) : args.length
         var easStr = isLastEasing ? last : (driver.effectiveMotion || "InOutQuad")
@@ -634,7 +642,7 @@ Item {
         id: randomTimer
         interval: Math.max(50, Math.round(driver.randomIntervalSec * 1000))
         repeat: true
-        running: driver.hasRandomToken && !LockEnv.gamemodeActive
+        running: driver.hasRandomToken && LockEnv.lockActive && !LockEnv.gamemodeActive && (driver.parent ? driver.parent.visible : true)
         onTriggered: {
             driver.randomTargetVal = LockExpressionEngine.randomRange(driver.randomMin, driver.randomMax)
         }
@@ -660,8 +668,9 @@ Item {
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
-        var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-        return LockExpressionEngine.evalNode(expression, driver.evalContext)
+        var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var r = LockExpressionEngine.evalNode(expression, driver.evalContext)
+        return (typeof r === "number" && isFinite(r)) ? r : baseValue
     }
 
     // Tokens Cinemáticos y Sensores de Hardware
@@ -718,7 +727,7 @@ Item {
         id: addTimer
         interval: Math.max(50, Math.round(driver.addIntervalSec * 1000))
         repeat: true
-        running: driver.hasAddToken && !LockEnv.gamemodeActive
+        running: driver.hasAddToken && LockEnv.lockActive && !LockEnv.gamemodeActive && (driver.parent ? driver.parent.visible : true)
         onTriggered: {
             driver.addAccumulator += driver.addStep
             if (driver.addAccumulator > 360000 || driver.addAccumulator < -360000) {
@@ -758,20 +767,21 @@ Item {
     readonly property bool hasBatteryToken: compiled !== null && compiled.battery !== null
     property real batteryMin: hasBatteryToken && compiled.battery.args.length > 0 ? num(compiled.battery.args[0], 0.0) : 0.0
     property real batteryMax: hasBatteryToken && compiled.battery.args.length > 1 ? num(compiled.battery.args[1], 100.0) : 100.0
-    readonly property real batteryPct: LockEnv.batteryPercentage
-    readonly property real batteryVal: batteryMin + (Math.max(0, Math.min(100, batteryPct)) / 100.0) * (batteryMax - batteryMin)
+    readonly property real batteryPct: hasBatteryToken ? LockEnv.batteryPercentage : 0.0
+    readonly property real batteryVal: hasBatteryToken ? (batteryMin + (Math.max(0, Math.min(100, batteryPct)) / 100.0) * (batteryMax - batteryMin)) : 0.0
 
     // Audio Volume
     readonly property bool hasAudioVolToken: compiled !== null && compiled.audiovol !== null
     property real audioVolMin: hasAudioVolToken && compiled.audiovol.args.length > 0 ? num(compiled.audiovol.args[0], 0.0) : 0.0
     property real audioVolMax: hasAudioVolToken && compiled.audiovol.args.length > 1 ? num(compiled.audiovol.args[1], 1.0) : 1.0
-    readonly property real curAudioVol: LockEnv.masterVolume
-    readonly property real audioVolVal: audioVolMin + curAudioVol * (audioVolMax - audioVolMin)
+    readonly property real curAudioVol: hasAudioVolToken ? LockEnv.masterVolume : 0.0
+    readonly property real audioVolVal: hasAudioVolToken ? (audioVolMin + curAudioVol * (audioVolMax - audioVolMin)) : 0.0
 
     // Time Hands
     readonly property bool hasTimeToken: compiled !== null && (compiled.timeSecond || compiled.timeMinute || compiled.timeHour || compiled.timeHour24)
     readonly property real timeSecondVal: {
-        if (hasTimeToken && compiled.timeSecondSmooth) {
+        if (!hasTimeToken) return 0.0
+        if (compiled.timeSecondSmooth) {
             var _t = LockEnv.t
             var d = new Date()
             return (d.getSeconds() + d.getMilliseconds() / 1000.0) * 6.0
@@ -779,20 +789,23 @@ Item {
         return LockEnv.second * 6.0
     }
     readonly property real timeMinuteVal: {
+        if (!hasTimeToken) return 0.0
         var m = LockEnv.minute
-        var s = (hasTimeToken && compiled.timeMinuteSmooth) ? LockEnv.second : 0
+        var s = compiled.timeMinuteSmooth ? LockEnv.second : 0
         return (m + s / 60.0) * 6.0
     }
     readonly property real timeHourVal: {
+        if (!hasTimeToken) return 0.0
         var h = LockEnv.hour
-        var m = (hasTimeToken && compiled.timeHourSmooth) ? LockEnv.minute : 0
-        var s = (hasTimeToken && compiled.timeHourSmooth) ? LockEnv.second : 0
+        var m = compiled.timeHourSmooth ? LockEnv.minute : 0
+        var s = compiled.timeHourSmooth ? LockEnv.second : 0
         return ((h % 12) + m / 60.0 + s / 3600.0) * 30.0
     }
     readonly property real timeHour24Val: {
+        if (!hasTimeToken) return 0.0
         var h = LockEnv.hour
-        var m = (hasTimeToken && compiled.timeHour24Smooth) ? LockEnv.minute : 0
-        var s = (hasTimeToken && compiled.timeHour24Smooth) ? LockEnv.second : 0
+        var m = compiled.timeHour24Smooth ? LockEnv.minute : 0
+        var s = compiled.timeHour24Smooth ? LockEnv.second : 0
         return (h + m / 60.0 + s / 3600.0) * 15.0
     }
 
@@ -835,7 +848,7 @@ Item {
         }
 
         // Caso 2: Composición multi-función (+, - o estados interactivos combinados)
-        if (compiled.mathFunc && !hasWiggleToken && !hasSpinToken && !hasPulseToken && !hasOscToken && !hasAddToken && !hasWhenToken && !hasCycleToken && !hasStepToggleToken && !hasRandomToken) {
+        if (compiled.mathFunc && !hasWiggleToken && !hasSpinToken && !hasPulseToken && !hasOscToken && !hasAddToken && !hasWhenToken && !hasCycleToken && !hasStepToggleToken && !hasRandomToken && !hasHoverToken && !hasPressToken && !hasOnceToken && !hasToggleToken && !hasTimeToken && !hasBatteryToken && !hasAudioVolToken) {
             return mathFuncVal
         }
 

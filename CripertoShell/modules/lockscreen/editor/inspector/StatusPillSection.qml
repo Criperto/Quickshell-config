@@ -23,7 +23,8 @@ ColumnLayout {
                 { id: "battery",   label: I18n.t("lockscreen.editor.wsec.sen_bat", "Battery") },
                 { id: "recording", label: I18n.t("lockscreen.editor.wsec.sen_rec", "Recording") },
                 { id: "mic",       label: I18n.t("lockscreen.editor.wsec.sen_mic", "Microphone") },
-                { id: "dnd",       label: I18n.t("lockscreen.editor.wsec.sen_dnd", "Do Not Disturb") }
+                { id: "dnd",       label: I18n.t("lockscreen.editor.wsec.sen_dnd", "Do Not Disturb") },
+                { id: "kbd",       label: I18n.t("lockscreen.editor.wsec.sen_kbd", "Keyboard Layout") }
             ]
             delegate: Rectangle {
                 id: kindChip

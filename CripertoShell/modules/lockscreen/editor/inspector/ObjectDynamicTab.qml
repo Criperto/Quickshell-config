@@ -58,6 +58,9 @@ ColumnLayout {
             base.push({ key: "circleSweep", label: I18n.t("lockscreen.editor.dyn.p_sweep", "Arc Sweep"), kind: "number" })
         } else if (root.objType !== "group" && !root.isWallpaperMask) {
             base.push({ key: "textColor", label: I18n.t("lockscreen.editor.dyn.p_col", "Color"), kind: "color" })
+            if (root.objType === "progress_widget") {
+                base.push({ key: "progressValue", label: I18n.t("lockscreen.editor.dyn.p_progVal", "Progress Value"), kind: "number" })
+            }
             if (root.objType === "clock" || root.objType === "date" || root.objType === "custom_text" || root.objType.indexOf("media_") === 0 || root.objType === "weather_temp") {
                 base.push({ key: "baseFontSize", label: I18n.t("lockscreen.editor.dyn.p_fontSz", "Font Size"), kind: "number" })
             }

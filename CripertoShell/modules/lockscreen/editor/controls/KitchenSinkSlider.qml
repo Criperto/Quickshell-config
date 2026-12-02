@@ -21,6 +21,7 @@ ColumnLayout {
     signal openFxBuilderRequested(string propertyKey)
 
     // Expresiones Dinámicas (LockExpressionEngine)
+    property bool allowExpressions: true
     property string propertyKey: ""
     property var stateRef: null
     readonly property string currentExpression: (stateRef && propertyKey !== "" && typeof stateRef.getPropertyExpression === "function") ? (stateRef.getPropertyExpression(propertyKey) || "") : ""
@@ -142,7 +143,7 @@ ColumnLayout {
                 // Badge [fx] clickable para abrir Studio [fx]
                 Rectangle {
                     id: fxBadge
-                    visible: slRoot.propertyKey !== "" && slRoot.stateRef !== null
+                    visible: slRoot.allowExpressions && slRoot.propertyKey !== "" && slRoot.stateRef !== null
                     implicitWidth: fxBadgeText.implicitWidth + 8
                     implicitHeight: 16
                     radius: 4

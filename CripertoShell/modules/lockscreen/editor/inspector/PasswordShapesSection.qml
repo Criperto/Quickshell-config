@@ -57,7 +57,7 @@ ColumnLayout {
 
             Behavior on color {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 120 }
+                ColorAnimation { duration: 120 }
             }
 
             RowLayout {
@@ -124,7 +124,7 @@ ColumnLayout {
 
                     Behavior on color {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 120 }
+                        ColorAnimation { duration: 120 }
                     }
 
                     Text {

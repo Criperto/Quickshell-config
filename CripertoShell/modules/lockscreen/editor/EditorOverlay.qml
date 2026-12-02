@@ -227,6 +227,22 @@ Item {
             }
         }
 
+        // 1.25 Visualizador de Anclas a Bordes (perezoso)
+        Loader {
+            id: anchorVizLoader
+            anchors.fill: parent
+            z: 48
+            active: !!(root.stateRef && !root.isInteractivePreview && root.stateRef.hudVisible && root.stateRef.selectedObjectId !== "" && !(root.stateRef.selectedObject && root.stateRef.selectedObject.groupId) && (root.stateRef.positionMode ?? "ratio") === "anchor")
+            sourceComponent: Component {
+                AnchorVisualizer {
+                    stateRef: root.stateRef
+                    screenWidth: root.screenWidth
+                    screenHeight: root.screenHeight
+                    zoomScale: canvasZoomItem.scale
+                }
+            }
+        }
+
         // 2. Transform Gizmo 2D (Manipulador del Objeto Seleccionado)
         TransformGizmo {
             id: gizmo

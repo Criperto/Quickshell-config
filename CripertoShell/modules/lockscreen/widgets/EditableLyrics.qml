@@ -103,7 +103,7 @@ WidgetWrapper {
 
         Loader {
             anchors.fill: parent
-            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            active: root.visible && root.rawLyric !== "" && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
                 anchors.fill: parent
                 shapeMode: 0.0
@@ -154,9 +154,9 @@ WidgetWrapper {
                 letterSpacing: effectiveData ? (effectiveData.letterSpacing ?? 0.0) : 0.0
             }
 
-            layer.enabled: root.objShadowEnabled && !LockEnv.gamemodeActive
+            layer.enabled: root.objShadowEnabled && root.visible && root.rawLyric !== "" && !LockEnv.gamemodeActive
             layer.smooth: true
-            layer.effect: (root.objShadowEnabled && !LockEnv.gamemodeActive) ? lyricShadowComp : null
+            layer.effect: (root.objShadowEnabled && root.visible && root.rawLyric !== "" && !LockEnv.gamemodeActive) ? lyricShadowComp : null
         }
     }
 

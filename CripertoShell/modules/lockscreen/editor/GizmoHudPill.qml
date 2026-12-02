@@ -70,7 +70,19 @@ Item {
 
             Text {
                 visible: !hudRow.isShapeParam
-                text: "X: " + Math.round(hudAssembly.stateRef.posX) + "  Y: " + Math.round(hudAssembly.stateRef.posY)
+                text: {
+                    if (hudAssembly.stateRef && (hudAssembly.stateRef.positionMode ?? "ratio") === "anchor" && !(hudAssembly.stateRef.selectedObject && hudAssembly.stateRef.selectedObject.groupId)) {
+                        var cx = hudAssembly.stateRef.anchorX ?? 0.5
+                        var cy = hudAssembly.stateRef.anchorY ?? 0.5
+                        var hc = cx < 0.25 ? "L" : (cx > 0.75 ? "R" : "C")
+                        var vc = cy < 0.25 ? "T" : (cy > 0.75 ? "B" : "M")
+                        var code = (vc === "M" && hc === "C") ? "C" : (vc + hc)
+                        var dx = Math.round(hudAssembly.stateRef.anchorOffsetX ?? 0)
+                        var dy = Math.round(hudAssembly.stateRef.anchorOffsetY ?? 0)
+                        return "⚓ " + code + "  ΔX:" + dx + " ΔY:" + dy
+                    }
+                    return "X: " + Math.round(hudAssembly.stateRef.posX) + "  Y: " + Math.round(hudAssembly.stateRef.posY)
+                }
                 color: Theme.text
                 font { pixelSize: 10; bold: true; family: Theme.fontFamily }
             }

@@ -36,7 +36,6 @@ WidgetWrapper {
         if (_wantsSysStats && !_registeredSysStats) {
             _registeredSysStats = true
             LockEnv.sysStatsDemandCount++
-            LockEnv.refreshSysStats()
         } else if (!_wantsSysStats && _registeredSysStats) {
             _registeredSysStats = false
             if (LockEnv.sysStatsDemandCount > 0) LockEnv.sysStatsDemandCount--
@@ -76,7 +75,7 @@ WidgetWrapper {
     readonly property real targetRatio: {
         var v = root.exprProgressVal !== "" ? Number(driverProgressVal.value) : root.rawSourceRatio
         if (isNaN(v)) return 0.0
-        if (v > 1.5 && progressSource === "custom") v = v / 100.0
+        if (v > 1.5 && (progressSource === "custom" || root.exprProgressVal !== "")) v = v / 100.0
         return Math.max(0.0, Math.min(1.0, v))
     }
 
@@ -168,14 +167,15 @@ WidgetWrapper {
             spacing: Math.max(4, Math.round(8 * root.effScaleX))
 
             Item {
+                id: barTrackContainer
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
                 readonly property real barH: Math.min(root.contentHeight, Math.max(4, Math.round(root.progressThickness * root.minScale)))
-                height: Math.max(barH, root.contentHeight * 0.65)
+                Layout.preferredHeight: barH
 
                 Loader {
                     anchors.fill: parent
-                    active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+                    active: root.visible && root.progressStyle !== "ring" && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
                     sourceComponent: LockLiquidGlass {
                         anchors.fill: parent
                         shapeMode: 0.0
@@ -185,7 +185,11 @@ WidgetWrapper {
                         radiusBottomLeft: radiusTopLeft
                         sharedSource: root.sharedWallpaperGlassSource
                         wallpaperItem: root.wallpaperItem
-                        centerPos: Qt.point(root.objPosX, root.objPosY)
+                        centerPos: {
+                            var dx = (barTrackContainer.x + barTrackContainer.width * 0.5) - root.contentWidth * 0.5
+                            var rad = root.objRotation * Math.PI / 180.0
+                            return Qt.point(root.objPosX + dx * Math.cos(rad), root.objPosY + dx * Math.sin(rad))
+                        }
                         screenSize: Qt.size(root.screenWidth, root.screenHeight)
                         rotation: root.objRotation
                         bezel: root.objLiquidBezel
@@ -222,9 +226,9 @@ WidgetWrapper {
                             radius: parent.radius
                             visible: root.hasFillGradient
                             color: "#ffffff"
-                            layer.enabled: root.hasFillGradient && root.visible
+                            layer.enabled: root.hasFillGradient && root.visible && root.progressStyle !== "ring"
                             layer.smooth: true
-                            layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
+                            layer.effect: (root.hasFillGradient && root.visible && root.progressStyle !== "ring") ? fillGradEffectComp : null
                         }
                     }
                 }
@@ -256,7 +260,7 @@ WidgetWrapper {
 
             Loader {
                 anchors.fill: parent
-                active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+                active: root.visible && root.progressStyle === "ring" && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
                 sourceComponent: LockLiquidGlass {
                     anchors.fill: parent
                     shapeMode: 0.0
@@ -305,7 +309,7 @@ WidgetWrapper {
 
                 ShapePath {
                     fillColor: "transparent"
-                    strokeColor: root.activeFillCol
+                    strokeColor: root.smoothRatio > 0.002 ? root.activeFillCol : "transparent"
                     strokeWidth: ringBox.strokeW
                     capStyle: ShapePath.RoundCap
                     PathAngleArc {
@@ -314,7 +318,7 @@ WidgetWrapper {
                         radiusX: ringBox.arcRadius
                         radiusY: ringBox.arcRadius
                         startAngle: -90
-                        sweepAngle: Math.max(0.5, root.smoothRatio * 360.0)
+                        sweepAngle: root.smoothRatio > 0.002 ? Math.max(0.5, root.smoothRatio * 360.0) : 0
                     }
                 }
             }

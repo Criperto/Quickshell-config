@@ -53,7 +53,7 @@ QtObject {
             var t2x = curr.x + cutDist * u2x
             var t2y = curr.y + cutDist * u2y
 
-            parts.push(k === 0 ? "M " : " L ", t1x.toFixed(2), " ", t1y.toFixed(2),
+            parts.push(parts.length === 0 ? "M " : " L ", t1x.toFixed(2), " ", t1y.toFixed(2),
                        " Q ", curr.x.toFixed(2), " ", curr.y.toFixed(2), " ", t2x.toFixed(2), " ", t2y.toFixed(2))
         }
         parts.push(" Z")
@@ -167,7 +167,9 @@ QtObject {
         var Ry = Math.max(1.0, cy - halfSw)
 
         startDeg = ((startDeg || 0) % 360 + 360) % 360
-        sweepDeg = Math.max(0.1, Math.min(360.0, sweepDeg !== undefined ? sweepDeg : 360.0))
+        var rawSweep = sweepDeg !== undefined ? sweepDeg : 360.0
+        if (rawSweep <= 0.001) return ""
+        sweepDeg = Math.max(0.1, Math.min(360.0, rawSweep))
         var r = ratio || 0.0
         if (r > 1.0) r = r / 100.0
         ratio = Math.max(0.0, Math.min(0.99, r))

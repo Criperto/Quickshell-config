@@ -310,6 +310,9 @@ ColumnLayout {
                     if (newFamily.trim() !== "") {
                         root.stateRef.useSystemFont = true
                         root.stateRef.customFontFamily = newFamily.trim()
+                    } else {
+                        root.stateRef.useSystemFont = false
+                        root.stateRef.customFontFamily = ""
                     }
                 }
             }

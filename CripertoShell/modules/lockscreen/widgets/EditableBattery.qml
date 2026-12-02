@@ -21,12 +21,12 @@ WidgetWrapper {
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
 
-    // Datos de Batería (Simulación en EditMode si el host no posee batería)
+    // Datos de Batería (unificados en LockEnv con soporte de simulación en Editor/Test)
     readonly property bool hasRealBattery: BatteryState.hasBattery
-    readonly property real batteryPct: hasRealBattery ? BatteryState.percentage : (root.isEditMode ? 85.0 : 100.0)
-    readonly property int batteryState: hasRealBattery ? BatteryState.state : (root.isEditMode ? 1 : 4) // 1=charging
-    readonly property bool isCharging: batteryState === 1
-    readonly property bool isFull: batteryState === 4
+    readonly property real batteryPct: LockEnv.batteryPercentage
+    readonly property int batteryState: LockEnv.isCharging ? 1 : (hasRealBattery ? BatteryState.state : (root.isEditMode ? 1 : 4))
+    readonly property bool isCharging: LockEnv.isCharging
+    readonly property bool isFull: !isCharging && batteryState === 4
 
     // Colores semánticos reactivos
     readonly property color statusColor: {
@@ -78,7 +78,7 @@ WidgetWrapper {
 
         Loader {
             anchors.fill: parent
-            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            active: root.visible && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
                 anchors.fill: parent
                 shapeMode: 0.0

@@ -9,7 +9,7 @@
 function getExpr(key, objectData, editorState, isSelected) {
     if (!key) return ""
 
-    if (isSelected && editorState && editorState.expressions && editorState.expressions[key] !== undefined) {
+    if (isSelected && editorState && editorState.expressions) {
         return editorState.expressions[key] || ""
     }
 
@@ -28,7 +28,7 @@ function getExpr(key, objectData, editorState, isSelected) {
 function getMotion(key, objectData, editorState, isSelected) {
     if (!key) return null
 
-    if (isSelected && editorState && editorState.motion && editorState.motion[key] !== undefined) {
+    if (isSelected && editorState && editorState.motion) {
         return editorState.motion[key] || null
     }
 

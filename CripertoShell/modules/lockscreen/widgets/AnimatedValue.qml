@@ -16,14 +16,14 @@ Item {
         })
     }
 
-    property real safeTarget: (typeof target === "number" && !isNaN(target)) ? target : 0.0
+    property real safeTarget: (typeof target === "number" && isFinite(target)) ? target : 0.0
 
     readonly property bool isSpring: motion && motion.kind === "spring"
     property real easeVal: safeTarget
     property real springVal: safeTarget
     readonly property var value: {
         var v = isSpring ? springVal : easeVal
-        return (typeof v === "number" && !isNaN(v)) ? v : 0.0
+        return (typeof v === "number" && isFinite(v)) ? v : 0.0
     }
 
     readonly property bool running: isSpring ? animSpring.running : animEase.running
