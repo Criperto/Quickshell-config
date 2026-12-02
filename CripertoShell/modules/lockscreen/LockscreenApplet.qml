@@ -14,15 +14,30 @@ Scope {
     id: root
 
     property bool isLocked: false
+    property bool isTestActive: false
 
     IpcHandler {
         target: "lockscreen"
 
         function lock(): string {
             if (root.isLocked) return "already_locked"
+            if (root.isTestActive) root.closeTest()
             root.isLocked = true
             lockContext.resetForNewLock()
             return "locked"
+        }
+
+        function test(): string {
+            if (root.isLocked) return "locked"
+            if (root.isTestActive) return "already_testing"
+            root.isTestActive = true
+            testContext.resetForNewLock()
+            return "testing"
+        }
+
+        function closeTest(): string {
+            root.closeTest()
+            return "closed"
         }
 
         function isLocked(): bool {
@@ -34,16 +49,24 @@ Scope {
         }
     }
 
+    function closeTest() {
+        if (!root.isTestActive) return
+        root.isTestActive = false
+        testContext.currentText = ""
+        LockActions.cancelAll()
+        LockStateStore.reset()
+    }
+
     Binding {
         target: LockEnv
         property: "lockActive"
-        value: root.isLocked
+        value: root.isLocked || root.isTestActive
     }
 
     Binding {
         target: LockClock
         property: "active"
-        value: root.isLocked && LockEnv.animationsAllowed && LockEnv.needsContinuousClock
+        value: (root.isLocked || root.isTestActive) && LockEnv.animationsAllowed && LockEnv.needsContinuousClock
     }
 
     LockContext {
@@ -58,6 +81,17 @@ Scope {
                 PowerManagementService.restoreDpms()
             }
             root.isLocked = false
+        }
+    }
+
+    LockContext {
+        id: testContext
+        testMode: true
+        active: root.isTestActive
+
+        onUnlocked: {
+            LockBenchmark.log("Unlock", "Test overlay unlocked successfully (Embedded) - Closing test overlay")
+            root.closeTest()
         }
     }
 
@@ -93,7 +127,7 @@ Scope {
 
     LockscreenState {
         id: normalState
-        activeScreen: lockContext.activeScreen
+        activeScreen: root.isTestActive ? testContext.activeScreen : lockContext.activeScreen
         enabled: true
     }
 
@@ -116,6 +150,48 @@ Scope {
                     isEditMode: false
                     isTestMode: false
                 }
+            }
+        }
+    }
+
+    // Modo Test instantáneo residente (usa normalState y componentes ya cargados en RAM)
+    Variants {
+        model: root.isTestActive ? Quickshell.screens : []
+
+        PanelWindow {
+            id: testWindow
+            required property ShellScreen modelData
+            screen: modelData
+
+            focusable: true
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.namespace: "qs-lock-test"
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+
+            contentItem {
+                focus: true
+                Keys.forwardTo: [testSurface]
+                Component.onCompleted: {
+                    testSurface.forceActiveFocus()
+                }
+            }
+
+            LockSurface {
+                id: testSurface
+                anchors.fill: parent
+                context: testContext
+                screen: testWindow.screen
+                targetScreenName: testWindow.modelData ? testWindow.modelData.name : ""
+                editorState: normalState
+                isEditMode: false
+                isTestMode: true
+                closeWithSignalOnly: true
+                windowRef: testWindow
+                focus: true
+                onTestCloseRequested: root.closeTest()
             }
         }
     }
