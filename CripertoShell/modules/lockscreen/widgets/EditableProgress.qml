@@ -118,6 +118,10 @@ WidgetWrapper {
     }
 
     readonly property color trackCol: {
+        if (root.progressSource === "mediaProgress") {
+            var tc = Theme.text
+            return Qt.rgba(tc.r, tc.g, tc.b, 0.22)
+        }
         var s = Theme.surface
         var a = effectiveData ? Math.max(0.08, Math.min(0.65, (effectiveData.fillAlpha ?? 1.0) * 0.32)) : 0.28
         return Qt.rgba(s.r, s.g, s.b, a)
@@ -232,27 +236,46 @@ WidgetWrapper {
                             layer.effect: (root.hasFillGradient && root.visible && root.progressStyle !== "ring") ? fillGradEffectComp : null
                         }
                     }
+                }
 
-                    MouseArea {
-                        id: seekMouseArea
-                        anchors.fill: parent
-                        readonly property bool canSeekMedia: root.isRuntimeInteractive && !root.hasActions && root.allowSeek && root.progressSource === "mediaProgress" && root.hasPlayer && root.player.lengthSupported && root.player.length > 0
-                        enabled: canSeekMedia && root.objOpacity > 0.01
-                        hoverEnabled: enabled
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        function seekAt(mx) {
-                            if (!canSeekMedia || barTrack.width <= 0) return
-                            var ratio = Math.max(0.0, Math.min(1.0, mx / barTrack.width))
-                            root.player.position = ratio * root.player.length
-                            LockEnv._mediaPollTick++
-                        }
-                        onPressed: mouse => {
-                            seekAt(mouse.x)
-                            mouse.accepted = true
-                        }
-                        onPositionChanged: mouse => {
-                            if (pressed) seekAt(mouse.x)
-                        }
+                Rectangle {
+                    id: mediaScrubberThumb
+                    visible: root.progressSource === "mediaProgress" && root.allowSeek
+                    width: Math.max(4, Math.round(6 * root.minScale))
+                    height: Math.max(barTrack.height + 6, Math.round(20 * root.minScale))
+                    radius: width * 0.5
+                    anchors.verticalCenter: barTrack.verticalCenter
+                    x: Math.max(0, Math.min(barTrack.width - width, Math.round(barTrack.width * root.smoothRatio - width * 0.5)))
+                    color: root.activeFillCol
+                    scale: seekMouseArea.pressed ? 1.25 : 1.0
+                    Behavior on scale {
+                        enabled: LockEnv.animationsAllowed
+                        NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
+                    }
+                }
+
+                MouseArea {
+                    id: seekMouseArea
+                    anchors.left: barTrack.left
+                    anchors.right: barTrack.right
+                    anchors.verticalCenter: barTrack.verticalCenter
+                    height: Math.max(barTrack.height, Math.round(22 * root.minScale))
+                    readonly property bool canSeekMedia: root.isRuntimeInteractive && !root.hasActions && root.allowSeek && root.progressSource === "mediaProgress" && root.hasPlayer && root.player.lengthSupported && root.player.length > 0
+                    enabled: canSeekMedia && root.objOpacity > 0.01
+                    hoverEnabled: enabled
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    function seekAt(mx) {
+                        if (!canSeekMedia || barTrack.width <= 0) return
+                        var ratio = Math.max(0.0, Math.min(1.0, mx / barTrack.width))
+                        root.player.position = ratio * root.player.length
+                        LockEnv._mediaPollTick++
+                    }
+                    onPressed: mouse => {
+                        seekAt(mouse.x)
+                        mouse.accepted = true
+                    }
+                    onPositionChanged: mouse => {
+                        if (pressed) seekAt(mouse.x)
                     }
                 }
             }

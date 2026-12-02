@@ -142,9 +142,41 @@ Item {
         isFocusedScreen: driver.isFocusedScreen
     })
 
+    function _unwrapOuterParens(s) {
+        if (!s || typeof s !== "string") return ""
+        var t = s.trim()
+        while (t.length >= 2 && t.charAt(0) === "(" && t.charAt(t.length - 1) === ")") {
+            var depth = 0
+            var inQ = null
+            var wrapsAll = true
+            for (var i = 0; i < t.length; i++) {
+                var ch = t[i]
+                if (inQ) {
+                    if (ch === inQ && t[i - 1] !== "\\") inQ = null
+                } else if (ch === '"' || ch === "'") {
+                    inQ = ch
+                } else if (ch === "(") {
+                    depth++
+                } else if (ch === ")") {
+                    depth--
+                    if (depth === 0 && i < t.length - 1) {
+                        wrapsAll = false
+                        break
+                    }
+                }
+            }
+            if (wrapsAll && depth === 0) {
+                t = t.slice(1, -1).trim()
+            } else {
+                break
+            }
+        }
+        return t
+    }
+
     function _splitTernary(s) {
         if (!s || typeof s !== "string") return null
-        var trimmed = s.trim()
+        var trimmed = _unwrapOuterParens(s)
         if (trimmed === "" || trimmed.indexOf("?") === -1 || trimmed.indexOf(":") === -1) return null
         var depth = 0
         var inQuote = null
@@ -194,10 +226,10 @@ Item {
         if (depth === undefined) depth = 0
         if (str === undefined || str === null || depth > 8) return baseColor
         if (typeof str === "object" && str.r !== undefined) return str
-        var s = String(str).trim()
+        var s = _unwrapOuterParens(String(str))
         if (s === "") return baseColor
         if ((s.startsWith("\"") && s.endsWith("\"")) || (s.startsWith("'") && s.endsWith("'"))) {
-            s = s.slice(1, -1).trim()
+            s = _unwrapOuterParens(s.slice(1, -1))
         }
         var tern = _splitTernary(s)
         if (tern) {
