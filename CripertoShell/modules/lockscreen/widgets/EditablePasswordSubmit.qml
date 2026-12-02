@@ -29,12 +29,12 @@ WidgetWrapper {
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
-    contentWidth: Math.max(16, Math.round(baseW * effScaleX))
-    contentHeight: Math.max(16, Math.round(baseH * effScaleY))
+    contentWidth: Math.max(8, Math.round(baseW * effScaleX))
+    contentHeight: Math.max(8, Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
-    visualGraphicWidth: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
-    visualGraphicHeight: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
+    visualGraphicWidth: Math.max(6, Math.round(Math.min(contentWidth, contentHeight)))
+    visualGraphicHeight: Math.max(6, Math.round(Math.min(contentWidth, contentHeight)))
 
     readonly property string iconName: (effectiveData && effectiveData.iconName) ? effectiveData.iconName : "send.svg"
     readonly property bool _fpAutoEnabled: effectiveData ? (effectiveData.autoFingerprintIcon !== false) : true

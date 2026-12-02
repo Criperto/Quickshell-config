@@ -211,8 +211,8 @@ Item {
     }
 
     readonly property bool responsiveScale: {
-        if (isGroupSelected) return stateRef.responsiveScale ?? false
-        if (isGroupChild && parentGroup) return parentGroup.responsiveScale ?? false
+        if (isGroupSelected) return stateRef.responsiveScale ?? true
+        if (isGroupChild && parentGroup) return parentGroup.responsiveScale ?? true
         return stateRef ? (stateRef.responsiveScale ?? true) : true
     }
     readonly property real effMonitorScale: (stateRef && stateRef.selectedObject)
@@ -855,12 +855,11 @@ Item {
                     }
                 } else if (root.stateRef.selectedObject.positionMode === "anchor") {
                     var topMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(root.stateRef.selectedObject, null, tWidth, tHeight, root.stateRef))
-                    var ancOffX = Number(((newX - (root.stateRef.selectedObject.anchorX ?? 0.5) * tWidth) / topMon).toFixed(1))
-                    var ancOffY = Number(((newY - (root.stateRef.selectedObject.anchorY ?? 0.5) * tHeight) / topMon).toFixed(1))
-                    root.stateRef.selectedObject.anchorOffsetX = ancOffX
-                    root.stateRef.selectedObject.anchorOffsetY = ancOffY
-                    root.stateRef.anchorOffsetX = ancOffX
-                    root.stateRef.anchorOffsetY = ancOffY
+                    var ancOff = LockGeometry.computeAnchorOffsetsFromPos(newX, newY, root.stateRef.selectedObject.anchorX, root.stateRef.selectedObject.anchorY, tWidth, tHeight, topMon)
+                    root.stateRef.selectedObject.anchorOffsetX = ancOff.x
+                    root.stateRef.selectedObject.anchorOffsetY = ancOff.y
+                    root.stateRef.anchorOffsetX = ancOff.x
+                    root.stateRef.anchorOffsetY = ancOff.y
                 }
                 root.stateRef.selectedObject.posX_ratio = newRatioX
                 root.stateRef.selectedObject.posY_ratio = newRatioY
@@ -1089,21 +1088,33 @@ Item {
             root.stateRef.groupOffsetX = origGOffX
             root.stateRef.groupOffsetY = origGOffY
         }
+        var targetSW = root.targetScreenWidth > 0 ? root.targetScreenWidth : ((root.stateRef && root.stateRef.screenWidth > 0) ? root.stateRef.screenWidth : root.screenWidth)
+        var targetSH = root.targetScreenHeight > 0 ? root.targetScreenHeight : ((root.stateRef && root.stateRef.screenHeight > 0) ? root.stateRef.screenHeight : root.screenHeight)
+        var restoredPxX = Math.round(origRatioX * targetSW)
+        var restoredPxY = Math.round(origRatioY * targetSH)
+        if (!root.isGroupChild && root.stateRef.selectedObject && (root.stateRef.selectedObject.positionMode ?? "ratio") === "anchor") {
+            var rMon = Math.max(0.01, root.effMonitorScale)
+            var rOff = LockGeometry.computeAnchorOffsetsFromPos(restoredPxX, restoredPxY, root.stateRef.selectedObject.anchorX, root.stateRef.selectedObject.anchorY, targetSW, targetSH, rMon)
+            root.stateRef.selectedObject.anchorOffsetX = rOff.x
+            root.stateRef.selectedObject.anchorOffsetY = rOff.y
+            root.stateRef.anchorOffsetX = rOff.x
+            root.stateRef.anchorOffsetY = rOff.y
+        }
         if (root.stateRef.selectedObject) {
             root.stateRef.selectedObject.posX_ratio = Number(origRatioX.toFixed(4))
             root.stateRef.selectedObject.posY_ratio = Number(origRatioY.toFixed(4))
         }
         root.stateRef.posX_ratio = Number(origRatioX.toFixed(4))
         root.stateRef.posY_ratio = Number(origRatioY.toFixed(4))
-        var targetSW = (root.stateRef && root.stateRef.screenWidth > 0) ? root.stateRef.screenWidth : root.screenWidth
-        var targetSH = (root.stateRef && root.stateRef.screenHeight > 0) ? root.stateRef.screenHeight : root.screenHeight
-        root.stateRef.posX = Math.round(origRatioX * targetSW)
-        root.stateRef.posY = Math.round(origRatioY * targetSH)
+        root.stateRef.posX = restoredPxX
+        root.stateRef.posY = restoredPxY
     }
 
     function applyEdgeCenterShift(origRatioX, origRatioY, origGOffX, origGOffY, localShiftX, localShiftY, rotRad) {
         var deltaScreenX = localShiftX * Math.cos(rotRad) - localShiftY * Math.sin(rotRad)
         var deltaScreenY = localShiftX * Math.sin(rotRad) + localShiftY * Math.cos(rotRad)
+        var targetSW = root.targetScreenWidth > 0 ? root.targetScreenWidth : ((root.stateRef && root.stateRef.screenWidth > 0) ? root.stateRef.screenWidth : root.screenWidth)
+        var targetSH = root.targetScreenHeight > 0 ? root.targetScreenHeight : ((root.stateRef && root.stateRef.screenHeight > 0) ? root.stateRef.screenHeight : root.screenHeight)
 
         if (root.isGroupChild && root.parentGroup) {
             var pRotRad = root.parentGroupRotation * (Math.PI / 180.0)
@@ -1125,13 +1136,24 @@ Item {
             root.stateRef.groupOffsetY = newOffY
         }
 
-        var startPxX = origRatioX * root.screenWidth
-        var startPxY = origRatioY * root.screenHeight
-        var newRatioX = (startPxX + deltaScreenX) / (root.screenWidth > 0 ? root.screenWidth : 1.0)
-        var newRatioY = (startPxY + deltaScreenY) / (root.screenHeight > 0 ? root.screenHeight : 1.0)
+        var startPxX = origRatioX * targetSW
+        var startPxY = origRatioY * targetSH
+        var newPxX = startPxX + deltaScreenX
+        var newPxY = startPxY + deltaScreenY
+        var newRatioX = newPxX / (targetSW > 0 ? targetSW : 1.0)
+        var newRatioY = newPxY / (targetSH > 0 ? targetSH : 1.0)
 
         newRatioX = Math.max(-5.0, Math.min(5.0, newRatioX))
         newRatioY = Math.max(-5.0, Math.min(5.0, newRatioY))
+
+        if (!root.isGroupChild && root.stateRef.selectedObject && (root.stateRef.selectedObject.positionMode ?? "ratio") === "anchor") {
+            var aMon = Math.max(0.01, root.effMonitorScale)
+            var aOff = LockGeometry.computeAnchorOffsetsFromPos(newPxX, newPxY, root.stateRef.selectedObject.anchorX, root.stateRef.selectedObject.anchorY, targetSW, targetSH, aMon)
+            root.stateRef.selectedObject.anchorOffsetX = aOff.x
+            root.stateRef.selectedObject.anchorOffsetY = aOff.y
+            root.stateRef.anchorOffsetX = aOff.x
+            root.stateRef.anchorOffsetY = aOff.y
+        }
 
         if (root.stateRef.selectedObject) {
             root.stateRef.selectedObject.posX_ratio = Number(newRatioX.toFixed(4))
@@ -1139,8 +1161,6 @@ Item {
         }
         root.stateRef.posX_ratio = Number(newRatioX.toFixed(4))
         root.stateRef.posY_ratio = Number(newRatioY.toFixed(4))
-        var targetSW = (root.stateRef && root.stateRef.screenWidth > 0) ? root.stateRef.screenWidth : root.screenWidth
-        var targetSH = (root.stateRef && root.stateRef.screenHeight > 0) ? root.stateRef.screenHeight : root.screenHeight
         root.stateRef.posX = Math.round(newRatioX * targetSW)
         root.stateRef.posY = Math.round(newRatioY * targetSH)
     }

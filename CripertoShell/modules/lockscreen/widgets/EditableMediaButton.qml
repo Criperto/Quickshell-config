@@ -28,12 +28,12 @@ WidgetWrapper {
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
-    contentWidth: Math.max(16, Math.round(baseW * effScaleX))
-    contentHeight: Math.max(16, Math.round(baseH * effScaleY))
+    contentWidth: Math.max(8, Math.round(baseW * effScaleX))
+    contentHeight: Math.max(8, Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
-    visualGraphicWidth: Math.max(12, Math.round(Math.min(contentWidth, contentHeight) * 0.55))
-    visualGraphicHeight: Math.max(12, Math.round(Math.min(contentWidth, contentHeight) * 0.55))
+    visualGraphicWidth: Math.max(6, Math.round(Math.min(contentWidth, contentHeight) * 0.55))
+    visualGraphicHeight: Math.max(6, Math.round(Math.min(contentWidth, contentHeight) * 0.55))
 
     readonly property string mediaAction: {
         if (effectiveData && effectiveData.mediaAction) return effectiveData.mediaAction
@@ -192,7 +192,7 @@ WidgetWrapper {
                 sourceComponent: LockLiquidGlass {
                     anchors.fill: parent
                     shapeMode: 1.0
-                    maskSource: buttonIcon
+                    maskSource: buttonIcon.maskItem
                     sharedSource: root.sharedWallpaperGlassSource
                     wallpaperItem: root.wallpaperItem
                     centerPos: Qt.point(root.objPosX, root.objPosY)
@@ -213,36 +213,16 @@ WidgetWrapper {
                 }
             }
 
-            Image {
+            CrispSvgIcon {
                 id: buttonIcon
                 anchors.centerIn: parent
-                visible: !root.objLiquidGlassEnabled
                 width: root.visualGraphicWidth
                 height: root.visualGraphicHeight
                 source: Theme.iconsPath + root.currentIconName
-                sourceSize: Qt.size(Math.max(64, root.visualGraphicWidth * 2), Math.max(64, root.visualGraphicHeight * 2))
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
-
-                layer.enabled: root.visible
-                layer.smooth: true
-                layer.mipmap: true
-                layer.effect: root.hasGradient ? mediaGradEffectComp : mediaSolidEffectComp
-
-                Component {
-                    id: mediaSolidEffectComp
-                    MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: root.effectiveColor
-                    }
-                }
-                Component {
-                    id: mediaGradEffectComp
-                    LockGradientEffect {
-                        gradientData: root.effectiveGradient
-                    }
-                }
+                colorizationColor: root.effectiveColor
+                gradientData: root.hasGradient ? root.effectiveGradient : null
+                colorizeEnabled: true
+                glassMaskOnly: root.objLiquidGlassEnabled
             }
 
             MouseArea {

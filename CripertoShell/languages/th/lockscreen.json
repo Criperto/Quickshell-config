@@ -130,7 +130,9 @@
             "change_screen": "เปลี่ยนหน้าจอเป้าหมาย",
             "change_focus_mode": "เปลี่ยนโหมดโฟกัส",
             "toggle_responsive": "สลับการปรับขนาดอัตโนมัติ",
-            "change_scale_mode": "เปลี่ยนโหมดสเกล"
+            "change_scale_mode": "เปลี่ยนโหมดสเกล",
+            "change_pos_mode": "เปลี่ยนโหมดตำแหน่ง",
+            "change_anchor": "เปลี่ยนจุดยึดหน้าจอ"
         },
         "auth_feedback": {
             "title": "ข้อความยืนยันตัวตน",
@@ -618,7 +620,12 @@
             "sm_fit": "พอดีอัตโนมัติ",
             "sm_height": "ความสูง",
             "sm_width": "ความกว้าง",
-            "sm_none": "1:1 คงที่"
+            "sm_none": "1:1 คงที่",
+            "pos_mode": "โหมดหมุดยึด",
+            "pm_ratio": "สัดส่วน %",
+            "pm_anchor": "ยึดขอบจอ",
+            "anchor_off_x": "ออฟเซต X หมุด",
+            "anchor_off_y": "ออฟเซต Y หมุด"
         },
         "dyn": {
             "p_posX": "ตำแหน่ง X",

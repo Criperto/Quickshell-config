@@ -107,20 +107,15 @@ WidgetWrapper {
             }
 
             // Placeholder en modo diseño o fallback sin icono de app
-            Image {
-                readonly property real pad: Math.max(4, Math.round(Math.min(root.contentWidth, root.contentHeight) * 0.24))
+            CrispSvgIcon {
+                readonly property real pad: Math.max(2, Math.round(Math.min(root.contentWidth, root.contentHeight) * 0.24))
                 anchors.centerIn: parent
-                width: Math.max(12, root.contentWidth - pad * 2)
-                height: Math.max(12, root.contentHeight - pad * 2)
+                width: Math.max(6, root.contentWidth - pad * 2)
+                height: Math.max(6, root.contentHeight - pad * 2)
                 visible: !root.hasResolvedImage && (root.isEditMode || root.notifImageRole === "appIcon")
                 source: Theme.iconsPath + (root.notifImageRole === "image" ? "image.svg" : "notifications.svg")
-                sourceSize: Qt.size(width, height)
-                fillMode: Image.PreserveAspectFit
-                layer.enabled: visible
-                layer.effect: MultiEffect {
-                    colorization: 1.0
-                    colorizationColor: Theme.accent
-                }
+                colorizationColor: Theme.accent
+                colorizeEnabled: true
             }
 
             Rectangle {

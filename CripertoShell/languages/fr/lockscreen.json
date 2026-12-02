@@ -129,7 +129,9 @@
             "change_screen": "Changer d'écran cible",
             "change_focus_mode": "Changer le mode de focus",
             "toggle_responsive": "Basculer la mise à l'échelle réactive",
-            "change_scale_mode": "Changer le mode d’échelle"
+            "change_scale_mode": "Changer le mode d’échelle",
+            "change_pos_mode": "Changer le mode de position",
+            "change_anchor": "Changer l'ancrage d'écran"
         },
         "depth_cutout": {
             "title": "Découpe d'effet de profondeur",
@@ -617,7 +619,12 @@
             "sm_fit": "Ajuster",
             "sm_height": "Hauteur",
             "sm_width": "Largeur",
-            "sm_none": "1:1 DPI"
+            "sm_none": "1:1 DPI",
+            "pos_mode": "Mode d'ancrage",
+            "pm_ratio": "Ratio %",
+            "pm_anchor": "Ancrage bord",
+            "anchor_off_x": "Décalage X ancre",
+            "anchor_off_y": "Décalage Y ancre"
         },
         "dyn": {
             "p_posX": "Position X",

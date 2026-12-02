@@ -166,17 +166,15 @@ WidgetWrapper {
                 anchors.rightMargin: Math.max(6, Math.round(10 * root.effScaleX))
                 spacing: Math.max(4, Math.round(6 * root.effScaleX))
 
-                Image {
-                    readonly property int iconPx: Math.max(10, Math.round(Math.min(root.contentHeight * 0.50, 15 * root.minScale)))
+                CrispSvgIcon {
+                    readonly property int iconPx: Math.max(8, Math.round(Math.min(root.contentHeight * 0.50, 15 * root.minScale)))
+                    Layout.preferredWidth: iconPx
+                    Layout.preferredHeight: iconPx
                     width: iconPx
                     height: iconPx
                     source: Theme.iconsPath + root.statusInfo.icon
-                    sourceSize: Qt.size(iconPx, iconPx)
-                    layer.enabled: root.visible
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: root.indicatorTint
-                    }
+                    colorizationColor: root.indicatorTint
+                    colorizeEnabled: true
                 }
 
                 Text {

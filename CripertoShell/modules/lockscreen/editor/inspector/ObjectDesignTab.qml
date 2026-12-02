@@ -489,6 +489,138 @@ ColumnLayout {
             onValueModified: val => { if (root.stateRef) root.stateRef.posY = val }
         }
 
+        // Posicionamiento Responsivo (Ratio % vs Ancla a Bordes) — solo objetos top-level
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            visible: Boolean(root.stateRef && (!root.stateRef.selectedObject || !root.stateRef.selectedObject.groupId))
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("lockscreen.editor.sec.pos_mode", "Anchor Mode")
+                    color: Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                }
+
+                Repeater {
+                    model: [
+                        { id: "ratio",  label: I18n.t("lockscreen.editor.sec.pm_ratio", "Ratio %") },
+                        { id: "anchor", label: I18n.t("lockscreen.editor.sec.pm_anchor", "Edge Anchor") }
+                    ]
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property bool isCur: (root.stateRef ? (root.stateRef.positionMode ?? "ratio") : "ratio") === modelData.id
+                        implicitWidth: pmTxt.implicitWidth + 14
+                        height: 22
+                        radius: 6
+                        color: isCur ? Theme.accent : (pmHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                        border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        border.width: 1
+                        HoverHandler { id: pmHov }
+                        Text {
+                            id: pmTxt
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            color: isCur ? Theme.surface : Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: isCur }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.stateRef && root.stateRef.selectedObjectId) {
+                                    root.stateRef.setObjectPositionMode(root.stateRef.selectedObjectId, modelData.id)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                visible: root.stateRef && root.stateRef.positionMode === "anchor"
+
+                GridLayout {
+                    columns: 3
+                    rowSpacing: 4
+                    columnSpacing: 4
+
+                    component ScreenAnchorBtn: Rectangle {
+                        id: saBtn
+                        required property real aX
+                        required property real aY
+                        readonly property bool isSel: {
+                            var curX = (root.stateRef && root.stateRef.anchorX !== undefined) ? root.stateRef.anchorX : 0.5
+                            var curY = (root.stateRef && root.stateRef.anchorY !== undefined) ? root.stateRef.anchorY : 0.5
+                            return Math.abs(curX - aX) < 0.05 && Math.abs(curY - aY) < 0.05
+                        }
+                        width: 22; height: 22; radius: 5
+                        color: isSel ? Theme.accent : (saHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                        border.color: isSel ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        border.width: 1
+                        HoverHandler { id: saHov }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: saBtn.isSel ? 7 : 4; height: saBtn.isSel ? 7 : 4; radius: 3.5
+                            color: saBtn.isSel ? Theme.surface : (saHov.hovered ? Theme.accent : Theme.muted)
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.stateRef && root.stateRef.selectedObjectId) {
+                                    root.stateRef.setObjectAnchorPoint(root.stateRef.selectedObjectId, saBtn.aX, saBtn.aY, true)
+                                }
+                            }
+                        }
+                    }
+
+                    ScreenAnchorBtn { aX: 0.0; aY: 0.0 }
+                    ScreenAnchorBtn { aX: 0.5; aY: 0.0 }
+                    ScreenAnchorBtn { aX: 1.0; aY: 0.0 }
+                    ScreenAnchorBtn { aX: 0.0; aY: 0.5 }
+                    ScreenAnchorBtn { aX: 0.5; aY: 0.5 }
+                    ScreenAnchorBtn { aX: 1.0; aY: 0.5 }
+                    ScreenAnchorBtn { aX: 0.0; aY: 1.0 }
+                    ScreenAnchorBtn { aX: 0.5; aY: 1.0 }
+                    ScreenAnchorBtn { aX: 1.0; aY: 1.0 }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    KitchenSinkSlider {
+                        label: I18n.t("lockscreen.editor.sec.anchor_off_x", "Anchor X Offset")
+                        propertyKey: "anchorOffsetX"
+                        stateRef: root.stateRef
+                        value: root.stateRef ? root.stateRef.anchorOffsetX : 0
+                        from: Math.min(-1920, Math.floor((root.stateRef ? root.stateRef.anchorOffsetX : 0) - 200))
+                        to: Math.max(1920, Math.ceil((root.stateRef ? root.stateRef.anchorOffsetX : 0) + 200))
+                        stepSize: 1; suffix: " px"
+                        onValueModified: val => { if (root.stateRef) root.stateRef.anchorOffsetX = val }
+                    }
+
+                    KitchenSinkSlider {
+                        label: I18n.t("lockscreen.editor.sec.anchor_off_y", "Anchor Y Offset")
+                        propertyKey: "anchorOffsetY"
+                        stateRef: root.stateRef
+                        value: root.stateRef ? root.stateRef.anchorOffsetY : 0
+                        from: Math.min(-1080, Math.floor((root.stateRef ? root.stateRef.anchorOffsetY : 0) - 200))
+                        to: Math.max(1080, Math.ceil((root.stateRef ? root.stateRef.anchorOffsetY : 0) + 200))
+                        stepSize: 1; suffix: " px"
+                        onValueModified: val => { if (root.stateRef) root.stateRef.anchorOffsetY = val }
+                    }
+                }
+            }
+        }
+
         KitchenSinkSlider {
             label: I18n.t("lockscreen.editor.sec.uniform_scale", "Uniform Scale")
             propertyKey: "uniformScale"

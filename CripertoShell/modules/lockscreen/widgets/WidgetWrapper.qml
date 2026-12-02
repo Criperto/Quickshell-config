@@ -106,8 +106,8 @@ Item {
         return effectiveData ? (effectiveData.scaleMode ?? "fitMin") : "fitMin"
     }
     readonly property bool responsiveScale: {
-        if (isParentGroupSelected) return wrapper.stateRef.responsiveScale ?? false
-        if (parentGroup) return parentGroup.responsiveScale ?? false
+        if (isParentGroupSelected) return wrapper.stateRef.responsiveScale ?? true
+        if (parentGroup) return parentGroup.responsiveScale ?? true
         return effectiveData ? (effectiveData.responsiveScale ?? true) : true
     }
     readonly property real effectiveMonitorScale: LockGeometry.getEffectiveMonitorScale(effectiveData, parentGroup, wrapper.screenWidth, wrapper.screenHeight, wrapper.stateRef)

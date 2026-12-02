@@ -129,7 +129,9 @@
             "change_screen": "Сменить целевой экран",
             "change_focus_mode": "Сменить режим фокуса",
             "toggle_responsive": "Переключить адаптивный масштаб",
-            "change_scale_mode": "Изменить режим масштаба"
+            "change_scale_mode": "Изменить режим масштаба",
+            "change_pos_mode": "Изменить режим привязки",
+            "change_anchor": "Изменить привязку к экрану"
         },
         "depth_cutout": {
             "title": "Глубина выреза (Depth Effect)",
@@ -617,7 +619,12 @@
             "sm_fit": "Авто Fit",
             "sm_height": "Высота",
             "sm_width": "Ширина",
-            "sm_none": "1:1 Точки"
+            "sm_none": "1:1 Точки",
+            "pos_mode": "Режим привязки",
+            "pm_ratio": "Пропорция %",
+            "pm_anchor": "К краю экрана",
+            "anchor_off_x": "Смещение X якоря",
+            "anchor_off_y": "Смещение Y якоря"
         },
         "dyn": {
             "p_posX": "Позиция X",

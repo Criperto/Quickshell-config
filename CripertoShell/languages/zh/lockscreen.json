@@ -129,7 +129,9 @@
             "change_screen": "更改目标屏幕",
             "change_focus_mode": "更改聚焦模式",
             "toggle_responsive": "切换响应式缩放",
-            "change_scale_mode": "更改缩放模式"
+            "change_scale_mode": "更改缩放模式",
+            "change_pos_mode": "更改定位模式",
+            "change_anchor": "更改屏幕锚点"
         },
         "depth_cutout": {
             "title": "深度效果裁剪 (Depth Effect)",
@@ -617,7 +619,12 @@
             "sm_fit": "自动适配",
             "sm_height": "高度",
             "sm_width": "宽度",
-            "sm_none": "1:1 像素"
+            "sm_none": "1:1 像素",
+            "pos_mode": "锚点模式",
+            "pm_ratio": "比例 %",
+            "pm_anchor": "边缘锚定",
+            "anchor_off_x": "锚点 X 偏移",
+            "anchor_off_y": "锚点 Y 偏移"
         },
         "dyn": {
             "p_posX": "X 位置",

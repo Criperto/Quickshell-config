@@ -22,14 +22,14 @@ WidgetWrapper {
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
-    contentWidth: Math.max(16, Math.round(baseW * effScaleX))
-    contentHeight: Math.max(16, Math.round(baseH * effScaleY))
+    contentWidth: Math.max(8, Math.round(baseW * effScaleX))
+    contentHeight: Math.max(8, Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
-    visualGraphicWidth: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
-    visualGraphicHeight: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
-    touchWidth: Math.max(16, Math.round(contentWidth))
-    touchHeight: Math.max(16, Math.round(contentHeight))
+    visualGraphicWidth: Math.max(6, Math.round(Math.min(contentWidth, contentHeight)))
+    visualGraphicHeight: Math.max(6, Math.round(Math.min(contentWidth, contentHeight)))
+    touchWidth: Math.max(12, Math.round(contentWidth))
+    touchHeight: Math.max(12, Math.round(contentHeight))
     objectDisplayName: (root.iconData && root.iconData.name) ? root.iconData.name : I18n.t("lockscreen.widgets.unnamed_weather_icon", "Weather Icon")
 
     readonly property bool isColorMode: WeatherConfig.useColoredIcons
@@ -97,7 +97,7 @@ WidgetWrapper {
             sourceComponent: LockLiquidGlass {
                 anchors.fill: parent
                 shapeMode: 1.0
-                maskSource: iconImage
+                maskSource: iconImage.maskItem
                 sharedSource: root.sharedWallpaperGlassSource
                 wallpaperItem: root.wallpaperItem
                 centerPos: Qt.point(root.objPosX, root.objPosY)
@@ -118,36 +118,16 @@ WidgetWrapper {
             }
         }
 
-        Image {
+        CrispSvgIcon {
             id: iconImage
             anchors.centerIn: parent
-            visible: !root.objLiquidGlassEnabled
             width: root.visualGraphicWidth
             height: root.visualGraphicHeight
             source: WeatherService.iconPath
-            sourceSize: Qt.size(Math.max(32, Math.round(root.visualGraphicWidth * 2)), Math.max(32, Math.round(root.visualGraphicHeight * 2)))
-            fillMode: Image.PreserveAspectFit
-            smooth: true
-            mipmap: true
-
-            layer.enabled: (!root.isColorMode) && root.visible
-            layer.smooth: true
-            layer.mipmap: true
-            layer.effect: root.hasGradient ? weatherGradEffectComp : weatherSolidEffectComp
-
-            Component {
-                id: weatherSolidEffectComp
-                MultiEffect {
-                    colorization: 1.0
-                    colorizationColor: root.effectiveColor
-                }
-            }
-            Component {
-                id: weatherGradEffectComp
-                LockGradientEffect {
-                    gradientData: root.effectiveGradient
-                }
-            }
+            colorizationColor: root.effectiveColor
+            gradientData: root.hasGradient ? root.effectiveGradient : null
+            colorizeEnabled: !root.isColorMode
+            glassMaskOnly: root.objLiquidGlassEnabled
         }
     }
 }

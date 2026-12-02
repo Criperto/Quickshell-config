@@ -130,7 +130,9 @@
             "change_screen": "लक्ष्य स्क्रीन बदलें",
             "change_focus_mode": "फ़ोकस मोड बदलें",
             "toggle_responsive": "रिस्पॉन्सिव स्केल टॉगल करें",
-            "change_scale_mode": "स्केल मोड बदलें"
+            "change_scale_mode": "स्केल मोड बदलें",
+            "change_pos_mode": "स्थिति मोड बदलें",
+            "change_anchor": "स्क्रीन एंकर बदलें"
         },
         "auth_feedback": {
             "title": "प्रमाणीकरण संदेश",
@@ -618,7 +620,12 @@
             "sm_fit": "ऑटो फ़िट",
             "sm_height": "ऊँचाई",
             "sm_width": "चौड़ाई",
-            "sm_none": "1:1 डीपीआई"
+            "sm_none": "1:1 डीपीआई",
+            "pos_mode": "एंकर मोड",
+            "pm_ratio": "अनुपात %",
+            "pm_anchor": "किनारा एंकर",
+            "anchor_off_x": "एंकर X ऑफसेट",
+            "anchor_off_y": "एंकर Y ऑफसेट"
         },
         "dyn": {
             "p_posX": "X स्थिति",

@@ -130,7 +130,9 @@
             "change_screen": "Đổi màn hình đích",
             "change_focus_mode": "Đổi chế độ tiêu điểm",
             "toggle_responsive": "Bật/tắt tỷ lệ co giãn thích ứng",
-            "change_scale_mode": "Đổi chế độ tỷ lệ"
+            "change_scale_mode": "Đổi chế độ tỷ lệ",
+            "change_pos_mode": "Đổi chế độ neo",
+            "change_anchor": "Đổi điểm neo màn hình"
         },
         "auth_feedback": {
             "title": "Thông báo xác thực",
@@ -618,7 +620,12 @@
             "sm_fit": "Tự vừa",
             "sm_height": "Chiều cao",
             "sm_width": "Chiều rộng",
-            "sm_none": "1:1 DPI"
+            "sm_none": "1:1 DPI",
+            "pos_mode": "Chế độ neo",
+            "pm_ratio": "Tỉ lệ %",
+            "pm_anchor": "Neo cạnh",
+            "anchor_off_x": "Độ lệch X neo",
+            "anchor_off_y": "Độ lệch Y neo"
         },
         "dyn": {
             "p_posX": "Vị trí X",

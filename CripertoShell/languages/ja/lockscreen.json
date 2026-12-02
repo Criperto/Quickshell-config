@@ -129,7 +129,9 @@
             "change_screen": "対象画面を変更",
             "change_focus_mode": "フォーカスモードを変更",
             "toggle_responsive": "レスポンシブ拡大縮小を切り替え",
-            "change_scale_mode": "スケールモードを変更"
+            "change_scale_mode": "スケールモードを変更",
+            "change_pos_mode": "配置モードを変更",
+            "change_anchor": "画面アンカーを変更"
         },
         "depth_cutout": {
             "title": "深度エフェクト切り抜き",
@@ -617,7 +619,12 @@
             "sm_fit": "自動フィット",
             "sm_height": "高さ",
             "sm_width": "幅",
-            "sm_none": "1:1 固定"
+            "sm_none": "1:1 固定",
+            "pos_mode": "アンカーモード",
+            "pm_ratio": "比率 %",
+            "pm_anchor": "画面端アンカー",
+            "anchor_off_x": "アンカーXオフセット",
+            "anchor_off_y": "アンカーYオフセット"
         },
         "dyn": {
             "p_posX": "X 位置",

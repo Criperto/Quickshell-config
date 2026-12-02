@@ -130,7 +130,9 @@
             "change_screen": "대상 화면 변경",
             "change_focus_mode": "포커스 모드 변경",
             "toggle_responsive": "반응형 크기 조절 전환",
-            "change_scale_mode": "배율 모드 변경"
+            "change_scale_mode": "배율 모드 변경",
+            "change_pos_mode": "배치 모드 변경",
+            "change_anchor": "화면 앵커 변경"
         },
         "auth_feedback": {
             "title": "인증 메시지",
@@ -618,7 +620,12 @@
             "sm_fit": "자동 맞춤",
             "sm_height": "높이",
             "sm_width": "너비",
-            "sm_none": "1:1 고정"
+            "sm_none": "1:1 고정",
+            "pos_mode": "앵커 모드",
+            "pm_ratio": "비율 %",
+            "pm_anchor": "가장자리 앵커",
+            "anchor_off_x": "앵커 X 오프셋",
+            "anchor_off_y": "앵커 Y 오프셋"
         },
         "dyn": {
             "p_posX": "X 위치",
