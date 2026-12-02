@@ -268,10 +268,10 @@ function createNotifTemplateGroupObjects(opts) {
     var grpId = "group_notif_tpl_" + stamp
 
     var refX = (opts.center && opts.center.x !== undefined) ? Number(opts.center.x) : 0.5
-    var refY = (opts.center && opts.center.y !== undefined) ? Number(opts.center.y) : 0.5
+    // Posicionar la plantilla de notificación fuera del lienzo visible (arriba), igual que Formas de Contraseña
     var grpCenter = {
-        x: Number(Math.max(0.18, Math.min(0.82, refX >= 0.5 ? refX - 0.24 : refX + 0.24)).toFixed(4)),
-        y: Number(Math.max(0.15, Math.min(0.85, refY)).toFixed(4))
+        x: Number(Math.max(0.20, Math.min(0.80, refX)).toFixed(4)),
+        y: -0.15
     }
 
     function mkChild(type, suffixId, name, zOff, patch) {
