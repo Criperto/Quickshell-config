@@ -59,7 +59,8 @@ var _ALLOWED_ELEM_PROPS = {
     "blurAmount": true, "blurMax": true, "glassTintOpacity": true,
     "liquidBezel": true, "liquidThickness": true, "liquidIor": true,
     "liquidDispersion": true, "liquidFrost": true, "liquidSaturation": true,
-    "liquidRim": true, "liquidLightAngle": true, "liquidTintAmount": true
+    "liquidRim": true, "liquidLightAngle": true, "liquidTintAmount": true,
+    "isHovered": true, "isPressed": true
 };
 
 function _tx(i18n, key, fb, a1, a2) {

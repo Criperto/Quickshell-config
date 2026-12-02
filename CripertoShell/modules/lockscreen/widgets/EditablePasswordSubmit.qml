@@ -181,8 +181,10 @@ WidgetWrapper {
 
         MouseArea {
             id: btnArea
-            anchors.fill: parent
-            enabled: root.isRuntimeInteractive && !root.hasActions
+            anchors.centerIn: parent
+            width: Math.max(parent.width, root.touchWidth)
+            height: Math.max(parent.height, root.touchHeight)
+            enabled: root.isRuntimeInteractive && !root.hasActions && root.hitboxEffectiveEnabled && root.objOpacity > 0.01
             hoverEnabled: enabled && (root.hoverPressEffects || root.hasInteractiveExpr)
             cursorShape: Qt.PointingHandCursor
             onClicked: {

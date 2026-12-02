@@ -404,7 +404,13 @@
       "save_as_ph": "Lưu với tên…",
       "save_as_btn": "Lưu thành",
       "import_btn": "Nhập JSON",
-      "export_btn": "Xuất JSON"
+      "export_btn": "Xuất JSON",
+      "builtin_section": "Mẫu mặc định",
+      "builtin_badge": "Mặc định",
+      "builtin_default_name": "Hiện đại (Mặc định)",
+      "builtin_liquidglass_name": "Liquid Glass",
+      "builtin_classic_name": "Cổ điển",
+      "clone_editable_btn": "Lưu bản sao có thể sửa"
     },
     "wpop": {
       "clock_24_n": "Đồng hồ 24h",

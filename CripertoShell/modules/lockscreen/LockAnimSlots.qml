@@ -19,6 +19,37 @@ Item {
         AnimSlot {}
     }
 
+    property var _ctxByKey: ({})
+
+    function _cloneCtx(ctx) {
+        if (!ctx) return null
+        var snap = {}
+        var keys = Object.keys(ctx)
+        for (var i = 0; i < keys.length; ++i) {
+            var k = keys[i]
+            var v = ctx[k]
+            if (typeof v !== "function" && v !== undefined) snap[k] = v
+        }
+        return snap
+    }
+
+    function _sameCtx(a, b) {
+        if (a === b) return true
+        if (!a || !b) return false
+        var ka = Object.keys(a)
+        for (var i = 0; i < ka.length; ++i) {
+            var k = ka[i]
+            if (a[k] !== b[k]) return false
+        }
+        var kb = Object.keys(b)
+        for (var j = 0; j < kb.length; ++j) {
+            var k2 = kb[j]
+            var v2 = b[k2]
+            if (typeof v2 !== "function" && v2 !== undefined && a[k2] !== v2) return false
+        }
+        return true
+    }
+
     function createSlot(slotKey, normCond, resolvedMotion, delayMsVal, scopeId, extraCtxVal) {
         if (animSlots.slotsByKey[slotKey]) return animSlots.slotsByKey[slotKey]
         var slot = animSlotComponent.createObject(animSlots, {
@@ -31,6 +62,7 @@ Item {
         })
         if (slot) {
             animSlots.slotsByKey[slotKey] = slot
+            animSlots._ctxByKey[slotKey] = extraCtxVal || null
         }
         return slot
     }
@@ -54,8 +86,15 @@ Item {
 
         var slot = animSlots.slotsByKey[slotKey]
         if (slot) {
-            if (isInstScoped && slot.extraCtx !== extraCtx) {
-                slot.extraCtx = extraCtx
+            if (isInstScoped && !_sameCtx(animSlots._ctxByKey[slotKey], extraCtx)) {
+                animSlots._ctxByKey[slotKey] = _cloneCtx(extraCtx)
+                var capturedSlot = slot
+                var capturedKey = slotKey
+                Qt.callLater(function() {
+                    if (capturedSlot && animSlots && animSlots.slotsByKey[capturedKey] === capturedSlot) {
+                        capturedSlot.extraCtx = animSlots._ctxByKey[capturedKey] || null
+                    }
+                })
             }
             return slot.value
         }
@@ -64,7 +103,8 @@ Item {
         if (resolvedMotion && resolvedMotion.kind === "spring") {
             resolvedMotion.epsilon = Math.min(0.0015, resolvedMotion.epsilon || 0.0015)
         }
-        slot = createSlot(slotKey, normCond, resolvedMotion, d, sId, isInstScoped ? extraCtx : null)
+        var scopedSnap = isInstScoped ? _cloneCtx(extraCtx) : null
+        slot = createSlot(slotKey, normCond, resolvedMotion, d, sId, scopedSnap)
         return slot ? slot.value : 0.0
     }
 
@@ -172,6 +212,33 @@ Item {
         return "@"
     }
 
+    function _registerScanSlot(foundMap, scopeId, rawCond, rawMotionArg, rawDelay) {
+        var condNorm = (rawCond || "").trim()
+        if (!condNorm || _reScopedCond.test(condNorm)) return
+        var rawMotion = (rawMotionArg !== undefined && rawMotionArg !== null) ? String(rawMotionArg).trim() : "spring"
+        if (!rawMotion) rawMotion = "spring"
+        if ((rawMotion.startsWith('"') && rawMotion.endsWith('"')) || (rawMotion.startsWith("'") && rawMotion.endsWith("'"))) {
+            rawMotion = rawMotion.slice(1, -1).trim()
+        }
+        var normMotion = rawMotion.replace(/\s+/g, "")
+        var delayMsVal = parseInt(String(rawDelay || "0").trim()) || 0
+        var slotKey = scopeId + "|" + condNorm + "|" + normMotion + "|" + delayMsVal
+
+        if (!foundMap[slotKey]) {
+            var resolvedMotion = LockExpressionEngine.resolveEasing(normMotion, "anim")
+            if (resolvedMotion && resolvedMotion.kind === "spring") {
+                resolvedMotion.epsilon = Math.min(0.0015, resolvedMotion.epsilon || 0.0015)
+            }
+            foundMap[slotKey] = {
+                key: slotKey,
+                cond: condNorm,
+                motion: resolvedMotion,
+                delayMs: delayMsVal,
+                scopeId: scopeId
+            }
+        }
+    }
+
     function scanPreset(presetOrObjects) {
         if (!presetOrObjects) return
         var objects = []
@@ -219,28 +286,13 @@ Item {
                 for (var c = 0; c < calls.length; c++) {
                     var parsedArgs = splitTopLevelArgs(calls[c])
                     if (parsedArgs.length === 0) continue
-                    var condNorm = parsedArgs[0].trim()
-                    var rawMotion = parsedArgs.length > 1 ? parsedArgs[1].trim() : "spring"
-                    if ((rawMotion.startsWith('"') && rawMotion.endsWith('"')) || (rawMotion.startsWith("'") && rawMotion.endsWith("'"))) {
-                        rawMotion = rawMotion.slice(1, -1).trim()
-                    }
-                    var normMotion = rawMotion.replace(/\s+/g, "")
-                    var delayMsVal = parsedArgs.length > 2 ? (parseInt(parsedArgs[2].trim()) || 0) : 0
-                    var slotKey = scopeId + "|" + condNorm + "|" + normMotion + "|" + delayMsVal
-
-                    if (!foundMap[slotKey]) {
-                        var resolvedMotion = LockExpressionEngine.resolveEasing(normMotion, "anim")
-                        if (resolvedMotion && resolvedMotion.kind === "spring") {
-                            resolvedMotion.epsilon = Math.min(0.0015, resolvedMotion.epsilon || 0.0015)
-                        }
-                        foundMap[slotKey] = {
-                            key: slotKey,
-                            cond: condNorm,
-                            motion: resolvedMotion,
-                            delayMs: delayMsVal,
-                            scopeId: scopeId
-                        }
-                    }
+                    _registerScanSlot(
+                        foundMap,
+                        scopeId,
+                        parsedArgs[0],
+                        parsedArgs.length > 1 ? parsedArgs[1] : "spring",
+                        parsedArgs.length > 2 ? parsedArgs[2] : 0
+                    )
                 }
 
                 // morph(cond, fromVal, toVal, [motion], [delay])
@@ -248,28 +300,13 @@ Item {
                 for (var mc = 0; mc < morphCalls.length; mc++) {
                     var mArgs = splitTopLevelArgs(morphCalls[mc])
                     if (mArgs.length < 3) continue
-                    var mCondNorm = mArgs[0].trim()
-                    var mRawMotion = mArgs.length > 3 ? mArgs[3].trim() : "spring"
-                    if ((mRawMotion.startsWith('"') && mRawMotion.endsWith('"')) || (mRawMotion.startsWith("'") && mRawMotion.endsWith("'"))) {
-                        mRawMotion = mRawMotion.slice(1, -1).trim()
-                    }
-                    var mNormMotion = mRawMotion.replace(/\s+/g, "")
-                    var mDelayMsVal = mArgs.length > 4 ? (parseInt(mArgs[4].trim()) || 0) : 0
-                    var mSlotKey = scopeId + "|" + mCondNorm + "|" + mNormMotion + "|" + mDelayMsVal
-
-                    if (!foundMap[mSlotKey]) {
-                        var mResolvedMotion = LockExpressionEngine.resolveEasing(mNormMotion, "anim")
-                        if (mResolvedMotion && mResolvedMotion.kind === "spring") {
-                            mResolvedMotion.epsilon = Math.min(0.0015, mResolvedMotion.epsilon || 0.0015)
-                        }
-                        foundMap[mSlotKey] = {
-                            key: mSlotKey,
-                            cond: mCondNorm,
-                            motion: mResolvedMotion,
-                            delayMs: mDelayMsVal,
-                            scopeId: scopeId
-                        }
-                    }
+                    _registerScanSlot(
+                        foundMap,
+                        scopeId,
+                        mArgs[0],
+                        mArgs.length > 3 ? mArgs[3] : "spring",
+                        mArgs.length > 4 ? mArgs[4] : 0
+                    )
                 }
             }
         }
@@ -279,6 +316,7 @@ Item {
                 var oldSlot = animSlots.slotsByKey[oldKey]
                 if (oldSlot) oldSlot.destroy()
                 delete animSlots.slotsByKey[oldKey]
+                delete animSlots._ctxByKey[oldKey]
             }
         }
 

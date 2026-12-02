@@ -403,7 +403,13 @@
       "save_as_ph": "另存为名称…",
       "save_as_btn": "另存为",
       "import_btn": "导入 JSON",
-      "export_btn": "导出 JSON"
+      "export_btn": "导出 JSON",
+      "builtin_section": "默认预设",
+      "builtin_badge": "默认",
+      "builtin_default_name": "现代（默认）",
+      "builtin_liquidglass_name": "Liquid Glass",
+      "builtin_classic_name": "经典",
+      "clone_editable_btn": "保存可编辑副本"
     },
     "wpop": {
       "clock_24_n": "24小时时钟",

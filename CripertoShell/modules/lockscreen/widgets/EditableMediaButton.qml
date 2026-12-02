@@ -68,7 +68,7 @@ WidgetWrapper {
     isInteractivelyHovered: !root.isEditMode && !root.hasActions && btnMouse.containsMouse
     isInteractivelyPressed: !root.isEditMode && !root.hasActions && btnMouse.pressed
 
-    readonly property color effectiveColor: {
+    readonly property color baseTextColor: {
         if (isActive) return Theme.accent
         if (!effectiveData) return Theme.text
         if (effectiveData.isCustomColor) {
@@ -76,6 +76,21 @@ WidgetWrapper {
         }
         return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
     }
+
+    LockColorPropertyDriver {
+        id: driverTextColor
+        propName: "textColor"
+        baseColor: root.baseTextColor
+        expression: root.getExpr("textColor")
+        scopeId: root.scopeId
+        objId: root.stableObjId
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
+    }
+
+    readonly property color effectiveColor: root.isActive
+        ? Theme.accent
+        : (root.getExpr("textColor") !== "" ? driverTextColor.value : root.baseTextColor)
     readonly property var effectiveGradient: (!root.isActive && effectiveData) ? (effectiveData.gradient || null) : null
     readonly property bool hasGradient: Boolean(root.effectiveGradient && root.effectiveGradient.enabled)
 
@@ -230,10 +245,12 @@ WidgetWrapper {
 
             MouseArea {
                 id: btnMouse
-                anchors.fill: parent
+                anchors.centerIn: parent
+                width: Math.max(parent.width, root.touchWidth)
+                height: Math.max(parent.height, root.touchHeight)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                enabled: root.isRuntimeInteractive && !root.hasActions && root.hitboxEffectiveEnabled && root.effectiveOpacity > 0.01
+                enabled: root.isRuntimeInteractive && !root.hasActions && root.hitboxEffectiveEnabled && root.effectiveOpacity > 0.01 && root.objOpacity > 0.01
 
                 onClicked: root.triggerAction()
             }

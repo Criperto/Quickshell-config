@@ -404,7 +404,13 @@
       "save_as_ph": "इस रूप में सहेजें…",
       "save_as_btn": "नए नाम से सहेजें",
       "import_btn": "JSON आयात",
-      "export_btn": "JSON निर्यात"
+      "export_btn": "JSON निर्यात",
+      "builtin_section": "डिफ़ॉल्ट प्रीसेट",
+      "builtin_badge": "डिफ़ॉल्ट",
+      "builtin_default_name": "मॉडर्न (डिफ़ॉल्ट)",
+      "builtin_liquidglass_name": "लिक्विड ग्लास",
+      "builtin_classic_name": "क्लासिक",
+      "clone_editable_btn": "संपादन योग्य प्रति सहेजें"
     },
     "wpop": {
       "clock_24_n": "24घंटे घड़ी",

@@ -23,8 +23,8 @@ Item {
         return cache.trim() + "/cripertoshell/lockscreen_autosave.json"
     }
     readonly property string seedScriptPath: shellRoot + "/scripts/settings/seed-lockscreen-presets.sh"
-    readonly property var builtinNames: ["default", "default_liquidglass"]
-    readonly property var reservedNames: ["default", "default_liquidglass", "active"]
+    readonly property var builtinNames: ["default", "default_liquidglass", "default_classic"]
+    readonly property var reservedNames: ["default", "default_liquidglass", "default_classic", "active"]
 
     property int thumbnailRevision: 0
     property var availableThumbs: ({})
@@ -61,7 +61,7 @@ Item {
     Process {
         id: listPresetsProc
         property var tempPresets: []
-        command: ["find", root.presetsDir, "-maxdepth", "1", "-name", "*.json", "!", "-name", "active.json", "!", "-name", "default.json", "!", "-name", "default_liquidglass.json", "-printf", "%f\n"]
+        command: ["find", root.presetsDir, "-maxdepth", "1", "-name", "*.json", "!", "-name", "active.json", "!", "-name", "default.json", "!", "-name", "default_liquidglass.json", "!", "-name", "default_classic.json", "-printf", "%f\n"]
         running: false
         onRunningChanged: {
             if (!running && root.editorState) {
@@ -89,7 +89,7 @@ Item {
                     return
                 }
                 var cur = root.editorState.activePresetName
-                if (root.editorState.initialPresetOverride === "" && (cur === "" || root.builtinNames.indexOf(cur) !== -1 || list.indexOf(cur) === -1)) {
+                if (root.editorState.initialPresetOverride === "" && (cur === "" || (root.builtinNames.indexOf(cur) === -1 && list.indexOf(cur) === -1))) {
                     if (list.length > 0) {
                         root.editorState.activePresetName = list[0]
                         if (typeof LockscreenConfig !== "undefined") {
@@ -256,8 +256,12 @@ Item {
     function _buildLoadCandidates(pName) {
         var c = []
         if (PresetSanitizer.isValidPresetName(pName)) {
-            if (root.presetsDir) c.push(root.presetsDir + "/" + pName + ".json")
-            if (root.fallbackPresetsDir) c.push(root.fallbackPresetsDir + "/" + pName + ".json")
+            if (root.builtinNames.indexOf(pName) !== -1) {
+                if (root.fallbackPresetsDir) c.push(root.fallbackPresetsDir + "/" + pName + ".json")
+            } else {
+                if (root.presetsDir) c.push(root.presetsDir + "/" + pName + ".json")
+                if (root.fallbackPresetsDir) c.push(root.fallbackPresetsDir + "/" + pName + ".json")
+            }
         }
         if (root.fallbackPresetsDir) c.push(root.fallbackPresetsDir + "/default.json")
         return c.filter(function(p, i) { return p !== "" && (i === 0 || p !== c[i - 1]) })
@@ -555,7 +559,7 @@ Item {
         }
     }
 
-    function createNewPresetFromDefault(newName) {
+    function createNewPresetFromDefault(newName, templateName) {
         if (!root.editorState) return
         var es = root.editorState
         var cleanName = PresetSanitizer.sanitizePresetName(newName || "")
@@ -571,9 +575,19 @@ Item {
             es.notify(I18n.t("lockscreen.editor.presets_ui.msg_exists", "A preset named '%1' already exists").replace("%1", cleanName), "warn")
             return
         }
+        var tpl = (templateName && root.builtinNames.indexOf(templateName) !== -1) ? templateName : "default"
         root._pendingCreateName = cleanName
-        defaultSeedReader.path = root.fallbackPresetsDir + "/default.json"
+        defaultSeedReader.path = root.fallbackPresetsDir + "/" + tpl + ".json"
         defaultSeedReader.reload()
+    }
+
+    function cloneBuiltinPreset(templateName) {
+        var tpl = (templateName && root.builtinNames.indexOf(templateName) !== -1) ? templateName : "default"
+        var existing = (root.editorState && root.editorState.availablePresets) ? root.editorState.availablePresets : []
+        var target = (typeof LockscreenConfig !== "undefined" && typeof LockscreenConfig.suggestCloneName === "function")
+            ? LockscreenConfig.suggestCloneName(tpl, existing)
+            : (tpl + "_copy")
+        createNewPresetFromDefault(target, tpl)
     }
 
     // Eliminar preset personalizado

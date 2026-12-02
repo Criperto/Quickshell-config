@@ -403,7 +403,13 @@
       "save_as_ph": "Сохранить как…",
       "save_as_btn": "Сохранить как",
       "import_btn": "Импорт JSON",
-      "export_btn": "Экспорт JSON"
+      "export_btn": "Экспорт JSON",
+      "builtin_section": "Стандартные пресеты",
+      "builtin_badge": "Стандарт",
+      "builtin_default_name": "Современный (по умолчанию)",
+      "builtin_liquidglass_name": "Liquid Glass",
+      "builtin_classic_name": "Классический",
+      "clone_editable_btn": "Сохранить копию для правки"
     },
     "wpop": {
       "clock_24_n": "Часы 24ч",

@@ -12,6 +12,8 @@ ColumnLayout {
 
     property string pendingGuardAction: "" // "apply" | "load" | "reload" | ""
     property string pendingGuardTarget: ""
+    property string newPresetBaseTemplate: "default"
+    readonly property bool isEditingBuiltin: Boolean(root.stateRef && LockscreenConfig.isBuiltinPreset(root.stateRef.activePresetName))
 
     function requestSwitchAction(actionKind, targetName) {
         if (root.stateRef && root.stateRef.hasUnsavedChanges) {
@@ -179,11 +181,27 @@ ColumnLayout {
                 spacing: 6
                 Text { text: I18n.t("lockscreen.editor.presets_ui.editing_preset", "Editing preset:"); color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
                 Text {
-                    text: root.stateRef.activePresetName
+                    text: LockscreenConfig.getPresetDisplayName(root.stateRef.activePresetName)
                     color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 12; bold: true }
                     Layout.fillWidth: true
                     elide: Text.ElideRight
+                }
+                Rectangle {
+                    visible: root.isEditingBuiltin
+                    height: 20
+                    implicitWidth: builtinBadgeTxt.implicitWidth + 10
+                    radius: 4
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
+                    border.width: 1
+                    Text {
+                        id: builtinBadgeTxt
+                        anchors.centerIn: parent
+                        text: I18n.t("lockscreen.editor.presets_ui.builtin_badge", "Default")
+                        color: Theme.muted
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                    }
                 }
                 Rectangle {
                     visible: root.stateRef.activePresetName === LockscreenConfig.activePreset
@@ -296,7 +314,7 @@ ColumnLayout {
                         spacing: 6
                         Image {
                             width: 14; height: 14
-                            source: Theme.iconsPath + (parent.parent.hasDuplicates ? "alert.svg" : "download.svg")
+                            source: Theme.iconsPath + (root.isEditingBuiltin ? "content-copy.svg" : (parent.parent.hasDuplicates ? "alert.svg" : "download.svg"))
                             sourceSize: Qt.size(14, 14)
                             layer.enabled: true
                             layer.effect: MultiEffect {
@@ -305,7 +323,9 @@ ColumnLayout {
                             }
                         }
                         Text {
-                            text: parent.parent.hasDuplicates ? I18n.t("lockscreen.editor.presets_ui.fix_dups_btn", "Fix Duplicates") : I18n.t("lockscreen.editor.presets_ui.save_changes_btn", "Save Changes")
+                            text: root.isEditingBuiltin
+                                ? I18n.t("lockscreen.editor.presets_ui.clone_editable_btn", "Save Editable Copy")
+                                : (parent.parent.hasDuplicates ? I18n.t("lockscreen.editor.presets_ui.fix_dups_btn", "Fix Duplicates") : I18n.t("lockscreen.editor.presets_ui.save_changes_btn", "Save Changes"))
                             color: parent.parent.hasDuplicates ? Theme.warning : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                         }
@@ -314,7 +334,13 @@ ColumnLayout {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.stateRef.saveCurrentPreset()
+                        onClicked: {
+                            if (root.isEditingBuiltin) {
+                                root.stateRef.cloneBuiltinPreset(root.stateRef.activePresetName)
+                            } else {
+                                root.stateRef.saveCurrentPreset()
+                            }
+                        }
                     }
                 }
 
@@ -427,6 +453,136 @@ ColumnLayout {
         }
     }
 
+    SectionDivider { label: I18n.t("lockscreen.editor.presets_ui.builtin_section", "Default Presets") }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        Repeater {
+            model: LockscreenConfig.builtinPresets
+
+            delegate: Rectangle {
+                readonly property bool isEditingThis: root.stateRef && root.stateRef.activePresetName === modelData
+                readonly property bool isSystemActive: LockscreenConfig.activePreset === modelData
+                Layout.fillWidth: true
+                height: 38
+                radius: 8
+                color: isEditingThis
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                    : (bRowHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04))
+                border.color: isEditingThis ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                border.width: 1
+
+                HoverHandler { id: bRowHover }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    spacing: 6
+
+                    Rectangle {
+                        width: 26; height: 22; radius: 5
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                        Image {
+                            anchors.centerIn: parent
+                            width: 13; height: 13
+                            source: Theme.iconsPath + (modelData === "default_classic" ? "watch.svg" : "wallpaper.svg")
+                            sourceSize: Qt.size(13, 13)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                        }
+                    }
+
+                    Text {
+                        text: LockscreenConfig.getBuiltinDisplayName(modelData)
+                        color: isEditingThis ? Theme.accent : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 11; bold: isEditingThis }
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+
+                    Rectangle {
+                        visible: isSystemActive
+                        height: 20
+                        implicitWidth: bActTxt.implicitWidth + 10
+                        radius: 4
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                        border.color: Theme.accent
+                        border.width: 1
+                        Text {
+                            id: bActTxt
+                            anchors.centerIn: parent
+                            text: I18n.t("lockscreen.editor.presets_ui.active_badge", "✓ Active")
+                            color: Theme.accent
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: !isSystemActive
+                        height: 22
+                        implicitWidth: bApplyTxt.implicitWidth + 12
+                        radius: 4
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                        border.width: 1
+                        Text {
+                            id: bApplyTxt
+                            anchors.centerIn: parent
+                            text: I18n.t("lockscreen.editor.presets_ui.apply_btn", "Apply")
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.requestSwitchAction("apply", modelData)
+                        }
+                    }
+
+                    Rectangle {
+                        visible: !isEditingThis
+                        height: 22
+                        implicitWidth: bLoadTxt.implicitWidth + 12
+                        radius: 4
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        Text {
+                            id: bLoadTxt
+                            anchors.centerIn: parent
+                            text: I18n.t("lockscreen.editor.presets_ui.load_btn", "Load")
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.requestSwitchAction("load", modelData)
+                        }
+                    }
+
+                    Rectangle {
+                        width: 22; height: 22; radius: 4
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        Image {
+                            anchors.centerIn: parent
+                            width: 12; height: 12
+                            source: Theme.iconsPath + "content-copy.svg"
+                            sourceSize: Qt.size(12, 12)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (root.stateRef) root.stateRef.cloneBuiltinPreset(modelData)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     SectionDivider { label: I18n.t("lockscreen.editor.presets_ui.saved_section", "Saved Presets") }
 
     ColumnLayout {
@@ -437,7 +593,7 @@ ColumnLayout {
             model: root.stateRef.availablePresets
 
             delegate: Rectangle {
-                visible: modelData !== "default" && modelData !== "default_liquidglass"
+                visible: !LockscreenConfig.isBuiltinPreset(modelData)
                 Layout.fillWidth: true
                 height: 38
                 radius: 8
@@ -548,7 +704,7 @@ ColumnLayout {
                     }
 
                     Rectangle {
-                        visible: modelData !== "default" && modelData !== "default_liquidglass"
+                        visible: !LockscreenConfig.isBuiltinPreset(modelData)
                         width: 22; height: 22; radius: 4
                         color: "transparent"
                         Image {
@@ -571,6 +727,40 @@ ColumnLayout {
     }
 
     SectionDivider { label: I18n.t("lockscreen.editor.presets_ui.create_section", "Create New Preset") }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 4
+
+        Repeater {
+            model: LockscreenConfig.builtinPresets
+            delegate: Rectangle {
+                readonly property bool selectedTpl: root.newPresetBaseTemplate === modelData
+                Layout.fillWidth: true
+                height: 24
+                radius: 6
+                color: selectedTpl
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                border.color: selectedTpl ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                border.width: 1
+                Text {
+                    anchors.centerIn: parent
+                    width: parent.width - 8
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    text: LockscreenConfig.getBuiltinDisplayName(modelData)
+                    color: selectedTpl ? Theme.accent : Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: 9; bold: selectedTpl }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.newPresetBaseTemplate = modelData
+                }
+            }
+        }
+    }
 
     RowLayout {
         Layout.fillWidth: true
@@ -610,7 +800,7 @@ ColumnLayout {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     if (newPresetInput.text.trim() !== "") {
-                        root.stateRef.createNewPresetFromDefault(newPresetInput.text.trim())
+                        root.stateRef.createNewPresetFromDefault(newPresetInput.text.trim(), root.newPresetBaseTemplate)
                         newPresetInput.text = ""
                     }
                 }

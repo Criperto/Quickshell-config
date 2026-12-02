@@ -16,6 +16,7 @@ WidgetWrapper {
     readonly property string progressStyle: effectiveData ? (effectiveData.progressStyle ?? "bar") : "bar"
     readonly property real progressThickness: effectiveData ? Math.max(2, Math.min(48, Number(effectiveData.progressThickness ?? 8.0) || 8.0)) : 8.0
     readonly property bool progressShowLabel: effectiveData ? (effectiveData.progressShowLabel !== undefined ? Boolean(effectiveData.progressShowLabel) : true) : true
+    readonly property bool allowSeek: effectiveData ? (effectiveData.allowSeek !== false) : true
 
     readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 220) : 220
     readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 22) : 22
@@ -229,6 +230,28 @@ WidgetWrapper {
                             layer.enabled: root.hasFillGradient && root.visible && root.progressStyle !== "ring"
                             layer.smooth: true
                             layer.effect: (root.hasFillGradient && root.visible && root.progressStyle !== "ring") ? fillGradEffectComp : null
+                        }
+                    }
+
+                    MouseArea {
+                        id: seekMouseArea
+                        anchors.fill: parent
+                        readonly property bool canSeekMedia: root.isRuntimeInteractive && !root.hasActions && root.allowSeek && root.progressSource === "mediaProgress" && root.hasPlayer && root.player.lengthSupported && root.player.length > 0
+                        enabled: canSeekMedia && root.objOpacity > 0.01
+                        hoverEnabled: enabled
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        function seekAt(mx) {
+                            if (!canSeekMedia || barTrack.width <= 0) return
+                            var ratio = Math.max(0.0, Math.min(1.0, mx / barTrack.width))
+                            root.player.position = ratio * root.player.length
+                            LockEnv._mediaPollTick++
+                        }
+                        onPressed: mouse => {
+                            seekAt(mouse.x)
+                            mouse.accepted = true
+                        }
+                        onPositionChanged: mouse => {
+                            if (pressed) seekAt(mouse.x)
                         }
                     }
                 }

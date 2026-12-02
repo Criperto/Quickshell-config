@@ -404,7 +404,13 @@
       "save_as_ph": "다른 이름으로 저장…",
       "save_as_btn": "다른 이름 저장",
       "import_btn": "JSON 가져오기",
-      "export_btn": "JSON 내보내기"
+      "export_btn": "JSON 내보내기",
+      "builtin_section": "기본 프리셋",
+      "builtin_badge": "기본값",
+      "builtin_default_name": "모던 (기본값)",
+      "builtin_liquidglass_name": "Liquid Glass",
+      "builtin_classic_name": "클래식",
+      "clone_editable_btn": "편집 가능한 사본 저장"
     },
     "wpop": {
       "clock_24_n": "24시간 시계",

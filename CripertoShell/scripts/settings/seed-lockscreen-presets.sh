@@ -22,7 +22,7 @@ has_user_presets=0
 first_user_preset=""
 while IFS= read -r -d '' f; do
     base="$(basename "$f" .json)"
-    if [[ "$base" != "active" && "$base" != "default" && "$base" != "default_liquidglass" ]]; then
+    if [[ "$base" != "active" && "$base" != "default" && "$base" != "default_liquidglass" && "$base" != "default_classic" ]]; then
         has_user_presets=1
         [[ -z "$first_user_preset" ]] && first_user_preset="$base"
     fi
@@ -37,6 +37,8 @@ if [[ "$has_user_presets" -eq 1 ]]; then
         fi
         if [[ -n "$cur_conf" && -f "$PRESETS_DIR/${cur_conf}.json" ]]; then
             ln -sf "${cur_conf}.json" "$PRESETS_DIR/active.json"
+        elif [[ -n "$cur_conf" && -f "$QS_DIR/modules/lockscreen/presets/${cur_conf}.json" ]]; then
+            ln -sf "$QS_DIR/modules/lockscreen/presets/${cur_conf}.json" "$PRESETS_DIR/active.json"
         elif [[ -n "$first_user_preset" ]]; then
             ln -sf "${first_user_preset}.json" "$PRESETS_DIR/active.json"
         fi
@@ -81,7 +83,7 @@ fi
 if [[ -z "$preset_name" && -f "$lang_cfg" ]]; then
     preset_name="$(sed -n 's/.*"default_preset_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$lang_cfg" | head -n1 || true)"
 fi
-if [[ -z "$preset_name" || "$preset_name" == "default" || "$preset_name" == "default_liquidglass" || "$preset_name" == "active" ]]; then
+if [[ -z "$preset_name" || "$preset_name" == "default" || "$preset_name" == "default_liquidglass" || "$preset_name" == "default_classic" || "$preset_name" == "active" ]]; then
     if [[ "$lang" == es* ]]; then
         preset_name="por_defecto"
     else
@@ -97,19 +99,24 @@ else
     sed -i "0,/\"name\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/s//\"name\": \"${preset_name}\"/" "$target_file" 2>/dev/null || true
 fi
 
-ln -sf "${preset_name}.json" "$PRESETS_DIR/active.json"
-
+cur_preset=""
 if [[ -f "$LOCK_CONF" ]]; then
     cur_preset="$(sed -n 's/^[[:space:]]*activePreset[[:space:]]*=[[:space:]]*//p' "$LOCK_CONF" | head -n1 | tr -d "'\"" | xargs || true)"
-    if [[ -z "$cur_preset" || "$cur_preset" == "default" || "$cur_preset" == "default_liquidglass" ]]; then
+fi
+
+if [[ -n "$cur_preset" && "$cur_preset" != "default" && -f "$QS_DIR/modules/lockscreen/presets/${cur_preset}.json" ]]; then
+    ln -sf "$QS_DIR/modules/lockscreen/presets/${cur_preset}.json" "$PRESETS_DIR/active.json"
+else
+    ln -sf "${preset_name}.json" "$PRESETS_DIR/active.json"
+    if [[ -f "$LOCK_CONF" ]]; then
         if grep -q '^[[:space:]]*activePreset[[:space:]]*=' "$LOCK_CONF"; then
             sed -i "s|^[[:space:]]*activePreset[[:space:]]*=.*|activePreset = ${preset_name}|" "$LOCK_CONF"
         else
             printf 'activePreset = %s\n' "$preset_name" >> "$LOCK_CONF"
         fi
+    else
+        printf 'activePreset = %s\n' "$preset_name" > "$LOCK_CONF"
     fi
-else
-    printf 'activePreset = %s\n' "$preset_name" > "$LOCK_CONF"
 fi
 
 printf '%s\n' "$preset_name"

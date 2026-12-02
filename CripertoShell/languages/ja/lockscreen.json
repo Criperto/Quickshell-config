@@ -403,7 +403,13 @@
       "save_as_ph": "別名で保存…",
       "save_as_btn": "別名保存",
       "import_btn": "JSON読込",
-      "export_btn": "JSON書出"
+      "export_btn": "JSON書出",
+      "builtin_section": "デフォルトプリセット",
+      "builtin_badge": "標準",
+      "builtin_default_name": "モダン（デフォルト）",
+      "builtin_liquidglass_name": "Liquid Glass",
+      "builtin_classic_name": "クラシック",
+      "clone_editable_btn": "編集可能なコピーを保存"
     },
     "wpop": {
       "clock_24_n": "24時間時計",
