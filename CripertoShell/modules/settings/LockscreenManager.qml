@@ -59,7 +59,13 @@ Item {
 
     function startTest() {
         var qmlImport = (Quickshell.env("HOME") || "") + "/.config/quickshell:" + (Quickshell.env("HOME") || "") + "/.config"
-        Quickshell.execDetached(["env", "-u", "QS_CONFIG_NAME", "QS_LOCK_TEST=1", "QML_IMPORT_PATH=" + qmlImport, "qs", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/modules/lockscreen/shell.qml"])
+        var cfgName = Quickshell.env("QS_CONFIG_NAME") || "CripertoShell"
+        var shellFile = Quickshell.shellDir.toString().replace("file://", "") + "/modules/lockscreen/shell.qml"
+        Quickshell.execDetached([
+            "sh", "-c",
+            "qs -c \"$1\" ipc call lockscreen test >/dev/null 2>&1 || exec env -u QS_CONFIG_NAME QS_LOCK_TEST=1 QML_IMPORT_PATH=\"$2\" qs -p \"$3\"",
+            "_", cfgName, qmlImport, shellFile
+        ])
     }
 
     function lockScreen() {

@@ -258,7 +258,6 @@ WidgetWrapper {
         opacity: root.isEmptyCollapsed ? 0.0 : root.objOpacity
         visible: root.visible && (root.isEditMode || opacity > 0.001)
         transformOrigin: Item.Center
-        clip: true
 
         Behavior on opacity {
             enabled: LockEnv.animationsAllowed
@@ -273,7 +272,7 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        // Guía visual en Editor (marco punteado / badge)
+        // Guía visual en Editor (marco punteado + badge por fuera para no quitar espacio a las tarjetas)
         Rectangle {
             anchors.fill: parent
             visible: root.isEditMode && !root.isInteractivePreview
@@ -284,13 +283,14 @@ WidgetWrapper {
             z: -1
 
             Rectangle {
-                anchors.top: parent.top
+                anchors.bottom: parent.top
+                anchors.bottomMargin: 5
                 anchors.left: parent.left
-                anchors.margins: 6
+                anchors.leftMargin: 4
                 height: 18
                 width: edBadgeTxt.implicitWidth + 12
                 radius: 6
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.85)
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
                 border.color: Theme.accent
                 border.width: 1
 
@@ -309,7 +309,7 @@ WidgetWrapper {
         ListView {
             id: notifListView
             anchors.fill: parent
-            anchors.topMargin: (root.isEditMode && !root.isInteractivePreview) ? 26 : 0
+            anchors.topMargin: 0
             clip: true
             model: cardsModel
             orientation: root.isHorizontalFlow ? ListView.Horizontal : ListView.Vertical
@@ -363,11 +363,19 @@ WidgetWrapper {
                     height: parent.height
                     property bool _dismissing: false
 
-                    readonly property real cascadeScale: (root.stackEffect === "cascade")
-                        ? Math.max(0.88, 1.0 - Math.min(cardDelegate.index, 4) * 0.03)
-                        : 1.0
+                    // Escala uniforme 1.0 para no deformar/achicar tarjetas inferiores; cascada solo atenúa opacidad respecto al viewport
+                    readonly property real cascadeScale: 1.0
+                    readonly property real viewportOffset: {
+                        if (root.stackEffect !== "cascade") return 0.0
+                        if (root.isHorizontalFlow) {
+                            var stepX = Math.max(1, root.cardW + notifListView.spacing)
+                            return Math.max(0.0, (cardDelegate.x - notifListView.contentX) / stepX)
+                        }
+                        var stepY = Math.max(1, root.cardH + notifListView.spacing)
+                        return Math.max(0.0, (cardDelegate.y - notifListView.contentY) / stepY)
+                    }
                     readonly property real cascadeAlpha: (root.stackEffect === "cascade")
-                        ? Math.max(0.65, 1.0 - Math.min(cardDelegate.index, 4) * 0.08)
+                        ? Math.max(0.72, 1.0 - Math.min(viewportOffset, 4.0) * 0.07)
                         : 1.0
                     readonly property real swipeProgress: root.isHorizontalFlow
                         ? Math.min(1.0, Math.abs(y) / Math.max(1, height * root.swipeThreshold))

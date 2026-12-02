@@ -29,6 +29,8 @@ Item {
     property var editorState: null
     property bool isEditMode: false
     property bool isTestMode: false
+    property bool closeWithSignalOnly: false
+    signal testCloseRequested()
     property bool _elementsReady: false
     property bool _unlocking: false
     readonly property bool _xrayActive: (typeof HyprlandConfig !== "undefined" && !!HyprlandConfig.sessionLockXray)
@@ -196,7 +198,11 @@ Item {
                 return true
             }
             if (root.isTestMode) {
-                Qt.quit()
+                if (root.closeWithSignalOnly) {
+                    root.testCloseRequested()
+                } else {
+                    Qt.quit()
+                }
             } else {
                 root.isEditMode = false
                 root.updateFocus()
@@ -211,7 +217,11 @@ Item {
             return true
         }
         if (root.isTestMode) {
-            Qt.quit()
+            if (root.closeWithSignalOnly) {
+                root.testCloseRequested()
+            } else {
+                Qt.quit()
+            }
             return true
         }
         hiddenPasswordInput.text = ""

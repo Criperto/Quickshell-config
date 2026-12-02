@@ -1369,8 +1369,12 @@ Item {
         var keepTpl = Boolean(preserveTemplates)
         var shortTpl = { "title": true, "content": true, "app": true, "time": true }
 
-        return str.replace(/\{([^}]+)\}/g, function(match, cmd) {
-            var c = cmd.trim()
+        // Ignorar bloques {{ ... }} (expresiones dinámicas) al buscar comandos de shell {cmd}
+        return str.replace(/\{\{[\s\S]*?\}\}|\{([^{}]+)\}/g, function(match, cmd) {
+            if (match.indexOf("{{") === 0) {
+                return match
+            }
+            var c = (cmd || "").trim()
             if (isTemplatePlaceholder(c) || (keepTpl && shortTpl[c] === true)) {
                 return match
             }
