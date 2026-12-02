@@ -132,17 +132,15 @@ WidgetWrapper {
                 anchors.centerIn: parent
                 spacing: Math.max(4, Math.round(6 * root.minScale))
 
-                Image {
+                CrispSvgIcon {
                     readonly property int iconPx: Math.max(6, Math.round(Math.min(root.contentHeight * 0.52, 16 * root.minScale)))
+                    Layout.preferredWidth: iconPx
+                    Layout.preferredHeight: iconPx
                     width: iconPx
                     height: iconPx
                     source: Theme.iconsPath + (root.isDnd ? "notifications-off.svg" : (root.count > 0 ? "notifications-unread.svg" : "notifications.svg"))
-                    sourceSize: Qt.size(iconPx, iconPx)
-                    layer.enabled: root.visible
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: root.accentTint
-                    }
+                    colorizationColor: root.accentTint
+                    colorizeEnabled: true
                 }
 
                 Text {

@@ -129,7 +129,9 @@
             "change_screen": "Alterar tela de destino",
             "change_focus_mode": "Alterar modo de foco",
             "toggle_responsive": "Alternar escala responsiva",
-            "change_scale_mode": "Alterar Modo de Escala"
+            "change_scale_mode": "Alterar Modo de Escala",
+            "change_pos_mode": "Alterar Modo de Âncora",
+            "change_anchor": "Alterar Âncora de Tela"
         },
         "depth_cutout": {
             "title": "Recorte de Profundidade (Depth Effect)",
@@ -617,7 +619,12 @@
             "sm_fit": "Ajustar",
             "sm_height": "Altura",
             "sm_width": "Largura",
-            "sm_none": "1:1 DPI"
+            "sm_none": "1:1 DPI",
+            "pos_mode": "Modo de Âncora",
+            "pm_ratio": "Proporção %",
+            "pm_anchor": "Âncora de Borda",
+            "anchor_off_x": "Desloc. X Âncora",
+            "anchor_off_y": "Desloc. Y Âncora"
         },
         "dyn": {
             "p_posX": "Posição X",

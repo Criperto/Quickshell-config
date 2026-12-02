@@ -130,7 +130,9 @@
             "change_screen": "Cambiar pantalla destino",
             "change_focus_mode": "Cambiar modo de foco",
             "toggle_responsive": "Alternar escala responsiva",
-            "change_scale_mode": "Cambiar Criterio de Escala"
+            "change_scale_mode": "Cambiar Criterio de Escala",
+            "change_pos_mode": "Cambiar Modo de Anclaje",
+            "change_anchor": "Cambiar Ancla de Pantalla"
         },
         "auth_feedback": {
             "title": "Mensaje de Autenticación",
@@ -618,7 +620,12 @@
             "sm_fit": "Ajustar",
             "sm_height": "Alto",
             "sm_width": "Ancho",
-            "sm_none": "1:1 DPI"
+            "sm_none": "1:1 DPI",
+            "pos_mode": "Modo de Anclaje",
+            "pm_ratio": "Proporción %",
+            "pm_anchor": "Ancla a Borde",
+            "anchor_off_x": "Desfase X Ancla",
+            "anchor_off_y": "Desfase Y Ancla"
         },
         "dyn": {
             "p_posX": "Posición X",

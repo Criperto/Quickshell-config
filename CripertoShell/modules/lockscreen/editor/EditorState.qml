@@ -2704,20 +2704,32 @@ Item {
     property real posY: 410
     property bool _internalPosUpdating: false
 
-    onScreenWidthChanged: {
-        if (!_internalPosUpdating && screenWidth > 0) {
-            _internalPosUpdating = true
-            posX = Math.round(posX_ratio * screenWidth)
-            _internalPosUpdating = false
+    function _syncEditorPosForViewportChange() {
+        if (_internalPosUpdating || isSyncing || screenWidth <= 0 || screenHeight <= 0) return
+        _internalPosUpdating = true
+        if (selectedObject) {
+            var worldPos = selectedObject.groupId
+                ? LockGeometry.getObjectWorldPos(selectedObject, screenWidth, screenHeight, root, false)
+                : LockGeometry.resolveTopLevelPos(selectedObject, true, screenWidth, screenHeight, root, false)
+            var rx = Number((worldPos.x / screenWidth).toFixed(4))
+            var ry = Number((worldPos.y / screenHeight).toFixed(4))
+            if (Math.abs(rx - posX_ratio) > 0.0001) posX_ratio = rx
+            if (Math.abs(ry - posY_ratio) > 0.0001) posY_ratio = ry
+            var px = Math.round(worldPos.x)
+            var py = Math.round(worldPos.y)
+            if (posX !== px) posX = px
+            if (posY !== py) posY = py
+        } else {
+            var dx = Math.round(posX_ratio * screenWidth)
+            var dy = Math.round(posY_ratio * screenHeight)
+            if (posX !== dx) posX = dx
+            if (posY !== dy) posY = dy
         }
+        _internalPosUpdating = false
     }
-    onScreenHeightChanged: {
-        if (!_internalPosUpdating && screenHeight > 0) {
-            _internalPosUpdating = true
-            posY = Math.round(posY_ratio * screenHeight)
-            _internalPosUpdating = false
-        }
-    }
+
+    onScreenWidthChanged: _syncEditorPosForViewportChange()
+    onScreenHeightChanged: _syncEditorPosForViewportChange()
 
     onPosX_ratioChanged: {
         if (!_internalPosUpdating && screenWidth > 0) {
@@ -2757,8 +2769,8 @@ Item {
             if (Math.abs(r - posX_ratio) > 0.0001) posX_ratio = r
             if (positionMode === "anchor" && (!selectedObject || !selectedObject.groupId)) {
                 var monScaleX = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(selectedObject, null, screenWidth, screenHeight, root))
-                var nextOffX = Number(((posX - anchorX * screenWidth) / monScaleX).toFixed(1))
-                if (anchorOffsetX !== nextOffX) anchorOffsetX = nextOffX
+                var offX = LockGeometry.computeAnchorOffsetsFromPos(posX, posY, anchorX, anchorY, screenWidth, screenHeight, monScaleX).x
+                if (anchorOffsetX !== offX) anchorOffsetX = offX
             }
             _internalPosUpdating = false
         }
@@ -2771,8 +2783,8 @@ Item {
             if (Math.abs(r - posY_ratio) > 0.0001) posY_ratio = r
             if (positionMode === "anchor" && (!selectedObject || !selectedObject.groupId)) {
                 var monScaleY = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(selectedObject, null, screenWidth, screenHeight, root))
-                var nextOffY = Number(((posY - anchorY * screenHeight) / monScaleY).toFixed(1))
-                if (anchorOffsetY !== nextOffY) anchorOffsetY = nextOffY
+                var offY = LockGeometry.computeAnchorOffsetsFromPos(posX, posY, anchorX, anchorY, screenWidth, screenHeight, monScaleY).y
+                if (anchorOffsetY !== offY) anchorOffsetY = offY
             }
             _internalPosUpdating = false
         }
@@ -3254,7 +3266,7 @@ Item {
             touchedIds = [obj.id]
         } else {
             touchedIds = EditorFieldMap.syncSingleFieldToObject(root, obj, objects, selectedObjectId, selectedObjectIds, propName, LockGradientUtils)
-            if (propName === "positionMode" || propName === "anchorX" || propName === "anchorY" || propName === "anchorOffsetX" || propName === "anchorOffsetY" || propName === "scaleMode") {
+            if (propName === "positionMode" || propName === "anchorX" || propName === "anchorY" || propName === "anchorOffsetX" || propName === "anchorOffsetY" || propName === "scaleMode" || propName === "responsiveScale") {
                 if (!obj.groupId && screenWidth > 0 && screenHeight > 0) {
                     var topPos = LockGeometry.resolveTopLevelPos(obj, true, screenWidth, screenHeight, root, false)
                     obj.posX_ratio = Number((topPos.x / screenWidth).toFixed(4))
@@ -4020,11 +4032,87 @@ Item {
 
     function setObjectResponsiveScale(id, resp) {
         _applyGroupAwareMetaField(id, "responsiveScale", resp, I18n.t("lockscreen.editor.actions.toggle_responsive", "Toggle Responsive Scale"))
+        if (selectedObjectId === id) _syncEditorPosForViewportChange()
     }
 
     function setObjectScaleMode(id, mode) {
         var validMode = (mode === "height" || mode === "width" || mode === "none") ? mode : "fitMin"
         _applyGroupAwareMetaField(id, "scaleMode", validMode, I18n.t("lockscreen.editor.actions.change_scale_mode", "Change Scale Mode"))
+        if (selectedObjectId === id) _syncEditorPosForViewportChange()
+    }
+
+    function setObjectPositionMode(id, mode) {
+        var targetId = id || selectedObjectId
+        if (!targetId) return
+        var obj = getObjectById(targetId)
+        if (!obj || obj.groupId) return
+        var nextMode = (mode === "anchor") ? "anchor" : "ratio"
+        if ((obj.positionMode ?? "ratio") === nextMode) return
+        var sW = screenWidth > 0 ? screenWidth : 1920
+        var sH = screenHeight > 0 ? screenHeight : 1080
+        var curPos = LockGeometry.resolveTopLevelPos(obj, selectedObjectId === targetId, sW, sH, root, false)
+        var nextObjs = objects.slice()
+        for (var i = 0; i < nextObjs.length; i++) {
+            if (nextObjs[i] && nextObjs[i].id === targetId) {
+                var upd = cloneObj(nextObjs[i])
+                upd.positionMode = nextMode
+                if (nextMode === "anchor") {
+                    var ax = (upd.anchorX !== undefined && upd.anchorX !== null) ? upd.anchorX : (curPos.x / sW < 0.33 ? 0.0 : (curPos.x / sW > 0.67 ? 1.0 : 0.5))
+                    var ay = (upd.anchorY !== undefined && upd.anchorY !== null) ? upd.anchorY : (curPos.y / sH < 0.33 ? 0.0 : (curPos.y / sH > 0.67 ? 1.0 : 0.5))
+                    var off = LockGeometry.computeAnchorOffsetsFromPos(curPos.x, curPos.y, ax, ay, sW, sH, curPos.monScale)
+                    upd.anchorX = ax
+                    upd.anchorY = ay
+                    upd.anchorOffsetX = off.x
+                    upd.anchorOffsetY = off.y
+                } else {
+                    upd.posX_ratio = Number((curPos.x / sW).toFixed(4))
+                    upd.posY_ratio = Number((curPos.y / sH).toFixed(4))
+                }
+                nextObjs[i] = upd
+                break
+            }
+        }
+        objects = nextObjs
+        syncFromSelectedObject()
+        notifyObjectUpdated([targetId], true, true)
+        commitAction(I18n.t("lockscreen.editor.actions.change_pos_mode", "Change Position Mode"))
+    }
+
+    function setObjectAnchorPoint(id, ax, ay, keepVisualPos) {
+        var targetId = id || selectedObjectId
+        if (!targetId) return
+        var obj = getObjectById(targetId)
+        if (!obj || obj.groupId) return
+        var sW = screenWidth > 0 ? screenWidth : 1920
+        var sH = screenHeight > 0 ? screenHeight : 1080
+        var curPos = LockGeometry.resolveTopLevelPos(obj, selectedObjectId === targetId, sW, sH, root, false)
+        var nAx = Number(Math.max(0.0, Math.min(1.0, Number(ax))).toFixed(3))
+        var nAy = Number(Math.max(0.0, Math.min(1.0, Number(ay))).toFixed(3))
+        var keepVis = (keepVisualPos !== false)
+        var nextObjs = objects.slice()
+        for (var i = 0; i < nextObjs.length; i++) {
+            if (nextObjs[i] && nextObjs[i].id === targetId) {
+                var upd = cloneObj(nextObjs[i])
+                upd.positionMode = "anchor"
+                upd.anchorX = nAx
+                upd.anchorY = nAy
+                if (keepVis) {
+                    var off = LockGeometry.computeAnchorOffsetsFromPos(curPos.x, curPos.y, nAx, nAy, sW, sH, curPos.monScale)
+                    upd.anchorOffsetX = off.x
+                    upd.anchorOffsetY = off.y
+                } else {
+                    var resolved = LockGeometry.resolveTopLevelPos(upd, false, sW, sH, root, false)
+                    upd.posX_ratio = Number((resolved.x / sW).toFixed(4))
+                    upd.posY_ratio = Number((resolved.y / sH).toFixed(4))
+                }
+                nextObjs[i] = upd
+                break
+            }
+        }
+        objects = nextObjs
+        syncFromSelectedObject()
+        notifyObjectUpdated([targetId], true, true)
+        commitAction(I18n.t("lockscreen.editor.actions.change_anchor", "Change Screen Anchor"))
     }
 
     function moveObjectToScreen(id, targetMon) {

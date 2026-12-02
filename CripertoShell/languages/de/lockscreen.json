@@ -129,7 +129,9 @@
             "change_screen": "Zielbildschirm ändern",
             "change_focus_mode": "Fokusmodus ändern",
             "toggle_responsive": "Responsive Skalierung umschalten",
-            "change_scale_mode": "Skalierungsmodus ändern"
+            "change_scale_mode": "Skalierungsmodus ändern",
+            "change_pos_mode": "Ankermodus ändern",
+            "change_anchor": "Bildschirmanker ändern"
         },
         "depth_cutout": {
             "title": "Tiefeneffekt-Ausschnitt",
@@ -617,7 +619,12 @@
             "sm_fit": "Einpassen",
             "sm_height": "Höhe",
             "sm_width": "Breite",
-            "sm_none": "1:1 DPI"
+            "sm_none": "1:1 DPI",
+            "pos_mode": "Verankerung",
+            "pm_ratio": "Verhältnis %",
+            "pm_anchor": "Randanker",
+            "anchor_off_x": "Anker-X-Versatz",
+            "anchor_off_y": "Anker-Y-Versatz"
         },
         "dyn": {
             "p_posX": "X-Position",

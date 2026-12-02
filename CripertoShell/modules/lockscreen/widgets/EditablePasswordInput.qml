@@ -32,7 +32,7 @@ WidgetWrapper {
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
     contentWidth: Math.max(20, Math.round(baseW * effScaleX))
-    contentHeight: Math.max(20, Math.round(baseH * effScaleY))
+    contentHeight: Math.max(10, Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
 

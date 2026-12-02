@@ -130,7 +130,9 @@
             "change_screen": "Change Target Screen",
             "change_focus_mode": "Change Focus Mode",
             "toggle_responsive": "Toggle Responsive Scale",
-            "change_scale_mode": "Change Scale Mode"
+            "change_scale_mode": "Change Scale Mode",
+            "change_pos_mode": "",
+            "change_anchor": ""
         },
         "auth_feedback": {
             "title": "",
@@ -604,7 +606,12 @@
             "sm_fit": "Auto Fit",
             "sm_height": "Height",
             "sm_width": "Width",
-            "sm_none": "1:1 DPI"
+            "sm_none": "1:1 DPI",
+            "pos_mode": "",
+            "pm_ratio": "",
+            "pm_anchor": "",
+            "anchor_off_x": "",
+            "anchor_off_y": ""
         },
         "dyn": {
             "p_posX": "X Position",

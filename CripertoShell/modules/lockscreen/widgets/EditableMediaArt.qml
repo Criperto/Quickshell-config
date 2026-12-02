@@ -247,20 +247,13 @@ WidgetWrapper {
                 anchors.fill: parent
                 visible: !root.hasEffectiveCover
 
-                Image {
+                CrispSvgIcon {
                     anchors.centerIn: parent
-                    width: Math.max(16, Math.round(parent.width * 0.40))
+                    width: Math.max(8, Math.round(parent.width * 0.40))
                     height: width
                     source: Theme.iconsPath + (effectiveData && effectiveData.iconName ? effectiveData.iconName : "music-note.svg")
-                    sourceSize: Qt.size(128, 128)
-                    fillMode: Image.PreserveAspectFit
-                    mipmap: true
-                    smooth: true
-                    layer.enabled: root.visible && !root.hasEffectiveCover
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: root.placeholderIconColor
-                    }
+                    colorizationColor: root.placeholderIconColor
+                    colorizeEnabled: true
                 }
             }
         }

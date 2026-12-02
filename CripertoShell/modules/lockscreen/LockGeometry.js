@@ -95,7 +95,7 @@ function getEffectiveMonitorScale(obj, parentGroup, sw, sh, editorState) {
     var resp;
     var mode;
     if (parentGroup) {
-        resp = isGrpSel ? (editorState.responsiveScale ?? false) : (parentGroup.responsiveScale ?? false);
+        resp = isGrpSel ? (editorState.responsiveScale ?? true) : (parentGroup.responsiveScale ?? true);
         mode = isGrpSel ? (editorState.scaleMode ?? "fitMin") : (parentGroup.scaleMode ?? "fitMin");
     } else if (obj) {
         resp = isSel ? (editorState.responsiveScale ?? true) : (obj.responsiveScale ?? true);
@@ -133,6 +133,16 @@ function resolveTopLevelPos(item, isSel, sw, sh, editorState, animating) {
         x: animating ? rawX : Math.round(rawX),
         y: animating ? rawY : Math.round(rawY),
         monScale: monScale
+    };
+}
+
+function computeAnchorOffsetsFromPos(pxX, pxY, ax, ay, sw, sh, monScale) {
+    var safeMon = Math.max(0.01, Number(monScale) || 1.0);
+    var ancX = (ax !== undefined && ax !== null) ? Number(ax) : 0.5;
+    var ancY = (ay !== undefined && ay !== null) ? Number(ay) : 0.5;
+    return {
+        x: Number((((Number(pxX) || 0) - ancX * (Number(sw) || 1920)) / safeMon).toFixed(1)),
+        y: Number((((Number(pxY) || 0) - ancY * (Number(sh) || 1080)) / safeMon).toFixed(1))
     };
 }
 

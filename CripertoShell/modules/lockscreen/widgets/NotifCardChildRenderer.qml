@@ -257,20 +257,15 @@ Item {
             smooth: true
         }
 
-        Image {
+        CrispSvgIcon {
             readonly property real pad: Math.max(2, Math.round(Math.min(cell.width, cell.height) * 0.24))
             anchors.centerIn: parent
             width: Math.max(6, cell.width - pad * 2)
             height: Math.max(6, cell.height - pad * 2)
             visible: cell.resolvedIconUrl === "" && (cell.notifImgRole === "appIcon" || cell.isEditMode)
             source: Theme.iconsPath + (cell.notifImgRole === "image" ? "image.svg" : "notifications.svg")
-            sourceSize: Qt.size(width, height)
-            fillMode: Image.PreserveAspectFit
-            layer.enabled: visible
-            layer.effect: MultiEffect {
-                colorization: 1.0
-                colorizationColor: Theme.accent
-            }
+            colorizationColor: Theme.accent
+            colorizeEnabled: true
         }
 
         Rectangle {

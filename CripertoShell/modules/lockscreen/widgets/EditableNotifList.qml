@@ -435,15 +435,14 @@ WidgetWrapper {
                                     asynchronous: true
                                     cache: false
                                 }
-                                Image {
+                                CrispSvgIcon {
                                     anchors.centerIn: parent
-                                    width: Math.round(18 * root.minScale)
-                                    height: Math.round(18 * root.minScale)
+                                    width: Math.max(6, Math.round(18 * root.minScale))
+                                    height: Math.max(6, Math.round(18 * root.minScale))
                                     visible: defIconBox.srcUrl === ""
                                     source: Theme.iconsPath + "notifications.svg"
-                                    sourceSize: Qt.size(width, height)
-                                    layer.enabled: visible
-                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                                    colorizationColor: Theme.accent
+                                    colorizeEnabled: true
                                 }
                             }
 
@@ -498,14 +497,13 @@ WidgetWrapper {
                                     ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.28)
                                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                 HoverHandler { id: defCloseHov }
-                                Image {
+                                CrispSvgIcon {
                                     anchors.centerIn: parent
-                                    width: Math.round(12 * root.minScale)
-                                    height: Math.round(12 * root.minScale)
+                                    width: Math.max(6, Math.round(12 * root.minScale))
+                                    height: Math.max(6, Math.round(12 * root.minScale))
                                     source: Theme.iconsPath + "close.svg"
-                                    sourceSize: Qt.size(width, height)
-                                    layer.enabled: visible
-                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: defCloseHov.hovered ? Theme.danger : Theme.text }
+                                    colorizationColor: defCloseHov.hovered ? Theme.danger : Theme.text
+                                    colorizeEnabled: true
                                 }
                                 MouseArea {
                                     anchors.fill: parent
