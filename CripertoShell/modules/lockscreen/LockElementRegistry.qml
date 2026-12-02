@@ -8,6 +8,7 @@ Item {
     property var elementsById: ({})
     property var elementsByAlias: ({})
     property int registryRevision: 0
+    property int interactionRevision: 0
     property var _warnedCycles: new Set()
     property var _activeResolutions: new Set()
 
@@ -87,7 +88,8 @@ Item {
         "blurAmount": true, "blurMax": true, "glassTintOpacity": true,
         "liquidBezel": true, "liquidThickness": true, "liquidIor": true,
         "liquidDispersion": true, "liquidFrost": true, "liquidSaturation": true,
-        "liquidRim": true, "liquidLightAngle": true, "liquidTintAmount": true
+        "liquidRim": true, "liquidLightAngle": true, "liquidTintAmount": true,
+        "isHovered": true, "isPressed": true
     })
 
     function readProp(aliasOrId, propName, screenName) {

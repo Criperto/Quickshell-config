@@ -191,6 +191,7 @@ Item {
     readonly property bool _exprUsesAudio: Boolean(expression && /\b(?:audioPeak|audioBand|audioBands)\b/i.test(expression))
     readonly property bool _exprUsesAnimSlot: Boolean(expression && /\b(?:anim|morph)\s*\(/i.test(expression))
     readonly property bool _exprUsesContTime: Boolean(expression && /(?:\b(?:t|millisecond|millis|time)\b|\b(?:wave|pingpong|saw|triangle|stagger)\s*\(|\btime(?:Second|Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\))/i.test(expression))
+    readonly property bool _exprUsesProp: Boolean(expression && /\bprop\s*\(/i.test(expression))
 
     // Token Raíz: follow(expr, [motion])
     readonly property bool hasFollowToken: compiled !== null && compiled.follow !== null
@@ -202,6 +203,7 @@ Item {
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         return num(compiled.follow.args[0], baseValue)
     }
     readonly property var followResolvedEasing: {
@@ -385,6 +387,7 @@ Item {
         var _t = (_exprUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
+        var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         return LockExpressionEngine.evalCondition(compiled.whenToken.args[0], driver.evalContext)
     }
     property int whenDuration: hasWhenToken && compiled.whenToken.args.length > 3 ? Math.round(num(compiled.whenToken.args[3], 150)) : 150
@@ -402,6 +405,7 @@ Item {
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         var argStr = whenConditionSatisfied ? compiled.whenToken.args[1] : compiled.whenToken.args[2]
         return num(argStr, baseValue)
     }
@@ -669,6 +673,7 @@ Item {
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         var r = LockExpressionEngine.evalNode(expression, driver.evalContext)
         return (typeof r === "number" && isFinite(r)) ? r : baseValue
     }

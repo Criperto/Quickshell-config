@@ -390,7 +390,13 @@
       "save_as_ph": "Save As name…",
       "save_as_btn": "Save As",
       "import_btn": "Import JSON",
-      "export_btn": "Export JSON"
+      "export_btn": "Export JSON",
+      "builtin_section": "",
+      "builtin_badge": "",
+      "builtin_default_name": "",
+      "builtin_liquidglass_name": "",
+      "builtin_classic_name": "",
+      "clone_editable_btn": ""
     },
     "wpop": {
       "clock_24_n": "24h Clock",

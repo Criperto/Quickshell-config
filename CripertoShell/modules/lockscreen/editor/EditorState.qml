@@ -3816,7 +3816,8 @@ Item {
     function applyPresetAsActive(name)         { presetManager.applyPresetAsActive(name) }
     function saveCurrentPreset(name)           { presetManager.saveCurrentPreset(name) }
     function savePresetAs(newName)             { presetManager.savePresetAs(newName) }
-    function createNewPresetFromDefault(name)  { presetManager.createNewPresetFromDefault(name) }
+    function createNewPresetFromDefault(name, tpl)  { presetManager.createNewPresetFromDefault(name, tpl) }
+    function cloneBuiltinPreset(tpl)               { presetManager.cloneBuiltinPreset(tpl) }
     function deletePreset(name)                { presetManager.deletePreset(name) }
     function importPresetFromFile()            { presetManager.importPresetFromFile() }
     function exportActivePreset()              { presetManager.exportActivePreset() }

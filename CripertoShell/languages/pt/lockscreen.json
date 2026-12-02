@@ -403,7 +403,13 @@
       "save_as_ph": "Salvar como…",
       "save_as_btn": "Salvar como",
       "import_btn": "Importar JSON",
-      "export_btn": "Exportar JSON"
+      "export_btn": "Exportar JSON",
+      "builtin_section": "Predefinições Padrão",
+      "builtin_badge": "Padrão",
+      "builtin_default_name": "Moderno (Padrão)",
+      "builtin_liquidglass_name": "Liquid Glass",
+      "builtin_classic_name": "Clássico",
+      "clone_editable_btn": "Salvar cópia editável"
     },
     "wpop": {
       "clock_24_n": "Relógio 24h",

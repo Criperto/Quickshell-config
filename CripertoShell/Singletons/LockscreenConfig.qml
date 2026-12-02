@@ -151,11 +151,22 @@ Singleton {
     readonly property string presetsDir: configDir + "/presets/lockscreens"
     readonly property string fallbackPresetsDir: shellRoot + "/modules/lockscreen/presets"
     readonly property string seedScriptPath: shellRoot + "/scripts/settings/seed-lockscreen-presets.sh"
-    readonly property var builtinPresets: ["default", "default_liquidglass"]
+    readonly property var builtinPresets: ["default", "default_liquidglass", "default_classic"]
     property var availablePresets: []
 
     function isBuiltinPreset(name) {
         return builtinPresets.indexOf(name) !== -1
+    }
+
+    function getBuiltinDisplayName(name) {
+        if (name === "default") return I18n.t("lockscreen.editor.presets_ui.builtin_default_name", "Modern (Default)")
+        if (name === "default_liquidglass") return I18n.t("lockscreen.editor.presets_ui.builtin_liquidglass_name", "Liquid Glass")
+        if (name === "default_classic") return I18n.t("lockscreen.editor.presets_ui.builtin_classic_name", "Classic")
+        return name || ""
+    }
+
+    function getPresetDisplayName(name) {
+        return isBuiltinPreset(name) ? getBuiltinDisplayName(name) : (name || I18n.t("config.lockscreen.default_preset_name", "por_defecto"))
     }
 
     property bool _seedRanOnce: false
@@ -177,14 +188,14 @@ Singleton {
     Process {
         id: listPresetsProc
         property var tempPresets: []
-        command: ["find", root.presetsDir, "-maxdepth", "1", "-name", "*.json", "!", "-name", "active.json", "!", "-name", "default.json", "!", "-name", "default_liquidglass.json", "-printf", "%f\n"]
+        command: ["find", root.presetsDir, "-maxdepth", "1", "-name", "*.json", "!", "-name", "active.json", "!", "-name", "default.json", "!", "-name", "default_liquidglass.json", "!", "-name", "default_classic.json", "-printf", "%f\n"]
         running: false
         onRunningChanged: {
             if (!running) {
                 var list = listPresetsProc.tempPresets.slice().sort()
                 root.availablePresets = list
                 listPresetsProc.tempPresets = []
-                if (list.length > 0 && (!root.activePreset || root.isBuiltinPreset(root.activePreset) || list.indexOf(root.activePreset) === -1)) {
+                if (list.length > 0 && (!root.activePreset || (!root.isBuiltinPreset(root.activePreset) && list.indexOf(root.activePreset) === -1))) {
                     root.applyPreset(list[0])
                 }
             }
@@ -278,6 +289,79 @@ Singleton {
                 root.activePreset = ""
             }
         }
+    }
+
+    property string _pendingCloneTarget: ""
+    property bool _pendingCloneApply: true
+
+    FileView {
+        id: builtinCloneReader
+        path: ""
+        preload: false
+        printErrors: false
+        onLoaded: {
+            var targetName = root._pendingCloneTarget
+            root._pendingCloneTarget = ""
+            if (!PresetSanitizer.isValidPresetName(targetName) || PresetSanitizer.isReservedPresetName(targetName)) return
+            var txt = text()
+            if (!txt || txt.trim() === "") return
+            try {
+                var parsed = JSON.parse(txt)
+                parsed.name = targetName
+                builtinCloneWriter.path = root.presetsDir + "/" + targetName + ".json"
+                builtinCloneWriter.setText(JSON.stringify(parsed, null, 2))
+            } catch (e) {
+                console.warn("[LockscreenConfig] Error clonando preset builtin:", e)
+            }
+        }
+    }
+
+    FileView {
+        id: builtinCloneWriter
+        atomicWrites: true
+        printErrors: true
+        onSaved: {
+            var savedName = ""
+            var p = String(path || "")
+            var slash = p.lastIndexOf("/")
+            if (slash !== -1) savedName = p.slice(slash + 1).replace(/\.json$/, "")
+            if (root._pendingCloneApply && savedName !== "") {
+                root.applyPreset(savedName)
+            } else {
+                root.refreshPresets()
+            }
+        }
+    }
+
+    function suggestCloneName(templateName, existingList) {
+        var lang = (typeof I18n !== "undefined" && I18n.currentLanguage) ? String(I18n.currentLanguage).toLowerCase() : "en"
+        var classicSlug = lang.startsWith("es") ? "clasico" : (lang === "pt" ? "classico" : (lang === "fr" ? "classique" : (lang === "de" ? "klassisch" : "classic")))
+        var base = templateName === "default_classic"
+            ? classicSlug
+            : (templateName === "default_liquidglass"
+                ? "liquidglass"
+                : I18n.t("config.lockscreen.default_preset_name", "por_defecto"))
+        base = PresetSanitizer.sanitizePresetName(base) || "custom_preset"
+        var list = existingList || root.availablePresets || []
+        if (list.indexOf(base) === -1 && !PresetSanitizer.isReservedPresetName(base)) return base
+        var idx = 2
+        while (idx < 100) {
+            var cand = base + "_" + idx
+            if (list.indexOf(cand) === -1 && !PresetSanitizer.isReservedPresetName(cand)) return cand
+            idx++
+        }
+        return base + "_" + Date.now()
+    }
+
+    function cloneBuiltinPreset(templateName, applyAfterClone) {
+        if (!root.isBuiltinPreset(templateName)) return ""
+        var targetName = suggestCloneName(templateName, root.availablePresets)
+        Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
+        root._pendingCloneTarget = targetName
+        root._pendingCloneApply = (applyAfterClone !== false)
+        builtinCloneReader.path = root.fallbackPresetsDir + "/" + templateName + ".json"
+        builtinCloneReader.reload()
+        return targetName
     }
 
     Component.onCompleted: {

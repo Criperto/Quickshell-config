@@ -11,6 +11,7 @@ var CURRENT_SCHEMA_VERSION = 2;
 var RESERVED_NAMES = {
     "default": true,
     "default_liquidglass": true,
+    "default_classic": true,
     "active": true
 };
 

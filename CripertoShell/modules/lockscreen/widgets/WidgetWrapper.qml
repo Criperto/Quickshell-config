@@ -275,6 +275,16 @@ Item {
     property bool isInteractivelyPressed: false
     readonly property bool isWidgetHovered: widgetHoverHandler.hovered || (editOverlayLoader.item ? editOverlayLoader.item.touchHovered : false) || (actionMouseArea.enabled && actionMouseArea.containsMouse) || isInteractivelyHovered
     readonly property bool isWidgetPressed: (editOverlayLoader.item ? editOverlayLoader.item.touchPressed : false) || (actionMouseArea.enabled && actionMouseArea.pressed) || isInteractivelyPressed
+    onIsWidgetHoveredChanged: {
+        if (visible && (_regId !== "" || _regAlias !== "") && typeof LockElementRegistry !== "undefined") {
+            LockElementRegistry.interactionRevision++
+        }
+    }
+    onIsWidgetPressedChanged: {
+        if (visible && (_regId !== "" || _regAlias !== "") && typeof LockElementRegistry !== "undefined") {
+            LockElementRegistry.interactionRevision++
+        }
+    }
 
     LockPropertyDriver {
         id: driverScaleX
@@ -857,6 +867,8 @@ Item {
         if (pName === "liquidRim") return driverLiquidRim ? driverLiquidRim.value : 0.75
         if (pName === "liquidLightAngle") return driverLiquidLightAngle ? driverLiquidLightAngle.value : 315.0
         if (pName === "liquidTintAmount") return driverLiquidTintAmount ? driverLiquidTintAmount.value : 0.12
+        if (pName === "isHovered") return wrapper.isWidgetHovered ? 1 : 0
+        if (pName === "isPressed") return wrapper.isWidgetPressed ? 1 : 0
         return 0
     }
 

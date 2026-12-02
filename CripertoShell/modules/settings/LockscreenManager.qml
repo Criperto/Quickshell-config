@@ -452,7 +452,7 @@ Item {
                         Text {
                             id: curBadgeTxt
                             anchors.centerIn: parent
-                            text: (LockscreenConfig.activePreset || I18n.t("config.lockscreen.default_preset_name", "por_defecto")) + " (" + I18n.t("config.lockscreen.active_badge", "✓ Activo") + ")"
+                            text: LockscreenConfig.getPresetDisplayName(LockscreenConfig.activePreset) + " (" + I18n.t("config.lockscreen.active_badge", "✓ Activo") + ")"
                             color: Theme.accent
                             font {
                                 pixelSize: Theme.fontSizeSmall
@@ -464,6 +464,151 @@ Item {
 
                     Item { Layout.fillWidth: true }
                 }
+            }
+
+            // Presets Predeterminados (Built-in Templates)
+            SettingsHeader {
+                topSpacing: 6; bottomSpacing: 2; titlePixelSize: Theme.fontSizeSmall
+                title: I18n.t("lockscreen.editor.presets_ui.builtin_section", "Presets Predeterminados")
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Repeater {
+                    model: LockscreenConfig.builtinPresets
+
+                    delegate: Rectangle {
+                        id: brow
+                        readonly property string presetName: modelData
+                        readonly property bool isActive: LockscreenConfig.activePreset === presetName
+
+                        Layout.fillWidth: true
+                        implicitHeight: 50
+                        radius: 8
+                        color: browHov.hovered
+                            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.25)
+                            : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.12)
+                        border.color: brow.isActive
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                            : (browHov.hovered
+                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06))
+                        border.width: 1
+
+                        HoverHandler { id: browHov }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 14
+                            spacing: 12
+
+                            RowLayout {
+                                Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
+                                spacing: 10
+
+                                Rectangle {
+                                    implicitWidth: 48
+                                    implicitHeight: 28
+                                    radius: 6
+                                    color: brow.isActive
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                                    border.color: brow.isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : "transparent"
+                                    border.width: 1
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 16; height: 16
+                                        sourceSize: Qt.size(16, 16)
+                                        source: Theme.iconsPath + (brow.presetName === "default_classic" ? "watch.svg" : "wallpaper.svg")
+                                        smooth: true
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: brow.isActive ? Theme.accent : Theme.muted
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: LockscreenConfig.getBuiltinDisplayName(brow.presetName)
+                                    color: brow.isActive ? Theme.accent : Theme.text
+                                    font {
+                                        pixelSize: Theme.fontSizeSubheading
+                                        bold: true
+                                        family: Theme.fontFamily
+                                    }
+                                }
+
+                                Rectangle {
+                                    visible: brow.isActive
+                                    implicitWidth: bActiveBadgeTxt.implicitWidth + 12
+                                    implicitHeight: 20
+                                    radius: 10
+                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                    border.width: 1
+
+                                    Text {
+                                        id: bActiveBadgeTxt
+                                        anchors.centerIn: parent
+                                        text: I18n.t("config.lockscreen.active_badge", "✓ Activo")
+                                        color: Theme.accent
+                                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            RowLayout {
+                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                spacing: 8
+
+                                StyledButton {
+                                    visible: !brow.isActive
+                                    text: I18n.t("config.lockscreen.apply_preset", "Aplicar")
+                                    btnColor: Theme.accent
+                                    onClicked: LockscreenConfig.applyPreset(brow.presetName)
+                                }
+
+                                IconButton {
+                                    iconSource: Theme.iconsPath + "content-copy.svg"
+                                    iconColor: Theme.text
+                                    tooltipText: I18n.t("lockscreen.editor.presets_ui.clone_editable_btn", "Guardar copia editable")
+                                    onClicked: LockscreenConfig.cloneBuiltinPreset(brow.presetName, true)
+                                }
+
+                                IconButton {
+                                    iconSource: Theme.iconsPath + "edit.svg"
+                                    iconColor: Theme.text
+                                    tooltipText: I18n.t("config.lockscreen.edit_preset_tip", "Editar preset en lockscreen editor")
+                                    onClicked: {
+                                        var qmlImport = (Quickshell.env("HOME") || "") + "/.config/quickshell:" + (Quickshell.env("HOME") || "") + "/.config"
+                                        Quickshell.execDetached([
+                                            "env",
+                                            "-u", "QS_CONFIG_NAME",
+                                            "QS_LOCK_EDIT=1",
+                                            "QS_LOCK_PRESET=" + brow.presetName,
+                                            "QML_IMPORT_PATH=" + qmlImport,
+                                            "qs",
+                                            "-p",
+                                            Quickshell.shellDir.toString().replace("file://", "") + "/modules/lockscreen/shell.qml"
+                                        ])
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsHeader {
+                topSpacing: 6; bottomSpacing: 2; titlePixelSize: Theme.fontSizeSmall
+                title: I18n.t("lockscreen.editor.presets_ui.saved_section", "Presets Guardados")
             }
 
             ColumnLayout {

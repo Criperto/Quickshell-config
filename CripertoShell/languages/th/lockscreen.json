@@ -404,7 +404,13 @@
       "save_as_ph": "บันทึกเป็นชื่อ…",
       "save_as_btn": "บันทึกเป็น",
       "import_btn": "นำเข้า JSON",
-      "export_btn": "ส่งออก JSON"
+      "export_btn": "ส่งออก JSON",
+      "builtin_section": "พรีเซ็ตเริ่มต้น",
+      "builtin_badge": "ค่าเริ่มต้น",
+      "builtin_default_name": "โมเดิร์น (ค่าเริ่มต้น)",
+      "builtin_liquidglass_name": "Liquid Glass",
+      "builtin_classic_name": "คลาสสิก",
+      "clone_editable_btn": "บันทึกสำเนาที่แก้ไขได้"
     },
     "wpop": {
       "clock_24_n": "นาฬิกา 24 ชม.",

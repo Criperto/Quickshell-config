@@ -333,6 +333,7 @@ Item {
     readonly property bool _exprUsesAudio: Boolean(expression && /\b(?:audioPeak|audioBand|audioBands)\b/i.test(expression))
     readonly property bool _exprUsesAnimSlot: Boolean(expression && /\b(?:anim|morph)\s*\(/i.test(expression))
     readonly property bool _exprUsesContTime: Boolean(expression && /(?:\b(?:t|millisecond|millis|time)\b|\b(?:wave|pingpong|saw|triangle|stagger)\s*\()/i.test(expression))
+    readonly property bool _exprUsesProp: Boolean(expression && /\bprop\s*\(/i.test(expression))
 
     // Token Condicional Dinámico: when(cond, colA, colB, [duration], [easing]) / if(...) / ternario
     readonly property bool hasWhenToken: (compiled !== null && compiled.whenToken !== null) || hasTernaryColor
@@ -343,6 +344,7 @@ Item {
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         if (hasTernaryColor && _ternaryParts) {
             return LockExpressionEngine.evalCondition(_ternaryParts.cond, driver.evalContext)
         }
@@ -356,6 +358,7 @@ Item {
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         if (hasTernaryColor && _ternaryParts) return resolveColorArg(_ternaryParts.colTrue)
         return (compiled && compiled.whenToken && compiled.whenToken.args.length > 1) ? resolveColorArg(compiled.whenToken.args[1]) : LockEnv.accent
     }
@@ -367,6 +370,7 @@ Item {
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         if (hasTernaryColor && _ternaryParts) return resolveColorArg(_ternaryParts.colFalse)
         return (compiled && compiled.whenToken && compiled.whenToken.args.length > 2) ? resolveColorArg(compiled.whenToken.args[2]) : baseColor
     }
@@ -551,6 +555,7 @@ Item {
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         return resolveColorArg(compiled.colorMod.rawExpr)
     }
 
@@ -563,6 +568,7 @@ Item {
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         return resolveColorArg(compiled.morph.args[1])
     }
     property color morphColorB: {
@@ -573,6 +579,7 @@ Item {
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
         var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
+        var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         return resolveColorArg(compiled.morph.args[2])
     }
     readonly property real morphFactor: {
