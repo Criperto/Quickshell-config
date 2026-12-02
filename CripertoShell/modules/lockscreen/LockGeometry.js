@@ -95,8 +95,18 @@ function getEffectiveMonitorScale(obj, parentGroup, sw, sh, editorState) {
     var resp;
     var mode;
     if (parentGroup) {
-        resp = isGrpSel ? (editorState.responsiveScale ?? true) : (parentGroup.responsiveScale ?? true);
-        mode = isGrpSel ? (editorState.scaleMode ?? "fitMin") : (parentGroup.scaleMode ?? "fitMin");
+        var rootGrp = parentGroup;
+        if (editorState && typeof editorState.getObjectById === "function") {
+            var hops = 0;
+            while (rootGrp && rootGrp.groupId && hops++ < 64) {
+                var pGrp = editorState.getObjectById(rootGrp.groupId);
+                if (!pGrp) break;
+                rootGrp = pGrp;
+            }
+        }
+        var isRootSel = Boolean(editorState && rootGrp && editorState.selectedObjectId === rootGrp.id);
+        resp = isRootSel ? (editorState.responsiveScale ?? true) : (rootGrp.responsiveScale ?? true);
+        mode = isRootSel ? (editorState.scaleMode ?? "fitMin") : (rootGrp.scaleMode ?? "fitMin");
     } else if (obj) {
         resp = isSel ? (editorState.responsiveScale ?? true) : (obj.responsiveScale ?? true);
         mode = isSel ? (editorState.scaleMode ?? "fitMin") : (obj.scaleMode ?? "fitMin");
@@ -281,7 +291,7 @@ function getObjectWorldPos(obj, screenW, screenH, editorState, isAnimating) {
             var rotY = offX * Math.sin(rad) + offY * Math.cos(rad);
             var wx = grpPos.x + (animating ? rotX : Math.round(rotX));
             var wy = grpPos.y + (animating ? rotY : Math.round(rotY));
-            return { x: wx, y: wy, rot: grpPos.rot, scaleX: grpPos.scaleX, scaleY: grpPos.scaleY, monScale: gMonScale };
+            return { x: wx, y: wy, rot: grpPos.rot + (isSel ? (editorState.rotation ?? 0.0) : (obj.rotation ?? 0.0)), scaleX: grpPos.scaleX, scaleY: grpPos.scaleY, monScale: gMonScale };
         }
     }
 

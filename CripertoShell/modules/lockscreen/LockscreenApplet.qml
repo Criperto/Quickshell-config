@@ -20,8 +20,8 @@ Scope {
 
         function lock(): string {
             if (root.isLocked) return "already_locked"
-            lockContext.resetForNewLock()
             root.isLocked = true
+            lockContext.resetForNewLock()
             return "locked"
         }
 
@@ -49,6 +49,7 @@ Scope {
     LockContext {
         id: lockContext
         testMode: false
+        active: root.isLocked
 
         onUnlocked: {
             LockBenchmark.log("Unlock", "Session unlocked successfully (Embedded) - Releasing WlSessionLock")

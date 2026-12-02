@@ -13,6 +13,17 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: 12
 
+    onVisibleChanged: {
+        if (!visible && root.stateRef && root.stateRef.passwordTestingActive) {
+            root.stateRef.passwordTestingActive = false
+        }
+    }
+    Component.onDestruction: {
+        if (root.stateRef && root.stateRef.passwordTestingActive) {
+            root.stateRef.passwordTestingActive = false
+        }
+    }
+
     // ESCANEO DINÁMICO DE ESTADOS LOCALES (LockStateStore)
     readonly property var localStatesList: {
         var _tick = LockStateStore.values

@@ -357,10 +357,32 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
-                label: I18n.t("lockscreen.editor.duplicate", "Duplicar")
+                label: (root.stateRef && root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1)
+                    ? I18n.t("lockscreen.editor.duplicate_selected", "Duplicar selección")
+                    : I18n.t("lockscreen.editor.duplicate", "Duplicar")
                 iconSource: Theme.iconsPath + "content-copy.svg"
                 shortcutText: "Ctrl+D"
-                onTriggered: root.stateRef.duplicateObject(root.targetId)
+                onTriggered: {
+                    if (root.stateRef && root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1 && typeof root.stateRef.duplicateSelectedObjects === "function") {
+                        root.stateRef.duplicateSelectedObjects()
+                    } else if (root.stateRef) {
+                        root.stateRef.duplicateObject(root.targetId)
+                    }
+                }
+            }
+
+            ContextMenuItem {
+                visible: root.hasTarget && !root.isInGroup
+                readonly property bool isAnchored: Boolean(root.targetObj && (root.targetObj.positionMode ?? "ratio") === "anchor")
+                label: isAnchored
+                    ? I18n.t("lockscreen.editor.ctx.switch_ratio", "Switch to Ratio %")
+                    : I18n.t("lockscreen.editor.ctx.pin_nearest_edge", "Pin to Nearest Edge")
+                iconSource: Theme.iconsPath + "push-pin.svg"
+                onTriggered: {
+                    if (root.stateRef) {
+                        root.stateRef.setObjectPositionMode("", isAnchored ? "ratio" : "anchor")
+                    }
+                }
             }
 
             ContextMenuItem {
@@ -511,9 +533,11 @@ Item {
                 shortcutText: I18n.t("lockscreen.editor.shortcuts.key_del", "Del")
                 isDestructive: true
                 onTriggered: {
-                    if (root.targetObj && root.targetObj.type === "group") {
+                    if (root.stateRef && root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1) {
+                        root.stateRef.removeSelectedObjects()
+                    } else if (root.targetObj && root.targetObj.type === "group") {
                         root.stateRef.deleteGroupAndChildren(root.targetId)
-                    } else {
+                    } else if (root.stateRef) {
                         root.stateRef.removeSelectedObjects()
                     }
                 }

@@ -55,14 +55,29 @@ Item {
 
     onHasActiveLiquidGlassChanged: if (layerRoot.hasActiveLiquidGlass) Qt.callLater(layerRoot._refreshStaticGlassSource)
     onWallpaperItemChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
+    onSWidthChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
+    onSHeightChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
+    onScreenDprChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
+    onElementsReadyChanged: if (layerRoot.elementsReady) Qt.callLater(layerRoot._refreshStaticGlassSource)
+
+    Connections {
+        target: layerRoot.wallpaperItem
+        enabled: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive && layerRoot.wallpaperItem !== null
+        ignoreUnknownSignals: true
+        function onStatusChanged() { layerRoot._refreshStaticGlassSource() }
+        function onXChanged() { layerRoot._refreshStaticGlassSource() }
+        function onYChanged() { layerRoot._refreshStaticGlassSource() }
+        function onWidthChanged() { layerRoot._refreshStaticGlassSource() }
+        function onHeightChanged() { layerRoot._refreshStaticGlassSource() }
+    }
 
     ShaderEffectSource {
         id: sharedWallpaperGlassSourceItem
         visible: false
-        live: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive
+        live: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive && layerRoot._isLiveWallpaperSource
         mipmap: true
         smooth: true
-        sourceItem: layerRoot.wallpaperItem
+        sourceItem: (layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive) ? layerRoot.wallpaperItem : null
         sourceRect: layerRoot.wallpaperItem ? Qt.rect(-layerRoot.wallpaperItem.x, -layerRoot.wallpaperItem.y, layerRoot.sWidth, layerRoot.sHeight) : Qt.rect(0, 0, layerRoot.sWidth, layerRoot.sHeight)
         width: layerRoot.sWidth
         height: layerRoot.sHeight
@@ -152,6 +167,9 @@ Item {
                     }
                     function onSharedBlurAmountChanged() { sharedBlurRoot.refresh() }
                     function onSharedBlurMaxChanged() { sharedBlurRoot.refresh() }
+                    function onSWidthChanged() { sharedBlurRoot.refresh() }
+                    function onSHeightChanged() { sharedBlurRoot.refresh() }
+                    function onScreenDprChanged() { sharedBlurRoot.refresh() }
                 }
 
                 Component.onCompleted: sharedBlurRoot.refresh()
@@ -159,7 +177,7 @@ Item {
                 ShaderEffectSource {
                     id: sharedWallCropSource
                     visible: false
-                    live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive
+                    live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive && layerRoot._isLiveWallpaperSource
                     smooth: true
                     sourceItem: layerRoot.wallpaperItem
                     sourceRect: layerRoot.wallpaperItem
@@ -187,7 +205,7 @@ Item {
                     id: sharedBlurOut
                     anchors.fill: parent
                     visible: false
-                    live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive
+                    live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive && layerRoot._isLiveWallpaperSource
                     smooth: true
                     sourceItem: sharedBlurredEffect
                     textureSize: Qt.size(
@@ -252,12 +270,6 @@ Item {
         function onYChanged() { layerRoot._refreshStaticGlassSource() }
         function onWidthChanged() { layerRoot._refreshStaticGlassSource() }
         function onHeightChanged() { layerRoot._refreshStaticGlassSource() }
-    }
-
-    onElementsReadyChanged: {
-        if (layerRoot.elementsReady) {
-            Qt.callLater(layerRoot._refreshStaticGlassSource)
-        }
     }
 
     // Factor de zoom debounced y cuantizado para evitar recrear texturas FBO continuamente en el zoom

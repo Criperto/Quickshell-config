@@ -186,13 +186,28 @@ Item {
         t.start()
     }
 
-    function cancelDelay(ctx) {
-        var key = (ctx && ctx.elementId ? ctx.elementId : "") + "|" + (ctx && ctx.eventName ? ctx.eventName : "")
-        var t = _delayTimers[key]
-        if (t && t.running) {
-            t.stop()
-            t.actionToRun = ""
-            t.ctxToRun = null
+    function cancelDelay(ctx, targetEvent) {
+        var elemId = (ctx && ctx.elementId) ? String(ctx.elementId) : ""
+        if (targetEvent && targetEvent !== "") {
+            var exactKey = elemId + "|" + String(targetEvent)
+            var exactT = _delayTimers[exactKey]
+            if (exactT && exactT.running) {
+                exactT.stop()
+                exactT.actionToRun = ""
+                exactT.ctxToRun = null
+            }
+            return
+        }
+        var prefix = elemId + "|"
+        for (var k in _delayTimers) {
+            if (k.indexOf(prefix) === 0) {
+                var t = _delayTimers[k]
+                if (t && t.running) {
+                    t.stop()
+                    t.actionToRun = ""
+                    t.ctxToRun = null
+                }
+            }
         }
     }
 
@@ -361,7 +376,7 @@ Item {
                 }
                 break
             case "cancel":
-                cancelDelay(effectiveCtx)
+                cancelDelay(effectiveCtx, args.length > 0 ? unquote(args[0]) : "")
                 break
             case "media":
                 if (args.length >= 1) {

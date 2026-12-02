@@ -81,19 +81,23 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
+        Component {
+            id: weatherShadowComp
+            MultiEffect {
+                shadowEnabled: true
+                shadowHorizontalOffset: root.objShadowOffsetX
+                shadowVerticalOffset: root.objShadowOffsetY
+                shadowBlur: root.objShadowBlur
+                shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
+            }
+        }
         layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
         layer.smooth: true
-        layer.effect: MultiEffect {
-            shadowEnabled: root.objShadowEnabled && !LockEnv.gamemodeActive
-            shadowHorizontalOffset: root.objShadowOffsetX
-            shadowVerticalOffset: root.objShadowOffsetY
-            shadowBlur: root.objShadowBlur
-            shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
-        }
+        layer.effect: (root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive) ? weatherShadowComp : null
 
         Loader {
-            anchors.fill: parent
-            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            anchors.fill: iconImage
+            active: root.visible && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
                 anchors.fill: parent
                 shapeMode: 1.0

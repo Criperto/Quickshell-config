@@ -68,8 +68,9 @@ ColumnLayout {
         text: "" + root.currentColor
         placeholder: root.placeholder
         onTextModified: newText => {
-            if (newText.length >= 4 && newText.indexOf("#") === 0) {
-                root.colorSelected(newText)
+            var trimmed = newText.trim()
+            if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmed)) {
+                root.colorSelected(trimmed)
             }
         }
     }

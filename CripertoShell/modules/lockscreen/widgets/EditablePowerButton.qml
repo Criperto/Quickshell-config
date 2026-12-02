@@ -116,24 +116,27 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
+        Component {
+            id: powerShadowComp
+            MultiEffect {
+                shadowEnabled: true
+                shadowHorizontalOffset: root.objShadowOffsetX
+                shadowVerticalOffset: root.objShadowOffsetY
+                shadowBlur: root.objShadowBlur
+                shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
+            }
+        }
         layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
         layer.smooth: true
-        layer.effect: MultiEffect {
-            shadowEnabled: root.objShadowEnabled && !LockEnv.gamemodeActive
-            shadowHorizontalOffset: root.objShadowOffsetX
-            shadowVerticalOffset: root.objShadowOffsetY
-            shadowBlur: root.objShadowBlur
-            shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
-        }
+        layer.effect: (root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive) ? powerShadowComp : null
 
-        // Icono SVG con Súper-Resolución y Mipmapping
         Loader {
-            anchors.fill: parent
-            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            anchors.fill: powerIcon
+            active: root.visible && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
                 anchors.fill: parent
                 shapeMode: 1.0
-                maskSource: iconBuffer
+                maskSource: powerIcon.maskItem
                 sharedSource: root.sharedWallpaperGlassSource
                 wallpaperItem: root.wallpaperItem
                 centerPos: Qt.point(root.objPosX, root.objPosY)
@@ -154,57 +157,30 @@ WidgetWrapper {
             }
         }
 
-        Item {
-            id: iconBuffer
-            readonly property real baseSize: Math.max(256, Math.min(parent.width, parent.height))
-            width: baseSize
-            height: baseSize
+        CrispSvgIcon {
+            id: powerIcon
             anchors.centerIn: parent
-            scale: Math.min(parent.width, parent.height) / baseSize
-            transformOrigin: Item.Center
-
-            Image {
-                id: iconImage
-                anchors.fill: parent
-                visible: !root.objLiquidGlassEnabled
-                source: Theme.iconsPath + root.iconName
-                sourceSize: Qt.size(iconBuffer.baseSize, iconBuffer.baseSize)
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
-
-                scale: {
-                    if (root.isActionPending) return 1.15
-                    if (root.isRuntimeInteractive && !root.hasUniformScaleExpr) {
-                        return root.isWidgetPressed ? 0.90 : (root.isWidgetHovered ? 1.08 : 1.0)
-                    }
-                    return 1.0
+            width: root.visualGraphicWidth
+            height: root.visualGraphicHeight
+            source: Theme.iconsPath + root.iconName
+            colorizationColor: root.effectiveColor
+            gradientData: root.hasGradient ? root.effectiveGradient : null
+            brightness: root.isActionPending ? 0.25 : ((root.isRuntimeInteractive && root.hoverPressEffects && root.isWidgetHovered) ? 0.15 : 0.0)
+            colorizeEnabled: true
+            glassMaskOnly: root.objLiquidGlassEnabled
+            animateScale: true
+            iconScale: {
+                if (root.isActionPending) return 1.15
+                if (root.isRuntimeInteractive && !root.hasUniformScaleExpr) {
+                    return root.isWidgetPressed ? 0.90 : (root.isWidgetHovered ? 1.08 : 1.0)
                 }
-                Behavior on scale {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                }
-
-                layer.enabled: root.visible
-                layer.smooth: true
-                layer.mipmap: true
-                layer.effect: root.hasGradient ? powerGradEffectComp : powerSolidEffectComp
-
-                Component {
-                    id: powerSolidEffectComp
-                    MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: root.effectiveColor
-                        brightness: root.isActionPending ? 0.25 : ((root.isRuntimeInteractive && root.hoverPressEffects && root.isWidgetHovered) ? 0.15 : 0.0)
-                    }
-                }
-                Component {
-                    id: powerGradEffectComp
-                    LockGradientEffect {
-                        gradientData: root.effectiveGradient
-                    }
-                }
+                return 1.0
             }
+        }
+
+        Connections {
+            target: root
+            function onTapped() { root.triggerAction() }
         }
 
         MouseArea {

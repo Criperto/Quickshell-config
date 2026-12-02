@@ -91,6 +91,7 @@ Item {
         if (!name) return
         var numVal = typeof v === "boolean" ? (v ? 1 : 0) : (Number(v) || 0)
         var k = resolveKey(name, scopeId)
+        if (values[k] === numVal) return
         var next = Object.assign({}, values)
         next[k] = numVal
         values = next

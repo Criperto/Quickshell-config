@@ -2,15 +2,12 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell.Services.Mpris
 import CripertoShell 1.0
-import ".."
 import "../LockGeometry.js" as LockGeometry
 import "../LockExprAccess.js" as LockExprAccess
 
 Item {
     id: wrapper
     anchors.fill: parent
-    width: wrapper.screenWidth
-    height: wrapper.screenHeight
 
     property var objectData: null
     property var stateRef: null
@@ -60,7 +57,8 @@ Item {
 
     property real monitorScaleFactor: 1.0
 
-    readonly property bool isSelected: wrapper.objectData ? (wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id && wrapper.visible) : true
+    readonly property bool isSelected: wrapper.objectData ? Boolean(wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id && wrapper.visible) : false
+    readonly property string stableObjId: wrapper.objectData ? String(wrapper.objectData.id || "") : ((wrapper.stateRef && wrapper.stateRef.selectedObjectId) ? String(wrapper.stateRef.selectedObjectId) : "")
     readonly property var effectiveData: (wrapper.isSelected && wrapper.stateRef) ? wrapper.stateRef : (objectData ? objectData : null)
 
     readonly property var _objectsRef: (wrapper.stateRef && wrapper.stateRef.metaRevision !== undefined) ? wrapper.stateRef.metaRevision : ((wrapper.stateRef && wrapper.stateRef.objects) ? wrapper.stateRef.objects : [])
@@ -74,10 +72,11 @@ Item {
         var _ = _objectsRef
         if (!effectiveData || !wrapper.stateRef) return "@"
         if (effectiveData.type === "group" && effectiveData.state && Object.keys(effectiveData.state).length > 0) {
-            return effectiveData.id || "@"
+            return wrapper.stableObjId || "@"
         }
         var curGid = effectiveData.groupId
-        while (curGid) {
+        var hops = 0
+        while (curGid && hops++ < 64) {
             var grp = wrapper.stateRef.getObjectById(curGid)
             if (!grp) break
             if (grp.state && Object.keys(grp.state).length > 0) {
@@ -90,8 +89,36 @@ Item {
 
     readonly property bool isParentGroupSelected: wrapper.stateRef && effectiveData && wrapper.stateRef.selectedObjectId === effectiveData.groupId
 
+    function _ancestorFlag(propName) {
+        if (!parentGroup || !wrapper.stateRef) return false
+        var cur = parentGroup
+        var hops = 0
+        while (cur && hops++ < 64) {
+            var isCurSel = wrapper.stateRef.selectedObjectId === cur.id
+            var val = isCurSel ? (wrapper.stateRef[propName] ?? false) : (cur[propName] ?? false)
+            if (val) return true
+            if (!cur.groupId) break
+            cur = wrapper.stateRef.getObjectById(cur.groupId)
+        }
+        return false
+    }
+
+    function _ancestorSum(propName) {
+        if (!parentGroup || !wrapper.stateRef) return 0.0
+        var sum = 0.0
+        var cur = parentGroup
+        var hops = 0
+        while (cur && hops++ < 64) {
+            var isCurSel = wrapper.stateRef.selectedObjectId === cur.id
+            sum += Number(isCurSel ? (wrapper.stateRef[propName] ?? 0.0) : (cur[propName] ?? 0.0)) || 0.0
+            if (!cur.groupId) break
+            cur = wrapper.stateRef.getObjectById(cur.groupId)
+        }
+        return sum
+    }
+
     // Bloqueo de Posición (heredado del grupo si aplica)
-    readonly property bool isParentGroupLocked: isParentGroupSelected ? (wrapper.stateRef.locked ?? false) : (parentGroup ? (parentGroup.locked ?? false) : false)
+    readonly property bool isParentGroupLocked: _ancestorFlag("locked")
     readonly property bool isEffectivelyLocked: (effectiveData ? (effectiveData.locked ?? false) : false) || isParentGroupLocked
 
     // Posicionamiento & Escalado Responsivo (heredado del grupo si aplica)
@@ -101,19 +128,37 @@ Item {
     readonly property real anchorOffsetX: effectiveData ? (effectiveData.anchorOffsetX ?? 0.0) : 0.0
     readonly property real anchorOffsetY: effectiveData ? (effectiveData.anchorOffsetY ?? 0.0) : 0.0
     readonly property string scaleMode: {
-        if (isParentGroupSelected) return wrapper.stateRef.scaleMode ?? "fitMin"
-        if (parentGroup) return parentGroup.scaleMode ?? "fitMin"
+        if (parentGroup && wrapper.stateRef) {
+            var cur = parentGroup
+            var hops = 0
+            while (cur && cur.groupId && hops++ < 64) {
+                var p = wrapper.stateRef.getObjectById(cur.groupId)
+                if (!p) break
+                cur = p
+            }
+            var isRootSel = wrapper.stateRef.selectedObjectId === cur.id
+            return isRootSel ? (wrapper.stateRef.scaleMode ?? "fitMin") : (cur.scaleMode ?? "fitMin")
+        }
         return effectiveData ? (effectiveData.scaleMode ?? "fitMin") : "fitMin"
     }
     readonly property bool responsiveScale: {
-        if (isParentGroupSelected) return wrapper.stateRef.responsiveScale ?? true
-        if (parentGroup) return parentGroup.responsiveScale ?? true
+        if (parentGroup && wrapper.stateRef) {
+            var cur = parentGroup
+            var hops = 0
+            while (cur && cur.groupId && hops++ < 64) {
+                var p = wrapper.stateRef.getObjectById(cur.groupId)
+                if (!p) break
+                cur = p
+            }
+            var isRootSel = wrapper.stateRef.selectedObjectId === cur.id
+            return isRootSel ? (wrapper.stateRef.responsiveScale ?? true) : (cur.responsiveScale ?? true)
+        }
         return effectiveData ? (effectiveData.responsiveScale ?? true) : true
     }
     readonly property real effectiveMonitorScale: LockGeometry.getEffectiveMonitorScale(effectiveData, parentGroup, wrapper.screenWidth, wrapper.screenHeight, wrapper.stateRef)
 
     // Parallax & Zoom radial alrededor del centro (heredado del grupo si aplica)
-    readonly property bool isParentGroupParallax: isParentGroupSelected ? (wrapper.stateRef.parallaxFollow ?? false) : (parentGroup ? (parentGroup.parallaxFollow ?? false) : false)
+    readonly property bool isParentGroupParallax: _ancestorFlag("parallaxFollow")
     readonly property real parentGroupParallaxFactor: isParentGroupSelected ? (wrapper.stateRef.parallaxFactor ?? 1.0) : (parentGroup ? (parentGroup.parallaxFactor ?? 1.0) : 1.0)
     readonly property bool parallaxFollow: isParentGroupParallax || (effectiveData ? (effectiveData.parallaxFollow ?? false) : false)
     readonly property real baseParallaxFactor: isParentGroupParallax ? parentGroupParallaxFactor : (effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0)
@@ -147,8 +192,8 @@ Item {
     readonly property real parentGroupScaleY: isParentGroupSelected ? (wrapper.stateRef.scaleY ?? 1.0) : (parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0)
     readonly property real parentGroupUniformScale: isParentGroupSelected ? (wrapper.stateRef.uniformScale ?? 1.0) : (parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0)
     readonly property real parentGroupRotation: parentGroup ? parentGroupWorldPos.rot : 0.0
-    readonly property real parentGroupPerspX: isParentGroupSelected ? (wrapper.stateRef.perspectiveX ?? 0.0) : (parentGroup ? (parentGroup.perspectiveX ?? 0.0) : 0.0)
-    readonly property real parentGroupPerspY: isParentGroupSelected ? (wrapper.stateRef.perspectiveY ?? 0.0) : (parentGroup ? (parentGroup.perspectiveY ?? 0.0) : 0.0)
+    readonly property real parentGroupPerspX: _ancestorSum("perspectiveX")
+    readonly property real parentGroupPerspY: _ancestorSum("perspectiveY")
     readonly property real parentGroupPerspDist: isParentGroupSelected ? (wrapper.stateRef.perspectiveDistance ?? 800.0) : (parentGroup ? (parentGroup.perspectiveDistance ?? 800.0) : 800.0)
     readonly property real effGroupScaleX: parentGroup ? parentGroupWorldPos.scaleX : 1.0
     readonly property real effGroupScaleY: parentGroup ? parentGroupWorldPos.scaleY : 1.0
@@ -228,17 +273,17 @@ Item {
 
     property bool isInteractivelyHovered: false
     property bool isInteractivelyPressed: false
-    readonly property bool isWidgetHovered: widgetHoverHandler.hovered || (touchMA.containsMouse && wrapper.isEditMode) || (actionMouseArea.enabled && actionMouseArea.containsMouse) || isInteractivelyHovered
-    readonly property bool isWidgetPressed: (touchMA.pressed && wrapper.isEditMode) || (actionMouseArea.enabled && actionMouseArea.pressed) || widgetTapHandler.pressed || isInteractivelyPressed
+    readonly property bool isWidgetHovered: widgetHoverHandler.hovered || (editOverlayLoader.item ? editOverlayLoader.item.touchHovered : false) || (actionMouseArea.enabled && actionMouseArea.containsMouse) || isInteractivelyHovered
+    readonly property bool isWidgetPressed: (editOverlayLoader.item ? editOverlayLoader.item.touchPressed : false) || (actionMouseArea.enabled && actionMouseArea.pressed) || isInteractivelyPressed
 
     LockPropertyDriver {
         id: driverScaleX
         propName: "scaleX"
-        baseValue: (effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0) * effGroupScaleX
+        baseValue: effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0
         expression: wrapper.getExpr("scaleX")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -246,11 +291,11 @@ Item {
     LockPropertyDriver {
         id: driverScaleY
         propName: "scaleY"
-        baseValue: (effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0) * effGroupScaleY
+        baseValue: effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0
         expression: wrapper.getExpr("scaleY")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -262,7 +307,7 @@ Item {
         expression: wrapper.getExpr("uniformScale")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -270,11 +315,11 @@ Item {
     LockPropertyDriver {
         id: driverRotation
         propName: "rotation"
-        baseValue: (effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)
+        baseValue: effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0
         expression: wrapper.getExpr("rotation")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -286,7 +331,7 @@ Item {
         expression: wrapper.getExpr("elementOpacity")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -298,7 +343,7 @@ Item {
         expression: wrapper.getExpr("groupOffsetX") || (parentGroup ? wrapper.getExpr("posX") : "")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -310,7 +355,7 @@ Item {
         expression: wrapper.getExpr("groupOffsetY") || (parentGroup ? wrapper.getExpr("posY") : "")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -322,7 +367,7 @@ Item {
         expression: parentGroup ? "" : wrapper.getExpr("posX")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -334,7 +379,7 @@ Item {
         expression: parentGroup ? "" : wrapper.getExpr("posY")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -342,11 +387,11 @@ Item {
     LockPropertyDriver {
         id: driverPerspX
         propName: "perspectiveX"
-        baseValue: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
+        baseValue: effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0
         expression: wrapper.getExpr("perspectiveX")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -354,11 +399,11 @@ Item {
     LockPropertyDriver {
         id: driverPerspY
         propName: "perspectiveY"
-        baseValue: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
+        baseValue: effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0
         expression: wrapper.getExpr("perspectiveY")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -370,7 +415,7 @@ Item {
         expression: wrapper.getExpr("perspectiveDistance")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -382,7 +427,7 @@ Item {
         expression: wrapper.getExpr("parallaxFactor")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -394,7 +439,7 @@ Item {
         expression: wrapper.getExpr("width") || wrapper.getExpr("baseWidth")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -406,7 +451,7 @@ Item {
         expression: wrapper.getExpr("height") || wrapper.getExpr("baseHeight")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -418,7 +463,7 @@ Item {
         expression: wrapper.getExpr("pivotX")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -430,7 +475,7 @@ Item {
         expression: wrapper.getExpr("pivotY")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -449,7 +494,7 @@ Item {
         expression: wrapper.getExpr("blurAmount")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -460,7 +505,7 @@ Item {
         expression: wrapper.getExpr("blurMax")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -471,7 +516,7 @@ Item {
         expression: wrapper.getExpr("glassTintOpacity")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -501,7 +546,7 @@ Item {
         expression: wrapper.getExpr("liquidBezel")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -512,7 +557,7 @@ Item {
         expression: wrapper.getExpr("liquidThickness")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -523,7 +568,7 @@ Item {
         expression: wrapper.getExpr("liquidIor")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -534,7 +579,7 @@ Item {
         expression: wrapper.getExpr("liquidDispersion")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -545,7 +590,7 @@ Item {
         expression: wrapper.getExpr("liquidFrost")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -556,7 +601,7 @@ Item {
         expression: wrapper.getExpr("liquidSaturation")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -567,7 +612,7 @@ Item {
         expression: wrapper.getExpr("liquidRim")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -578,7 +623,7 @@ Item {
         expression: wrapper.getExpr("liquidLightAngle")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -589,7 +634,7 @@ Item {
         expression: wrapper.getExpr("liquidTintAmount")
         player: wrapper.player
         scopeId: wrapper.scopeId
-        objId: effectiveData ? (effectiveData.id ?? "") : ""
+        objId: wrapper.stableObjId
         isHovered: wrapper.isWidgetHovered
         isPressed: wrapper.isWidgetPressed
     }
@@ -610,7 +655,7 @@ Item {
     readonly property alias driverPivotY: driverPivotY
     readonly property bool isPivotAnimating: (driverPivotX && driverPivotX.isAnimating) || (driverPivotY && driverPivotY.isAnimating)
     readonly property bool isSizeAnimating: (driverWidth && driverWidth.isAnimating) || (driverHeight && driverHeight.isAnimating)
-    readonly property bool isAnyTransformAnimating: isPositionAnimating || isSizeAnimating || isPivotAnimating || (driverUniformScale && driverUniformScale.isAnimating) || (driverScaleX && driverScaleX.isAnimating) || (driverScaleY && driverScaleY.isAnimating) || (driverRotation && driverRotation.isAnimating) || (typeof LockAnimSlots !== "undefined" && LockAnimSlots.hasActiveAnimations)
+    readonly property bool isAnyTransformAnimating: isPositionAnimating || isSizeAnimating || isPivotAnimating || (driverUniformScale && driverUniformScale.isAnimating) || (driverScaleX && driverScaleX.isAnimating) || (driverScaleY && driverScaleY.isAnimating) || (driverRotation && driverRotation.isAnimating)
 
     readonly property real objPivotX: driverPivotX.value
     readonly property real objPivotY: driverPivotY.value
@@ -621,22 +666,24 @@ Item {
     readonly property real anchorPosX: driverPosX.value + effectiveParallaxX
     readonly property real anchorPosY: driverPosY.value + effectiveParallaxY
 
-    readonly property var _visualCenterPos: LockGeometry.anchorToVisualCenter(
-        anchorPosX, anchorPosY,
-        objPivotX, objPivotY,
-        visualWidth, visualHeight,
-        objRotation
-    )
+    readonly property var _visualCenterPos: (Math.abs(objPivotX - 0.5) < 0.0001 && Math.abs(objPivotY - 0.5) < 0.0001)
+        ? ({ x: anchorPosX, y: anchorPosY })
+        : LockGeometry.anchorToVisualCenter(
+            anchorPosX, anchorPosY,
+            objPivotX, objPivotY,
+            visualWidth, visualHeight,
+            objRotation
+        )
 
     readonly property real objPosX: _visualCenterPos.x
     readonly property real objPosY: _visualCenterPos.y
 
-    readonly property real objScaleX: driverScaleX.value
-    readonly property real objScaleY: driverScaleY.value
+    readonly property real objScaleX: driverScaleX.value * effGroupScaleX
+    readonly property real objScaleY: driverScaleY.value * effGroupScaleY
     readonly property real objUniformScale: driverUniformScale.value
-    readonly property real objRotation: driverRotation.value
-    readonly property real objPerspX: driverPerspX.value
-    readonly property real objPerspY: driverPerspY.value
+    readonly property real objRotation: driverRotation.value + (parentGroup ? parentGroupRotation : 0.0)
+    readonly property real objPerspX: driverPerspX.value + (parentGroup ? parentGroupPerspX : 0.0)
+    readonly property real objPerspY: driverPerspY.value + (parentGroup ? parentGroupPerspY : 0.0)
     readonly property real objPerspDist: Math.max(10.0, driverPerspDist.value)
 
     // MPRIS & Reproductor Multimedia de Contexto
@@ -679,7 +726,7 @@ Item {
     readonly property real fadeDelayMs: (effectiveData && effectiveData.fadeDelayMs !== undefined) ? Math.max(0, Number(effectiveData.fadeDelayMs)) : 0
 
     readonly property real conditionTargetOpacity: conditionSatisfied ? 1.0 : 0.0
-    property real effectiveTargetOpacity: conditionTargetOpacity
+    property real effectiveTargetOpacity: 0.0
 
     Timer {
         id: fadeDelayTimer
@@ -720,7 +767,7 @@ Item {
     }
 
     readonly property bool baseVisible: (effectiveData ? (effectiveData.visible !== false) : true)
-    readonly property bool conditionVisible: conditionSatisfied || (conditionAnimatedOpacity > 0.001 && Theme.animationsEnabled)
+    readonly property bool conditionVisible: conditionSatisfied || (conditionAnimatedOpacity > 0.001 && LockEnv.animationsAllowed)
     visible: wrapper.isEditMode || (baseVisible && conditionVisible)
 
     readonly property real rawObjOpacity: driverOpacity.value
@@ -755,7 +802,7 @@ Item {
 
     function _reregisterElement() {
         if (typeof LockElementRegistry === "undefined") return
-        var nid = (effectiveData && effectiveData.id) ? String(effectiveData.id) : ""
+        var nid = wrapper.stableObjId
         var nalias = (effectiveData && effectiveData.alias) ? String(effectiveData.alias) : ""
         var nscr = wrapper.screenName
         if (_regId === nid && _regAlias === nalias && _regScreen === nscr) return
@@ -771,6 +818,7 @@ Item {
     }
 
     Component.onCompleted: {
+        effectiveTargetOpacity = conditionTargetOpacity
         queueSyncDimensions()
         _reregisterElement()
     }
@@ -784,6 +832,8 @@ Item {
     function getEffectiveProp(pName) {
         if (pName === "width") return contentWidth
         if (pName === "height") return contentHeight
+        if (pName === "contentWidth") return contentWidth
+        if (pName === "contentHeight") return contentHeight
         if (pName === "x") return driverPosX ? driverPosX.value : 0
         if (pName === "y") return driverPosY ? driverPosY.value : 0
         if (pName === "scaleX") return driverScaleX ? driverScaleX.value : 1.0
@@ -826,7 +876,17 @@ Item {
         if (!ex || typeof ex !== "object") return false
         for (var k in ex) {
             var v = ex[k]
-            if (typeof v === "string" && (v.indexOf("hover(") !== -1 || v.indexOf("press(") !== -1)) return true
+            if (typeof v === "string" && /\b(?:hover|press|toggle|cycle|steptoggle)\s*\(|\b(?:isHovered|isPressed)\b/i.test(v)) return true
+        }
+        return false
+    }
+
+    readonly property bool hasTapOrPressExpr: {
+        var ex = effectiveData ? effectiveData.expressions : null
+        if (!ex || typeof ex !== "object") return false
+        for (var k in ex) {
+            var v = ex[k]
+            if (typeof v === "string" && /\b(?:press|toggle|cycle|steptoggle)\s*\(|\bisPressed\b/i.test(v)) return true
         }
         return false
     }
@@ -954,13 +1014,15 @@ Item {
 
     property string objectDisplayName: (wrapper.objectData && wrapper.objectData.name) ? wrapper.objectData.name : I18n.t("lockscreen.widgets.unnamed_element", "Element")
     property real touchWidth: {
-        if (hitboxExplicitWidth !== null) return Math.max(1, hitboxExplicitWidth)
-        var w = wrapper.contentWidth + (hitboxPadding * 2)
+        var ms = wrapper.effectiveMonitorScale
+        if (hitboxExplicitWidth !== null) return Math.max(1, hitboxExplicitWidth * ms)
+        var w = wrapper.contentWidth + (hitboxPadding * ms * 2)
         return Math.max(20, wrapper.isSizeAnimating ? w : Math.round(w))
     }
     property real touchHeight: {
-        if (hitboxExplicitHeight !== null) return Math.max(1, hitboxExplicitHeight)
-        var h = wrapper.contentHeight + (hitboxPadding * 2)
+        var ms = wrapper.effectiveMonitorScale
+        if (hitboxExplicitHeight !== null) return Math.max(1, hitboxExplicitHeight * ms)
+        var h = wrapper.contentHeight + (hitboxPadding * ms * 2)
         return Math.max(14, wrapper.isSizeAnimating ? h : Math.round(h))
     }
 
@@ -975,36 +1037,33 @@ Item {
     // Área táctil local de selección en modo edición y runtime
     Item {
         id: touchAreaItem
-        x: wrapper.isPositionAnimating ? (wrapper.objPosX + wrapper.hitboxOffsetX - wrapper.touchWidth / 2) : Math.round(wrapper.objPosX + wrapper.hitboxOffsetX - wrapper.touchWidth / 2)
-        y: wrapper.isPositionAnimating ? (wrapper.objPosY + wrapper.hitboxOffsetY - wrapper.touchHeight / 2) : Math.round(wrapper.objPosY + wrapper.hitboxOffsetY - wrapper.touchHeight / 2)
+        readonly property real _scaledHitOffX: wrapper.hitboxOffsetX * wrapper.effectiveMonitorScale
+        readonly property real _scaledHitOffY: wrapper.hitboxOffsetY * wrapper.effectiveMonitorScale
+        readonly property real _hitRad: wrapper.objRotation * (Math.PI / 180.0)
+        readonly property real _rotHitOffX: (_scaledHitOffX === 0 && _scaledHitOffY === 0) ? 0 : (_scaledHitOffX * Math.cos(_hitRad) - _scaledHitOffY * Math.sin(_hitRad))
+        readonly property real _rotHitOffY: (_scaledHitOffX === 0 && _scaledHitOffY === 0) ? 0 : (_scaledHitOffX * Math.sin(_hitRad) + _scaledHitOffY * Math.cos(_hitRad))
+        x: wrapper.isPositionAnimating ? (wrapper.objPosX + _rotHitOffX - wrapper.touchWidth / 2) : Math.round(wrapper.objPosX + _rotHitOffX - wrapper.touchWidth / 2)
+        y: wrapper.isPositionAnimating ? (wrapper.objPosY + _rotHitOffY - wrapper.touchHeight / 2) : Math.round(wrapper.objPosY + _rotHitOffY - wrapper.touchHeight / 2)
         width: wrapper.touchWidth
         height: wrapper.touchHeight
         rotation: wrapper.objRotation
         transformOrigin: Item.Center
 
-        transform: PerspectiveTransform {
+        PerspectiveTransform {
+            id: touchPerspTransform
             originX: touchAreaItem.width * wrapper.objPivotX
             originY: touchAreaItem.height * wrapper.objPivotY
             perspX: wrapper.objPerspX
             perspY: wrapper.objPerspY
             focalDistance: wrapper.objPerspDist
         }
+        transform: (wrapper.objPerspX !== 0 || wrapper.objPerspY !== 0) ? [touchPerspTransform] : []
 
-        readonly property bool isObjectSelected: (wrapper.stateRef && wrapper.objectData && wrapper.objectData.id) ? wrapper.stateRef.isObjectSelected(wrapper.objectData.id) : false
+        readonly property bool isObjectSelected: (wrapper.stateRef && wrapper.stableObjId !== "") ? wrapper.stateRef.isObjectSelected(wrapper.stableObjId) : false
 
         HoverHandler {
             id: widgetHoverHandler
             enabled: wrapper.hitboxEffectiveEnabled && !LockEnv.gamemodeActive
-        }
-
-        TapHandler {
-            id: widgetTapHandler
-            enabled: wrapper.isRuntimeInteractive && wrapper.hitboxEffectiveEnabled && wrapper.hasActions && !LockEnv.gamemodeActive
-            onTapped: {
-                if (!actionMouseArea.enabled) {
-                    wrapper.tapped()
-                }
-            }
         }
 
         MouseArea {
@@ -1012,7 +1071,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton
-            enabled: wrapper.isRuntimeInteractive && wrapper.hitboxEffectiveEnabled && wrapper.hasActions
+            enabled: wrapper.isRuntimeInteractive && wrapper.hitboxEffectiveEnabled && (wrapper.hasActions || wrapper.hasTapOrPressExpr)
             cursorShape: wrapper.hitboxCursorShape
 
             function checkHit(mx, my) {
@@ -1081,6 +1140,16 @@ Item {
             onEntered: wrapper.hoverEntered()
             onExited: wrapper.hoverExited()
         }
+
+        Loader {
+            id: editOverlayLoader
+            anchors.fill: parent
+            active: wrapper.isEditMode
+            sourceComponent: Component {
+                Item {
+                    anchors.fill: parent
+                    readonly property bool touchHovered: touchMA.containsMouse
+                    readonly property bool touchPressed: touchMA.pressed
 
         // Contorno sutil al pasar el cursor (Hover Figma Style)
         Rectangle {
@@ -1278,6 +1347,9 @@ Item {
             onExited: {
                 if (wrapper.stateRef) {
                     wrapper.stateRef.clearAltMeasure()
+                }
+            }
+        }
                 }
             }
         }

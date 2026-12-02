@@ -1564,14 +1564,24 @@ Item {
 
     function addWallpaperMask() {
         var actName = root.activeScreen ? root.activeScreen.name : ""
+        var wmCount = 0
+        for (var c = 0; c < objects.length; c++) {
+            if (objects[c] && objects[c].type === "wallpaper_mask") wmCount++
+        }
         for (var i = 0; i < objects.length; i++) {
             if (objects[i].type === "wallpaper_mask") {
                 var obj = objects[i]
-                if (!actName || obj.targetScreen === actName || (obj.targetScreen === "all" && objects.filter(function(o) { return o.type === "wallpaper_mask" }).length === 1)) {
-                    if (!obj.visible) {
-                        setObjectVisibility(obj.id, true)
+                if (!actName || obj.targetScreen === actName || (obj.targetScreen === "all" && wmCount === 1)) {
+                    if (obj.visible === false) {
+                        var nextArr = objects.slice()
+                        var upd = cloneObj(obj)
+                        upd.visible = true
+                        nextArr[i] = upd
+                        objects = nextArr
+                        notifyObjectUpdated([upd.id], true, true)
                     }
                     selectedObjectId = obj.id
+                    selectedObjectIds = [obj.id]
                     syncFromSelectedObject()
                     return
                 }
@@ -1579,7 +1589,7 @@ Item {
         }
         var newObj = addNewObject("wallpaper_mask")
         if (newObj && actName) {
-            setObjectProperty(newObj.id, "targetScreen", actName)
+            setObjectTargetScreen(newObj.id, actName)
         }
     }
 
@@ -1996,6 +2006,14 @@ Item {
                         newArr[i].groupId = null
                         newArr[i].groupOffsetX = null
                         newArr[i].groupOffsetY = null
+                        if (newArr[i].positionMode === "anchor") {
+                            var rAx = (newArr[i].anchorX !== undefined && newArr[i].anchorX !== null) ? Number(newArr[i].anchorX) : 0.5
+                            var rAy = (newArr[i].anchorY !== undefined && newArr[i].anchorY !== null) ? Number(newArr[i].anchorY) : 0.5
+                            var rMonScale = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(newArr[i], null, sW, sH, root))
+                            var rOff = LockGeometry.computeAnchorOffsetsFromPos(worldPos.x, worldPos.y, rAx, rAy, sW, sH, rMonScale)
+                            newArr[i].anchorOffsetX = rOff.x
+                            newArr[i].anchorOffsetY = rOff.y
+                        }
                     }
                 }
             }
@@ -2108,6 +2126,7 @@ Item {
             newDefaultName = I18n.t("lockscreen.widgets.unnamed_power_logout", "Log Out Button")
         }
         iconName = icon
+        if (root.type !== newType) root.type = newType
         if (selectedObject && WidgetRegistry.isPowerButton(selectedObject.type)) {
             selectedObject.type = newType
             var curName = selectedObject.name || ""
@@ -2179,6 +2198,7 @@ Item {
             newDefaultName = I18n.t("lockscreen.widgets.unnamed_media_loop", "Repeat Mode")
         }
         iconName = icon
+        if (root.type !== newType) root.type = newType
         if (selectedObject && WidgetRegistry.isMediaButton(selectedObject.type)) {
             selectedObject.type = newType
             var curName = selectedObject.name || ""
@@ -2258,6 +2278,13 @@ Item {
             var nextScreenY = curScreenY + deltaWorldY
             posX_ratio = Number((nextScreenX / sW).toFixed(4))
             posY_ratio = Number((nextScreenY / sH).toFixed(4))
+            if (positionMode === "anchor") {
+                var pMonScale = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(curObj, null, sW, sH, root))
+                var pOff = LockGeometry.computeAnchorOffsetsFromPos(nextScreenX, nextScreenY, anchorX, anchorY, sW, sH, pMonScale)
+                anchorOffsetX = pOff.x
+                anchorOffsetY = pOff.y
+            }
+        }
             posX = Math.round(nextScreenX)
             posY = Math.round(nextScreenY)
         }
@@ -2296,9 +2323,16 @@ Item {
         if (!groupId) return
         var toDelete = {}
         toDelete[groupId] = true
-        for (var i = 0; i < objects.length; i++) {
-            if (objects[i].groupId === groupId) {
-                toDelete[objects[i].id] = true
+        var changed = true
+        var guard = 0
+        while (changed && guard++ < 64) {
+            changed = false
+            for (var i = 0; i < objects.length; i++) {
+                var oItem = objects[i]
+                if (oItem && oItem.groupId && toDelete[oItem.groupId] && !toDelete[oItem.id]) {
+                    toDelete[oItem.id] = true
+                    changed = true
+                }
             }
         }
         var newArr = []
@@ -3583,13 +3617,15 @@ Item {
 
         var selW = sel.type === "group" ? (sel.groupWidth || 200) : Math.max(30, (sel.activeContentWidth > 0 ? sel.activeContentWidth : (sel.baseWidth || 320)) * (sel.scaleX || 1.0) * (sel.uniformScale || 1.0))
         var selH = sel.type === "group" ? (sel.groupHeight || 200) : Math.max(30, (sel.activeContentHeight > 0 ? sel.activeContentHeight : (sel.baseHeight || 130)) * (sel.scaleY || 1.0) * (sel.uniformScale || 1.0))
-        var selCx = (sel.posX_ratio ?? 0.5) * sWidth
-        var selCy = (sel.posY_ratio ?? 0.5) * sHeight
+        var selPos = LockGeometry.getObjectWorldPos(sel, sWidth, sHeight, root, false)
+        var selCx = selPos.x
+        var selCy = selPos.y
 
         var hovW = hov.type === "group" ? (hov.groupWidth || 200) : Math.max(30, (hov.activeContentWidth > 0 ? hov.activeContentWidth : (hov.baseWidth || 320)) * (hov.scaleX || 1.0) * (hov.uniformScale || 1.0))
         var hovH = hov.type === "group" ? (hov.groupHeight || 200) : Math.max(30, (hov.activeContentHeight > 0 ? hov.activeContentHeight : (hov.baseHeight || 130)) * (hov.scaleY || 1.0) * (hov.uniformScale || 1.0))
-        var hovCx = (hov.posX_ratio ?? 0.5) * sWidth
-        var hovCy = (hov.posY_ratio ?? 0.5) * sHeight
+        var hovPos = LockGeometry.getObjectWorldPos(hov, sWidth, sHeight, root, false)
+        var hovCx = hovPos.x
+        var hovCy = hovPos.y
 
         var selL = selCx - selW / 2, selR = selCx + selW / 2
         var selT = selCy - selH / 2, selB = selCy + selH / 2
@@ -4042,76 +4078,88 @@ Item {
     }
 
     function setObjectPositionMode(id, mode) {
-        var targetId = id || selectedObjectId
-        if (!targetId) return
-        var obj = getObjectById(targetId)
-        if (!obj || obj.groupId) return
+        var ids = id ? [id] : ((selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds : (selectedObjectId ? [selectedObjectId] : []))
+        if (ids.length === 0) return
         var nextMode = (mode === "anchor") ? "anchor" : "ratio"
-        if ((obj.positionMode ?? "ratio") === nextMode) return
         var sW = screenWidth > 0 ? screenWidth : 1920
         var sH = screenHeight > 0 ? screenHeight : 1080
-        var curPos = LockGeometry.resolveTopLevelPos(obj, selectedObjectId === targetId, sW, sH, root, false)
         var nextObjs = objects.slice()
-        for (var i = 0; i < nextObjs.length; i++) {
-            if (nextObjs[i] && nextObjs[i].id === targetId) {
-                var upd = cloneObj(nextObjs[i])
-                upd.positionMode = nextMode
-                if (nextMode === "anchor") {
-                    var ax = (upd.anchorX !== undefined && upd.anchorX !== null) ? upd.anchorX : (curPos.x / sW < 0.33 ? 0.0 : (curPos.x / sW > 0.67 ? 1.0 : 0.5))
-                    var ay = (upd.anchorY !== undefined && upd.anchorY !== null) ? upd.anchorY : (curPos.y / sH < 0.33 ? 0.0 : (curPos.y / sH > 0.67 ? 1.0 : 0.5))
-                    var off = LockGeometry.computeAnchorOffsetsFromPos(curPos.x, curPos.y, ax, ay, sW, sH, curPos.monScale)
-                    upd.anchorX = ax
-                    upd.anchorY = ay
-                    upd.anchorOffsetX = off.x
-                    upd.anchorOffsetY = off.y
-                } else {
-                    upd.posX_ratio = Number((curPos.x / sW).toFixed(4))
-                    upd.posY_ratio = Number((curPos.y / sH).toFixed(4))
+        var touchedIds = []
+        for (var t = 0; t < ids.length; t++) {
+            var targetId = ids[t]
+            var obj = getObjectById(targetId)
+            if (!obj || obj.groupId) continue
+            if ((obj.positionMode ?? "ratio") === nextMode) continue
+            var curPos = LockGeometry.resolveTopLevelPos(obj, selectedObjectId === targetId, sW, sH, root, false)
+            for (var i = 0; i < nextObjs.length; i++) {
+                if (nextObjs[i] && nextObjs[i].id === targetId) {
+                    var upd = cloneObj(nextObjs[i])
+                    upd.positionMode = nextMode
+                    if (nextMode === "anchor") {
+                        var ax = curPos.x / sW < 0.33 ? 0.0 : (curPos.x / sW > 0.67 ? 1.0 : 0.5)
+                        var ay = curPos.y / sH < 0.33 ? 0.0 : (curPos.y / sH > 0.67 ? 1.0 : 0.5)
+                        var off = LockGeometry.computeAnchorOffsetsFromPos(curPos.x, curPos.y, ax, ay, sW, sH, curPos.monScale)
+                        upd.anchorX = ax
+                        upd.anchorY = ay
+                        upd.anchorOffsetX = off.x
+                        upd.anchorOffsetY = off.y
+                    } else {
+                        upd.posX_ratio = Number((curPos.x / sW).toFixed(4))
+                        upd.posY_ratio = Number((curPos.y / sH).toFixed(4))
+                    }
+                    nextObjs[i] = upd
+                    touchedIds.push(targetId)
+                    break
                 }
-                nextObjs[i] = upd
-                break
             }
         }
+        if (touchedIds.length === 0) return
         objects = nextObjs
         syncFromSelectedObject()
-        notifyObjectUpdated([targetId], true, true)
+        notifyObjectUpdated(touchedIds, true, true)
         commitAction(I18n.t("lockscreen.editor.actions.change_pos_mode", "Change Position Mode"))
     }
 
     function setObjectAnchorPoint(id, ax, ay, keepVisualPos) {
-        var targetId = id || selectedObjectId
-        if (!targetId) return
-        var obj = getObjectById(targetId)
-        if (!obj || obj.groupId) return
+        var ids = id ? [id] : ((selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds : (selectedObjectId ? [selectedObjectId] : []))
+        if (ids.length === 0) return
         var sW = screenWidth > 0 ? screenWidth : 1920
         var sH = screenHeight > 0 ? screenHeight : 1080
-        var curPos = LockGeometry.resolveTopLevelPos(obj, selectedObjectId === targetId, sW, sH, root, false)
         var nAx = Number(Math.max(0.0, Math.min(1.0, Number(ax))).toFixed(3))
         var nAy = Number(Math.max(0.0, Math.min(1.0, Number(ay))).toFixed(3))
         var keepVis = (keepVisualPos !== false)
         var nextObjs = objects.slice()
-        for (var i = 0; i < nextObjs.length; i++) {
-            if (nextObjs[i] && nextObjs[i].id === targetId) {
-                var upd = cloneObj(nextObjs[i])
-                upd.positionMode = "anchor"
-                upd.anchorX = nAx
-                upd.anchorY = nAy
-                if (keepVis) {
-                    var off = LockGeometry.computeAnchorOffsetsFromPos(curPos.x, curPos.y, nAx, nAy, sW, sH, curPos.monScale)
-                    upd.anchorOffsetX = off.x
-                    upd.anchorOffsetY = off.y
-                } else {
-                    var resolved = LockGeometry.resolveTopLevelPos(upd, false, sW, sH, root, false)
-                    upd.posX_ratio = Number((resolved.x / sW).toFixed(4))
-                    upd.posY_ratio = Number((resolved.y / sH).toFixed(4))
+        var touchedIds = []
+        for (var t = 0; t < ids.length; t++) {
+            var targetId = ids[t]
+            var obj = getObjectById(targetId)
+            if (!obj || obj.groupId) continue
+            var curPos = LockGeometry.resolveTopLevelPos(obj, selectedObjectId === targetId, sW, sH, root, false)
+            for (var i = 0; i < nextObjs.length; i++) {
+                if (nextObjs[i] && nextObjs[i].id === targetId) {
+                    var upd = cloneObj(nextObjs[i])
+                    upd.positionMode = "anchor"
+                    upd.anchorX = nAx
+                    upd.anchorY = nAy
+                    if (keepVis) {
+                        var off = LockGeometry.computeAnchorOffsetsFromPos(curPos.x, curPos.y, nAx, nAy, sW, sH, curPos.monScale)
+                        upd.anchorOffsetX = off.x
+                        upd.anchorOffsetY = off.y
+                    } else {
+                        var resolved = LockGeometry.resolveTopLevelPos(upd, false, sW, sH, root, false)
+                        upd.posX_ratio = Number((resolved.x / sW).toFixed(4))
+                        upd.posY_ratio = Number((resolved.y / sH).toFixed(4))
+                    }
+                    nextObjs[i] = upd
+                    touchedIds.push(targetId)
+                    break
                 }
-                nextObjs[i] = upd
-                break
             }
         }
+        if (touchedIds.length === 0) return
         objects = nextObjs
         syncFromSelectedObject()
-        notifyObjectUpdated([targetId], true, true)
+        notifyObjectUpdated(touchedIds, true, true)
         commitAction(I18n.t("lockscreen.editor.actions.change_anchor", "Change Screen Anchor"))
     }
 
@@ -4141,6 +4189,7 @@ Item {
         if (src.type === "group") {
             var idMap = {}
             idMap[src.id] = clone.id
+            var clonedTree = [clone]
             var cloneQueue = [src.id]
             while (cloneQueue.length > 0) {
                 var parentOldId = cloneQueue.shift()
@@ -4156,11 +4205,23 @@ Item {
                         childClone.zIndex = nextZ++
                         idMap[child.id] = childClone.id
                         newArr.push(childClone)
+                        clonedTree.push(childClone)
                         if (child.type === "group") {
                             cloneQueue.push(child.id)
                         }
                     }
                 }
+            }
+            for (var r = 0; r < clonedTree.length; r++) {
+                var co = clonedTree[r]
+                if (co.type === "group" && co.childrenIds) {
+                    co.childrenIds = co.childrenIds.map(function(cid) { return idMap[cid] || cid })
+                }
+                if (co.maskTargetId && idMap[co.maskTargetId]) co.maskTargetId = idMap[co.maskTargetId]
+                if (co.maskTargetIds) co.maskTargetIds = co.maskTargetIds.map(function(tid) { return idMap[tid] || tid })
+                if (co.templateGroupId && idMap[co.templateGroupId]) co.templateGroupId = idMap[co.templateGroupId]
+                if (co.glyphGroupId && idMap[co.glyphGroupId]) co.glyphGroupId = idMap[co.glyphGroupId]
+                if (co.passwordInputId && idMap[co.passwordInputId]) co.passwordInputId = idMap[co.passwordInputId]
             }
         }
 

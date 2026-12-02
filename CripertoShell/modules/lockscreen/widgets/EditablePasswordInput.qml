@@ -79,7 +79,8 @@ WidgetWrapper {
         propName: "glyphSize"
         baseValue: root.baseGlyphSize
         expression: root.exprGlyphSize
-        enabled: root.exprGlyphSize !== ""
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
     }
     readonly property real effGlyphSizeRaw: root.exprGlyphSize !== "" ? driverGlyphSize.value : root.baseGlyphSize
 
@@ -94,7 +95,8 @@ WidgetWrapper {
         propName: "glyphSpacing"
         baseValue: root.baseGlyphSpacing
         expression: root.exprGlyphSpacing
-        enabled: root.exprGlyphSpacing !== ""
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
     }
     readonly property real effGlyphSpacingRaw: root.exprGlyphSpacing !== "" ? driverGlyphSpacing.value : root.baseGlyphSpacing
 
@@ -121,7 +123,8 @@ WidgetWrapper {
         propName: "baseFontSize"
         baseValue: root.baseRawFontSize
         expression: root.exprFontSize
-        enabled: root.exprFontSize !== ""
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
     }
     readonly property real baseFontSize: root.exprFontSize !== "" ? driverFontSize.value : root.baseRawFontSize
     readonly property real renderedFontSize: Math.max(4, Math.round(baseFontSize * effScaleY))
@@ -136,7 +139,8 @@ WidgetWrapper {
         propName: "letterSpacing"
         baseValue: root.baseLetterSpacing
         expression: root.exprLetterSpacing
-        enabled: root.exprLetterSpacing !== ""
+        isHovered: root.isWidgetHovered
+        isPressed: root.isWidgetPressed
     }
     readonly property real effectiveLetterSpacing: root.exprLetterSpacing !== "" ? driverLetterSpacing.value : root.baseLetterSpacing
 
@@ -215,12 +219,17 @@ WidgetWrapper {
         // Aislar CurveRendering de proyección no afín
         layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
         layer.smooth: true
-        layer.effect: MultiEffect {
-            shadowEnabled: root.objShadowEnabled && !LockEnv.gamemodeActive
-            shadowHorizontalOffset: root.objShadowOffsetX
-            shadowVerticalOffset: root.objShadowOffsetY
-            shadowBlur: root.objShadowBlur
-            shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
+        layer.effect: (root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive) ? inputShadowComp : null
+
+        Component {
+            id: inputShadowComp
+            MultiEffect {
+                shadowEnabled: true
+                shadowHorizontalOffset: root.objShadowOffsetX
+                shadowVerticalOffset: root.objShadowOffsetY
+                shadowBlur: root.objShadowBlur
+                shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
+            }
         }
 
         // Shake animado al fallar contraseña (deshabilitado por defecto; configurable en shakeOnFail)
@@ -246,7 +255,7 @@ WidgetWrapper {
 
         Loader {
             anchors.fill: parent
-            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            active: root.visible && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
                 readonly property real minScale: Math.min(root.effScaleX, root.effScaleY)
                 anchors.fill: parent
@@ -462,7 +471,7 @@ WidgetWrapper {
         // Interacción en Lockscreen Normal y Test de Modo Editor
         MouseArea {
             anchors.fill: parent
-            enabled: !root.isEditMode || (root.stateRef && root.stateRef.selectedObjectId === (root.objectData ? root.objectData.id : ""))
+            enabled: !root.isEditMode || root.isInteractivePreview || (root.stateRef && root.stateRef.selectedObjectId === (root.objectData ? root.objectData.id : ""))
             cursorShape: Qt.IBeamCursor
             onClicked: {
                 if (!root.isEditMode) {

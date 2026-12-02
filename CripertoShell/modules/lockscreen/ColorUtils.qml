@@ -18,8 +18,15 @@ QtObject {
         if (choice === "accent")     return Theme.accent
         if (choice === "mediaAccent") return (typeof LockEnv !== "undefined" && LockEnv.mediaAccent) ? LockEnv.mediaAccent : Theme.accent
         if (choice === "text")       return Theme.text
+        if (choice === "muted")      return Theme.muted
+        if (choice === "subtext")    return (Theme.subtext !== undefined) ? Theme.subtext : Theme.muted
         if (choice === "background") return Theme.background
         if (choice === "surface")    return Theme.surface
+        if (choice === "border")     return (Theme.border !== undefined) ? Theme.border : Theme.muted
+        if (choice === "warning")    return Theme.warning
+        if (choice === "danger")     return Theme.danger
+        if (choice === "success")    return (Theme.success !== undefined) ? Theme.success : Theme.accent
+        if (choice === "color0")     return Theme.color0
         if (choice === "color1")     return Theme.color1
         if (choice === "color2")     return Theme.color2
         if (choice === "color3")     return Theme.color3

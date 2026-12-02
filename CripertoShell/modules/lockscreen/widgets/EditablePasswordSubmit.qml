@@ -45,10 +45,15 @@ WidgetWrapper {
         ? LockEnv.fingerprintAvailable
         : (root.context ? !!root.context.fingerprintAvailable : false)
     readonly property bool _showFingerprintMode: _fpAutoEnabled && _fpAvail && _fpTextLen === 0
+    readonly property string _fpState: LockEnv.hasSimOverride("fingerprintState")
+        ? LockEnv.fingerprintState
+        : (root.context ? (root.context.fingerprintState || "idle") : LockEnv.fingerprintState)
     readonly property string effectiveIconName: _showFingerprintMode
-        ? ((LockEnv.fingerprintState === "error") ? "fingerprint-off.svg" : "fingerprint.svg")
+        ? ((_fpState === "error") ? "fingerprint-off.svg" : "fingerprint.svg")
         : root.iconName
-    readonly property bool _fpScanningActive: _showFingerprintMode && LockEnv.fingerprintScanning
+    readonly property bool _fpScanningActive: _showFingerprintMode && (LockEnv.hasSimOverride("fingerprintScanning")
+        ? LockEnv.fingerprintScanning
+        : (root.context ? !!root.context.fingerprintScanning : LockEnv.fingerprintScanning))
     readonly property bool hoverPressEffects: effectiveData ? (effectiveData.hoverPressEffects ?? true) : true
     isInteractivelyHovered: !root.isEditMode && !root.hasActions && btnArea.containsMouse
     isInteractivelyPressed: !root.isEditMode && !root.hasActions && btnArea.pressed
@@ -98,27 +103,27 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
+        Component {
+            id: submitShadowComp
+            MultiEffect {
+                shadowEnabled: true
+                shadowHorizontalOffset: root.objShadowOffsetX
+                shadowVerticalOffset: root.objShadowOffsetY
+                shadowBlur: root.objShadowBlur
+                shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
+            }
+        }
         layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
         layer.smooth: true
-        layer.effect: MultiEffect {
-            shadowEnabled: root.objShadowEnabled && !LockEnv.gamemodeActive
-            shadowHorizontalOffset: root.objShadowOffsetX
-            shadowVerticalOffset: root.objShadowOffsetY
-            shadowBlur: root.objShadowBlur
-            shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
-        }
+        layer.effect: (root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive) ? submitShadowComp : null
 
-        // Icono SVG con Súper-Resolución y Mipmapping
-        // Para evitar pixelación al reducir tamaño o aplicar zoom en el editor:
-        // Renderizamos el SVG en un buffer vectorial de alta resolución (256x256 base)
-        // con mipmapping activado, y lo escalamos suavemente al tamaño del botón.
         Loader {
-            anchors.fill: parent
-            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            anchors.fill: submitIcon
+            active: root.visible && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
                 anchors.fill: parent
                 shapeMode: 1.0
-                maskSource: iconBuffer
+                maskSource: submitIcon.maskItem
                 sharedSource: root.sharedWallpaperGlassSource
                 wallpaperItem: root.wallpaperItem
                 centerPos: Qt.point(root.objPosX, root.objPosY)
@@ -139,62 +144,38 @@ WidgetWrapper {
             }
         }
 
-        Item {
-            id: iconBuffer
-            readonly property real baseSize: Math.max(256, Math.min(parent.width, parent.height))
-            width: baseSize
-            height: baseSize
+        CrispSvgIcon {
+            id: submitIcon
             anchors.centerIn: parent
-            scale: Math.min(parent.width, parent.height) / baseSize
-            transformOrigin: Item.Center
+            width: root.visualGraphicWidth
+            height: root.visualGraphicHeight
+            source: Theme.iconsPath + root.effectiveIconName
+            colorizationColor: root.effectiveColor
+            gradientData: root.hasGradient ? root.effectiveGradient : null
+            brightness: (root.isRuntimeInteractive && root.hoverPressEffects && root.isWidgetHovered) ? 0.15 : 0.0
+            colorizeEnabled: true
+            glassMaskOnly: root.objLiquidGlassEnabled
+            animateScale: true
+            iconScale: (root.isRuntimeInteractive && root.hoverPressEffects)
+                ? (root.isWidgetPressed ? 0.90 : (root.isWidgetHovered ? 1.08 : 1.0))
+                : 1.0
 
-            Image {
-                id: iconImage
-                anchors.fill: parent
-                visible: !root.objLiquidGlassEnabled
-                source: Theme.iconsPath + root.effectiveIconName
-                sourceSize: Qt.size(iconBuffer.baseSize, iconBuffer.baseSize)
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
-
-                SequentialAnimation on opacity {
-                    running: root._fpScanningActive && root.visible && LockEnv.animationsAllowed && !root.objLiquidGlassEnabled
-                    loops: Animation.Infinite
-                    NumberAnimation { from: 1.0; to: 0.45; duration: 650; easing.type: Easing.InOutSine }
-                    NumberAnimation { from: 0.45; to: 1.0; duration: 650; easing.type: Easing.InOutSine }
-                    onRunningChanged: {
-                        if (!running) iconImage.opacity = 1.0
-                    }
+            SequentialAnimation on opacity {
+                running: root._fpScanningActive && root.visible && LockEnv.animationsAllowed && !root.objLiquidGlassEnabled
+                loops: Animation.Infinite
+                NumberAnimation { from: 1.0; to: 0.45; duration: 650; easing.type: Easing.InOutSine }
+                NumberAnimation { from: 0.45; to: 1.0; duration: 650; easing.type: Easing.InOutSine }
+                onRunningChanged: {
+                    if (!running) submitIcon.opacity = 1.0
                 }
+            }
+        }
 
-                scale: (root.isRuntimeInteractive && root.hoverPressEffects)
-                    ? (root.isWidgetPressed ? 0.90 : (root.isWidgetHovered ? 1.08 : 1.0))
-                    : 1.0
-                Behavior on scale {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                }
-
-                layer.enabled: root.visible
-                layer.smooth: true
-                layer.mipmap: true
-                layer.effect: root.hasGradient ? submitGradEffectComp : submitSolidEffectComp
-
-                Component {
-                    id: submitSolidEffectComp
-                    MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: root.effectiveColor
-                        brightness: (root.isRuntimeInteractive && root.hoverPressEffects && root.isWidgetHovered) ? 0.15 : 0.0
-                    }
-                }
-                Component {
-                    id: submitGradEffectComp
-                    LockGradientEffect {
-                        gradientData: root.effectiveGradient
-                    }
-                }
+        Connections {
+            target: root
+            function onTapped() {
+                root.submitClicked()
+                root.triggerSubmit()
             }
         }
 

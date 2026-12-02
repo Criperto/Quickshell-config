@@ -29,4 +29,5 @@ WidgetWrapper 1.0 WidgetWrapper.qml
 LockPropertyDriver 1.0 LockPropertyDriver.qml
 LockPropertyDriverImpl 1.0 LockPropertyDriverImpl.qml
 LockColorPropertyDriver 1.0 LockColorPropertyDriver.qml
+LockColorPropertyDriverImpl 1.0 LockColorPropertyDriverImpl.qml
 AnimatedValue 1.0 AnimatedValue.qml

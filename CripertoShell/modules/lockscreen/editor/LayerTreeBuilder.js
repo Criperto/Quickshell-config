@@ -1,6 +1,19 @@
 .pragma library
 
-function buildLayerTree(rawObjects, filterScreen, i18n) {
+function _matchesScreenFilter(targetScreen, filter, screenMeta) {
+    if (filter === "all") return true
+    var ts = targetScreen ?? "all"
+    if (ts === "all" || ts === filter) return true
+    if (screenMeta) {
+        if (ts === "primary" && screenMeta.isPrimary) return true
+        if (ts === "secondary" && screenMeta.isSecondary) return true
+        if (ts === "portrait" && screenMeta.isPortrait) return true
+        if (ts === "landscape" && screenMeta.isLandscape) return true
+    }
+    return false
+}
+
+function buildLayerTree(rawObjects, filterScreen, i18n, screenMeta) {
     var raw = rawObjects ? rawObjects.slice() : []
     var filter = filterScreen ?? "all"
 
@@ -20,7 +33,7 @@ function buildLayerTree(rawObjects, filterScreen, i18n) {
             isChildOfGroup[o.id] = true
         }
         if (o.isMask) {
-            if (filter === "all" || (o.targetScreen ?? "all") === "all" || o.targetScreen === filter) {
+            if (_matchesScreenFilter(o.targetScreen, filter, screenMeta)) {
                 var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
                 maskChildrenMap[o.id] = targets
                 for (var t = 0; t < targets.length; t++) {
@@ -33,10 +46,7 @@ function buildLayerTree(rawObjects, filterScreen, i18n) {
     var treeList = []
 
     function addMaskHeaderAndChildren(maskItem, indent, parentGroupId, isInsideGroupLast, hasGroupContinuation, ancestorContinuations) {
-        if (filter !== "all") {
-            var mts = maskItem.targetScreen ?? "all"
-            if (mts !== "all" && mts !== filter) return
-        }
+        if (!_matchesScreenFilter(maskItem.targetScreen, filter, screenMeta)) return
 
         var isCollapsed = !!maskItem.maskCollapsed
         var targetIds = maskChildrenMap[maskItem.id] || []
@@ -44,7 +54,7 @@ function buildLayerTree(rawObjects, filterScreen, i18n) {
         for (var k = 0; k < targetIds.length; k++) {
             if (idToObj[targetIds[k]]) {
                 var tObj = idToObj[targetIds[k]]
-                if (filter === "all" || (tObj.targetScreen ?? "all") === "all" || tObj.targetScreen === filter) {
+                if (_matchesScreenFilter(tObj.targetScreen, filter, screenMeta)) {
                     targets.push(tObj)
                 }
             }
@@ -120,10 +130,7 @@ function buildLayerTree(rawObjects, filterScreen, i18n) {
             for (var c = 0; c < grpChildren.length; c++) {
                 var child = grpChildren[c]
                 if (!child || !child.id) continue
-                if (filter !== "all") {
-                    var cts = child.targetScreen ?? "all"
-                    if (cts !== "all" && cts !== filter) continue
-                }
+                if (!_matchesScreenFilter(child.targetScreen, filter, screenMeta)) continue
                 if (child.type === "group") {
                     grpEntries.push({ type: "group", item: child })
                 } else if (child.isMask) {
@@ -132,7 +139,7 @@ function buildLayerTree(rawObjects, filterScreen, i18n) {
                     for (var ti = 0; ti < tIds.length; ti++) {
                         var tObj = idToObj[tIds[ti]]
                         if (tObj) {
-                            if (filter === "all" || (tObj.targetScreen ?? "all") === "all" || tObj.targetScreen === filter) {
+                            if (_matchesScreenFilter(tObj.targetScreen, filter, screenMeta)) {
                                 maskTargets.push(tObj)
                             }
                         }
@@ -186,10 +193,7 @@ function buildLayerTree(rawObjects, filterScreen, i18n) {
         } else if (item.isMask) {
             addMaskHeaderAndChildren(item, 0, null, false, false, [])
         } else {
-            if (filter !== "all") {
-                var its = item.targetScreen ?? "all"
-                if (its !== "all" && its !== filter) continue
-            }
+            if (!_matchesScreenFilter(item.targetScreen, filter, screenMeta)) continue
             treeList.push({
                 data: item,
                 treeType: "root",

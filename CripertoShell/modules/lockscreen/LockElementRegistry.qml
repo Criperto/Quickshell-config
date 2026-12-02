@@ -42,9 +42,28 @@ Item {
         if (bucket) {
             if (id && bucket.byId[id] && (!wrapper || bucket.byId[id] === wrapper)) delete bucket.byId[id]
             if (alias && bucket.byAlias[alias] && (!wrapper || bucket.byAlias[alias] === wrapper)) delete bucket.byAlias[alias]
+            if (Object.keys(bucket.byId).length === 0 && Object.keys(bucket.byAlias).length === 0) {
+                delete elementsByScreen[sKey]
+            }
         }
-        if (id && elementsById[id] && (!wrapper || elementsById[id] === wrapper)) delete elementsById[id]
-        if (alias && elementsByAlias[alias] && (!wrapper || elementsByAlias[alias] === wrapper)) delete elementsByAlias[alias]
+        if (id && elementsById[id] && (!wrapper || elementsById[id] === wrapper)) {
+            delete elementsById[id]
+            for (var sk in elementsByScreen) {
+                if (elementsByScreen[sk] && elementsByScreen[sk].byId[id]) {
+                    elementsById[id] = elementsByScreen[sk].byId[id]
+                    break
+                }
+            }
+        }
+        if (alias && elementsByAlias[alias] && (!wrapper || elementsByAlias[alias] === wrapper)) {
+            delete elementsByAlias[alias]
+            for (var sk2 in elementsByScreen) {
+                if (elementsByScreen[sk2] && elementsByScreen[sk2].byAlias[alias]) {
+                    elementsByAlias[alias] = elementsByScreen[sk2].byAlias[alias]
+                    break
+                }
+            }
+        }
         registryRevision++
     }
 
@@ -84,7 +103,10 @@ Item {
         }
 
         var elem = getElement(aliasOrId, screenName)
-        if (!elem) return 0
+        if (!elem) {
+            var _r = registry.registryRevision
+            return 0
+        }
 
         _activeResolutions.add(key)
         var result = 0

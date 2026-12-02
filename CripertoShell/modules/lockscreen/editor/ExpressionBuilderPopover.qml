@@ -137,6 +137,7 @@ Item {
     }
 
     readonly property var studioVariables: {
+        if (!studioRoot.isOpen) return []
         var _t = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var list = [
             { name: "isPlaying",      val: String(LockEnv.isAudioPlaying),       desc: I18n.t("lockscreen.expr.vars.isPlaying", "Media currently playing (0/1)") },
@@ -147,7 +148,7 @@ Item {
             { name: "mediaLength",    val: Math.round(LockEnv.mediaLength) + "s", desc: I18n.t("lockscreen.expr.vars.mediaDuration", "Total audio duration") },
             { name: "battery",        val: Math.round(LockEnv.batteryPercentage) + "%", desc: I18n.t("lockscreen.expr.vars.battery", "Battery level (0 - 100)") },
             { name: "isCharging",     val: String(LockEnv.isCharging),           desc: I18n.t("lockscreen.expr.vars.isCharging", "Charger connected") },
-            { name: "volume",         val: Math.round(LockEnv.masterVolume) + "%", desc: I18n.t("lockscreen.expr.vars.volume", "Master volume (0 - 100)") },
+            { name: "volume",         val: Math.round(LockEnv.masterVolume * 100) + "%", desc: I18n.t("lockscreen.expr.vars.volume", "Master volume (0.0 - 1.0)") },
             { name: "isHovered",      val: "0/1",                                desc: I18n.t("lockscreen.expr.vars.isHovered", "Cursor over element") },
             { name: "isPressed",      val: "0/1",                                desc: I18n.t("lockscreen.expr.vars.isPressed", "Button pressed in hitbox") },
             { name: "isCapsLock",     val: String(LockEnv.capsLockActive),       desc: I18n.t("lockscreen.expr.vars.capsLockActive", "Caps Lock active") },
@@ -403,8 +404,17 @@ Item {
                     font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                     selectByMouse: true
                     clip: true
-                    text: studioRoot.draftExpr
                     CustomTextCursor {}
+
+                    Component.onCompleted: text = studioRoot.draftExpr
+                    Connections {
+                        target: studioRoot
+                        function onDraftExprChanged() {
+                            if (exprField.text !== studioRoot.draftExpr) {
+                                exprField.text = studioRoot.draftExpr
+                            }
+                        }
+                    }
 
                     onTextEdited: {
                         if (studioRoot.draftExpr !== text) studioRoot.draftExpr = text

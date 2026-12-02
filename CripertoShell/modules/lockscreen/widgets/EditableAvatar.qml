@@ -77,7 +77,7 @@ WidgetWrapper {
 
         Loader {
             anchors.fill: parent
-            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            active: root.visible && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
                 anchors.fill: parent
                 shapeMode: 0.0
@@ -119,7 +119,8 @@ WidgetWrapper {
                 cache: false
                 mipmap: true
                 smooth: true
-                sourceSize: Qt.size(Math.min(512, root.side * 2), Math.min(512, root.side * 2))
+                readonly property int avatarTexBucket: root.side * 2 <= 128 ? 128 : (root.side * 2 <= 256 ? 256 : 512)
+                sourceSize: Qt.size(avatarTexBucket, avatarTexBucket)
                 visible: status === Image.Ready && root.avatarSource !== ""
             }
 

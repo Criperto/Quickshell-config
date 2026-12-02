@@ -138,7 +138,7 @@ ColumnLayout {
                 spacing: 6
                 Image {
                     width: 12; height: 12
-                    source: Theme.iconsPath + "plus.svg"
+                    source: Theme.iconsPath + "add.svg"
                     sourceSize: Qt.size(12, 12)
                     layer.enabled: visible
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }

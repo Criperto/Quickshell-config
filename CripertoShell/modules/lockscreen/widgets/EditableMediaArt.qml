@@ -23,6 +23,7 @@ WidgetWrapper {
     // Override para pruebas unitarias (hereda playerOverride/player/hasPlayer de WidgetWrapper)
     readonly property string coverUrl: (player && player.trackArtUrl) ? player.trackArtUrl : LockEnv.mediaArtUrl
     readonly property bool hasEffectiveCover: coverUrl !== "" || (playerOverride === undefined && LockEnv.hasCover)
+    readonly property bool showCoverImage: coverUrl !== "" && coverImage.status !== Image.Error
 
     readonly property bool hideWhenNoCover: effectiveData ? (effectiveData.hideWhenNoCover ?? false) : false
     readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false
@@ -120,6 +121,9 @@ WidgetWrapper {
 
     readonly property color placeholderIconColor: {
         if (!effectiveData) return Theme.text
+        if (effectiveData.isCustomStrokeColor) {
+            return ColorUtils.resolveCustomColor(effectiveData.customStrokeHex, effectiveData.customStrokeHue, effectiveData.customStrokeSat, effectiveData.customStrokeVal)
+        }
         return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "text")
     }
 
@@ -200,22 +204,25 @@ WidgetWrapper {
             topRightRadius: root.effRadiusTopRight
             bottomRightRadius: root.effRadiusBottomRight
             bottomLeftRadius: root.effRadiusBottomLeft
-            color: (root.hasEffectiveCover || root.hasFillGradient) ? "transparent" : root.coverPlaceholderColor
+            color: (root.showCoverImage || root.hasFillGradient) ? "transparent" : root.coverPlaceholderColor
             border.color: root.hasStrokeGradient ? "transparent" : root.strokeColor
             border.width: (!root.hasStrokeGradient && root.strokeEnabled) ? Math.max(1, Math.round(root.strokeWidth)) : 0
 
-            // 0. Fondo degradado cuando no hay portada
-            LockGradientFill {
+            // 0. Fondo degradado cuando no hay portada (carga diferida)
+            Loader {
                 anchors.fill: parent
-                visible: root.hasFillGradient
-                gradientData: root.effectiveFillGradient
+                active: root.hasFillGradient && root.visible && !root.showCoverImage
+                sourceComponent: LockGradientFill {
+                    anchors.fill: parent
+                    gradientData: root.effectiveFillGradient
+                }
             }
 
             // 1. Imagen de Portada activa (sourceSize estable en cubetas de 256px para evitar recargas y parpadeos al animar)
             Image {
                 id: coverImage
                 anchors.fill: parent
-                visible: root.hasEffectiveCover
+                visible: root.showCoverImage
                 source: root.coverUrl
                 readonly property int desiredTexDim: Math.min(512, Math.max(256, Math.ceil((Math.max(width, height) * 2.0) / 256.0) * 256))
                 property int stableTexDim: 256
@@ -245,7 +252,7 @@ WidgetWrapper {
             Item {
                 id: placeholderContainer
                 anchors.fill: parent
-                visible: !root.hasEffectiveCover
+                visible: !root.showCoverImage
 
                 CrispSvgIcon {
                     anchors.centerIn: parent

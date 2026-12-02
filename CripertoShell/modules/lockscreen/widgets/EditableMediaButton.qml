@@ -48,7 +48,7 @@ WidgetWrapper {
     readonly property string currentIconName: {
         if (mediaAction === "play_pause") return isPlaying ? "pause.svg" : "play.svg"
         if (mediaAction === "loop") {
-            var isTrack = hasPlayer && (player.loopState === 2 || player.loopState === MprisLoopState.Track)
+            var isTrack = hasPlayer ? (player.loopState === 2 || player.loopState === MprisLoopState.Track) : (LockEnv.isLoop === 2)
             return isTrack ? "repeat-one.svg" : "repeat.svg"
         }
         if (mediaAction === "shuffle") return "shuffle.svg"
@@ -145,7 +145,6 @@ WidgetWrapper {
     }
 
     onTapped: root.triggerAction()
-    onDriverTapRequested: root.triggerAction()
 
     // Visual Container
     Item {
@@ -167,14 +166,18 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
-        layer.effect: MultiEffect {
-            shadowEnabled: root.objShadowEnabled && !LockEnv.gamemodeActive
-            shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
-            shadowBlur: root.objShadowBlur
-            shadowHorizontalOffset: root.objShadowOffsetX
-            shadowVerticalOffset: root.objShadowOffsetY
+        Component {
+            id: shadowEffectComp
+            MultiEffect {
+                shadowEnabled: true
+                shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
+                shadowBlur: root.objShadowBlur
+                shadowHorizontalOffset: root.objShadowOffsetX
+                shadowVerticalOffset: root.objShadowOffsetY
+            }
         }
+        layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
+        layer.effect: (root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive) ? shadowEffectComp : null
 
         Item {
             id: buttonBody
@@ -187,8 +190,8 @@ WidgetWrapper {
             }
 
             Loader {
-                anchors.fill: parent
-                active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+                anchors.fill: buttonIcon
+                active: root.visible && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
                 sourceComponent: LockLiquidGlass {
                     anchors.fill: parent
                     shapeMode: 1.0

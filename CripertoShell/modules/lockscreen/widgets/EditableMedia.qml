@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import CripertoShell 1.0
 import ".."
@@ -32,9 +33,11 @@ WidgetWrapper {
     readonly property string trackTitle: hasPlayer ? (player.trackTitle || I18n.t("lockscreen.media_no_playback", "No Playback")) : (root.isEditMode ? "Never Gonna Give You Up" : I18n.t("lockscreen.media_no_playback", "No Playback"))
     readonly property string trackArtist: hasPlayer ? (player.trackArtist || "") : (root.isEditMode ? "Rick Astley" : "")
     readonly property string coverUrl: hasPlayer ? (player.trackArtUrl || "") : ""
-    readonly property real trackPosition: hasPlayer ? (player.position || 0) : 45
-    readonly property real trackLength: (hasPlayer && player.length > 0) ? player.length : 213
-    readonly property real progressFraction: trackLength > 0 ? Math.max(0, Math.min(1, trackPosition / trackLength)) : 0.0
+    readonly property real trackPosition: playerOverride === undefined ? LockEnv.mediaPosition : (hasPlayer ? (player.position || 0) : 45)
+    readonly property real trackLength: playerOverride === undefined ? (LockEnv.mediaLength > 0 ? LockEnv.mediaLength : 213) : ((hasPlayer && player.length > 0) ? player.length : 213)
+    readonly property real progressFraction: playerOverride === undefined
+        ? LockEnv.mediaProgress
+        : (trackLength > 0 ? Math.max(0, Math.min(1, trackPosition / trackLength)) : 0.0)
 
     // Colores de la tarjeta
     readonly property color cardBgColor: {
@@ -149,15 +152,15 @@ WidgetWrapper {
                     spacing: Math.round(12 * root.effScaleX)
 
                     // Carátula del Álbum
-                    Rectangle {
+                    ClippingRectangle {
                         Layout.preferredWidth: Math.round(68 * root.effScaleY)
                         Layout.preferredHeight: Math.round(68 * root.effScaleY)
                         Layout.alignment: Qt.AlignVCenter
                         radius: 12
                         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                        clip: true
 
                         Image {
+                            id: cardCoverImg
                             anchors.fill: parent
                             source: root.coverUrl !== "" ? root.coverUrl : ""
                             sourceSize: Qt.size(256, 256)
@@ -166,12 +169,12 @@ WidgetWrapper {
                             asynchronous: true
                             cache: false
                             fillMode: Image.PreserveAspectCrop
-                            visible: root.coverUrl !== ""
+                            visible: root.coverUrl !== "" && status === Image.Ready
                         }
 
                         // Placeholder si no hay carátula
                         Text {
-                            visible: root.coverUrl === ""
+                            visible: !cardCoverImg.visible
                             anchors.centerIn: parent
                             text: "🎵"
                             font {
@@ -236,7 +239,7 @@ WidgetWrapper {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: if (root.player) root.player.previous()
+                                onClicked: if (root.player && root.player.canGoPrevious !== false && typeof root.player.previous === "function") root.player.previous()
                             }
                         }
 
@@ -264,7 +267,7 @@ WidgetWrapper {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: if (root.player) root.player.playPause()
+                                onClicked: if (root.player && root.player.canTogglePlaying !== false && typeof root.player.togglePlaying === "function") root.player.togglePlaying()
                             }
                         }
 
@@ -287,7 +290,7 @@ WidgetWrapper {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: if (root.player) root.player.next()
+                                onClicked: if (root.player && root.player.canGoNext !== false && typeof root.player.next === "function") root.player.next()
                             }
                         }
                     }

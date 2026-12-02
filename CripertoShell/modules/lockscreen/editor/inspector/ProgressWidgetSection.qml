@@ -114,4 +114,47 @@ ColumnLayout {
             if (root.stateRef) root.stateRef.progressShowLabel = val
         }
     }
+
+    // Acceso rápido a expresión [fx] para progressValue
+    Rectangle {
+        readonly property string curProgExpr: (root.stateRef && typeof root.stateRef.getPropertyExpression === "function") ? (root.stateRef.getPropertyExpression("progressValue") || "") : ""
+        readonly property bool hasProgExpr: curProgExpr !== ""
+        Layout.fillWidth: true
+        height: 28
+        radius: 6
+        color: hasProgExpr
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
+            : (progFxHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.09) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04))
+        border.color: hasProgExpr ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+        border.width: 1
+        HoverHandler { id: progFxHov }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 8
+            anchors.rightMargin: 8
+            spacing: 6
+            Text {
+                text: "fx"
+                color: Theme.accent
+                font { family: "monospace"; pixelSize: 10; bold: true }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: parent.parent.hasProgExpr ? parent.parent.curProgExpr : I18n.t("lockscreen.editor.dyn.p_progVal", "Progress Value")
+                color: parent.parent.hasProgExpr ? Theme.text : Theme.muted
+                font { family: parent.parent.hasProgExpr ? "monospace" : Theme.fontFamily; pixelSize: 10 }
+                elide: Text.ElideRight
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                if (root.stateRef && typeof root.stateRef.openFxBuilder === "function") {
+                    root.stateRef.openFxBuilder("progressValue", I18n.t("lockscreen.editor.dyn.p_progVal", "Progress Value"), "number")
+                }
+            }
+        }
+    }
 }

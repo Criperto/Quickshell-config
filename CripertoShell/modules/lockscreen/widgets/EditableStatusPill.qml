@@ -25,16 +25,21 @@ WidgetWrapper {
 
     readonly property var statusInfo: {
         if (statusKind === "wifi") {
-            var eth = (typeof WifiState !== "undefined") && !!WifiState.ethernetConnected
-            if (eth) return { icon: "ethernet.svg", label: "ETH", active: true }
-            var wConn = (typeof WifiState !== "undefined") && !!WifiState.isConnected
-            if (wConn) {
-                var lvl = Number(WifiState.signalLevel) || 0
+            var hasWifiSim = LockEnv.hasSimOverride("isWifiConnected") || LockEnv.hasSimOverride("wifiSignal") || LockEnv.hasSimOverride("wifiSsid")
+            if (!hasWifiSim && (typeof WifiState !== "undefined") && !!WifiState.ethernetConnected) {
+                return { icon: "ethernet.svg", label: "ETH", active: true }
+            }
+            if (LockEnv.isWifiConnected) {
+                var lvl = Number(LockEnv.wifiSignal) || 0
                 var ic = lvl >= 66 ? "wifi-3.svg" : (lvl >= 33 ? "wifi-2.svg" : "wifi-1.svg")
-                var ssid = WifiState.currentSsid ? String(WifiState.currentSsid) : "Wi-Fi"
+                var ssid = LockEnv.wifiSsid ? String(LockEnv.wifiSsid) : "Wi-Fi"
                 return { icon: ic, label: ssid, active: true }
             }
             return { icon: "wifi-off.svg", label: I18n.t("lockscreen.widgets.status_offline", "Offline"), active: false }
+        }
+        if (statusKind === "kbd" || statusKind === "keyboard") {
+            var kl = LockEnv.keyboardLayoutShort || ""
+            return { icon: "keyboard.svg", label: kl !== "" ? kl : "KB", active: kl !== "" }
         }
         if (statusKind === "bluetooth") {
             var btConn = (typeof BluetoothState !== "undefined") && !!BluetoothState.hasConnectedDevice
@@ -126,7 +131,7 @@ WidgetWrapper {
 
         Loader {
             anchors.fill: parent
-            active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+            active: root.visible && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
                 anchors.fill: parent
                 shapeMode: 0.0

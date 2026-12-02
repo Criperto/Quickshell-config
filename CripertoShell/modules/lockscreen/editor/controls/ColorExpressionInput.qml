@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import CripertoShell 1.0
 
 ColumnLayout {
@@ -147,6 +148,8 @@ ColumnLayout {
                 width: 10; height: 10
                 source: Theme.iconsPath + "close.svg"
                 sourceSize: Qt.size(10, 10)
+                layer.enabled: visible
+                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
             }
 
             MouseArea {

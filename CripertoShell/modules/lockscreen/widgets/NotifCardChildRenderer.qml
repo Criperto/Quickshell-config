@@ -43,7 +43,7 @@ Item {
     readonly property bool baseVisible: boolProp("visible", true)
 
     readonly property bool hasAppIcon: Boolean(notifItem && notifItem.appIcon && notifItem.appIcon !== "")
-    readonly property bool hasNotifImg: Boolean(notifItem && notifItem.imgSrc && notifItem.imgSrc !== "")
+    readonly property bool hasNotifImg: Boolean(notifItem && notifItem.imgSrc && notifItem.imgSrc !== "" && !(String(notifItem.imgSrc).startsWith("image://qsimage/") && typeof NotificationStore !== "undefined" && NotificationStore.isSecondaryProcess))
     readonly property bool canDismissButton: Boolean(
         (isEditMode ? (dismissMode === "button" || dismissMode === "both") : (allowDismissNow && (dismissMode === "button" || dismissMode === "both")))
     )
@@ -90,9 +90,9 @@ Item {
         if (boolProp("isCustomColor", false)) {
             var baseCust = ColorUtils.resolveCustomColor(
                 strProp("customHex", "#ffffff"),
-                numProp("customHue", 0),
-                numProp("customSat", 0),
-                numProp("customVal", 1)
+                (childData && childData.customHue !== undefined) ? Number(childData.customHue) : undefined,
+                (childData && childData.customSat !== undefined) ? Number(childData.customSat) : undefined,
+                (childData && childData.customVal !== undefined) ? Number(childData.customVal) : undefined
             )
             return cType === "shape" ? ColorUtils.withAlpha(baseCust, numProp("fillAlpha", 1.0)) : baseCust
         }
@@ -130,20 +130,22 @@ Item {
             strokeColor: cell.resolvedStrokeCol
             strokeWidth: cell.boolProp("strokeEnabled", false) ? Math.max(1, cell.numProp("strokeWidth", 1.5) * cell.cardScale) : 0
             PathSvg {
-                path: ShapeGeometryUtils.getVectorShapeSvg(
-                    cell.strProp("shapeType", "circle"),
-                    cell.width,
-                    cell.height,
-                    cell.numProp("circleStart", 0),
-                    cell.numProp("circleSweep", 360),
-                    cell.numProp("circleRatio", 0),
-                    Math.round(cell.numProp("starPoints", 5)),
-                    cell.numProp("starRatio", 0.382),
-                    cell.numProp("starRadius", 0),
-                    Math.round(cell.numProp("polygonSides", 3)),
-                    cell.numProp("polygonRadius", 0),
-                    cell.boolProp("strokeEnabled", false) ? cell.numProp("strokeWidth", 1.5) * cell.cardScale : 0
-                )
+                path: (cell.cType === "shape" && cell.strProp("shapeType", "rectangle") !== "rectangle")
+                    ? ShapeGeometryUtils.getVectorShapeSvg(
+                        cell.strProp("shapeType", "circle"),
+                        cell.width,
+                        cell.height,
+                        cell.numProp("circleStart", 0),
+                        cell.numProp("circleSweep", 360),
+                        cell.numProp("circleRatio", 0),
+                        Math.round(cell.numProp("starPoints", 5)),
+                        cell.numProp("starRatio", 0.382),
+                        cell.numProp("starRadius", 0) * Math.min(cell.effScaleX, cell.effScaleY) * cell.cardScale,
+                        Math.round(cell.numProp("polygonSides", 3)),
+                        cell.numProp("polygonRadius", 0) * Math.min(cell.effScaleX, cell.effScaleY) * cell.cardScale,
+                        cell.boolProp("strokeEnabled", false) ? cell.numProp("strokeWidth", 1.5) * cell.cardScale : 0
+                    )
+                    : ""
             }
         }
     }
@@ -153,34 +155,31 @@ Item {
         if (cell.cType !== "custom_text" && cell.cType !== "date" && cell.cType !== "auth_feedback") return ""
         var raw = cell.strProp("customContent", "")
         var ni = cell.notifItem || ({})
+        var evaluated = LockExpressionEngine.interpolateTextExpressions(raw, {
+            notifUrgency: Number(ni.urgency) || 1,
+            notifIndex: Number(ni.index) || 0,
+            hasNotifImage: cell.hasNotifImg ? 1 : 0,
+            hasNotifAppIcon: cell.hasAppIcon ? 1 : 0
+        }, null)
+        evaluated = LockExpressionEngine.interpolateMacros(evaluated, null)
+
         var titleTxt = String(ni.title || "")
         var bodyTxt = String(ni.content || "")
         var appTxt = String(ni.appName || "")
         var timeTxt = String(ni.timestamp || "")
         var idxTxt = String((Number(ni.index) || 0) + 1)
         var urgTxt = String(ni.urgency !== undefined ? ni.urgency : 1)
-
-        var out = raw
-            .split("{notif.title}").join(titleTxt)
-            .split("{title}").join(titleTxt)
-            .split("{notif.content}").join(bodyTxt)
-            .split("{notif.body}").join(bodyTxt)
-            .split("{content}").join(bodyTxt)
-            .split("{notif.appName}").join(appTxt)
-            .split("{notif.app}").join(appTxt)
-            .split("{app}").join(appTxt)
-            .split("{notif.time}").join(timeTxt)
-            .split("{time}").join(timeTxt)
-            .split("{notif.index}").join(idxTxt)
-            .split("{notif.urgency}").join(urgTxt)
-
-        out = LockExpressionEngine.interpolateTextExpressions(out, {
-            notifUrgency: Number(ni.urgency) || 1,
-            notifIndex: Number(ni.index) || 0,
-            hasNotifImage: cell.hasNotifImg ? 1 : 0,
-            hasNotifAppIcon: cell.hasAppIcon ? 1 : 0
-        }, null)
-        return LockExpressionEngine.interpolateMacros(out, null)
+        var tokMap = {
+            "notif.title": titleTxt, "title": titleTxt,
+            "notif.content": bodyTxt, "notif.body": bodyTxt, "content": bodyTxt,
+            "notif.appName": appTxt, "notif.app": appTxt, "app": appTxt,
+            "notif.time": timeTxt, "time": timeTxt,
+            "notif.index": idxTxt,
+            "notif.urgency": urgTxt
+        }
+        return evaluated.replace(/\{([^}]+)\}/g, function(full, key) {
+            return Object.prototype.hasOwnProperty.call(tokMap, key) ? tokMap[key] : full
+        })
     }
 
     readonly property string resolvedFontFamily: {
@@ -288,7 +287,7 @@ Item {
         onClicked: mouse => {
             mouse.accepted = true
             var act = cell.tapActionStr
-            if (act.indexOf("notif") !== -1 && (act.indexOf("dismiss") !== -1) && cell.notifItem) {
+            if (/\bnotif\s*\(\s*["']dismiss["']\s*\)/i.test(act) && cell.notifItem) {
                 if (cell.allowDismissNow) {
                     cell.dismissRequested(cell.notifItem.notifId)
                 }

@@ -85,7 +85,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property int polygonSides: Math.max(3, Math.round(driverPolygonSides.value))
+    readonly property int polygonSides: root.shapeType === "triangle" ? 3 : Math.max(3, Math.round(driverPolygonSides.value))
 
     LockPropertyDriver {
         id: driverPolygonRadius
@@ -316,10 +316,13 @@ WidgetWrapper {
     // Frosted Glass (heredado de WidgetWrapper; deshabilitado para máscaras)
     readonly property bool _allowBlur: !root.isMask
 
-    // 1. capa de sombra exterior
-    Item {
+    // 1. capa de sombra exterior (Carga diferida)
+    Loader {
+        id: shadowLoader
         anchors.fill: parent
-        visible: !root.isMask && root.objShadowEnabled && (root.isEditMode || root.objOpacity > 0.001)
+        active: !root.isMask && root.objShadowEnabled && root.visible && (root.isEditMode || root.objOpacity > 0.001)
+        sourceComponent: Item {
+            anchors.fill: parent
 
         Item {
             id: shadowInnerContainer
@@ -453,13 +456,15 @@ WidgetWrapper {
                 }
             }
         }
+        }
     }
 
     // 1.5. CAPA DE DESENFOQUE FROSTED GLASS (Carga Diferida GPU)
     Loader {
         id: frostedGlassLoader
         anchors.fill: parent
-        active: !root.isMask && root.objBlurEnabled && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive && (root.sharedBlurredWallpaperSource !== null || root.wallpaperPath !== "" || root.wallpaperItem !== null)
+        opacity: root.objOpacity
+        active: root.visible && !root.isMask && root.objBlurEnabled && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive && (root.sharedBlurredWallpaperSource !== null || root.wallpaperPath !== "" || root.wallpaperItem !== null)
         sourceComponent: Item {
             anchors.fill: parent
 
@@ -477,7 +482,7 @@ WidgetWrapper {
                         width: root.screenWidth
                         height: root.screenHeight
                         visible: false
-                        layer.enabled: true
+                        layer.enabled: root.visible && root.objBlurEnabled
                         layer.smooth: true
                         clip: true
 
@@ -517,7 +522,7 @@ WidgetWrapper {
                 width: root.screenWidth
                 height: root.screenHeight
                 visible: false
-                layer.enabled: true
+                layer.enabled: root.visible && root.objBlurEnabled
                 layer.smooth: true
                 layer.textureSize: Qt.size(
                     Math.min(2048, Math.max(1, Math.round(root.screenWidth))),
@@ -638,17 +643,27 @@ WidgetWrapper {
     Loader {
         id: liquidGlassLoader
         anchors.fill: parent
-        active: !root.isMask && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+        opacity: root.objOpacity
+        active: root.visible && !root.isMask && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
         sourceComponent: Item {
             anchors.fill: parent
 
             LockLiquidGlass {
+                id: liquidGlassItem
                 x: root.isAnyTransformAnimating ? (root.objPosX - root.contentW / 2) : Math.round(root.objPosX - root.contentW / 2)
                 y: root.isAnyTransformAnimating ? (root.objPosY - root.contentH / 2) : Math.round(root.objPosY - root.contentH / 2)
                 width: root.contentW
                 height: root.contentH
                 rotation: root.objRotation
                 transformOrigin: Item.Center
+
+                transform: PerspectiveTransform {
+                    originX: liquidGlassItem.width * root.objPivotX
+                    originY: liquidGlassItem.height * root.objPivotY
+                    perspX: root.objPerspX
+                    perspY: root.objPerspY
+                    focalDistance: root.objPerspDist
+                }
 
                 shapeMode: root.shapeType === "circle" ? 2.0 : (root.shapeType === "star" ? 4.0 : ((root.shapeType === "polygon" || root.shapeType === "triangle") ? 3.0 : 0.0))
                 shapeParams: {
@@ -682,7 +697,7 @@ WidgetWrapper {
                 saturation: root.objLiquidSaturation
                 rim: root.objLiquidRim
                 lightAngle: root.objLiquidLightAngle
-                tintColor: root.objFillColor
+                tintColor: root.activeFillColor
                 tintGradient: root.effectiveGlassTintGradient
                 tintAmount: root.objLiquidTintAmount
             }
@@ -737,9 +752,9 @@ WidgetWrapper {
                     smooth: true
                     border.color: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
                     border.width: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.objStrokeWidth : 0
-                    layer.enabled: root.hasFillGradient && root.visible
+                    layer.enabled: root.hasFillGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
+                    layer.effect: (root.hasFillGradient && visible && root.visible) ? fillGradEffectComp : null
                 }
 
                 // Relleno (Radio Independiente)
@@ -751,9 +766,9 @@ WidgetWrapper {
                     smooth: true
                     asynchronous: false
                     opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
-                    layer.enabled: root.hasFillGradient && root.visible
+                    layer.enabled: root.hasFillGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
+                    layer.effect: (root.hasFillGradient && visible && root.visible) ? fillGradEffectComp : null
 
                     ShapePath {
                         fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
@@ -778,9 +793,9 @@ WidgetWrapper {
                     smooth: true
                     border.color: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
                     border.width: root.objStrokeWidth
-                    layer.enabled: root.hasStrokeGradient && root.visible
+                    layer.enabled: root.hasStrokeGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+                    layer.effect: (root.hasStrokeGradient && visible && root.visible) ? strokeGradEffectComp : null
                 }
 
                 // Contorno independiente (Rectángulo Independiente)
@@ -790,9 +805,9 @@ WidgetWrapper {
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true
-                    layer.enabled: root.hasStrokeGradient && root.visible
+                    layer.enabled: root.hasStrokeGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+                    layer.effect: (root.hasStrokeGradient && visible && root.visible) ? strokeGradEffectComp : null
                     ShapePath {
                         fillColor: "transparent"
                         strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
@@ -822,9 +837,9 @@ WidgetWrapper {
                     antialiasing: true
                     smooth: true
                     opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
-                    layer.enabled: root.hasFillGradient && root.visible
+                    layer.enabled: root.hasFillGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
+                    layer.effect: (root.hasFillGradient && visible && root.visible) ? fillGradEffectComp : null
                     ShapePath {
                         fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
                         strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
@@ -844,9 +859,9 @@ WidgetWrapper {
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true
-                    layer.enabled: root.hasStrokeGradient && root.visible
+                    layer.enabled: root.hasStrokeGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+                    layer.effect: (root.hasStrokeGradient && visible && root.visible) ? strokeGradEffectComp : null
                     ShapePath {
                         fillColor: "transparent"
                         strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
@@ -875,9 +890,9 @@ WidgetWrapper {
                     antialiasing: true
                     smooth: true
                     opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
-                    layer.enabled: root.hasFillGradient && root.visible
+                    layer.enabled: root.hasFillGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
+                    layer.effect: (root.hasFillGradient && visible && root.visible) ? fillGradEffectComp : null
                     ShapePath {
                         fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
                         strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
@@ -897,9 +912,9 @@ WidgetWrapper {
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true
-                    layer.enabled: root.hasStrokeGradient && root.visible
+                    layer.enabled: root.hasStrokeGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+                    layer.effect: (root.hasStrokeGradient && visible && root.visible) ? strokeGradEffectComp : null
                     ShapePath {
                         fillColor: "transparent"
                         strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor
@@ -928,9 +943,9 @@ WidgetWrapper {
                     antialiasing: true
                     smooth: true
                     opacity: (root.hasFillGradient && root.objBlurEnabled) ? root.objGlassTintOpacity : 1.0
-                    layer.enabled: root.hasFillGradient && root.visible
+                    layer.enabled: root.hasFillGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: (root.hasFillGradient && root.visible) ? fillGradEffectComp : null
+                    layer.effect: (root.hasFillGradient && visible && root.visible) ? fillGradEffectComp : null
                     ShapePath {
                         fillColor: root.hasFillGradient ? "#ffffff" : (root.isMaskTransparentFill ? "transparent" : root.effectiveFillColor)
                         strokeColor: (!root.hasStrokeGradient && !root.hasFillGradient && root.objStrokeEnabled) ? root.effectiveStrokeColor : "transparent"
@@ -950,9 +965,9 @@ WidgetWrapper {
                     preferredRendererType: Shape.CurveRenderer
                     antialiasing: true
                     smooth: true
-                    layer.enabled: root.hasStrokeGradient && root.visible
+                    layer.enabled: root.hasStrokeGradient && visible && root.visible
                     layer.smooth: true
-                    layer.effect: (root.hasStrokeGradient && root.visible) ? strokeGradEffectComp : null
+                    layer.effect: (root.hasStrokeGradient && visible && root.visible) ? strokeGradEffectComp : null
                     ShapePath {
                         fillColor: "transparent"
                         strokeColor: root.hasStrokeGradient ? "#ffffff" : root.effectiveStrokeColor

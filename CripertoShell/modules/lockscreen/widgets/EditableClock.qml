@@ -30,7 +30,7 @@ WidgetWrapper {
         function onShowFailureChanged() {
             if (root.isAuthFeedback && root.context && root.context.showFailure) {
                 var doShake = effectiveData ? (effectiveData.shakeOnFail !== false) : true
-                if (doShake && Theme.animationsEnabled) {
+                if (doShake && LockEnv.animationsAllowed) {
                     authShakeAnim.restart()
                 }
             }
@@ -55,7 +55,7 @@ WidgetWrapper {
     Timer {
         id: positionTimer
         interval: 1000
-        running: Boolean(root.visible && root.objType === "media_position" && root.isPlaying)
+        running: Boolean(root.visible && root.objType === "media_position" && root.playerOverride !== undefined && root.isPlaying && !LockEnv.gamemodeActive)
         repeat: true
         onTriggered: root._posTick++
     }
@@ -159,9 +159,9 @@ WidgetWrapper {
                 isPortrait: root.isPortrait,
                 isFocusedScreen: root.isFocusedScreen
             }
-            var withExpr = LockExpressionEngine.interpolateTextExpressions(rawTxt, textCtx, null)
-            var withMacros = LockExpressionEngine.interpolateMacros(withExpr, null)
-            return LockExpressionEngine.interpolateCommands(withMacros, root.isNotifTemplateItem)
+            var withCmds = LockExpressionEngine.interpolateCommands(rawTxt, root.isNotifTemplateItem)
+            var withExpr = LockExpressionEngine.interpolateTextExpressions(withCmds, textCtx, null)
+            return LockExpressionEngine.interpolateMacros(withExpr, null)
         }
         if (objType === "weather_temp") {
             if (root.isEditMode && (!WeatherConfig.enabled || WeatherService.currentTemp === undefined || isNaN(WeatherService.currentTemp))) {
@@ -196,11 +196,13 @@ WidgetWrapper {
                     isPortrait: root.isPortrait,
                     isFocusedScreen: root.isFocusedScreen
                 }
-                var evaluated = LockExpressionEngine.interpolateCommands(
-                    LockExpressionEngine.interpolateMacros(
-                        LockExpressionEngine.interpolateTextExpressions(root._rawAuthCustom, authExprCtx, overrides),
+                var evaluated = LockExpressionEngine.interpolateMacros(
+                    LockExpressionEngine.interpolateTextExpressions(
+                        LockExpressionEngine.interpolateCommands(root._rawAuthCustom),
+                        authExprCtx,
                         overrides
-                    )
+                    ),
+                    overrides
                 )
                 if (evaluated === "" && root.isEditMode && !root.isInteractivePreview) {
                     var pv = effectiveData ? (effectiveData.previewState ?? "fail") : "fail"
@@ -534,7 +536,15 @@ WidgetWrapper {
     }
 
     function _scheduleCharRecompute() {
-        if (!root.charSplitOverride && !charDepthTimer.running) {
+        if (root.charSplitOverride) return
+        if (root.depthCutoutMode !== "limit_50" || root.activeWallpaperMaskPath === "") {
+            if (_computedCharDepth.chars && _computedCharDepth.chars.length > 0) {
+                _charHysteresisMap = ({})
+                _computedCharDepth = { chars: [], anyOver: false, allOver: false, mixed: false, maxOcclusion: 0.0 }
+            }
+            return
+        }
+        if (!charDepthTimer.running) {
             charDepthTimer.start()
         }
     }
@@ -768,118 +778,124 @@ WidgetWrapper {
     }
 
     visible: {
-        var baseVis = clockData ? (clockData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
-        if (!baseVis) return false
+        if (!root.baseVisible) return false
         if (root.isEditMode && !root.isInteractivePreview) return true
-        if (root.isAuthFeedback) return (root.isWrongPassword || root.isCapsLockOn || root.hasPendingPowerAction)
+        if (root.isAuthFeedback) return root.conditionVisible && root.displayString !== ""
         return root.conditionVisible
     }
 
-    // 1. CAPA DE SOMBRA EXTERIOR PROYECTADA (Vectorial Nítida con misma distorsión)
-    Item {
-        id: shadowContainer
+    // 1. CAPA DE SOMBRA EXTERIOR PROYECTADA (Carga Diferida GPU)
+    Loader {
+        id: shadowLoader
         anchors.fill: parent
-        visible: root.objShadowEnabled && !LockEnv.gamemodeActive
-
-        Item {
-            id: shadowOuter
-            x: root.isAnyTransformAnimating ? (root.objPosX + root.objShadowOffsetX - root.contentW / 2) : Math.round(root.objPosX + root.objShadowOffsetX - root.contentW / 2)
-            y: root.isAnyTransformAnimating ? (root.objPosY + root.objShadowOffsetY - root.contentH / 2) : Math.round(root.objPosY + root.objShadowOffsetY - root.contentH / 2)
-            width: root.contentW
-            height: root.contentH
-            rotation: root.objRotation
-            transformOrigin: Item.Center
-            opacity: root.objOpacity
-            visible: root.visible && (root.isEditMode || root.objOpacity > 0.001)
-            clip: root.isViewportConstrainedText
-
+        active: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
+        sourceComponent: Component {
             Item {
-                id: shadowInner
+                id: shadowContainer
                 anchors.fill: parent
 
-                transform: [
-                    Scale {
-                        xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
-                        yScale: 1.0
-                        origin.x: root.contentW * root.objPivotX
-                        origin.y: root.contentH * root.objPivotY
-                    },
-                    PerspectiveTransform {
-                        originX: root.contentW * root.objPivotX
-                        originY: root.contentH * root.objPivotY
-                        perspX: root.objPerspX
-                        perspY: root.objPerspY
-                        focalDistance: root.objPerspDist
-                    },
-                    Translate {
-                        x: root.authShakeX
-                    }
-                ]
-
-                layer.enabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    blurEnabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
-                    blur: root.objShadowBlur
-                    blurMax: 48
-                }
-
                 Item {
-                    id: shadowCharMaskWrap
-                    x: -24; y: -24
-                    width: root.contentW + 48
-                    height: root.contentH + 48
-                    layer.enabled: root.isCharPassFiltered
-                    layer.smooth: true
-                    layer.effect: root.isCharPassFiltered ? charPassMaskEffectComp : null
+                    id: shadowOuter
+                    x: root.isAnyTransformAnimating ? (root.objPosX + root.objShadowOffsetX - root.contentW / 2) : Math.round(root.objPosX + root.objShadowOffsetX - root.contentW / 2)
+                    y: root.isAnyTransformAnimating ? (root.objPosY + root.objShadowOffsetY - root.contentH / 2) : Math.round(root.objPosY + root.objShadowOffsetY - root.contentH / 2)
+                    width: root.contentW
+                    height: root.contentH
+                    rotation: root.objRotation
+                    transformOrigin: Item.Center
+                    opacity: root.objOpacity
+                    visible: root.visible && (root.isEditMode || root.objOpacity > 0.001)
+                    clip: root.isViewportConstrainedText
 
                     Item {
-                        x: 24; y: 24
-                        width: root.contentW
-                        height: root.contentH
+                        id: shadowInner
+                        anchors.fill: parent
 
-                        Text {
-                            id: shadowText
-                            anchors.fill: root.isViewportConstrainedText ? undefined : parent
-                            anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
-                            x: root.isViewportConstrainedText ? root.getTrackTextX(shadowText.implicitWidth) : 0
-                            horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
-                            verticalAlignment: Text.AlignVCenter
-                            text: root.displayString
-                            color: root.objShadowColor
-                            renderType: Text.CurveRendering
-
-                            font {
-                                family: root.objFontFamily
-                                pixelSize: root.renderedFontSize
-                                weight: root.objFontWeight
-                                styleName: root.objStyleName
-                                italic: root.objFontItalic
-                                letterSpacing: root.objLetterSpacing
+                        transform: [
+                            Scale {
+                                xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+                                yScale: 1.0
+                                origin.x: root.contentW * root.objPivotX
+                                origin.y: root.contentH * root.objPivotY
+                            },
+                            PerspectiveTransform {
+                                originX: root.contentW * root.objPivotX
+                                originY: root.contentH * root.objPivotY
+                                perspX: root.objPerspX
+                                perspY: root.objPerspY
+                                focalDistance: root.objPerspDist
+                            },
+                            Translate {
+                                x: root.authShakeX
                             }
+                        ]
+
+                        layer.enabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
+                        layer.smooth: true
+                        layer.effect: MultiEffect {
+                            blurEnabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
+                            blur: root.objShadowBlur
+                            blurMax: 48
                         }
 
-                        Text {
-                            id: shadowTextRepeat
-                            visible: root.isViewportConstrainedText && root.trackTextOverflows
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: root.marqueeOffset + root.marqueeStride
-                            text: root.displayString
-                            color: root.objShadowColor
-                            renderType: Text.CurveRendering
-                            font: shadowText.font
+                        Item {
+                            id: shadowCharMaskWrap
+                            x: -24; y: -24
+                            width: root.contentW + 48
+                            height: root.contentH + 48
+                            layer.enabled: root.isCharPassFiltered
+                            layer.smooth: true
+                            layer.effect: root.isCharPassFiltered ? charPassMaskEffectComp : null
+
+                            Item {
+                                x: 24; y: 24
+                                width: root.contentW
+                                height: root.contentH
+
+                                Text {
+                                    id: shadowText
+                                    anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                                    anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                                    x: root.isViewportConstrainedText ? root.getTrackTextX(shadowText.implicitWidth) : 0
+                                    horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: root.displayString
+                                    color: root.objShadowColor
+                                    renderType: Text.CurveRendering
+
+                                    font {
+                                        family: root.objFontFamily
+                                        pixelSize: root.renderedFontSize
+                                        weight: root.objFontWeight
+                                        styleName: root.objStyleName
+                                        italic: root.objFontItalic
+                                        letterSpacing: root.objLetterSpacing
+                                    }
+                                }
+
+                                Text {
+                                    id: shadowTextRepeat
+                                    visible: root.isViewportConstrainedText && root.trackTextOverflows
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: root.marqueeOffset + root.marqueeStride
+                                    text: root.displayString
+                                    color: root.objShadowColor
+                                    renderType: Text.CurveRendering
+                                    font: shadowText.font
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-}
+    }
 
     // 2. EFECTO macOS FROSTED GLASS (Carga Diferida GPU)
     Loader {
         id: frostedGlassLoader
         anchors.fill: parent
-        active: root.objBlurEnabled && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive && (root.sharedBlurredWallpaperSource !== null || root.wallpaperPath !== "" || root.wallpaperItem !== null)
+        opacity: root.objOpacity
+        active: root.visible && root.objBlurEnabled && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive && (root.sharedBlurredWallpaperSource !== null || root.wallpaperPath !== "" || root.wallpaperItem !== null)
         sourceComponent: Item {
             anchors.fill: parent
 
@@ -949,12 +965,12 @@ WidgetWrapper {
                             Scale {
                                 xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
                                 yScale: 1.0
-                                origin.x: root.contentW / 2
-                                origin.y: root.contentH / 2
+                                origin.x: root.contentW * root.objPivotX
+                                origin.y: root.contentH * root.objPivotY
                             },
                             PerspectiveTransform {
-                                originX: root.contentW / 2
-                                originY: root.contentH / 2
+                                originX: root.contentW * root.objPivotX
+                                originY: root.contentH * root.objPivotY
                                 perspX: root.objPerspX
                                 perspY: root.objPerspY
                                 focalDistance: root.objPerspDist
@@ -1019,13 +1035,24 @@ WidgetWrapper {
                 anchors.fill: parent
                 visible: false
                 hideSource: true
-                live: true
+                live: root.isEditMode || root.isAnyTransformAnimating || root.trackTextOverflows || authShakeAnim.running
                 smooth: true
                 sourceItem: timeTextMaskWrap
                 textureSize: Qt.size(
                     Math.min(2048, Math.max(1, Math.round(root.screenWidth))),
                     Math.min(2048, Math.max(1, Math.round(root.screenHeight)))
                 )
+                function _refreshBlurMask() { if (!live) Qt.callLater(scheduleUpdate) }
+                Component.onCompleted: _refreshBlurMask()
+                Connections {
+                    target: root
+                    function onDisplayStringChanged() { timeTextMask._refreshBlurMask() }
+                    function onRenderedFontSizeChanged() { timeTextMask._refreshBlurMask() }
+                    function onObjPosXChanged() { timeTextMask._refreshBlurMask() }
+                    function onObjPosYChanged() { timeTextMask._refreshBlurMask() }
+                    function onObjRotationChanged() { timeTextMask._refreshBlurMask() }
+                    function onCharPassModeChanged() { timeTextMask._refreshBlurMask() }
+                }
             }
 
             MultiEffect {
@@ -1051,7 +1078,8 @@ WidgetWrapper {
     Loader {
         id: liquidGlassLoader
         anchors.fill: parent
-        active: root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
+        opacity: root.objOpacity
+        active: root.visible && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
         sourceComponent: Item {
             anchors.fill: parent
 
@@ -1147,7 +1175,7 @@ WidgetWrapper {
                 height: root.contentH
                 visible: false
                 hideSource: true
-                live: root.isEditMode || root.isAnyTransformAnimating || root.trackTextOverflows || authShakeAnim.running || root.isCharPassFiltered
+                live: root.isEditMode || root.isAnyTransformAnimating || root.trackTextOverflows || authShakeAnim.running
                 smooth: true
                 mipmap: true
                 sourceRect: Qt.rect(0, 0, root._lqMaskW, root.contentH)

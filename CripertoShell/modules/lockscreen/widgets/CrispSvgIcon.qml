@@ -2,6 +2,7 @@
 // Evita pixelación al aplicar colorización/gradiente vía MultiEffect o zoom del canvas.
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Window
 import CripertoShell 1.0
 
 Item {
@@ -12,7 +13,7 @@ Item {
     property var gradientData: null
     property bool colorizeEnabled: true
     property real brightness: 0.0
-    property int minBufferSize: 256
+    property int minBufferSize: 128
     property bool glassMaskOnly: false
     property real iconScale: 1.0
     property int iconScaleDuration: 150
@@ -26,7 +27,13 @@ Item {
         id: iconBuffer
         readonly property real targetW: Math.max(1, root.width)
         readonly property real targetH: Math.max(1, root.height)
-        readonly property real baseSize: Math.max(root.minBufferSize, Math.max(targetW, targetH))
+        readonly property int baseSize: {
+            var req = Math.max(root.minBufferSize, Math.ceil(Math.max(targetW, targetH)))
+            if (req <= 64) return 64
+            if (req <= 128) return 128
+            if (req <= 256) return 256
+            return 512
+        }
         width: baseSize
         height: baseSize
         anchors.centerIn: parent
@@ -49,7 +56,7 @@ Item {
                 NumberAnimation { duration: root.iconScaleDuration; easing.type: Easing.OutCubic }
             }
 
-            layer.enabled: root.visible && root.colorizeEnabled && !root.glassMaskOnly && root.source !== ""
+            layer.enabled: root.visible && root.colorizeEnabled && !root.glassMaskOnly && root.source !== "" && (Window.window ? Window.window.visible : true)
             layer.smooth: true
             layer.mipmap: true
             layer.effect: root.hasGradient ? svgGradEffectComp : svgSolidEffectComp

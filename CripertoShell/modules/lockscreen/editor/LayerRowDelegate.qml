@@ -488,6 +488,17 @@ Item {
                     }
                 }
 
+                // Badge compacto de Ancla a Bordes
+                Image {
+                    visible: !layerDelegate.isRenaming && !layerDelegate.isGroupMember && (layerDelegate.itemObj.positionMode ?? "ratio") === "anchor"
+                    width: 11; height: 11
+                    source: Theme.iconsPath + "push-pin.svg"
+                    sourceSize: Qt.size(11, 11)
+                    opacity: 0.75
+                    layer.enabled: visible && layerDelegate.visible
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                }
+
                 // Punto warning si está duplicado
                 Rectangle {
                     visible: !!(layerDelegate.stateRef && layerDelegate.stateRef.isDuplicateObject && layerDelegate.stateRef.isDuplicateObject(layerDelegate.itemObj.id))

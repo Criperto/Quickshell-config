@@ -11,6 +11,7 @@ Item {
     property var motion: ({ kind: "ease", duration: 150, type: Easing.InOutQuad, bezierCurve: [] })
     property int delayMs: 0
     property string scopeId: "@"
+    property var extraCtx: null
 
     readonly property bool _condUsesTyping: Boolean(cond && (cond.indexOf("passwordLength") !== -1 || cond.indexOf("isTypingPassword") !== -1 || cond.indexOf("authState") !== -1))
     readonly property bool _condUsesSecond: Boolean(cond && (cond.indexOf("second") !== -1 || cond.indexOf("Second") !== -1 || cond.indexOf("dayProgress") !== -1))
@@ -19,10 +20,15 @@ Item {
         var _e = (typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.contextRevision : 0
         var _t = (_condUsesTyping && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.typingRevision : 0
         var _s = (_condUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
-        return LockExpressionEngine.evalCondition(cond, { scopeId: scopeId })
+        var evalCtx = extraCtx ? Object.assign({ scopeId: scopeId }, extraCtx) : { scopeId: scopeId }
+        return LockExpressionEngine.evalCondition(cond, evalCtx)
     }
 
-    property real activeTarget: immediateCond ? 1.0 : 0.0
+    property real activeTarget: 0.0
+
+    Component.onCompleted: {
+        activeTarget = immediateCond ? 1.0 : 0.0
+    }
 
     Timer {
         id: delayTimer

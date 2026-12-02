@@ -37,7 +37,12 @@ function buildSnapCache(objects, selIds, sW, sH, stateRef, LockGeometry) {
     for (var i = 0; i < objects.length; i++) {
         var other = objects[i]
         if (!other || selLookup[other.id]) continue
+        if (other.visible === false) continue
         if (other.type === "wallpaper_mask") continue
+        if (stateRef && stateRef.activeScreenFilter && stateRef.activeScreenFilter !== "all") {
+            var ots = other.targetScreen ?? "all"
+            if (ots !== "all" && ots !== stateRef.activeScreenFilter) continue
+        }
         var ob = getObjectBounds(other, sW, sH, stateRef, LockGeometry)
         ob.id = other.id
         ob.groupId = other.groupId || null
