@@ -2284,7 +2284,6 @@ Item {
                 anchorOffsetX = pOff.x
                 anchorOffsetY = pOff.y
             }
-        }
             posX = Math.round(nextScreenX)
             posY = Math.round(nextScreenY)
         }
