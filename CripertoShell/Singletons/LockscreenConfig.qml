@@ -153,6 +153,7 @@ Singleton {
     readonly property string seedScriptPath: shellRoot + "/scripts/settings/seed-lockscreen-presets.sh"
     readonly property var builtinPresets: ["default", "default_liquidglass", "default_classic"]
     property var availablePresets: []
+    signal presetApplied(string name)
 
     function isBuiltinPreset(name) {
         return builtinPresets.indexOf(name) !== -1
@@ -220,7 +221,7 @@ Singleton {
         onExited: code => {
             var pName = checkPresetExistsProc.presetToCheck
             if (!PresetSanitizer.isValidPresetName(pName)) return
-            var target = (code === 0) ? (pName + ".json") : (root.fallbackPresetsDir + "/" + pName + ".json")
+            var target = (!root.isBuiltinPreset(pName) && code === 0) ? (pName + ".json") : (root.fallbackPresetsDir + "/" + pName + ".json")
             applyPresetProc.command = ["ln", "-sf", "--", target, root.presetsDir + "/active.json"]
             applyPresetProc.running = false
             applyPresetProc.running = true
@@ -271,6 +272,7 @@ Singleton {
             root.activePreset = name
             root.flush()
         }
+        root.presetApplied(name)
     }
 
     function deletePreset(name) {

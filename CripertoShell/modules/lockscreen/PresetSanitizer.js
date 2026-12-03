@@ -8,6 +8,12 @@
 
 var CURRENT_SCHEMA_VERSION = 2;
 
+var BUILTIN_NAMES = {
+    "default": true,
+    "default_liquidglass": true,
+    "default_classic": true
+};
+
 var RESERVED_NAMES = {
     "default": true,
     "default_liquidglass": true,
@@ -54,6 +60,11 @@ function isValidPresetName(name) {
     if (s.indexOf("..") !== -1 || s.indexOf("/") !== -1 || s.indexOf("\\") !== -1) return false;
     if (s.charAt(0) === "." || s.charAt(0) === "-") return false;
     return _RE_VALID_NAME.test(s);
+}
+
+function isBuiltinPresetName(name) {
+    if (typeof name !== "string") return false;
+    return BUILTIN_NAMES[name.trim()] === true;
 }
 
 function isReservedPresetName(name) {
