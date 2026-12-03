@@ -29,6 +29,7 @@ ColumnLayout {
         if (actionKind === "apply") root.stateRef.applyPresetAsActive(targetName)
         else if (actionKind === "load") root.stateRef.loadPreset(targetName)
         else if (actionKind === "reload") root.stateRef.loadPreset(root.stateRef.activePresetName)
+        else if (actionKind === "clone") root.stateRef.cloneBuiltinPreset(targetName)
         pendingGuardAction = ""
         pendingGuardTarget = ""
     }
@@ -133,8 +134,12 @@ ColumnLayout {
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (root.stateRef) root.stateRef.saveCurrentPreset()
-                            root.executeGuardAction(root.pendingGuardAction, root.pendingGuardTarget)
+                            if (!root.stateRef) return
+                            var act = root.pendingGuardAction
+                            var tgt = root.pendingGuardTarget
+                            root.pendingGuardAction = ""
+                            root.pendingGuardTarget = ""
+                            root.stateRef.saveCurrentPresetAndSwitch(act, tgt)
                         }
                     }
                 }
@@ -314,7 +319,9 @@ ColumnLayout {
                         spacing: 6
                         Image {
                             width: 14; height: 14
-                            source: Theme.iconsPath + (root.isEditingBuiltin ? "content-copy.svg" : (parent.parent.hasDuplicates ? "alert.svg" : "download.svg"))
+                            source: Theme.iconsPath + (parent.parent.hasDuplicates
+                                ? "alert.svg"
+                                : ((root.isEditingBuiltin && !(root.stateRef && root.stateRef.hasUnsavedChanges)) ? "content-copy.svg" : "download.svg"))
                             sourceSize: Qt.size(14, 14)
                             layer.enabled: true
                             layer.effect: MultiEffect {
@@ -323,9 +330,13 @@ ColumnLayout {
                             }
                         }
                         Text {
-                            text: root.isEditingBuiltin
-                                ? I18n.t("lockscreen.editor.presets_ui.clone_editable_btn", "Save Editable Copy")
-                                : (parent.parent.hasDuplicates ? I18n.t("lockscreen.editor.presets_ui.fix_dups_btn", "Fix Duplicates") : I18n.t("lockscreen.editor.presets_ui.save_changes_btn", "Save Changes"))
+                            text: parent.parent.hasDuplicates
+                                ? I18n.t("lockscreen.editor.presets_ui.fix_dups_btn", "Fix Duplicates")
+                                : (root.isEditingBuiltin
+                                    ? ((root.stateRef && root.stateRef.hasUnsavedChanges)
+                                        ? I18n.t("lockscreen.editor.presets_ui.clone_save_changes_btn", "Clone & Save Changes")
+                                        : I18n.t("lockscreen.editor.presets_ui.clone_editable_btn", "Save Editable Copy"))
+                                    : I18n.t("lockscreen.editor.presets_ui.save_changes_btn", "Save Changes"))
                             color: parent.parent.hasDuplicates ? Theme.warning : Theme.text
                             font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                         }
@@ -335,11 +346,7 @@ ColumnLayout {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (root.isEditingBuiltin) {
-                                root.stateRef.cloneBuiltinPreset(root.stateRef.activePresetName)
-                            } else {
-                                root.stateRef.saveCurrentPreset()
-                            }
+                            if (root.stateRef) root.stateRef.saveCurrentPreset()
                         }
                     }
                 }
@@ -575,7 +582,14 @@ ColumnLayout {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: if (root.stateRef) root.stateRef.cloneBuiltinPreset(modelData)
+                            onClicked: {
+                                if (!root.stateRef) return
+                                if (root.stateRef.activePresetName === modelData) {
+                                    root.stateRef.saveCurrentPreset()
+                                } else {
+                                    root.requestSwitchAction("clone", modelData)
+                                }
+                            }
                         }
                     }
                 }

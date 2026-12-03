@@ -396,7 +396,9 @@
       "builtin_default_name": "",
       "builtin_liquidglass_name": "",
       "builtin_classic_name": "",
-      "clone_editable_btn": ""
+      "clone_editable_btn": "",
+      "msg_cloned_saved": "",
+      "clone_save_changes_btn": ""
     },
     "wpop": {
       "clock_24_n": "24h Clock",

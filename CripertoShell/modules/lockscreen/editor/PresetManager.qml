@@ -435,8 +435,13 @@ Item {
         es.notify(I18n.t("lockscreen.editor.presets_ui.msg_applied_active", "Preset '%1' applied as active!").replace("%1", pName), "save")
     }
 
-    // Guardar cambios en el preset actual (con creación sincronizada de directorio y protección contra sobrescritura)
+    // Guardar cambios en el preset actual (con clonado automático si se edita un predeterminado)
     property string _pendingSavePresetName: ""
+    property string _pendingSaveClonedFrom: ""
+    property string _pendingSaveSwitchKind: ""
+    property string _pendingSaveSwitchTarget: ""
+    property string _pendingSaveObjectsJson: ""
+    property bool _saveInProgress: false
 
     Process {
         id: saveEnsureDirProc
@@ -444,7 +449,10 @@ Item {
         running: false
         onExited: code => {
             var pName = root._pendingSavePresetName
-            if (!pName || !root.presetsDir) return
+            if (!pName || !root.presetsDir) {
+                root._onPresetWritten(false, "invalid presetsDir")
+                return
+            }
             root._lastSelfWriteMs = Date.now()
             presetWriter.path = root.presetsDir + "/" + pName + ".json"
             presetWriter.setText(root._pendingSaveJson)
@@ -459,42 +467,106 @@ Item {
         onSaveFailed: (error) => root._onPresetWritten(false, error)
     }
 
+    function _suggestBuiltinCloneName(tpl) {
+        var existing = (root.editorState && root.editorState.availablePresets) ? root.editorState.availablePresets : []
+        if (typeof LockscreenConfig !== "undefined" && typeof LockscreenConfig.suggestCloneName === "function") {
+            return LockscreenConfig.suggestCloneName(tpl, existing)
+        }
+        var base = PresetSanitizer.sanitizePresetName(tpl + "_custom") || "custom_preset"
+        if (existing.indexOf(base) === -1 && !PresetSanitizer.isReservedPresetName(base)) return base
+        var idx = 2
+        while (idx < 100) {
+            var cand = base + "_" + idx
+            if (existing.indexOf(cand) === -1 && !PresetSanitizer.isReservedPresetName(cand)) return cand
+            idx++
+        }
+        return base + "_" + Date.now()
+    }
+
     function _onPresetWritten(success, error) {
+        root._saveInProgress = false
         if (!root.editorState) return
         var es = root.editorState
         var pName = root._pendingSavePresetName
+        var clonedFrom = root._pendingSaveClonedFrom
+        var switchKind = root._pendingSaveSwitchKind
+        var switchTarget = root._pendingSaveSwitchTarget
+        var savedObjectsJson = root._pendingSaveObjectsJson
+        root._pendingSaveClonedFrom = ""
+        root._pendingSaveSwitchKind = ""
+        root._pendingSaveSwitchTarget = ""
+        root._pendingSaveObjectsJson = ""
         root._lastSelfWriteMs = Date.now()
         if (success) {
             root._lastSavedJson = root._pendingSaveJson
+            if (savedObjectsJson !== "") {
+                root._loadedDiskObjectsJson = savedObjectsJson
+            }
             root.loadedFromFallback = false
             root._corruptPresetName = ""
             root.hasExternalFileChange = false
+
+            if (!PresetSanitizer.isBuiltinPresetName(pName)) {
+                var curList = (es.availablePresets || []).slice()
+                if (curList.indexOf(pName) === -1) {
+                    curList.push(pName)
+                    curList.sort()
+                    es.availablePresets = curList
+                }
+            }
+
+            if (switchKind !== "") {
+                if (typeof es.markPresetSaved === "function") es.markPresetSaved()
+                root.discardAutosave()
+                root.refreshPresetsList()
+                if (clonedFrom !== "") {
+                    es.notify(I18n.t("lockscreen.editor.presets_ui.msg_cloned_saved", "Default preset cloned with your changes as '%1'!").replace("%1", pName), "save")
+                } else {
+                    es.notify(I18n.t("lockscreen.editor.presets_ui.msg_saved", "Preset '%1' saved!").replace("%1", pName), "save")
+                }
+                if (switchKind === "apply") root.applyPresetAsActive(switchTarget)
+                else if (switchKind === "load") root.loadPreset(switchTarget)
+                else if (switchKind === "reload") root.loadPreset(es.activePresetName)
+                else if (switchKind === "clone") root.cloneBuiltinPreset(switchTarget)
+                return
+            }
+
             root._syncActiveConfigAndSymlink(pName)
             es.activePresetName = pName
             if (typeof es.markPresetSaved === "function") es.markPresetSaved()
             root.discardAutosave()
             root.scheduleThumbnailCapture(pName)
-            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_saved", "Preset '%1' saved!").replace("%1", pName), "save")
+            if (clonedFrom !== "") {
+                es.notify(I18n.t("lockscreen.editor.presets_ui.msg_cloned_saved", "Default preset cloned with your changes as '%1'!").replace("%1", pName), "save")
+            } else {
+                es.notify(I18n.t("lockscreen.editor.presets_ui.msg_saved", "Preset '%1' saved!").replace("%1", pName), "save")
+            }
         } else {
             console.warn("[PresetManager] Error guardando preset " + pName + ":", error)
             es.notify(I18n.t("lockscreen.editor.presets_ui.msg_save_failed", "Could not save"), "warn")
         }
     }
 
-    function saveCurrentPreset(name) {
-        if (!root.editorState) return
+    function saveCurrentPreset(name, postSwitchKind, postSwitchTarget) {
+        if (!root.editorState || root._saveInProgress) return
         var es = root.editorState
-        var pName = (name || es.activePresetName || "").trim()
-        if (!PresetSanitizer.isValidPresetName(pName)) {
-            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_invalid_name", "Invalid preset name: '%1'").replace("%1", pName), "warn")
+        var requested = (name || es.activePresetName || "").trim()
+        if (!PresetSanitizer.isValidPresetName(requested)) {
+            es.notify(I18n.t("lockscreen.editor.presets_ui.msg_invalid_name", "Invalid preset name: '%1'").replace("%1", requested), "warn")
             return
         }
-        if (PresetSanitizer.isReservedPresetName(pName)) {
+
+        var pName = requested
+        var clonedFrom = ""
+        if (PresetSanitizer.isBuiltinPresetName(requested)) {
+            clonedFrom = requested
+            pName = root._suggestBuiltinCloneName(requested)
+        } else if (PresetSanitizer.isReservedPresetName(pName)) {
             es.notify(I18n.t("lockscreen.editor.presets_ui.msg_reserved_name", "Cannot save with reserved name '%1'").replace("%1", pName), "warn")
             return
         }
 
-        if (root.loadedFromFallback && root._corruptPresetName !== "" && pName === root._corruptPresetName) {
+        if (clonedFrom === "" && root.loadedFromFallback && root._corruptPresetName !== "" && pName === root._corruptPresetName) {
             pName = pName + "_recovered"
             es.notify(I18n.t("lockscreen.editor.presets_ui.msg_saved_recovered", "Loaded from fallback; saving as '%1' to protect damaged file").replace("%1", pName), "warn")
         }
@@ -508,8 +580,13 @@ Item {
 
         var data = serializeState(pName)
         var jsonStr = JSON.stringify(data, null, 2)
+        root._saveInProgress = true
         root._pendingSaveJson = jsonStr
+        root._pendingSaveObjectsJson = JSON.stringify((data && data.objects) ? data.objects : [])
         root._pendingSavePresetName = pName
+        root._pendingSaveClonedFrom = clonedFrom
+        root._pendingSaveSwitchKind = postSwitchKind || ""
+        root._pendingSaveSwitchTarget = postSwitchTarget || ""
         if (root.presetsDir !== "") {
             saveEnsureDirProc.running = false
             saveEnsureDirProc.running = true
@@ -583,10 +660,11 @@ Item {
 
     function cloneBuiltinPreset(templateName) {
         var tpl = (templateName && root.builtinNames.indexOf(templateName) !== -1) ? templateName : "default"
-        var existing = (root.editorState && root.editorState.availablePresets) ? root.editorState.availablePresets : []
-        var target = (typeof LockscreenConfig !== "undefined" && typeof LockscreenConfig.suggestCloneName === "function")
-            ? LockscreenConfig.suggestCloneName(tpl, existing)
-            : (tpl + "_copy")
+        if (root.editorState && root.editorState.activePresetName === tpl) {
+            saveCurrentPreset(tpl)
+            return
+        }
+        var target = root._suggestBuiltinCloneName(tpl)
         createNewPresetFromDefault(target, tpl)
     }
 

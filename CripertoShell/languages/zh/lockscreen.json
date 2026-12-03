@@ -409,7 +409,9 @@
       "builtin_default_name": "现代（默认）",
       "builtin_liquidglass_name": "Liquid Glass",
       "builtin_classic_name": "经典",
-      "clone_editable_btn": "保存可编辑副本"
+      "clone_editable_btn": "保存可编辑副本",
+      "msg_cloned_saved": "已将默认预设连同修改克隆保存为「%1」！",
+      "clone_save_changes_btn": "克隆并保存修改"
     },
     "wpop": {
       "clock_24_n": "24小时时钟",

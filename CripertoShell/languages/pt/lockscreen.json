@@ -409,7 +409,9 @@
       "builtin_default_name": "Moderno (Padrão)",
       "builtin_liquidglass_name": "Liquid Glass",
       "builtin_classic_name": "Clássico",
-      "clone_editable_btn": "Salvar cópia editável"
+      "clone_editable_btn": "Salvar cópia editável",
+      "msg_cloned_saved": "Predefinição clonada com suas alterações como '%1'!",
+      "clone_save_changes_btn": "Clonar e Salvar"
     },
     "wpop": {
       "clock_24_n": "Relógio 24h",

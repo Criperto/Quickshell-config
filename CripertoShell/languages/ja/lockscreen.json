@@ -409,7 +409,9 @@
       "builtin_default_name": "モダン（デフォルト）",
       "builtin_liquidglass_name": "Liquid Glass",
       "builtin_classic_name": "クラシック",
-      "clone_editable_btn": "編集可能なコピーを保存"
+      "clone_editable_btn": "編集可能なコピーを保存",
+      "msg_cloned_saved": "変更を含めてデフォルトを「%1」として複製保存しました！",
+      "clone_save_changes_btn": "複製して変更を保存"
     },
     "wpop": {
       "clock_24_n": "24時間時計",

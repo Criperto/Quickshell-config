@@ -410,7 +410,9 @@
       "builtin_default_name": "Hiện đại (Mặc định)",
       "builtin_liquidglass_name": "Liquid Glass",
       "builtin_classic_name": "Cổ điển",
-      "clone_editable_btn": "Lưu bản sao có thể sửa"
+      "clone_editable_btn": "Lưu bản sao có thể sửa",
+      "msg_cloned_saved": "Đã nhân bản mẫu mặc định cùng thay đổi thành '%1'!",
+      "clone_save_changes_btn": "Nhân bản & Lưu"
     },
     "wpop": {
       "clock_24_n": "Đồng hồ 24h",
