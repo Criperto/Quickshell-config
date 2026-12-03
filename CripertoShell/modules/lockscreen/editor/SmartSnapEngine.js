@@ -15,8 +15,8 @@ function getObjectBounds(obj, sW, sH, stateRef, LockGeometry) {
         h = (obj.groupHeight || 200) * oScaleY
     } else if (obj.type === "clock") {
         var fs = (obj.baseFontSize || 110) * oScaleY
-        w = Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth * monScale : Math.round(fs * 2.8)) * (obj.scaleX || 1.0))
-        h = Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight * monScale : Math.round(fs * 1.05)))
+        w = Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth * oScaleX : Math.round(fs * 2.8) * (obj.scaleX || 1.0)))
+        h = Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight * oScaleY : Math.round(fs * 1.05)))
     } else {
         w = Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth : (obj.baseWidth || 320)) * oScaleX)
         h = Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight : (obj.baseHeight || 130)) * oScaleY)

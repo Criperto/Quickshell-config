@@ -56,7 +56,7 @@ WidgetWrapper {
         }
         return root.count > 0 ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
     }
-    readonly property real borderW: (effectiveData && effectiveData.strokeEnabled) ? (effectiveData.strokeWidth ?? 1.5) : 1.0
+    readonly property real borderW: (effectiveData && effectiveData.strokeEnabled) ? Math.max(0.5, (effectiveData.strokeWidth ?? 1.5) * root.minScale) : Math.max(0.5, 1.0 * root.minScale)
 
     readonly property color accentTint: root.isDnd ? Theme.muted : (root.count > 0 ? Theme.accent : Theme.text)
 
@@ -107,8 +107,8 @@ WidgetWrapper {
                 centerPos: Qt.point(root.objPosX, root.objPosY)
                 screenSize: Qt.size(root.screenWidth, root.screenHeight)
                 rotation: root.objRotation
-                bezel: root.objLiquidBezel
-                thickness: root.objLiquidThickness
+                bezel: Math.max(1.0, root.objLiquidBezel * root.minScale)
+                thickness: root.objLiquidThickness * root.minScale
                 ior: root.objLiquidIor
                 dispersion: root.objLiquidDispersion
                 frost: root.objLiquidFrost

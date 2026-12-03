@@ -21,6 +21,7 @@ Item {
     property real sWidth: (screen && screen.width > 0) ? screen.width : width
     property real sHeight: (screen && screen.height > 0) ? screen.height : height
     property real monitorScaleFactor: 1.0
+    property real displayScale: 1.0
     property real screenDpr: (screen && screen.devicePixelRatio > 0) ? screen.devicePixelRatio : 1.0
     property Item wallpaperItem: null
     property string wallpaperPath: ""
@@ -472,11 +473,11 @@ Item {
     }
 
     function getGroupWorldPos(grp) {
-        return LockGeometry.getGroupWorldPos(grp, sWidth, sHeight, editorState, false)
+        return LockGeometry.getGroupWorldPos(grp, sWidth, sHeight, editorState, false, layerRoot.displayScale)
     }
 
     function getObjectWorldPos(obj) {
-        return LockGeometry.getObjectWorldPos(obj, sWidth, sHeight, editorState, false)
+        return LockGeometry.getObjectWorldPos(obj, sWidth, sHeight, editorState, false, layerRoot.displayScale)
     }
 
     property int wpFeatherCacheRevision: 0
@@ -656,13 +657,15 @@ Item {
         }
         var isSel = editorState && editorState.selectedObjectId === obj.id
         var pos = getObjectWorldPos(obj)
+        var pGrp = (obj.groupId && editorState && typeof editorState.getObjectById === "function") ? editorState.getObjectById(obj.groupId) : null
+        var monScale = LockGeometry.getEffectiveMonitorScale(obj, pGrp, sWidth, sHeight, editorState, layerRoot.displayScale)
         var bW = isSel ? editorState.baseWidth : (obj.baseWidth ?? 240)
         var bH = isSel ? editorState.baseHeight : (obj.baseHeight ?? 160)
         var sX = (isSel ? editorState.scaleX : (obj.scaleX ?? 1.0)) * pos.scaleX
         var sY = (isSel ? editorState.scaleY : (obj.scaleY ?? 1.0)) * pos.scaleY
         var uS = isSel ? editorState.uniformScale : (obj.uniformScale ?? 1.0)
-        var effW = Math.max(10, bW * Math.abs(sX) * Math.abs(uS))
-        var effH = Math.max(10, bH * Math.abs(sY) * Math.abs(uS))
+        var effW = Math.max(10, bW * Math.abs(sX) * Math.abs(uS) * monScale)
+        var effH = Math.max(10, bH * Math.abs(sY) * Math.abs(uS) * monScale)
         var diag = Math.ceil(Math.sqrt(effW * effW + effH * effH) / 2) + 20
         return {
             left: pos.x - diag,
@@ -1508,6 +1511,7 @@ Item {
                         Binding { target: itemLoader.item; property: "screenWidth"; value: layerRoot.sWidth; when: itemLoader.item !== null }
                         Binding { target: itemLoader.item; property: "screenHeight"; value: layerRoot.sHeight; when: itemLoader.item !== null }
                         Binding { target: itemLoader.item; property: "monitorScaleFactor"; value: layerRoot.monitorScaleFactor; when: itemLoader.item !== null }
+                        Binding { target: itemLoader.item; property: "displayScale"; value: layerRoot.displayScale; when: itemLoader.item !== null }
                         Binding { target: itemLoader.item; property: "wallpaperParallaxX"; value: layerRoot.wallpaperParallaxX; when: itemLoader.item !== null }
                         Binding { target: itemLoader.item; property: "wallpaperParallaxY"; value: layerRoot.wallpaperParallaxY; when: itemLoader.item !== null }
                         Binding { target: itemLoader.item; property: "wallpaperZoomFactor"; value: layerRoot.wallpaperZoomFactor; when: itemLoader.item !== null }
@@ -1662,6 +1666,7 @@ Item {
             screenWidth: layerRoot.sWidth
             screenHeight: layerRoot.sHeight
             monitorScaleFactor: layerRoot.monitorScaleFactor
+            displayScale: layerRoot.displayScale
             wallpaperParallaxX: layerRoot.wallpaperParallaxX
             wallpaperParallaxY: layerRoot.wallpaperParallaxY
             wallpaperZoomFactor: layerRoot.wallpaperZoomFactor

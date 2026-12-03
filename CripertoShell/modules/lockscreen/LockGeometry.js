@@ -67,26 +67,80 @@ function pivotOffset(pivotX, pivotY, width, height, rotDeg) {
 }
 
 /**
- * getScreenScaleFactors:
- * Calcula factores de escala respecto a la resolución de referencia del preset (refW x refH).
- * En Wayland, screen.width/height ya están en píxeles lógicos; nunca multiplicar por monitor.scale.
+ * resolveScreenDisplayScale:
+ * Obtiene la escala real del monitor desde HyprlandMonitor.scale (incluyendo fraccionales como 1.25 / 1.60),
+ * con fallback a ShellScreen.devicePixelRatio y 1.0 como valor seguro.
  */
-function getScreenScaleFactors(sw, sh, refW, refH) {
+function resolveScreenDisplayScale(sc, hMon) {
+    if (hMon && typeof hMon.scale === "number" && isFinite(hMon.scale) && hMon.scale > 0.1) {
+        return Math.max(0.5, Math.min(3.0, Number(hMon.scale)));
+    }
+    if (sc && typeof sc.devicePixelRatio === "number" && isFinite(sc.devicePixelRatio) && sc.devicePixelRatio > 0.1) {
+        return Math.max(0.5, Math.min(3.0, Number(sc.devicePixelRatio)));
+    }
+    return 1.0;
+}
+
+/**
+ * resolveDisplayScaleFromState:
+ * Resuelve la escala de visualización activa considerando simulación del editor o displayScale explícita.
+ */
+function resolveDisplayScaleFromState(editorState, displayScale) {
+    if (displayScale !== undefined && displayScale !== null && isFinite(Number(displayScale)) && Number(displayScale) > 0.1) {
+        return Math.max(0.5, Math.min(3.0, Number(displayScale)));
+    }
+    if (editorState) {
+        if (editorState.isSimulatedViewport && editorState.previewScale !== undefined && Number(editorState.previewScale) > 0.1) {
+            return Math.max(0.5, Math.min(3.0, Number(editorState.previewScale)));
+        }
+        if (editorState.displayScale !== undefined && Number(editorState.displayScale) > 0.1) {
+            return Math.max(0.5, Math.min(3.0, Number(editorState.displayScale)));
+        }
+    }
+    return 1.0;
+}
+
+/**
+ * getScreenScaleFactors:
+ * Calcula factores de escala respecto a la resolución de referencia (refW x refH) preservando
+ * la escala HiDPI/fraccional del compositor (displayScale) con límite seguro anti-recorte en lógicos.
+ */
+function getScreenScaleFactors(sw, sh, refW, refH, displayScale) {
     var rw = (refW && refW > 0) ? Number(refW) : 1920.0;
     var rh = (refH && refH > 0) ? Number(refH) : 1080.0;
     var cw = (sw && sw > 0) ? Number(sw) : rw;
     var ch = (sh && sh > 0) ? Number(sh) : rh;
-    var sx = cw / rw;
-    var sy = ch / rh;
+    var dpr = (displayScale !== undefined && displayScale !== null && isFinite(Number(displayScale)) && Number(displayScale) > 0.1)
+        ? Math.max(0.5, Math.min(3.0, Number(displayScale)))
+        : 1.0;
+
+    var physW = cw * dpr;
+    var physH = ch * dpr;
+    var sx = physW / rw;
+    var sy = physH / rh;
+    var rawFit = Math.min(sx, sy);
+
+    if (dpr > 1.001) {
+        var safeW = cw / (0.60 * rw);
+        var safeH = ch / (0.52 * rh);
+        var safeFit = Math.min(safeW, safeH);
+        return {
+            fitMin: Math.min(rawFit, safeFit),
+            height: Math.min(sy, safeH),
+            width:  Math.min(sx, safeW),
+            none:   1.0
+        };
+    }
+
     return {
-        fitMin: Math.min(sx, sy),
+        fitMin: rawFit,
         height: sy,
         width:  sx,
         none:   1.0
     };
 }
 
-function getEffectiveMonitorScale(obj, parentGroup, sw, sh, editorState) {
+function getEffectiveMonitorScale(obj, parentGroup, sw, sh, editorState, displayScale) {
     var refW = (editorState && editorState.refWidth > 0) ? editorState.refWidth : 1920.0;
     var refH = (editorState && editorState.refHeight > 0) ? editorState.refHeight : 1080.0;
     var isSel = Boolean(editorState && obj && editorState.selectedObjectId === obj.id);
@@ -116,14 +170,15 @@ function getEffectiveMonitorScale(obj, parentGroup, sw, sh, editorState) {
     }
 
     if (!resp || mode === "none") return 1.0;
-    var factors = getScreenScaleFactors(sw, sh, refW, refH);
+    var dpr = resolveDisplayScaleFromState(editorState, displayScale);
+    var factors = getScreenScaleFactors(sw, sh, refW, refH, dpr);
     if (mode === "height") return factors.height;
     if (mode === "width") return factors.width;
     return factors.fitMin;
 }
 
-function resolveTopLevelPos(item, isSel, sw, sh, editorState, animating) {
-    var monScale = getEffectiveMonitorScale(item, null, sw, sh, editorState);
+function resolveTopLevelPos(item, isSel, sw, sh, editorState, animating, displayScale) {
+    var monScale = getEffectiveMonitorScale(item, null, sw, sh, editorState, displayScale);
     var posMode = isSel ? (editorState.positionMode ?? "ratio") : (item ? (item.positionMode ?? "ratio") : "ratio");
     var rawX, rawY;
     if (posMode === "anchor") {
@@ -218,7 +273,7 @@ function isScreenTargetMatch(targetScreen, sc, screens, targetScreenDesc, hMon) 
     return isPrimary;
 }
 
-function getGroupWorldPos(grp, screenW, screenH, editorState, isAnimating) {
+function getGroupWorldPos(grp, screenW, screenH, editorState, isAnimating, displayScale) {
     var sw = (screenW && screenW > 0) ? screenW : 1920;
     var sh = (screenH && screenH > 0) ? screenH : 1080;
     var animating = Boolean(isAnimating);
@@ -238,7 +293,7 @@ function getGroupWorldPos(grp, screenW, screenH, editorState, isAnimating) {
     if (grp.groupId && editorState && typeof editorState.getObjectById === "function") {
         var p = editorState.getObjectById(grp.groupId);
         if (p) {
-            var pPos = getGroupWorldPos(p, sw, sh, editorState, animating);
+            var pPos = getGroupWorldPos(p, sw, sh, editorState, animating, displayScale);
             var pMonScale = (pPos.monScale !== undefined) ? pPos.monScale : 1.0;
             var offX = (isGrpSel ? (editorState.groupOffsetX ?? 0) : (grp.groupOffsetX ?? 0)) * pPos.scaleX * pMonScale;
             var offY = (isGrpSel ? (editorState.groupOffsetY ?? 0) : (grp.groupOffsetY ?? 0)) * pPos.scaleY * pMonScale;
@@ -254,7 +309,7 @@ function getGroupWorldPos(grp, screenW, screenH, editorState, isAnimating) {
         }
     }
 
-    var topPos = resolveTopLevelPos(grp, isGrpSel, sw, sh, editorState, animating);
+    var topPos = resolveTopLevelPos(grp, isGrpSel, sw, sh, editorState, animating, displayScale);
     var rot = isGrpSel ? (editorState.rotation ?? 0.0) : (grp.rotation ?? 0.0);
     var sx = (isGrpSel ? (editorState.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0));
     var sy = (isGrpSel ? (editorState.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (editorState.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0));
@@ -262,7 +317,7 @@ function getGroupWorldPos(grp, screenW, screenH, editorState, isAnimating) {
     return { x: topPos.x, y: topPos.y, rot: rot, scaleX: sx, scaleY: sy, monScale: topPos.monScale };
 }
 
-function getObjectWorldPos(obj, screenW, screenH, editorState, isAnimating) {
+function getObjectWorldPos(obj, screenW, screenH, editorState, isAnimating, displayScale) {
     var sw = (screenW && screenW > 0) ? screenW : 1920;
     var sh = (screenH && screenH > 0) ? screenH : 1080;
     var animating = Boolean(isAnimating);
@@ -282,7 +337,7 @@ function getObjectWorldPos(obj, screenW, screenH, editorState, isAnimating) {
     if (obj.groupId && editorState && typeof editorState.getObjectById === "function") {
         var grp = editorState.getObjectById(obj.groupId);
         if (grp) {
-            var grpPos = getGroupWorldPos(grp, sw, sh, editorState, animating);
+            var grpPos = getGroupWorldPos(grp, sw, sh, editorState, animating, displayScale);
             var gMonScale = (grpPos.monScale !== undefined) ? grpPos.monScale : 1.0;
             var offX = (isSel ? (editorState.groupOffsetX ?? 0) : (obj.groupOffsetX ?? 0)) * grpPos.scaleX * gMonScale;
             var offY = (isSel ? (editorState.groupOffsetY ?? 0) : (obj.groupOffsetY ?? 0)) * grpPos.scaleY * gMonScale;
@@ -295,7 +350,7 @@ function getObjectWorldPos(obj, screenW, screenH, editorState, isAnimating) {
         }
     }
 
-    var topPos = resolveTopLevelPos(obj, isSel, sw, sh, editorState, animating);
+    var topPos = resolveTopLevelPos(obj, isSel, sw, sh, editorState, animating, displayScale);
     return {
         x: topPos.x,
         y: topPos.y,

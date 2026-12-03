@@ -77,7 +77,7 @@ WidgetWrapper {
         if (effectiveData.isCustomStrokeColor) return Qt.hsva(effectiveData.customStrokeHue ?? 0, effectiveData.customStrokeSat ?? 0, effectiveData.customStrokeVal ?? 1, 1.0)
         return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "accent")
     }
-    readonly property real borderW: (effectiveData && effectiveData.strokeEnabled) ? (effectiveData.strokeWidth ?? 1.5) : 0.0
+    readonly property real borderW: (effectiveData && effectiveData.strokeEnabled) ? Math.max(0.5, (effectiveData.strokeWidth ?? 1.5) * Math.min(effScaleX, effScaleY)) : 0.0
 
     Item {
         x: Math.round(root.objPosX - root.contentWidth / 2)

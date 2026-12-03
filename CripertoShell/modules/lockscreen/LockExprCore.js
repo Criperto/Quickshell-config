@@ -47,7 +47,9 @@ var _ALLOWED_QML_CTX_PROPS = {
     "surfaceH": true,
     "aspectRatio": true,
     "isPortrait": true,
-    "isFocusedScreen": true
+    "isFocusedScreen": true,
+    "monitorScale": true,
+    "displayScale": true
 };
 
 var _ALLOWED_ELEM_PROPS = {
@@ -407,6 +409,14 @@ function makeContext(rawCtx, engineRef) {
             }
             if (name === "isFocusedScreen" && c.isFocusedScreen !== undefined) {
                 return c.isFocusedScreen ? 1 : 0;
+            }
+            if (name === "monitorScale" || name === "monScale") {
+                if (c.monitorScale !== undefined && Number(c.monitorScale) > 0) return Number(c.monitorScale);
+                return 1.0;
+            }
+            if (name === "displayScale") {
+                if (c.displayScale !== undefined && Number(c.displayScale) > 0) return Number(c.displayScale);
+                return 1.0;
             }
             if (name === "pi" || name === "PI") return Math.PI;
             if (engineRef) {

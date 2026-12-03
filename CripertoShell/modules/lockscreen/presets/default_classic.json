@@ -26,9 +26,9 @@
             "anchorX": 0.5,
             "anchorY": 0.5,
             "anchorOffsetX": 0,
-            "anchorOffsetY": 0,
+            "anchorOffsetY": -48,
             "posX_ratio": 0.5,
-            "posY_ratio": 0.5,
+            "posY_ratio": 0.4556,
             "baseWidth": 600,
             "baseHeight": 370,
             "scaleX": 1,
@@ -1185,9 +1185,9 @@
             "anchorX": 0.5,
             "anchorY": 0.5,
             "anchorOffsetX": 0,
-            "anchorOffsetY": 330,
+            "anchorOffsetY": 218,
             "posX_ratio": 0.5,
-            "posY_ratio": 0.8056,
+            "posY_ratio": 0.7019,
             "baseWidth": 600,
             "baseHeight": 90,
             "scaleX": 1,
@@ -1361,8 +1361,8 @@
             "liquidTintAmount": 0.14,
             "expressions": {
                 "width": "morph(expanded, 600, 600, spring(10, 0.65, 1))",
-                "height": "morph(expanded, 90, 810, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, 0, -360, spring(10, 0.65, 1))",
+                "height": "morph(expanded, 90, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810), spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, 0, -218, spring(10, 0.65, 1))",
                 "radiusUniform": "morph(expanded, 16, 20, spring(10, 0.65, 1))",
                 "fillColor": "lighten(surface, 0.1)"
             },
@@ -1468,11 +1468,11 @@
             "liquidLightAngle": 315,
             "liquidTintAmount": 0.14,
             "expressions": {
-                "width": "morph(expanded, 60, 544, spring(10, 0.65, 1))",
-                "height": "morph(expanded, 60, 544, spring(10, 0.65, 1))",
+                "width": "morph(expanded, 60, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) - 266, spring(10, 0.65, 1))",
+                "height": "morph(expanded, 60, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) - 266, spring(10, 0.65, 1))",
                 "radiusUniform": "morph(expanded, 10, 16, spring(10, 0.65, 1))",
                 "groupOffsetX": "morph(expanded, -256, 0, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, 0, -465, spring(10, 0.65, 1))"
+                "groupOffsetY": "morph(expanded, 0, -323, spring(10, 0.65, 1))"
             },
             "groupId": "group_classic_media",
             "groupOffsetX": -256,
@@ -1565,7 +1565,7 @@
             "expressions": {
                 "width": "morph(expanded, 352, 544, spring(10, 0.65, 1))",
                 "groupOffsetX": "morph(expanded, -36, 0, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, -10, -164, spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, -10, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 427, spring(10, 0.65, 1))",
                 "baseFontSize": "morph(expanded, 14, 20, spring(10, 0.65, 1))",
                 "elementOpacity": "when(expanded, 0.0, 1.0, 140, OutCubic)"
             },
@@ -1664,7 +1664,7 @@
             "expressions": {
                 "width": "morph(expanded, 352, 544, spring(10, 0.65, 1))",
                 "groupOffsetX": "morph(expanded, -36, 0, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, -10, -164, spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, -10, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 427, spring(10, 0.65, 1))",
                 "baseFontSize": "morph(expanded, 14, 20, spring(10, 0.65, 1))",
                 "elementOpacity": "when(expanded, 1.0, 0.0, 180, OutCubic)"
             },
@@ -1763,7 +1763,7 @@
             "expressions": {
                 "width": "morph(expanded, 352, 544, spring(10, 0.65, 1))",
                 "groupOffsetX": "morph(expanded, -36, 0, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, 11, -138, spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, 11, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 401, spring(10, 0.65, 1))",
                 "baseFontSize": "morph(expanded, 12, 14, spring(10, 0.65, 1))",
                 "elementOpacity": "when(expanded, 0.0, 0.6, 140, OutCubic)"
             },
@@ -1862,7 +1862,7 @@
             "expressions": {
                 "width": "morph(expanded, 352, 544, spring(10, 0.65, 1))",
                 "groupOffsetX": "morph(expanded, -36, 0, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, 11, -138, spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, 11, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 401, spring(10, 0.65, 1))",
                 "baseFontSize": "morph(expanded, 12, 14, spring(10, 0.65, 1))",
                 "elementOpacity": "when(expanded, 0.6, 0.0, 180, OutCubic)"
             },
@@ -1959,7 +1959,8 @@
             "liquidLightAngle": 315,
             "liquidTintAmount": 0.14,
             "expressions": {
-                "elementOpacity": "when(expanded, 1.0, 0.0, 220, OutCubic)"
+                "elementOpacity": "when(expanded, 1.0, 0.0, 220, OutCubic)",
+                "groupOffsetY": "morph(expanded, 0, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 366, spring(10, 0.65, 1))"
             },
             "groupId": "group_classic_media",
             "groupOffsetX": 0,
@@ -2055,7 +2056,8 @@
             "liquidLightAngle": 315,
             "liquidTintAmount": 0.14,
             "expressions": {
-                "elementOpacity": "when(expanded, 0.55, 0.0, 220, OutCubic)"
+                "elementOpacity": "when(expanded, 0.55, 0.0, 220, OutCubic)",
+                "groupOffsetY": "morph(expanded, 0, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 342, spring(10, 0.65, 1))"
             },
             "groupId": "group_classic_media",
             "groupOffsetX": -236,
@@ -2150,7 +2152,8 @@
             "liquidLightAngle": 315,
             "liquidTintAmount": 0.14,
             "expressions": {
-                "elementOpacity": "when(expanded, 0.55, 0.0, 220, OutCubic)"
+                "elementOpacity": "when(expanded, 0.55, 0.0, 220, OutCubic)",
+                "groupOffsetY": "morph(expanded, 0, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 342, spring(10, 0.65, 1))"
             },
             "groupId": "group_classic_media",
             "groupOffsetX": 236,
@@ -2248,7 +2251,7 @@
                 "width": "morph(expanded, 40, 56, spring(10, 0.65, 1))",
                 "height": "morph(expanded, 40, 56, spring(10, 0.65, 1))",
                 "groupOffsetX": "morph(expanded, 174, -72, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, 0, -7, spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, 0, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 270, spring(10, 0.65, 1))",
                 "fillColor": "morph(expanded, color2, mediaAccent, spring(10, 0.65, 1))",
                 "uniformScale": "prop(classic_media_prev, isPressed) ? 0.92 : (prop(classic_media_prev, isHovered) ? 1.06 : 1.0)"
             },
@@ -2342,7 +2345,7 @@
             "liquidTintAmount": 0.14,
             "expressions": {
                 "groupOffsetX": "morph(expanded, 174, -72, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, 0, -7, spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, 0, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 270, spring(10, 0.65, 1))",
                 "uniformScale": "morph(expanded, 1.0, 1.333, spring(10, 0.65, 1))",
                 "hitboxWidth": "morph(expanded, 40, 56, spring(10, 0.65, 1))",
                 "hitboxHeight": "morph(expanded, 40, 56, spring(10, 0.65, 1))"
@@ -2449,7 +2452,7 @@
                 "width": "morph(expanded, 40, 56, spring(10, 0.65, 1))",
                 "height": "morph(expanded, 40, 56, spring(10, 0.65, 1))",
                 "groupOffsetX": "morph(expanded, 220, 0, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, 0, -7, spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, 0, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 270, spring(10, 0.65, 1))",
                 "fillColor": "morph(expanded, color2, mediaAccent, spring(10, 0.65, 1))",
                 "uniformScale": "prop(classic_media_play, isPressed) ? 0.92 : (prop(classic_media_play, isHovered) ? 1.06 : 1.0)"
             },
@@ -2543,7 +2546,7 @@
             "liquidTintAmount": 0.14,
             "expressions": {
                 "groupOffsetX": "morph(expanded, 220, 0, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, 0, -7, spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, 0, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 270, spring(10, 0.65, 1))",
                 "uniformScale": "morph(expanded, 1.0, 1.333, spring(10, 0.65, 1))",
                 "hitboxWidth": "morph(expanded, 40, 56, spring(10, 0.65, 1))",
                 "hitboxHeight": "morph(expanded, 40, 56, spring(10, 0.65, 1))"
@@ -2650,7 +2653,7 @@
                 "width": "morph(expanded, 40, 56, spring(10, 0.65, 1))",
                 "height": "morph(expanded, 40, 56, spring(10, 0.65, 1))",
                 "groupOffsetX": "morph(expanded, 266, 72, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, 0, -7, spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, 0, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 270, spring(10, 0.65, 1))",
                 "fillColor": "morph(expanded, color2, mediaAccent, spring(10, 0.65, 1))",
                 "uniformScale": "prop(classic_media_next, isPressed) ? 0.92 : (prop(classic_media_next, isHovered) ? 1.06 : 1.0)"
             },
@@ -2744,7 +2747,7 @@
             "liquidTintAmount": 0.14,
             "expressions": {
                 "groupOffsetX": "morph(expanded, 266, 72, spring(10, 0.65, 1))",
-                "groupOffsetY": "morph(expanded, 0, -7, spring(10, 0.65, 1))",
+                "groupOffsetY": "morph(expanded, 0, clamp(screenH / max(0.01, monitorScale) - 56, 460, 810) * 0.5 - 270, spring(10, 0.65, 1))",
                 "uniformScale": "morph(expanded, 1.0, 1.333, spring(10, 0.65, 1))",
                 "hitboxWidth": "morph(expanded, 40, 56, spring(10, 0.65, 1))",
                 "hitboxHeight": "morph(expanded, 40, 56, spring(10, 0.65, 1))"

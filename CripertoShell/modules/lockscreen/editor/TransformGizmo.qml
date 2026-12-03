@@ -13,6 +13,7 @@ Item {
     property real screenWidth: parent.width > 0 ? parent.width : 1920
     property real screenHeight: parent.height > 0 ? parent.height : 1080
     property real monitorScaleFactor: 1.0
+    property real displayScale: 1.0
     property var screen: null
     property string screenName: ""
     property bool isPrimaryScreen: false
@@ -203,11 +204,28 @@ Item {
     readonly property real effGroupScaleX: parentGroup ? parentGroupWorldPos.scaleX : 1.0
     readonly property real effGroupScaleY: parentGroup ? parentGroupWorldPos.scaleY : 1.0
 
+    readonly property real targetDisplayScale: {
+        if (isObjectOnThisScreen) return root.displayScale
+        if (stateRef && objectScreen && objectScreen === stateRef.activeScreen && stateRef.isSimulatedViewport) {
+            return Math.max(0.5, Math.min(3.0, Number(stateRef.previewScale) || 1.0))
+        }
+        var _mv = (typeof HyprlandEvents !== "undefined") ? HyprlandEvents.monitorsVersion : 0
+        var tName = (objectScreen && objectScreen.name) ? objectScreen.name : ""
+        var hMon = (tName !== "" && typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(tName) : null
+        return LockGeometry.resolveScreenDisplayScale(objectScreen, hMon)
+    }
+
     function getScreenScale(sc) {
         if (!sc) return root.monitorScaleFactor
         var rw = (root.stateRef && root.stateRef.refWidth > 0) ? root.stateRef.refWidth : 1920.0
         var rh = (root.stateRef && root.stateRef.refHeight > 0) ? root.stateRef.refHeight : 1080.0
-        return LockGeometry.getScreenScaleFactors(sc.width, sc.height, rw, rh).fitMin
+        var _mv = (typeof HyprlandEvents !== "undefined") ? HyprlandEvents.monitorsVersion : 0
+        var sName = sc.name ? sc.name : ""
+        var hMon = (sName !== "" && typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(sName) : null
+        var dpr = (root.stateRef && sc === root.stateRef.activeScreen && root.stateRef.isSimulatedViewport)
+            ? Math.max(0.5, Math.min(3.0, Number(root.stateRef.previewScale) || 1.0))
+            : LockGeometry.resolveScreenDisplayScale(sc, hMon)
+        return LockGeometry.getScreenScaleFactors(sc.width, sc.height, rw, rh, dpr).fitMin
     }
 
     readonly property bool responsiveScale: {
@@ -216,8 +234,8 @@ Item {
         return stateRef ? (stateRef.responsiveScale ?? true) : true
     }
     readonly property real effMonitorScale: (stateRef && stateRef.selectedObject)
-        ? LockGeometry.getEffectiveMonitorScale(stateRef.selectedObject, parentGroup, targetScreenWidth, targetScreenHeight, stateRef)
-        : (responsiveScale ? LockGeometry.getScreenScaleFactors(targetScreenWidth, targetScreenHeight, (stateRef && stateRef.refWidth > 0) ? stateRef.refWidth : 1920.0, (stateRef && stateRef.refHeight > 0) ? stateRef.refHeight : 1080.0).fitMin : 1.0)
+        ? LockGeometry.getEffectiveMonitorScale(stateRef.selectedObject, parentGroup, targetScreenWidth, targetScreenHeight, stateRef, root.targetDisplayScale)
+        : (responsiveScale ? LockGeometry.getScreenScaleFactors(targetScreenWidth, targetScreenHeight, (stateRef && stateRef.refWidth > 0) ? stateRef.refWidth : 1920.0, (stateRef && stateRef.refHeight > 0) ? stateRef.refHeight : 1080.0, root.targetDisplayScale).fitMin : 1.0)
 
     // Resolución de la pantalla asignada al objeto para posicionamiento relativo en lienzo multi-pantalla
     readonly property var objectScreen: {
@@ -356,8 +374,8 @@ Item {
                     baseH = (o.groupHeight > 0 ? o.groupHeight : 100) * oScaleY
                 } else if (o.type === "clock") {
                     var fs = (o.baseFontSize || 110) * oScaleY
-                    baseW = (o.activeContentWidth > 0 ? o.activeContentWidth : Math.round(fs * 2.8)) * (o.scaleX ?? 1.0)
-                    baseH = (o.activeContentHeight > 0 ? o.activeContentHeight : Math.round(fs * 1.05))
+                    baseW = (o.activeContentWidth > 0 ? o.activeContentWidth * oScaleX : Math.round(fs * 2.8) * (o.scaleX ?? 1.0))
+                    baseH = (o.activeContentHeight > 0 ? o.activeContentHeight * oScaleY : Math.round(fs * 1.05))
                 } else {
                     baseW = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth || 200)) * oScaleX
                     baseH = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight || 100)) * oScaleY

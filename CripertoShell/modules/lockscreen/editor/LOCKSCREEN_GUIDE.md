@@ -72,10 +72,10 @@ Found for top-level elements and groups inside **Inspector → Position, Scale &
 Configured in **Inspector → Screen & Identity**:
 - **Proportional Scaling (Auto DPI) (`responsiveScale`):** When enabled on a group or standalone element (and propagated automatically to group children), widget dimensions, fonts, borders, shadows, corner radii, and anchor/group offsets multiply by `effectiveMonitorScale`.
 - **Scaling Criterion (`scaleMode`):**
-  - `fitMin` (**Auto Fit**, default): `min(screenWidth / refWidth, screenHeight / refHeight)` — guarantees physical size consistency under Wayland fractional/integer HiDPI scaling (e.g., on `1920×1080 @ 2.0×`, logical viewport is `960×540`, `fitMin = 0.5`, which when multiplied by compositor `2.0×` stays `1:1` physical pixels!). Also prevents horizontal or vertical overflow across portrait & ultrawide ratios.
-  - `height` (**Height**): `screenHeight / refHeight` — scales strictly by screen height.
-  - `width` (**Width**): `screenWidth / refWidth` — scales strictly by screen width.
-  - `none` (**1:1 DPI**): Keeps exact `1.0` scale factor regardless of screen size.
+  - `fitMin` (**Auto Fit**, default): `min((screenWidth * displayScale) / refWidth, (screenHeight * displayScale) / refHeight)` capped safely in logical pixels (`min(..., screenWidth / (0.60 * refWidth), screenHeight / (0.52 * refHeight))` when `displayScale > 1.0`) — preserves the compositor's HiDPI/fractional monitor scale (e.g., increasing Hyprland scale from `1.00×` to `1.60×` on `2560×1080` or `3440×1440` enlarges the lockscreen visually by `+60%` instead of cancelling out to `1.0×`), while preventing edge clipping and cross-widget overlaps on extreme scales.
+  - `height` (**Height**): `(screenHeight * displayScale) / refHeight` (with the same anti-clipping safety cap).
+  - `width` (**Width**): `(screenWidth * displayScale) / refWidth` (with the same anti-clipping safety cap).
+  - `none` (**1:1 DPI**): Keeps exact `1.0` logical factor regardless of screen size.
 
 ### C. Multi-Monitor Targeting & Focus Modes
 - **Target Screen (`targetScreen`):** `all`, `primary`, `secondary`, `portrait`, `landscape`, or a specific Wayland output name (`DP-1`, `HDMI-A-1`) with EDID description fallback (`targetScreenDesc`).
@@ -84,7 +84,7 @@ Configured in **Inspector → Screen & Identity**:
 ### D. Resolution & Scale Simulator (`BottomHintBar`)
 Click the monitor pill in the bottom dock to simulate:
 - **Presets:** `Native`, `720p (1280×720)`, `Laptop (1366×768)`, `1080p (1920×1080)`, `1440p (2560×1440)`, `4K (3840×2160)`, `Ultrawide (3440×1440)`, `Portrait (1080×1920)`.
-- **Display Scale (HiDPI):** `1×`, `1.25×`, `1.5×`, `1.75×`, `2×`, or any custom factor `0.5×–3.0×` (`logicalSize = baseResolution / scale`), with simulated `screenDpr` supersampling and live `Fit` readout.
+- **Display Scale (HiDPI):** `1×`, `1.25×`, `1.5×`, `1.75×`, `2×`, or any custom factor `0.5×–3.0×` (`logicalSize = baseResolution / scale`), preserving fractional HiDPI scaling (`monitorScale` / `displayScale` variables available in expressions), updating `screenDpr` supersampling, and displaying both logical `Fit` and resulting visual multiplier (`1.60×`).
 - **Custom W × H & Orientation Flip (`Rotate W↔H`):** Test arbitrary aspect ratios or portrait rotation in one click.
 
 ---
@@ -194,7 +194,7 @@ Events: `onTap`, `onTapOutside`, `onHoverEnter`, `onHoverExit`. Hitbox fields: `
 - **Power & System State:** `battery` (`batteryLevel`), `hasBattery`, `isCharging`, `volume`, `isMuted`, `isRecording`, `isMicActive`, `notifCount`, `notifUnreadCount`, `isDnd`, `isNight`, `dayProgress`, `weatherTemp`.
 - **Auth & Input:** `passwordLength`, `isTypingPassword`, `authState` (`"idle" | "typing" | "checking" | "fail"`), `isWrongPassword`, `isCapsLock`, `hasPendingPowerAction`, `fingerprintAvailable`, `fingerprintScanning`, `fingerprintState`, `keyboardLayout`, `keyboardLayoutFull`.
 - **Time & Interaction:** `t`, `hour`, `minute`, `second`, `isHovered`, `isPressed`, `baseValue`.
-- **Per-Surface Multi-Monitor Context:** `surfaceW` / `screenW`, `surfaceH` / `screenH`, `aspectRatio`, `isPortrait` (`0 | 1`), `isFocusedScreen` (`0 | 1`).
+- **Per-Surface Multi-Monitor Context:** `surfaceW` / `screenW`, `surfaceH` / `screenH`, `aspectRatio`, `isPortrait` (`0 | 1`), `isFocusedScreen` (`0 | 1`), `monitorScale`, `displayScale`.
 
 ### Safe Text Macros (`$MACRO`) & Whitelisted `{command}`
 - **User & System:** `$USERNAME`, `$USER`, `$HOSTNAME`, `$HOST`, `$DISTRO`, `$KERNEL`, `$UPTIME`, `$CPU`, `$RAM`, `$CPU_TEMP`, `$GPU_TEMP`, `$NET_DOWN`, `$NET_UP`, `$WIFI_SSID`
@@ -304,10 +304,10 @@ Disponible para elementos raíz y grupos en **Inspector → Posición, Escala y 
 Configurable por objeto o grupo en **Inspector → Pantalla e Identidad**:
 - **Escalado Proporcional Auto DPI (`responsiveScale`):** Multiplica ancho, alto, tipografías, radios de esquina, bordes, sombras y desfases internos por `effectiveMonitorScale`. Al activarlo o cambiarlo en un grupo, se hereda y sincroniza automáticamente con todos sus hijos.
 - **Criterio de Escalado (`scaleMode`):**
-  - `fitMin` (**Auto Ajustar**, por defecto): `min(screenWidth / refWidth, screenHeight / refHeight)` — mantiene invariante el tamaño físico al usar escalas HiDPI de Wayland (ej. a `1920×1080 @ 2.0×`, el espacio lógico es `960×540`, `fitMin = 0.5`, que multiplicado por `2.0×` del compositor vuelve a ocupar exactamente el mismo tamaño físico en pantalla) y previene colisiones en pantallas angostas o verticales.
-  - `height` (**Altura**): `screenHeight / refHeight`.
-  - `width` (**Ancho**): `screenWidth / refWidth`.
-  - `none` (**1:1 DPI**): Mantiene escala estricta `1.0` sin escalar respecto al diseño base.
+  - `fitMin` (**Auto Ajustar**, por defecto): `min((screenWidth * displayScale) / refWidth, (screenHeight * displayScale) / refHeight)` acotado de forma segura en coordenadas lógicas (`min(..., screenWidth / (0.60 * refWidth), screenHeight / (0.52 * refHeight))` cuando `displayScale > 1.0`) — respeta la escala HiDPI/fraccional del monitor en Wayland/Hyprland (p. ej., subir la escala de `1.00×` a `1.60×` en `2560×1080` o `3440×1440` agranda el lockscreen en un `+60%` real sin anularse a `1.0×`), evitando recortes o colisiones en escalas extremas o formatos verticales/ultrawide.
+  - `height` (**Altura**): `(screenHeight * displayScale) / refHeight` (con límite seguro anti-recorte).
+  - `width` (**Ancho**): `(screenWidth * displayScale) / refWidth` (con límite seguro anti-recorte).
+  - `none` (**1:1 DPI**): Mantiene factor lógico `1.0` fijo respecto al diseño base.
 
 ### C. Pantalla Destino y Regla de Foco
 - **Pantalla Destino (`targetScreen`):** `all`, `primary`, `secondary`, `portrait`, `landscape`, o nombre exacto del monitor (`DP-1`, `HDMI-A-1`) con respaldo por descripción/EDID (`targetScreenDesc`).
@@ -316,7 +316,7 @@ Configurable por objeto o grupo en **Inspector → Pantalla e Identidad**:
 ### D. Simulador de Resoluciones, Escalas HiDPI y Orientación (`BottomHintBar`)
 Desde la barra inferior puedes simular en vivo sin cambiar tu sesión de Hyprland:
 - **Presets:** `Nativa`, `720p (1280×720)`, `Laptop (1366×768)`, `1080p (1920×1080)`, `1440p (2560×1440)`, `4K (3840×2160)`, `Ultrawide (3440×1440)`, `Vertical (1080×1920)`.
-- **Escala de Pantalla (HiDPI):** `1×`, `1.25×`, `1.5×`, `1.75×`, `2×` o valor libre `0.5×–3.0×` (`viewportLógico = resoluciónBase / escala`), actualizando `screenDpr` para mantener la nitidez vectorial/HiDPI y mostrando el factor `Fit` resultante.
+- **Escala de Pantalla (HiDPI):** `1×`, `1.25×`, `1.5×`, `1.75×`, `2×` o valor libre `0.5×–3.0×` (`viewportLógico = resoluciónBase / escala`), preservando la escala HiDPI/fraccional real (`monitorScale` y `displayScale` disponibles en expresiones), actualizando el supermuestreo `screenDpr` y mostrando el factor `Fit` junto al multiplicador visual resultante (`1.60×`).
 - **Resolución Manual (Ancho × Alto) y Rotación (`Rotar W↔H`):** Permite validar cualquier proporción al instante.
 
 ---
@@ -426,7 +426,7 @@ Eventos: `onTap`, `onTapOutside`, `onHoverEnter`, `onHoverExit`. Propiedades de 
 - **Sistema y Notificaciones:** `battery` (`batteryLevel`), `hasBattery`, `isCharging`, `volume`, `isMuted`, `isRecording`, `isMicActive`, `notifCount`, `notifUnreadCount`, `isDnd`, `isNight`, `dayProgress`, `weatherTemp`.
 - **Autenticación y Teclado:** `passwordLength`, `isTypingPassword`, `authState` (`"idle" | "typing" | "checking" | "fail"`), `isWrongPassword`, `isCapsLock`, `hasPendingPowerAction`, `fingerprintAvailable`, `fingerprintScanning`, `fingerprintState`, `keyboardLayout`, `keyboardLayoutFull`.
 - **Tiempo e Interacción:** `t`, `hour`, `minute`, `second`, `isHovered`, `isPressed`, `baseValue`.
-- **Contexto por Superficie / Monitor:** `surfaceW` / `screenW`, `surfaceH` / `screenH`, `aspectRatio`, `isPortrait` (`0 | 1`), `isFocusedScreen` (`0 | 1`).
+- **Contexto por Superficie / Monitor:** `surfaceW` / `screenW`, `surfaceH` / `screenH`, `aspectRatio`, `isPortrait` (`0 | 1`), `isFocusedScreen` (`0 | 1`), `monitorScale`, `displayScale`.
 
 ### Macros Seguros (`$MACRO`) y Comandos `{cmd}`
 - **Identidad y Hardware:** `$USERNAME`, `$USER`, `$HOSTNAME`, `$HOST`, `$DISTRO`, `$KERNEL`, `$UPTIME`, `$CPU`, `$RAM`, `$CPU_TEMP`, `$GPU_TEMP`, `$NET_DOWN`, `$NET_UP`, `$WIFI_SSID`
