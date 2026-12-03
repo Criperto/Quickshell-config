@@ -694,23 +694,36 @@ Item {
         return root.screen
     }
 
-    // Motor de escalado responsivo respecto a la resolución de referencia (refWidth x refHeight; sin doble escala HiDPI)
+    property real displayScaleOverride: 0.0
+
+    function resolveDisplayScale(sc) {
+        if (root.displayScaleOverride > 0.1) {
+            return Math.max(0.5, Math.min(3.0, root.displayScaleOverride))
+        }
+        var _mv = (typeof HyprlandEvents !== "undefined") ? HyprlandEvents.monitorsVersion : 0
+        if (root.isEditMode && editorState && (!sc || sc === root.screen) && root.isActiveEditorScreen && editorState.isSimulatedViewport) {
+            return Math.max(0.5, Math.min(3.0, Number(editorState.previewScale) || 1.0))
+        }
+        var target = sc || root.screen
+        var sName = (target && target.name) ? target.name : ((!sc || sc === root.screen) ? root.screenName : "")
+        var hMon = (sName !== "" && typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(sName) : null
+        return LockGeometry.resolveScreenDisplayScale(target, hMon)
+    }
+
+    // Motor de escalado responsivo respecto a la resolución de referencia (refWidth x refHeight) y escala del monitor
     function getScreenScaleFactor(sc) {
         var rw = (root.editorState && root.editorState.refWidth > 0) ? root.editorState.refWidth : 1920.0
         var rh = (root.editorState && root.editorState.refHeight > 0) ? root.editorState.refHeight : 1080.0
+        var dpr = resolveDisplayScale(sc)
         if (!sc || sc === root.screen) {
-            return LockGeometry.getScreenScaleFactors(root.sWidth, root.sHeight, rw, rh).fitMin
+            return LockGeometry.getScreenScaleFactors(root.sWidth, root.sHeight, rw, rh, dpr).fitMin
         }
-        return LockGeometry.getScreenScaleFactors(sc.width, sc.height, rw, rh).fitMin
+        return LockGeometry.getScreenScaleFactors(sc.width, sc.height, rw, rh, dpr).fitMin
     }
 
+    readonly property real displayScale: resolveDisplayScale(root.screen)
     readonly property real monitorScaleFactor: getScreenScaleFactor(root.screen)
-    readonly property real screenDpr: {
-        if (root.isEditMode && editorState && root.isActiveEditorScreen && editorState.isSimulatedViewport) {
-            return Math.max(1.0, Number(editorState.previewScale) || 1.0)
-        }
-        return (root.screen && root.screen.devicePixelRatio > 0) ? root.screen.devicePixelRatio : 1.0
-    }
+    readonly property real screenDpr: Math.max(1.0, root.displayScale)
 
     Connections {
         target: root.editorState
@@ -1243,6 +1256,8 @@ Item {
                 sWidth: secArtboard.width
                 sHeight: secArtboard.height
                 monitorScaleFactor: root.getScreenScaleFactor(secArtboard.modelData)
+                displayScale: root.resolveDisplayScale(secArtboard.modelData)
+                screenDpr: Math.max(1.0, root.resolveDisplayScale(secArtboard.modelData))
                 wallpaperItem: secWallpaper
                 wallpaperPath: secWallpaper.source ? secWallpaper.source.toString() : ""
                 editorState: root.editorState
@@ -1265,6 +1280,7 @@ Item {
         sWidth: root.sWidth
         sHeight: root.sHeight
         monitorScaleFactor: root.getScreenScaleFactor(root.screen)
+        displayScale: root.displayScale
         screenDpr: root.screenDpr
         wallpaperItem: wallpaper
         wallpaperPath: root.monitorWallpaperPath
@@ -1365,6 +1381,12 @@ Item {
             target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
             property: "monitorScaleFactor"
             value: root.monitorScaleFactor
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "displayScale"
+            value: root.displayScale
             when: editorLoader.status === Loader.Ready
         }
         Binding {

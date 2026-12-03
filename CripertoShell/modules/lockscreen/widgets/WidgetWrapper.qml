@@ -56,6 +56,7 @@ Item {
     readonly property alias contentH: wrapper.visualGraphicHeight
 
     property real monitorScaleFactor: 1.0
+    property real displayScale: 1.0
 
     readonly property bool isSelected: wrapper.objectData ? Boolean(wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id && wrapper.visible) : false
     readonly property string stableObjId: wrapper.objectData ? String(wrapper.objectData.id || "") : ((wrapper.stateRef && wrapper.stateRef.selectedObjectId) ? String(wrapper.stateRef.selectedObjectId) : "")
@@ -155,7 +156,7 @@ Item {
         }
         return effectiveData ? (effectiveData.responsiveScale ?? true) : true
     }
-    readonly property real effectiveMonitorScale: LockGeometry.getEffectiveMonitorScale(effectiveData, parentGroup, wrapper.screenWidth, wrapper.screenHeight, wrapper.stateRef)
+    readonly property real effectiveMonitorScale: LockGeometry.getEffectiveMonitorScale(effectiveData, parentGroup, wrapper.screenWidth, wrapper.screenHeight, wrapper.stateRef, wrapper.displayScale)
 
     // Parallax & Zoom radial alrededor del centro (heredado del grupo si aplica)
     readonly property bool isParentGroupParallax: _ancestorFlag("parallaxFollow")
@@ -181,7 +182,7 @@ Item {
     }
 
     function getGroupWorldPos(grp) {
-        return LockGeometry.getGroupWorldPos(grp, wrapper.screenWidth, wrapper.screenHeight, wrapper.stateRef, wrapper.isPositionAnimating)
+        return LockGeometry.getGroupWorldPos(grp, wrapper.screenWidth, wrapper.screenHeight, wrapper.stateRef, wrapper.isPositionAnimating, wrapper.displayScale)
     }
 
     readonly property var parentGroupWorldPos: getGroupWorldPos(parentGroup)
@@ -808,6 +809,8 @@ Item {
     property string _regScreen: ""
 
     onScreenNameChanged: _reregisterElement()
+    onObjectDataChanged: _reregisterElement()
+    onStableObjIdChanged: _reregisterElement()
     onEffectiveDataChanged: _reregisterElement()
 
     function _reregisterElement() {
@@ -831,6 +834,7 @@ Item {
         effectiveTargetOpacity = conditionTargetOpacity
         queueSyncDimensions()
         _reregisterElement()
+        Qt.callLater(wrapper._reregisterElement)
     }
 
     Component.onDestruction: {
@@ -921,7 +925,9 @@ Item {
         surfaceH: wrapper.screenHeight,
         aspectRatio: wrapper.aspectRatio,
         isPortrait: wrapper.isPortrait,
-        isFocusedScreen: wrapper.isFocusedScreen
+        isFocusedScreen: wrapper.isFocusedScreen,
+        monitorScale: wrapper.effectiveMonitorScale,
+        displayScale: wrapper.displayScale
     })
 
     function _evalHitboxNumExpr(expr, fallbackVal) {

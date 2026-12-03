@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
 import "PresetSanitizer.js" as PresetSanitizer
+import "LockGeometry.js" as LockGeometry
 
 // LockscreenState.qml — Estado Ultraligero para Modo Normal / Bloqueo Real
 // Carga sincrónica en 0ms del preset activo sin importar módulos pesados de edición,
@@ -17,6 +18,12 @@ Item {
     property string activeScreenName: activeScreen ? (activeScreen.name ?? "") : ""
     property real screenWidth: activeScreen ? activeScreen.width : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 1920)
     property real screenHeight: activeScreen ? activeScreen.height : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].height : 1080)
+    readonly property real displayScale: {
+        var _mv = (typeof HyprlandEvents !== "undefined") ? HyprlandEvents.monitorsVersion : 0
+        var sc = activeScreen || ((Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null)
+        var hMon = (sc && sc.name && typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(sc.name) : null
+        return LockGeometry.resolveScreenDisplayScale(sc, hMon)
+    }
 
     function setActiveScreenDirectly(s) {
         if (s && activeScreen !== s) {

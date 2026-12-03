@@ -21,6 +21,7 @@ WidgetWrapper {
     readonly property real baseH: driverHeight.value
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+    readonly property real minScale: Math.min(effScaleX, effScaleY)
 
     contentWidth: Math.max(40, (root.isPositionAnimating || root.isSizeAnimating) ? (baseW * effScaleX) : Math.round(baseW * effScaleX))
     contentHeight: Math.max(30, (root.isPositionAnimating || root.isSizeAnimating) ? (baseH * effScaleY) : Math.round(baseH * effScaleY))
@@ -55,7 +56,7 @@ WidgetWrapper {
         return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
     }
 
-    readonly property real borderW: (effectiveData && effectiveData.strokeEnabled) ? (effectiveData.strokeWidth ?? 1.5) : 1.0
+    readonly property real borderW: (effectiveData && effectiveData.strokeEnabled) ? Math.max(0.5, (effectiveData.strokeWidth ?? 1.5) * root.minScale) : Math.max(0.5, 1.0 * root.minScale)
     readonly property var effectiveFillGradient: effectiveData ? (effectiveData.gradient || null) : null
     readonly property bool hasFillGradient: Boolean(!root.objLiquidGlassEnabled && root.effectiveFillGradient && root.effectiveFillGradient.enabled)
     readonly property var effectiveStrokeGradient: effectiveData ? (effectiveData.strokeGradient || null) : null
@@ -86,7 +87,7 @@ WidgetWrapper {
             sourceComponent: LockLiquidGlass {
                 anchors.fill: parent
                 shapeMode: 0.0
-                radiusTopLeft: Math.min(24, Math.round(18 * root.effScaleY))
+                radiusTopLeft: Math.min(Math.min(width, height) * 0.5, Math.round(18 * root.effScaleY))
                 radiusTopRight: radiusTopLeft
                 radiusBottomRight: radiusTopLeft
                 radiusBottomLeft: radiusTopLeft
@@ -96,8 +97,8 @@ WidgetWrapper {
                 screenSize: Qt.size(root.screenWidth, root.screenHeight)
                 rotation: root.objRotation
 
-                bezel: root.objLiquidBezel
-                thickness: root.objLiquidThickness
+                bezel: Math.max(1.0, root.objLiquidBezel * root.minScale)
+                thickness: root.objLiquidThickness * root.minScale
                 ior: root.objLiquidIor
                 dispersion: root.objLiquidDispersion
                 frost: root.objLiquidFrost
@@ -113,7 +114,7 @@ WidgetWrapper {
         Rectangle {
             id: mediaCard
             anchors.fill: parent
-            radius: Math.min(24, Math.round(18 * root.effScaleY))
+            radius: Math.min(Math.min(width, height) * 0.5, Math.round(18 * root.effScaleY))
             color: (root.objLiquidGlassEnabled || root.hasFillGradient) ? "transparent" : root.cardBgColor
             border.color: root.hasStrokeGradient ? "transparent" : root.borderCol
             border.width: root.hasStrokeGradient ? 0 : root.borderW

@@ -18,6 +18,8 @@ Item {
     property real screenW: (parent && parent.screenWidth !== undefined) ? parent.screenWidth : 0
     property real screenH: (parent && parent.screenHeight !== undefined) ? parent.screenHeight : 0
     property bool isFocusedScreen: (parent && parent.isFocusedScreen !== undefined) ? parent.isFocusedScreen : true
+    property real monitorScale: (parent && parent.effectiveMonitorScale !== undefined) ? parent.effectiveMonitorScale : 1.0
+    property real displayScale: (parent && parent.displayScale !== undefined) ? parent.displayScale : 1.0
 
     readonly property bool hasActiveExpression: Boolean(expression && expression.trim() !== "")
     readonly property bool hasExpression: hasActiveExpression
@@ -49,6 +51,8 @@ Item {
             screenW: driver.screenW
             screenH: driver.screenH
             isFocusedScreen: driver.isFocusedScreen
+            monitorScale: driver.monitorScale
+            displayScale: driver.displayScale
         }
     }
 }

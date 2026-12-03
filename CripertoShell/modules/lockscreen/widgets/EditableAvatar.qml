@@ -15,6 +15,7 @@ WidgetWrapper {
     readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 88) : 88
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+    readonly property real minScale: Math.min(effScaleX, effScaleY)
     readonly property real side: Math.max(24, Math.min(Math.round(baseW * effScaleX), Math.round(baseH * effScaleY)))
 
     contentWidth: side
@@ -56,7 +57,7 @@ WidgetWrapper {
         if (effectiveData.isCustomStrokeColor) return Qt.hsva(effectiveData.customStrokeHue ?? 0, effectiveData.customStrokeSat ?? 0, effectiveData.customStrokeVal ?? 1, 1.0)
         return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "accent")
     }
-    readonly property real borderW: (effectiveData && effectiveData.strokeEnabled !== false) ? (effectiveData.strokeWidth ?? 2.0) : 0.0
+    readonly property real borderW: (effectiveData && effectiveData.strokeEnabled !== false) ? Math.max(0.5, (effectiveData.strokeWidth ?? 2.0) * root.minScale) : 0.0
 
     Item {
         x: Math.round(root.objPosX - root.side / 2)
@@ -90,8 +91,8 @@ WidgetWrapper {
                 centerPos: Qt.point(root.objPosX, root.objPosY)
                 screenSize: Qt.size(root.screenWidth, root.screenHeight)
                 rotation: root.objRotation
-                bezel: root.objLiquidBezel
-                thickness: root.objLiquidThickness
+                bezel: Math.max(1.0, root.objLiquidBezel * root.minScale)
+                thickness: root.objLiquidThickness * root.minScale
                 ior: root.objLiquidIor
                 dispersion: root.objLiquidDispersion
                 frost: root.objLiquidFrost

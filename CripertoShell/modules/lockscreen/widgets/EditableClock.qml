@@ -23,7 +23,8 @@ WidgetWrapper {
     readonly property string _rawAuthCustom: (isAuthFeedback && effectiveData) ? String(effectiveData.customContent ?? "") : ""
     readonly property bool isComposableAuth: isAuthFeedback && _rawAuthCustom.trim() !== "" && _rawAuthCustom !== "Quickshell Lockscreen"
 
-    property real authShakeX: 0
+    property real _authShakeRawX: 0
+    readonly property real authShakeX: _authShakeRawX * root.effectiveMonitorScale
 
     Connections {
         target: root.context
@@ -39,12 +40,12 @@ WidgetWrapper {
 
     SequentialAnimation {
         id: authShakeAnim
-        NumberAnimation { target: root; property: "authShakeX"; to: -10; duration: 50; easing.type: Easing.OutQuad }
-        NumberAnimation { target: root; property: "authShakeX"; to:  10; duration: 50; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: root; property: "authShakeX"; to:  -8; duration: 50; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: root; property: "authShakeX"; to:   8; duration: 50; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: root; property: "authShakeX"; to:  -4; duration: 40; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: root; property: "authShakeX"; to:   0; duration: 40; easing.type: Easing.InQuad }
+        NumberAnimation { target: root; property: "_authShakeRawX"; to: -10; duration: 50; easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "_authShakeRawX"; to:  10; duration: 50; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "_authShakeRawX"; to:  -8; duration: 50; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "_authShakeRawX"; to:   8; duration: 50; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "_authShakeRawX"; to:  -4; duration: 40; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "_authShakeRawX"; to:   0; duration: 40; easing.type: Easing.InQuad }
     }
 
     // Propiedades multimedia y tiempo (hereda effectiveData, playerOverride, player, hasPlayer de WidgetWrapper)
@@ -435,7 +436,7 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real objLetterSpacing: root.exprLetterSpacing !== "" ? driverLetterSpacing.value : root.baseLetterSpacing
+    readonly property real objLetterSpacing: (root.exprLetterSpacing !== "" ? driverLetterSpacing.value : root.baseLetterSpacing) * root.effScaleY * root.effectiveMonitorScale
     readonly property string objTextAlign: effectiveData ? (effectiveData.textAlign ?? "center") : "center"
     readonly property int effectiveHAlign: {
         if (objTextAlign === "left") return Text.AlignLeft
@@ -1220,8 +1221,9 @@ WidgetWrapper {
                 centerPos: Qt.point(glassX + root._lqMaskW / 2, root.objPosY)
                 screenSize: Qt.size(root.screenWidth, root.screenHeight)
 
-                bezel: root.objLiquidBezel
-                thickness: root.objLiquidThickness
+                readonly property real _lqScale: Math.min(root.effScaleX, root.effScaleY) * root.effectiveMonitorScale
+                bezel: Math.max(1.0, root.objLiquidBezel * _lqScale)
+                thickness: root.objLiquidThickness * _lqScale
                 ior: root.objLiquidIor
                 dispersion: root.objLiquidDispersion
                 frost: root.objLiquidFrost

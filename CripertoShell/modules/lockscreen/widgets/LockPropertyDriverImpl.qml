@@ -17,6 +17,8 @@ Item {
     property real screenW: 0
     property real screenH: 0
     property bool isFocusedScreen: true
+    property real monitorScale: 1.0
+    property real displayScale: 1.0
 
     readonly property string tgKey: "__tg|" + (objId || "anon") + "|" + propName
     readonly property string cyKey: "__cy|" + (objId || "anon") + "|" + propName
@@ -177,7 +179,9 @@ Item {
         surfaceH: driver.screenH > 0 ? driver.screenH : LockEnv.screenH,
         aspectRatio: (driver.screenW > 0 && driver.screenH > 0) ? (driver.screenW / driver.screenH) : (LockEnv.screenH > 0 ? LockEnv.screenW / LockEnv.screenH : 1.7778),
         isPortrait: (driver.screenW > 0 && driver.screenH > 0) ? (driver.screenH > driver.screenW) : (LockEnv.screenH > LockEnv.screenW),
-        isFocusedScreen: driver.isFocusedScreen
+        isFocusedScreen: driver.isFocusedScreen,
+        monitorScale: driver.monitorScale > 0 ? driver.monitorScale : 1.0,
+        displayScale: driver.displayScale > 0 ? driver.displayScale : 1.0
     })
 
     function num(arg, fallback) {

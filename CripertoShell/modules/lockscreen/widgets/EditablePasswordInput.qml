@@ -142,7 +142,8 @@ WidgetWrapper {
         isHovered: root.isWidgetHovered
         isPressed: root.isWidgetPressed
     }
-    readonly property real effectiveLetterSpacing: root.exprLetterSpacing !== "" ? driverLetterSpacing.value : root.baseLetterSpacing
+    readonly property real minScale: Math.min(root.effScaleX, root.effScaleY)
+    readonly property real effectiveLetterSpacing: (root.exprLetterSpacing !== "" ? driverLetterSpacing.value : root.baseLetterSpacing) * root.effScaleX
 
     readonly property color baseTextColor: {
         if (!effectiveData) return Theme.text
@@ -212,9 +213,10 @@ WidgetWrapper {
             },
             Translate {
                 id: shakeTranslate
-                x: 0
+                x: root._shakeRawX * root.minScale
             }
         ]
+        property real _shakeRawX: 0
 
         // Aislar CurveRendering de proyección no afín
         layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
@@ -245,12 +247,12 @@ WidgetWrapper {
 
         SequentialAnimation {
             id: shakeAnim
-            NumberAnimation { target: shakeTranslate; property: "x"; to: -10; duration: 50; easing.type: Easing.OutQuad }
-            NumberAnimation { target: shakeTranslate; property: "x"; to:  10; duration: 50; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: shakeTranslate; property: "x"; to:  -8; duration: 50; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: shakeTranslate; property: "x"; to:   8; duration: 50; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: shakeTranslate; property: "x"; to:  -4; duration: 40; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: shakeTranslate; property: "x"; to:   0; duration: 40; easing.type: Easing.InQuad }
+            NumberAnimation { target: visualContainer; property: "_shakeRawX"; to: -10; duration: 50; easing.type: Easing.OutQuad }
+            NumberAnimation { target: visualContainer; property: "_shakeRawX"; to:  10; duration: 50; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: visualContainer; property: "_shakeRawX"; to:  -8; duration: 50; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: visualContainer; property: "_shakeRawX"; to:   8; duration: 50; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: visualContainer; property: "_shakeRawX"; to:  -4; duration: 40; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: visualContainer; property: "_shakeRawX"; to:   0; duration: 40; easing.type: Easing.InQuad }
         }
 
         Loader {
@@ -455,10 +457,10 @@ WidgetWrapper {
         // Indicador visual de modo prueba activo en el editor
         Rectangle {
             anchors.fill: parent
-            radius: Math.round(8 * Math.min(root.effScaleX, root.effScaleY))
+            radius: Math.round(8 * root.minScale)
             color: "transparent"
             border.color: Theme.accent
-            border.width: 1.5
+            border.width: Math.max(1, 1.5 * root.minScale)
             opacity: (root.isEditMode && root.stateRef && root.stateRef.passwordTestingActive) ? 0.85 : 0.0
             visible: opacity > 0
 

@@ -62,6 +62,16 @@ Item {
     readonly property real basePreviewWidth: previewRotated ? _rawPreviewHeight : _rawPreviewWidth
     readonly property real basePreviewHeight: previewRotated ? _rawPreviewWidth : _rawPreviewHeight
     readonly property bool isSimulatedViewport: previewResolutionId !== "native" || Math.abs(previewScale - 1.0) > 0.005 || previewRotated
+    readonly property real displayScale: {
+        if (isSimulatedViewport) {
+            return Math.max(0.5, Math.min(3.0, Number(previewScale) || 1.0))
+        }
+        var _mv = (typeof HyprlandEvents !== "undefined") ? HyprlandEvents.monitorsVersion : 0
+        var target = activeScreen ? activeScreen : ((Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null)
+        var sName = activeScreenName !== "" ? activeScreenName : ((target && target.name) ? target.name : "")
+        var hMon = (sName !== "" && typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(sName) : null
+        return LockGeometry.resolveScreenDisplayScale(target, hMon)
+    }
 
     property real screenWidth: Math.max(320, Math.round(basePreviewWidth / Math.max(0.5, Math.min(3.0, previewScale))))
     property real screenHeight: Math.max(320, Math.round(basePreviewHeight / Math.max(0.5, Math.min(3.0, previewScale))))
@@ -2249,8 +2259,13 @@ Item {
         var sH = (screenHeight > 0) ? screenHeight : 1080
 
         var curObj = selectedObject
-        var w = (activeContentWidth > 0 ? activeContentWidth : (baseWidth ?? 240)) * (scaleX ?? 1.0) * (uniformScale ?? 1.0)
-        var h = (activeContentHeight > 0 ? activeContentHeight : (baseHeight ?? 160)) * (scaleY ?? 1.0) * (uniformScale ?? 1.0)
+        var curGrp = curObj.groupId ? getObjectById(curObj.groupId) : null
+        var pWorld = curGrp ? getObjectWorldCenter(curGrp) : null
+        var sMon = Math.max(0.01, LockGeometry.getEffectiveMonitorScale(curObj, curGrp, sW, sH, root))
+        var gSx = pWorld ? pWorld.scaleX : 1.0
+        var gSy = pWorld ? pWorld.scaleY : 1.0
+        var w = (activeContentWidth > 0 ? activeContentWidth : (baseWidth ?? 240)) * (scaleX ?? 1.0) * (uniformScale ?? 1.0) * gSx * sMon
+        var h = (activeContentHeight > 0 ? activeContentHeight : (baseHeight ?? 160)) * (scaleY ?? 1.0) * (uniformScale ?? 1.0) * gSy * sMon
         var rotRad = (rotation ?? 0.0) * (Math.PI / 180.0)
 
         var uDx = (pX1 - pX0) * w
@@ -2259,17 +2274,16 @@ Item {
         var deltaWorldY = uDx * Math.sin(rotRad) + uDy * Math.cos(rotRad)
 
         if (curObj.groupId) {
-            var grp = getObjectById(curObj.groupId)
-            var pWorld = grp ? getObjectWorldCenter(grp) : null
             if (pWorld) {
+                var pMon = (pWorld.monScale !== undefined) ? Math.max(0.01, pWorld.monScale) : sMon
                 var invPRad = -pWorld.rot * (Math.PI / 180.0)
-                var localDx = (deltaWorldX * Math.cos(invPRad) - deltaWorldY * Math.sin(invPRad)) / Math.max(0.001, pWorld.scaleX)
-                var localDy = (deltaWorldX * Math.sin(invPRad) + deltaWorldY * Math.cos(invPRad)) / Math.max(0.001, pWorld.scaleY)
+                var localDx = (deltaWorldX * Math.cos(invPRad) - deltaWorldY * Math.sin(invPRad)) / Math.max(0.001, pWorld.scaleX * pMon)
+                var localDy = (deltaWorldX * Math.sin(invPRad) + deltaWorldY * Math.cos(invPRad)) / Math.max(0.001, pWorld.scaleY * pMon)
                 groupOffsetX = Math.round(groupOffsetX + localDx)
                 groupOffsetY = Math.round(groupOffsetY + localDy)
             } else {
-                groupOffsetX = Math.round(groupOffsetX + deltaWorldX)
-                groupOffsetY = Math.round(groupOffsetY + deltaWorldY)
+                groupOffsetX = Math.round(groupOffsetX + deltaWorldX / sMon)
+                groupOffsetY = Math.round(groupOffsetY + deltaWorldY / sMon)
             }
         } else {
             var curScreenX = posX_ratio * sW
@@ -3614,17 +3628,27 @@ Item {
         var sWidth = (sW && sW > 0) ? sW : (screenWidth > 0 ? screenWidth : 1920)
         var sHeight = (sH && sH > 0) ? sH : (screenHeight > 0 ? screenHeight : 1080)
 
-        var selW = sel.type === "group" ? (sel.groupWidth || 200) : Math.max(30, (sel.activeContentWidth > 0 ? sel.activeContentWidth : (sel.baseWidth || 320)) * (sel.scaleX || 1.0) * (sel.uniformScale || 1.0))
-        var selH = sel.type === "group" ? (sel.groupHeight || 200) : Math.max(30, (sel.activeContentHeight > 0 ? sel.activeContentHeight : (sel.baseHeight || 130)) * (sel.scaleY || 1.0) * (sel.uniformScale || 1.0))
         var selPos = LockGeometry.getObjectWorldPos(sel, sWidth, sHeight, root, false)
         var selCx = selPos.x
         var selCy = selPos.y
+        var selMon = (selPos.monScale !== undefined) ? selPos.monScale : 1.0
+        var selW = sel.type === "group"
+            ? (sel.groupWidth || 200) * (sel.scaleX || 1.0) * (sel.uniformScale || 1.0) * selPos.scaleX * selMon
+            : Math.max(30 * selMon, (sel.activeContentWidth > 0 ? sel.activeContentWidth : (sel.baseWidth || 320)) * (sel.scaleX || 1.0) * (sel.uniformScale || 1.0) * selPos.scaleX * selMon)
+        var selH = sel.type === "group"
+            ? (sel.groupHeight || 200) * (sel.scaleY || 1.0) * (sel.uniformScale || 1.0) * selPos.scaleY * selMon
+            : Math.max(30 * selMon, (sel.activeContentHeight > 0 ? sel.activeContentHeight : (sel.baseHeight || 130)) * (sel.scaleY || 1.0) * (sel.uniformScale || 1.0) * selPos.scaleY * selMon)
 
-        var hovW = hov.type === "group" ? (hov.groupWidth || 200) : Math.max(30, (hov.activeContentWidth > 0 ? hov.activeContentWidth : (hov.baseWidth || 320)) * (hov.scaleX || 1.0) * (hov.uniformScale || 1.0))
-        var hovH = hov.type === "group" ? (hov.groupHeight || 200) : Math.max(30, (hov.activeContentHeight > 0 ? hov.activeContentHeight : (hov.baseHeight || 130)) * (hov.scaleY || 1.0) * (hov.uniformScale || 1.0))
         var hovPos = LockGeometry.getObjectWorldPos(hov, sWidth, sHeight, root, false)
         var hovCx = hovPos.x
         var hovCy = hovPos.y
+        var hovMon = (hovPos.monScale !== undefined) ? hovPos.monScale : 1.0
+        var hovW = hov.type === "group"
+            ? (hov.groupWidth || 200) * (hov.scaleX || 1.0) * (hov.uniformScale || 1.0) * hovPos.scaleX * hovMon
+            : Math.max(30 * hovMon, (hov.activeContentWidth > 0 ? hov.activeContentWidth : (hov.baseWidth || 320)) * (hov.scaleX || 1.0) * (hov.uniformScale || 1.0) * hovPos.scaleX * hovMon)
+        var hovH = hov.type === "group"
+            ? (hov.groupHeight || 200) * (hov.scaleY || 1.0) * (hov.uniformScale || 1.0) * hovPos.scaleY * hovMon
+            : Math.max(30 * hovMon, (hov.activeContentHeight > 0 ? hov.activeContentHeight : (hov.baseHeight || 130)) * (hov.scaleY || 1.0) * (hov.uniformScale || 1.0) * hovPos.scaleY * hovMon)
 
         var selL = selCx - selW / 2, selR = selCx + selW / 2
         var selT = selCy - selH / 2, selB = selCy + selH / 2
@@ -3825,52 +3849,62 @@ Item {
     function restoreAutosave()                 { presetManager.restoreAutosave() }
     function discardAutosave()                 { presetManager.discardAutosave() }
     // Alineaciones Rápidas
+    function _visualBoundingSize() {
+        var curObj = selectedObject
+        var pGrp = (curObj && curObj.groupId) ? getObjectById(curObj.groupId) : null
+        var monScale = LockGeometry.getEffectiveMonitorScale(curObj, pGrp, screenWidth, screenHeight, root)
+        var grpPos = pGrp ? LockGeometry.getGroupWorldPos(pGrp, screenWidth, screenHeight, root, false) : null
+        var gSx = grpPos ? grpPos.scaleX : 1.0
+        var gSy = grpPos ? grpPos.scaleY : 1.0
+        var effBaseW = (curObj && curObj.type === "group") ? (groupWidth || baseWidth) : (activeContentWidth > 0 ? activeContentWidth : baseWidth)
+        var effBaseH = (curObj && curObj.type === "group") ? (groupHeight || baseHeight) : (activeContentHeight > 0 ? activeContentHeight : baseHeight)
+        return {
+            w: effBaseW * (scaleX ?? 1.0) * (uniformScale ?? 1.0) * gSx * monScale,
+            h: effBaseH * (scaleY ?? 1.0) * (uniformScale ?? 1.0) * gSy * monScale
+        }
+    }
+
     function _alignVisualHelper(targetCenterX, targetCenterY) {
-        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
-        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
-        var anchor = LockGeometry.visualCenterToAnchor(targetCenterX, targetCenterY, pivotX ?? 0.5, pivotY ?? 0.5, w, h, rotation ?? 0.0)
+        var sz = _visualBoundingSize()
+        var anchor = LockGeometry.visualCenterToAnchor(targetCenterX, targetCenterY, pivotX ?? 0.5, pivotY ?? 0.5, sz.w, sz.h, rotation ?? 0.0)
         posX = Math.round(anchor.x)
         posY = Math.round(anchor.y)
     }
 
     function alignTopLeft() {
-        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
-        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
-        _alignVisualHelper(w / 2 + screenWidth * 0.06, h / 2 + screenHeight * 0.08)
+        var sz = _visualBoundingSize()
+        _alignVisualHelper(sz.w / 2 + screenWidth * 0.06, sz.h / 2 + screenHeight * 0.08)
     }
     function alignTopCenter() {
-        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
-        _alignVisualHelper(screenWidth / 2, h / 2 + screenHeight * 0.08)
+        var sz = _visualBoundingSize()
+        _alignVisualHelper(screenWidth / 2, sz.h / 2 + screenHeight * 0.08)
     }
     function alignTopRight() {
-        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
-        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
-        _alignVisualHelper(screenWidth - (w / 2 + screenWidth * 0.06), h / 2 + screenHeight * 0.08)
+        var sz = _visualBoundingSize()
+        _alignVisualHelper(screenWidth - (sz.w / 2 + screenWidth * 0.06), sz.h / 2 + screenHeight * 0.08)
     }
     function alignCenterLeft() {
-        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
-        _alignVisualHelper(w / 2 + screenWidth * 0.06, screenHeight / 2)
+        var sz = _visualBoundingSize()
+        _alignVisualHelper(sz.w / 2 + screenWidth * 0.06, screenHeight / 2)
     }
     function alignCenter() {
         _alignVisualHelper(screenWidth / 2, screenHeight / 2)
     }
     function alignCenterRight() {
-        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
-        _alignVisualHelper(screenWidth - (w / 2 + screenWidth * 0.06), screenHeight / 2)
+        var sz = _visualBoundingSize()
+        _alignVisualHelper(screenWidth - (sz.w / 2 + screenWidth * 0.06), screenHeight / 2)
     }
     function alignBottomLeft() {
-        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
-        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
-        _alignVisualHelper(w / 2 + screenWidth * 0.06, screenHeight - (h / 2 + screenHeight * 0.10))
+        var sz = _visualBoundingSize()
+        _alignVisualHelper(sz.w / 2 + screenWidth * 0.06, screenHeight - (sz.h / 2 + screenHeight * 0.10))
     }
     function alignBottomCenter() {
-        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
-        _alignVisualHelper(screenWidth / 2, screenHeight - (h / 2 + screenHeight * 0.10))
+        var sz = _visualBoundingSize()
+        _alignVisualHelper(screenWidth / 2, screenHeight - (sz.h / 2 + screenHeight * 0.10))
     }
     function alignBottomRight() {
-        var w = (activeContentWidth > 0 ? activeContentWidth : baseWidth) * scaleX * uniformScale
-        var h = (activeContentHeight > 0 ? activeContentHeight : baseHeight) * scaleY * uniformScale
-        _alignVisualHelper(screenWidth - (w / 2 + screenWidth * 0.06), screenHeight - (h / 2 + screenHeight * 0.10))
+        var sz = _visualBoundingSize()
+        _alignVisualHelper(screenWidth - (sz.w / 2 + screenWidth * 0.06), screenHeight - (sz.h / 2 + screenHeight * 0.10))
     }
 
     function resetTransform() {

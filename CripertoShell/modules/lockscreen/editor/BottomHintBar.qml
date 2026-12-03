@@ -794,12 +794,14 @@ Item {
                     if (!root.stateRef) return ""
                     var lw = Math.round(root.stateRef.screenWidth)
                     var lh = Math.round(root.stateRef.screenHeight)
-                    var fit = LockGeometry.getScreenScaleFactors(lw, lh, root.stateRef.refWidth, root.stateRef.refHeight).fitMin
+                    var sc = Math.max(0.5, Math.min(3.0, Number(root.stateRef.previewScale) || 1.0))
+                    var fit = LockGeometry.getScreenScaleFactors(lw, lh, root.stateRef.refWidth, root.stateRef.refHeight, sc).fitMin
                     var fitTxt = Number(fit).toFixed(2).replace(/\.?0+$/, "")
+                    var visTxt = (Math.abs(sc - 1.0) > 0.005) ? (" (" + Number(fit * sc).toFixed(2).replace(/\.?0+$/, "") + "×)") : ""
                     return I18n.t("lockscreen.editor.res.effective_fit_fmt", "Logical: %1 × %2 px · Fit: %3×")
                         .replace("%1", String(lw))
                         .replace("%2", String(lh))
-                        .replace("%3", fitTxt)
+                        .replace("%3", fitTxt + visTxt)
                 }
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 9 }
