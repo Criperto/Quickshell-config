@@ -49,7 +49,16 @@ Item {
         return "/etc/xdg"
     }
     readonly property string presetsDir: root._configDir + "/cripertoshell/presets/lockscreens"
-    readonly property string fallbackPresetsDir: root._configDir + "/quickshell/CripertoShell/modules/lockscreen/presets"
+    readonly property string fallbackPresetsDir: {
+        var sd = (typeof Quickshell !== "undefined" && Quickshell.shellDir)
+            ? String(Quickshell.shellDir).replace(/^file:\/\//, "").replace(/\/+$/, "")
+            : ""
+        if (sd !== "") {
+            if (sd.endsWith("/modules/lockscreen")) return sd + "/presets"
+            return sd + "/modules/lockscreen/presets"
+        }
+        return root._configDir + "/quickshell/CripertoShell/modules/lockscreen/presets"
+    }
     readonly property string lockscreenConfPath: root._configDir + "/cripertoshell/lockscreen.conf"
     readonly property string activePresetSymlink: root.presetsDir + "/active.json"
     property var availablePresets: []
@@ -494,6 +503,30 @@ Item {
     function openMaskLightbox(url, title) {}
     function closeMaskLightbox() {}
 
+    function _buildLoadCandidates(rawName, includeActiveSymlink) {
+        var name = PresetSanitizer.isValidPresetName(rawName) ? rawName.trim() : "default"
+        var raw = []
+        if (includeActiveSymlink) {
+            raw.push(root.activePresetSymlink)
+        }
+        if (PresetSanitizer.isBuiltinPresetName(name)) {
+            raw.push(root.fallbackPresetsDir + "/" + name + ".json")
+            raw.push(root.presetsDir + "/" + name + ".json")
+        } else {
+            raw.push(root.presetsDir + "/" + name + ".json")
+            raw.push(root.fallbackPresetsDir + "/" + name + ".json")
+        }
+        raw.push(root.presetsDir + "/default.json")
+        raw.push(root.fallbackPresetsDir + "/default.json")
+        var list = []
+        for (var i = 0; i < raw.length; i++) {
+            if (raw[i] && list.indexOf(raw[i]) === -1) {
+                list.push(raw[i])
+            }
+        }
+        return list
+    }
+
     // Carga Reactiva del Preset Activo (FileView)
     function loadPreset(name) {
         var rawName = name || (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset ? LockscreenConfig.activePreset : "default")
@@ -501,8 +534,11 @@ Item {
         if (root.activePresetName !== pName) {
             root.activePresetName = pName
         }
+        var list = root._buildLoadCandidates(pName, false)
+        root._loadCandidates = list
         root._loadStage = 0
-        var newPath = root.presetsDir + "/" + pName + ".json"
+        if (list.length === 0) return
+        var newPath = list[0]
         LockBenchmark.log("LockscreenState", "Loading preset '" + pName + "' from " + newPath)
         if (presetFileView.path === newPath) {
             presetFileView.reload()
@@ -514,18 +550,30 @@ Item {
     property bool _confLoadedOnce: false
     property bool _confReloadPending: false
     property bool _presetLoadedOnce: false
+    property string _confActivePreset: ""
+
+    Connections {
+        target: (typeof LockscreenConfig !== "undefined") ? LockscreenConfig : null
+        function onPresetApplied(name) {
+            if (root.enabled && name && name !== "") {
+                root.loadPreset(name)
+            }
+        }
+    }
 
     FileView {
         id: lockscreenConfFile
-        path: root.lockscreenConfPath
+        path: root.enabled ? root.lockscreenConfPath : ""
         preload: true
         watchChanges: true
         printErrors: false
         onFileChanged: {
+            if (!root.enabled) return
             root._confReloadPending = true
             reload()
         }
         onLoaded: {
+            if (!root.enabled) return
             var txt = text()
             var isRuntimeChange = root._confReloadPending
             root._confReloadPending = false
@@ -534,6 +582,7 @@ Item {
                 var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)
                 if (m && m[1]) {
                     var act = m[1].trim().replace(/^['"]|['"]$/g, "")
+                    root._confActivePreset = act
                     if (act !== "" && act !== root.activePresetName) {
                         if (isRuntimeChange || root._presetLoadedOnce || presetFileView.path !== root.activePresetSymlink) {
                             LockBenchmark.log("LockscreenState", "lockscreen.conf parsed: activePreset is '" + act + "'")
@@ -550,16 +599,17 @@ Item {
     }
 
     property int _loadStage: 0
+    property var _loadCandidates: []
     function _tryNextPreset(reason) {
-        var name = root.activePresetName || "default"
-        var list = [root.activePresetSymlink,
-                    root.presetsDir + "/" + name + ".json",
-                    root.fallbackPresetsDir + "/" + name + ".json",
-                    root.presetsDir + "/default.json",
-                    root.fallbackPresetsDir + "/default.json"]
-        // quitar duplicados consecutivos
-        list = list.filter(function(p, i) { return i === 0 || p !== list[i - 1] })
+        var list = (root._loadCandidates && root._loadCandidates.length > 0)
+            ? root._loadCandidates
+            : root._buildLoadCandidates(root.activePresetName || "default", true)
+        root._loadCandidates = list
+        var curPath = presetFileView.path
         root._loadStage++
+        while (root._loadStage < list.length && list[root._loadStage] === curPath) {
+            root._loadStage++
+        }
         if (root._loadStage >= list.length) {
             console.warn("[LockscreenState] Ningún preset válido (" + reason + "); UI mínima de respaldo")
             root.objects = []
@@ -576,8 +626,9 @@ Item {
         preload: true
         watchChanges: true
         printErrors: false
-        onFileChanged: reload()
+        onFileChanged: if (root.enabled) reload()
         onLoaded: {
+            if (!root.enabled) return
             var txt = text()
             if (!txt || txt.trim() === "") {
                 root._tryNextPreset("archivo vacío o no encontrado: " + path)
@@ -586,8 +637,16 @@ Item {
             try {
                 var parsed = JSON.parse(txt)
                 if (parsed && Array.isArray(parsed.objects)) {
+                    if (presetFileView.path === root.activePresetSymlink &&
+                            root._confLoadedOnce &&
+                            PresetSanitizer.isBuiltinPresetName(root._confActivePreset) &&
+                            parsed.name !== root._confActivePreset) {
+                        root.loadPreset(root._confActivePreset)
+                        return
+                    }
                     PresetSanitizer.migratePreset(parsed)
                     root._loadStage = 0
+                    root._loadCandidates = []
                     root._presetLoadedOnce = true
                     root.schemaVersion = Number(parsed.schemaVersion) || 1
                     root.refWidth = (Number(parsed.refWidth) > 0) ? Number(parsed.refWidth) : 1920

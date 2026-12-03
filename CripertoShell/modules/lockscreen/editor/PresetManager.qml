@@ -386,7 +386,7 @@ Item {
         onExited: code => {
             var pName = checkPresetExistsProc.presetToCheck
             if (!PresetSanitizer.isValidPresetName(pName)) return
-            var target = (code === 0) ? (pName + ".json") : (root.fallbackPresetsDir + "/" + pName + ".json")
+            var target = (!PresetSanitizer.isBuiltinPresetName(pName) && code === 0) ? (pName + ".json") : (root.fallbackPresetsDir + "/" + pName + ".json")
             applySymlinkProc.command = ["ln", "-sf", "--", target, root.presetsDir + "/active.json"]
             applySymlinkProc.running = false
             applySymlinkProc.running = true
