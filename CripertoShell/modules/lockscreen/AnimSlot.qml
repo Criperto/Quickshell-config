@@ -68,8 +68,12 @@ Item {
                     LockAnimSlots.animTick++
                 }
             }
+            if (!animVal.running) {
+                slot.slotTick++
+            }
         }
         onValueChanged: {
+            slot.slotTick++
             if (typeof LockAnimSlots !== "undefined" && animVal.running) {
                 LockAnimSlots.animTick++
             }
@@ -84,4 +88,6 @@ Item {
 
     readonly property alias value: animVal.value
     readonly property alias running: animVal.running
+    readonly property bool isSpring: Boolean(motion && motion.kind === "spring")
+    property int slotTick: 0
 }
