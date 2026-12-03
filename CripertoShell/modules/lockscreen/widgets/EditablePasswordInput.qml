@@ -213,7 +213,7 @@ WidgetWrapper {
             },
             Translate {
                 id: shakeTranslate
-                x: root._shakeRawX * root.minScale
+                x: visualContainer._shakeRawX * root.minScale
             }
         ]
         property real _shakeRawX: 0
@@ -259,21 +259,20 @@ WidgetWrapper {
             anchors.fill: parent
             active: root.visible && root.objLiquidGlassEnabled && !LockEnv.gamemodeActive && (root.sharedWallpaperGlassSource !== null || root.wallpaperItem !== null)
             sourceComponent: LockLiquidGlass {
-                readonly property real minScale: Math.min(root.effScaleX, root.effScaleY)
                 anchors.fill: parent
                 shapeMode: 0.0
-                radiusTopLeft: Math.round(12 * minScale)
-                radiusTopRight: Math.round(12 * minScale)
-                radiusBottomRight: Math.round(12 * minScale)
-                radiusBottomLeft: Math.round(12 * minScale)
+                radiusTopLeft: Math.round(12 * root.minScale)
+                radiusTopRight: Math.round(12 * root.minScale)
+                radiusBottomRight: Math.round(12 * root.minScale)
+                radiusBottomLeft: Math.round(12 * root.minScale)
                 sharedSource: root.sharedWallpaperGlassSource
                 wallpaperItem: root.wallpaperItem
                 centerPos: Qt.point(root.objPosX, root.objPosY)
                 screenSize: Qt.size(root.screenWidth, root.screenHeight)
                 rotation: root.objRotation
 
-                bezel: Math.max(1.0, root.objLiquidBezel * minScale)
-                thickness: root.objLiquidThickness * minScale
+                bezel: Math.max(1.0, root.objLiquidBezel * root.minScale)
+                thickness: root.objLiquidThickness * root.minScale
                 ior: root.objLiquidIor
                 dispersion: root.objLiquidDispersion
                 frost: root.objLiquidFrost
