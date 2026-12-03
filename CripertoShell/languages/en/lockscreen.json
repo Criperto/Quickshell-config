@@ -410,7 +410,9 @@
       "builtin_default_name": "Modern (Default)",
       "builtin_liquidglass_name": "Liquid Glass",
       "builtin_classic_name": "Classic",
-      "clone_editable_btn": "Save Editable Copy"
+      "clone_editable_btn": "Save Editable Copy",
+      "msg_cloned_saved": "Default preset cloned with your changes as '%1'!",
+      "clone_save_changes_btn": "Clone & Save Changes"
     },
     "wpop": {
       "clock_24_n": "24h Clock",

@@ -409,7 +409,9 @@
       "builtin_default_name": "Современный (по умолчанию)",
       "builtin_liquidglass_name": "Liquid Glass",
       "builtin_classic_name": "Классический",
-      "clone_editable_btn": "Сохранить копию для правки"
+      "clone_editable_btn": "Сохранить копию для правки",
+      "msg_cloned_saved": "Стандартный пресет клонирован с изменениями как '%1'!",
+      "clone_save_changes_btn": "Клонировать и сохранить"
     },
     "wpop": {
       "clock_24_n": "Часы 24ч",

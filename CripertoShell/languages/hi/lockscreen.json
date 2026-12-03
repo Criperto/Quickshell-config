@@ -410,7 +410,9 @@
       "builtin_default_name": "मॉडर्न (डिफ़ॉल्ट)",
       "builtin_liquidglass_name": "लिक्विड ग्लास",
       "builtin_classic_name": "क्लासिक",
-      "clone_editable_btn": "संपादन योग्य प्रति सहेजें"
+      "clone_editable_btn": "संपादन योग्य प्रति सहेजें",
+      "msg_cloned_saved": "डिफ़ॉल्ट प्रीसेट आपके बदलावों के साथ '%1' के रूप में क्लोन हुआ!",
+      "clone_save_changes_btn": "क्लोन करें और सहेजें"
     },
     "wpop": {
       "clock_24_n": "24घंटे घड़ी",

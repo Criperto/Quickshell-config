@@ -409,7 +409,9 @@
       "builtin_default_name": "Modern (Standard)",
       "builtin_liquidglass_name": "Liquid Glass",
       "builtin_classic_name": "Klassisch",
-      "clone_editable_btn": "Bearbeitbare Kopie speichern"
+      "clone_editable_btn": "Bearbeitbare Kopie speichern",
+      "msg_cloned_saved": "Standard-Preset mit Änderungen als '%1' geklont!",
+      "clone_save_changes_btn": "Klonen & Speichern"
     },
     "wpop": {
       "clock_24_n": "24h-Uhr",
