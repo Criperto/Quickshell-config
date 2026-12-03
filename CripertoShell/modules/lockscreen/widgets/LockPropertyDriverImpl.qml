@@ -190,6 +190,9 @@ Item {
     readonly property bool _exprUsesSecond: Boolean(expression && (expression.indexOf("second") !== -1 || expression.indexOf("Second") !== -1 || expression.indexOf("dayProgress") !== -1))
     readonly property bool _exprUsesAudio: Boolean(expression && /\b(?:audioPeak|audioBand|audioBands)\b/i.test(expression))
     readonly property bool _exprUsesAnimSlot: Boolean(expression && /\b(?:anim|morph)\s*\(/i.test(expression))
+    readonly property var _animSlotDescs: (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined")
+        ? LockAnimSlots.extractSlotDescriptors(driver.expression)
+        : []
     readonly property bool _exprUsesContTime: Boolean(expression && /(?:\b(?:t|millisecond|millis|time)\b|\b(?:wave|pingpong|saw|triangle|stagger)\s*\(|\btime(?:Second|Minute|Hour|Hour24)\s*\(\s*(?:true|1)\s*\))/i.test(expression))
     readonly property bool _exprUsesProp: Boolean(expression && /\bprop\s*\(/i.test(expression))
 
@@ -202,7 +205,6 @@ Item {
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
-        var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         return num(compiled.follow.args[0], baseValue)
     }
@@ -404,7 +406,6 @@ Item {
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
-        var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         var argStr = whenConditionSatisfied ? compiled.whenToken.args[1] : compiled.whenToken.args[2]
         return num(argStr, baseValue)
@@ -672,7 +673,6 @@ Item {
         var _s = (_exprUsesSecond && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.secondRevision : 0
         var _au = (_exprUsesAudio && typeof LockExpressionEngine !== "undefined") ? LockExpressionEngine.audioRevision : 0
         var _ct = _exprUsesContTime ? LockEnv.t : 0
-        var _a = (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
         var _pr = (_exprUsesProp && typeof LockElementRegistry !== "undefined") ? (LockElementRegistry.interactionRevision + LockElementRegistry.registryRevision) : 0
         var r = LockExpressionEngine.evalNode(expression, driver.evalContext)
         return (typeof r === "number" && isFinite(r)) ? r : baseValue
@@ -901,7 +901,7 @@ Item {
 
     readonly property bool isAnimating: {
         if (!hasTokens) return false
-        if (hasMathFuncToken && typeof LockAnimSlots !== "undefined" && LockAnimSlots.hasActiveAnimations) return true
+        if (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined" && LockAnimSlots.areDescsAnimating(driver._animSlotDescs, driver.scopeId || "@", driver.objId, driver.screenName)) return true
         if (hasFollowToken && followAnimLoader.item && followAnimLoader.item.running) return true
         if (hasOnceToken && (isOnceSpring ? (onceSpringLoader.item && onceSpringLoader.item.running) : onceAnim.running)) return true
         if ((hasHoverToken || hasPressToken) && interactiveAnimLoader.item && interactiveAnimLoader.item.running) return true
@@ -920,7 +920,7 @@ Item {
 
     readonly property bool isSpringActive: {
         if (!hasTokens) return false
-        if (hasMathFuncToken && typeof LockAnimSlots !== "undefined" && LockAnimSlots.hasActiveAnimations) return true
+        if (_exprUsesAnimSlot && typeof LockAnimSlots !== "undefined" && LockAnimSlots.areDescsSpringAnimating(driver._animSlotDescs, driver.scopeId || "@", driver.objId, driver.screenName)) return true
         if (hasFollowToken && followAnimLoader.item && followAnimLoader.item.isSpring && followAnimLoader.item.running) return true
         if (hasOnceToken && isOnceSpring && onceSpringLoader.item && onceSpringLoader.item.running) return true
         if ((hasHoverToken || hasPressToken) && interactiveAnimLoader.item && interactiveAnimLoader.item.isSpring && interactiveAnimLoader.item.running) return true

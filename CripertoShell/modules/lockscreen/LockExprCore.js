@@ -7,6 +7,7 @@
  */
 
 var _astCache = new Map();
+var _slotDescCache = new Map();
 var _MAX_CACHE_SIZE = 2000;
 var _warnedIdentifiers = new Set();
 var _warnedSyntax = new Set();
@@ -535,6 +536,169 @@ function nodeToString(node) {
         default:
             return "";
     }
+}
+
+/**
+ * Normaliza una condición booleana usando el AST para unificar claves de AnimSlot.
+ */
+function normalizeConditionStr(condStr) {
+    var trimmed = (condStr || "").trim();
+    if (trimmed === "") return "";
+    var ast = parse(trimmed);
+    return ast ? nodeToString(ast).trim() : trimmed;
+}
+
+function normalizeMotionStr(rawMotion) {
+    var m = (rawMotion !== undefined && rawMotion !== null) ? String(rawMotion).trim() : "spring";
+    if (!m) m = "spring";
+    if ((m.startsWith('"') && m.endsWith('"')) || (m.startsWith("'") && m.endsWith("'"))) {
+        m = m.slice(1, -1).trim();
+    }
+    return m.replace(/\s+/g, "") || "spring";
+}
+
+function extractFnCalls(str, fnName) {
+    if (!str || typeof str !== "string") return [];
+    var prefix = fnName + "(";
+    var calls = [];
+    var idx = 0;
+    while (idx < str.length) {
+        var matchIdx = str.indexOf(prefix, idx);
+        if (matchIdx === -1) break;
+        if (matchIdx > 0 && /[a-zA-Z0-9_]/.test(str[matchIdx - 1])) {
+            idx = matchIdx + prefix.length;
+            continue;
+        }
+        var start = matchIdx + prefix.length;
+        var depth = 1;
+        var inQuote = null;
+        var end = -1;
+        for (var i = start; i < str.length; i++) {
+            var c = str[i];
+            if (inQuote) {
+                if (c === inQuote && str[i - 1] !== "\\") inQuote = null;
+            } else if (c === '"' || c === "'") {
+                inQuote = c;
+            } else if (c === "(") {
+                depth++;
+            } else if (c === ")") {
+                depth--;
+                if (depth === 0) {
+                    end = i;
+                    break;
+                }
+            }
+        }
+        if (end !== -1) {
+            var inner = str.slice(start, end).trim();
+            calls.push(inner);
+            var nested = extractFnCalls(inner, fnName);
+            for (var n = 0; n < nested.length; n++) {
+                calls.push(nested[n]);
+            }
+            idx = end + 1;
+        } else {
+            break;
+        }
+    }
+    return calls;
+}
+
+function splitTopLevelArgs(inner) {
+    var args = [];
+    var depth = 0;
+    var inQuote = null;
+    var cur = "";
+    for (var i = 0; i < inner.length; i++) {
+        var c = inner[i];
+        if (inQuote) {
+            if (c === inQuote && inner[i - 1] !== "\\") inQuote = null;
+            cur += c;
+        } else if (c === '"' || c === "'") {
+            inQuote = c;
+            cur += c;
+        } else if (c === "(") {
+            depth++;
+            cur += c;
+        } else if (c === ")") {
+            depth--;
+            cur += c;
+        } else if (depth === 0 && c === ",") {
+            args.push(cur.trim());
+            cur = "";
+        } else {
+            cur += c;
+        }
+    }
+    if (cur.trim() !== "") {
+        args.push(cur.trim());
+    }
+    return args;
+}
+
+function _parseDelayConst(rawDelay) {
+    if (rawDelay === undefined || rawDelay === null || rawDelay === "") return 0;
+    var s = String(rawDelay).trim();
+    if (/^-?\d+(?:\.\d+)?$/.test(s)) return Math.round(Number(s)) || 0;
+    var ast = parse(s);
+    if (ast) {
+        var v = evaluate(ast, makeContext({}, null));
+        if (typeof v === "number" && isFinite(v)) return Math.round(v) || 0;
+    }
+    return parseInt(s) || 0;
+}
+
+function extractSlotDescriptors(exprStr) {
+    if (!exprStr || typeof exprStr !== "string") return [];
+    var hit = _slotDescCache.get(exprStr);
+    if (hit !== undefined) return hit;
+
+    var descs = [];
+    var seen = Object.create(null);
+
+    function pushDesc(rawCond, rawMotion, rawDelay) {
+        var condNorm = normalizeConditionStr(rawCond);
+        if (!condNorm) return;
+        var normMotion = normalizeMotionStr(rawMotion);
+        var delayMsVal = _parseDelayConst(rawDelay);
+        var sig = condNorm + "|" + normMotion + "|" + delayMsVal;
+        if (!seen[sig]) {
+            seen[sig] = true;
+            descs.push({
+                cond: condNorm,
+                normMotion: normMotion,
+                delayMs: delayMsVal
+            });
+        }
+    }
+
+    var calls = extractFnCalls(exprStr, "anim");
+    for (var c = 0; c < calls.length; c++) {
+        var parsedArgs = splitTopLevelArgs(calls[c]);
+        if (parsedArgs.length === 0) continue;
+        pushDesc(
+            parsedArgs[0],
+            parsedArgs.length > 1 ? parsedArgs[1] : "spring",
+            parsedArgs.length > 2 ? parsedArgs[2] : 0
+        );
+    }
+
+    var morphCalls = extractFnCalls(exprStr, "morph");
+    for (var mc = 0; mc < morphCalls.length; mc++) {
+        var mArgs = splitTopLevelArgs(morphCalls[mc]);
+        if (mArgs.length < 3) continue;
+        pushDesc(
+            mArgs[0],
+            mArgs.length > 3 ? mArgs[3] : "spring",
+            mArgs.length > 4 ? mArgs[4] : 0
+        );
+    }
+
+    if (_slotDescCache.size >= _MAX_CACHE_SIZE) {
+        _slotDescCache.delete(_slotDescCache.keys().next().value);
+    }
+    _slotDescCache.set(exprStr, descs);
+    return descs;
 }
 
 /**

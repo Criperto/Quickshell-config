@@ -589,6 +589,10 @@ Item {
         return LockExprCore.evalNode(nodeOrStr, contextObj, engine)
     }
 
+    function normalizeConditionStr(condStr) {
+        return LockExprCore.normalizeConditionStr(condStr)
+    }
+
     function hasState(name, scopeId) {
         return (typeof LockStateStore !== "undefined") ? LockStateStore.has(name, scopeId) : false
     }

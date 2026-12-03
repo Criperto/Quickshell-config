@@ -3,23 +3,102 @@ import QtQuick
 import CripertoShell 1.0
 import "."
 import "widgets"
+import "LockExprCore.js" as LockExprCore
 
 Item {
     id: animSlots
 
     // Map: key -> AnimSlot item
-    property var slotsByKey: ({})
+    readonly property var slotsByKey: ({})
 
     property int animTick: 0
     property int runningCount: 0
     readonly property bool hasActiveAnimations: runningCount > 0
+    property int slotsRevision: 0
 
     Component {
         id: animSlotComponent
         AnimSlot {}
     }
 
-    property var _ctxByKey: ({})
+    // Estado interno mutable almacenado fuera de propiedades QML con señal NOTIFY
+    // para no disparar re-evaluaciones ni binding loops al encolar slots perezosos.
+    readonly property var _internal: ({
+        ctxByKey: {},
+        pendingLazy: {},
+        lazyFlushScheduled: false,
+        slotsRevPending: false
+    })
+
+    function _bumpSlotsRevision() {
+        animSlots._internal.slotsRevPending = false
+        animSlots.slotsRevision++
+    }
+
+    function _scheduleSlotsRevisionBump() {
+        if (!animSlots._internal.slotsRevPending) {
+            animSlots._internal.slotsRevPending = true
+            Qt.callLater(animSlots._bumpSlotsRevision)
+        }
+    }
+
+    function _flushLazySlots() {
+        animSlots._internal.lazyFlushScheduled = false
+        var pending = animSlots._internal.pendingLazy
+        var keys = Object.keys(pending)
+        if (keys.length === 0) return
+        animSlots._internal.pendingLazy = ({})
+        var createdAny = false
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i]
+            var entry = pending[k]
+            if (!entry || animSlots.slotsByKey[k]) continue
+            var resolvedMotion = LockExpressionEngine.resolveEasing(entry.normMotion, "anim")
+            if (resolvedMotion && resolvedMotion.kind === "spring") {
+                resolvedMotion.epsilon = Math.min(0.0015, resolvedMotion.epsilon || 0.0015)
+            }
+            if (createSlot(k, entry.cond, resolvedMotion, entry.delayMs, entry.scopeId, entry.scopedSnap)) {
+                createdAny = true
+            }
+        }
+        if (createdAny) {
+            animSlots.slotsRevision++
+        }
+    }
+
+    function _scheduleLazySlot(slotKey, normCond, normMotion, delayMsVal, scopeId, scopedSnap) {
+        if (!animSlots._internal.pendingLazy[slotKey]) {
+            animSlots._internal.pendingLazy[slotKey] = {
+                cond: normCond,
+                normMotion: normMotion,
+                delayMs: delayMsVal,
+                scopeId: scopeId,
+                scopedSnap: scopedSnap
+            }
+        }
+        if (!animSlots._internal.lazyFlushScheduled) {
+            animSlots._internal.lazyFlushScheduled = true
+            Qt.callLater(animSlots._flushLazySlots)
+        }
+    }
+
+    function _normalizeCond(condStr) {
+        return LockExprCore.normalizeConditionStr(condStr)
+    }
+
+    function _normalizeMotion(rawMotion) {
+        return LockExprCore.normalizeMotionStr(rawMotion)
+    }
+
+    function _buildSlotKey(scopeId, condNorm, normMotion, delayMsVal, extraCtx) {
+        var sId = scopeId || "@"
+        var isInstScoped = Boolean(extraCtx && _reScopedCond.test(condNorm))
+        var instKey = isInstScoped
+            ? (String(extraCtx.objId || extraCtx.elementId || extraCtx.stableObjId || "") + "@" + String(extraCtx.screenName || ""))
+            : ""
+        var d = parseInt(delayMsVal) || 0
+        return (instKey ? (sId + "#" + instKey) : sId) + "|" + condNorm + "|" + normMotion + "|" + d
+    }
 
     function _cloneCtx(ctx) {
         if (!ctx) return null
@@ -62,7 +141,7 @@ Item {
         })
         if (slot) {
             animSlots.slotsByKey[slotKey] = slot
-            animSlots._ctxByKey[slotKey] = extraCtxVal || null
+            animSlots._internal.ctxByKey[slotKey] = extraCtxVal || null
         }
         return slot
     }
@@ -70,129 +149,51 @@ Item {
     readonly property var _reScopedCond: /\b(?:isHovered|isPressed|isWidgetHovered|isWidgetPressed|isPortrait|screenW|screenH|surfaceW|surfaceH|aspectRatio|isFocusedScreen|baseValue)\b/
 
     function getOrCreateValue(scopeId, condStr, rawMotion, delayMs, extraCtx) {
-        var normMotion = (rawMotion || "spring").trim()
-        if ((normMotion.startsWith('"') && normMotion.endsWith('"')) || (normMotion.startsWith("'") && normMotion.endsWith("'"))) {
-            normMotion = normMotion.slice(1, -1).trim()
-        }
-        normMotion = normMotion.replace(/\s+/g, "")
-        var normCond = (condStr || "").trim()
+        var normMotion = _normalizeMotion(rawMotion)
+        var normCond = _normalizeCond(condStr)
+        if (!normCond) return undefined
         var d = parseInt(delayMs) || 0
         var sId = scopeId || "@"
         var isInstScoped = Boolean(extraCtx && _reScopedCond.test(normCond))
-        var instKey = isInstScoped
-            ? (String(extraCtx.objId || extraCtx.elementId || "") + "@" + String(extraCtx.screenName || ""))
-            : ""
-        var slotKey = (instKey ? (sId + "#" + instKey) : sId) + "|" + normCond + "|" + normMotion + "|" + d
+        var slotKey = _buildSlotKey(sId, normCond, normMotion, d, extraCtx)
 
         var slot = animSlots.slotsByKey[slotKey]
         if (slot) {
-            if (isInstScoped && !_sameCtx(animSlots._ctxByKey[slotKey], extraCtx)) {
-                animSlots._ctxByKey[slotKey] = _cloneCtx(extraCtx)
+            if (isInstScoped && !_sameCtx(animSlots._internal.ctxByKey[slotKey], extraCtx)) {
+                animSlots._internal.ctxByKey[slotKey] = _cloneCtx(extraCtx)
                 var capturedSlot = slot
                 var capturedKey = slotKey
                 Qt.callLater(function() {
                     if (capturedSlot && animSlots && animSlots.slotsByKey[capturedKey] === capturedSlot) {
-                        capturedSlot.extraCtx = animSlots._ctxByKey[capturedKey] || null
+                        capturedSlot.extraCtx = animSlots._internal.ctxByKey[capturedKey] || null
                     }
                 })
             }
             return slot.value
         }
 
-        var resolvedMotion = LockExpressionEngine.resolveEasing(normMotion, "anim")
-        if (resolvedMotion && resolvedMotion.kind === "spring") {
-            resolvedMotion.epsilon = Math.min(0.0015, resolvedMotion.epsilon || 0.0015)
-        }
+        // Suscribirse a slotsRevision únicamente mientras el slot se materializa fuera del binding
+        // para evitar llamar component.createObject() síncronamente dentro de una evaluación QML.
+        var _sr = animSlots.slotsRevision
         var scopedSnap = isInstScoped ? _cloneCtx(extraCtx) : null
-        slot = createSlot(slotKey, normCond, resolvedMotion, d, sId, scopedSnap)
-        return slot ? slot.value : 0.0
+        _scheduleLazySlot(slotKey, normCond, normMotion, d, sId, scopedSnap)
+        return undefined
     }
 
     function extractFnCalls(str, fnName) {
-        if (!str || typeof str !== "string") return []
-        var prefix = fnName + "("
-        var calls = []
-        var idx = 0
-        while (idx < str.length) {
-            var matchIdx = str.indexOf(prefix, idx)
-            if (matchIdx === -1) break
-            if (matchIdx > 0 && /[a-zA-Z0-9_]/.test(str[matchIdx - 1])) {
-                idx = matchIdx + prefix.length
-                continue
-            }
-            var start = matchIdx + prefix.length
-            var depth = 1
-            var inQuote = null
-            var end = -1
-            for (var i = start; i < str.length; i++) {
-                var c = str[i]
-                if (inQuote) {
-                    if (c === inQuote && str[i - 1] !== '\\') inQuote = null
-                } else if (c === '"' || c === "'") {
-                    inQuote = c
-                } else if (c === '(') {
-                    depth++
-                } else if (c === ')') {
-                    depth--
-                    if (depth === 0) {
-                        end = i
-                        break
-                    }
-                }
-            }
-            if (end !== -1) {
-                var inner = str.slice(start, end).trim()
-                calls.push(inner)
-                var nested = extractFnCalls(inner, fnName)
-                for (var n = 0; n < nested.length; n++) {
-                    calls.push(nested[n])
-                }
-                idx = end + 1
-            } else {
-                break
-            }
-        }
-        return calls
+        return LockExprCore.extractFnCalls(str, fnName)
     }
 
     function extractAnimCalls(str) {
-        return extractFnCalls(str, "anim")
+        return LockExprCore.extractFnCalls(str, "anim")
     }
 
     function extractMorphCalls(str) {
-        return extractFnCalls(str, "morph")
+        return LockExprCore.extractFnCalls(str, "morph")
     }
 
     function splitTopLevelArgs(inner) {
-        var args = []
-        var depth = 0
-        var inQuote = null
-        var cur = ""
-        for (var i = 0; i < inner.length; i++) {
-            var c = inner[i]
-            if (inQuote) {
-                if (c === inQuote && inner[i - 1] !== '\\') inQuote = null
-                cur += c
-            } else if (c === '"' || c === "'") {
-                inQuote = c
-                cur += c
-            } else if (c === '(') {
-                depth++
-                cur += c
-            } else if (c === ')') {
-                depth--
-                cur += c
-            } else if (depth === 0 && c === ',') {
-                args.push(cur.trim())
-                cur = ""
-            } else {
-                cur += c
-            }
-        }
-        if (cur.trim() !== "") {
-            args.push(cur.trim())
-        }
-        return args
+        return LockExprCore.splitTopLevelArgs(inner)
     }
 
     function getScopeIdForObject(obj, objectsMap) {
@@ -212,28 +213,64 @@ Item {
         return "@"
     }
 
-    function _registerScanSlot(foundMap, scopeId, rawCond, rawMotionArg, rawDelay) {
-        var condNorm = (rawCond || "").trim()
-        if (!condNorm || _reScopedCond.test(condNorm)) return
-        var rawMotion = (rawMotionArg !== undefined && rawMotionArg !== null) ? String(rawMotionArg).trim() : "spring"
-        if (!rawMotion) rawMotion = "spring"
-        if ((rawMotion.startsWith('"') && rawMotion.endsWith('"')) || (rawMotion.startsWith("'") && rawMotion.endsWith("'"))) {
-            rawMotion = rawMotion.slice(1, -1).trim()
+    function extractSlotDescriptors(exprStr) {
+        return LockExprCore.extractSlotDescriptors(exprStr)
+    }
+
+    function _lookupSlotForDesc(desc, scopeId, ctxStub) {
+        if (!desc || !desc.cond) return null
+        var slotKey = _buildSlotKey(scopeId, desc.cond, desc.normMotion, desc.delayMs, ctxStub)
+        return animSlots.slotsByKey[slotKey] || null
+    }
+
+    function areDescsAnimating(descs, scopeId, objId, screenName) {
+        var _sr = animSlots.slotsRevision
+        if (!descs || descs.length === 0) return false
+        var ctxStub = { objId: objId || "", screenName: screenName || "" }
+        for (var i = 0; i < descs.length; i++) {
+            var slot = _lookupSlotForDesc(descs[i], scopeId, ctxStub)
+            if (slot && slot.running) return true
         }
-        var normMotion = rawMotion.replace(/\s+/g, "")
-        var delayMsVal = parseInt(String(rawDelay || "0").trim()) || 0
-        var slotKey = scopeId + "|" + condNorm + "|" + normMotion + "|" + delayMsVal
+        return false
+    }
+
+    function areDescsSpringAnimating(descs, scopeId, objId, screenName) {
+        var _sr = animSlots.slotsRevision
+        if (!descs || descs.length === 0) return false
+        var ctxStub = { objId: objId || "", screenName: screenName || "" }
+        for (var i = 0; i < descs.length; i++) {
+            var slot = _lookupSlotForDesc(descs[i], scopeId, ctxStub)
+            if (slot && slot.isSpring && slot.running) return true
+        }
+        return false
+    }
+
+    function descsTick(descs, scopeId, objId, screenName) {
+        var _sr = animSlots.slotsRevision
+        if (!descs || descs.length === 0) return 0
+        var ctxStub = { objId: objId || "", screenName: screenName || "" }
+        var acc = 0
+        for (var i = 0; i < descs.length; i++) {
+            var slot = _lookupSlotForDesc(descs[i], scopeId, ctxStub)
+            if (slot) acc += slot.slotTick
+        }
+        return acc
+    }
+
+    function _registerScanDesc(foundMap, scopeId, desc) {
+        if (!desc || !desc.cond || _reScopedCond.test(desc.cond)) return
+        var slotKey = _buildSlotKey(scopeId, desc.cond, desc.normMotion, desc.delayMs, null)
 
         if (!foundMap[slotKey]) {
-            var resolvedMotion = LockExpressionEngine.resolveEasing(normMotion, "anim")
+            var resolvedMotion = LockExpressionEngine.resolveEasing(desc.normMotion, "anim")
             if (resolvedMotion && resolvedMotion.kind === "spring") {
                 resolvedMotion.epsilon = Math.min(0.0015, resolvedMotion.epsilon || 0.0015)
             }
             foundMap[slotKey] = {
                 key: slotKey,
-                cond: condNorm,
+                cond: desc.cond,
                 motion: resolvedMotion,
-                delayMs: delayMsVal,
+                delayMs: desc.delayMs,
                 scopeId: scopeId
             }
         }
@@ -279,50 +316,33 @@ Item {
             }
 
             for (var k = 0; k < exprStrings.length; k++) {
-                var sExpr = exprStrings[k]
-
-                // anim(...)
-                var calls = extractAnimCalls(sExpr)
-                for (var c = 0; c < calls.length; c++) {
-                    var parsedArgs = splitTopLevelArgs(calls[c])
-                    if (parsedArgs.length === 0) continue
-                    _registerScanSlot(
-                        foundMap,
-                        scopeId,
-                        parsedArgs[0],
-                        parsedArgs.length > 1 ? parsedArgs[1] : "spring",
-                        parsedArgs.length > 2 ? parsedArgs[2] : 0
-                    )
-                }
-
-                // morph(cond, fromVal, toVal, [motion], [delay])
-                var morphCalls = extractMorphCalls(sExpr)
-                for (var mc = 0; mc < morphCalls.length; mc++) {
-                    var mArgs = splitTopLevelArgs(morphCalls[mc])
-                    if (mArgs.length < 3) continue
-                    _registerScanSlot(
-                        foundMap,
-                        scopeId,
-                        mArgs[0],
-                        mArgs.length > 3 ? mArgs[3] : "spring",
-                        mArgs.length > 4 ? mArgs[4] : 0
-                    )
+                var descs = extractSlotDescriptors(exprStrings[k])
+                for (var d = 0; d < descs.length; d++) {
+                    _registerScanDesc(foundMap, scopeId, descs[d])
                 }
             }
         }
 
+        var removedAny = false
         for (var oldKey in animSlots.slotsByKey) {
             if (!foundMap[oldKey]) {
                 var oldSlot = animSlots.slotsByKey[oldKey]
                 if (oldSlot) oldSlot.destroy()
                 delete animSlots.slotsByKey[oldKey]
-                delete animSlots._ctxByKey[oldKey]
+                delete animSlots._internal.ctxByKey[oldKey]
+                removedAny = true
             }
         }
-
+        var changed = removedAny
         for (var kKey in foundMap) {
             var desc = foundMap[kKey]
-            createSlot(desc.key, desc.cond, desc.motion, desc.delayMs, desc.scopeId)
+            var existed = Boolean(animSlots.slotsByKey[desc.key])
+            if (createSlot(desc.key, desc.cond, desc.motion, desc.delayMs, desc.scopeId) && !existed) {
+                changed = true
+            }
+        }
+        if (changed) {
+            animSlots._scheduleSlotsRevisionBump()
         }
     }
 

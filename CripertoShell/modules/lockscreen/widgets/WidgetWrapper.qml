@@ -906,38 +906,55 @@ Item {
     readonly property bool hitboxEnabled: hitboxData ? (hitboxData.enabled !== false) : (wrapper.isEditMode ? true : (hasActions || hasInteractiveExpr))
     readonly property string hitboxMode: hitboxData && hitboxData.mode ? hitboxData.mode : "auto"
     readonly property real hitboxPadding: hitboxData && hitboxData.padding !== undefined ? Number(hitboxData.padding) : 0
-    readonly property real effHitboxOffsetX: {
-        var expr = wrapper.getExpr("hitboxOffsetX")
+    readonly property var _hitboxEvalCtx: ({
+        scopeId: wrapper.scopeId || "@",
+        objId: wrapper.stableObjId,
+        baseValue: 0,
+        isHovered: wrapper.isWidgetHovered,
+        isPressed: wrapper.isWidgetPressed,
+        isWidgetHovered: wrapper.isWidgetHovered,
+        isWidgetPressed: wrapper.isWidgetPressed,
+        screenName: wrapper.screenName || "",
+        screenW: wrapper.screenWidth,
+        screenH: wrapper.screenHeight,
+        surfaceW: wrapper.screenWidth,
+        surfaceH: wrapper.screenHeight,
+        aspectRatio: wrapper.aspectRatio,
+        isPortrait: wrapper.isPortrait,
+        isFocusedScreen: wrapper.isFocusedScreen
+    })
+
+    function _evalHitboxNumExpr(expr, fallbackVal) {
         if (expr && expr.trim() !== "" && typeof LockExpressionEngine !== "undefined") {
-            var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-            return LockExpressionEngine.evalNode(expr, wrapper)
+            var _e = LockExpressionEngine.contextRevision
+            if (/\b(?:anim|morph)\s*\(/i.test(expr) && typeof LockAnimSlots !== "undefined") {
+                var _a = LockAnimSlots.descsTick(LockAnimSlots.extractSlotDescriptors(expr), wrapper.scopeId || "@", wrapper.stableObjId, wrapper.screenName)
+            }
+            if (expr.indexOf("second") !== -1 || expr.indexOf("Second") !== -1 || expr.indexOf("dayProgress") !== -1) {
+                var _s = LockExpressionEngine.secondRevision
+            }
+            var val = LockExpressionEngine.evalNode(expr, wrapper._hitboxEvalCtx)
+            return (typeof val === "number" && isFinite(val)) ? val : fallbackVal
         }
-        return hitboxData && hitboxData.offsetX !== undefined ? Number(hitboxData.offsetX) : 0
+        return fallbackVal
     }
-    readonly property real effHitboxOffsetY: {
-        var expr = wrapper.getExpr("hitboxOffsetY")
-        if (expr && expr.trim() !== "" && typeof LockExpressionEngine !== "undefined") {
-            var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-            return LockExpressionEngine.evalNode(expr, wrapper)
-        }
-        return hitboxData && hitboxData.offsetY !== undefined ? Number(hitboxData.offsetY) : 0
-    }
-    readonly property var effHitboxExplicitWidth: {
-        var expr = wrapper.getExpr("hitboxWidth")
-        if (expr && expr.trim() !== "" && typeof LockExpressionEngine !== "undefined") {
-            var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-            return LockExpressionEngine.evalNode(expr, wrapper)
-        }
-        return (hitboxData && hitboxData.width !== null && hitboxData.width !== undefined) ? Number(hitboxData.width) : null
-    }
-    readonly property var effHitboxExplicitHeight: {
-        var expr = wrapper.getExpr("hitboxHeight")
-        if (expr && expr.trim() !== "" && typeof LockExpressionEngine !== "undefined") {
-            var _a = (typeof LockAnimSlots !== "undefined") ? LockAnimSlots.animTick : 0
-            return LockExpressionEngine.evalNode(expr, wrapper)
-        }
-        return (hitboxData && hitboxData.height !== null && hitboxData.height !== undefined) ? Number(hitboxData.height) : null
-    }
+
+    readonly property real effHitboxOffsetX: wrapper._evalHitboxNumExpr(
+        wrapper.getExpr("hitboxOffsetX"),
+        (hitboxData && hitboxData.offsetX !== undefined) ? Number(hitboxData.offsetX) : 0
+    )
+    readonly property real effHitboxOffsetY: wrapper._evalHitboxNumExpr(
+        wrapper.getExpr("hitboxOffsetY"),
+        (hitboxData && hitboxData.offsetY !== undefined) ? Number(hitboxData.offsetY) : 0
+    )
+    readonly property var effHitboxExplicitWidth: wrapper._evalHitboxNumExpr(
+        wrapper.getExpr("hitboxWidth"),
+        (hitboxData && hitboxData.width !== null && hitboxData.width !== undefined) ? Number(hitboxData.width) : null
+    )
+    readonly property var effHitboxExplicitHeight: wrapper._evalHitboxNumExpr(
+        wrapper.getExpr("hitboxHeight"),
+        (hitboxData && hitboxData.height !== null && hitboxData.height !== undefined) ? Number(hitboxData.height) : null
+    )
     readonly property real hitboxOffsetX: effHitboxOffsetX
     readonly property real hitboxOffsetY: effHitboxOffsetY
     readonly property var hitboxExplicitWidth: effHitboxExplicitWidth
