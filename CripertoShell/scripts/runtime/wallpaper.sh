@@ -228,25 +228,31 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         HAS_ALPHA=$("$QS_HELPER" has-alpha "$WAL_SRC" 2>/dev/null || echo "0")
     fi
 
+    _write_cache_atomic() {
+        local target="$1" val="$2"
+        local tmp="${target}.tmp.$$"
+        printf '%s\n' "$val" > "$tmp" && mv -f "$tmp" "$target"
+    }
+
     MON_LIST=""
     if [[ -n "$TARGET_MON" ]]; then
         info "Guardando wallpaper para monitor: $TARGET_MON"
-        echo "$1" > "$CACHE_DIR/current_$TARGET_MON"
-        echo "$HAS_ALPHA" > "$CACHE_DIR/has_alpha_$TARGET_MON"
+        _write_cache_atomic "$CACHE_DIR/current_$TARGET_MON" "$ABS_WALL_PATH"
+        _write_cache_atomic "$CACHE_DIR/has_alpha_$TARGET_MON" "$HAS_ALPHA"
         FOCUSED_MON=$(_get_monitors_json | jq -r '.[] | select(.focused) | .name' 2>/dev/null || echo "")
         if [[ "$TARGET_MON" == "$FOCUSED_MON" || ! -f "$CACHE_DIR/current" || -z "$FOCUSED_MON" ]]; then
-            echo "$1" > "$CACHE_DIR/current"
-            echo "$HAS_ALPHA" > "$CACHE_DIR/has_alpha"
+            _write_cache_atomic "$CACHE_DIR/current" "$ABS_WALL_PATH"
+            _write_cache_atomic "$CACHE_DIR/has_alpha" "$HAS_ALPHA"
         fi
     else
         info "Guardando wallpaper global para todos los monitores"
-        echo "$1" > "$CACHE_DIR/current"
-        echo "$HAS_ALPHA" > "$CACHE_DIR/has_alpha"
+        _write_cache_atomic "$CACHE_DIR/current" "$ABS_WALL_PATH"
+        _write_cache_atomic "$CACHE_DIR/has_alpha" "$HAS_ALPHA"
         if command -v hyprctl >/dev/null 2>&1; then
             MON_LIST=$(_get_monitors_json | jq -r '.[].name' 2>/dev/null || echo "")
             for m in $MON_LIST; do
-                [[ -n "$m" ]] && echo "$1" > "$CACHE_DIR/current_$m"
-                [[ -n "$m" ]] && echo "$HAS_ALPHA" > "$CACHE_DIR/has_alpha_$m"
+                [[ -n "$m" ]] && _write_cache_atomic "$CACHE_DIR/current_$m" "$ABS_WALL_PATH"
+                [[ -n "$m" ]] && _write_cache_atomic "$CACHE_DIR/has_alpha_$m" "$HAS_ALPHA"
             done
         fi
     fi
