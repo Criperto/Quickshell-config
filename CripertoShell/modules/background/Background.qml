@@ -965,6 +965,13 @@ Scope {
                                 readonly property bool isOutgoing: bgScope._transitioning && isActiveSlot
                                 readonly property bool isSettledActive: !bgScope._transitioning && isActiveSlot
                                 readonly property string tType: bgScope._activeTransitionType
+                                readonly property bool isCircleGrow: tType === "grow"
+                                readonly property bool isCircleShrink: tType === "shrink"
+                                readonly property bool isRectGrow: tType === "grow_rect"
+                                readonly property bool isRectShrink: tType === "shrink_rect"
+                                readonly property bool isReverseExpand: isCircleShrink || isRectShrink
+                                readonly property bool isIncomingClipped: isIncoming && (isCircleGrow || isRectGrow || tType.startsWith("wipe_") || tType.startsWith("slide_"))
+                                readonly property bool isOutgoingClipped: isOutgoing && (isReverseExpand || tType.startsWith("slide_"))
 
                                 readonly property string incomingPath: bgScope._stagedSlot !== "" ? bgScope._slotPath(bgScope._stagedSlot) : ""
                                 readonly property string outgoingPath: bgScope._slotPath(bgScope._activeSlot)
@@ -976,7 +983,7 @@ Scope {
                                 visible: isSettledActive || isOutgoing || isIncoming
                                 z: {
                                     if (!bgScope._transitioning) return isActiveSlot ? 1 : 0
-                                    if (isFadeSwap) return isOutgoing ? 2 : 1
+                                    if (isFadeSwap || isReverseExpand) return isOutgoing ? 2 : 1
                                     return isIncoming ? 2 : 1
                                 }
 
@@ -1004,48 +1011,75 @@ Scope {
 
                                 ClippingRectangle {
                                     id: maskClip
-                                    color: (slotItem.isIncoming && slotItem.isIncomingTransparent && (slotItem.tType !== "fade" || slotItem.isFadeSwap))
+                                    color: ((slotItem.isIncomingClipped && slotItem.isIncomingTransparent)
+                                        || (slotItem.isOutgoing && slotItem.isReverseExpand && slotItem.isOutgoingTransparent)
+                                        || (slotItem.isFadeSwap && slotItem.isIncoming))
                                         ? Theme.color0
                                         : "transparent"
-                                    antialiasing: slotItem.isIncoming && (slotItem.tType === "grow")
-                                    clip: (slotItem.isIncoming && (slotItem.tType === "grow" || slotItem.tType.startsWith("wipe_") || slotItem.tType.startsWith("slide_")))
-                                        || (slotItem.isOutgoing && slotItem.tType.startsWith("slide_"))
+                                    antialiasing: (slotItem.isIncoming && slotItem.isCircleGrow) || (slotItem.isOutgoing && slotItem.isCircleShrink)
+                                    clip: slotItem.isIncomingClipped || slotItem.isOutgoingClipped
 
                                     readonly property real maxDiagonal: Math.ceil(Math.sqrt(parent.width * parent.width + parent.height * parent.height)) + 4
 
                                     x: {
-                                        if (!slotItem.isIncoming) return 0
-                                        if (slotItem.tType === "grow")        return (parent.width - width) / 2
-                                        if (slotItem.tType === "slide_left")  return (1.0 - bgScope._progress) * parent.width
-                                        if (slotItem.tType === "slide_right") return -(1.0 - bgScope._progress) * parent.width
-                                        if (slotItem.tType === "wipe_left")   return parent.width - width
+                                        if (slotItem.isIncoming) {
+                                            if (slotItem.isCircleGrow || slotItem.isRectGrow) return (parent.width - width) / 2
+                                            if (slotItem.tType === "slide_left")  return (1.0 - bgScope._progress) * parent.width
+                                            if (slotItem.tType === "slide_right") return -(1.0 - bgScope._progress) * parent.width
+                                            if (slotItem.tType === "wipe_left")   return parent.width - width
+                                            return 0
+                                        }
+                                        if (slotItem.isOutgoing && slotItem.isReverseExpand) {
+                                            return (parent.width - width) / 2
+                                        }
                                         return 0
                                     }
 
                                     y: {
-                                        if (!slotItem.isIncoming) return 0
-                                        if (slotItem.tType === "grow")       return (parent.height - height) / 2
-                                        if (slotItem.tType === "slide_up")   return (1.0 - bgScope._progress) * parent.height
-                                        if (slotItem.tType === "slide_down") return -(1.0 - bgScope._progress) * parent.height
-                                        if (slotItem.tType === "wipe_up")    return parent.height - height
+                                        if (slotItem.isIncoming) {
+                                            if (slotItem.isCircleGrow || slotItem.isRectGrow) return (parent.height - height) / 2
+                                            if (slotItem.tType === "slide_up")   return (1.0 - bgScope._progress) * parent.height
+                                            if (slotItem.tType === "slide_down") return -(1.0 - bgScope._progress) * parent.height
+                                            if (slotItem.tType === "wipe_up")    return parent.height - height
+                                            return 0
+                                        }
+                                        if (slotItem.isOutgoing && slotItem.isReverseExpand) {
+                                            return (parent.height - height) / 2
+                                        }
                                         return 0
                                     }
 
                                     width: {
-                                        if (!slotItem.isIncoming) return parent.width
-                                        if (slotItem.tType === "grow") return bgScope._progress * maxDiagonal
-                                        if (slotItem.tType === "wipe_left" || slotItem.tType === "wipe_right") return bgScope._progress * parent.width
+                                        if (slotItem.isIncoming) {
+                                            if (slotItem.isCircleGrow) return bgScope._progress * maxDiagonal
+                                            if (slotItem.isRectGrow)   return bgScope._progress * parent.width
+                                            if (slotItem.tType === "wipe_left" || slotItem.tType === "wipe_right") return bgScope._progress * parent.width
+                                            return parent.width
+                                        }
+                                        if (slotItem.isOutgoing) {
+                                            if (slotItem.isCircleShrink) return (1.0 - bgScope._progress) * maxDiagonal
+                                            if (slotItem.isRectShrink)   return (1.0 - bgScope._progress) * parent.width
+                                        }
                                         return parent.width
                                     }
 
                                     height: {
-                                        if (!slotItem.isIncoming) return parent.height
-                                        if (slotItem.tType === "grow") return bgScope._progress * maxDiagonal
-                                        if (slotItem.tType === "wipe_up" || slotItem.tType === "wipe_down") return bgScope._progress * parent.height
+                                        if (slotItem.isIncoming) {
+                                            if (slotItem.isCircleGrow) return bgScope._progress * maxDiagonal
+                                            if (slotItem.isRectGrow)   return bgScope._progress * parent.height
+                                            if (slotItem.tType === "wipe_up" || slotItem.tType === "wipe_down") return bgScope._progress * parent.height
+                                            return parent.height
+                                        }
+                                        if (slotItem.isOutgoing) {
+                                            if (slotItem.isCircleShrink) return (1.0 - bgScope._progress) * maxDiagonal
+                                            if (slotItem.isRectShrink)   return (1.0 - bgScope._progress) * parent.height
+                                        }
                                         return parent.height
                                     }
 
-                                    radius: (slotItem.isIncoming && slotItem.tType === "grow") ? (width / 2) : 0
+                                    radius: ((slotItem.isIncoming && slotItem.isCircleGrow) || (slotItem.isOutgoing && slotItem.isCircleShrink))
+                                        ? (width / 2)
+                                        : 0
 
                                     Image {
                                         id: slotImg
