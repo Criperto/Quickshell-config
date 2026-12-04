@@ -243,11 +243,20 @@ Scope {
 
             property string currentPath: _resolvePath()
             property string ambientWallpaperPath: ""
-            property string _oldPath: ""
-            property string _newPath: ""
+            property string _activeSlot: "A"
+            property string _slotAPath: ""
+            property string _slotBPath: ""
+            property string _stagedSlot: ""
+            property string _activeTransitionType: "fade"
+            property bool _transitioning: false
             property real _progress: 1.0
             property bool _isFirstLoad: true
+            property bool _firstLoadAnimStarted: false
             property real _firstLoadOpacity: 0.0
+            readonly property var activeWp: {
+                var sItem = _slotItemFor(_activeSlot)
+                return sItem ? sItem.imageItem : null
+            }
             property real zoomOutProgress: WallpaperConfig.selectorActive ? 100.0 : 0.0
             Behavior on zoomOutProgress {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !hotplugPulseAnim.running
@@ -275,7 +284,7 @@ Scope {
                     if (livePreviewLayer._slotAVisible && previewImgA.implicitWidth > 0) return previewImgA.implicitWidth;
                     if (!livePreviewLayer._slotAVisible && previewImgB.implicitWidth > 0) return previewImgB.implicitWidth;
                 }
-                if (newWp.implicitWidth > 0) return newWp.implicitWidth;
+                if (bgScope.activeWp && bgScope.activeWp.implicitWidth > 0) return bgScope.activeWp.implicitWidth;
                 return modelData ? modelData.width : 1920;
             }
             readonly property real activeImageH: {
@@ -283,7 +292,7 @@ Scope {
                     if (livePreviewLayer._slotAVisible && previewImgA.implicitHeight > 0) return previewImgA.implicitHeight;
                     if (!livePreviewLayer._slotAVisible && previewImgB.implicitHeight > 0) return previewImgB.implicitHeight;
                 }
-                if (newWp.implicitHeight > 0) return newWp.implicitHeight;
+                if (bgScope.activeWp && bgScope.activeWp.implicitHeight > 0) return bgScope.activeWp.implicitHeight;
                 return modelData ? modelData.height : 1080;
             }
             readonly property real activeImageAspect: (activeImageW > 0 && activeImageH > 0)
@@ -415,12 +424,6 @@ Scope {
                 }
             }
 
-            on_ProgressChanged: {
-                if (_progress === 1.0 && _oldPath !== _newPath) {
-                    _oldPath = _newPath
-                }
-            }
-
             onScreenNameChanged: {
                 if (screenName !== "") {
                     monitorCacheFile.reload()
@@ -448,9 +451,12 @@ Scope {
                     if (currentPath !== p) {
                         currentPath = p
                     }
-                    if (_newPath === "") {
-                        _oldPath = p
-                        _newPath = p
+                    if (_slotAPath === "" && _slotBPath === "") {
+                        _activeSlot = "A"
+                        _slotAPath = p
+                        _slotBPath = ""
+                        _stagedSlot = ""
+                        _transitioning = false
                         _progress = 1.0
                     }
                     if (ambientWallpaperPath === "") {
@@ -465,10 +471,21 @@ Scope {
             Connections {
                 target: bgRoot
                 function onPulseRequested() {
-                    if (newWp.status === Image.Ready) {
+                    if (bgScope.activeWp && bgScope.activeWp.status === Image.Ready) {
                         hotplugPulseAnim.restart()
                     } else {
                         bgScope._pendingPulse = true
+                    }
+                }
+            }
+
+            Connections {
+                target: GamemodeService
+                function onGamemodeActiveChanged() {
+                    if (GamemodeService.gamemodeActive && bgScope._transitioning && bgScope._stagedSlot !== "") {
+                        transitionAnimation.stop()
+                        transitionTimer.stop()
+                        bgScope._commitTransition(bgScope._stagedSlot)
                     }
                 }
             }
@@ -524,7 +541,7 @@ Scope {
                 repeat: false
                 onTriggered: {
                     if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive && !WallpaperConfig.selectorActive) {
-                        if (newWp.status === Image.Ready) {
+                        if (bgScope.activeWp && bgScope.activeWp.status === Image.Ready) {
                             hotplugPulseAnim.restart()
                         } else {
                             bgScope._pendingPulse = true
@@ -571,6 +588,110 @@ Scope {
                 }
             }
 
+            function _slotItemFor(slotName) {
+                if (typeof slotRepeater === "undefined") return null
+                var idx = (slotName === "A") ? 0 : 1
+                return idx < slotRepeater.count ? slotRepeater.itemAt(idx) : null
+            }
+
+            function _slotPath(slotName) {
+                return slotName === "A" ? _slotAPath : _slotBPath
+            }
+
+            function _setSlotPath(slotName, path) {
+                if (slotName === "A") _slotAPath = path
+                else _slotBPath = path
+            }
+
+            function _handleActiveSlotReady() {
+                if (bgScope._isFirstLoad && !bgScope._firstLoadAnimStarted) {
+                    bgScope._firstLoadAnimStarted = true
+                    if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                        bgScope._firstLoadOpacity = 1.0
+                        bgScope._isFirstLoad = false
+                        bgScope.zoomOutProgress = WallpaperConfig.selectorActive ? 100.0 : 0.0
+                    } else {
+                        bgVariants._log("First load: starting entry animation")
+                        firstLoadEntryAnim.start()
+                    }
+                }
+                if (bgScope._isPrimary && bgScope.activeWp && bgScope.activeWp.status === Image.Ready) {
+                    WallpaperConfig.effectiveAxis = bgScope.activeWp.useVertical ? "vertical" : "horizontal"
+                }
+                if (bgScope._pendingZoom) {
+                    bgScope._pendingZoom = false
+                    bgScope._startManualZoomOut()
+                }
+                if (bgScope._pendingPulse) {
+                    bgScope._pendingPulse = false
+                    hotplugPulseAnim.restart()
+                }
+            }
+
+            function _commitTransition(slotName) {
+                transitionAnimation.stop()
+                transitionTimer.stop()
+                var oldSlot = (slotName === "A") ? "B" : "A"
+                bgScope._progress = 1.0
+                bgScope._transitioning = false
+                bgScope._activeSlot = slotName
+                bgScope._stagedSlot = ""
+                bgScope._setSlotPath(oldSlot, "")
+
+                if (bgScope._isPrimary && bgScope.activeWp && bgScope.activeWp.status === Image.Ready) {
+                    WallpaperConfig.effectiveAxis = bgScope.activeWp.useVertical ? "vertical" : "horizontal"
+                }
+                if (bgScope._pendingZoom) {
+                    bgScope._pendingZoom = false
+                    bgScope._startManualZoomOut()
+                }
+                if (bgScope._pendingPulse) {
+                    bgScope._pendingPulse = false
+                    hotplugPulseAnim.restart()
+                }
+            }
+
+            function _onStagedImageReady(slotName) {
+                if (slotName !== bgScope._stagedSlot || bgScope._transitioning) return
+                var slotItem = bgScope._slotItemFor(slotName)
+                var stagedImg = slotItem ? slotItem.imageItem : null
+                if (!slotItem || slotItem.imageSource !== bgScope.currentPath || !stagedImg || stagedImg.status !== Image.Ready || stagedImg.source.toString() === "") return
+
+                if (WallpaperConfig.applyingFromSelector) {
+                    bgVariants._log("Wallpaper applied from selector, committing silently and finishing session")
+                    bgScope._commitTransition(slotName)
+                    WallpaperConfig.finishSelectorSession()
+                    return
+                }
+
+                if (WallpaperConfig.transitionType === "simple" || WallpaperConfig.transitionDuration <= 0 || !Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                    bgVariants._log("Direct transition commit (simple/instant)")
+                    bgScope._commitTransition(slotName)
+                    return
+                }
+
+                bgVariants._log("Staged image ready. Starting transition: " + WallpaperConfig.transitionType)
+                bgScope._activeTransitionType = WallpaperConfig.transitionType
+                bgScope._progress = 0.0
+                bgScope._transitioning = true
+                bgScope.startTransition()
+            }
+
+            function _onStagedImageError(slotName, failedSource) {
+                console.warn("[Background] ERROR: failed to load image:", failedSource)
+                if (WallpaperConfig.applyingFromSelector) {
+                    WallpaperConfig.finishSelectorSession()
+                }
+                if (slotName === bgScope._stagedSlot) {
+                    transitionAnimation.stop()
+                    transitionTimer.stop()
+                    bgScope._transitioning = false
+                    bgScope._progress = 1.0
+                    bgScope._stagedSlot = ""
+                    bgScope._setSlotPath(slotName, "")
+                }
+            }
+
             onCurrentPathChanged: {
                 bgVariants._log("currentPath changed to: " + currentPath)
                 if (currentPath === "") return
@@ -579,58 +700,89 @@ Scope {
                     ambientWallpaperPath = currentPath
                 }
 
-                if (_newPath === "") {
-                    bgVariants._log("Initializing paths to: " + currentPath)
-                    _oldPath = currentPath
-                    _newPath = currentPath
+                if (_slotAPath === "" && _slotBPath === "") {
+                    bgVariants._log("Initializing active slot A to: " + currentPath)
+                    _activeSlot = "A"
+                    _slotAPath = currentPath
+                    _slotBPath = ""
+                    _stagedSlot = ""
+                    _transitioning = false
                     _progress = 1.0
                     return
                 }
 
-                if (_newPath === currentPath) {
-                    bgVariants._log("_newPath is already equal to currentPath, ignoring")
+                if (_isFirstLoad && !_firstLoadAnimStarted) {
+                    bgVariants._log("Updating initial pre-entry path to: " + currentPath)
+                    _setSlotPath(_activeSlot, currentPath)
                     return
                 }
 
-                transitionAnimation.stop()
-                transitionTimer.stop()
+                if (_transitioning) {
+                    transitionAnimation.stop()
+                    transitionTimer.stop()
+                    if (_stagedSlot !== "" && _slotPath(_stagedSlot) !== "") {
+                        _commitTransition(_stagedSlot)
+                    } else {
+                        _transitioning = false
+                        _progress = 1.0
+                    }
+                }
 
-                // Si proviene del selector interactivo, omitir las transiciones de fade/wipe/grow/slide
-                if (WallpaperConfig.applyingFromSelector) {
-                    _oldPath = currentPath
-                    _newPath = currentPath
-                    _progress = 1.0
+                var activePath = _slotPath(_activeSlot)
+                var otherSlot = (_activeSlot === "A") ? "B" : "A"
+
+                if (currentPath === activePath) {
+                    if (_stagedSlot !== "") {
+                        _stagedSlot = ""
+                        _setSlotPath(otherSlot, "")
+                        _progress = 1.0
+                    }
+                    if (WallpaperConfig.applyingFromSelector) {
+                        WallpaperConfig.finishSelectorSession()
+                    }
+                    bgVariants._log("Active slot already equals currentPath, ignoring")
                     return
                 }
 
-                _oldPath = _newPath
-                _newPath = currentPath
+                if (_stagedSlot === otherSlot && _slotPath(otherSlot) === currentPath) {
+                    bgVariants._log("Already staging currentPath in slot " + otherSlot)
+                    return
+                }
+
                 _progress = 0.0
-                bgVariants._log("Transition prepared. _oldPath: " + _oldPath + " _newPath: " + _newPath)
+                _transitioning = false
+                _stagedSlot = otherSlot
+                _setSlotPath(otherSlot, currentPath)
+                bgVariants._log("Staged transition in slot " + otherSlot + " -> " + currentPath + " (keeping active slot " + _activeSlot + ")")
 
-                if (newWp.status === Image.Ready) {
-                    bgVariants._log("newWp already ready, starting transition immediately")
-                    startTransition()
-                } else {
-                    bgVariants._log("newWp not ready yet (status: " + newWp.status + "), waiting for Image.Ready")
+                if (GamemodeService.gamemodeActive) {
+                    _commitTransition(otherSlot)
+                    if (WallpaperConfig.applyingFromSelector) {
+                        WallpaperConfig.finishSelectorSession()
+                    }
+                    return
+                }
+
+                var stagedItem = _slotItemFor(otherSlot)
+                var stagedImg = stagedItem ? stagedItem.imageItem : null
+                if (stagedItem && stagedItem.imageSource === currentPath && stagedImg && stagedImg.status === Image.Ready && stagedImg.source.toString() !== "") {
+                    bgVariants._log("Staged slot already ready, starting transition immediately")
+                    _onStagedImageReady(otherSlot)
                 }
             }
 
             function startTransition() {
-                if (WallpaperConfig.transitionType === "simple" || WallpaperConfig.transitionDuration <= 0 || WallpaperConfig.applyingFromSelector) {
-                    _progress = 1.0
-                    return
-                }
-
+                if (!bgScope._transitioning || bgScope._stagedSlot === "") return
                 if (WallpaperConfig.transitionFps === 0) {
                     transitionAnimation.duration = WallpaperConfig.transitionDuration
                     transitionAnimation.start()
                 } else {
                     var fps = WallpaperConfig.transitionFps
-                    var duration = WallpaperConfig.transitionDuration
+                    var duration = Math.max(1, WallpaperConfig.transitionDuration)
                     var intervalMs = 1000.0 / fps
                     transitionTimer.interval = Math.max(4, Math.round(intervalMs))
-                    transitionTimer.stepSize = transitionTimer.interval / duration
+                    transitionTimer.startTime = Date.now()
+                    transitionTimer.durationMs = duration
                     transitionTimer.start()
                 }
             }
@@ -642,97 +794,31 @@ Scope {
                 from: 0.0
                 to: 1.0
                 easing.type: Easing.InOutQuad
+                onFinished: {
+                    if (bgScope._transitioning && bgScope._stagedSlot !== "") {
+                        bgScope._commitTransition(bgScope._stagedSlot)
+                    }
+                }
             }
 
             Timer {
                 id: transitionTimer
-                property real stepSize: 0.02
+                property double startTime: 0
+                property double durationMs: 250
                 repeat: true
                 onTriggered: {
-                    var next = bgScope._progress + stepSize
-                    if (next >= 1.0) {
-                        bgScope._progress = 1.0
+                    if (!bgScope._transitioning || bgScope._stagedSlot === "") {
                         stop()
-                    } else {
-                        bgScope._progress = next
+                        return
+                    }
+                    var t = Math.min(1.0, (Date.now() - startTime) / durationMs)
+                    var eased = (t < 0.5) ? (2.0 * t * t) : (1.0 - Math.pow(-2.0 * t + 2.0, 2) / 2.0)
+                    bgScope._progress = eased
+                    if (t >= 1.0) {
+                        stop()
+                        bgScope._commitTransition(bgScope._stagedSlot)
                     }
                 }
-            }
-
-            // Component: WallpaperImage
-            component WallpaperImage: Image {
-                id: img
-                property real workspaceFrac: 0
-                property bool isSlide: false
-
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                smooth: true
-                cache: false
-                mipmap: false
-
-                readonly property real _maxZoom: Math.max(1.0, (bgScope.zoomPercent / 100.0) * 1.1)
-                sourceSize: Qt.size(Math.max(1, Math.ceil(_screenW * _maxZoom)), Math.max(1, Math.ceil(_screenH * _maxZoom)))
-
-                opacity: 1
-                Behavior on opacity {
-                    enabled: Theme.animationsEnabled
-                    NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
-                }
-
-                readonly property real _imgW: implicitWidth > 0 ? implicitWidth : _screenW
-                readonly property real _imgH: implicitHeight > 0 ? implicitHeight : _screenH
-
-                readonly property real _screenW: bgScope.modelData ? bgScope.modelData.width : 1920
-                readonly property real _screenH: bgScope.modelData ? bgScope.modelData.height : 1080
-
-                readonly property real _imgAspect: (_imgW > 0 && _imgH > 0) ? (_imgW / _imgH) : (_screenW / Math.max(1, _screenH))
-                readonly property real _screenAspect: _screenW / Math.max(1, _screenH)
-
-                readonly property real _minScale: {
-                    if (_imgW <= 0 || _imgH <= 0) return 1
-                    return Math.max(_screenW / _imgW, _screenH / _imgH)
-                }
-
-                // Factor de zoom dinámico derivado continuamente de animParallaxProgress (0.0 a 1.0)
-                readonly property real _baseZoomMul: (bgScope.zoomPercent / 100.0)
-                readonly property real _parallaxZoomFactor: 1.0 + (_baseZoomMul * 1.1 - 1.0) * bgScope.animParallaxProgress
-
-                readonly property real _baseW: _imgW > 0 ? Math.ceil(_imgW * _minScale) : _screenW
-                readonly property real _baseH: _imgH > 0 ? Math.ceil(_imgH * _minScale) : _screenH
-
-                width:  _baseW
-                height: _baseH
-
-                scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? _parallaxZoomFactor : 1.0
-                transformOrigin: Item.Center
-
-                property bool useVertical: {
-                    if (WallpaperConfig.autoVertical && _imgW > 0 && _imgH > _imgW) {
-                        return true
-                    }
-                    return WallpaperConfig.direction === "vertical"
-                }
-
-                readonly property real _renderedW: _baseW * _parallaxZoomFactor
-                readonly property real _renderedH: _baseH * _parallaxZoomFactor
-
-                readonly property real _totalPxX: Math.max(0, _renderedW - _screenW)
-                readonly property real _totalPxY: Math.max(0, _renderedH - _screenH)
-
-                readonly property real _centerX: -(_baseW - _screenW) / 2
-                readonly property real _centerY: -(_baseH - _screenH) / 2
-
-                readonly property real _effectiveFrac: {
-                    var sign = WallpaperConfig.reverseDirection ? 1 : -1
-                    return sign * bgScope.animWorkspaceFrac * bgScope.animParallaxProgress
-                }
-
-                readonly property real targetX: _centerX + (useVertical ? 0 : (_effectiveFrac * _totalPxX)) - (isSlide ? 0 : (parent ? parent.x : 0))
-                readonly property real targetY: _centerY + (!useVertical ? 0 : (_effectiveFrac * _totalPxY)) - (isSlide ? 0 : (parent ? parent.y : 0))
-
-                x: targetX
-                y: targetY
             }
 
             // Panel: capa WlrLayer.Bottom
@@ -855,184 +941,199 @@ Scope {
                         }
                     }
 
-                    // Old wallpaper layer
+                    // Escenario doble-buffer (A/B ping-pong) para transiciones sin parpadeo
                     Item {
-                        id: oldWrapper
-                        anchors.fill: parent
-                        visible: bgScope._progress < 1.0 && !WallpaperConfig.applyingFromSelector
-                        clip: true
-
-                        x: {
-                            if (bgScope._progress === 1.0) return 0
-                            var type = WallpaperConfig.transitionType
-                            if (type === "slide_left")  return -bgScope._progress * parent.width
-                            if (type === "slide_right") return bgScope._progress * parent.width
-                            return 0
-                        }
-                        y: {
-                            if (bgScope._progress === 1.0) return 0
-                            var type = WallpaperConfig.transitionType
-                            if (type === "slide_up")    return -bgScope._progress * parent.height
-                            if (type === "slide_down")  return bgScope._progress * parent.height
-                            return 0
-                        }
-
-                        opacity: {
-                            var type = WallpaperConfig.transitionType
-                            if (type === "fade") return 1.0 - bgScope._progress
-                            return 1.0
-                        }
-
-                        WallpaperImage {
-                            id: oldWp
-                            source: (bgScope._progress < 1.0 && !WallpaperConfig.applyingFromSelector) ? bgScope._oldPath : ""
-                            workspaceFrac: bgScope.workspaceFrac
-                            isSlide: WallpaperConfig.transitionType.startsWith("slide_")
-                        }
-                    }
-
-                    // New wallpaper layer
-                    Item {
-                        id: newWrapper
+                        id: wpStage
                         width: bgScope._sw
                         height: bgScope._sh
                         anchors.centerIn: parent
                         scale: bgScope.hotplugScale
                         transformOrigin: Item.Center
 
-                        clip: {
-                            if (WallpaperConfig.applyingFromSelector) return false
-                            var type = WallpaperConfig.transitionType
-                            return type.startsWith("wipe_") || type === "grow" || type.startsWith("slide_")
-                        }
+                        Repeater {
+                            id: slotRepeater
+                            model: ["A", "B"]
 
-                        opacity: {
-                            if (WallpaperConfig.applyingFromSelector) return 1.0
-                            var type = WallpaperConfig.transitionType
-                            if (type === "fade") return bgScope._progress
-                            return 1.0
-                        }
+                            delegate: Item {
+                                id: slotItem
+                                required property string modelData
+                                readonly property string slotName: modelData
+                                readonly property string imageSource: slotName === "A" ? bgScope._slotAPath : bgScope._slotBPath
+                                readonly property alias imageItem: slotImg
+                                readonly property bool isActiveSlot: bgScope._activeSlot === slotName
+                                readonly property bool isIncoming: bgScope._transitioning && (bgScope._stagedSlot === slotName)
+                                readonly property bool isOutgoing: bgScope._transitioning && isActiveSlot
+                                readonly property bool isSettledActive: !bgScope._transitioning && isActiveSlot
+                                readonly property string tType: bgScope._activeTransitionType
 
-                        Rectangle {
-                            id: newContainerMask
-                            width: newContainer.width
-                            height: newContainer.height
-                            radius: newContainer.radius
-                            color: "black"
-                            visible: false
-                            layer.enabled: newContainer.layer.enabled
-                        }
+                                readonly property string incomingPath: bgScope._stagedSlot !== "" ? bgScope._slotPath(bgScope._stagedSlot) : ""
+                                readonly property string outgoingPath: bgScope._slotPath(bgScope._activeSlot)
+                                readonly property bool isIncomingTransparent: WallpaperConfig.isTransparentFormat(incomingPath)
+                                readonly property bool isOutgoingTransparent: WallpaperConfig.isTransparentFormat(outgoingPath)
+                                readonly property bool isFadeSwap: bgScope._transitioning && (tType === "fade") && isIncomingTransparent && !isOutgoingTransparent
 
-                        Rectangle {
-                            id: newContainer
-                            color: "transparent"
-                            clip: WallpaperConfig.transitionType !== "grow"
-
-                            layer.enabled: (WallpaperConfig.transitionType === "grow") && (bgScope._progress < 1.0) && !WallpaperConfig.applyingFromSelector && !GamemodeService.gamemodeActive
-                            layer.effect: MultiEffect {
-                                maskEnabled: true
-                                maskSource: newContainerMask
-                            }
-
-                            anchors.fill: {
-                                if (WallpaperConfig.applyingFromSelector) return parent
-                                var type = WallpaperConfig.transitionType
-                                if (type === "grow" || type.startsWith("slide_") || type.startsWith("wipe_")) {
-                                    return undefined
+                                anchors.fill: parent
+                                visible: isSettledActive || isOutgoing || isIncoming
+                                z: {
+                                    if (!bgScope._transitioning) return isActiveSlot ? 1 : 0
+                                    if (isFadeSwap) return isOutgoing ? 2 : 1
+                                    return isIncoming ? 2 : 1
                                 }
-                                return parent
-                            }
 
-                            anchors.centerIn: {
-                                return (!WallpaperConfig.applyingFromSelector && WallpaperConfig.transitionType === "grow") ? parent : undefined
-                            }
+                                x: {
+                                    if (!isOutgoing) return 0
+                                    if (tType === "slide_left")  return -bgScope._progress * parent.width
+                                    if (tType === "slide_right") return  bgScope._progress * parent.width
+                                    return 0
+                                }
 
-                            readonly property real maxDiagonal: Math.sqrt(parent.width * parent.width + parent.height * parent.height)
+                                y: {
+                                    if (!isOutgoing) return 0
+                                    if (tType === "slide_up")    return -bgScope._progress * parent.height
+                                    if (tType === "slide_down")  return  bgScope._progress * parent.height
+                                    return 0
+                                }
 
-                            x: {
-                                if (WallpaperConfig.applyingFromSelector) return 0
-                                var type = WallpaperConfig.transitionType
-                                if (type === "slide_left")  return (1.0 - bgScope._progress) * parent.width
-                                if (type === "slide_right") return -(1.0 - bgScope._progress) * parent.width
-                                if (type === "wipe_left")   return parent.width - width
-                                return 0
-                            }
+                                opacity: {
+                                    if (!bgScope._transitioning || tType !== "fade") return 1.0
+                                    if (isFadeSwap) return isOutgoing ? (1.0 - bgScope._progress) : 1.0
+                                    if (isIncoming) return bgScope._progress
+                                    if (isOutgoing && isOutgoingTransparent) return 1.0 - bgScope._progress
+                                    return 1.0
+                                }
 
-                            y: {
-                                if (WallpaperConfig.applyingFromSelector) return 0
-                                var type = WallpaperConfig.transitionType
-                                if (type === "slide_up")    return (1.0 - bgScope._progress) * parent.height
-                                if (type === "slide_down")  return -(1.0 - bgScope._progress) * parent.height
-                                if (type === "wipe_up")     return parent.height - height
-                                return 0
-                            }
+                                ClippingRectangle {
+                                    id: maskClip
+                                    color: (slotItem.isIncoming && slotItem.isIncomingTransparent && (slotItem.tType !== "fade" || slotItem.isFadeSwap))
+                                        ? Theme.color0
+                                        : "transparent"
+                                    antialiasing: slotItem.isIncoming && (slotItem.tType === "grow")
+                                    clip: (slotItem.isIncoming && (slotItem.tType === "grow" || slotItem.tType.startsWith("wipe_") || slotItem.tType.startsWith("slide_")))
+                                        || (slotItem.isOutgoing && slotItem.tType.startsWith("slide_"))
 
-                            width: {
-                                if (WallpaperConfig.applyingFromSelector) return parent.width
-                                var type = WallpaperConfig.transitionType
-                                if (type === "grow") return bgScope._progress * maxDiagonal
-                                if (type === "wipe_left")  return bgScope._progress * parent.width
-                                if (type === "wipe_right") return bgScope._progress * parent.width
-                                return parent.width
-                            }
+                                    readonly property real maxDiagonal: Math.ceil(Math.sqrt(parent.width * parent.width + parent.height * parent.height)) + 4
 
-                            height: {
-                                if (WallpaperConfig.applyingFromSelector) return parent.height
-                                var type = WallpaperConfig.transitionType
-                                if (type === "grow") return bgScope._progress * maxDiagonal
-                                if (type === "wipe_up")   return bgScope._progress * parent.height
-                                if (type === "wipe_down") return bgScope._progress * parent.height
-                                return parent.height
-                            }
-
-                            radius: (!WallpaperConfig.applyingFromSelector && WallpaperConfig.transitionType === "grow") ? width / 2 : 0
-
-                            WallpaperImage {
-                                id: newWp
-                                source: GamemodeService.gamemodeActive ? "" : bgScope._newPath
-                                workspaceFrac: bgScope.workspaceFrac
-                                isSlide: !WallpaperConfig.applyingFromSelector && WallpaperConfig.transitionType.startsWith("slide_")
-                                visible: status === Image.Ready
-
-                                onUseVerticalChanged: {
-                                    if (status === Image.Ready && bgScope._isPrimary) {
-                                        WallpaperConfig.effectiveAxis = useVertical ? "vertical" : "horizontal"
+                                    x: {
+                                        if (!slotItem.isIncoming) return 0
+                                        if (slotItem.tType === "grow")        return (parent.width - width) / 2
+                                        if (slotItem.tType === "slide_left")  return (1.0 - bgScope._progress) * parent.width
+                                        if (slotItem.tType === "slide_right") return -(1.0 - bgScope._progress) * parent.width
+                                        if (slotItem.tType === "wipe_left")   return parent.width - width
+                                        return 0
                                     }
-                                }
 
-                                onStatusChanged: {
-                                    bgVariants._log("newWp status changed to: " + status + " for source: " + source)
-                                    if (status === Image.Ready) {
-                                        if (bgScope._isFirstLoad) {
-                                            bgVariants._log("First load: starting entry animation")
-                                            firstLoadEntryAnim.start()
-                                        } else if (WallpaperConfig.applyingFromSelector) {
-                                            bgVariants._log("Wallpaper applied from selector, finishing session")
-                                            WallpaperConfig.finishSelectorSession()
-                                        } else if (bgScope._progress === 0.0) {
-                                            bgVariants._log("Image ready. Starting transition animation.")
-                                            bgScope.startTransition()
+                                    y: {
+                                        if (!slotItem.isIncoming) return 0
+                                        if (slotItem.tType === "grow")       return (parent.height - height) / 2
+                                        if (slotItem.tType === "slide_up")   return (1.0 - bgScope._progress) * parent.height
+                                        if (slotItem.tType === "slide_down") return -(1.0 - bgScope._progress) * parent.height
+                                        if (slotItem.tType === "wipe_up")    return parent.height - height
+                                        return 0
+                                    }
+
+                                    width: {
+                                        if (!slotItem.isIncoming) return parent.width
+                                        if (slotItem.tType === "grow") return bgScope._progress * maxDiagonal
+                                        if (slotItem.tType === "wipe_left" || slotItem.tType === "wipe_right") return bgScope._progress * parent.width
+                                        return parent.width
+                                    }
+
+                                    height: {
+                                        if (!slotItem.isIncoming) return parent.height
+                                        if (slotItem.tType === "grow") return bgScope._progress * maxDiagonal
+                                        if (slotItem.tType === "wipe_up" || slotItem.tType === "wipe_down") return bgScope._progress * parent.height
+                                        return parent.height
+                                    }
+
+                                    radius: (slotItem.isIncoming && slotItem.tType === "grow") ? (width / 2) : 0
+
+                                    Image {
+                                        id: slotImg
+                                        readonly property bool isSlide: slotItem.isIncoming && slotItem.tType.startsWith("slide_")
+
+                                        source: GamemodeService.gamemodeActive ? "" : slotItem.imageSource
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        smooth: true
+                                        cache: false
+                                        mipmap: false
+
+                                        readonly property real _maxZoom: Math.max(1.0, (bgScope.zoomPercent / 100.0) * 1.1)
+                                        sourceSize: Qt.size(Math.max(1, Math.ceil(_screenW * _maxZoom)), Math.max(1, Math.ceil(_screenH * _maxZoom)))
+
+                                        readonly property real _imgW: implicitWidth > 0 ? implicitWidth : _screenW
+                                        readonly property real _imgH: implicitHeight > 0 ? implicitHeight : _screenH
+                                        readonly property real _screenW: bgScope.modelData ? bgScope.modelData.width : 1920
+                                        readonly property real _screenH: bgScope.modelData ? bgScope.modelData.height : 1080
+
+                                        readonly property real _minScale: {
+                                            if (_imgW <= 0 || _imgH <= 0) return 1
+                                            return Math.max(_screenW / _imgW, _screenH / _imgH)
                                         }
 
-                                        if (bgScope._isPrimary) {
-                                            WallpaperConfig.effectiveAxis = useVertical ? "vertical" : "horizontal"
+                                        readonly property real _baseZoomMul: (bgScope.zoomPercent / 100.0)
+                                        readonly property real _parallaxZoomFactor: 1.0 + (_baseZoomMul * 1.1 - 1.0) * bgScope.animParallaxProgress
+
+                                        readonly property real _baseW: _imgW > 0 ? Math.ceil(_imgW * _minScale) : _screenW
+                                        readonly property real _baseH: _imgH > 0 ? Math.ceil(_imgH * _minScale) : _screenH
+
+                                        width:  _baseW
+                                        height: _baseH
+
+                                        scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? _parallaxZoomFactor : 1.0
+                                        transformOrigin: Item.Center
+
+                                        property bool useVertical: {
+                                            if (WallpaperConfig.autoVertical && _imgW > 0 && _imgH > _imgW) {
+                                                return true
+                                            }
+                                            return WallpaperConfig.direction === "vertical"
                                         }
-                                        if (bgScope._pendingZoom) {
-                                            bgScope._pendingZoom = false
-                                            bgScope._startManualZoomOut()
+
+                                        readonly property real _renderedW: _baseW * _parallaxZoomFactor
+                                        readonly property real _renderedH: _baseH * _parallaxZoomFactor
+
+                                        readonly property real _totalPxX: Math.max(0, _renderedW - _screenW)
+                                        readonly property real _totalPxY: Math.max(0, _renderedH - _screenH)
+
+                                        readonly property real _centerX: -(_baseW - _screenW) / 2
+                                        readonly property real _centerY: -(_baseH - _screenH) / 2
+
+                                        readonly property real _effectiveFrac: {
+                                            var sign = WallpaperConfig.reverseDirection ? 1 : -1
+                                            return sign * bgScope.animWorkspaceFrac * bgScope.animParallaxProgress
                                         }
-                                        if (bgScope._pendingPulse) {
-                                            bgScope._pendingPulse = false
-                                            hotplugPulseAnim.restart()
+
+                                        readonly property real targetX: _centerX + (useVertical ? 0 : (_effectiveFrac * _totalPxX)) - (isSlide ? 0 : maskClip.x)
+                                        readonly property real targetY: _centerY + (!useVertical ? 0 : (_effectiveFrac * _totalPxY)) - (isSlide ? 0 : maskClip.y)
+
+                                        x: targetX
+                                        y: targetY
+
+                                        onUseVerticalChanged: {
+                                            if (slotItem.isActiveSlot && status === Image.Ready && bgScope._isPrimary) {
+                                                WallpaperConfig.effectiveAxis = useVertical ? "vertical" : "horizontal"
+                                            }
                                         }
-                                    } else if (status === Image.Error) {
-                                        console.warn("[Background] ERROR: failed to load image:", source)
-                                        if (WallpaperConfig.applyingFromSelector) {
-                                            WallpaperConfig.finishSelectorSession()
-                                        }
-                                        if (_oldPath !== "" && _oldPath !== _newPath) {
-                                            _newPath = _oldPath
-                                            _progress = 1.0
+
+                                        onStatusChanged: {
+                                            bgVariants._log("slot " + slotItem.slotName + " status=" + status + " source=" + source)
+                                            if (status === Image.Ready) {
+                                                if (slotItem.isActiveSlot) {
+                                                    bgScope._handleActiveSlotReady()
+                                                } else if (slotItem.slotName === bgScope._stagedSlot) {
+                                                    bgScope._onStagedImageReady(slotItem.slotName)
+                                                }
+                                            } else if (status === Image.Error) {
+                                                if (slotItem.slotName === bgScope._stagedSlot) {
+                                                    bgScope._onStagedImageError(slotItem.slotName, source)
+                                                } else {
+                                                    console.warn("[Background] ERROR: failed to load active image:", source)
+                                                    if (slotItem.isActiveSlot && bgScope._isFirstLoad && !bgScope._firstLoadAnimStarted) {
+                                                        bgScope._handleActiveSlotReady()
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1112,7 +1213,7 @@ Scope {
                             if (!_slotAVisible && previewImgB.opacity === 0.0) {
                                 // Carga inicial: si la ruta de preview coincide con el wallpaper actual,
                                 // newWrapper ya lo renderiza directamente, evitando parpadeos en zoomout.
-                                if (!bgScope.isOriginalAspectActive && targetClean !== "" && targetClean === currentClean && newWp.status === Image.Ready) {
+                                if (!bgScope.isOriginalAspectActive && targetClean !== "" && targetClean === currentClean && bgScope.activeWp && bgScope.activeWp.status === Image.Ready) {
                                     return
                                 }
                                 if (previewImgA.source.toString() === _targetUrl && previewImgA.status === Image.Ready) {
@@ -1227,10 +1328,7 @@ Scope {
                 watchChanges: true
                 printErrors: false
                 onLoaded: bgScope._checkPathUpdate()
-                onFileChanged: {
-                    reload()
-                    bgScope._checkPathUpdate()
-                }
+                onFileChanged: reload()
             }
 
             FileView {
@@ -1240,10 +1338,7 @@ Scope {
                 watchChanges: true
                 printErrors: false
                 onLoaded: bgScope._checkPathUpdate()
-                onFileChanged: {
-                    reload()
-                    bgScope._checkPathUpdate()
-                }
+                onFileChanged: reload()
             }
 
             FileView {
@@ -1253,10 +1348,7 @@ Scope {
                 watchChanges: true
                 printErrors: false
                 onLoaded: bgScope._checkPathUpdate()
-                onFileChanged: {
-                    reload()
-                    bgScope._checkPathUpdate()
-                }
+                onFileChanged: reload()
             }
         }
     }
