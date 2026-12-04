@@ -486,20 +486,8 @@ ColumnLayout {
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: 8
+                    anchors.leftMargin: 10
                     spacing: 6
-
-                    Rectangle {
-                        width: 26; height: 22; radius: 5
-                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-                        Image {
-                            anchors.centerIn: parent
-                            width: 13; height: 13
-                            source: Theme.iconsPath + (modelData === "default_classic" ? "watch.svg" : "wallpaper.svg")
-                            sourceSize: Qt.size(13, 13)
-                            layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
-                        }
-                    }
 
                     Text {
                         text: LockscreenConfig.getBuiltinDisplayName(modelData)
@@ -622,35 +610,8 @@ ColumnLayout {
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: 8
+                    anchors.leftMargin: 10
                     spacing: 6
-
-                    Rectangle {
-                        width: 44; height: 24; radius: 5; clip: true
-                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                        readonly property bool hasThumb: Boolean(root.stateRef && root.stateRef.availableThumbs && root.stateRef.availableThumbs[modelData])
-                        readonly property string thumbUri: (hasThumb && root.stateRef && root.stateRef.thumbsDir)
-                            ? ("file://" + root.stateRef.thumbsDir + "/" + modelData + ".png")
-                            : ""
-                        Image {
-                            id: pRowThumb
-                            anchors.fill: parent
-                            visible: parent.hasThumb && status === Image.Ready
-                            source: parent.thumbUri
-                            sourceSize: Qt.size(160, 90)
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: false
-                        }
-                        Image {
-                            anchors.centerIn: parent
-                            visible: !parent.hasThumb || pRowThumb.status !== Image.Ready
-                            width: 14; height: 14
-                            source: Theme.iconsPath + "folder.svg"
-                            sourceSize: Qt.size(14, 14)
-                            layer.enabled: visible
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: (root.stateRef.activePresetName === modelData) ? Theme.accent : Theme.muted }
-                        }
-                    }
 
                     Text {
                         text: modelData
