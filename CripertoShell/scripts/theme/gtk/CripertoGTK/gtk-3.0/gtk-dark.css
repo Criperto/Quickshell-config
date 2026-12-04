@@ -845,7 +845,7 @@ window.csd > box.vertical > box.vertical > toolbar.horizontal > toolitem > box.h
 window.solid-csd > box.vertical > box.vertical > toolbar.horizontal > toolitem > .linked > button,
 window.solid-csd > box.vertical > box.vertical > toolbar.horizontal > toolitem > box.horizontal > button, .nautilus-window headerbar revealer > button, button.titlebutton:not(.suggested-action):not(.destructive-action), filechooser #pathbarbox > stack > box > button,
 button.close, button.circular, .inline-toolbar button:not(.text-button), button.image-button {
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 check {
@@ -870,7 +870,7 @@ radio label, button.close label, button.circular label, .inline-toolbar button:n
   min-height: 24px;
   min-width: 24px;
   padding: 0;
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 button {
@@ -1025,7 +1025,7 @@ button.text-button.image-button image:not(:only-child) {
 }
 
 .linked:not(.vertical) > button.flat:not(:only-child).image-button:not(.text-button), .linked.vertical > button.flat:not(:only-child).image-button:not(.text-button) {
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 .linked:not(.vertical) > button.flat:focus, .linked.vertical > button.flat:focus {
@@ -4976,7 +4976,7 @@ window.org-gnome-gedit > overlay > box.vertical > paned.gedit-side-panel-paned s
 }
 
 .gedit-search-slider .linked > button, .gedit-search-slider .linked > button:first-child, .gedit-search-slider .linked > button:last-child {
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 .gedit-search-slider .linked > button:last-child:dir(ltr), .gedit-search-slider .linked > button:not(:first-child):dir(rtl) {
@@ -5308,7 +5308,7 @@ tabbox {
 tabbox > tab button {
   min-height: 24px;
   min-width: 24px;
-  border-radius: 9999px;
+  border-radius: 8px;
   border: none;
   padding: 0;
 }
@@ -5351,24 +5351,24 @@ window.solid-csd > box.vertical > box.vertical > toolbar.horizontal > toolitem >
 }
 
 .sidebar-paned .inline-toolbar.horizontal.sidebar-toolbar button.image-button {
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 .sidebar-paned .inline-toolbar.horizontal.sidebar-toolbar button.image-button:not(:first-child), .sidebar-paned .inline-toolbar.horizontal.sidebar-toolbar button.image-button:not(:last-child) {
-  border-top-left-radius: 9999px;
-  border-bottom-left-radius: 9999px;
-  border-top-right-radius: 9999px;
-  border-bottom-right-radius: 9999px;
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
 }
 
 .sidebar-paned .inline-toolbar.horizontal.sidebar-toolbar button.image-button.image-button:not(.text-button):first-child {
-  border-top-left-radius: 9999px;
-  border-bottom-left-radius: 9999px;
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
 }
 
 .sidebar-paned .inline-toolbar.horizontal.sidebar-toolbar button.image-button.image-button:not(.text-button):last-child {
-  border-top-right-radius: 9999px;
-  border-bottom-right-radius: 9999px;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
 }
 
 .sidebar-paned .inline-toolbar.horizontal.sidebar-toolbar button.image-button > widget > box > image {
@@ -8687,14 +8687,14 @@ button.suggested-action {
     transition: background-color 100ms ease, color 100ms ease;
 }
 
-/* Image-only buttons should always be circular */
+/* Image-only and circular buttons use rounded square corners */
 button.image-button,
 .button.image-button,
 headerbar button.image-button,
 toolbar button.image-button,
 menubutton.image-button > button,
 button.circular {
-    border-radius: 9999px;
+    border-radius: 8px;
 }
 
 button:hover:not(.suggested-action):not(.destructive-action),

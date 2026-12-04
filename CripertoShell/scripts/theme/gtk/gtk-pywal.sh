@@ -1845,6 +1845,30 @@ window.background > box.vertical > statusbar {
 }
 
 window.background > box.vertical > statusbar frame,
+/* Botones de icono y botones circulares (GTK3): cuadrado redondeado en lugar de círculo */
+button.image-button:not(.titlebutton):not(.minimize):not(.maximize):not(.close),
+.button.image-button:not(.titlebutton):not(.minimize):not(.maximize):not(.close),
+toolbar button,
+.toolbar button,
+toolbar button.image-button,
+menubutton.image-button > button,
+menubutton.circular > button,
+button.circular:not(.titlebutton),
+button.close:not(.titlebutton),
+.inline-toolbar button:not(.text-button),
+.floating-bar button,
+placessidebar.sidebar row button.sidebar-button,
+spinbutton button,
+.nemo-window .primary-toolbar button,
+.nemo-window .toolbar button,
+.nemo-window .primary-toolbar button:not(.text-button),
+.nemo-window .toolbar button:not(.text-button),
+.thunar toolbar button,
+.thunar #location-toolbar button,
+window.background > box.vertical > toolbar#toolbar button {
+    border-radius: 8px;
+}
+
 window.background > box.vertical > statusbar frame > border {
     background-color: transparent;
     border: none;
@@ -2566,6 +2590,28 @@ combobox popover listview > row:hover,
 combobox popover listview > row:selected {
     background-color: alpha(@accent_color, 0.12);
     color: @accent_color;
+}
+
+/* Botones de icono y botones circulares (GTK4): cuadrado redondeado en lugar de círculo */
+button.image-button:not(.titlebutton):not(.minimize):not(.maximize):not(.close),
+.button.image-button:not(.titlebutton):not(.minimize):not(.maximize):not(.close),
+toolbar button,
+.toolbar button,
+actionbar button,
+toolbar button.image-button,
+menubutton.image-button > button,
+menubutton.circular > button,
+button.circular:not(.titlebutton),
+button.close:not(.titlebutton),
+.inline-toolbar button:not(.text-button),
+.floating-bar button,
+placessidebar .navigation-sidebar > row button.sidebar-button,
+popover box.circular-buttons button.circular.image-button.model,
+popover button.image-button,
+popover button.circular,
+tabbar tab button.image-button,
+spinbutton > button {
+    border-radius: 8px;
 }
 
 EOF
