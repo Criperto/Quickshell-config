@@ -2033,13 +2033,13 @@ menubar,
 .menubar {
   -GtkWidget-window-dragging: true;
   padding: 0;
-  background-color: #313744;
+  background-color: transparent;
   color: white;
 }
 
 menubar:backdrop,
 .menubar:backdrop {
-  background-color: #313744;
+  background-color: transparent;
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -2353,7 +2353,7 @@ frame > paned > notebook > header, notebook.frame > header {
 }
 
 notebook, notebook.frame {
-  background-color: #313744;
+  background-color: transparent;
   border-radius: 12px;
 }
 
@@ -3554,36 +3554,28 @@ stack scrolledwindow.frame viewport.frame list {
 }
 
 overshoot.top {
-  background-image: -gtk-gradient(radial, center top, 0, center top, 0.75, to(rgba(219, 222, 229, 0.24)), to(transparent));
-  background-repeat: no-repeat;
-  background-position: center top;
+  background-image: none;
   background-color: transparent;
   border: none;
   box-shadow: none;
 }
 
 overshoot.bottom {
-  background-image: -gtk-gradient(radial, center bottom, 0, center bottom, 0.75, to(rgba(219, 222, 229, 0.24)), to(transparent));
-  background-repeat: no-repeat;
-  background-position: center bottom;
+  background-image: none;
   background-color: transparent;
   border: none;
   box-shadow: none;
 }
 
 overshoot.left {
-  background-image: -gtk-gradient(radial, left center, 0, left center, 0.75, to(rgba(219, 222, 229, 0.24)), to(transparent));
-  background-repeat: no-repeat;
-  background-position: left center;
+  background-image: none;
   background-color: transparent;
   border: none;
   box-shadow: none;
 }
 
 overshoot.right {
-  background-image: -gtk-gradient(radial, right center, 0, right center, 0.75, to(rgba(219, 222, 229, 0.24)), to(transparent));
-  background-repeat: no-repeat;
-  background-position: right center;
+  background-image: none;
   background-color: transparent;
   border: none;
   box-shadow: none;
@@ -8330,12 +8322,23 @@ window.thunar entry:focus,
  * Nemo *
  ********/
 .nemo-window {
-  background-color: #313744;
+  background-color: @window_bg_color;
+}
+
+.nemo-window menubar,
+.nemo-window .menubar {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
 }
 
 .nemo-window .primary-toolbar {
   border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   background-color: transparent;
+  background-image: none;
+  box-shadow: none;
 }
 
 .nemo-window .primary-toolbar entry {
@@ -8351,12 +8354,17 @@ window.thunar entry:focus,
 .nemo-window .primary-toolbar .path-bar > button.text-button {
   padding-left: 8px;
   padding-right: 8px;
+  border-radius: 8px;
   color: rgba(255, 255, 255, 0.7);
-  border-image: radial-gradient(circle closest-corner at center calc(100% - 1px), #dbdee5 0%, transparent 0%) 0 0 0/0 0 0px;
+  border-image: none;
+  background-color: transparent;
+  background-image: none;
 }
 
-.nemo-window .primary-toolbar .path-bar > button.text-button:hover, .nemo-window .primary-toolbar .path-bar > button.text-button:active, .nemo-window .primary-toolbar .path-bar > button.text-button:checked {
-  color: white;
+.nemo-window .primary-toolbar .path-bar > button.text-button:hover,
+.nemo-window .primary-toolbar .path-bar > button.text-button:active {
+  background-color: alpha(currentColor, 0.08);
+  color: @theme_fg_color;
 }
 
 .nemo-window .primary-toolbar .path-bar > button.text-button:disabled {
@@ -8364,12 +8372,15 @@ window.thunar entry:focus,
 }
 
 .nemo-window .primary-toolbar .path-bar > button.text-button:checked {
-  border-image: radial-gradient(circle closest-corner at center calc(100% - 1px), #dbdee5 100%, transparent 0%) 0 0 2/0 0 2px;
+  border-image: none;
+  background-color: alpha(@accent_color, 0.22);
+  color: @accent_color;
+  font-weight: 600;
 }
 
 .nemo-window .places-treeview {
-  -NemoPlacesTreeView-disk-full-bg-color: #6f737c;
-  -NemoPlacesTreeView-disk-full-fg-color: #dbdee5;
+  -NemoPlacesTreeView-disk-full-bg-color: rgba(255, 255, 255, 0.16);
+  -NemoPlacesTreeView-disk-full-fg-color: @accent_color;
   -NemoPlacesTreeView-disk-full-bar-width: 2px;
   -NemoPlacesTreeView-disk-full-bar-radius: 0;
   -NemoPlacesTreeView-disk-full-bottom-padding: 1px;
@@ -8380,55 +8391,60 @@ window.thunar entry:focus,
 
 .nemo-window .nemo-places-sidebar {
   border: none;
+  background-color: transparent;
 }
 
 .nemo-window .nemo-inactive-pane .view:not(:selected) {
-  background-color: #2b303b;
+  background-color: rgba(0, 0, 0, 0.10);
 }
 
 .nemo-window .nemo-window-pane widget.entry {
-  border-radius: 6px;
-  background-color: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.10);
 }
 
 .nemo-window paned > .sidebar {
   padding: 0;
-  background-color: #dbdee5;
-  color: rgba(0, 0, 0, 0.87);
-  border-radius: 0 12px 12px 0;
+  background-color: transparent;
+  background-image: none;
+  color: @theme_fg_color;
+  border-radius: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
 
 .nemo-window paned > .sidebar > scrolledwindow.frame treeview.view:not(:selected) {
-  color: rgba(0, 0, 0, 0.87);
+  color: @theme_fg_color;
+  background-color: transparent;
 }
 
 .nemo-window paned > .sidebar > scrolledwindow.frame treeview.view.expander {
-  color: rgba(0, 0, 0, 0.6);
+  color: alpha(@theme_fg_color, 0.65);
 }
 
-.nemo-window paned > .sidebar > scrolledwindow.frame treeview.view.expander:hover, .nemo-window paned > .sidebar > scrolledwindow.frame treeview.view.expander:active {
-  color: rgba(0, 0, 0, 0.87);
+.nemo-window paned > .sidebar > scrolledwindow.frame treeview.view.expander:hover,
+.nemo-window paned > .sidebar > scrolledwindow.frame treeview.view.expander:active {
+  color: @theme_fg_color;
 }
 
 .nemo-window paned > .sidebar > scrolledwindow.frame treeview.view.expander:disabled {
-  color: rgba(0, 0, 0, 0.26);
+  color: alpha(@theme_fg_color, 0.28);
 }
 
 .nemo-window paned > .sidebar .places-treeview {
-  -NemoPlacesTreeView-disk-full-bg-color: rgba(165, 167, 172, 0.961);
-  -NemoPlacesTreeView-disk-full-fg-color: rgba(0, 0, 0, 0.87);
+  -NemoPlacesTreeView-disk-full-bg-color: rgba(255, 255, 255, 0.16);
+  -NemoPlacesTreeView-disk-full-fg-color: @accent_color;
 }
 
 .nemo-window paned > .sidebar > scrolledwindow.frame {
   border: none;
-  border-radius: 0 12px 12px 0;
+  border-radius: 0;
+  background-color: transparent;
 }
 
 .nemo-window paned > .sidebar > scrolledwindow.frame treeview.view {
   -gtk-icon-style: symbolic;
-}
-
-.nemo-window paned > .sidebar > scrolledwindow.frame treeview.view:not(:selected) {
   background-color: transparent;
 }
 
@@ -8443,7 +8459,9 @@ window.thunar entry:focus,
 }
 
 .nemo-window .toolbar {
-  color: white;
+  color: @theme_fg_color;
+  background-color: transparent;
+  background-image: none;
 }
 
 .nemo-window > grid > separator {
@@ -8455,28 +8473,29 @@ window.thunar entry:focus,
   min-height: 32px;
   padding: 3px;
   margin: 0;
-  border-style: none;
-  border-radius: 0;
-  background-color: #dbdee5;
-  color: rgba(0, 0, 0, 0.87);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background-color: @popover_bg_color;
+  color: @theme_fg_color;
 }
 
 .nemo-window notebook > stack > box > overlay
 .floating-bar.bottom.left {
-  border-top-right-radius: 6px;
-  border-bottom-right-radius: 6px;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
 }
 
 .nemo-window notebook > stack > box > overlay
 .floating-bar.bottom.right {
-  border-top-left-radius: 6px;
-  border-bottom-left-radius: 6px;
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
 }
 
 .nemo-window notebook > stack > box > overlay
 .floating-bar button {
   margin: 4px;
-  color: rgba(0, 0, 0, 0.87);
+  color: @theme_fg_color;
+  background-color: transparent;
 }
 
 /* GTK NAMED COLORS
