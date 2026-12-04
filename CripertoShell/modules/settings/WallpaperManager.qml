@@ -52,6 +52,53 @@ Item {
         onFileChanged: reload()
     }
 
+    ListModel {
+        id: recentsModel
+    }
+
+    function _syncRecentsModel() {
+        var list = WallpaperConfig.recents || []
+        if (list.length === 0) {
+            recentsModel.clear()
+            return
+        }
+        if (recentsModel.count === 0) {
+            for (var i = 0; i < list.length; i++) {
+                recentsModel.append({ "path": list[i] })
+            }
+            return
+        }
+
+        // Mantener orden e ítems existentes intactos mientras el menú esté abierto;
+        // solo insertar al inicio imágenes nuevas (ej. elegidas con el file picker).
+        var existing = {}
+        for (var j = 0; j < recentsModel.count; j++) {
+            existing[recentsModel.get(j).path] = true
+        }
+        var toPrepend = []
+        for (var k = 0; k < list.length; k++) {
+            if (!existing[list[k]]) {
+                toPrepend.push(list[k])
+                existing[list[k]] = true
+            }
+        }
+        for (var m = toPrepend.length - 1; m >= 0; m--) {
+            recentsModel.insert(0, { "path": toPrepend[m] })
+        }
+        while (recentsModel.count > 15) {
+            recentsModel.remove(recentsModel.count - 1)
+        }
+    }
+
+    Component.onCompleted: _syncRecentsModel()
+
+    Connections {
+        target: WallpaperConfig
+        function onRecentsChanged() {
+            root._syncRecentsModel()
+        }
+    }
+
     function getFileName(path) {
         if (!path) return ""
         var parts = path.split("/")
@@ -126,7 +173,7 @@ Item {
             }
 
             Text {
-                visible: WallpaperConfig.recents.length === 0
+                visible: recentsModel.count === 0
                 text: I18n.t("config.wallpaper.no_recents", "No hay imágenes recientes")
                 color: Theme.muted
                 font { pixelSize: 12; family: Theme.fontFamily }
@@ -139,15 +186,15 @@ Item {
                 spacing: 6
 
                 Repeater {
-                    model: WallpaperConfig.recents
+                    model: recentsModel
                     delegate: Item {
-                        required property string modelData
+                        required property string path
                         required property int index
 
                         width: 178
                         height: 132
 
-                        readonly property bool isCurrent: modelData === currentWallpaperFile.currentPath
+                        readonly property bool isCurrent: path === currentWallpaperFile.currentPath
 
                         Rectangle {
                             anchors.centerIn: parent
@@ -183,7 +230,7 @@ Item {
                                     Image {
                                         id: img
                                         anchors.fill: parent
-                                        source: "file://" + modelData
+                                        source: "file://" + path
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                         cache: false
@@ -203,7 +250,7 @@ Item {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: root.getFileName(modelData)
+                                    text: root.getFileName(path)
                                     color: isCurrent ? Theme.accent : Theme.muted
                                     font { pixelSize: 11; family: Theme.fontFamily; bold: isCurrent }
                                     elide: Text.ElideRight
@@ -217,7 +264,7 @@ Item {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.applyRecentWallpaper(modelData)
+                                onClicked: root.applyRecentWallpaper(path)
                             }
                         }
                     }
@@ -727,7 +774,10 @@ Item {
                         { value: "wipe_right", label: I18n.t("config.wallpaper.transition_wipe_right") },
                         { value: "wipe_up", label: I18n.t("config.wallpaper.transition_wipe_up") },
                         { value: "wipe_down", label: I18n.t("config.wallpaper.transition_wipe_down") },
-                        { value: "grow", label: I18n.t("config.wallpaper.transition_grow") }
+                        { value: "grow", label: I18n.t("config.wallpaper.transition_grow") },
+                        { value: "shrink", label: I18n.t("config.wallpaper.transition_shrink") },
+                        { value: "grow_rect", label: I18n.t("config.wallpaper.transition_grow_rect") },
+                        { value: "shrink_rect", label: I18n.t("config.wallpaper.transition_shrink_rect") }
                     ]
                     onSelected: val => WallpaperConfig.transitionType = String(val)
                 }

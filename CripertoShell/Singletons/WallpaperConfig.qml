@@ -88,7 +88,7 @@ Singleton {
     }, {
         "key": "transitionType",
         "type": "enum",
-        "values": ["simple", "fade", "slide_left", "slide_right", "slide_up", "slide_down", "wipe_left", "wipe_right", "wipe_up", "wipe_down", "grow"],
+        "values": ["simple", "fade", "slide_left", "slide_right", "slide_up", "slide_down", "wipe_left", "wipe_right", "wipe_up", "wipe_down", "grow", "shrink", "grow_rect", "shrink_rect"],
         "default": "fade",
         "labels": [
             I18n.t("config.wallpaper.transition_simple"),
@@ -101,7 +101,10 @@ Singleton {
             I18n.t("config.wallpaper.transition_wipe_right"),
             I18n.t("config.wallpaper.transition_wipe_up"),
             I18n.t("config.wallpaper.transition_wipe_down"),
-            I18n.t("config.wallpaper.transition_grow")
+            I18n.t("config.wallpaper.transition_grow"),
+            I18n.t("config.wallpaper.transition_shrink"),
+            I18n.t("config.wallpaper.transition_grow_rect"),
+            I18n.t("config.wallpaper.transition_shrink_rect")
         ],
         "label": I18n.t("config.wallpaper.transition_type"),
         "comment": I18n.t("config.wallpaper.transition_type_comment")
