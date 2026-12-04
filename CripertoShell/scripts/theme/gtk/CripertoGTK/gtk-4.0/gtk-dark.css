@@ -169,7 +169,7 @@ popover.background.magnifier > contents, .osd {
 }
 
 .osd.circular {
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 /*********************
@@ -768,7 +768,7 @@ button.text-button.flat {
 button.image-button {
   min-width: 24px;
   padding: 6px;
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 .linked button.image-button {
@@ -1025,7 +1025,7 @@ windowcontrols > button:not(.suggested-action):not(.destructive-action), filecho
 row.spin spinbutton > button.image-button.down:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque),
 row.spin spinbutton > button.image-button.down:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child,
 row.spin spinbutton > button.image-button.down:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, menubutton.circular > button, button.close, button.circular {
-  border-radius: 9999px;
+  border-radius: 8px;
   min-width: 24px;
   min-height: 24px;
   padding: 6px;
@@ -1042,7 +1042,7 @@ row.spin spinbutton > button.image-button.down:not(.flat):not(.raised):not(.sugg
   min-height: 24px;
   min-width: 24px;
   padding: 0;
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 menubutton.osd {
@@ -1069,8 +1069,12 @@ menubutton.suggested-action, menubutton.destructive-action, menubutton.opaque {
   border-radius: 6px;
 }
 
-menubutton.suggested-action.circular, menubutton.suggested-action.pill, menubutton.destructive-action.circular, menubutton.destructive-action.pill, menubutton.opaque.circular, menubutton.opaque.pill {
+menubutton.suggested-action.pill, menubutton.destructive-action.pill, menubutton.opaque.pill {
   border-radius: 9999px;
+}
+
+menubutton.suggested-action.circular, menubutton.destructive-action.circular, menubutton.opaque.circular {
+  border-radius: 8px;
 }
 
 menubutton.suggested-action > button, menubutton.suggested-action > button:checked, menubutton.destructive-action > button, menubutton.destructive-action > button:checked, menubutton.opaque > button, menubutton.opaque > button:checked {
@@ -2872,7 +2876,7 @@ dnd tab button.image-button {
   margin: 0;
   min-width: 24px;
   min-height: 24px;
-  border-radius: 9999px;
+  border-radius: 8px;
 }
 
 tabbar tab indicator,
@@ -8681,14 +8685,14 @@ button.suggested-action {
     transition: background-color 100ms ease, color 100ms ease;
 }
 
-/* Image-only buttons should always be circular */
+/* Image-only and circular buttons use rounded square corners */
 button.image-button,
 .button.image-button,
 headerbar button.image-button,
 toolbar button.image-button,
 menubutton.image-button > button,
 button.circular {
-    border-radius: 9999px;
+    border-radius: 8px;
 }
 
 button:hover:not(.suggested-action):not(.destructive-action),
