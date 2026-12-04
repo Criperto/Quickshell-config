@@ -398,10 +398,27 @@ leaflet .titlebar:backdrop,
 headerbar:not(.titlebar),
 headerbar:not(.titlebar):backdrop,
 toolbar:not(.osd),
-.toolbar:not(.osd) {
+.toolbar:not(.osd),
+menubar,
+.menubar,
+menubar:backdrop,
+.menubar:backdrop,
+notebook,
+notebook.frame,
+notebook > stack {
     background-color: transparent;
     background-image: none;
     border-bottom: none;
+    box-shadow: none;
+}
+
+overshoot.top,
+overshoot.bottom,
+overshoot.left,
+overshoot.right {
+    background-image: none;
+    background-color: transparent;
+    border: none;
     box-shadow: none;
 }
 
@@ -667,6 +684,7 @@ treeview:hover {
 treeview.view:selected,
 treeview:selected {
     background-color: alpha(@accent_color, 0.35);
+    background-image: none;
     color: @theme_selected_fg_color;
 }
 
@@ -1389,6 +1407,448 @@ treeview.view header button:active,
 
 .thunar statusbar {
     border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* --- Nemo File Manager (GTK3): Transparencia Uniforme & Estilo Nautilus/Thunar --- */
+.nemo-window,
+window.nemo-window,
+window.background.nemo-window,
+window.background.csd.nemo-window {
+    background-color: @window_bg_color;
+}
+
+/* Contenedores estructurales y vistas transparentes */
+.nemo-window > grid,
+.nemo-window paned,
+.nemo-window paned.horizontal,
+.nemo-window paned > box,
+.nemo-window .nemo-window-pane,
+.nemo-window notebook,
+.nemo-window notebook > stack,
+.nemo-window overlay,
+.nemo-window scrolledwindow,
+.nemo-window scrolledwindow.view,
+.nemo-window scrolledwindow viewport,
+.nemo-window scrolledwindow.view > widget:not(:selected),
+.nemo-window .view:not(:selected):not(:hover),
+.nemo-window iconview.view:not(:selected):not(:hover),
+.nemo-window treeview.view:not(:selected):not(:hover) {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+}
+
+.nemo-window .nemo-inactive-pane .view:not(:selected):not(:hover) {
+    background-color: rgba(0, 0, 0, 0.10);
+    background-image: none;
+}
+
+.nemo-window .view:selected,
+.nemo-window .view selection,
+.nemo-window iconview.view:selected {
+    background-color: alpha(@accent_color, 0.35);
+    background-image: none;
+    color: @theme_selected_fg_color;
+}
+
+/* Barra de menús superior */
+.nemo-window menubar,
+.nemo-window .menubar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+.nemo-window menubar > menuitem {
+    background-color: transparent;
+    color: @theme_fg_color;
+}
+
+.nemo-window menubar > menuitem:hover {
+    background-color: alpha(currentColor, 0.08);
+    color: @theme_fg_color;
+}
+
+/* Barra principal, botones y PathBar */
+.nemo-window .primary-toolbar,
+.nemo-window toolbar.primary-toolbar {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nemo-window .primary-toolbar button,
+.nemo-window .toolbar button {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    color: @theme_fg_color;
+}
+
+.nemo-window .primary-toolbar button:hover,
+.nemo-window .toolbar button:hover {
+    background-color: alpha(currentColor, 0.08);
+    box-shadow: none;
+    color: @theme_fg_color;
+}
+
+.nemo-window .primary-toolbar button:not(.text-button):active,
+.nemo-window .primary-toolbar button:not(.text-button):checked,
+.nemo-window .primary-toolbar button:active,
+.nemo-window .primary-toolbar button:checked,
+.nemo-window .toolbar button:active,
+.nemo-window .toolbar button:checked {
+    background-color: alpha(@accent_color, 0.24);
+    box-shadow: none;
+    color: @accent_color;
+}
+
+.nemo-window .primary-toolbar button:not(.text-button):checked:hover,
+.nemo-window .primary-toolbar button:checked:hover,
+.nemo-window .toolbar button:checked:hover {
+    background-color: alpha(@accent_color, 0.35);
+    box-shadow: none;
+    color: @accent_color;
+}
+
+.nemo-window infobar > revealer > box,
+.nemo-window infobar:backdrop > revealer > box {
+    background-color: alpha(@theme_bg_color, 0.45);
+    color: @theme_fg_color;
+}
+
+.nemo-window infobar.error > revealer > box,
+.nemo-window infobar.error:backdrop > revealer > box {
+    background-color: alpha(@error_color, 0.18);
+    color: @theme_fg_color;
+    border-bottom: 1px solid alpha(@error_color, 0.35);
+}
+
+.nemo-window .primary-toolbar .path-bar > button.text-button {
+    border-radius: 8px;
+    border-image: none;
+    background-color: transparent;
+    background-image: none;
+    color: alpha(@theme_fg_color, 0.72);
+}
+
+.nemo-window .primary-toolbar .path-bar > button.text-button:hover,
+.nemo-window .primary-toolbar .path-bar > button.text-button:active {
+    background-color: alpha(currentColor, 0.08);
+    color: @theme_fg_color;
+}
+
+.nemo-window .primary-toolbar .path-bar > button.text-button:checked {
+    border-image: none;
+    background-color: alpha(@accent_color, 0.22);
+    color: @accent_color;
+    font-weight: 600;
+}
+
+/* Campos de ruta / búsqueda (Opción B minimalista) */
+.nemo-window .primary-toolbar entry,
+.nemo-window .nemo-window-pane widget.entry,
+.nemo-window entry,
+.nemo-window entry:backdrop {
+    background-color: transparent;
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 8px;
+    box-shadow: none;
+    color: @theme_text_color;
+}
+
+.nemo-window .primary-toolbar entry:focus,
+.nemo-window .nemo-window-pane widget.entry:focus,
+.nemo-window entry:focus {
+    background-color: alpha(currentColor, 0.06);
+    border: 1px solid alpha(@accent_color, 0.50);
+    box-shadow: none;
+    color: @theme_text_color;
+}
+
+/* Panel lateral izquierdo (Places / Tree) transparente */
+.nemo-window paned > .sidebar,
+.nemo-window paned > .sidebar > scrolledwindow.frame,
+.nemo-window .nemo-places-sidebar,
+.nemo-window paned > .sidebar treeview,
+.nemo-window paned > .sidebar treeview.view,
+.nemo-window paned > .sidebar > scrolledwindow.frame treeview.view:not(:selected):not(:hover) {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+    border-radius: 0;
+    color: @theme_fg_color;
+}
+
+.nemo-window paned > .sidebar {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nemo-window paned > .sidebar .places-treeview,
+.nemo-window .places-treeview {
+    -NemoPlacesTreeView-disk-full-bg-color: rgba(255, 255, 255, 0.16);
+    -NemoPlacesTreeView-disk-full-fg-color: @accent_color;
+}
+
+.nemo-window paned > .sidebar treeview.view.expander {
+    color: alpha(@theme_fg_color, 0.65);
+}
+
+.nemo-window paned > .sidebar treeview.view.expander:hover,
+.nemo-window paned > .sidebar treeview.view.expander:active {
+    color: @theme_fg_color;
+}
+
+.nemo-window paned > .sidebar treeview.view:hover,
+.nemo-window paned > .sidebar treeview.view row:hover {
+    background-color: alpha(currentColor, 0.06);
+    background-image: none;
+}
+
+.nemo-window paned > .sidebar treeview.view:selected,
+.nemo-window paned > .sidebar treeview.view row:selected,
+.nemo-window paned > .sidebar treeview.view:selected:focus,
+.nemo-window paned > .sidebar treeview.view:selected:backdrop {
+    background-color: alpha(@accent_color, 0.16);
+    background-image: none;
+    color: @accent_color;
+    font-weight: 600;
+}
+
+.nemo-window paned > .sidebar treeview.view:selected label,
+.nemo-window paned > .sidebar treeview.view:selected cell,
+.nemo-window paned > .sidebar treeview.view:selected image,
+.nemo-window paned > .sidebar treeview.view:selected:backdrop label,
+.nemo-window paned > .sidebar treeview.view:selected:backdrop cell,
+.nemo-window paned > .sidebar treeview.view:selected:backdrop image {
+    color: @accent_color;
+}
+
+.nemo-window paned > .sidebar treeview.view:selected:hover,
+.nemo-window paned > .sidebar treeview.view row:selected:hover {
+    background-color: alpha(@accent_color, 0.22);
+    background-image: none;
+    color: @accent_color;
+}
+
+/* Barra de estado inferior y barra flotante */
+.nemo-window > grid > widget > box.toolbar {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nemo-window statusbar,
+.nemo-window statusbar frame,
+.nemo-window statusbar frame > border,
+.nemo-window statusbar label {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+.nemo-window notebook > stack > box > overlay .floating-bar,
+.nemo-window .floating-bar {
+    background-color: @popover_bg_color;
+    color: @theme_fg_color;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.nemo-window notebook > stack > box > overlay .floating-bar button,
+.nemo-window .floating-bar button {
+    background-color: transparent;
+    color: @theme_fg_color;
+}
+
+/* --- PCManFM File Manager (GTK3): Transparencia Uniforme & Estilo Nautilus/Thunar --- */
+window.background > box.vertical > menubar#menubar {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+window.background > box.vertical > menubar#menubar > menuitem {
+    background-color: transparent;
+    color: @theme_fg_color;
+}
+
+window.background > box.vertical > menubar#menubar > menuitem:hover {
+    background-color: alpha(currentColor, 0.08);
+    color: @theme_fg_color;
+}
+
+window.background > box.vertical > toolbar#toolbar {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+window.background > box.vertical > toolbar#toolbar button,
+window.background > box.vertical > toolbar#toolbar toolbutton button {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    color: @theme_fg_color;
+}
+
+window.background > box.vertical > toolbar#toolbar button:hover,
+window.background > box.vertical > toolbar#toolbar toolbutton button:hover {
+    background-color: alpha(currentColor, 0.08);
+    color: @theme_fg_color;
+}
+
+window.background > box.vertical > toolbar#toolbar button:active,
+window.background > box.vertical > toolbar#toolbar button:checked,
+window.background > box.vertical > toolbar#toolbar toolbutton button:active,
+window.background > box.vertical > toolbar#toolbar toolbutton button:checked {
+    background-color: alpha(@accent_color, 0.24);
+    color: @accent_color;
+}
+
+window.background > box.vertical > toolbar#toolbar button.radio:checked {
+    background-color: alpha(@accent_color, 0.22);
+    color: @accent_color;
+    font-weight: 600;
+}
+
+window.background > box.vertical > toolbar#toolbar entry,
+window.background > box.vertical > toolbar#toolbar entry:backdrop {
+    background-color: transparent;
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 8px;
+    box-shadow: none;
+    color: @theme_text_color;
+}
+
+window.background > box.vertical > toolbar#toolbar entry:focus {
+    background-color: alpha(currentColor, 0.06);
+    border: 1px solid alpha(@accent_color, 0.50);
+    box-shadow: none;
+    color: @theme_text_color;
+}
+
+window.background > box.vertical > notebook,
+window.background > box.vertical > notebook > header,
+window.background > box.vertical > notebook > stack,
+window.background > box.vertical > notebook > stack > paned.horizontal {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    border: none;
+    border-radius: 0;
+}
+
+window.background > box.vertical > notebook > header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Panel lateral (FmSidePane / FmPlacesView) */
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical {
+    background-color: transparent;
+    background-image: none;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical > box.horizontal > button.flat {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    color: @theme_fg_color;
+}
+
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical > box.horizontal > button.flat:hover {
+    background-color: alpha(currentColor, 0.08);
+}
+
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:not(:selected):not(:hover) {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+}
+
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:hover,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view row:hover {
+    background-color: alpha(currentColor, 0.06);
+    background-image: none;
+}
+
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view row:selected,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected:focus,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected:backdrop,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected:not(.progressbar):not(.trough) {
+    background-color: alpha(@accent_color, 0.16);
+    background-image: none;
+    color: @accent_color;
+    font-weight: 600;
+}
+
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected:hover,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view row:selected:hover {
+    background-color: alpha(@accent_color, 0.22);
+    background-image: none;
+    color: @accent_color;
+}
+
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected label,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected cell,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected image,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected:backdrop label,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected:backdrop cell,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.vertical scrolledwindow treeview.view:selected:backdrop image {
+    color: @accent_color;
+}
+
+/* Vista principal de archivos (FmStandardView / ExoIconView / ExoTreeView) */
+window.background > box.vertical > notebook > stack > paned.horizontal > box.horizontal,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.horizontal scrolledwindow,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.horizontal scrolledwindow > widget:not(:selected):not(:hover),
+window.background > box.vertical > notebook > stack > paned.horizontal > box.horizontal scrolledwindow > treeview.view:not(:selected):not(:hover),
+window.background > box.vertical > notebook > stack > paned.horizontal > box.horizontal scrolledwindow .view:not(:selected):not(:hover) {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+window.background > box.vertical > notebook > stack > paned.horizontal > box.horizontal scrolledwindow > widget:selected,
+window.background > box.vertical > notebook > stack > paned.horizontal > box.horizontal scrolledwindow > treeview.view:selected {
+    background-color: alpha(@accent_color, 0.35);
+    background-image: none;
+    color: @theme_selected_fg_color;
+}
+
+/* Barra de estado inferior de PCManFM */
+window.background > box.vertical > statusbar {
+    background-color: transparent;
+    background-image: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+}
+
+window.background > box.vertical > statusbar frame,
+window.background > box.vertical > statusbar frame > border {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
 }
 EOF
 
