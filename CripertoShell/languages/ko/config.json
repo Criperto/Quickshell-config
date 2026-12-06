@@ -130,7 +130,15 @@
     "sunset_temp_identity": "기본값",
     "sunset_filter_temp": "블루라이트 필터 색온도",
     "add_workspace": "작업 공간 추가",
-    "remove_workspace": "마지막 제거"
+    "remove_workspace": "마지막 제거",
+    "ws_dynamic_empty": "고정 규칙 없음: Hyprland가 작업 공간을 동적으로 할당합니다.",
+    "remove_this_workspace": "작업 공간 제거",
+    "reset_workspaces": "초기화",
+    "reset_workspaces_tip": "연결된 디스플레이당 10개의 작업 공간 할당",
+    "clear_workspaces": "모두 해제",
+    "clear_workspaces_tip": "모든 고정 할당 제거",
+    "saved_profiles": "저장된 프로필",
+    "forget_profile": "잊기"
   },
   "wifi": {
     "title": "Wi-Fi",

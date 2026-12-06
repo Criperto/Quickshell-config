@@ -130,7 +130,15 @@
     "sunset_temp_identity": "默认",
     "sunset_filter_temp": "蓝光过滤色温",
     "add_workspace": "添加工作区",
-    "remove_workspace": "移除最后一个"
+    "remove_workspace": "移除最后一个",
+    "ws_dynamic_empty": "无固定规则：Hyprland 将动态分配工作区。",
+    "remove_this_workspace": "移除工作区",
+    "reset_workspaces": "重置",
+    "reset_workspaces_tip": "为每个已连接显示器分配 10 个工作区",
+    "clear_workspaces": "全部清除",
+    "clear_workspaces_tip": "清除所有固定分配",
+    "saved_profiles": "已保存的配置文件",
+    "forget_profile": "忘记"
   },
   "wifi": {
     "title": "Wi-Fi",

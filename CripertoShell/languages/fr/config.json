@@ -130,7 +130,15 @@
     "sunset_temp_identity": "Par défaut",
     "sunset_filter_temp": "Température du filtre bleu",
     "add_workspace": "Ajouter un espace",
-    "remove_workspace": "Retirer le dernier"
+    "remove_workspace": "Retirer le dernier",
+    "ws_dynamic_empty": "Aucune règle fixe : Hyprland attribue les espaces dynamiquement.",
+    "remove_this_workspace": "Supprimer l’espace",
+    "reset_workspaces": "Réinitialiser",
+    "reset_workspaces_tip": "Attribuer 10 espaces par écran connecté",
+    "clear_workspaces": "Tout effacer",
+    "clear_workspaces_tip": "Supprimer toutes les attributions fixes",
+    "saved_profiles": "PROFILS ENREGISTRÉS",
+    "forget_profile": "Oublier"
   },
   "wifi": {
     "title": "Wi-Fi",

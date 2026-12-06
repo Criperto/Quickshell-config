@@ -130,7 +130,15 @@
     "sunset_temp_identity": "Mặc định",
     "sunset_filter_temp": "Nhiệt độ lọc ánh sáng xanh",
     "add_workspace": "Thêm vùng làm việc",
-    "remove_workspace": "Xóa mục cuối"
+    "remove_workspace": "Xóa mục cuối",
+    "ws_dynamic_empty": "Không có quy tắc cố định: Hyprland tự động phân bổ vùng làm việc.",
+    "remove_this_workspace": "Xóa vùng làm việc",
+    "reset_workspaces": "Đặt lại",
+    "reset_workspaces_tip": "Gán 10 vùng làm việc cho mỗi màn hình đang kết nối",
+    "clear_workspaces": "Bỏ chọn hết",
+    "clear_workspaces_tip": "Xóa toàn bộ gán cố định",
+    "saved_profiles": "CẤU HÌNH ĐÃ LƯU",
+    "forget_profile": "Quên"
   },
   "wifi": {
     "title": "Wi-Fi",

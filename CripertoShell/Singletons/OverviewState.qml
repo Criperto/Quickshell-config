@@ -82,6 +82,7 @@ Singleton {
 
     property var clientsByAddr: ({})
     property var workspaceMonitors: ({})
+    property var _rawWorkspaceRules: []
     property int workspaceCount: 10 // Dinámico desde hyprctl workspacerules
 
     readonly property string _xdgConfigHome: Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") ?? "") + "/.config")
@@ -190,26 +191,54 @@ Singleton {
         clientsRefresh.running = true
     }
 
-    function _parseHyprWorkspaces(src) {
+    function _resolveHyprMonitorName(rawMonitor, hyprMons) {
+        var monName = (rawMonitor || "").trim()
+        if (!monName) return ""
+        if (monName.indexOf("desc:") !== 0) return monName
+
+        var descVal = monName.substring(5).trim()
+        for (var i = 0; i < hyprMons.length; i++) {
+            var m = hyprMons[i]
+            if (!m || !m.name) continue
+            var d = (m.description || (m.lastIpcObject && m.lastIpcObject.description) || "").trim()
+            if (d && d === descVal) return m.name
+        }
+        for (var j = 0; j < hyprMons.length; j++) {
+            var m2 = hyprMons[j]
+            if (!m2 || !m2.name) continue
+            var d2 = (m2.description || (m2.lastIpcObject && m2.lastIpcObject.description) || "").trim()
+            if (d2 && (d2.indexOf(descVal) >= 0 || descVal.indexOf(d2) >= 0)) return m2.name
+        }
+        return monName
+    }
+
+    function _rebuildWorkspaceMonitors() {
+        var hyprMons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
         var map = ({})
         var maxWs = 0
+        var rawList = root._rawWorkspaceRules || []
+        for (var i = 0; i < rawList.length; i++) {
+            var r = rawList[i]
+            var wsId = parseInt(r.workspaceString, 10)
+            if (isNaN(wsId)) continue
+            var monName = _resolveHyprMonitorName(r.monitor, hyprMons)
+            if (monName === "") continue
+            map[wsId] = monName
+            if (wsId > maxWs) maxWs = wsId
+        }
+        root.workspaceMonitors = map
+        if (maxWs > 0) root.workspaceCount = maxWs
+    }
+
+    function _parseHyprWorkspaces(src) {
         try {
             var arr = JSON.parse(src || "[]")
-            for (var i = 0; i < arr.length; i++) {
-                var r = arr[i]
-                var wsId = parseInt(r.workspaceString, 10)
-                if (isNaN(wsId)) continue
-                var monName = (r.monitor || "").trim()
-                if (monName === "") continue
-                map[wsId] = monName
-                if (wsId > maxWs) maxWs = wsId
-            }
+            root._rawWorkspaceRules = Array.isArray(arr) ? arr : []
         } catch (e) {
             console.warn("[Overview] workspacerules parse error:", e)
             return
         }
-        root.workspaceMonitors = map
-        if (maxWs > 0) root.workspaceCount = maxWs
+        _rebuildWorkspaceMonitors()
     }
 
     function getWorkspacesForMonitor(monName) {
@@ -220,10 +249,23 @@ Singleton {
             }
         }
         if (res.length === 0 && monName) {
+            var seen = ({})
+            var hyprWs = (Hyprland.workspaces && Hyprland.workspaces.values) ? Hyprland.workspaces.values : []
+            for (var w = 0; w < hyprWs.length; w++) {
+                var ws = hyprWs[w]
+                if (ws && ws.id > 0 && ws.monitor && ws.monitor.name === monName && !seen[ws.id]) {
+                    seen[ws.id] = true
+                    res.push(ws.id)
+                }
+            }
             var hyprMons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
             for (var i = 0; i < hyprMons.length; i++) {
                 if (hyprMons[i].name === monName && hyprMons[i].activeWorkspace && hyprMons[i].activeWorkspace.id) {
-                    res.push(hyprMons[i].activeWorkspace.id)
+                    var actId = hyprMons[i].activeWorkspace.id
+                    if (actId > 0 && !seen[actId]) {
+                        seen[actId] = true
+                        res.push(actId)
+                    }
                     break
                 }
             }
@@ -277,12 +319,16 @@ Singleton {
         }
     }
 
+    readonly property var _hyprMonsRef: Hyprland.monitors
+    on_HyprMonsRefChanged: _rebuildWorkspaceMonitors()
+
     Connections {
         target: HyprlandEvents
         function onWindowChanged() {
             if (root.visible) debounceClientsTimer.restart()
         }
         function onMonitorChanged() {
+            _rebuildWorkspaceMonitors()
             wsRulesDebounce.restart()
             if (root.visible) debounceClientsTimer.restart()
         }

@@ -12,6 +12,7 @@ Item {
     property string selectedName: ""
     property string _backupMonitorsLua: ""
     property string _backupWorkspacesLua: ""
+    property string _backupProfilesJson: ""
     property bool confirmVisible: false
     property int confirmSeconds: 15
 
@@ -53,41 +54,49 @@ Item {
     function saveAndApply() {
         _backupMonitorsLua = DisplaysState.readMonitorsLua();
         _backupWorkspacesLua = DisplaysState.readWorkspacesLua();
-        DisplaysState.writeMonitorsLua();
-        DisplaysState.writeWorkspacesLua();
-        DisplaysState.writeSunsetConf();
-        DisplaysState.reload();
+        _backupProfilesJson = DisplaysState.readProfilesJson();
         confirmStart();
-        DisplaysState.refresh();
+        DisplaysState.saveAndCommit();
     }
 
     function confirmKeep() {
         confirmVisible = false;
+        DisplaysState.confirmPending = false;
         confirmTimer.stop();
-        DisplaysState.refresh();
+        DisplaysState.refresh(true);
     }
 
     function confirmRevert() {
+        if (_backupProfilesJson)
+            DisplaysState.writeRawProfilesJson(_backupProfilesJson);
         if (_backupMonitorsLua)
             DisplaysState.writeRawMonitorsLua(_backupMonitorsLua);
         if (_backupWorkspacesLua)
             DisplaysState.writeRawWorkspacesLua(_backupWorkspacesLua);
         DisplaysState.reload();
-        Qt.callLater(DisplaysState.refresh);
         confirmVisible = false;
+        DisplaysState.confirmPending = false;
         confirmTimer.stop();
+        Qt.callLater(function() { DisplaysState.refresh(true); });
     }
 
     function confirmStart() {
         confirmSeconds = 15;
         confirmVisible = true;
+        DisplaysState.confirmPending = true;
         confirmTimer.restart();
     }
 
     Component.onCompleted: {
         DisplaysState.checkLuaFilesExist();
-        DisplaysState.refresh();
+        DisplaysState.refresh(true);
         Qt.callLater(_selectFirstIfNeeded);
+    }
+
+    Component.onDestruction: {
+        confirmTimer.stop();
+        if (DisplaysState.confirmPending)
+            DisplaysState.confirmPending = false;
     }
 
     onVisibleChanged: {
@@ -232,7 +241,7 @@ Item {
                     implicitHeight: 34
                     fontSize: 12
                     horizontalPadding: 28
-                    onClicked: DisplaysState.refresh()
+                    onClicked: DisplaysState.refresh(true)
                 }
 
                 SettingsActionButton {

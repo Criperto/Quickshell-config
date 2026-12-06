@@ -92,6 +92,19 @@ ColumnLayout {
             width: parent.width
             spacing: 4
 
+            Text {
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                Layout.bottomMargin: 6
+                horizontalAlignment: Text.AlignHCenter
+                visible: DisplaysState.workspaceRules.length === 0
+                text: I18n.t("config.displays.ws_dynamic_empty", "Sin reglas fijas: Hyprland asigna los workspaces dinámicamente.")
+                color: Theme.muted
+                font.pixelSize: 11
+                font.family: Theme.fontFamily
+                wrapMode: Text.WordWrap
+            }
+
             Repeater {
                 model: DisplaysState.workspaceRules.length
 
@@ -143,7 +156,7 @@ ColumnLayout {
                                 var lbls = [];
                                 for (var i = 0; i < wsMonitorValues.length - 1; i++) {
                                     var v = wsMonitorValues[i];
-                                    lbls.push(v === "FALLBACK" ? "Fallback" : v);
+                                    lbls.push(DisplaysState.formatMonitorLabel(v));
                                 }
                                 lbls.push(I18n.t("config.displays.none", "ninguno"));
                                 return lbls;
@@ -225,6 +238,16 @@ ColumnLayout {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: wsDelegate.detailsOpen = !wsDelegate.detailsOpen
                             }
+                        }
+
+                        SettingsActionButton {
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            iconSource: Theme.iconsPath + "x.svg"
+                            iconSize: 11
+                            btnColor: Theme.danger
+                            tooltipText: I18n.t("config.displays.remove_this_workspace", "Quitar workspace")
+                            onClicked: DisplaysState.removeWorkspace(wsRow.wsIndex)
                         }
                     }
 
@@ -433,13 +456,26 @@ ColumnLayout {
                 }
 
                 SettingsActionButton {
-                    Layout.preferredWidth: 140
                     implicitHeight: 28
                     fontSize: 11
-                    visible: DisplaysState.workspaceRules.length > 1
-                    text: "- " + I18n.t("config.displays.remove_workspace", "Quitar último")
+                    horizontalPadding: 14
+                    iconSource: Theme.iconsPath + "refresh.svg"
+                    iconSize: 12
+                    text: I18n.t("config.displays.reset_workspaces", "Restablecer")
+                    tooltipText: I18n.t("config.displays.reset_workspaces_tip", "Asignar 10 workspaces por pantalla conectada")
+                    btnColor: Theme.color2
+                    onClicked: DisplaysState.resetWorkspacesToDefault()
+                }
+
+                SettingsActionButton {
+                    implicitHeight: 28
+                    fontSize: 11
+                    horizontalPadding: 14
+                    visible: DisplaysState.workspaceRules.length > 0
+                    text: I18n.t("config.displays.clear_workspaces", "Todo ninguno")
+                    tooltipText: I18n.t("config.displays.clear_workspaces_tip", "Quitar todas las asignaciones fijas")
                     btnColor: Theme.danger
-                    onClicked: DisplaysState.removeWorkspace()
+                    onClicked: DisplaysState.clearAllWorkspaceAssignments()
                 }
             }
         }

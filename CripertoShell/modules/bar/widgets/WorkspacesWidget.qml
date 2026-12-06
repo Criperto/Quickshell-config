@@ -61,6 +61,8 @@ Item {
 
         readonly property var wsList: {
             var _trigger = OverviewState.workspaceMonitors // force reactivity
+            var _wsVer = HyprlandEvents.workspacesVersion // reactivity for dynamic unassigned workspaces
+            var _wsVals = (Hyprland.workspaces && Hyprland.workspaces.values) ? Hyprland.workspaces.values : []
             return (screenScopeData && screenScopeData.name) ? OverviewState.getWorkspacesForMonitor(screenScopeData.name) : []
         }
         readonly property int count: wsList.length

@@ -130,7 +130,15 @@
     "sunset_temp_identity": "Standard",
     "sunset_filter_temp": "Blaulichtfilter-Temperatur",
     "add_workspace": "Arbeitsbereich hinzufügen",
-    "remove_workspace": "Letzten entfernen"
+    "remove_workspace": "Letzten entfernen",
+    "ws_dynamic_empty": "Keine festen Regeln: Hyprland weist Arbeitsflächen dynamisch zu.",
+    "remove_this_workspace": "Arbeitsfläche entfernen",
+    "reset_workspaces": "Zurücksetzen",
+    "reset_workspaces_tip": "10 Arbeitsflächen pro angeschlossenem Bildschirm zuweisen",
+    "clear_workspaces": "Alle auf Keine",
+    "clear_workspaces_tip": "Alle festen Zuweisungen entfernen",
+    "saved_profiles": "GESPEICHERTE PROFILE",
+    "forget_profile": "Vergessen"
   },
   "wifi": {
     "title": "WLAN",
