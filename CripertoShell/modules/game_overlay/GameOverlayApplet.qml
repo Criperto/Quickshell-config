@@ -12,23 +12,31 @@ Scope {
     }
 
     property bool overlayVisible: false
-    property bool isWarmingUp: false
+    property bool isOpening: false
+    property ShellScreen targetScreen: null
     property string targetScreenName: ""
+    readonly property bool hasMultipleScreens: (Quickshell.screens ? Quickshell.screens.length : 0) > 1
+    property bool targetHasFullscreen: false
+    property string _mountedScreenName: ""
+    property bool _recreatingForScreen: false
 
     function setLastMenu(name) {
         sessionState.setLastMenu(name);
     }
 
-    // Control de ciclo de vida, warmup y apertura
+    // Control de ciclo de vida, apertura en frío (1 frame) y descarga por inactividad
     property bool keepActive: false
     property bool preloadActive: false
 
     Timer {
         id: unloadTimer
         interval: 90000 // 90s de inactividad para liberar memoria
-        running: !root.overlayVisible && !root.isWarmingUp && root.preloadActive
+        running: !root.overlayVisible && !root.isOpening && root.preloadActive
         repeat: false
-        onTriggered: root.preloadActive = false
+        onTriggered: {
+            root.preloadActive = false;
+            root._mountedScreenName = "";
+        }
     }
 
     Timer {
@@ -39,12 +47,12 @@ Scope {
     }
 
     Timer {
-        id: warmupTimer
-        interval: 850 // Precarga de ~850ms para escaneo y montaje antes de mostrarse
+        id: openTimer
+        interval: 16 // 1 frame para completar el montaje inicial antes de mapear en Wayland
         repeat: false
         onTriggered: {
-            if (root.isWarmingUp) {
-                root.isWarmingUp = false;
+            if (root.isOpening) {
+                root.isOpening = false;
                 root.overlayVisible = true;
             }
         }
@@ -52,34 +60,62 @@ Scope {
 
     function requestOpen() {
         lingerTimer.stop();
-        targetScreenName = sessionState.resolveTargetScreenName();
-        sessionState.refreshLastMenu();
+        var nextScreen = sessionState.resolveTargetScreen();
+        if (!nextScreen) return;
 
-        // Si ya está activo en memoria (< 5 min de inactividad): apertura instantánea
-        if (loader.active && !isWarmingUp) {
+        var nextName = nextScreen.name || "";
+        sessionState.refreshLastMenu();
+        root.targetHasFullscreen = sessionState.hasFullscreenOnScreen(nextName);
+
+        // Si el overlay precargado pertenecía a otro monitor, recrear limpio en el nuevo output
+        if (loader.active && root._mountedScreenName !== "" && root._mountedScreenName !== nextName) {
+            root._recreatingForScreen = true;
+            root.targetScreen = nextScreen;
+            root.targetScreenName = nextName;
+            root._mountedScreenName = nextName;
+            root.isOpening = true;
             root.keepActive = true;
             root.preloadActive = true;
+            Qt.callLater(function() {
+                root._recreatingForScreen = false;
+                if (root.isOpening)
+                    openTimer.restart();
+            });
+            return;
+        }
+
+        root.targetScreen = nextScreen;
+        root.targetScreenName = nextName;
+        root._mountedScreenName = nextName;
+
+        // Si ya está activo en memoria en la misma pantalla: apertura instantánea
+        if (loader.active && loader.item && !root.isOpening) {
+            root.keepActive = true;
+            root.preloadActive = true;
+            if (loader.item.activeMenu < 0 && sessionState.lastMenuName !== "") {
+                loader.item.applyInitialMenu();
+            }
             root.overlayVisible = true;
             return;
         }
 
-        // Si estaba descargado/destruido: calentamiento suave para renderizar con el menú abierto
-        root.isWarmingUp = true;
+        // Si estaba descargado/destruido: montar en 1 frame con el último submenú ya activo
+        root.isOpening = true;
         root.keepActive = true;
         root.preloadActive = true;
-        warmupTimer.restart();
+        openTimer.restart();
     }
 
     function requestClose() {
-        if (isWarmingUp) {
-            isWarmingUp = false;
-            warmupTimer.stop();
+        if (isOpening) {
+            isOpening = false;
+            openTimer.stop();
         }
         overlayVisible = false;
     }
 
     function toggle() {
-        if (overlayVisible || isWarmingUp) {
+        if (overlayVisible || isOpening) {
             requestClose();
         } else {
             requestOpen();
@@ -96,6 +132,12 @@ Scope {
         }
     }
 
+    Component.onDestruction: {
+        unloadTimer.stop();
+        lingerTimer.stop();
+        openTimer.stop();
+    }
+
     IpcHandler {
         target: "gameOverlay"
         function toggle() { root.toggle(); }
@@ -105,22 +147,20 @@ Scope {
 
     LazyLoader {
         id: loader
-        active: root.preloadActive || root.keepActive
+        active: (root.preloadActive || root.keepActive) && !root._recreatingForScreen && root.targetScreen !== null
 
-        Variants {
-            model: Quickshell.screens
-            GameOverlay {
-                property var modelData
-                screen:           modelData
-                visible:          root.overlayVisible
-                side:             sessionState.side
-                sideFilePath:     sessionState.sideFilePath
-                savedOrder:       sessionState.savedOrder
-                targetScreenName: root.targetScreenName
-                initialMenuName:  sessionState.lastMenuName
-                onMenuSelected:   (menuFile) => root.setLastMenu(menuFile)
-                onCloseRequested: root.requestClose()
-            }
+        GameOverlay {
+            screen:              root.targetScreen
+            visible:             root.overlayVisible
+            side:                sessionState.side
+            sideFilePath:        sessionState.sideFilePath
+            savedOrder:          sessionState.savedOrder
+            targetScreenName:    root.targetScreenName
+            hasMultipleScreens:  root.hasMultipleScreens
+            targetHasFullscreen: root.targetHasFullscreen
+            initialMenuName:     sessionState.lastMenuName
+            onMenuSelected:      (menuFile) => root.setLastMenu(menuFile)
+            onCloseRequested:    root.requestClose()
         }
     }
 }
