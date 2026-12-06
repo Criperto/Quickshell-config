@@ -130,7 +130,15 @@
     "sunset_temp_identity": "По умолчанию",
     "sunset_filter_temp": "Температура фильтра синего цвета",
     "add_workspace": "Добавить рабочий стол",
-    "remove_workspace": "Удалить последний"
+    "remove_workspace": "Удалить последний",
+    "ws_dynamic_empty": "Нет фиксированных правил: Hyprland назначает рабочие столы динамически.",
+    "remove_this_workspace": "Удалить рабочий стол",
+    "reset_workspaces": "Сбросить",
+    "reset_workspaces_tip": "Назначить по 10 рабочих столов на каждый экран",
+    "clear_workspaces": "Снять все",
+    "clear_workspaces_tip": "Удалить все фиксированные привязки",
+    "saved_profiles": "СОХРАНЁННЫЕ ПРОФИЛИ",
+    "forget_profile": "Забыть"
   },
   "wifi": {
     "title": "Wi-Fi",

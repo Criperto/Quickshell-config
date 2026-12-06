@@ -130,7 +130,15 @@
     "sunset_temp_identity": "Default",
     "sunset_filter_temp": "Blue Light Filter Temperature",
     "add_workspace": "Add Workspace",
-    "remove_workspace": "Remove last"
+    "remove_workspace": "Remove last",
+    "ws_dynamic_empty": "No fixed rules: Hyprland assigns workspaces dynamically.",
+    "remove_this_workspace": "Remove workspace",
+    "reset_workspaces": "Reset",
+    "reset_workspaces_tip": "Assign 10 workspaces per connected display",
+    "clear_workspaces": "Clear all",
+    "clear_workspaces_tip": "Remove all fixed workspace assignments",
+    "saved_profiles": "SAVED PROFILES",
+    "forget_profile": "Forget"
   },
   "wifi": {
     "title": "WiFi",

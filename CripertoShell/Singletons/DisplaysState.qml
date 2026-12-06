@@ -11,6 +11,7 @@ import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
 import "HyprsunsetHelper.js" as SunsetHelper
+import "DisplaysProfileHelper.js" as ProfileHelper
 pragma Singleton
 
 Singleton {
@@ -33,25 +34,37 @@ Singleton {
     Connections {
         target: HyprlandEvents
         function onMonitorChanged() {
-            autoRefreshDebounce.restart()
+            if (!root.confirmPending)
+                autoRefreshDebounce.restart()
         }
     }
 
     Connections {
         target: Quickshell
         function onScreensChanged() {
-            autoRefreshDebounce.restart()
+            if (!root.confirmPending)
+                autoRefreshDebounce.restart()
         }
     }
 
     // Paths
-    readonly property string hyprDir: Quickshell.env("HOME") + "/.config/hypr"
+    readonly property string xdgConfigHome: Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config")
+    readonly property string hyprDir: xdgConfigHome + "/hypr"
     readonly property string hyprLocalDir: hyprDir + "/local"
     readonly property string monitorsLuaPath: hyprLocalDir + "/monitors.local.lua"
     readonly property string workspacesLuaPath: hyprLocalDir + "/workspaces.local.lua"
+    readonly property string profilesDir: xdgConfigHome + "/cripertoshell"
+    readonly property string profilesJsonPath: profilesDir + "/displays_profiles.json"
     property bool monitorsLuaExists: true
     property bool workspacesLuaExists: true
     readonly property bool luaFilesMissing: !monitorsLuaExists || !workspacesLuaExists
+    property bool confirmPending: false
+    property var _profilesStore: null
+    property var disconnectedProfiles: []
+    property string _profilesJsonDisk: ""
+    property string _lastSetupKey: ""
+    property bool _forceRefreshPending: false
+    property double _internalWriteUntil: 0
     // Modelo
     // Cada entry: { name, description, make, model, serial,
     //               width, height, refresh, x, y, scale, transform,
@@ -95,36 +108,19 @@ Singleton {
         workspacesVersion;
         return (JSON.stringify(monitors) !== _monitorsSnapshot) || (JSON.stringify(workspaceRules) !== _workspaceRulesSnapshot);
     }
-    // Mapeo transform → string nwg
-    readonly property var transformLabels: ({
-        "0": "normal",
-        "1": "90",
-        "2": "180",
-        "3": "270",
-        "4": "flipped",
-        "5": "flipped-90",
-        "6": "flipped-180",
-        "7": "flipped-270"
-    })
-    readonly property var transformCodes: ({
-        "normal": 0,
-        "90": 1,
-        "180": 2,
-        "270": 3,
-        "flipped": 4,
-        "flipped-90": 5,
-        "flipped-180": 6,
-        "flipped-270": 7
-    })
-    // Workspaces (1..10)
-    // Cada entry: { id: 1..10, monitor: "HDMI-A-1", isDefault: true|false }
+    readonly property var transformLabels: ProfileHelper.TRANSFORM_LABELS
+    readonly property var transformCodes: ProfileHelper.TRANSFORM_CODES
+    // Workspaces
+    // Cada entry: { id, monitor, monitorKey, isDefault, ... }
     property var workspaceRules: []
 
     // Refresh
     signal monitorsLoaded()
 
-    function refresh() {
+    function refresh(force) {
+        root._forceRefreshPending = !!force;
         listProc.buf = "";
+        listProc.running = false;
         listProc.running = true;
     }
 
@@ -134,453 +130,98 @@ Singleton {
         checkLuaProc.running = true;
     }
 
-    function _makeDefaultWorkspaceRule(id, monitorName, isDefault) {
-        return {
-            "id": id,
-            "monitor": monitorName || "",
-            "isDefault": !!isDefault,
-            "persistent": false,
-            "onCreatedEmpty": "",
-            "defaultName": "",
-            "borderOverride": 0,
-            "borderSize": -1,
-            "gapsIn": -1,
-            "gapsOut": -1
-        };
+    function _makeDefaultWorkspaceRule(id, monitorName, isDefault, monitorKey) {
+        return ProfileHelper.makeDefaultWorkspaceRule(id, monitorName, isDefault, monitorKey);
     }
 
     function _isVirtualMonitorName(name) {
-        return !!String(name || "").match(/^(HEADLESS|VIRTUAL|NOOP)/i);
+        return ProfileHelper.isVirtualMonitorName(name);
     }
 
     function _hasRealMonitorIn(list) {
-        if (!list || !list.length)
-            return false;
-        for (var i = 0; i < list.length; i++) {
-            var item = list[i];
-            var n = item ? item.name : "";
-            if (n && !_isVirtualMonitorName(n))
-                return true;
+        return ProfileHelper.hasRealMonitorIn(list);
+    }
+
+    function _nowTimestamp() {
+        return new Date().toISOString().replace("T", " ").substring(0, 19);
+    }
+
+    function _updateDisconnectedProfiles() {
+        root.disconnectedProfiles = ProfileHelper.getDisconnectedProfiles(root._profilesStore, root.monitors);
+    }
+
+    function _syncMonitorsAndNames(nextMonitors) {
+        root.monitors = nextMonitors;
+        root.monitorsVersion++;
+        var names = [];
+        for (var i = 0; i < nextMonitors.length; i++) {
+            names.push(nextMonitors[i].name);
         }
-        return false;
+        if (JSON.stringify(names) !== JSON.stringify(root.monitorNames))
+            root.monitorNames = names;
+        root._lastSetupKey = ProfileHelper.computeSetupKey(nextMonitors);
+        root._updateDisconnectedProfiles();
     }
 
     function generateDefaultLuaFiles() {
-        var realMons = [];
-        var fallbackMons = [];
-        for (var i = 0; i < root.monitors.length; i++) {
-            var mon = root.monitors[i];
-            if (!mon || !mon.name)
-                continue;
-            if (_isVirtualMonitorName(mon.name))
-                fallbackMons.push(mon);
-            else
-                realMons.push(mon);
-        }
-        var targetMons = realMons.length > 0 ? realMons : fallbackMons;
+        var keepExistingWs = root.workspacesLuaExists && root.workspaceRules && root.workspaceRules.length > 0;
+        var rules = keepExistingWs
+            ? root.workspaceRules
+            : ProfileHelper.buildDefaultWorkspaceRulesForMonitors(root.monitors);
 
-        // Usar orden de root.monitors colocando el monitor x=0 / enfocado primero
-        var orderedMons = [];
-        if (targetMons.length > 0) {
-            var primaryIdx = 0;
-            var foundPrimary = false;
-            for (var p = 0; p < targetMons.length; p++) {
-                if ((targetMons[p].x || 0) === 0 && (targetMons[p].y || 0) === 0) {
-                    primaryIdx = p;
-                    foundPrimary = true;
-                    break;
-                }
-            }
-            if (!foundPrimary) {
-                for (var p2 = 0; p2 < targetMons.length; p2++) {
-                    if ((targetMons[p2].x || 0) === 0) {
-                        primaryIdx = p2;
-                        foundPrimary = true;
-                        break;
-                    }
-                }
-            }
-            if (!foundPrimary) {
-                for (var p3 = 0; p3 < targetMons.length; p3++) {
-                    if (targetMons[p3].focused) {
-                        primaryIdx = p3;
-                        foundPrimary = true;
-                        break;
-                    }
-                }
-            }
-            orderedMons.push(targetMons[primaryIdx]);
-            for (var o = 0; o < targetMons.length; o++) {
-                if (o !== primaryIdx)
-                    orderedMons.push(targetMons[o]);
-            }
-        }
-
-        var rules = [];
-        for (var m = 0; m < orderedMons.length; m++) {
-            var monName = orderedMons[m].name;
-            var startId = m * 10 + 1;
-            for (var w = 0; w < 10; w++) {
-                rules.push(_makeDefaultWorkspaceRule(startId + w, monName, w === 0));
-            }
-        }
-
-        var fbStartId = orderedMons.length * 10 + 1;
-        for (var fb = 0; fb < 10; fb++) {
-            rules.push(_makeDefaultWorkspaceRule(fbStartId + fb, "FALLBACK", fb === 0));
-        }
-
-        root.workspaceRules = rules;
-        root.writeMonitorsLua();
-        root.writeWorkspacesLua();
+        var committed = ProfileHelper.commitActiveSetup(root._profilesStore, root.monitors, rules, _nowTimestamp());
+        root._profilesStore = committed.store;
+        root.workspaceRules = committed.workspaceRules;
+        root.writeProfilesJson(JSON.stringify(committed.store, null, 2));
+        root.writeRawMonitorsLua(committed.monitorsLua);
+        root.writeRawWorkspacesLua(committed.workspacesLua);
         if (!root.monitorsLuaExists)
             root.monitorsLuaExists = true;
         if (!root.workspacesLuaExists)
             root.workspacesLuaExists = true;
+        root._updateDisconnectedProfiles();
         root._monitorsSnapshot = JSON.stringify(root.monitors);
         root._workspaceRulesSnapshot = JSON.stringify(root.workspaceRules);
         root.workspacesVersion++;
         root.reload();
     }
 
-    function _parseMonitors(jsonText) {
-        var arr;
-        try {
-            arr = JSON.parse(jsonText);
-        } catch (e) {
-            console.warn("DisplaysState: bad json", e);
-            return ;
-        }
-        if (!Array.isArray(arr))
-            return ;
+    function _reconcileLoadedData(monitorsJson, monLuaText, wsLuaText, profilesText) {
+        var monMissing = !monLuaText || monLuaText.trim() === "";
+        var wsMissing = !wsLuaText || wsLuaText.trim() === "";
+        if (root.monitorsLuaExists !== !monMissing)
+            root.monitorsLuaExists = !monMissing;
+        if (root.workspacesLuaExists !== !wsMissing)
+            root.workspacesLuaExists = !wsMissing;
 
-        var hasReal = _hasRealMonitorIn(arr);
-        var out = [];
-        for (var i = 0; i < arr.length; i++) {
-            var m = arr[i];
-            if (!m || !m.name)
-                continue;
-            if (hasReal && _isVirtualMonitorName(m.name))
-                continue;
-            var modesText = m.availableModes || [];
-            var avail = [];
-            for (var k = 0; k < modesText.length; k++) {
-                var s = String(modesText[k]);
-                // Formato "1920x1080@60.00Hz"
-                var withoutHz = s.endsWith("Hz") ? s.slice(0, -2) : s;
-                var atIdx = withoutHz.indexOf("@");
-                if (atIdx < 0)
-                    continue;
-
-                var wh = withoutHz.substring(0, atIdx).split("x");
-                var r = withoutHz.substring(atIdx + 1);
-                if (wh.length !== 2)
-                    continue;
-
-                avail.push({
-                    "w": parseInt(wh[0], 10),
-                    "h": parseInt(wh[1], 10),
-                    "r": parseFloat(r)
-                });
-            }
-            var tCode = (typeof m.transform === "number") ? m.transform : 0;
-            var tStr = root.transformLabels[tCode] || "normal";
-            var mirror = (m.mirrorOf && m.mirrorOf !== "none") ? String(m.mirrorOf) : "";
-            var bit10 = (m.currentFormat === "XRGB2101010" || m.currentFormat === "XBGR2101010");
-            var bitStr = bit10 ? "10" : "auto";
-            var vrrRaw = (typeof m.vrr === "number") ? m.vrr : (m.vrr ? 1 : 0);
-            var cmPreset = "";
-            var sdrB = (typeof m.sdrBrightness === "number") ? m.sdrBrightness : 1.0;
-            var sdrS = (typeof m.sdrSaturation === "number") ? m.sdrSaturation : 1.0;
-            var sdrMinL = (typeof m.sdrMinLuminance === "number") ? m.sdrMinLuminance : 0.2;
-            var sdrMaxL = (typeof m.sdrMaxLuminance === "number") ? m.sdrMaxLuminance : 80.0;
-            out.push({
-                "name": String(m.name || ""),
-                "description": String(m.description || ""),
-                "identifyByDescription": false,
-                "make": String(m.make || ""),
-                "model": String(m.model || ""),
-                "serial": String(m.serial || ""),
-                "width": parseInt(m.width || 0, 10),
-                "height": parseInt(m.height || 0, 10),
-                "refresh": Math.round((m.refreshRate || 0) * 100) / 100,
-                "x": parseInt(m.x || 0, 10),
-                "y": parseInt(m.y || 0, 10),
-                "scale": parseFloat(m.scale || 1),
-                "transform": tStr,
-                "vrr": vrrRaw > 0,
-                "vrrMode": vrrRaw,
-                "dpms": m.dpmsStatus !== false,
-                "mirror": mirror,
-                "bitdepth": bitStr,
-                "colorManagement": cmPreset,
-                "sdrBrightness": sdrB,
-                "sdrSaturation": sdrS,
-                "sdrMinLuminance": sdrMinL,
-                "sdrMaxLuminance": sdrMaxL,
-                "minLuminance": 0.0,
-                "maxLuminance": 800.0,
-                "maxAvgLuminance": 500.0,
-                "focused": !!m.focused,
-                "disabled": !!m.disabled,
-                "availableModes": avail,
-                "modesText": modesText.slice()
-            });
-        }
-        root.monitors = out;
-        var names = [];
-        for (var i = 0; i < out.length; i++) {
-            names.push(out[i].name);
-        }
-        if (JSON.stringify(names) !== JSON.stringify(root.monitorNames))
-            root.monitorNames = names;
-
-    }
-
-    // Parsea líneas hl.monitor({...}) buscando overrides persistidos en monitors.lua (mirror, desc:, vrr, bitdepth, cm, hdr)
-    function _applyLuaOverrides(luaText) {
-        if (!luaText)
+        var res = ProfileHelper.reconcile({
+            "monitorsJsonText": monitorsJson,
+            "monitorsLuaText": monLuaText,
+            "workspacesLuaText": wsLuaText,
+            "profilesJsonText": profilesText,
+            "timestampStr": _nowTimestamp()
+        });
+        if (!res) {
+            console.warn("DisplaysState: failed to reconcile monitors json");
             return;
-
-        var byName = {};
-        var byDesc = {};
-        for (var i = 0; i < root.monitors.length; i++) {
-            var mon = root.monitors[i];
-            byName[mon.name] = mon;
-            if (mon.description)
-                byDesc[mon.description] = mon;
         }
 
-        var blocks = luaText.split("hl.monitor");
-        for (var b = 1; b < blocks.length; b++) {
-            var blk = blocks[b];
-            var endIdx = blk.indexOf("})");
-            if (endIdx < 0)
-                continue;
-
-            var body = blk.substring(0, endIdx);
-            var outMatch = body.match(/output\s*=\s*["']([^"']+)["']/);
-            if (!outMatch)
-                continue;
-
-            var outStr = outMatch[1];
-            var targetMon = null;
-            var isDesc = false;
-
-            if (outStr.indexOf("desc:") === 0) {
-                var descVal = outStr.substring(5).trim();
-                isDesc = true;
-                if (byDesc[descVal]) {
-                    targetMon = byDesc[descVal];
-                } else {
-                    for (var d in byDesc) {
-                        if (d === descVal || d.indexOf(descVal) >= 0 || descVal.indexOf(d) >= 0) {
-                            targetMon = byDesc[d];
-                            break;
-                        }
-                    }
-                }
-            } else {
-                targetMon = byName[outStr];
-            }
-
-            if (!targetMon)
-                continue;
-
-            if (isDesc)
-                targetMon.identifyByDescription = true;
-
-            var mirMatch = body.match(/mirror\s*=\s*["']([^"']+)["']/);
-            if (mirMatch && !targetMon.mirror)
-                targetMon.mirror = mirMatch[1];
-
-            var vrrMatch = body.match(/vrr\s*=\s*([0-3])/);
-            if (vrrMatch) {
-                var v = parseInt(vrrMatch[1], 10);
-                targetMon.vrrMode = v;
-                targetMon.vrr = (v > 0);
-            }
-
-            var bitMatch = body.match(/bitdepth\s*=\s*([0-9]+)/);
-            if (bitMatch)
-                targetMon.bitdepth = bitMatch[1];
-
-            var cmMatch = body.match(/cm\s*=\s*["']([^"']+)["']/);
-            if (cmMatch)
-                targetMon.colorManagement = cmMatch[1];
-
-            var sdrBMatch = body.match(/sdr_?brightness\s*=\s*([0-9.]+)/);
-            if (sdrBMatch)
-                targetMon.sdrBrightness = parseFloat(sdrBMatch[1]);
-
-            var sdrSMatch = body.match(/sdr_?saturation\s*=\s*([0-9.]+)/);
-            if (sdrSMatch)
-                targetMon.sdrSaturation = parseFloat(sdrSMatch[1]);
-
-            var sdrMinLMatch = body.match(/sdr_min_luminance\s*=\s*([0-9.]+)/);
-            if (sdrMinLMatch)
-                targetMon.sdrMinLuminance = parseFloat(sdrMinLMatch[1]);
-
-            var sdrMaxLMatch = body.match(/sdr_max_luminance\s*=\s*([0-9.]+)/);
-            if (sdrMaxLMatch)
-                targetMon.sdrMaxLuminance = parseFloat(sdrMaxLMatch[1]);
-
-            var minLMatch = body.match(/min_luminance\s*=\s*([0-9.]+)/);
-            if (minLMatch)
-                targetMon.minLuminance = parseFloat(minLMatch[1]);
-
-            var maxLMatch = body.match(/max_luminance\s*=\s*([0-9.]+)/);
-            if (maxLMatch)
-                targetMon.maxLuminance = parseFloat(maxLMatch[1]);
-
-            var maxAvgLMatch = body.match(/max_avg_luminance\s*=\s*([0-9.]+)/);
-            if (maxAvgLMatch)
-                targetMon.maxAvgLuminance = parseFloat(maxAvgLMatch[1]);
-        }
-        // Reasignar para disparar onChange en QML.
-        root.monitors = root.monitors.slice();
-    }
-
-    function _parseWorkspacesLua(luaText, isMissing) {
-        var numMons = root.monitors.length;
-        var rulesById = {};
-        var maxWsId = 0;
-        var addedNew = false;
-
-        function _defaultRule(id, mon, isDef) {
-            return {
-                "id": id,
-                "monitor": mon || "",
-                "isDefault": !!isDef,
-                "persistent": false,
-                "onCreatedEmpty": "",
-                "defaultName": "",
-                "borderOverride": 0,
-                "borderSize": -1,
-                "gapsIn": -1,
-                "gapsOut": -1
-            };
-        }
-
-        if (isMissing && numMons > 0) {
-            for (var m = 0; m < numMons; m++) {
-                var monName = root.monitors[m].name;
-                var startId = m * 10 + 1;
-                for (var w = 0; w < 10; w++) {
-                    var curId = startId + w;
-                    rulesById[curId] = _defaultRule(curId, monName, w === 0);
-                }
-            }
-            maxWsId = numMons * 10;
-        } else if (luaText) {
-            var blocks = luaText.split("hl.workspace_rule");
-            for (var b = 1; b < blocks.length; b++) {
-                var blk = blocks[b];
-                var endIdx = blk.indexOf("})");
-                if (endIdx < 0)
-                    continue;
-
-                var body = blk.substring(0, endIdx);
-                var monMatch = body.match(/monitor\s*=\s*["']([^"']+)["']/);
-                var defMatch = body.match(/default\s*=\s*(true|\(i\s*==\s*1\)|i\s*==\s*1)/);
-                var perMatch = body.match(/persistent\s*=\s*true/);
-                var onCreatedMatch = body.match(/on_created_empty\s*=\s*["']([^"']+)["']/);
-                var defNameMatch = body.match(/default_name\s*=\s*["']([^"']+)["']/);
-                var noBorderMatch = body.match(/no_border\s*=\s*(true|false)/);
-                var borderOverrideVal = 0;
-                if (noBorderMatch) {
-                    borderOverrideVal = (noBorderMatch[1] === "true") ? 2 : 1;
-                }
-                var borderSizeMatch = body.match(/bordersize\s*=\s*([0-9]+)/);
-                var gapsInMatch = body.match(/gapsin\s*=\s*([0-9]+)/);
-                var gapsOutMatch = body.match(/gapsout\s*=\s*([0-9]+)/);
-
-                var ruleData = {
-                    "monitor": monMatch ? monMatch[1] : "",
-                    "isDefault": !!defMatch && defMatch[1] === "true",
-                    "persistent": !!perMatch,
-                    "onCreatedEmpty": onCreatedMatch ? onCreatedMatch[1] : "",
-                    "defaultName": defNameMatch ? defNameMatch[1] : "",
-                    "borderOverride": borderOverrideVal,
-                    "borderSize": borderSizeMatch ? parseInt(borderSizeMatch[1], 10) : -1,
-                    "gapsIn": gapsInMatch ? parseInt(gapsInMatch[1], 10) : -1,
-                    "gapsOut": gapsOutMatch ? parseInt(gapsOutMatch[1], 10) : -1
-                };
-
-                // Workspace number explícito: workspace = "N"
-                var wsMatch = body.match(/workspace\s*=\s*["']([0-9]+)["']/);
-                if (wsMatch) {
-                    var wsId = parseInt(wsMatch[1], 10);
-                    if (!isNaN(wsId) && wsId >= 1) {
-                        rulesById[wsId] = Object.assign({ "id": wsId }, ruleData);
-                        if (wsId > maxWsId) maxWsId = wsId;
-                    }
-                    continue;
-                }
-                // tostring(N) literal: workspace = tostring(5)
-                var tsNumMatch = body.match(/workspace\s*=\s*tostring\(\s*([0-9]+)\s*\)/);
-                if (tsNumMatch) {
-                    var wsId2 = parseInt(tsNumMatch[1], 10);
-                    if (!isNaN(wsId2) && wsId2 >= 1) {
-                        rulesById[wsId2] = Object.assign({ "id": wsId2 }, ruleData);
-                        if (wsId2 > maxWsId) maxWsId = wsId2;
-                    }
-                    continue;
-                }
-                // tostring(var) — for-loop con variable: expandir el rango del for
-                if (body.match(/workspace\s*=\s*tostring\s*\(/)) {
-                    var forMatch = blocks[b - 1].match(/for\s+\w+\s*=\s*(\d+)\s*,\s*(\d+)\s*do/);
-                    if (!forMatch)
-                        continue;
-
-                    var from = parseInt(forMatch[1]), to = parseInt(forMatch[2]);
-                    for (var k = from; k <= to; k++) {
-                        if (k < 1)
-                            continue;
-
-                        var isDef = defMatch && (defMatch[1] === "true" || (defMatch[0].indexOf("== 1") >= 0 && k === 1));
-                        var kRule = Object.assign({ "id": k }, ruleData, { "isDefault": !!isDef });
-                        rulesById[k] = kRule;
-                        if (k > maxWsId) maxWsId = k;
-                    }
-                }
-            }
-
-            // Autoasignar 10 workspaces a cualquier monitor conectado que NO tenga reglas definidas
-            var configuredMonitors = {};
-            for (var idStr in rulesById) {
-                var mName = rulesById[idStr].monitor;
-                if (mName) configuredMonitors[mName] = true;
-            }
-
-            for (var m = 0; m < root.monitors.length; m++) {
-                var monName = root.monitors[m].name;
-                if (!monName || configuredMonitors[monName])
-                    continue;
-
-                var startId = Math.floor(maxWsId / 10) * 10 + 1;
-                if (startId <= maxWsId) startId += 10;
-                if (startId < 1) startId = 1;
-
-                for (var w = 0; w < 10; w++) {
-                    var curId = startId + w;
-                    rulesById[curId] = _defaultRule(curId, monName, w === 0);
-                }
-                maxWsId = startId + 9;
-                configuredMonitors[monName] = true;
-                addedNew = true;
-            }
-        }
-
-        var totalCount = Math.max(10, maxWsId);
-        var rules = [];
-        for (var i = 1; i <= totalCount; i++) {
-            rules.push(rulesById[i] || _defaultRule(i, "", false));
-        }
-
-        root.workspaceRules = rules;
+        root._profilesStore = res.store;
+        root._syncMonitorsAndNames(res.monitors);
+        root.workspaceRules = res.workspaceRules;
         root.workspacesVersion++;
-        return addedNew;
+
+        if (res.storeChanged) {
+            root.writeProfilesJson(JSON.stringify(res.store, null, 2));
+        }
+        if (res.writeLua) {
+            if (ProfileHelper.stripGeneratedTimestamp(res.monitorsLua) !== ProfileHelper.stripGeneratedTimestamp(monLuaText))
+                root.writeRawMonitorsLua(res.monitorsLua);
+            if (ProfileHelper.stripGeneratedTimestamp(res.workspacesLua) !== ProfileHelper.stripGeneratedTimestamp(wsLuaText))
+                root.writeRawWorkspacesLua(res.workspacesLua);
+            if (res.needsReload)
+                root._wasAutogenerated = true;
+        }
     }
 
     function _sunsetSnapshot() {
@@ -632,7 +273,7 @@ Singleton {
     }
 
     function _monitorToLuaCall(m) {
-        var targetOutput = (m.identifyByDescription && m.description) ? ("desc:" + m.description) : m.name;
+        var targetOutput = ProfileHelper.resolveLuaOutput(m);
         if (m.disabled) {
             return 'hl.monitor({ output = "' + targetOutput + '", disabled = true })';
         }
@@ -949,115 +590,15 @@ Singleton {
     }
 
     function buildMonitorsLua() {
-        var now = new Date();
-        var ts = now.toISOString().replace("T", " ").substring(0, 19);
-        var lines = ["-- Generated by Quickshell Config (DisplaysManager) on " + ts + ". Editá manual con cuidado."];
-        var hasReal = _hasRealMonitorIn(root.monitors);
-        for (var i = 0; i < root.monitors.length; i++) {
-            var m = root.monitors[i];
-            if (!m.name || (hasReal && _isVirtualMonitorName(m.name)))
-                continue;
-            var targetOutput = (m.identifyByDescription && m.description) ? ("desc:" + m.description) : m.name;
-            if (m.disabled) {
-                lines.push("hl.monitor({");
-                lines.push('    output   = "' + targetOutput + '",');
-                lines.push("    disabled = true,");
-                lines.push("})");
-                continue;
-            }
-            var mode = m.width + "x" + m.height + "@" + m.refresh;
-            var pos = m.x + "x" + m.y;
-            lines.push("hl.monitor({");
-            lines.push('    output    = "' + targetOutput + '",');
-            lines.push('    mode      = "' + mode + '",');
-            lines.push('    position  = "' + pos + '",');
-            lines.push("    scale     = " + m.scale + ",");
-            if (m.transform && m.transform !== "normal") {
-                var t = root.transformCodes[m.transform] || 0;
-                lines.push("    transform = " + t + ",");
-            }
-            if (m.mirror)
-                lines.push('    mirror    = "' + m.mirror + '",');
-
-            if (m.bitdepth === "10" || m.bitdepth === 10 || m.bitdepth === true)
-                lines.push("    bitdepth  = 10,");
-            else if (m.bitdepth === "8" || m.bitdepth === 8)
-                lines.push("    bitdepth  = 8,");
-
-            var vrrVal = (typeof m.vrrMode === "number") ? m.vrrMode : (m.vrr ? 1 : 0);
-            if (vrrVal > 0)
-                lines.push("    vrr       = " + vrrVal + ",");
-
-            if (m.colorManagement)
-                lines.push('    cm        = "' + m.colorManagement + '",');
-
-            if (typeof m.sdrBrightness === "number" && Math.abs(m.sdrBrightness - 1.0) > 0.01)
-                lines.push("    sdrbrightness = " + m.sdrBrightness + ",");
-
-            if (typeof m.sdrSaturation === "number" && Math.abs(m.sdrSaturation - 1.0) > 0.01)
-                lines.push("    sdrsaturation = " + m.sdrSaturation + ",");
-
-            if (typeof m.sdrMinLuminance === "number" && Math.abs(m.sdrMinLuminance - 0.2) > 0.01)
-                lines.push("    sdr_min_luminance = " + m.sdrMinLuminance + ",");
-
-            if (typeof m.sdrMaxLuminance === "number" && m.sdrMaxLuminance !== 80)
-                lines.push("    sdr_max_luminance = " + m.sdrMaxLuminance + ",");
-
-            if (typeof m.minLuminance === "number" && m.minLuminance > 0)
-                lines.push("    min_luminance = " + m.minLuminance + ",");
-
-            if (typeof m.maxLuminance === "number" && m.maxLuminance > 0)
-                lines.push("    max_luminance = " + m.maxLuminance + ",");
-
-            if (typeof m.maxAvgLuminance === "number" && m.maxAvgLuminance > 0)
-                lines.push("    max_avg_luminance = " + m.maxAvgLuminance + ",");
-
-            lines.push("})");
-        }
-        return lines.join("\n") + "\n";
+        return ProfileHelper.buildMonitorsLua(root.monitors, root._profilesStore, _nowTimestamp());
     }
 
     function buildWorkspacesLua() {
-        var now = new Date();
-        var ts = now.toISOString().replace("T", " ").substring(0, 19);
-        var lines = ["-- Generated by Quickshell Config (DisplaysManager) on " + ts + "."];
-        for (var i = 0; i < root.workspaceRules.length; i++) {
-            var r = root.workspaceRules[i];
-            var mon = r.monitor || "";
-            if (!mon)
-                continue;
-            if (mon !== "FALLBACK" && _isVirtualMonitorName(mon) && root.monitorNames.indexOf(mon) < 0)
-                continue;
-
-            var parts = [];
-            parts.push('workspace = "' + r.id + '"');
-            parts.push('monitor = "' + r.monitor + '"');
-            if (r.isDefault)
-                parts.push("default = true");
-            if (r.persistent)
-                parts.push("persistent = true");
-            if (r.onCreatedEmpty)
-                parts.push('on_created_empty = "' + r.onCreatedEmpty + '"');
-            if (r.defaultName)
-                parts.push('default_name = "' + r.defaultName + '"');
-            if (r.borderOverride === 2)
-                parts.push("no_border = true");
-            else if (r.borderOverride === 1)
-                parts.push("no_border = false");
-            if (typeof r.borderSize === "number" && r.borderSize >= 0)
-                parts.push("bordersize = " + r.borderSize);
-            if (typeof r.gapsIn === "number" && r.gapsIn >= 0)
-                parts.push("gapsin = " + r.gapsIn);
-            if (typeof r.gapsOut === "number" && r.gapsOut >= 0)
-                parts.push("gapsout = " + r.gapsOut);
-
-            lines.push("hl.workspace_rule({ " + parts.join(", ") + " })");
-        }
-        return lines.join("\n") + "\n";
+        return ProfileHelper.buildWorkspacesLua(root.workspaceRules, root.monitors, _nowTimestamp());
     }
 
     function _ensureLocalDir() {
-        Quickshell.execDetached(["mkdir", "-p", root.hyprLocalDir]);
+        Quickshell.execDetached(["mkdir", "-p", root.hyprLocalDir, root.profilesDir]);
     }
 
     // Lee snapshot actual (para backup antes de escribir).
@@ -1069,18 +610,33 @@ Singleton {
         return workspacesLuaFile.text();
     }
 
+    function readProfilesJson() {
+        var txt = profilesFile.text();
+        if (txt && txt.trim() !== "")
+            return txt;
+        return root._profilesJsonDisk || "";
+    }
+
     function readSunsetConf() {
         return sunsetConfFile.text();
     }
 
     function writeMonitorsLua() {
         _ensureLocalDir();
+        root._internalWriteUntil = Date.now() + 800;
         monitorsLuaFile.setText(buildMonitorsLua());
     }
 
     function writeWorkspacesLua() {
         _ensureLocalDir();
+        root._internalWriteUntil = Date.now() + 800;
         workspacesLuaFile.setText(buildWorkspacesLua());
+    }
+
+    function writeProfilesJson(text) {
+        _ensureLocalDir();
+        root._profilesJsonDisk = text;
+        profilesFile.setText(text);
     }
 
     function writeSunsetConf() {
@@ -1089,16 +645,66 @@ Singleton {
 
     function writeRawMonitorsLua(text) {
         _ensureLocalDir();
+        root._internalWriteUntil = Date.now() + 800;
         monitorsLuaFile.setText(text);
     }
 
     function writeRawWorkspacesLua(text) {
         _ensureLocalDir();
+        root._internalWriteUntil = Date.now() + 800;
         workspacesLuaFile.setText(text);
+    }
+
+    function writeRawProfilesJson(text) {
+        _ensureLocalDir();
+        root._profilesJsonDisk = text;
+        root._profilesStore = ProfileHelper.parseStoreJson(text);
+        root._updateDisconnectedProfiles();
+        profilesFile.setText(text);
     }
 
     function writeRawSunsetConf(text) {
         sunsetConfFile.setText(text);
+    }
+
+    function saveAndCommit() {
+        var committed = ProfileHelper.commitActiveSetup(root._profilesStore, root.monitors, root.workspaceRules, _nowTimestamp());
+        root._profilesStore = committed.store;
+        root.workspaceRules = committed.workspaceRules;
+        root.workspacesVersion++;
+        root._updateDisconnectedProfiles();
+        root.writeProfilesJson(JSON.stringify(committed.store, null, 2));
+        root.writeRawMonitorsLua(committed.monitorsLua);
+        root.writeRawWorkspacesLua(committed.workspacesLua);
+        root.writeSunsetConf();
+        root._monitorsSnapshot = JSON.stringify(root.monitors);
+        root._workspaceRulesSnapshot = JSON.stringify(root.workspaceRules);
+        root.reload();
+    }
+
+    function resetWorkspacesToDefault() {
+        root.workspaceRules = ProfileHelper.buildDefaultWorkspaceRulesForMonitors(root.monitors);
+        root.workspacesVersion++;
+    }
+
+    function clearAllWorkspaceAssignments() {
+        root.workspaceRules = [];
+        root.workspacesVersion++;
+    }
+
+    function forgetMonitorProfile(profileKey) {
+        if (!profileKey)
+            return;
+        var res = ProfileHelper.forgetMonitorProfile(root._profilesStore, profileKey, root.monitors, _nowTimestamp());
+        root._profilesStore = res.store;
+        root._updateDisconnectedProfiles();
+        root.writeProfilesJson(JSON.stringify(res.store, null, 2));
+        if (root.monitorsLuaExists)
+            root.writeRawMonitorsLua(res.monitorsLua);
+    }
+
+    function formatMonitorLabel(monVal) {
+        return ProfileHelper.formatMonitorTargetLabel(monVal, root.monitors, root._profilesStore);
     }
 
     function _replace(i, patch) {
@@ -1143,6 +749,45 @@ Singleton {
         var rules = root.workspaceRules.slice();
         var obj = Object.assign({}, rules[idx]);
         obj[key] = value;
+
+        if (key === "monitor") {
+            var monVal = String(value || "");
+            if (monVal === "") {
+                obj.monitorKey = "";
+                obj.isDefault = false;
+            } else if (monVal === "FALLBACK") {
+                obj.monitorKey = "FALLBACK";
+            } else {
+                var matchedMon = null;
+                for (var m = 0; m < root.monitors.length; m++) {
+                    if (root.monitors[m].name === monVal || root.monitors[m].profileKey === monVal) {
+                        matchedMon = root.monitors[m];
+                        break;
+                    }
+                }
+                obj.monitorKey = matchedMon
+                    ? matchedMon.profileKey
+                    : (monVal.indexOf("desc:") === 0 ? monVal : ("port:" + monVal));
+            }
+        } else if (key === "isDefault") {
+            if (!obj.monitor) {
+                obj.isDefault = false;
+            } else if (value === true) {
+                for (var k = 0; k < rules.length; k++) {
+                    if (k === idx) continue;
+                    var sameMon = rules[k] && (
+                        rules[k].monitor === obj.monitor
+                        || (obj.monitorKey && rules[k].monitorKey === obj.monitorKey)
+                    );
+                    if (sameMon && rules[k].isDefault) {
+                        var other = Object.assign({}, rules[k]);
+                        other.isDefault = false;
+                        rules[k] = other;
+                    }
+                }
+            }
+        }
+
         rules[idx] = obj;
         root.workspaceRules = rules;
         root.workspacesVersion++;
@@ -1151,11 +796,27 @@ Singleton {
     function addWorkspace(monitorName, isDefault) {
         var rules = root.workspaceRules.slice();
         var nextId = rules.length + 1;
-        var defaultMon = monitorName || ((root.monitors.length > 0) ? root.monitors[0].name : "");
+        var defaultMon = monitorName !== undefined && monitorName !== ""
+            ? monitorName
+            : ((root.monitors.length > 0) ? root.monitors[0].name : "");
+        var defaultKey = "";
+        if (defaultMon === "FALLBACK") {
+            defaultKey = "FALLBACK";
+        } else if (defaultMon !== "") {
+            for (var i = 0; i < root.monitors.length; i++) {
+                if (root.monitors[i].name === defaultMon) {
+                    defaultKey = root.monitors[i].profileKey;
+                    break;
+                }
+            }
+            if (!defaultKey)
+                defaultKey = defaultMon.indexOf("desc:") === 0 ? defaultMon : ("port:" + defaultMon);
+        }
         rules.push({
             "id": nextId,
             "monitor": defaultMon,
-            "isDefault": !!isDefault,
+            "monitorKey": defaultKey,
+            "isDefault": !!isDefault && defaultMon !== "",
             "persistent": false,
             "onCreatedEmpty": "",
             "defaultName": "",
@@ -1169,7 +830,7 @@ Singleton {
     }
 
     function removeWorkspace(idx) {
-        if (root.workspaceRules.length <= 1)
+        if (root.workspaceRules.length <= 0)
             return ;
         var targetIdx = (typeof idx === "number" && idx >= 0 && idx < root.workspaceRules.length)
             ? idx
@@ -1177,7 +838,9 @@ Singleton {
         var rules = root.workspaceRules.slice();
         rules.splice(targetIdx, 1);
         for (var i = 0; i < rules.length; i++) {
-            rules[i].id = i + 1;
+            var item = Object.assign({}, rules[i]);
+            item.id = i + 1;
+            rules[i] = item;
         }
         root.workspaceRules = rules;
         root.workspacesVersion++;
@@ -1390,8 +1053,12 @@ Singleton {
     Component.onCompleted: {
         root._ensureLocalDir();
         checkLuaFilesExist();
-        refresh();
+        refresh(true);
     }
+
+    property string _pendingMonitorsJson: ""
+    property string _pendingMonitorsLua: ""
+    property string _pendingWorkspacesLua: ""
 
     Process {
         id: listProc
@@ -1402,10 +1069,17 @@ Singleton {
         running: false
         onRunningChanged: {
             if (!running && buf !== "") {
-                root._parseMonitors(buf);
+                var rawJson = buf;
                 buf = "";
-                // Tras parsear monitores, leer mirror de monitors.lua existente
+                var previewMons = ProfileHelper.parseMonitorsJson(rawJson);
+                var nextSetupKey = ProfileHelper.computeSetupKey(previewMons || []);
+                if (!root._forceRefreshPending && root.hasChanges && nextSetupKey === root._lastSetupKey) {
+                    return;
+                }
+                root._forceRefreshPending = false;
+                root._pendingMonitorsJson = rawJson;
                 mirrorReadProc.buf = "";
+                mirrorReadProc.running = false;
                 mirrorReadProc.running = true;
             }
         }
@@ -1418,8 +1092,7 @@ Singleton {
 
     }
 
-    // Lee monitors.lua actual y extrae campo mirror (Hyprland no expone
-    // siempre `mirrorOf` distinto de "none" en IPC).
+    // Lee monitors.local.lua actual para preservar bloques guardados e importar overrides.
     Process {
         id: mirrorReadProc
 
@@ -1436,15 +1109,10 @@ Singleton {
         running: false
         onRunningChanged: {
             if (!running) {
-                var missing = (buf.trim() === "");
-                var exists = !missing;
-                if (root.monitorsLuaExists !== exists)
-                    root.monitorsLuaExists = exists;
-                if (!missing) {
-                    root._applyLuaOverrides(buf);
-                }
-                // Y workspaces
+                root._pendingMonitorsLua = buf;
+                buf = "";
                 wsReadProc.buf = "";
+                wsReadProc.running = false;
                 wsReadProc.running = true;
             }
         }
@@ -1473,19 +1141,11 @@ Singleton {
         running: false
         onRunningChanged: {
             if (!running) {
-                var missing = (buf.trim() === "");
-                var exists = !missing;
-                if (root.workspacesLuaExists !== exists)
-                    root.workspacesLuaExists = exists;
-                var addedNew = root._parseWorkspacesLua(buf, missing);
-                if (root.monitorsLuaExists && root.workspacesLuaExists && addedNew && root.monitors.length > 0) {
-                    root.writeMonitorsLua();
-                    root.writeWorkspacesLua();
-                    root._wasAutogenerated = true;
-                }
-                // Y sunset
-                sunsetReadProc.buf = "";
-                sunsetReadProc.running = true;
+                root._pendingWorkspacesLua = buf;
+                buf = "";
+                profilesReadProc.buf = "";
+                profilesReadProc.running = false;
+                profilesReadProc.running = true;
             }
         }
 
@@ -1498,15 +1158,56 @@ Singleton {
     }
 
     Process {
+        id: profilesReadProc
+
+        property string buf: ""
+
+        command: [
+            "/bin/sh",
+            "-c",
+            "mkdir -p \"$2\" \"$3\" 2>/dev/null || true; cat \"$1\" 2>/dev/null || true",
+            "sh",
+            root.profilesJsonPath,
+            root.hyprLocalDir,
+            root.profilesDir
+        ]
+        running: false
+        onRunningChanged: {
+            if (!running) {
+                var pText = buf;
+                buf = "";
+                root._profilesJsonDisk = pText;
+                root._reconcileLoadedData(
+                    root._pendingMonitorsJson,
+                    root._pendingMonitorsLua,
+                    root._pendingWorkspacesLua,
+                    pText
+                );
+                sunsetReadProc.buf = "";
+                sunsetReadProc.running = false;
+                sunsetReadProc.running = true;
+            }
+        }
+
+        stdout: SplitParser {
+            onRead: (line) => {
+                return profilesReadProc.buf += line + "\n";
+            }
+        }
+
+    }
+
+    Process {
         id: sunsetReadProc
 
         property string buf: ""
 
-        command: ["/bin/sh", "-c", "cat " + root.sunsetConfPath + " 2>/dev/null || true"]
+        command: ["/bin/sh", "-c", "cat \"$1\" 2>/dev/null || true", "sh", root.sunsetConfPath]
         running: false
         onRunningChanged: {
             if (!running) {
                 root._parseSunsetConf(buf);
+                buf = "";
                 if (root._wasAutogenerated) {
                     root._wasAutogenerated = false;
                     root.reload();
@@ -1615,7 +1316,7 @@ Singleton {
         }
     }
 
-    // FileViews para leer/escribir los .lua e hyprsunset.conf
+    // FileViews para leer/escribir los .lua, profiles.json e hyprsunset.conf
     FileView {
         id: monitorsLuaFile
 
@@ -1624,8 +1325,9 @@ Singleton {
         printErrors: false
         watchChanges: true
         onFileChanged: {
-            reload();
-            checkLuaDebounceTimer.restart();
+            monitorsLuaFile.reload();
+            if (Date.now() > root._internalWriteUntil)
+                checkLuaDebounceTimer.restart();
         }
         onLoadFailed: checkLuaDebounceTimer.restart()
     }
@@ -1638,10 +1340,20 @@ Singleton {
         printErrors: false
         watchChanges: true
         onFileChanged: {
-            reload();
-            checkLuaDebounceTimer.restart();
+            workspacesLuaFile.reload();
+            if (Date.now() > root._internalWriteUntil)
+                checkLuaDebounceTimer.restart();
         }
         onLoadFailed: checkLuaDebounceTimer.restart()
+    }
+
+    FileView {
+        id: profilesFile
+
+        path: root.profilesJsonPath
+        preload: true
+        printErrors: false
+        watchChanges: false
     }
 
     FileView {
@@ -1653,11 +1365,14 @@ Singleton {
     }
 
     Component.onDestruction: {
+        autoRefreshDebounce.stop();
+        checkLuaDebounceTimer.stop();
         sunsetLiveThrottleTimer.stop();
         sunsetTransitionTimer.stop();
         if (listProc.running)          listProc.running          = false;
         if (mirrorReadProc.running)    mirrorReadProc.running    = false;
         if (wsReadProc.running)        wsReadProc.running        = false;
+        if (profilesReadProc.running)  profilesReadProc.running  = false;
         if (sunsetReadProc.running)    sunsetReadProc.running    = false;
         if (applyKeywordProc.running)  applyKeywordProc.running  = false;
         if (reloadProc.running)        reloadProc.running        = false;

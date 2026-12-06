@@ -130,7 +130,15 @@
     "sunset_temp_identity": "ค่าเริ่มต้น",
     "sunset_filter_temp": "อุณหภูมิกรองแสงสีฟ้า",
     "add_workspace": "เพิ่มพื้นที่ทำงาน",
-    "remove_workspace": "ลบอันสุดท้าย"
+    "remove_workspace": "ลบอันสุดท้าย",
+    "ws_dynamic_empty": "ไม่มีกฎคงที่: Hyprland จะกำหนดพื้นที่ทำงานแบบไดนามิก",
+    "remove_this_workspace": "ลบพื้นที่ทำงาน",
+    "reset_workspaces": "รีเซ็ต",
+    "reset_workspaces_tip": "กำหนดพื้นที่ทำงาน 10 รายการต่อหน้าจอที่เชื่อมต่อ",
+    "clear_workspaces": "ล้างทั้งหมด",
+    "clear_workspaces_tip": "ลบการกำหนดแบบคงที่ทั้งหมด",
+    "saved_profiles": "โปรไฟล์ที่บันทึกไว้",
+    "forget_profile": "ลืม"
   },
   "wifi": {
     "title": "Wi-Fi",

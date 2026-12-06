@@ -130,7 +130,15 @@
     "sunset_temp_identity": "डिफ़ॉल्ट",
     "sunset_filter_temp": "ब्लू लाइट फ़िल्टर तापमान",
     "add_workspace": "वर्कस्पेस जोड़ें",
-    "remove_workspace": "अंतिम हटाएं"
+    "remove_workspace": "अंतिम हटाएं",
+    "ws_dynamic_empty": "कोई निश्चित नियम नहीं: Hyprland कार्यस्थानों को गतिशील रूप से असाइन करता है।",
+    "remove_this_workspace": "कार्यस्थान हटाएँ",
+    "reset_workspaces": "रीसेट करें",
+    "reset_workspaces_tip": "प्रत्येक जुड़े डिस्प्ले के लिए 10 कार्यस्थान असाइन करें",
+    "clear_workspaces": "सभी हटाएँ",
+    "clear_workspaces_tip": "सभी निश्चित असाइनमेंट हटाएँ",
+    "saved_profiles": "सहेजी गई प्रोफ़ाइलें",
+    "forget_profile": "भूल जाएँ"
   },
   "wifi": {
     "title": "WiFi",

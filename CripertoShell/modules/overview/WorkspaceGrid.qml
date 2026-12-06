@@ -20,6 +20,8 @@ Item {
         : ((Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : "")
     readonly property var wsList: {
         var _trigger = OverviewState.workspaceMonitors
+        var _wsVer = HyprlandEvents.workspacesVersion
+        var _wsVals = (Hyprland.workspaces && Hyprland.workspaces.values) ? Hyprland.workspaces.values : []
         var list = OverviewState.getWorkspacesForMonitor(currentMonitorName)
         return list.length > 0 ? list : [1] // Fallback a 1 si no hay monitor asignado
     }

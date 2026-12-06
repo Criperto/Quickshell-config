@@ -707,4 +707,70 @@ ColumnLayout {
             }
         }
     }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+        visible: DisplaysState.disconnectedProfiles.length > 0
+
+        SettingsHeader {
+            centered: true; topSpacing: 4; bottomSpacing: 0; lineAlpha: 0.1
+            title: I18n.t("config.displays.saved_profiles", "PERFILES GUARDADOS")
+        }
+
+        Repeater {
+            model: DisplaysState.disconnectedProfiles
+
+            delegate: Rectangle {
+                required property var modelData
+
+                Layout.fillWidth: true; implicitHeight: 50; radius: 10
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.03)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
+
+                    Image {
+                        Layout.alignment: Qt.AlignVCenter; width: 20; height: 20
+                        source: Theme.iconsPath + "monitor.svg"; sourceSize: Qt.size(20, 20)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: Theme.muted
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 1
+                        Text {
+                            text: (modelData.lastPort ? (modelData.lastPort + "  •  ") : "") + (modelData.effectiveDescription || modelData.description || modelData.profileKey)
+                            color: Theme.text
+                            font.pixelSize: 12; font.bold: true; font.family: Theme.fontFamily
+                            elide: Text.ElideRight; Layout.fillWidth: true
+                        }
+                        Text {
+                            text: modelData.disabled
+                                ? I18n.t("config.displays.disabled_status", "deshabilitada")
+                                : (modelData.width + "×" + modelData.height + " @ " + modelData.refresh + "Hz")
+                            color: Theme.muted; font.pixelSize: 10; font.family: Theme.fontFamily
+                            elide: Text.ElideRight; Layout.fillWidth: true
+                        }
+                    }
+
+                    SettingsActionButton {
+                        implicitHeight: 28
+                        fontSize: 10
+                        horizontalPadding: 14
+                        iconSource: Theme.iconsPath + "delete.svg"
+                        iconSize: 12
+                        text: I18n.t("config.displays.forget_profile", "Olvidar")
+                        btnColor: Theme.danger
+                        onClicked: DisplaysState.forgetMonitorProfile(modelData.profileKey)
+                    }
+                }
+            }
+        }
+    }
 }

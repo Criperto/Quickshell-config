@@ -130,7 +130,15 @@
     "sunset_temp_identity": "デフォルト",
     "sunset_filter_temp": "ブルーライトフィルター色温度",
     "add_workspace": "ワークスペース追加",
-    "remove_workspace": "最後を削除"
+    "remove_workspace": "最後を削除",
+    "ws_dynamic_empty": "固定ルールなし：Hyprland がワークスペースを動的に割り当てます。",
+    "remove_this_workspace": "ワークスペースを削除",
+    "reset_workspaces": "リセット",
+    "reset_workspaces_tip": "接続中のディスプレイごとに10個のワークスペースを割り当てる",
+    "clear_workspaces": "すべて解除",
+    "clear_workspaces_tip": "すべての固定割り当てを削除",
+    "saved_profiles": "保存されたプロファイル",
+    "forget_profile": "削除"
   },
   "wifi": {
     "title": "Wi-Fi",
