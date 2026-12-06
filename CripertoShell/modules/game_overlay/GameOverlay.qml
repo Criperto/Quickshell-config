@@ -3,22 +3,23 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Services.Mpris
 import CripertoShell 1.0
 
 PanelWindow {
     id: w
-    property var modelData
     property string side: "left"
 
     signal closeRequested()
     signal menuSelected(string menuFile)
 
     property string targetScreenName: ""
-    readonly property bool isTargetScreen: targetScreenName !== ""
-        ? (screen && screen.name === targetScreenName)
-        : (Quickshell.screens && Quickshell.screens.length > 0 && screen === Quickshell.screens[0])
-    readonly property bool isPrimary: isTargetScreen
+    property bool hasMultipleScreens: false
+    property bool targetHasFullscreen: false
+    property bool _focusHandoffActive: false
+    readonly property bool isTargetScreen: true
+    readonly property bool isPrimary: true
 
     property string initialMenuName: ""
     onInitialMenuNameChanged: applyInitialMenu()
@@ -145,17 +146,56 @@ PanelWindow {
     }
 
     onSavedOrderChanged: if (!w.reorderMode) w._buildMenuItems()
+    onMenuItemsChanged: w.applyInitialMenu()
 
-    // Título de la ventana activa (reactivo via Hyprland.activeToplevel)
+    // Título de la ventana activa en la pantalla objetivo (prioriza fullscreen/activa del monitor)
     property string windowTitle: ""
 
     function _syncActiveWindowTitle() {
-        var tl = Hyprland.activeToplevel
-        if (tl) {
-            var initTitle = (tl.lastIpcObject && tl.lastIpcObject.initialTitle) ? tl.lastIpcObject.initialTitle : ""
-            var t = initTitle || tl.title || ""
-            if (t !== "") w.windowTitle = t
+        var screenName = w.screen ? w.screen.name : w.targetScreenName
+        var bestTitle = ""
+        if (screenName && typeof Hyprland !== "undefined" && Hyprland.toplevels && Hyprland.toplevels.values) {
+            var targetMonObj = (typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(screenName) : null
+            var targetWsId = (targetMonObj && targetMonObj.activeWorkspace) ? targetMonObj.activeWorkspace.id : -1
+            var tls = Hyprland.toplevels.values
+            var fallbackWin = ""
+            for (var i = 0; i < tls.length; i++) {
+                var tl = tls[i]
+                if (!tl) continue
+                var monName = (tl.monitor && tl.monitor.name)
+                    ? tl.monitor.name
+                    : ((tl.workspace && tl.workspace.monitor && tl.workspace.monitor.name) ? tl.workspace.monitor.name : "")
+                if (monName !== screenName) continue
+                if (targetWsId >= 0 && tl.workspace && tl.workspace.id !== targetWsId) continue
+                var ipc = tl.lastIpcObject || ({})
+                var t = String(ipc.initialTitle || tl.title || "").trim()
+                if (!t) continue
+                if (ipc.fullscreen && Number(ipc.fullscreen) > 0) {
+                    bestTitle = t
+                    break
+                }
+                if (tl.activated && !bestTitle) {
+                    bestTitle = t
+                }
+                if (!fallbackWin) fallbackWin = t
+            }
+            if (!bestTitle) bestTitle = fallbackWin
         }
+        if (!bestTitle) {
+            var activeTl = Hyprland.activeToplevel
+            if (activeTl) {
+                var initTitle = (activeTl.lastIpcObject && activeTl.lastIpcObject.initialTitle) ? activeTl.lastIpcObject.initialTitle : ""
+                bestTitle = String(initTitle || activeTl.title || "").trim()
+            }
+        }
+        if (bestTitle !== "") w.windowTitle = bestTitle
+    }
+
+    Timer {
+        id: focusHandoffTimer
+        interval: 80
+        repeat: false
+        onTriggered: w._focusHandoffActive = false
     }
 
     Component.onCompleted: {
@@ -164,11 +204,22 @@ PanelWindow {
     }
 
     onVisibleChanged: {
-        if (visible && w.isTargetScreen) {
+        if (visible) {
+            if (w.hasMultipleScreens) {
+                w._focusHandoffActive = true
+                focusHandoffTimer.restart()
+            } else {
+                focusHandoffTimer.stop()
+                w._focusHandoffActive = false
+            }
             _syncActiveWindowTitle()
             if (w.activeMenu < 0 && w.initialMenuName !== "") {
                 w.applyInitialMenu()
             }
+            if (w.contentItem) w.contentItem.forceActiveFocus()
+        } else {
+            focusHandoffTimer.stop()
+            w._focusHandoffActive = false
         }
     }
 
@@ -178,10 +229,13 @@ PanelWindow {
     readonly property int iconSize:    24
     readonly property int circleSize:  46
 
-    screen: modelData
     exclusionMode:               ExclusionMode.Ignore
     WlrLayershell.layer:         WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: (w.visible && w.isTargetScreen) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: !w.visible
+        ? WlrKeyboardFocus.None
+        : ((!w.hasMultipleScreens || w._focusHandoffActive)
+            ? WlrKeyboardFocus.Exclusive
+            : WlrKeyboardFocus.OnDemand)
     WlrLayershell.namespace:     "gameoverlay"
     color: "transparent"
     anchors { top: true; left: true; bottom: true; right: true }
@@ -708,6 +762,7 @@ PanelWindow {
     }
 
     Component.onDestruction: {
+        focusHandoffTimer.stop()
         if (saveProc.running) saveProc.running = false
     }
 }

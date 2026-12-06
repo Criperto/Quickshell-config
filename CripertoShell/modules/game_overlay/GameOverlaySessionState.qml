@@ -14,22 +14,29 @@ Scope {
     property var savedOrder: []
     property string lastMenuName: ""
 
-    function resolveTargetScreenName(): string {
-        var scrs = Quickshell.screens
-        if (!scrs || scrs.length === 0) return ""
+    function _findScreenByName(scrs, name): ShellScreen {
+        if (!scrs || !name) return null
+        for (var i = 0; i < scrs.length; i++) {
+            if (scrs[i] && scrs[i].name === name) return scrs[i]
+        }
+        return null
+    }
 
-        // 1. Pantalla con ventana Fullscreen (juego activo)
+    function resolveTargetScreen(): ShellScreen {
+        var scrs = Quickshell.screens
+        if (!scrs || scrs.length === 0) return null
+
+        // 1. Pantalla con ventana Fullscreen (prioridad: foco actual → cualquier monitor)
         if (typeof Hyprland !== "undefined") {
             var focusedName = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name)
                 ? Hyprland.focusedMonitor.name : ""
 
             if (focusedName) {
                 var focusedMon = (typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(focusedName) : null
-                if (focusedMon && focusedMon.activeWorkspace && focusedMon.activeWorkspace.hasFullscreen) {
-                    return focusedName
-                }
-                if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) {
-                    return focusedName
+                if ((focusedMon && focusedMon.activeWorkspace && focusedMon.activeWorkspace.hasFullscreen)
+                    || (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen)) {
+                    var fScr = _findScreenByName(scrs, focusedName)
+                    if (fScr) return fScr
                 }
             }
 
@@ -37,26 +44,41 @@ Scope {
             for (var i = 0; i < hyprMons.length; i++) {
                 var hm = hyprMons[i]
                 if (hm && hm.activeWorkspace && hm.activeWorkspace.hasFullscreen && hm.name) {
-                    for (var j = 0; j < scrs.length; j++) {
-                        if (scrs[j] && scrs[j].name === hm.name) {
-                            return hm.name
-                        }
-                    }
+                    var fsScr = _findScreenByName(scrs, hm.name)
+                    if (fsScr) return fsScr
                 }
             }
 
             // 2. Pantalla enfocada (cursor / foco actual de Hyprland)
-            if (focusedName) {
-                for (var k = 0; k < scrs.length; k++) {
-                    if (scrs[k] && scrs[k].name === focusedName) {
-                        return focusedName
-                    }
-                }
-            }
+            var curScr = _findScreenByName(scrs, focusedName)
+            if (curScr) return curScr
         }
 
         // 3. Fallback a la primera pantalla disponible
-        return (scrs && scrs.length > 0 && scrs[0] && scrs[0].name) ? scrs[0].name : ""
+        return scrs[0] || null
+    }
+
+    function resolveTargetScreenName(): string {
+        var scr = resolveTargetScreen()
+        return (scr && scr.name) ? scr.name : ""
+    }
+
+    function hasFullscreenOnScreen(screenName): bool {
+        if (!screenName || typeof Hyprland === "undefined") return false
+        var mon = (typeof HyprlandEvents !== "undefined") ? HyprlandEvents.getMonitor(screenName) : null
+        if (mon && mon.activeWorkspace && mon.activeWorkspace.hasFullscreen) return true
+        var hyprMons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
+        for (var i = 0; i < hyprMons.length; i++) {
+            var hm = hyprMons[i]
+            if (hm && hm.name === screenName && hm.activeWorkspace && hm.activeWorkspace.hasFullscreen) {
+                return true
+            }
+        }
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name === screenName
+            && Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) {
+            return true
+        }
+        return false
     }
 
     function applyConf(txt) {
@@ -84,6 +106,7 @@ Scope {
     }
 
     function refreshLastMenu() {
+        if (root.lastMenuName !== "") return
         var cached = ""
         try {
             cached = (lastMenuReader.text() || "").trim()
@@ -93,8 +116,9 @@ Scope {
 
     function setLastMenu(name) {
         var clean = (name || "").trim()
-        if (!clean || root.lastMenuName === clean) return
-        root.lastMenuName = clean
+        if (!clean) return
+        if (root.lastMenuName !== clean)
+            root.lastMenuName = clean
         try {
             lastMenuWriter.setText(clean)
         } catch (e) {}
@@ -113,18 +137,18 @@ Scope {
         id: lastMenuReader
         path: root.lastMenuCachePath
         preload: true
-        watchChanges: true
+        watchChanges: false
         printErrors: false
         onLoaded: {
             try {
                 var txt = (text() || "").trim()
-                if (txt) root.lastMenuName = txt
+                if (txt && root.lastMenuName === "")
+                    root.lastMenuName = txt
             } catch (e) {}
         }
         onLoadFailed: function(error) {
-            root.lastMenuName = ""
+            // Nunca borrar lastMenuName en RAM si ya fue seleccionado en esta sesión
         }
-        onFileChanged: reload()
     }
 
     FileView {
