@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import Quickshell.Widgets
 import CripertoShell 1.0
 import "../controls"
 
@@ -421,83 +422,95 @@ ColumnLayout {
             }
 
             // Vista previa en miniatura de la máscara para este monitor
-            Rectangle {
+            Item {
                 id: monThumbContainer
                 visible: !root.isGenerating && root.maskPath !== ""
                 Layout.fillWidth: true
                 Layout.preferredHeight: 110
-                radius: 8
-                color: "#16161a"
-                border.color: monThumbMa.containsMouse ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                border.width: monThumbMa.containsMouse ? 1.5 : 1
-                clip: true
 
-                Behavior on border.color {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    ColorAnimation { duration: 150 }
-                }
-
-                // Patrón de tablero de ajedrez
-                CheckerboardCanvas {
+                ClippingRectangle {
                     anchors.fill: parent
-                    renderTarget: Canvas.FramebufferObject
-                    cellSize: 10
-                    lightColor: "#18181e"
-                    darkColor: "#22222a"
-                }
+                    anchors.margins: 1
+                    radius: 7
+                    color: "#16161a"
+                    clip: true
 
-                // Imagen de la máscara
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 4
-                    source: root.maskPath !== "" ? ("file://" + root.maskPath) : ""
-                    sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                    asynchronous: true
-                    cache: false
-                }
+                    // Patrón de tablero de ajedrez
+                    CheckerboardCanvas {
+                        anchors.fill: parent
+                        renderTarget: Canvas.FramebufferObject
+                        cellSize: 10
+                        lightColor: "#18181e"
+                        darkColor: "#22222a"
+                    }
 
-                // Overlay de hover
-                Rectangle {
-                    anchors.fill: parent
-                    color: Qt.rgba(0, 0, 0, monThumbMa.containsMouse ? 0.35 : 0.0)
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        ColorAnimation { duration: 150 }
+                    // Imagen de la máscara
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        source: root.maskPath !== "" ? ("file://" + root.maskPath) : ""
+                        sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        asynchronous: true
+                        cache: false
+                    }
+
+                    // Overlay de hover
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Qt.rgba(0, 0, 0, monThumbMa.containsMouse ? 0.35 : 0.0)
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 150 }
+                        }
+                    }
+
+                    // Píldora inferior con nombre de monitor
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 22
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Text {
+                                text: "🔍"
+                                font.pixelSize: 10
+                                opacity: monThumbMa.containsMouse ? 1.0 : 0.7
+                            }
+
+                            Text {
+                                text: {
+                                    var label = root.effectiveScreenName !== ""
+                                        ? (I18n.t("lockscreen.editor.hud.monitor", "Monitor") + ": " + root.effectiveScreenName)
+                                        : I18n.t("lockscreen.editor.wmask.preview", "Preview")
+                                    return monThumbMa.containsMouse
+                                        ? I18n.t("lockscreen.editor.wmask.click_enlarge", "Click to enlarge • ") + label
+                                        : label
+                                }
+                                color: monThumbMa.containsMouse ? Theme.accent : Theme.muted
+                                font { family: Theme.fontFamily; pixelSize: 8; bold: true }
+                            }
+                        }
                     }
                 }
 
-                // Píldora inferior con nombre de monitor
                 Rectangle {
-                    anchors.bottom: parent.bottom
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: 22
-                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+                    z: 5
+                    anchors.fill: parent
+                    radius: 8
+                    color: "transparent"
+                    border.color: monThumbMa.containsMouse ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                    border.width: monThumbMa.containsMouse ? 1.5 : 1
 
-                    RowLayout {
-                        anchors.centerIn: parent
-                        spacing: 5
-
-                        Text {
-                            text: "🔍"
-                            font.pixelSize: 10
-                            opacity: monThumbMa.containsMouse ? 1.0 : 0.7
-                        }
-
-                        Text {
-                            text: {
-                                var label = root.effectiveScreenName !== ""
-                                    ? (I18n.t("lockscreen.editor.hud.monitor", "Monitor") + ": " + root.effectiveScreenName)
-                                    : I18n.t("lockscreen.editor.wmask.preview", "Preview")
-                                return monThumbMa.containsMouse
-                                    ? I18n.t("lockscreen.editor.wmask.click_enlarge", "Click to enlarge • ") + label
-                                    : label
-                            }
-                            color: monThumbMa.containsMouse ? Theme.accent : Theme.muted
-                            font { family: Theme.fontFamily; pixelSize: 8; bold: true }
-                        }
+                    Behavior on border.color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 150 }
                     }
                 }
 

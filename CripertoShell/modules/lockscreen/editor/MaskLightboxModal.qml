@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
 import CripertoShell 1.0
 import ".."
 import "controls"
@@ -74,17 +75,22 @@ Item {
             onClicked: {}
         }
 
-        ColumnLayout {
+        ClippingRectangle {
             anchors.fill: parent
-            spacing: 0
+            anchors.margins: 1
+            radius: 13
+            color: "transparent"
+            clip: true
 
-            // Barra Superior / Encabezado
-            Rectangle {
-                Layout.fillWidth: true
-                height: 48
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.02, 0.85)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                // Barra Superior / Encabezado
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 48
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.02, 0.85)
 
                 RowLayout {
                     anchors.fill: parent
@@ -199,6 +205,12 @@ Item {
                 }
             }
 
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+            }
+
             // Área de Visualización Central de la Imagen
             Item {
                 Layout.fillWidth: true
@@ -242,13 +254,17 @@ Item {
                 }
             }
 
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+            }
+
             // Barra Inferior / Pie de Página
             Rectangle {
                 Layout.fillWidth: true
                 height: 32
                 color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.02, 0.85)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
 
                 RowLayout {
                     anchors.fill: parent
@@ -271,6 +287,7 @@ Item {
                         font { family: Theme.fontFamily; pixelSize: 9 }
                     }
                 }
+            }
             }
         }
     }

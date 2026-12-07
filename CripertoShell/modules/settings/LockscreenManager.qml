@@ -1023,7 +1023,7 @@ Item {
                         Repeater {
                             model: root.monitorEntries
 
-                            delegate: Rectangle {
+                            delegate: Item {
                                 id: previewTile
                                 required property var modelData
                                 readonly property bool hasMask: modelData.maskPath !== ""
@@ -1031,163 +1031,176 @@ Item {
 
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: root.monitorEntries.length > 1 ? 172 : 204
-                                radius: 9
-                                color: "#16161a"
-                                border.color: tileHov.hovered && hasMask
-                                    ? Theme.accent
-                                    : (isThisGenerating ? Theme.warning : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12))
-                                border.width: (tileHov.hovered && hasMask) || isThisGenerating ? 1.5 : 1
-                                clip: true
-
-                                Behavior on border.color {
-                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 150 }
-                                }
 
                                 HoverHandler { id: tileHov }
 
-                                CheckerboardCanvas {
+                                ClippingRectangle {
                                     anchors.fill: parent
-                                    renderTarget: Canvas.FramebufferObject
-                                    cellSize: 10
-                                    lightColor: "#18181e"
-                                    darkColor: "#22222a"
-                                }
+                                    anchors.margins: 1
+                                    radius: 8
+                                    color: "#16161a"
+                                    clip: true
 
-                                Image {
-                                    anchors {
-                                        fill: parent
-                                        topMargin: 6
-                                        leftMargin: 6
-                                        rightMargin: 6
-                                        bottomMargin: 32
+                                    CheckerboardCanvas {
+                                        anchors.fill: parent
+                                        renderTarget: Canvas.FramebufferObject
+                                        cellSize: 10
+                                        lightColor: "#18181e"
+                                        darkColor: "#22222a"
                                     }
-                                    visible: previewTile.hasMask
-                                    source: previewTile.hasMask ? ("file://" + previewTile.modelData.maskPath) : ""
-                                    sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
-                                    fillMode: Image.PreserveAspectFit
-                                    smooth: true
-                                    asynchronous: true
-                                    cache: false
-                                }
-
-                                // Estado sin máscara (pendiente o generando este monitor)
-                                ColumnLayout {
-                                    anchors.centerIn: parent
-                                    anchors.verticalCenterOffset: -12
-                                    visible: !previewTile.hasMask
-                                    spacing: 6
 
                                     Image {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        width: 24; height: 24
-                                        source: Theme.iconsPath + "wallpaper.svg"
-                                        sourceSize: Qt.size(24, 24)
-                                        layer.enabled: true
-                                        layer.effect: MultiEffect {
-                                            colorization: 1.0
-                                            colorizationColor: previewTile.isThisGenerating ? Theme.warning : Theme.muted
+                                        anchors {
+                                            fill: parent
+                                            topMargin: 6
+                                            leftMargin: 6
+                                            rightMargin: 6
+                                            bottomMargin: 32
                                         }
+                                        visible: previewTile.hasMask
+                                        source: previewTile.hasMask ? ("file://" + previewTile.modelData.maskPath) : ""
+                                        sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        asynchronous: true
+                                        cache: false
                                     }
 
-                                    Text {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        text: previewTile.isThisGenerating
-                                            ? (WallpaperMaskService.generationPercent >= 0
-                                                ? (I18n.t("lockscreen.editor.wmask.generating", "Generando máscara con IA...") + " " + WallpaperMaskService.generationPercent + "%")
-                                                : I18n.t("lockscreen.editor.wmask.generating", "Generando máscara con IA..."))
-                                            : I18n.t("lockscreen.editor.wmask.pending", "Máscara pendiente")
-                                        color: previewTile.isThisGenerating ? Theme.warning : Theme.muted
-                                        font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamily }
-                                    }
-
-                                    SettingsActionButton {
-                                        visible: !previewTile.isThisGenerating && !LockscreenConfig.blurWallpaper && previewTile.modelData.wallpaperPath !== "" && !WallpaperMaskService.isGenerating
-                                        Layout.alignment: Qt.AlignHCenter
-                                        implicitHeight: 26
-                                        fontSize: Theme.fontSizeSmall
-                                        horizontalPadding: 14
-                                        text: I18n.t("config.lockscreen.generate_btn", "Generar")
-                                        btnColor: Theme.accent
-                                        onClicked: root.generateEntryMask(previewTile.modelData)
-                                    }
-                                }
-
-                                // Scrim hover
-                                Rectangle {
-                                    anchors.fill: parent
-                                    color: Qt.rgba(0, 0, 0, (tileHov.hovered && previewTile.hasMask) ? 0.30 : 0.0)
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        ColorAnimation { duration: 150 }
-                                    }
-                                }
-
-                                // Píldora inferior de monitor + modelo + acción ampliar
-                                Rectangle {
-                                    anchors.bottom: parent.bottom
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    height: 28
-                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 10
+                                    // Estado sin máscara (pendiente o generando este monitor)
+                                    ColumnLayout {
+                                        anchors.centerIn: parent
+                                        anchors.verticalCenterOffset: -12
+                                        visible: !previewTile.hasMask
                                         spacing: 6
 
                                         Image {
-                                            width: 13; height: 13
-                                            source: Theme.iconsPath + "monitor.svg"
-                                            sourceSize: Qt.size(13, 13)
-                                            Layout.alignment: Qt.AlignVCenter
+                                            Layout.alignment: Qt.AlignHCenter
+                                            width: 24; height: 24
+                                            source: Theme.iconsPath + "wallpaper.svg"
+                                            sourceSize: Qt.size(24, 24)
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
-                                                colorizationColor: previewTile.hasMask ? Theme.accent : Theme.muted
+                                                colorizationColor: previewTile.isThisGenerating ? Theme.warning : Theme.muted
                                             }
                                         }
 
                                         Text {
-                                            Layout.fillWidth: true
-                                            elide: Text.ElideRight
-                                            text: {
-                                                var monLbl = previewTile.modelData.screenName !== ""
-                                                    ? previewTile.modelData.screenName
-                                                    : I18n.t("lockscreen.editor.wmask.preview", "Vista previa")
-                                                var modeLbl = previewTile.modelData.invertMask
-                                                    ? I18n.t("lockscreen.widgets.mask_badge_inverted", "Fondo Invertido")
-                                                    : I18n.t("lockscreen.widgets.mask_badge_subject", "Sujeto")
-                                                return monLbl + " • " + modeLbl + " • " + previewTile.modelData.effectiveModel
-                                            }
-                                            color: tileHov.hovered && previewTile.hasMask ? Theme.text : Theme.muted
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: previewTile.isThisGenerating
+                                                ? (WallpaperMaskService.generationPercent >= 0
+                                                    ? (I18n.t("lockscreen.editor.wmask.generating", "Generando máscara con IA...") + " " + WallpaperMaskService.generationPercent + "%")
+                                                    : I18n.t("lockscreen.editor.wmask.generating", "Generando máscara con IA..."))
+                                                : I18n.t("lockscreen.editor.wmask.pending", "Máscara pendiente")
+                                            color: previewTile.isThisGenerating ? Theme.warning : Theme.muted
                                             font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamily }
                                         }
 
+                                        SettingsActionButton {
+                                            visible: !previewTile.isThisGenerating && !LockscreenConfig.blurWallpaper && previewTile.modelData.wallpaperPath !== "" && !WallpaperMaskService.isGenerating
+                                            Layout.alignment: Qt.AlignHCenter
+                                            implicitHeight: 26
+                                            fontSize: Theme.fontSizeSmall
+                                            horizontalPadding: 14
+                                            text: I18n.t("config.lockscreen.generate_btn", "Generar")
+                                            btnColor: Theme.accent
+                                            onClicked: root.generateEntryMask(previewTile.modelData)
+                                        }
+                                    }
+
+                                    // Scrim hover
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        color: Qt.rgba(0, 0, 0, (tileHov.hovered && previewTile.hasMask) ? 0.30 : 0.0)
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            ColorAnimation { duration: 150 }
+                                        }
+                                    }
+
+                                    // Píldora inferior de monitor + modelo + acción ampliar
+                                    Rectangle {
+                                        anchors.bottom: parent.bottom
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        height: 28
+                                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+
                                         RowLayout {
-                                            visible: previewTile.hasMask
-                                            spacing: 4
-                                            Layout.alignment: Qt.AlignVCenter
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 6
 
                                             Image {
-                                                width: 12; height: 12
-                                                source: Theme.iconsPath + "search.svg"
-                                                sourceSize: Qt.size(12, 12)
+                                                width: 13; height: 13
+                                                source: Theme.iconsPath + "monitor.svg"
+                                                sourceSize: Qt.size(13, 13)
+                                                Layout.alignment: Qt.AlignVCenter
                                                 layer.enabled: true
                                                 layer.effect: MultiEffect {
                                                     colorization: 1.0
-                                                    colorizationColor: tileHov.hovered ? Theme.accent : Theme.muted
+                                                    colorizationColor: previewTile.hasMask ? Theme.accent : Theme.muted
                                                 }
                                             }
 
                                             Text {
-                                                visible: tileHov.hovered
-                                                text: I18n.t("config.lockscreen.enlarge_btn", "Ampliar")
-                                                color: Theme.accent
+                                                Layout.fillWidth: true
+                                                elide: Text.ElideRight
+                                                text: {
+                                                    var monLbl = previewTile.modelData.screenName !== ""
+                                                        ? previewTile.modelData.screenName
+                                                        : I18n.t("lockscreen.editor.wmask.preview", "Vista previa")
+                                                    var modeLbl = previewTile.modelData.invertMask
+                                                        ? I18n.t("lockscreen.widgets.mask_badge_inverted", "Fondo Invertido")
+                                                        : I18n.t("lockscreen.widgets.mask_badge_subject", "Sujeto")
+                                                    return monLbl + " • " + modeLbl + " • " + previewTile.modelData.effectiveModel
+                                                }
+                                                color: tileHov.hovered && previewTile.hasMask ? Theme.text : Theme.muted
                                                 font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamily }
                                             }
+
+                                            RowLayout {
+                                                visible: previewTile.hasMask
+                                                spacing: 4
+                                                Layout.alignment: Qt.AlignVCenter
+
+                                                Image {
+                                                    width: 12; height: 12
+                                                    source: Theme.iconsPath + "search.svg"
+                                                    sourceSize: Qt.size(12, 12)
+                                                    layer.enabled: true
+                                                    layer.effect: MultiEffect {
+                                                        colorization: 1.0
+                                                        colorizationColor: tileHov.hovered ? Theme.accent : Theme.muted
+                                                    }
+                                                }
+
+                                                Text {
+                                                    visible: tileHov.hovered
+                                                    text: I18n.t("config.lockscreen.enlarge_btn", "Ampliar")
+                                                    color: Theme.accent
+                                                    font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamily }
+                                                }
+                                            }
                                         }
+                                    }
+                                }
+
+                                // Borde redondeado nítido sobre el recorte
+                                Rectangle {
+                                    z: 5
+                                    anchors.fill: parent
+                                    radius: 9
+                                    color: "transparent"
+                                    border.color: tileHov.hovered && previewTile.hasMask
+                                        ? Theme.accent
+                                        : (previewTile.isThisGenerating ? Theme.warning : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12))
+                                    border.width: (tileHov.hovered && previewTile.hasMask) || previewTile.isThisGenerating ? 1.5 : 1
+
+                                    Behavior on border.color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        ColorAnimation { duration: 150 }
                                     }
                                 }
 
@@ -1856,187 +1869,203 @@ Item {
             root.lightboxTitle = ""
         }
 
-        ColumnLayout {
+        ClippingRectangle {
             anchors.fill: parent
-            spacing: 0
+            anchors.margins: 1
+            radius: 15
+            color: "transparent"
+            clip: true
 
-            // Barra Superior del Lightbox
-            Rectangle {
-                Layout.fillWidth: true
-                height: 52
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.02), 0.72)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 16
-                    anchors.rightMargin: 12
-                    spacing: 12
+                // Barra Superior del Lightbox
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 52
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.02), 0.72)
 
                     RowLayout {
-                        spacing: 10
-                        Layout.fillWidth: true
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 12
+                        spacing: 12
 
-                        Image {
-                            width: 16; height: 16
-                            source: Theme.iconsPath + "search.svg"
-                            sourceSize: Qt.size(16, 16)
-                            Layout.alignment: Qt.AlignVCenter
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: Theme.accent
-                            }
-                        }
-
-                        ColumnLayout {
-                            spacing: 1
+                        RowLayout {
+                            spacing: 10
                             Layout.fillWidth: true
 
-                            Text {
-                                text: I18n.t("lockscreen.editor.lightbox.title", "Previsualización Detallada del Recorte")
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
+                            Image {
+                                width: 16; height: 16
+                                source: Theme.iconsPath + "search.svg"
+                                sourceSize: Qt.size(16, 16)
+                                Layout.alignment: Qt.AlignVCenter
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.accent
+                                }
                             }
 
-                            Text {
-                                text: root.lightboxTitle !== "" ? root.lightboxTitle : I18n.t("lockscreen.editor.lightbox.depth_mask", "Máscara de profundidad")
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
-                                elide: Text.ElideRight
+                            ColumnLayout {
+                                spacing: 1
                                 Layout.fillWidth: true
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        spacing: 4
-
-                        Text {
-                            text: I18n.t("lockscreen.editor.lightbox.bg_label", "Fondo:")
-                            color: Theme.muted
-                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
-                            Layout.rightMargin: 4
-                        }
-
-                        Repeater {
-                            model: [
-                                { id: "checker", label: I18n.t("lockscreen.editor.lightbox.checker", "Tablero") },
-                                { id: "dark", label: I18n.t("lockscreen.editor.lightbox.dark", "Oscuro") },
-                                { id: "light", label: I18n.t("lockscreen.editor.lightbox.light", "Claro") }
-                            ]
-
-                            delegate: Rectangle {
-                                id: lbBgBtn
-                                required property var modelData
-                                readonly property bool isAct: root.lightboxBgMode === modelData.id
-                                implicitWidth: lbBgTxt.implicitWidth + 16
-                                height: 26
-                                radius: 6
-                                color: isAct
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                                    : (lbBgHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent")
-                                border.color: isAct ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                                border.width: 1
-
-                                HoverHandler { id: lbBgHov }
 
                                 Text {
-                                    id: lbBgTxt
-                                    anchors.centerIn: parent
-                                    text: lbBgBtn.modelData.label
-                                    color: lbBgBtn.isAct ? Theme.accent : Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: lbBgBtn.isAct }
+                                    text: I18n.t("lockscreen.editor.lightbox.title", "Previsualización Detallada del Recorte")
+                                    color: Theme.text
+                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                                 }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.lightboxBgMode = lbBgBtn.modelData.id
+                                Text {
+                                    text: root.lightboxTitle !== "" ? root.lightboxTitle : I18n.t("lockscreen.editor.lightbox.depth_mask", "Máscara de profundidad")
+                                    color: Theme.muted
+                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
                                 }
                             }
                         }
-                    }
 
-                    IconButton {
-                        iconSource: Theme.iconsPath + "close.svg"
-                        iconColor: Theme.muted
-                        implicitWidth: 30
-                        implicitHeight: 30
-                        iconSize: 14
-                        onClicked: maskLightboxShell.close()
+                        RowLayout {
+                            spacing: 4
+
+                            Text {
+                                text: I18n.t("lockscreen.editor.lightbox.bg_label", "Fondo:")
+                                color: Theme.muted
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                Layout.rightMargin: 4
+                            }
+
+                            Repeater {
+                                model: [
+                                    { id: "checker", label: I18n.t("lockscreen.editor.lightbox.checker", "Tablero") },
+                                    { id: "dark", label: I18n.t("lockscreen.editor.lightbox.dark", "Oscuro") },
+                                    { id: "light", label: I18n.t("lockscreen.editor.lightbox.light", "Claro") }
+                                ]
+
+                                delegate: Rectangle {
+                                    id: lbBgBtn
+                                    required property var modelData
+                                    readonly property bool isAct: root.lightboxBgMode === modelData.id
+                                    implicitWidth: lbBgTxt.implicitWidth + 16
+                                    height: 26
+                                    radius: 6
+                                    color: isAct
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                        : (lbBgHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent")
+                                    border.color: isAct ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                    border.width: 1
+
+                                    HoverHandler { id: lbBgHov }
+
+                                    Text {
+                                        id: lbBgTxt
+                                        anchors.centerIn: parent
+                                        text: lbBgBtn.modelData.label
+                                        color: lbBgBtn.isAct ? Theme.accent : Theme.text
+                                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: lbBgBtn.isAct }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.lightboxBgMode = lbBgBtn.modelData.id
+                                    }
+                                }
+                            }
+                        }
+
+                        IconButton {
+                            iconSource: Theme.iconsPath + "close.svg"
+                            iconColor: Theme.muted
+                            implicitWidth: 30
+                            implicitHeight: 30
+                            iconSize: 14
+                            onClicked: maskLightboxShell.close()
+                        }
                     }
                 }
-            }
-
-            // Área Central de Imagen
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
 
                 Rectangle {
-                    anchors.fill: parent
-                    visible: root.lightboxBgMode === "dark"
-                    color: "#111114"
+                    Layout.fillWidth: true
+                    height: 1
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                }
+
+                // Área Central de Imagen
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: root.lightboxBgMode === "dark"
+                        color: "#111114"
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: root.lightboxBgMode === "light"
+                        color: "#f2f2f6"
+                    }
+
+                    CheckerboardCanvas {
+                        anchors.fill: parent
+                        visible: root.lightboxBgMode === "checker"
+                        renderTarget: Canvas.FramebufferObject
+                        cellSize: 16
+                        lightColor: "#1c1c22"
+                        darkColor: "#282832"
+                    }
+
+                    Image {
+                        id: settingsLightboxImg
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        source: root.lightboxUrl
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        asynchronous: true
+                        cache: false
+                        sourceSize: Qt.size(1280, 720)
+                    }
                 }
 
                 Rectangle {
-                    anchors.fill: parent
-                    visible: root.lightboxBgMode === "light"
-                    color: "#f2f2f6"
+                    Layout.fillWidth: true
+                    height: 1
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 }
 
-                CheckerboardCanvas {
-                    anchors.fill: parent
-                    visible: root.lightboxBgMode === "checker"
-                    renderTarget: Canvas.FramebufferObject
-                    cellSize: 16
-                    lightColor: "#1c1c22"
-                    darkColor: "#282832"
-                }
+                // Pie del Lightbox
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 34
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.02), 0.72)
 
-                Image {
-                    id: settingsLightboxImg
-                    anchors.fill: parent
-                    anchors.margins: 16
-                    source: root.lightboxUrl
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                    asynchronous: true
-                    cache: false
-                    sourceSize: Qt.size(1280, 720)
-                }
-            }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
 
-            // Pie del Lightbox
-            Rectangle {
-                Layout.fillWidth: true
-                height: 34
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.02), 0.72)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
+                        Text {
+                            text: (settingsLightboxImg.status === Image.Ready && settingsLightboxImg.implicitWidth > 0)
+                                ? (settingsLightboxImg.implicitWidth + " × " + settingsLightboxImg.implicitHeight + " px")
+                                : I18n.t("lockscreen.editor.lightbox.loading", "Cargando recorte...")
+                            color: Theme.accent
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                        }
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 16
-                    anchors.rightMargin: 16
+                        Item { Layout.fillWidth: true }
 
-                    Text {
-                        text: (settingsLightboxImg.status === Image.Ready && settingsLightboxImg.implicitWidth > 0)
-                            ? (settingsLightboxImg.implicitWidth + " × " + settingsLightboxImg.implicitHeight + " px")
-                            : I18n.t("lockscreen.editor.lightbox.loading", "Cargando recorte...")
-                        color: Theme.accent
-                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    Text {
-                        text: I18n.t("lockscreen.editor.lightbox.close_hint", "Hacé clic fuera o presioná Esc para cerrar")
-                        color: Theme.muted
-                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                        Text {
+                            text: I18n.t("lockscreen.editor.lightbox.close_hint", "Hacé clic fuera o presioná Esc para cerrar")
+                            color: Theme.muted
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                        }
                     }
                 }
             }
