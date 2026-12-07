@@ -153,6 +153,7 @@ ContextMenu          1.0 ui/ContextMenu.qml
 MenuRowItem          1.0 ui/MenuRowItem.qml
 CustomScrollBar      1.0 ui/CustomScrollBar.qml
 CustomTextCursor     1.0 ui/CustomTextCursor.qml
+CheckerboardCanvas   1.0 ui/CheckerboardCanvas.qml
 QsIcon               1.0 ui/QsIcon.qml
 QsTooltip            1.0 ui/QsTooltip.qml
 QsButton             1.0 ui/QsButton.qml

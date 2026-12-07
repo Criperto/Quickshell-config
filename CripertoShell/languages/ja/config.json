@@ -1795,7 +1795,14 @@
     "notif_privacy_mode": "ロック画面の通知プライバシー",
     "notif_priv_full": "すべて表示",
     "notif_priv_hide_body": "内容を隠す",
-    "notif_priv_count": "最大プライバシー"
+    "notif_priv_count": "最大プライバシー",
+    "cutout_header": "背景切り抜き（深度効果）",
+    "cutout_ready_desc": "ディスプレイごとの同期プレビュー。マスクをクリックして拡大",
+    "preset_no_cutout_note": "現在のプリセットには背景切り抜きレイヤーが含まれていませんが、モデルごとのプレビューと事前生成は利用できます。",
+    "generate_btn": "生成",
+    "enlarge_btn": "拡大",
+    "cached_badge": "✓ キャッシュ済み",
+    "target_monitor_label": "モデルを適用"
   },
   "shortcuts_ui": {
     "search_placeholder": "ショートカットを検索...",

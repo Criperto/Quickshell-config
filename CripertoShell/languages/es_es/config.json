@@ -1795,7 +1795,14 @@
     "notif_privacy_mode": "Privacidad de notificaciones en lockscreen",
     "notif_priv_full": "Completa",
     "notif_priv_hide_body": "Ocultar contenido",
-    "notif_priv_count": "Privacidad máxima"
+    "notif_priv_count": "Privacidad máxima",
+    "cutout_header": "Recorte de fondo (Efecto de profundidad)",
+    "cutout_ready_desc": "Vista previa sincronizada por pantalla; haz clic en una máscara para ampliarla",
+    "preset_no_cutout_note": "El preset activo no incluye una capa de recorte de fondo; aun así puedes previsualizar y pregenerar la máscara por modelo.",
+    "generate_btn": "Generar",
+    "enlarge_btn": "Ampliar",
+    "cached_badge": "✓ En caché",
+    "target_monitor_label": "Aplicar modelo en"
   },
   "shortcuts_ui": {
     "search_placeholder": "Buscar atajo...",

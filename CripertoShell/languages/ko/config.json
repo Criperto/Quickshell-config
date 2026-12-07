@@ -1795,7 +1795,14 @@
     "notif_privacy_mode": "잠금 화면 알림 개인정보 보호",
     "notif_priv_full": "전체",
     "notif_priv_hide_body": "내용 숨김",
-    "notif_priv_count": "최대 보호"
+    "notif_priv_count": "최대 보호",
+    "cutout_header": "배경 잘라내기 (깊이 효과)",
+    "cutout_ready_desc": "디스플레이별 동기화된 미리 보기; 마스크를 클릭하여 확대",
+    "preset_no_cutout_note": "활성 프리셋에 배경 잘라내기 레이어가 없지만 모델별로 마스크를 미리 보고 사전 생성할 수 있습니다.",
+    "generate_btn": "생성",
+    "enlarge_btn": "확대",
+    "cached_badge": "✓ 캐시됨",
+    "target_monitor_label": "모델 적용 대상"
   },
   "shortcuts_ui": {
     "search_placeholder": "단축키 검색...",

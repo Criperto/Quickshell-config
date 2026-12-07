@@ -1795,7 +1795,14 @@
     "notif_privacy_mode": "Privatsphäre für Benachrichtigungen am Sperrbildschirm",
     "notif_priv_full": "Vollständig",
     "notif_priv_hide_body": "Inhalt ausblenden",
-    "notif_priv_count": "Maximaler Schutz"
+    "notif_priv_count": "Maximaler Schutz",
+    "cutout_header": "Hintergrund-Freistellung (Tiefeneffekt)",
+    "cutout_ready_desc": "Synchronisierte Vorschau pro Bildschirm; zum Vergrößern auf eine Maske klicken",
+    "preset_no_cutout_note": "Das aktive Preset enthält keine Hintergrund-Freistellungsebene; Sie können dennoch Masken pro Modell vorab prüfen und generieren.",
+    "generate_btn": "Generieren",
+    "enlarge_btn": "Vergrößern",
+    "cached_badge": "✓ Im Cache",
+    "target_monitor_label": "Modell anwenden auf"
   },
   "shortcuts_ui": {
     "search_placeholder": "Tastenkürzel suchen...",

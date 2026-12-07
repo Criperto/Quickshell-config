@@ -18,8 +18,346 @@ import Quickshell.Widgets
 Item {
     id: root
 
+    property bool _progressWatchActive: false
+    property string selectedMaskTarget: "all" // "all" | "<screenName>"
+    property var presetMaskMeta: ({ hasMask: false, defaultMask: null, byScreen: ({}) })
+    property int _presetLoadStage: 0
+
+    property string lightboxUrl: ""
+    property string lightboxTitle: ""
+    property string lightboxBgMode: "checker" // "checker" | "dark" | "light"
+    readonly property real _bgBlurAmount: maskLightboxShell.isShowing ? 1.0 : 0.0
+
+    Behavior on _bgBlurAmount {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+    }
+
+    function _syncProgressWatch() {
+        var want = root.visible && (typeof ConfigAppState !== "undefined" ? ConfigAppState.visible : true)
+        if (want && !_progressWatchActive) {
+            _progressWatchActive = true
+            WallpaperMaskService.acquireProgressWatch()
+        } else if (!want && _progressWatchActive) {
+            _progressWatchActive = false
+            WallpaperMaskService.releaseProgressWatch()
+        }
+    }
+
+    function _refreshActivePresetSoon() {
+        root._presetLoadStage = 0
+        presetReloadTimer.restart()
+    }
+
+    onVisibleChanged: {
+        _syncProgressWatch()
+        if (visible) WallpaperConfig.refreshMonitorWallpapers()
+    }
+
     Component.onCompleted: {
         LockscreenConfig.refreshPresets()
+        WallpaperConfig.refreshMonitorWallpapers()
+        _syncProgressWatch()
+    }
+
+    Component.onDestruction: {
+        presetReloadTimer.stop()
+        if (_progressWatchActive) {
+            _progressWatchActive = false
+            WallpaperMaskService.releaseProgressWatch()
+        }
+    }
+
+    Connections {
+        target: typeof ConfigAppState !== "undefined" ? ConfigAppState : null
+        function onVisibleChanged() {
+            root._syncProgressWatch()
+            if (ConfigAppState.visible && root.visible) {
+                WallpaperConfig.refreshMonitorWallpapers()
+                root._refreshActivePresetSoon()
+            }
+        }
+    }
+
+    Connections {
+        target: LockscreenConfig
+        function onActivePresetChanged() { root._refreshActivePresetSoon() }
+        function onPresetApplied() { root._refreshActivePresetSoon() }
+    }
+
+    Timer {
+        id: presetReloadTimer
+        interval: 90
+        repeat: false
+        onTriggered: activePresetFile.reload()
+    }
+
+    readonly property string _primaryPresetPath: LockscreenConfig.presetsDir + "/active.json"
+    readonly property string _fallbackPresetPath: {
+        var pName = LockscreenConfig.activePreset || "default"
+        return LockscreenConfig.isBuiltinPreset(pName)
+            ? (LockscreenConfig.fallbackPresetsDir + "/" + pName + ".json")
+            : (LockscreenConfig.presetsDir + "/" + pName + ".json")
+    }
+
+    function _parsePresetMaskMeta(txt) {
+        try {
+            var parsed = JSON.parse(txt)
+            var objs = (parsed && Array.isArray(parsed.objects)) ? parsed.objects : []
+            var defMask = null
+            var byScr = ({})
+            var hasAny = false
+            for (var i = 0; i < objs.length; i++) {
+                var o = objs[i]
+                if (!o || o.type !== "wallpaper_mask" || o.visible === false) continue
+                hasAny = true
+                var info = {
+                    maskModelName: o.maskModelName || WallpaperMaskService.defaultModel,
+                    invertMask: !!o.invertMask,
+                    maskChoke: (o.maskChoke !== undefined && o.maskChoke !== null) ? Number(o.maskChoke) : WallpaperMaskService.defaultChoke
+                }
+                var ts = o.targetScreen || "all"
+                if (ts !== "all" && ts !== "primary" && ts !== "secondary") {
+                    byScr[ts] = info
+                } else if (!defMask) {
+                    defMask = info
+                }
+            }
+            if (!defMask) {
+                var keys = Object.keys(byScr)
+                if (keys.length > 0) defMask = byScr[keys[0]]
+            }
+            root.presetMaskMeta = {
+                hasMask: hasAny,
+                defaultMask: defMask,
+                byScreen: byScr
+            }
+        } catch(e) {
+            root.presetMaskMeta = { hasMask: false, defaultMask: null, byScreen: ({}) }
+        }
+    }
+
+    FileView {
+        id: activePresetFile
+        path: root._presetLoadStage === 0 ? root._primaryPresetPath : root._fallbackPresetPath
+        preload: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            var txt = text()
+            if (!txt || txt.trim() === "") {
+                if (root._presetLoadStage === 0) root._presetLoadStage = 1
+                return
+            }
+            root._parsePresetMaskMeta(txt)
+        }
+        onLoadFailed: {
+            if (root._presetLoadStage === 0) {
+                root._presetLoadStage = 1
+            } else {
+                root.presetMaskMeta = { hasMask: false, defaultMask: null, byScreen: ({}) }
+            }
+        }
+    }
+
+    FileView {
+        id: fallbackWallpaperFile
+        path: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper/current"
+        preload: true
+        watchChanges: true
+        printErrors: false
+        property string currentPath: ""
+        onLoaded: {
+            var raw = text() || ""
+            currentPath = WallpaperMaskService.cleanPath(raw)
+        }
+        onFileChanged: reload()
+    }
+
+    readonly property var aiModelCatalog: [
+        { id: "birefnet-general", label: I18n.t("lockscreen.editor.wmask.m_biref_l", "BiRefNet Ultra HD (Recomendado)"), sub: I18n.t("lockscreen.editor.wmask.m_biref_s", "Bordes ultra finos y máxima resolución (~200 MB)") },
+        { id: "isnet-anime", label: I18n.t("lockscreen.editor.wmask.m_anime_l", "Anime / Ilustración (ISNet HD)"), sub: I18n.t("lockscreen.editor.wmask.m_anime_s", "Excelente para dibujos y anime (~170 MB)") },
+        { id: "isnet-general-use", label: I18n.t("lockscreen.editor.wmask.m_gen_l", "General / Personas HD (ISNet)"), sub: I18n.t("lockscreen.editor.wmask.m_gen_s", "Resolución 1024px para fotos reales y personas (~170 MB)") },
+        { id: "u2net", label: I18n.t("lockscreen.editor.wmask.m_u2_l", "U2Net Clásico (Suavizado)"), sub: I18n.t("lockscreen.editor.wmask.m_u2_s", "Modelo estándar con anti-aliasing suavizado (~170 MB)") }
+    ]
+
+    readonly property var monitorEntries: {
+        var _mw = WallpaperConfig.monitorWallpapers
+        var _cv = WallpaperMaskService.cacheVersion
+        var _fb = fallbackWallpaperFile.currentPath
+        var _pm = root.presetMaskMeta
+        var screens = (typeof Quickshell !== "undefined" && Quickshell.screens) ? Quickshell.screens : []
+        var out = []
+        if (screens && screens.length > 0) {
+            for (var i = 0; i < screens.length; i++) {
+                var sc = screens[i]
+                if (!sc || !sc.name) continue
+                var sName = sc.name
+                var wp = WallpaperMaskService.cleanPath(WallpaperConfig.getWallpaperForMonitor(sName) || _fb || "")
+                var perScr = (_pm && _pm.byScreen && _pm.byScreen[sName]) ? _pm.byScreen[sName] : null
+                var baseObj = perScr || (_pm ? _pm.defaultMask : null)
+                var inv = baseObj ? !!baseObj.invertMask : false
+                var chokeVal = (baseObj && baseObj.maskChoke !== undefined && baseObj.maskChoke !== null) ? baseObj.maskChoke : WallpaperMaskService.defaultChoke
+                var fallbackModel = (baseObj && baseObj.maskModelName) ? baseObj.maskModelName : WallpaperMaskService.defaultModel
+                var effModel = wp !== "" ? WallpaperMaskService.getEffectiveModelForWallpaper(wp, fallbackModel) : fallbackModel
+                var maskPath = (wp !== "") ? WallpaperMaskService.getMaskPath(wp, effModel, inv, chokeVal) : ""
+                out.push({
+                    screenName: sName,
+                    width: sc.width || 1920,
+                    height: sc.height || 1080,
+                    wallpaperPath: wp,
+                    wallpaperName: WallpaperMaskService._basename(wp),
+                    effectiveModel: effModel,
+                    invertMask: inv,
+                    maskChoke: chokeVal,
+                    maskPath: maskPath
+                })
+            }
+        }
+        if (out.length === 0) {
+            var wpFb = _fb || ""
+            var bObj = _pm ? _pm.defaultMask : null
+            var invFb = bObj ? !!bObj.invertMask : false
+            var chFb = (bObj && bObj.maskChoke !== undefined && bObj.maskChoke !== null) ? bObj.maskChoke : WallpaperMaskService.defaultChoke
+            var fmFb = (bObj && bObj.maskModelName) ? bObj.maskModelName : WallpaperMaskService.defaultModel
+            var effFb = wpFb !== "" ? WallpaperMaskService.getEffectiveModelForWallpaper(wpFb, fmFb) : fmFb
+            var mpFb = (wpFb !== "") ? WallpaperMaskService.getMaskPath(wpFb, effFb, invFb, chFb) : ""
+            out.push({
+                screenName: "",
+                width: 1920,
+                height: 1080,
+                wallpaperPath: wpFb,
+                wallpaperName: WallpaperMaskService._basename(wpFb),
+                effectiveModel: effFb,
+                invertMask: invFb,
+                maskChoke: chFb,
+                maskPath: mpFb
+            })
+        }
+        return out
+    }
+
+    readonly property string effectiveMaskTarget: {
+        var entries = root.monitorEntries
+        if (entries.length <= 1) return "all"
+        if (root.selectedMaskTarget === "all") return "all"
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].screenName === root.selectedMaskTarget) return root.selectedMaskTarget
+        }
+        return "all"
+    }
+
+    readonly property var targetedEntries: {
+        var entries = root.monitorEntries
+        if (root.effectiveMaskTarget === "all") return entries
+        var out = []
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].screenName === root.effectiveMaskTarget) out.push(entries[i])
+        }
+        return out.length > 0 ? out : entries
+    }
+
+    readonly property bool hasAnyWallpaper: {
+        var entries = root.monitorEntries
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].wallpaperPath !== "") return true
+        }
+        return false
+    }
+
+    readonly property bool allReadyMasks: {
+        var entries = root.monitorEntries
+        if (entries.length === 0) return false
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].wallpaperPath === "" || entries[i].maskPath === "") return false
+        }
+        return true
+    }
+
+    readonly property bool anyReadyMask: {
+        var entries = root.monitorEntries
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].maskPath !== "") return true
+        }
+        return false
+    }
+
+    function isModelSelectedForTarget(modelId) {
+        var list = root.targetedEntries
+        if (list.length === 0) return false
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].effectiveModel !== modelId) return false
+        }
+        return true
+    }
+
+    function screensUsingModel(modelId) {
+        var entries = root.monitorEntries
+        var names = []
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].effectiveModel === modelId && entries[i].screenName !== "") {
+                names.push(entries[i].screenName)
+            }
+        }
+        return names
+    }
+
+    function isModelCachedForTarget(modelId) {
+        var _cv = WallpaperMaskService.cacheVersion
+        var list = root.targetedEntries
+        var hasWp = false
+        for (var i = 0; i < list.length; i++) {
+            var e = list[i]
+            if (!e.wallpaperPath) continue
+            hasWp = true
+            if (WallpaperMaskService.getMaskPath(e.wallpaperPath, modelId, e.invertMask, e.maskChoke) === "") {
+                return false
+            }
+        }
+        return hasWp
+    }
+
+    function applyAiModelToTarget(modelId) {
+        if (!modelId) return
+        var list = root.targetedEntries
+        var seen = ({})
+        for (var i = 0; i < list.length; i++) {
+            var e = list[i]
+            if (!e.wallpaperPath) continue
+            WallpaperMaskService.setWallpaperModel(e.wallpaperPath, modelId)
+            if (!LockscreenConfig.blurWallpaper && !seen[e.wallpaperPath]) {
+                seen[e.wallpaperPath] = true
+                WallpaperMaskService.ensureMask(e.wallpaperPath, modelId, e.invertMask, e.maskChoke, e.screenName)
+            }
+        }
+    }
+
+    function regenerateTargetMasks() {
+        if (LockscreenConfig.blurWallpaper) return
+        var list = root.targetedEntries
+        var seen = ({})
+        for (var i = 0; i < list.length; i++) {
+            var e = list[i]
+            if (!e.wallpaperPath || seen[e.wallpaperPath]) continue
+            seen[e.wallpaperPath] = true
+            WallpaperMaskService.requestGeneration(e.wallpaperPath, e.effectiveModel, e.invertMask, true, e.maskChoke, e.screenName)
+        }
+    }
+
+    function generateEntryMask(entry) {
+        if (!entry || !entry.wallpaperPath || LockscreenConfig.blurWallpaper) return
+        WallpaperMaskService.ensureMask(entry.wallpaperPath, entry.effectiveModel, entry.invertMask, entry.maskChoke, entry.screenName)
+    }
+
+    function openMaskLightbox(entry, originItem) {
+        if (!entry || !entry.maskPath) return
+        var modeTxt = entry.invertMask
+            ? I18n.t("lockscreen.widgets.mask_badge_inverted", "Fondo Invertido")
+            : I18n.t("lockscreen.widgets.mask_badge_subject", "Sujeto")
+        root.lightboxTitle = (entry.screenName !== "" ? (entry.screenName + " • ") : "") + modeTxt + " • " + entry.effectiveModel
+        root.lightboxUrl = "file://" + entry.maskPath
+        maskLightboxShell.openFrom(originItem || null)
     }
 
     // Invocaciones de Procesos Desacoplados
@@ -186,6 +524,16 @@ Item {
         contentHeight: mainCol.implicitHeight + 36
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        enabled: !maskLightboxShell.modalActive
+        opacity: 1.0 - (0.55 * root._bgBlurAmount)
+        layer.enabled: root._bgBlurAmount > 0.005 && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+
+        layer.effect: MultiEffect {
+            autoPaddingEnabled: false
+            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+            blur: 0.78 * root._bgBlurAmount
+            blurMax: HyprlandConfig.quickshellBlurMax
+        }
 
         ScrollBar.vertical: CustomScrollBar { id: vbar }
 
@@ -368,6 +716,793 @@ Item {
                     elastic: true
                     checked: LockscreenConfig.blurWallpaper
                     onToggled: LockscreenConfig.blurWallpaper = !LockscreenConfig.blurWallpaper
+                }
+            }
+
+            // Subsección: Recorte de Fondo con IA (Previsualización, Progreso y Modelo)
+            SettingsHeader {
+                topSpacing: 12; bottomSpacing: 4; titlePixelSize: Theme.fontSizeBodySecondary
+                title: I18n.t("config.lockscreen.cutout_header", "Recorte de fondo (Efecto de profundidad)")
+            }
+
+            Text {
+                text: I18n.t("lockscreen.editor.wmask.desc", "Utiliza redes neuronales (rembg) para separar el fondo y los sujetos de tu fondo de pantalla, creando un efecto de profundidad tipo iPhone.")
+                color: Theme.muted
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                font {
+                    pixelSize: Theme.fontSizeBodySecondary
+                    family: Theme.fontFamily
+                }
+            }
+
+            // Banner de advertencia cuando difuminar wallpapers está activo
+            Rectangle {
+                visible: LockscreenConfig.blurWallpaper
+                Layout.fillWidth: true
+                implicitHeight: blurWarnRow.implicitHeight + 18
+                radius: 10
+                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.14)
+                border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.38)
+                border.width: 1
+
+                RowLayout {
+                    id: blurWarnRow
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 10
+                    }
+                    spacing: 10
+
+                    Image {
+                        width: 16; height: 16
+                        source: Theme.iconsPath + "alert.svg"
+                        sourceSize: Qt.size(16, 16)
+                        Layout.alignment: Qt.AlignVCenter
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.warning
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("lockscreen.editor.mask_disabled_by_blur", "El recorte de máscara está desactivado porque 'Difuminar wallpapers' está activo en la configuración.")
+                        color: Theme.text
+                        font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
+            // Nota informativa si el preset activo no incluye capa de recorte
+            Rectangle {
+                visible: !LockscreenConfig.blurWallpaper && !root.presetMaskMeta.hasMask
+                Layout.fillWidth: true
+                implicitHeight: presetNoteRow.implicitHeight + 16
+                radius: 8
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.08)
+                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                border.width: 1
+
+                RowLayout {
+                    id: presetNoteRow
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 8
+                    }
+                    spacing: 8
+
+                    Image {
+                        width: 14; height: 14
+                        source: Theme.iconsPath + "info.svg"
+                        sourceSize: Qt.size(14, 14)
+                        Layout.alignment: Qt.AlignVCenter
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.accent
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("config.lockscreen.preset_no_cutout_note", "El preset activo no incluye una capa de recorte de fondo; igual podés previsualizar y pregenerar la máscara por modelo.")
+                        color: Theme.muted
+                        font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamily }
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
+            // Tarjeta de Estado, Progreso (%) estilo notificación y Vistas Previas de todos los monitores
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: cutoutCardCol.implicitHeight + 28
+                radius: 10
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.14)
+                border.color: LockscreenConfig.blurWallpaper
+                    ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.35)
+                    : (WallpaperMaskService.isGenerating
+                        ? Theme.warning
+                        : (root.anyReadyMask
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)))
+                border.width: (WallpaperMaskService.isGenerating || LockscreenConfig.blurWallpaper) ? 1.5 : 1
+
+                Behavior on border.color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    ColorAnimation { duration: 180 }
+                }
+
+                ColumnLayout {
+                    id: cutoutCardCol
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 14
+                    }
+                    spacing: 12
+
+                    // Fila superior: estado + info de notificación (título, cuerpo, %) + Cancelar / Regenerar
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Rectangle {
+                            width: 10; height: 10; radius: 5
+                            Layout.alignment: Qt.AlignVCenter
+                            color: LockscreenConfig.blurWallpaper
+                                ? Theme.warning
+                                : (WallpaperMaskService.isGenerating
+                                    ? Theme.warning
+                                    : (root.allReadyMasks
+                                        ? Theme.accent
+                                        : (WallpaperMaskService.lastError !== "" ? Theme.danger : Theme.muted)))
+
+                            SequentialAnimation on opacity {
+                                running: WallpaperMaskService.isGenerating && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                loops: Animation.Infinite
+                                NumberAnimation { from: 1.0; to: 0.25; duration: 600; easing.type: Easing.InOutQuad }
+                                NumberAnimation { from: 0.25; to: 1.0; duration: 600; easing.type: Easing.InOutQuad }
+                                onStopped: if (parent) parent.opacity = 1.0
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Text {
+                                    text: LockscreenConfig.blurWallpaper
+                                        ? I18n.t("lockscreen.editor.wmask.blur_active", "Difuminar wallpapers activo")
+                                        : (WallpaperMaskService.isGenerating
+                                            ? (WallpaperMaskService.generationTitle !== ""
+                                                ? WallpaperMaskService.generationTitle
+                                                : I18n.t("wallpaper.mask.generating_title", "Generando máscara de recorte"))
+                                            : (root.allReadyMasks
+                                                ? I18n.t("lockscreen.editor.wmask.cached", "✓ Máscara lista en caché")
+                                                : (WallpaperMaskService.lastError !== ""
+                                                    ? I18n.t("lockscreen.editor.wmask.error", "❌ Error en generación")
+                                                    : I18n.t("lockscreen.editor.wmask.pending", "Máscara pendiente"))))
+                                    color: LockscreenConfig.blurWallpaper
+                                        ? Theme.warning
+                                        : (WallpaperMaskService.isGenerating
+                                            ? Theme.warning
+                                            : (root.allReadyMasks
+                                                ? Theme.accent
+                                                : (WallpaperMaskService.lastError !== "" ? Theme.danger : Theme.text)))
+                                    font { pixelSize: Theme.fontSizeSubheading; bold: true; family: Theme.fontFamily }
+                                    elide: Text.ElideRight
+                                }
+
+                                Rectangle {
+                                    visible: WallpaperMaskService.isGenerating && WallpaperMaskService.generationPercent >= 0
+                                    implicitWidth: pctBadgeTxt.implicitWidth + 12
+                                    implicitHeight: 20
+                                    radius: 10
+                                    color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.18)
+                                    border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.40)
+                                    border.width: 1
+
+                                    Text {
+                                        id: pctBadgeTxt
+                                        anchors.centerIn: parent
+                                        text: WallpaperMaskService.generationPercent + "%"
+                                        color: Theme.warning
+                                        font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamily }
+                                    }
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                color: Theme.muted
+                                font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
+                                text: {
+                                    if (LockscreenConfig.blurWallpaper) {
+                                        return I18n.t("lockscreen.editor.wmask.blur_inactive", "El recorte no tiene efecto con fondo difuminado")
+                                    }
+                                    if (WallpaperMaskService.isGenerating) {
+                                        var bodyTxt = WallpaperMaskService.generationBody !== ""
+                                            ? WallpaperMaskService.generationBody
+                                            : I18n.t("lockscreen.editor.wmask.bg_proc", "Procesando en segundo plano...")
+                                        var modTag = WallpaperMaskService.generationModel !== ""
+                                            ? (" • " + WallpaperMaskService.generationModel)
+                                            : ""
+                                        return bodyTxt + modTag
+                                    }
+                                    if (WallpaperMaskService.lastError !== "") {
+                                        return WallpaperMaskService.lastError
+                                    }
+                                    if (root.allReadyMasks) {
+                                        return I18n.t("config.lockscreen.cutout_ready_desc", "Vista previa sincronizada por pantalla; hacé clic en una máscara para ampliarla")
+                                    }
+                                    return I18n.t("lockscreen.editor.wmask.regen_hint", "Hacé clic en Regenerar para procesar")
+                                }
+                            }
+                        }
+
+                        StyledButton {
+                            visible: WallpaperMaskService.isGenerating
+                            text: I18n.t("wallpaper.mask.cancel_button", "Cancelar")
+                            iconSource: Theme.iconsPath + "close.svg"
+                            btnColor: Theme.danger
+                            onClicked: WallpaperMaskService.cancelGeneration()
+                        }
+
+                        StyledButton {
+                            visible: !WallpaperMaskService.isGenerating
+                            text: root.anyReadyMask
+                                ? I18n.t("lockscreen.editor.wmask.regen_btn", "Regenerar")
+                                : I18n.t("config.lockscreen.generate_btn", "Generar")
+                            iconSource: Theme.iconsPath + "refresh.svg"
+                            btnColor: Theme.accent
+                            active: !LockscreenConfig.blurWallpaper && root.hasAnyWallpaper
+                            onClicked: root.regenerateTargetMasks()
+                        }
+                    }
+
+                    // Barra de progreso sincronizada (porcentaje real 0-100% o indeterminada inicial)
+                    Item {
+                        visible: WallpaperMaskService.isGenerating
+                        Layout.fillWidth: true
+                        implicitHeight: WallpaperMaskService.generationPercent >= 0 ? 18 : 6
+
+                        NotificationProgressBar {
+                            anchors.fill: parent
+                            visible: WallpaperMaskService.generationPercent >= 0
+                            progressValue: WallpaperMaskService.generationPercent
+                            rowHeight: 18
+                            barHeight: 6
+                            barRadius: 3
+                            labelPixelSize: Theme.fontSizeSmall
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: WallpaperMaskService.generationPercent < 0
+                            radius: 3
+                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                            clip: true
+
+                            Rectangle {
+                                id: settingsIndetBar
+                                height: parent.height
+                                width: Math.round(parent.width * 0.35)
+                                radius: 3
+                                color: Theme.warning
+
+                                SequentialAnimation on x {
+                                    running: WallpaperMaskService.isGenerating && WallpaperMaskService.generationPercent < 0 && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    loops: Animation.Infinite
+                                    NumberAnimation { from: -settingsIndetBar.width; to: settingsIndetBar.parent ? settingsIndetBar.parent.width : 400; duration: 1200; easing.type: Easing.InOutQuad }
+                                }
+                            }
+                        }
+                    }
+
+                    // Todas las perspectivas / monitores conectados
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: root.monitorEntries.length > 1 ? 2 : 1
+                        columnSpacing: 10
+                        rowSpacing: 10
+
+                        Repeater {
+                            model: root.monitorEntries
+
+                            delegate: Rectangle {
+                                id: previewTile
+                                required property var modelData
+                                readonly property bool hasMask: modelData.maskPath !== ""
+                                readonly property bool isThisGenerating: WallpaperMaskService.isGenerating && WallpaperMaskService.generationImage !== "" && WallpaperMaskService.cleanPath(WallpaperMaskService.generationImage) === modelData.wallpaperPath
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: root.monitorEntries.length > 1 ? 172 : 204
+                                radius: 9
+                                color: "#16161a"
+                                border.color: tileHov.hovered && hasMask
+                                    ? Theme.accent
+                                    : (isThisGenerating ? Theme.warning : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12))
+                                border.width: (tileHov.hovered && hasMask) || isThisGenerating ? 1.5 : 1
+                                clip: true
+
+                                Behavior on border.color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 150 }
+                                }
+
+                                HoverHandler { id: tileHov }
+
+                                CheckerboardCanvas {
+                                    anchors.fill: parent
+                                    renderTarget: Canvas.FramebufferObject
+                                    cellSize: 10
+                                    lightColor: "#18181e"
+                                    darkColor: "#22222a"
+                                }
+
+                                Image {
+                                    anchors {
+                                        fill: parent
+                                        topMargin: 6
+                                        leftMargin: 6
+                                        rightMargin: 6
+                                        bottomMargin: 32
+                                    }
+                                    visible: previewTile.hasMask
+                                    source: previewTile.hasMask ? ("file://" + previewTile.modelData.maskPath) : ""
+                                    sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true
+                                    asynchronous: true
+                                    cache: false
+                                }
+
+                                // Estado sin máscara (pendiente o generando este monitor)
+                                ColumnLayout {
+                                    anchors.centerIn: parent
+                                    anchors.verticalCenterOffset: -12
+                                    visible: !previewTile.hasMask
+                                    spacing: 6
+
+                                    Image {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        width: 24; height: 24
+                                        source: Theme.iconsPath + "wallpaper.svg"
+                                        sourceSize: Qt.size(24, 24)
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: previewTile.isThisGenerating ? Theme.warning : Theme.muted
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: previewTile.isThisGenerating
+                                            ? (WallpaperMaskService.generationPercent >= 0
+                                                ? (I18n.t("lockscreen.editor.wmask.generating", "Generando máscara con IA...") + " " + WallpaperMaskService.generationPercent + "%")
+                                                : I18n.t("lockscreen.editor.wmask.generating", "Generando máscara con IA..."))
+                                            : I18n.t("lockscreen.editor.wmask.pending", "Máscara pendiente")
+                                        color: previewTile.isThisGenerating ? Theme.warning : Theme.muted
+                                        font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamily }
+                                    }
+
+                                    SettingsActionButton {
+                                        visible: !previewTile.isThisGenerating && !LockscreenConfig.blurWallpaper && previewTile.modelData.wallpaperPath !== "" && !WallpaperMaskService.isGenerating
+                                        Layout.alignment: Qt.AlignHCenter
+                                        implicitHeight: 26
+                                        fontSize: Theme.fontSizeSmall
+                                        horizontalPadding: 14
+                                        text: I18n.t("config.lockscreen.generate_btn", "Generar")
+                                        btnColor: Theme.accent
+                                        onClicked: root.generateEntryMask(previewTile.modelData)
+                                    }
+                                }
+
+                                // Scrim hover
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: Qt.rgba(0, 0, 0, (tileHov.hovered && previewTile.hasMask) ? 0.30 : 0.0)
+                                    Behavior on color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        ColorAnimation { duration: 150 }
+                                    }
+                                }
+
+                                // Píldora inferior de monitor + modelo + acción ampliar
+                                Rectangle {
+                                    anchors.bottom: parent.bottom
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    height: 28
+                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 10
+                                        spacing: 6
+
+                                        Image {
+                                            width: 13; height: 13
+                                            source: Theme.iconsPath + "monitor.svg"
+                                            sourceSize: Qt.size(13, 13)
+                                            Layout.alignment: Qt.AlignVCenter
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: previewTile.hasMask ? Theme.accent : Theme.muted
+                                            }
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            elide: Text.ElideRight
+                                            text: {
+                                                var monLbl = previewTile.modelData.screenName !== ""
+                                                    ? previewTile.modelData.screenName
+                                                    : I18n.t("lockscreen.editor.wmask.preview", "Vista previa")
+                                                var modeLbl = previewTile.modelData.invertMask
+                                                    ? I18n.t("lockscreen.widgets.mask_badge_inverted", "Fondo Invertido")
+                                                    : I18n.t("lockscreen.widgets.mask_badge_subject", "Sujeto")
+                                                return monLbl + " • " + modeLbl + " • " + previewTile.modelData.effectiveModel
+                                            }
+                                            color: tileHov.hovered && previewTile.hasMask ? Theme.text : Theme.muted
+                                            font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamily }
+                                        }
+
+                                        RowLayout {
+                                            visible: previewTile.hasMask
+                                            spacing: 4
+                                            Layout.alignment: Qt.AlignVCenter
+
+                                            Image {
+                                                width: 12; height: 12
+                                                source: Theme.iconsPath + "search.svg"
+                                                sourceSize: Qt.size(12, 12)
+                                                layer.enabled: true
+                                                layer.effect: MultiEffect {
+                                                    colorization: 1.0
+                                                    colorizationColor: tileHov.hovered ? Theme.accent : Theme.muted
+                                                }
+                                            }
+
+                                            Text {
+                                                visible: tileHov.hovered
+                                                text: I18n.t("config.lockscreen.enlarge_btn", "Ampliar")
+                                                color: Theme.accent
+                                                font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamily }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: previewTile.hasMask
+                                    cursorShape: previewTile.hasMask ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: root.openMaskLightbox(previewTile.modelData, previewTile)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Selector único de Modelo de IA (izquierda) + Selector de Monitor destino (derecha si hay >1)
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: I18n.t("lockscreen.editor.wmask.ai_model", "Modelo de Inteligencia Artificial")
+                    color: Theme.text
+                    font { pixelSize: Theme.fontSizeSubheading; bold: true; family: Theme.fontFamily }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
+
+                    // Columna izquierda: Lista única de modelos
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignTop
+                        spacing: 6
+
+                        Repeater {
+                            model: root.aiModelCatalog
+
+                            delegate: Rectangle {
+                                id: settingsModelCard
+                                required property var modelData
+                                readonly property bool isSelected: root.isModelSelectedForTarget(modelData.id)
+                                readonly property var activeOnScreens: root.effectiveMaskTarget === "all" && root.monitorEntries.length > 1 ? root.screensUsingModel(modelData.id) : []
+                                readonly property bool isPartialActive: !isSelected && activeOnScreens.length > 0
+                                readonly property bool isCached: root.isModelCachedForTarget(modelData.id)
+
+                                Layout.fillWidth: true
+                                implicitHeight: 54
+                                radius: 8
+                                color: isSelected
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
+                                    : (mCardHov.hovered
+                                        ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.25)
+                                        : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.12))
+                                border.color: isSelected
+                                    ? Theme.accent
+                                    : (isPartialActive
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                                        : (mCardHov.hovered
+                                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
+                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)))
+                                border.width: 1
+
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 140 }
+                                }
+                                Behavior on border.color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 140 }
+                                }
+
+                                HoverHandler { id: mCardHov }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 12
+                                    spacing: 10
+
+                                    Rectangle {
+                                        width: 14; height: 14; radius: 7
+                                        Layout.alignment: Qt.AlignVCenter
+                                        color: settingsModelCard.isSelected ? Theme.accent : "transparent"
+                                        border.color: (settingsModelCard.isSelected || settingsModelCard.isPartialActive) ? Theme.accent : Theme.muted
+                                        border.width: 1.5
+
+                                        Rectangle {
+                                            visible: settingsModelCard.isSelected
+                                            anchors.centerIn: parent
+                                            width: 5; height: 5; radius: 2.5
+                                            color: Theme.surface
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter
+                                        spacing: 2
+
+                                        Text {
+                                            text: settingsModelCard.modelData.label
+                                            color: settingsModelCard.isSelected ? Theme.accent : Theme.text
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                            font { pixelSize: Theme.fontSizeBody; bold: true; family: Theme.fontFamily }
+                                        }
+
+                                        Text {
+                                            text: settingsModelCard.modelData.sub
+                                            color: Theme.muted
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                            font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamily }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                        spacing: 6
+
+                                        Rectangle {
+                                            visible: settingsModelCard.isPartialActive
+                                            implicitWidth: partialTxt.implicitWidth + 10
+                                            implicitHeight: 20
+                                            radius: 10
+                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                            border.width: 1
+
+                                            Text {
+                                                id: partialTxt
+                                                anchors.centerIn: parent
+                                                text: settingsModelCard.activeOnScreens.join(", ")
+                                                color: Theme.accent
+                                                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            visible: settingsModelCard.isCached
+                                            implicitWidth: cachedBadgeTxt.implicitWidth + 10
+                                            implicitHeight: 20
+                                            radius: 10
+                                            color: Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.15)
+                                            border.color: Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.35)
+                                            border.width: 1
+
+                                            Text {
+                                                id: cachedBadgeTxt
+                                                anchors.centerIn: parent
+                                                text: I18n.t("config.lockscreen.cached_badge", "✓ En caché")
+                                                color: Theme.success
+                                                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.applyAiModelToTarget(settingsModelCard.modelData.id)
+                                }
+                            }
+                        }
+                    }
+
+                    // Columna derecha: Selector de monitor al lado de la lista de modelos
+                    Rectangle {
+                        visible: root.monitorEntries.length > 1
+                        Layout.preferredWidth: 225
+                        Layout.alignment: Qt.AlignTop
+                        implicitHeight: monScopeCol.implicitHeight + 20
+                        radius: 10
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.12)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        border.width: 1
+
+                        ColumnLayout {
+                            id: monScopeCol
+                            anchors {
+                                top: parent.top
+                                left: parent.left
+                                right: parent.right
+                                margins: 10
+                            }
+                            spacing: 6
+
+                            Text {
+                                text: I18n.t("config.lockscreen.target_monitor_label", "Aplicar modelo en")
+                                color: Theme.muted
+                                font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamily }
+                                Layout.fillWidth: true
+                            }
+
+                            // Opción: Todas las pantallas
+                            Rectangle {
+                                id: allTargetsCard
+                                readonly property bool isCur: root.effectiveMaskTarget === "all"
+                                Layout.fillWidth: true
+                                implicitHeight: 40
+                                radius: 8
+                                color: isCur
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                    : (allTargetHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent")
+                                border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                border.width: 1
+
+                                HoverHandler { id: allTargetHov }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 8
+
+                                    Image {
+                                        width: 14; height: 14
+                                        source: Theme.iconsPath + "monitor.svg"
+                                        sourceSize: Qt.size(14, 14)
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: allTargetsCard.isCur ? Theme.accent : Theme.muted
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: I18n.t("config.wallpaper.all_monitors", "Todas las pantallas")
+                                        color: allTargetsCard.isCur ? Theme.accent : Theme.text
+                                        elide: Text.ElideRight
+                                        font { pixelSize: Theme.fontSizeBodySecondary; bold: allTargetsCard.isCur; family: Theme.fontFamily }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.selectedMaskTarget = "all"
+                                }
+                            }
+
+                            // Opciones por cada monitor conectado
+                            Repeater {
+                                model: root.monitorEntries
+
+                                delegate: Rectangle {
+                                    id: monTargetCard
+                                    required property var modelData
+                                    readonly property bool isCur: root.effectiveMaskTarget === modelData.screenName
+
+                                    Layout.fillWidth: true
+                                    implicitHeight: 48
+                                    radius: 8
+                                    color: isCur
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                        : (monTargetHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent")
+                                    border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                    border.width: 1
+
+                                    HoverHandler { id: monTargetHov }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 10
+                                        spacing: 8
+
+                                        Image {
+                                            width: 14; height: 14
+                                            source: Theme.iconsPath + "monitor.svg"
+                                            sourceSize: Qt.size(14, 14)
+                                            Layout.alignment: Qt.AlignVCenter
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: monTargetCard.isCur ? Theme.accent : Theme.muted
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            Layout.alignment: Qt.AlignVCenter
+                                            spacing: 1
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: monTargetCard.modelData.screenName
+                                                color: monTargetCard.isCur ? Theme.accent : Theme.text
+                                                elide: Text.ElideRight
+                                                font { pixelSize: Theme.fontSizeBodySecondary; bold: true; family: Theme.fontFamily }
+                                            }
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: monTargetCard.modelData.effectiveModel
+                                                color: Theme.muted
+                                                elide: Text.ElideRight
+                                                font { pixelSize: 10; family: Theme.fontFamily }
+                                            }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.selectedMaskTarget = monTargetCard.modelData.screenName
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -704,6 +1839,204 @@ Item {
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // Modal Lightbox para previsualización ampliada del recorte
+    MorphModalShell {
+        id: maskLightboxShell
+        maxModalWidth: 820
+        maxModalHeight: 580
+        originIconName: "search.svg"
+        onClosed: {
+            root.lightboxUrl = ""
+            root.lightboxTitle = ""
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            // Barra Superior del Lightbox
+            Rectangle {
+                Layout.fillWidth: true
+                height: 52
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.02), 0.72)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 12
+                    spacing: 12
+
+                    RowLayout {
+                        spacing: 10
+                        Layout.fillWidth: true
+
+                        Image {
+                            width: 16; height: 16
+                            source: Theme.iconsPath + "search.svg"
+                            sourceSize: Qt.size(16, 16)
+                            Layout.alignment: Qt.AlignVCenter
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
+                        }
+
+                        ColumnLayout {
+                            spacing: 1
+                            Layout.fillWidth: true
+
+                            Text {
+                                text: I18n.t("lockscreen.editor.lightbox.title", "Previsualización Detallada del Recorte")
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
+                            }
+
+                            Text {
+                                text: root.lightboxTitle !== "" ? root.lightboxTitle : I18n.t("lockscreen.editor.lightbox.depth_mask", "Máscara de profundidad")
+                                color: Theme.muted
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        spacing: 4
+
+                        Text {
+                            text: I18n.t("lockscreen.editor.lightbox.bg_label", "Fondo:")
+                            color: Theme.muted
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                            Layout.rightMargin: 4
+                        }
+
+                        Repeater {
+                            model: [
+                                { id: "checker", label: I18n.t("lockscreen.editor.lightbox.checker", "Tablero") },
+                                { id: "dark", label: I18n.t("lockscreen.editor.lightbox.dark", "Oscuro") },
+                                { id: "light", label: I18n.t("lockscreen.editor.lightbox.light", "Claro") }
+                            ]
+
+                            delegate: Rectangle {
+                                id: lbBgBtn
+                                required property var modelData
+                                readonly property bool isAct: root.lightboxBgMode === modelData.id
+                                implicitWidth: lbBgTxt.implicitWidth + 16
+                                height: 26
+                                radius: 6
+                                color: isAct
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                    : (lbBgHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent")
+                                border.color: isAct ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                border.width: 1
+
+                                HoverHandler { id: lbBgHov }
+
+                                Text {
+                                    id: lbBgTxt
+                                    anchors.centerIn: parent
+                                    text: lbBgBtn.modelData.label
+                                    color: lbBgBtn.isAct ? Theme.accent : Theme.text
+                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: lbBgBtn.isAct }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.lightboxBgMode = lbBgBtn.modelData.id
+                                }
+                            }
+                        }
+                    }
+
+                    IconButton {
+                        iconSource: Theme.iconsPath + "close.svg"
+                        iconColor: Theme.muted
+                        implicitWidth: 30
+                        implicitHeight: 30
+                        iconSize: 14
+                        onClicked: maskLightboxShell.close()
+                    }
+                }
+            }
+
+            // Área Central de Imagen
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: root.lightboxBgMode === "dark"
+                    color: "#111114"
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: root.lightboxBgMode === "light"
+                    color: "#f2f2f6"
+                }
+
+                CheckerboardCanvas {
+                    anchors.fill: parent
+                    visible: root.lightboxBgMode === "checker"
+                    renderTarget: Canvas.FramebufferObject
+                    cellSize: 16
+                    lightColor: "#1c1c22"
+                    darkColor: "#282832"
+                }
+
+                Image {
+                    id: settingsLightboxImg
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    source: root.lightboxUrl
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    asynchronous: true
+                    cache: false
+                    sourceSize: Qt.size(1280, 720)
+                }
+            }
+
+            // Pie del Lightbox
+            Rectangle {
+                Layout.fillWidth: true
+                height: 34
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.02), 0.72)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 16
+
+                    Text {
+                        text: (settingsLightboxImg.status === Image.Ready && settingsLightboxImg.implicitWidth > 0)
+                            ? (settingsLightboxImg.implicitWidth + " × " + settingsLightboxImg.implicitHeight + " px")
+                            : I18n.t("lockscreen.editor.lightbox.loading", "Cargando recorte...")
+                        color: Theme.accent
+                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Text {
+                        text: I18n.t("lockscreen.editor.lightbox.close_hint", "Hacé clic fuera o presioná Esc para cerrar")
+                        color: Theme.muted
+                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
                     }
                 }
             }

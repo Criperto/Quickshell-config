@@ -1795,7 +1795,14 @@
     "notif_privacy_mode": "Privacidade de notificações na tela de bloqueio",
     "notif_priv_full": "Completa",
     "notif_priv_hide_body": "Ocultar conteúdo",
-    "notif_priv_count": "Privacidade máxima"
+    "notif_priv_count": "Privacidade máxima",
+    "cutout_header": "Recorte de fundo (Efeito de profundidade)",
+    "cutout_ready_desc": "Prévia sincronizada por tela; clique em uma máscara para ampliar",
+    "preset_no_cutout_note": "A predefinição ativa não inclui uma camada de recorte de fundo; ainda assim você pode pré-visualizar e pré-gerar máscaras por modelo.",
+    "generate_btn": "Gerar",
+    "enlarge_btn": "Ampliar",
+    "cached_badge": "✓ Em cache",
+    "target_monitor_label": "Aplicar modelo em"
   },
   "shortcuts_ui": {
     "search_placeholder": "Buscar atalho...",

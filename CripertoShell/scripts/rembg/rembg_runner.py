@@ -149,10 +149,28 @@ def load_i18n_strings() -> dict:
     return default_strings
 
 
-class RembgNotificationHelper:
-    """Gestiona la notificación de progreso D-Bus, cancelación interactiva y estados de fin."""
+def _progress_file_path() -> Path:
+    """Devuelve la ruta del archivo atómico de progreso compartido entre procesos."""
+    rt_dir = os.environ.get("XDG_RUNTIME_DIR", "").strip()
+    if rt_dir and os.path.isdir(rt_dir):
+        return Path(rt_dir) / "qs_rembg_progress.json"
+    user_tag = os.environ.get("USER") or str(os.getuid())
+    return Path(f"/dev/shm/qs_rembg_progress_{user_tag}.json")
 
-    def __init__(self, image_path: str, monitor: str = "", disabled: bool = False):
+
+class RembgNotificationHelper:
+    """Gestiona la notificación de progreso D-Bus, estado de progreso compartido y cancelación."""
+
+    def __init__(
+        self,
+        image_path: str,
+        monitor: str = "",
+        disabled: bool = False,
+        model: str = "birefnet-general",
+        invert: bool = False,
+        choke: float = 1.5,
+        progress_stderr: bool = False,
+    ):
         self.disabled = disabled
         self.nid = 0
         self.is_cancelled = False
@@ -164,19 +182,89 @@ class RembgNotificationHelper:
         self.ticker = None
         self.ticker_stop = None
         self.current_progress = 5
+        self.image_path = image_path
         self.filename = os.path.basename(image_path)
         self.monitor = monitor.strip()
+        self.model = model
+        self.effective_model = model
+        self.invert = bool(invert)
+        self.choke = float(choke)
+        self.progress_stderr = bool(progress_stderr)
+        self.progress_file = _progress_file_path()
+        self._state_lock = threading.RLock()
+
+        try:
+            self.i18n = load_i18n_strings()
+        except Exception as e:
+            log_msg(f"RembgNotificationHelper i18n load failed: {e}")
+            self.i18n = {}
+        try:
+            self.is_multi, self.detected_mon = detect_monitors(self.monitor)
+        except Exception:
+            self.is_multi, self.detected_mon = False, self.monitor
 
         if self.disabled:
             return
 
         try:
-            self.i18n = load_i18n_strings()
-            self.is_multi, self.detected_mon = detect_monitors(self.monitor)
             self._connect_dbus()
         except Exception as e:
             log_msg(f"RembgNotificationHelper init failed: {e}")
             self.disabled = True
+
+    def set_effective_model(self, model_name: str):
+        if model_name:
+            self.effective_model = model_name
+
+    def _emit_progress_state(
+        self,
+        status: str,
+        percent: int,
+        title: str,
+        body: str,
+        mask_path: str = "",
+        error_msg: str = "",
+    ):
+        payload = {
+            "status": status,
+            "progress": max(0, min(100, int(percent))),
+            "title": title,
+            "body": body,
+            "image": self.image_path,
+            "filename": self.filename,
+            "monitor": self.detected_mon or self.monitor,
+            "model": self.model,
+            "effective_model": self.effective_model,
+            "invert": self.invert,
+            "choke": round(self.choke, 1),
+            "mask_path": mask_path,
+            "error": error_msg,
+            "pid": os.getpid(),
+            "updated_at": round(time.time(), 3),
+        }
+        acquired = self._state_lock.acquire(timeout=0.3)
+        try:
+            encoded = json.dumps(payload, ensure_ascii=False)
+            try:
+                self.progress_file.parent.mkdir(parents=True, exist_ok=True)
+                tmp_file = self.progress_file.with_name(
+                    f".{self.progress_file.name}.{os.getpid()}.{threading.get_ident()}.tmp"
+                )
+                with open(tmp_file, "w", encoding="utf-8") as pf:
+                    pf.write(encoded)
+                os.replace(tmp_file, self.progress_file)
+            except Exception as e:
+                log_msg(f"RembgNotificationHelper: progress file write failed: {e}")
+
+            if self.progress_stderr:
+                try:
+                    sys.stderr.write(f"QS_PROGRESS:{encoded}\n")
+                    sys.stderr.flush()
+                except Exception:
+                    pass
+        finally:
+            if acquired:
+                self._state_lock.release()
 
     def _connect_dbus(self):
         from pydbus import SessionBus
@@ -206,12 +294,15 @@ class RembgNotificationHelper:
         return tmpl.replace("%1", self.filename)
 
     def start(self):
+        title = self.i18n.get("generating_title", "Generando máscara de recorte")
+        body = self._get_generating_body()
+        self.current_progress = 5
+        self._emit_progress_state("generating", 5, title, body)
+
         if self.disabled or not self.notifs:
             return
         try:
             from gi.repository import GLib
-            title = self.i18n.get("generating_title", "Generando máscara de recorte")
-            body = self._get_generating_body()
             cancel_label = self.i18n.get("cancel_button", "Cancelar")
 
             self.nid = self.notifs.Notify(
@@ -229,13 +320,17 @@ class RembgNotificationHelper:
             log_msg(f"RembgNotificationHelper: start() error: {e}")
 
     def update_progress(self, percent: int):
-        if self.disabled or not self.notifs or self.nid == 0 or self.is_cancelled:
+        if self.is_cancelled:
+            return
+        self.current_progress = max(0, min(100, int(percent)))
+        title = self.i18n.get("generating_title", "Generando máscara de recorte")
+        body = self._get_generating_body()
+        self._emit_progress_state("generating", self.current_progress, title, body)
+
+        if self.disabled or not self.notifs or self.nid == 0:
             return
         try:
             from gi.repository import GLib
-            self.current_progress = max(0, min(100, int(percent)))
-            title = self.i18n.get("generating_title", "Generando máscara de recorte")
-            body = self._get_generating_body()
             cancel_label = self.i18n.get("cancel_button", "Cancelar")
 
             new_nid = self.notifs.Notify(
@@ -275,14 +370,18 @@ class RembgNotificationHelper:
         if self.ticker and self.ticker.is_alive():
             self.ticker.join(timeout=0.5)
 
-    def finish_success(self):
-        if self.disabled or not self.notifs:
-            return
+    def finish_success(self, mask_path: str = ""):
         self.stop_inference_ticker()
+        title = self.i18n.get("success_title", "Máscara de recorte lista")
+        body = self.i18n.get("success_body", "La máscara de recorte para %1 se generó con éxito").replace("%1", self.filename)
+        self.current_progress = 100
+        self._emit_progress_state("success", 100, title, body, mask_path=mask_path)
+
+        if self.disabled or not self.notifs:
+            self.cleanup()
+            return
         try:
             from gi.repository import GLib
-            title = self.i18n.get("success_title", "Máscara de recorte lista")
-            body = self.i18n.get("success_body", "La máscara de recorte para %1 se generó con éxito").replace("%1", self.filename)
             new_nid = self.notifs.Notify(
                 "Quickshell",
                 self.nid,
@@ -301,12 +400,15 @@ class RembgNotificationHelper:
         self.cleanup()
 
     def finish_cancelled(self):
-        if self.disabled or not self.notifs:
-            return
         self.stop_inference_ticker()
+        title = self.i18n.get("cancelled_title", "Recorte cancelado")
+        body = self.i18n.get("cancelled_body", "Se canceló la generación de la máscara de recorte")
+        self._emit_progress_state("cancelled", self.current_progress, title, body)
+
+        if self.disabled or not self.notifs:
+            self.cleanup()
+            return
         try:
-            title = self.i18n.get("cancelled_title", "Recorte cancelado")
-            body = self.i18n.get("cancelled_body", "Se canceló la generación de la máscara de recorte")
             self.notifs.Notify(
                 "Quickshell",
                 0,
@@ -323,12 +425,15 @@ class RembgNotificationHelper:
         self.cleanup()
 
     def finish_failed(self, error_msg: str = ""):
-        if self.disabled or not self.notifs:
-            return
         self.stop_inference_ticker()
+        title = self.i18n.get("failed_title", "Fallo en máscara de recorte")
+        body = self.i18n.get("failed_body", "Ocurrió un error al generar la máscara de recorte")
+        self._emit_progress_state("failed", self.current_progress, title, body, error_msg=error_msg)
+
+        if self.disabled or not self.notifs:
+            self.cleanup()
+            return
         try:
-            title = self.i18n.get("failed_title", "Fallo en máscara de recorte")
-            body = self.i18n.get("failed_body", "Ocurrió un error al generar la máscara de recorte")
             new_nid = self.notifs.Notify(
                 "Quickshell",
                 self.nid,
@@ -463,6 +568,8 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     """Ejecuta rembg, calibra bordes para eliminar pixelación y exceso de tamaño (+2px), y guarda la máscara en disco."""
     t0 = time.time()
     effective_model = _resolve_memory_safe_model(model_name)
+    if notif_helper:
+        notif_helper.set_effective_model(effective_model)
     log_msg(f"process_mask: START image={image_path} requested_model={model_name} effective_model={effective_model} choke={choke} invert={invert} out={out_path}")
 
     from PIL import Image, ImageChops, ImageFilter
@@ -719,6 +826,7 @@ def main():
     parser.add_argument("--force", action="store_true", help="Forzar re-generación ignorando la caché")
     parser.add_argument("--monitor", default="", help="Nombre del monitor destino para notificaciones y contexto")
     parser.add_argument("--no-notify", action="store_true", help="Desactiva notificaciones de escritorio")
+    parser.add_argument("--progress-stderr", action="store_true", help="Emite líneas QS_PROGRESS:<json> en stderr")
 
     args = parser.parse_args()
 
@@ -835,12 +943,19 @@ def main():
         log_msg("GLOBAL_LOCK: acquired global inference lock")
 
         notif_helper = None
-        if not args.no_notify:
-            try:
-                notif_helper = RembgNotificationHelper(img_path, monitor=args.monitor)
-                notif_helper.start()
-            except Exception as e:
-                log_msg(f"Could not start notif_helper: {e}")
+        try:
+            notif_helper = RembgNotificationHelper(
+                img_path,
+                monitor=args.monitor,
+                disabled=args.no_notify,
+                model=args.model,
+                invert=args.invert,
+                choke=args.choke,
+                progress_stderr=args.progress_stderr,
+            )
+            notif_helper.start()
+        except Exception as e:
+            log_msg(f"Could not start notif_helper: {e}")
 
         # Configurar manejador de señales para cancelación limpia
         def handle_signal(sig, frame):
@@ -881,7 +996,7 @@ def main():
         grid_ints = get_or_create_grid(out_file)
         update_index_file(cache_key, str(out_file), grid_ints)
         if notif_helper:
-            notif_helper.finish_success()
+            notif_helper.finish_success(str(out_file))
         log_msg(f"INFERENCE_SUCCESS: finished in {elapsed}s -> {out_file}")
         print(json.dumps({
             "status": "success",

@@ -1795,7 +1795,14 @@
     "notif_privacy_mode": "लॉकस्क्रीन सूचना गोपनीयता",
     "notif_priv_full": "पूर्ण",
     "notif_priv_hide_body": "सामग्री छिपाएँ",
-    "notif_priv_count": "अधिकतम गोपनीयता"
+    "notif_priv_count": "अधिकतम गोपनीयता",
+    "cutout_header": "पृष्ठभूमि कटआउट (गहराई प्रभाव)",
+    "cutout_ready_desc": "प्रत्येक डिस्प्ले के लिए सिंक किया गया पूर्वावलोकन; बड़ा करने के लिए मास्क पर क्लिक करें",
+    "preset_no_cutout_note": "सक्रिय प्रीसेट में पृष्ठभूमि कटआउट लेयर शामिल नहीं है; आप अभी भी प्रति मॉडल मास्क का पूर्वावलोकन और प्री-जनरेट कर सकते हैं।",
+    "generate_btn": "बनाएँ",
+    "enlarge_btn": "बड़ा करें",
+    "cached_badge": "✓ कैश में",
+    "target_monitor_label": "मॉडल लागू करें"
   },
   "shortcuts_ui": {
     "search_placeholder": "शॉर्टकट खोजें...",

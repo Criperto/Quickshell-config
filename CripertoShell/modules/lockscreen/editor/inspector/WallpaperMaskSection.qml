@@ -47,8 +47,26 @@ ColumnLayout {
     readonly property bool curInvert: root.stateRef ? root.stateRef.invertMask : false
 
     readonly property bool isGenerating: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.isGenerating : false
+    readonly property int generationPercent: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.generationPercent : -1
+    readonly property string generationTitle: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.generationTitle : ""
+    readonly property string generationBody: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.generationBody : ""
+    readonly property string generationModel: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.generationModel : ""
     readonly property string lastError: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.lastError : ""
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
+    readonly property bool _windowVisible: root.Window.window ? root.Window.window.visible : true
+    property bool _progressWatchActive: false
+
+    function _syncProgressWatch() {
+        if (typeof WallpaperMaskService === "undefined") return
+        var want = root.visible && root._windowVisible
+        if (want && !_progressWatchActive) {
+            _progressWatchActive = true
+            WallpaperMaskService.acquireProgressWatch()
+        } else if (!want && _progressWatchActive) {
+            _progressWatchActive = false
+            WallpaperMaskService.releaseProgressWatch()
+        }
+    }
 
     // Ruta reactiva pura de la máscara para este monitor específico
     readonly property string maskPath: {
@@ -98,10 +116,23 @@ ColumnLayout {
         })
     }
 
-    onVisibleChanged: if (visible) triggerEnsure()
+    onVisibleChanged: {
+        _syncProgressWatch()
+        if (visible) triggerEnsure()
+    }
+
+    on_WindowVisibleChanged: _syncProgressWatch()
 
     Component.onCompleted: {
+        _syncProgressWatch()
         triggerEnsure()
+    }
+
+    Component.onDestruction: {
+        if (_progressWatchActive && typeof WallpaperMaskService !== "undefined") {
+            _progressWatchActive = false
+            WallpaperMaskService.releaseProgressWatch()
+        }
     }
 
     onCurModelChanged: {
@@ -220,30 +251,66 @@ ColumnLayout {
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 1
+                    spacing: 2
 
-                    Text {
-                        text: root.isWallpaperBlurred
-                            ? I18n.t("lockscreen.editor.wmask.blur_active", "Wallpaper blur active")
-                            : (root.isGenerating
-                                ? I18n.t("lockscreen.editor.wmask.generating", "Generating AI mask...")
-                                : (root.maskPath !== ""
-                                    ? I18n.t("lockscreen.editor.wmask.cached", "✓ Mask ready in cache")
-                                    : (root.lastError !== "" ? I18n.t("lockscreen.editor.wmask.error", "❌ Generation error") : I18n.t("lockscreen.editor.wmask.pending", "Mask pending"))))
-                        color: root.isWallpaperBlurred ? Theme.warning : (root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : (root.lastError !== "" ? Theme.danger : Theme.text)))
-                        font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: root.isWallpaperBlurred
+                                ? I18n.t("lockscreen.editor.wmask.blur_active", "Wallpaper blur active")
+                                : (root.isGenerating
+                                    ? (root.generationTitle !== "" ? root.generationTitle : I18n.t("lockscreen.editor.wmask.generating", "Generating AI mask..."))
+                                    : (root.maskPath !== ""
+                                        ? I18n.t("lockscreen.editor.wmask.cached", "✓ Mask ready in cache")
+                                        : (root.lastError !== "" ? I18n.t("lockscreen.editor.wmask.error", "❌ Generation error") : I18n.t("lockscreen.editor.wmask.pending", "Mask pending"))))
+                            color: root.isWallpaperBlurred ? Theme.warning : (root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : (root.lastError !== "" ? Theme.danger : Theme.text)))
+                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                        }
+
+                        Rectangle {
+                            visible: root.isGenerating && root.generationPercent >= 0
+                            implicitWidth: edPctTxt.implicitWidth + 10
+                            implicitHeight: 17
+                            radius: 8.5
+                            color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.18)
+                            border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42)
+                            border.width: 1
+
+                            Text {
+                                id: edPctTxt
+                                anchors.centerIn: parent
+                                text: root.generationPercent + "%"
+                                color: Theme.warning
+                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                            }
+                        }
                     }
 
                     Text {
-                        text: root.isWallpaperBlurred
-                            ? I18n.t("lockscreen.editor.wmask.blur_inactive", "Cutout has no effect with blurred wallpaper")
-                            : (root.isGenerating
-                                ? (root.curModel + I18n.t("lockscreen.editor.wmask.bg_proc", " • processing in background..."))
-                                : (root.maskPath !== ""
-                                    ? (root.curInvert ? I18n.t("lockscreen.widgets.mask_badge_inverted", "Inverted Background") : I18n.t("lockscreen.widgets.mask_badge_subject", "Subject")) + " • " + root.curModel
-                                    : (root.lastError !== "" ? root.lastError : I18n.t("lockscreen.editor.wmask.regen_hint", "Click Regenerate to process"))))
+                        text: {
+                            if (root.isWallpaperBlurred) {
+                                return I18n.t("lockscreen.editor.wmask.blur_inactive", "Cutout has no effect with blurred wallpaper")
+                            }
+                            if (root.isGenerating) {
+                                if (root.generationBody !== "") {
+                                    var mSuffix = root.generationModel !== "" ? (" • " + root.generationModel) : ""
+                                    return root.generationBody + mSuffix
+                                }
+                                return root.curModel + I18n.t("lockscreen.editor.wmask.bg_proc", " • processing in background...")
+                            }
+                            if (root.maskPath !== "") {
+                                return (root.curInvert ? I18n.t("lockscreen.widgets.mask_badge_inverted", "Inverted Background") : I18n.t("lockscreen.widgets.mask_badge_subject", "Subject")) + " • " + root.curModel
+                            }
+                            return root.lastError !== "" ? root.lastError : I18n.t("lockscreen.editor.wmask.regen_hint", "Click Regenerate to process")
+                        }
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: 9 }
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -314,26 +381,41 @@ ColumnLayout {
                 }
             }
 
-            // Barra de progreso indeterminada durante generación
-            Rectangle {
+            // Barra de progreso real (%) durante generación (indeterminada solo en el arranque inicial)
+            Item {
                 visible: root.isGenerating
                 Layout.fillWidth: true
-                height: 4
-                radius: 2
-                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                clip: true
+                implicitHeight: root.generationPercent >= 0 ? 14 : 4
+
+                NotificationProgressBar {
+                    anchors.fill: parent
+                    visible: root.generationPercent >= 0
+                    progressValue: root.generationPercent
+                    rowHeight: 14
+                    barHeight: 5
+                    barRadius: 2.5
+                    labelPixelSize: 9
+                }
 
                 Rectangle {
-                    id: progBar
-                    height: parent.height
-                    width: Math.round(parent.width * 0.35)
+                    anchors.fill: parent
+                    visible: root.generationPercent < 0
                     radius: 2
-                    color: Theme.warning
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                    clip: true
 
-                    SequentialAnimation on x {
-                        running: root.isGenerating && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        loops: Animation.Infinite
-                        NumberAnimation { from: -progBar.width; to: progBar.parent ? progBar.parent.width : 300; duration: 1200; easing.type: Easing.InOutQuad }
+                    Rectangle {
+                        id: progBar
+                        height: parent.height
+                        width: Math.round(parent.width * 0.35)
+                        radius: 2
+                        color: Theme.warning
+
+                        SequentialAnimation on x {
+                            running: root.isGenerating && root.generationPercent < 0 && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            loops: Animation.Infinite
+                            NumberAnimation { from: -progBar.width; to: progBar.parent ? progBar.parent.width : 300; duration: 1200; easing.type: Easing.InOutQuad }
+                        }
                     }
                 }
             }

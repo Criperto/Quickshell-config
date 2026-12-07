@@ -175,6 +175,20 @@ Singleton {
         }
     }
 
+    function _writeIndexNow() {
+        try {
+            var obj = {
+                cache: root.maskCache,
+                grids: root.maskGrids,
+                wallpaperModels: root.wallpaperModels,
+                lru: root._lruOrder
+            }
+            maskIndexFile.setText(JSON.stringify(obj, null, 2))
+        } catch(e) {
+            console.warn("[WallpaperMaskService] Error guardando index.json:", e)
+        }
+    }
+
     function _saveIndexDebounced() {
         saveIndexTimer.restart()
     }
@@ -183,19 +197,7 @@ Singleton {
         id: saveIndexTimer
         interval: 200
         repeat: false
-        onTriggered: {
-            try {
-                var obj = {
-                    cache: root.maskCache,
-                    grids: root.maskGrids,
-                    wallpaperModels: root.wallpaperModels,
-                    lru: root._lruOrder
-                }
-                maskIndexFile.setText(JSON.stringify(obj, null, 2))
-            } catch(e) {
-                console.warn("[WallpaperMaskService] Error guardando index.json:", e)
-            }
-        }
+        onTriggered: root._writeIndexNow()
     }
 
     FileView {
@@ -231,16 +233,23 @@ Singleton {
                                 }
                             }
                         }
-                        var nm = data.wallpaperModels
-                            ? Object.assign({}, root.wallpaperModels, data.wallpaperModels)
-                            : root.wallpaperModels
+                        var modelsChanged = false
+                        var nm = Object.assign({}, root.wallpaperModels)
+                        if (data.wallpaperModels) {
+                            for (var mk in data.wallpaperModels) {
+                                if (nm[mk] !== data.wallpaperModels[mk]) {
+                                    nm[mk] = data.wallpaperModels[mk]
+                                    modelsChanged = true
+                                }
+                            }
+                        }
                         var merged = root._mergeAndEvictLru(
                             nc,
                             ng,
                             nm,
                             Array.isArray(data.lru) ? data.lru : root._lruOrder
                         )
-                        if (updated || merged.evicted) {
+                        if (updated || merged.evicted || modelsChanged) {
                             root.maskCache = merged.cache
                             root.cacheVersion++
                         }
@@ -331,10 +340,265 @@ Singleton {
         return occluded / total
     }
 
-    // Estado del proceso de inferencia
-    property bool isGenerating: genProc.running || hashProc.running
+    // Estado del proceso de inferencia (local + externo vía archivo runtime)
+    readonly property string progressFilePath: {
+        var rt = Quickshell.env("XDG_RUNTIME_DIR")
+        if (rt && rt.trim() !== "") return rt.trim() + "/qs_rembg_progress.json"
+        var user = Quickshell.env("USER") || "user"
+        return "/dev/shm/qs_rembg_progress_" + user + ".json"
+    }
+
+    property bool externalGenerating: false
+    readonly property bool isGenerating: genProc.running || hashProc.running || externalGenerating
+    property int generationPercent: -1
+    property string generationStatus: "idle" // "idle" | "hashing" | "generating" | "success" | "cancelled" | "failed"
+    property string generationTitle: ""
+    property string generationBody: ""
+    property string generationImage: ""
+    property string generationFilename: ""
+    property string generationMonitor: ""
+    property string generationModel: ""
+    property int generationPid: 0
     property string currentGeneratingKey: ""
     property string lastError: ""
+
+    property int _progressObserverCount: 0
+    property int _watcherFailures: 0
+
+    function _basename(path) {
+        if (!path) return ""
+        var s = String(path)
+        var idx = s.lastIndexOf("/")
+        return idx >= 0 ? s.substring(idx + 1) : s
+    }
+
+    function _formatLocalBody(filename, screenName) {
+        var mons = (typeof Quickshell !== "undefined" && Quickshell.screens) ? Quickshell.screens : []
+        if (mons.length > 1 && screenName && screenName !== "") {
+            return I18n.t("wallpaper.mask.generating_body_monitor", "Se está generando la máscara de recorte para %1 (Monitor %2)")
+                .replace("%1", filename || "")
+                .replace("%2", screenName)
+        }
+        return I18n.t("wallpaper.mask.generating_body", "Se está generando la máscara de recorte para %1")
+            .replace("%1", filename || "")
+    }
+
+    function _resetProgressState() {
+        externalGenerating = false
+        generationPercent = -1
+        generationStatus = "idle"
+        generationTitle = ""
+        generationBody = ""
+        generationImage = ""
+        generationFilename = ""
+        generationMonitor = ""
+        generationModel = ""
+        generationPid = 0
+    }
+
+    function _applyProgressPayload(pObj, isExternal) {
+        if (!pObj || typeof pObj !== "object") return
+        var st = String(pObj.status || "")
+        if (st === "generating") {
+            if (isExternal && !genProc.running) {
+                externalGenerating = true
+            }
+            generationStatus = "generating"
+            if (pObj.progress !== undefined && pObj.progress !== null && !isNaN(Number(pObj.progress))) {
+                generationPercent = Math.max(0, Math.min(100, Math.round(Number(pObj.progress))))
+            }
+            if (pObj.title) generationTitle = String(pObj.title)
+            if (pObj.body) generationBody = String(pObj.body)
+            if (pObj.image) generationImage = String(pObj.image)
+            if (pObj.filename) generationFilename = String(pObj.filename)
+            if (pObj.monitor !== undefined) generationMonitor = String(pObj.monitor || "")
+            if (pObj.model || pObj.effective_model) generationModel = String(pObj.model || pObj.effective_model)
+            if (pObj.pid) generationPid = parseInt(pObj.pid, 10) || 0
+        } else if (st === "success") {
+            var wasActive = externalGenerating || genProc.running
+            externalGenerating = false
+            generationPid = 0
+            if (wasActive) {
+                generationStatus = "success"
+                generationPercent = 100
+                if (pObj.title) generationTitle = String(pObj.title)
+                if (pObj.body) generationBody = String(pObj.body)
+                if (!genProc.running) {
+                    maskIndexFile.reload()
+                    if (!root.isGenerating) {
+                        clearFinishedTimer.restart()
+                    }
+                }
+            }
+        } else if (st === "cancelled") {
+            var wasRun = externalGenerating || genProc.running
+            externalGenerating = false
+            generationPid = 0
+            if (wasRun) {
+                generationStatus = "cancelled"
+                generationPercent = -1
+                if (!genProc.running) {
+                    root._resetProgressState()
+                }
+            }
+        } else if (st === "failed") {
+            var wasRunFail = externalGenerating || genProc.running
+            externalGenerating = false
+            generationPid = 0
+            if (wasRunFail) {
+                generationStatus = "failed"
+                generationPercent = -1
+                if (pObj.error) root.lastError = String(pObj.error)
+            }
+        }
+    }
+
+    function acquireProgressWatch() {
+        _progressObserverCount++
+        if (_progressObserverCount === 1) {
+            _watcherFailures = 0
+            _syncProgressWatcher()
+            readExternalProgress()
+        }
+    }
+
+    function releaseProgressWatch() {
+        if (_progressObserverCount > 0) _progressObserverCount--
+        if (_progressObserverCount === 0) {
+            _syncProgressWatcher()
+            if (!genProc.running && !hashProc.running) {
+                externalGenerating = false
+            }
+        }
+    }
+
+    function _syncProgressWatcher() {
+        var want = _progressObserverCount > 0
+        if (want && !progressWatcherProc.running && _watcherFailures <= 3) {
+            progressWatcherProc.running = true
+        } else if (!want && progressWatcherProc.running) {
+            progressWatcherProc.running = false
+            progressWatcherRestartTimer.stop()
+        }
+    }
+
+    function readExternalProgress() {
+        if (progressReadProc.running) {
+            progressReadProc._retrigger = true
+            return
+        }
+        progressReadProc.running = true
+    }
+
+    Timer {
+        id: clearFinishedTimer
+        interval: 900
+        repeat: false
+        onTriggered: {
+            if (!root.isGenerating && root.generationStatus === "success") {
+                root._resetProgressState()
+            }
+        }
+    }
+
+    Timer {
+        id: progressWatcherRestartTimer
+        interval: 4000
+        repeat: false
+        onTriggered: {
+            if (root._progressObserverCount > 0 && root._watcherFailures <= 3) {
+                progressWatcherProc.running = true
+            }
+        }
+    }
+
+    Process {
+        id: progressWatcherProc
+        command: [
+            "sh", "-c",
+            "d=$(dirname \"$1\"); mkdir -p \"$d\" 2>/dev/null; " +
+            "exec inotifywait -m -q -e close_write,moved_to,create,delete --include 'qs_rembg_progress\\.json$' \"$d\" 2>/dev/null",
+            "_",
+            root.progressFilePath
+        ]
+        running: false
+        stdout: SplitParser {
+            onRead: (line) => {
+                root.readExternalProgress()
+            }
+        }
+        onExited: (code, status) => {
+            if (root._progressObserverCount <= 0) return
+            if (code === 127 || code === 126) {
+                root._watcherFailures = 99
+                if (typeof DependencyService !== "undefined") {
+                    DependencyService.reportMissing("inotifywait", "Wallpaper Mask Progress")
+                }
+                return
+            }
+            root._watcherFailures++
+            if (root._watcherFailures <= 3) {
+                progressWatcherRestartTimer.start()
+            }
+        }
+    }
+
+    Process {
+        id: progressReadProc
+        property bool _retrigger: false
+        property string _lineBuf: ""
+        command: [
+            "sh", "-c",
+            "p=\"$1\"; [ -f \"$p\" ] || { printf '0\\t{}\\n'; exit 0; }; " +
+            "raw=$(cat \"$p\" 2>/dev/null || true); [ -n \"$raw\" ] || { printf '0\\t{}\\n'; exit 0; }; " +
+            "pid=$(printf '%s' \"$raw\" | sed -n 's/.*\"pid\":[[:space:]]*\\([0-9][0-9]*\\).*/\\1/p'); " +
+            "alive=0; " +
+            "if [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null; then " +
+            "  if tr '\\0' ' ' < \"/proc/$pid/cmdline\" 2>/dev/null | grep -q \"rembg_runner\"; then alive=1; fi; " +
+            "fi; " +
+            "printf '%s\\t%s\\n' \"$alive\" \"$raw\"",
+            "_",
+            root.progressFilePath
+        ]
+        running: false
+        onStarted: progressReadProc._lineBuf = ""
+        stdout: SplitParser {
+            onRead: (line) => {
+                progressReadProc._lineBuf = line
+            }
+        }
+        onExited: (code, status) => {
+            var line = progressReadProc._lineBuf
+            progressReadProc._lineBuf = ""
+            if (code === 0 && line && !genProc.running && !hashProc.running) {
+                var tabIdx = line.indexOf("\t")
+                if (tabIdx > 0) {
+                    var alive = (line.substring(0, tabIdx).trim() === "1")
+                    var rawJson = line.substring(tabIdx + 1).trim()
+                    if (rawJson && rawJson !== "{}") {
+                        try {
+                            var pObj = JSON.parse(rawJson)
+                            if (pObj.status === "generating") {
+                                if (alive) {
+                                    root._applyProgressPayload(pObj, true)
+                                } else {
+                                    root._resetProgressState()
+                                }
+                            } else {
+                                root._applyProgressPayload(pObj, true)
+                            }
+                        } catch(e) {}
+                    }
+                }
+            }
+            if (progressReadProc._retrigger) {
+                progressReadProc._retrigger = false
+                if (root._progressObserverCount > 0) {
+                    progressReadProc.running = true
+                }
+            }
+        }
+    }
 
     // Cola de solicitudes pendientes
     property var _queue: []
@@ -365,7 +629,12 @@ Singleton {
         nm[p] = modelName
         wallpaperModels = nm
         cacheVersion++
-        _saveIndexDebounced()
+        saveIndexTimer.stop()
+        _writeIndexNow()
+        var cachedMask = getMaskPath(p, modelName, false, defaultChoke)
+        if (cachedMask !== "") {
+            _syncMonitorMaskCache(p, cachedMask)
+        }
         console.log("[WallpaperMaskService] Modelo asociado para wallpaper:", p, "->", modelName)
     }
 
@@ -452,9 +721,19 @@ Singleton {
     }
 
     function cancelGeneration() {
+        _queue = []
         if (genProc.running) {
             console.log("[WallpaperMaskService] Cancelando inferencia actual...")
             genProc.running = false
+        } else if (root.externalGenerating && root.generationPid > 0) {
+            var targetPid = root.generationPid
+            console.log("[WallpaperMaskService] Cancelando inferencia externa PID:", targetPid)
+            Quickshell.execDetached([
+                "sh", "-c",
+                "p=\"$1\"; [ -n \"$p\" ] && tr '\\0' ' ' < \"/proc/$p/cmdline\" 2>/dev/null | grep -q \"rembg_runner\" && kill -TERM \"$p\"",
+                "_",
+                String(targetPid)
+            ])
         }
     }
 
@@ -528,6 +807,15 @@ Singleton {
     function _startTask(task) {
         _currentTask = task
         currentGeneratingKey = task.key
+        clearFinishedTimer.stop()
+        generationStatus = "hashing"
+        generationPercent = -1
+        generationImage = task.imagePath
+        generationFilename = _basename(task.imagePath)
+        generationMonitor = task.screenName || ""
+        generationModel = task.model
+        generationTitle = I18n.t("wallpaper.mask.generating_title", "Generando máscara de recorte")
+        generationBody = _formatLocalBody(generationFilename, generationMonitor)
         console.log("[WallpaperMaskService] ▶ Iniciando tarea:",
             "image:", task.imagePath,
             "model:", task.model,
@@ -555,13 +843,16 @@ Singleton {
     }
 
     function _runFullInference(task) {
+        generationStatus = "generating"
+        if (generationPercent < 0) generationPercent = 0
         var cmd = [
             "nice", "-n", "15",
             "python3", "-B",
             runnerScript,
             "--image", task.imagePath,
             "--model", task.model,
-            "--choke", "" + task.choke
+            "--choke", "" + task.choke,
+            "--progress-stderr"
         ]
         if (task.screenName) cmd.push("--monitor", task.screenName)
         if (task.invert) cmd.push("--invert")
@@ -581,6 +872,8 @@ Singleton {
             var nq = _queue.slice(1)
             _queue = nq
             _startTask(nextTask)
+        } else if (!externalGenerating) {
+            _resetProgressState()
         }
     }
 
@@ -661,6 +954,13 @@ Singleton {
 
         stderr: SplitParser {
             onRead: (line) => {
+                if (line && line.indexOf("QS_PROGRESS:") === 0) {
+                    try {
+                        var pObj = JSON.parse(line.substring(12))
+                        root._applyProgressPayload(pObj, false)
+                    } catch (e) {}
+                    return
+                }
                 console.warn("[WallpaperMaskService rembg stderr]:", line)
             }
         }
@@ -827,8 +1127,12 @@ Singleton {
     }
 
     Component.onDestruction: {
-        if (hashProc.running)  hashProc.running  = false
-        if (genProc.running)   genProc.running   = false
-        if (pruneProc.running) pruneProc.running = false
+        if (hashProc.running)            hashProc.running            = false
+        if (genProc.running)             genProc.running             = false
+        if (pruneProc.running)           pruneProc.running           = false
+        if (progressWatcherProc.running) progressWatcherProc.running = false
+        if (progressReadProc.running)    progressReadProc.running    = false
+        progressWatcherRestartTimer.stop()
+        clearFinishedTimer.stop()
     }
 }

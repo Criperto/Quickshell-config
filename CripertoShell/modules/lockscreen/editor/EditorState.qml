@@ -1411,7 +1411,7 @@ Item {
             WallpaperMaskService.setWallpaperModel(wpPath, modelName)
             var inv = (selectedObjectId === objId) ? invertMask : false
             var cVal = (selectedObjectId === objId && maskChoke !== undefined) ? maskChoke : 1.5
-            WallpaperMaskService.requestGeneration(wpPath, modelName, inv, true, cVal)
+            WallpaperMaskService.requestGeneration(wpPath, modelName, inv, true, cVal, scName)
         }
 
         pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.mask_model_screen", "Mask Model (%1)").replace("%1", (scName || I18n.t("lockscreen.editor.hud.screen", "Screen"))))
@@ -1548,7 +1548,8 @@ Item {
                 var wp = root.getWallpaperForScreen(scr.name)
                 if (wp && wp !== "" && !generated[wp]) {
                     generated[wp] = true
-                    WallpaperMaskService.requestGeneration(wp, mName, inv, true, chokeVal)
+                    var effM = WallpaperMaskService.getEffectiveModelForWallpaper(wp, mName)
+                    WallpaperMaskService.requestGeneration(wp, effM, inv, true, chokeVal, scr.name)
                 }
             }
         }
@@ -1558,7 +1559,9 @@ Item {
         if (!anyGenerated) {
             var fallbackWp = root.getWallpaperForScreen(root.activeScreen)
             if (fallbackWp) {
-                WallpaperMaskService.requestGeneration(fallbackWp, mName, inv, true, chokeVal)
+                var actName = (root.activeScreen && root.activeScreen.name) ? root.activeScreen.name : ""
+                var effFallback = WallpaperMaskService.getEffectiveModelForWallpaper(fallbackWp, mName)
+                WallpaperMaskService.requestGeneration(fallbackWp, effFallback, inv, true, chokeVal, actName)
             }
         }
     }
