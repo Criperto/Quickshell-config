@@ -26,7 +26,7 @@ Item {
     property string lightboxUrl: ""
     property string lightboxTitle: ""
     property string lightboxBgMode: "checker" // "checker" | "dark" | "light"
-    readonly property real _bgBlurAmount: maskLightboxShell.isShowing ? 1.0 : 0.0
+    property real _bgBlurAmount: maskLightboxShell.isShowing ? 1.0 : 0.0
 
     Behavior on _bgBlurAmount {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
