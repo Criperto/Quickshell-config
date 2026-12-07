@@ -1795,7 +1795,14 @@
     "notif_privacy_mode": "Lockscreen notification privacy",
     "notif_priv_full": "Full",
     "notif_priv_hide_body": "Hide Content",
-    "notif_priv_count": "Max Privacy"
+    "notif_priv_count": "Max Privacy",
+    "cutout_header": "Background cutout (Depth Effect)",
+    "cutout_ready_desc": "Synced preview per display; click a mask to enlarge",
+    "preset_no_cutout_note": "The active preset does not include a background cutout layer; you can still preview and pre-generate masks per model.",
+    "generate_btn": "Generate",
+    "enlarge_btn": "Enlarge",
+    "cached_badge": "✓ Cached",
+    "target_monitor_label": "Apply model to"
   },
   "shortcuts_ui": {
     "search_placeholder": "Search shortcut...",

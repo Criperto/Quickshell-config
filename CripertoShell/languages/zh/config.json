@@ -1795,7 +1795,14 @@
     "notif_privacy_mode": "锁屏通知隐私",
     "notif_priv_full": "完整",
     "notif_priv_hide_body": "隐藏内容",
-    "notif_priv_count": "最高隐私"
+    "notif_priv_count": "最高隐私",
+    "cutout_header": "背景抠图（景深效果）",
+    "cutout_ready_desc": "按显示器同步预览；点击遮罩可放大查看",
+    "preset_no_cutout_note": "当前预设未包含背景抠图图层；您仍可按模型预览并预生成遮罩。",
+    "generate_btn": "生成",
+    "enlarge_btn": "放大",
+    "cached_badge": "✓ 已缓存",
+    "target_monitor_label": "应用模型到"
   },
   "shortcuts_ui": {
     "search_placeholder": "搜索快捷键...",

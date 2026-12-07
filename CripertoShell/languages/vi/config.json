@@ -1795,7 +1795,14 @@
     "notif_privacy_mode": "Quyền riêng tư thông báo màn hình khóa",
     "notif_priv_full": "Đầy đủ",
     "notif_priv_hide_body": "Ẩn nội dung",
-    "notif_priv_count": "Riêng tư tối đa"
+    "notif_priv_count": "Riêng tư tối đa",
+    "cutout_header": "Tách nền (Hiệu ứng chiều sâu)",
+    "cutout_ready_desc": "Xem trước đồng bộ theo từng màn hình; nhấp vào mặt nạ để phóng to",
+    "preset_no_cutout_note": "Preset đang dùng không có lớp tách nền; bạn vẫn có thể xem trước và tạo sẵn mặt nạ theo từng mô hình.",
+    "generate_btn": "Tạo",
+    "enlarge_btn": "Phóng to",
+    "cached_badge": "✓ Đã lưu đệm",
+    "target_monitor_label": "Áp dụng mô hình cho"
   },
   "shortcuts_ui": {
     "search_placeholder": "Tìm kiếm phím tắt...",

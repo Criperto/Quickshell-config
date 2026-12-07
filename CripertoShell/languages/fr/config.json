@@ -1795,7 +1795,14 @@
     "notif_privacy_mode": "Confidentialité des notifications sur l'écran de verrouillage",
     "notif_priv_full": "Complète",
     "notif_priv_hide_body": "Masquer le contenu",
-    "notif_priv_count": "Confidentialité max"
+    "notif_priv_count": "Confidentialité max",
+    "cutout_header": "Détourage d’arrière-plan (Effet de profondeur)",
+    "cutout_ready_desc": "Aperçu synchronisé par écran ; cliquez sur un masque pour l’agrandir",
+    "preset_no_cutout_note": "Le préréglage actif n’inclut pas de calque de détourage ; vous pouvez tout de même prévisualiser et pré-générer les masques par modèle.",
+    "generate_btn": "Générer",
+    "enlarge_btn": "Agrandir",
+    "cached_badge": "✓ En cache",
+    "target_monitor_label": "Appliquer le modèle à"
   },
   "shortcuts_ui": {
     "search_placeholder": "Rechercher un raccourci...",

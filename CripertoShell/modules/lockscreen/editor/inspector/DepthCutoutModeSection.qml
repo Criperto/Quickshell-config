@@ -26,22 +26,24 @@ ColumnLayout {
             ? targetMask.targetScreen
             : (selObj && selObj.targetScreen && selObj.targetScreen !== "all" ? selObj.targetScreen : (root.stateRef && root.stateRef.activeScreen ? root.stateRef.activeScreen.name : ""))
 
-        if (root.stateRef && root.stateRef.getMaskForScreen) {
-            var m = root.stateRef.getMaskForScreen(sTarget || root.stateRef.activeScreen)
-            if (m && m !== "") return m
-        }
-        if (typeof WallpaperMaskService === "undefined") return ""
         var wp = ""
         if (root.stateRef && root.stateRef.getWallpaperForScreen) {
             wp = root.stateRef.getWallpaperForScreen(sTarget || root.stateRef.activeScreen)
         } else if (root.stateRef && root.stateRef.getWallpaperForActiveScreen) {
             wp = root.stateRef.getWallpaperForActiveScreen()
         }
-        if (!wp || wp === "") return ""
-        var mName = targetMask.maskModelName || WallpaperMaskService.defaultModel
-        var inv = targetMask.invertMask ?? false
-        var chokeVal = (targetMask.maskChoke !== undefined && targetMask.maskChoke !== null) ? targetMask.maskChoke : 1.5
-        return WallpaperMaskService.getMaskPath(wp, mName, inv, chokeVal)
+        if (wp && wp !== "" && typeof WallpaperMaskService !== "undefined") {
+            var effModel = WallpaperMaskService.getEffectiveModelForWallpaper(wp, targetMask.maskModelName || WallpaperMaskService.defaultModel)
+            var inv = targetMask.invertMask ?? false
+            var chokeVal = (targetMask.maskChoke !== undefined && targetMask.maskChoke !== null) ? targetMask.maskChoke : 1.5
+            var exactMask = WallpaperMaskService.getMaskPath(wp, effModel, inv, chokeVal)
+            if (exactMask && exactMask !== "") return exactMask
+        }
+        if (root.stateRef && root.stateRef.getMaskForScreen) {
+            var m = root.stateRef.getMaskForScreen(sTarget || root.stateRef.activeScreen)
+            if (m && m !== "") return m
+        }
+        return ""
     }
 
     readonly property real curOcclusion: {
