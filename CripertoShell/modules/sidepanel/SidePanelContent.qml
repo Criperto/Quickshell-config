@@ -134,6 +134,23 @@ ClippingRectangle {
         Theme.surface, 0.05, -0.04,
         (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled) ? 1.0 : 0.72)
     readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen || trayMenuOpen || powerprofileMenuOpen || wallpaperMenuOpen
+    readonly property bool anySubmenuBlocking: morphingWifiCard.inputBlockingActive
+        || morphingBtCard.inputBlockingActive
+        || morphingVolCard.inputBlockingActive
+        || morphingPrivacyCard.inputBlockingActive
+        || morphingRecordCard.inputBlockingActive
+        || morphingTrayCard.inputBlockingActive
+        || morphingPowerCard.inputBlockingActive
+        || morphingWallpaperCard.inputBlockingActive
+    readonly property bool mainContentEnabled: panelRoot.activePage === 0
+        && !wifiMenuOpen
+        && !btMenuOpen
+        && !volMenuOpen
+        && !recordingMenuOpen
+        && !powerprofileMenuOpen
+        && !wallpaperMenuOpen
+        && !panelRoot.trayExpandedToFull
+        && !panelRoot.privacyExpandedToFull
     readonly property bool notifsObscuredByPanel: activePage !== 0 || wifiMenuOpen || btMenuOpen || volMenuOpen || wallpaperMenuOpen || trayExpandedToFull || privacyExpandedToFull
     readonly property bool isNormalMenuVisible: visible && !notifsObscuredByPanel && !recordingMenuOpen && !powerprofileMenuOpen
     onIsNormalMenuVisibleChanged: {
@@ -415,7 +432,6 @@ ClippingRectangle {
 
         if (qs) qs.editMode = false;
         mainContentLayer.opacity = Qt.binding(function() { return panelRoot.mainContentTargetOpacity; });
-        mainContentLayer.enabled = true;
         topSectionGroup.opacity = 1;
         activePage = 0;
     }
@@ -460,7 +476,7 @@ ClippingRectangle {
         height: parent.height - 44
         opacity: panelRoot.mainContentTargetOpacity
         visible: opacity > 0
-        enabled: panelRoot.activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !powerprofileMenuOpen && !wallpaperMenuOpen && !panelRoot.trayExpandedToFull && !panelRoot.privacyExpandedToFull
+        enabled: panelRoot.mainContentEnabled
 
         Behavior on x {
             enabled: Theme.animationsEnabled
@@ -485,6 +501,7 @@ ClippingRectangle {
                     Layout.leftMargin: 16
                     Layout.rightMargin: 16
                     spacing: 16
+                    enabled: !panelRoot.anySubmenuBlocking
 
                     onImplicitHeightChanged: {
                         if (implicitHeight > 0) {
@@ -584,6 +601,7 @@ ClippingRectangle {
         fadeOutToZeroOnClose: !(panelRoot.wifiFromGrid && panelRoot.wifiHardwareAvailable)
         keepVisibleWhenClosed: panelRoot.wifiFromGrid && panelRoot.wifiHardwareAvailable
         hasButtonContent: panelRoot.wifiFromGrid && panelRoot.wifiHardwareAvailable
+        absorbClicks: true
 
         buttonChildren: QuickSettingTile {
             anchors.fill: parent
@@ -623,6 +641,7 @@ ClippingRectangle {
         fadeOutToZeroOnClose: !(panelRoot.btFromGrid && panelRoot.btHardwareAvailable)
         keepVisibleWhenClosed: panelRoot.btFromGrid && panelRoot.btHardwareAvailable
         hasButtonContent: panelRoot.btFromGrid && panelRoot.btHardwareAvailable
+        absorbClicks: true
 
         buttonChildren: QuickSettingTile {
             anchors.fill: parent
@@ -663,6 +682,7 @@ ClippingRectangle {
         keepVisibleWhenClosed: panelRoot.volFromGrid
         useOpacityForVisible: panelRoot.volFromGrid
         hasButtonContent: panelRoot.volFromGrid
+        absorbClicks: true
 
         buttonChildren: Item {
             anchors.fill: parent
@@ -710,7 +730,6 @@ ClippingRectangle {
         fadeMainLayer: panelRoot.privacyExpandedToFull
         fadeTopSection: true
         mainLayerOpacityOnOpen: panelRoot.privacyExpandedToFull ? 0 : 1
-        disableMainLayerOnOpen: panelRoot.privacyExpandedToFull
         restoreMainLayerOnClose: true
         dynamicHeightSpring: true
         absorbClicks: true
@@ -752,7 +771,6 @@ ClippingRectangle {
         fadeTopSection: true
         restoreMainLayerOnClose: true
         mainLayerOpacityOnOpen: panelRoot.trayExpandedToFull ? 0 : 1
-        disableMainLayerOnOpen: panelRoot.trayExpandedToFull
         dynamicHeightSpring: true
         absorbClicks: true
         requirePageZeroForVisible: true
@@ -970,6 +988,10 @@ ClippingRectangle {
         MouseArea {
             anchors.fill: parent
             z: -1
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: true
+            onPressed: (mouse) => { mouse.accepted = true }
+            onReleased: (mouse) => { mouse.accepted = true }
             onClicked: (mouse) => { mouse.accepted = true }
         }
 

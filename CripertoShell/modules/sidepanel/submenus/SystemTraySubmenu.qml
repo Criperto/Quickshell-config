@@ -174,6 +174,7 @@ Item {
                 property real slideX: root.currentApp === null ? 0 : -35
                 opacity: root.currentApp === null ? 1 : 0
                 visible: opacity > 0
+                enabled: root.currentApp === null
 
                 transform: Translate { x: iconGridView.slideX }
 
@@ -236,6 +237,8 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     onClicked: (mouse) => {
+                                        mouse.accepted = true
+                                        if (!modelData) return
                                         if (mouse.button === Qt.RightButton || modelData.onlyMenu || (modelData.hasMenu && typeof modelData.activate !== "function")) {
                                             root.pushApp(modelData)
                                         } else {
@@ -280,6 +283,7 @@ Item {
                 property real slideX: root.currentApp !== null ? 0 : 35
                 opacity: root.currentApp !== null ? 1 : 0
                 visible: opacity > 0
+                enabled: root.currentApp !== null
 
                 transform: Translate { x: menuScrollView.slideX }
 
@@ -336,14 +340,16 @@ Item {
                             required property var modelData
 
                             // Submenú DBus activo si tiene sub-elementos (hasChildren)
-                            readonly property bool isSubmenu: modelData.hasChildren
+                            readonly property bool isSubmenu: Boolean(modelData && modelData.hasChildren)
+                            readonly property bool isSep: Boolean(modelData && modelData.isSeparator)
+                            readonly property bool itemEnabled: Boolean(modelData && modelData.enabled)
 
                             width: menuColumn.width
-                            height: modelData.isSeparator ? 9 : 36
+                            height: isSep ? 9 : 36
 
                             // Separador
                             Rectangle {
-                                visible: modelData.isSeparator
+                                visible: isSep
                                 height: 1
                                 color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
                                 anchors {
@@ -358,12 +364,12 @@ Item {
                             // Opción de menú
                             Rectangle {
                                 id: itemBg
-                                visible: !modelData.isSeparator
+                                visible: !isSep
                                 anchors.fill: parent
                                 radius: 8
                                 color: itemMa.containsPress
                                     ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.30)
-                                    : (itemMa.containsMouse && modelData.enabled
+                                    : (itemMa.containsMouse && itemEnabled
                                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
                                         : "transparent")
 
@@ -374,8 +380,8 @@ Item {
                                     spacing: 8
 
                                     Text {
-                                        text: modelData.text || modelData.label || ""
-                                        color: modelData.enabled ? Theme.text : Theme.muted
+                                        text: modelData ? (modelData.text || modelData.label || "") : ""
+                                        color: itemEnabled ? Theme.text : Theme.muted
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                         font {
@@ -402,10 +408,11 @@ Item {
                                 MouseArea {
                                     id: itemMa
                                     anchors.fill: parent
-                                    enabled: modelData.enabled && !modelData.isSeparator
+                                    enabled: itemEnabled && !isSep
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
+                                        if (!modelData) return
                                         if (isSubmenu) {
                                             root.pushSubmenu(modelData)
                                         } else {

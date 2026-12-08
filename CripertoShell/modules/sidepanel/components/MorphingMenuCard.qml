@@ -27,7 +27,6 @@ Rectangle {
     property bool fadeOutToZeroOnClose: false
     property bool fadeMainLayer: true
     property real mainLayerOpacityOnOpen: 0
-    property bool disableMainLayerOnOpen: true
     property bool fadeTopSection: false
     property bool restoreMainLayerOnClose: true
     property bool keepVisibleWhenClosed: false
@@ -50,6 +49,7 @@ Rectangle {
     property var onAfterClose: null
 
     readonly property bool animating: openAnim.running || closeAnim.running
+    readonly property bool inputBlockingActive: menuOpen || detailView.visible
     readonly property bool _hideForExternalDetail: hideSurfaceWhenDetailReady && menuOpen && !animating && detailView.opacity >= 0.99
 
     Item {
@@ -123,8 +123,6 @@ Rectangle {
                     ? 0
                     : (cardRoot.useOpacityForVisible ? ((cardRoot.elevated || cardRoot.animating) ? 1 : 0) : (cardRoot.elevated ? 1 : 0))
             })
-        if (disableMainLayerOnOpen)
-            mainContentLayer.enabled = false
         visible = true
         if (onBeforeOpen)
             onBeforeOpen()
@@ -190,9 +188,14 @@ Rectangle {
 
     MouseArea {
         anchors.fill: parent
-        enabled: cardRoot.absorbClicks
-        visible: cardRoot.absorbClicks
+        enabled: cardRoot.absorbClicks && cardRoot.inputBlockingActive
+        visible: enabled
+        acceptedButtons: Qt.AllButtons
+        hoverEnabled: true
+        onPressed: (mouse) => { mouse.accepted = true }
+        onReleased: (mouse) => { mouse.accepted = true }
         onClicked: (mouse) => { mouse.accepted = true }
+        onWheel: (wheel) => { wheel.accepted = true }
     }
 
     Item {
@@ -219,10 +222,6 @@ Rectangle {
 
         ScriptAction {
             script: {
-                if (cardRoot.disableMainLayerOnOpen)
-                    cardRoot.mainContentLayer.enabled = false
-                else
-                    cardRoot.mainContentLayer.enabled = true
                 cardRoot.visible = true
                 if (cardRoot.hasButtonContent)
                     buttonHolder.opacity = 1
@@ -296,8 +295,6 @@ Rectangle {
                 detailView.enabled = false
                 if (!cardRoot.fadeTopSection && cardRoot.topSectionGroup)
                     cardRoot.topSectionGroup.opacity = 1
-                if (cardRoot.restoreMainLayerOnClose && !cardRoot.fadeOutToZeroOnClose)
-                    cardRoot.mainContentLayer.enabled = true
             }
         }
 
@@ -381,7 +378,6 @@ Rectangle {
                     cardRoot.topSectionGroup.opacity = 1
                 if (cardRoot.restoreMainLayerOnClose)
                     cardRoot.mainContentLayer.opacity = Qt.binding(function() { return cardRoot.panelRoot.mainContentTargetOpacity })
-                cardRoot.mainContentLayer.enabled = true
                 cardRoot.menuOpen = false
                 cardRoot.elevated = false
                 cardRoot._restoreCollapsedBindings()

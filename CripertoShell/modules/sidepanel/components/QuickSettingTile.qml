@@ -455,6 +455,8 @@ Rectangle {
     }
 
     readonly property bool _wantTip: tile.interactive
+        && tile.enabled
+        && !(tile.hideWhenElevated && tile.isElevated)
         && !tile.editMode
         && !tile._holdVisualActive
         && tile.compactMode
