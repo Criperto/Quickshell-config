@@ -280,6 +280,7 @@ Scope {
             function getTranslationKeysForModule(moduleId) {
                 if (moduleId === "fonts") return ["font"];
                 if (moduleId === "dotfiles" || moduleId === "thispc") return ["about"];
+                if (moduleId === "updates") return ["updates", "about"];
                 if (moduleId === "shortcuts") return ["shortcuts", "shortcuts_title", "shortcuts_subtitle"];
                 return [moduleId];
             }
@@ -634,6 +635,7 @@ Scope {
                                 "AboutDistro": "AboutDistro.qml",
                                 "AboutDotfiles": "AboutDotfiles.qml",
                                 "AboutThisPC": "AboutThisPC.qml",
+                                "AboutUpdates": "AboutUpdates.qml",
                                 "BluetoothManager": "BluetoothManager.qml",
                                 "WifiManager": "WifiManager.qml",
                                 "AudioManager": "AudioManager.qml",

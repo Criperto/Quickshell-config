@@ -1872,7 +1872,7 @@ Singleton {
             var origThemeLocal = themeLocalFile.text() || ""
             var themeContent = origThemeLocal.trim() !== ""
                 ? origThemeLocal
-                : ((themeFile.text() || "").trim() !== "" ? themeFile.text() : "hl.config({\n})\n")
+                : "-- Overrides locales (editado por CripertoShell)\nhl.config({\n})\n"
 
             // General
             themeContent = _writeLocalField(themeContent, "borderSize", ["hl.config", "general"], "border_size", borderSize, borderSize, 0, "number")
@@ -2069,7 +2069,7 @@ Singleton {
             var origInputLocal = inputLocalFile.text() || ""
             var inputContent = origInputLocal.trim() !== ""
                 ? origInputLocal
-                : ((inputFile.text() || "").trim() !== "" ? inputFile.text() : "hl.config({\n    input = {},\n})\n")
+                : "-- Overrides locales (editado por CripertoShell)\nhl.config({\n    input = {\n    },\n})\n"
 
             // Input
             inputContent = _writeLocalField(inputContent, "kbLayout", ["hl.config", "input"], "kb_layout", "\"" + kbLayout + "\"", kbLayout, "us,es", "string")
@@ -2134,9 +2134,18 @@ Singleton {
             inputContent = _writeLocalField(inputContent, "workspaceSwipeCreateNew", ["hl.config", "gestures"], "workspace_swipe_create_new", workspaceSwipeCreateNew, workspaceSwipeCreateNew, true, "bool")
 
             var mGesture = inputContent.match(/^\s*(--)?\s*hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace"/m)
-            if (mGesture && (!mGesture[1]) !== workspaceSwipe) {
-                inputContent = inputContent.replace(/^(\s*)-{0,2}\s*(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m,
-                    workspaceSwipe ? "$1$2" : "$1--$2")
+            var baseSwipeDef = getBaseDefault("workspaceSwipe", true)
+            if (mGesture) {
+                if ((!mGesture[1]) !== workspaceSwipe) {
+                    inputContent = inputContent.replace(/^(\s*)-{0,2}\s*(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m,
+                        workspaceSwipe ? "$1$2" : "$1--$2")
+                }
+            } else if (workspaceSwipe !== baseSwipeDef) {
+                var sepG = (inputContent.length > 0 && !inputContent.endsWith("\n")) ? "\n" : ""
+                inputContent = inputContent + sepG + "\n" +
+                    (workspaceSwipe
+                        ? "hl.gesture({ fingers = 3, direction = \"horizontal\", action = \"workspace\" })\n"
+                        : "--hl.gesture({ fingers = 3, direction = \"horizontal\", action = \"workspace\" })\n")
             }
 
             if (inputContent !== origInputLocal) {
@@ -2151,7 +2160,7 @@ Singleton {
             var origWindowsLocal = windowsLocalFile.text() || ""
             var windowsContent = origWindowsLocal.trim() !== ""
                 ? origWindowsLocal
-                : ((windowsFile.text() || "").trim() !== "" ? windowsFile.text() : "hl.config({\n})\n")
+                : "-- Overrides locales (editado por CripertoShell)\nhl.config({\n})\n"
 
             // Ecosystem
             windowsContent = _writeLocalField(windowsContent, "noUpdateNews", ["hl.config", "ecosystem"], "no_update_news", noUpdateNews, noUpdateNews, true, "bool")

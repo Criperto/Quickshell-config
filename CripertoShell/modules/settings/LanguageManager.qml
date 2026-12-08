@@ -300,15 +300,25 @@ Item {
     }
 
     function parseKbdLayouts() {
-        var localTxt = inputLocalLuaFile.text() || ""
         var baseTxt = inputLuaFile.text() || ""
-        var content = localTxt.trim() !== "" ? localTxt : baseTxt
-        
+        var localTxt = inputLocalLuaFile.text() || ""
+
+        var layVal = HyprlandConfig._readLuaField(baseTxt, ["hl.config", "input"], "kb_layout", undefined)
+        var localLay = HyprlandConfig._readLuaField(localTxt, ["hl.config", "input"], "kb_layout", undefined)
+        if (localLay !== undefined) layVal = localLay
+
+        var varVal = HyprlandConfig._readLuaField(baseTxt, ["hl.config", "input"], "kb_variant", undefined)
+        var localVar = HyprlandConfig._readLuaField(localTxt, ["hl.config", "input"], "kb_variant", undefined)
+        if (localVar !== undefined) varVal = localVar
+
+        var modVal = HyprlandConfig._readLuaField(baseTxt, ["hl.config", "input"], "kb_model", undefined)
+        var localMod = HyprlandConfig._readLuaField(localTxt, ["hl.config", "input"], "kb_model", undefined)
+        if (localMod !== undefined) modVal = modVal
+
         // 1. Layouts
-        var matchLayout = content.match(/kb_layout\s*=\s*\"([^\"]*)\"/)
         var layoutsList = []
-        if (matchLayout) {
-            var layoutsStr = matchLayout[1]
+        if (layVal !== undefined && layVal !== null) {
+            var layoutsStr = String(layVal)
             layoutsList = layoutsStr ? layoutsStr.split(",").filter(function(x) { return x.trim() !== ""; }) : []
             activeKeyboardLayouts = layoutsList
         } else {
@@ -316,10 +326,9 @@ Item {
         }
 
         // 2. Variants
-        var matchVariant = content.match(/kb_variant\s*=\s*\"([^\"]*)\"/)
         var variantsList = []
-        if (matchVariant) {
-            var variantsStr = matchVariant[1]
+        if (varVal !== undefined && varVal !== null) {
+            var variantsStr = String(varVal)
             variantsList = variantsStr.split(",")
         }
         while (variantsList.length < layoutsList.length) {
@@ -331,8 +340,7 @@ Item {
         activeKeyboardVariants = variantsList
 
         // 3. Model
-        var matchModel = content.match(/kb_model\s*=\s*\"([^\"]*)\"/)
-        var modelStr = matchModel ? matchModel[1].trim() : ""
+        var modelStr = (modVal !== undefined && modVal !== null) ? String(modVal).trim() : ""
         activeKeyboardModel = modelStr
 
         // Copy to pending if there are no pending changes
@@ -372,19 +380,22 @@ Item {
     function applyKbdLayouts(layouts, variants, model) {
         var newLayoutsStr = layouts.join(",")
         var newVariantsStr = variants.slice(0, layouts.length).join(",")
-        var newModelStr = model
+        var newModelStr = model || ""
         var hyprDir = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr"
         var localDir = hyprDir + "/local"
-        var baseInput = hyprDir + "/defaults/input.lua"
         var targetInput = localDir + "/input.local.lua"
-        var cmd = "mkdir -p \"" + localDir + "\" && "
-                + "( [ -f \"" + targetInput + "\" ] || cp -f \"" + baseInput + "\" \"" + targetInput + "\" ) && "
-                + "sed -i -E "
-                + "-e 's/(kb_layout\\s*=\\s*\")[^\"]*(\")/\\1" + newLayoutsStr + "\\2/' "
-                + "-e 's/(kb_variant\\s*=\\s*\")[^\"]*(\")/\\1" + newVariantsStr + "\\2/' "
-                + "-e 's/(kb_model\\s*=\\s*\")[^\"]*(\")/\\1" + newModelStr + "\\2/' "
-                + "\"" + targetInput + "\""
-        kbdLayoutApplyProcess.command = ["sh", "-c", cmd]
+        var origLocal = inputLocalLuaFile.text() || ""
+        var nextContent = origLocal.trim() !== ""
+            ? origLocal
+            : "-- Overrides locales (editado por CripertoShell)\nhl.config({\n    input = {\n    },\n})\n"
+        nextContent = HyprlandConfig._writeLuaField(nextContent, ["hl.config", "input"], "kb_layout", JSON.stringify(newLayoutsStr))
+        nextContent = HyprlandConfig._writeLuaField(nextContent, ["hl.config", "input"], "kb_variant", JSON.stringify(newVariantsStr))
+        nextContent = HyprlandConfig._writeLuaField(nextContent, ["hl.config", "input"], "kb_model", JSON.stringify(newModelStr))
+        kbdLayoutApplyProcess.command = [
+            "sh", "-c",
+            "mkdir -p \"$1\" && tmp=\"${2}.tmp.$$\" && printf '%s' \"$3\" > \"$tmp\" && mv -f \"$tmp\" \"$2\"",
+            "_", localDir, targetInput, nextContent
+        ]
         kbdLayoutApplyProcess.running = true
     }
 
@@ -398,7 +409,8 @@ Item {
                 activeKeyboardLayouts = pendingKeyboardLayouts.slice()
                 activeKeyboardVariants = pendingKeyboardVariants.slice()
                 activeKeyboardModel = pendingKeyboardModel
-                inputLuaFile.reload()
+                inputLocalLuaFile.reload()
+                HyprlandConfig.triggerReload()
             } else {
                 statusIsError = true
                 statusKey = "config.language.keyboard_error"

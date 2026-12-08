@@ -60,6 +60,7 @@ singleton DesktopHideService    1.0 Singletons/DesktopHideService.qml
 singleton WelcomeConfig         1.0 Singletons/WelcomeConfig.qml
 singleton DependencyService     1.0 Singletons/DependencyService.qml
 singleton DeviceIconResolver    1.0 Singletons/DeviceIconResolver.qml
+singleton UpdateState           1.0 Singletons/UpdateState.qml
 
 # Singletons de Lockscreen (import nominal CripertoShell 1.0; cero instancias duplicadas)
 singleton ColorUtils            1.0 modules/lockscreen/ColorUtils.qml
@@ -101,6 +102,7 @@ SettingsSpinBox      1.0 modules/settings/SettingsSpinBox.qml
 SettingsTextField    1.0 modules/settings/SettingsTextField.qml
 SettingsTabPill      1.0 modules/settings/SettingsTabPill.qml
 SettingsActionButton 1.0 modules/settings/SettingsActionButton.qml
+SpecCard             1.0 modules/settings/SpecCard.qml
 PathPickerField      1.0 modules/settings/PathPickerField.qml
 MainPanel        1.0 modules/bar/MainPanel.qml
 Background       1.0 modules/background/Background.qml

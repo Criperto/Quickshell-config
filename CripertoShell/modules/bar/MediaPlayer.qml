@@ -124,7 +124,10 @@ Scope {
     property real mprisChipW: 26
     property var _mprisOverrides: ({})
 
+    property bool _mprisOverridesSeeded: false
+
     FileView {
+        id: mprisOverridesFile
         path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/mpris-overrides.conf"
         preload: true
         watchChanges: true
@@ -143,7 +146,22 @@ Scope {
             }
             win._mprisOverrides = map
         }
+        onLoadFailed: function(error) {
+            if (!win._mprisOverridesSeeded) {
+                win._mprisOverridesSeeded = true
+                mprisOverridesFile.watchChanges = false
+                mprisOverridesFile.setText("# MPRIS player overrides (ej: spotify = spotify.svg)\n")
+                mprisOverridesRewatchTimer.restart()
+            }
+        }
         onFileChanged: reload()
+    }
+
+    Timer {
+        id: mprisOverridesRewatchTimer
+        interval: 250
+        repeat: false
+        onTriggered: mprisOverridesFile.watchChanges = true
     }
 
     property MprisPlayer _overridePlayer: null

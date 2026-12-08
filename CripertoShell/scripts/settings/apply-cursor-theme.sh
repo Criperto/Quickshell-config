@@ -22,15 +22,33 @@ HAS_ENV_LUA=0
 T=$(_esc_sed "$THEME")
 S=$(_esc_sed "$SIZE")
 
+_upsert_hypr_env() {
+    local file="$1"
+    local key="$2"
+    local val="$3"
+    local tmp="${file}.tmp.$$"
+    awk -v k="$key" -v v="$val" '
+        BEGIN { done = 0 }
+        !done && $0 ~ "^[[:space:]]*hl\\.env\\(\"" k "\"[[:space:]]*," {
+            printf "hl.env(\"%s\", \"%s\")\n", k, v
+            done = 1
+            next
+        }
+        { print }
+        END {
+            if (!done) printf "hl.env(\"%s\", \"%s\")\n", k, v
+        }
+    ' "$file" > "$tmp" && mv -f "$tmp" "$file"
+}
+
 if [ -f "$ENVFILE" ] || [ -f "$ENV_BASE" ]; then
     HAS_ENV_LUA=1
     mkdir -p "$HYPR_DIR/local"
-    [ -f "$ENVFILE" ] || cp -f "$ENV_BASE" "$ENVFILE"
-    # Patrón: (hl.env("KEY",<ws>")<viejo>(")) → preserva whitespace original.
-    sed -i -E "s|(hl\.env\(\"XCURSOR_THEME\",[[:space:]]*\")[^\"]*(\"\))|\1$T\2|"    "$ENVFILE"
-    sed -i -E "s|(hl\.env\(\"XCURSOR_SIZE\",[[:space:]]*\")[^\"]*(\"\))|\1$S\2|"      "$ENVFILE"
-    sed -i -E "s|(hl\.env\(\"HYPRCURSOR_THEME\",[[:space:]]*\")[^\"]*(\"\))|\1$T\2|" "$ENVFILE"
-    sed -i -E "s|(hl\.env\(\"HYPRCURSOR_SIZE\",[[:space:]]*\")[^\"]*(\"\))|\1$S\2|"   "$ENVFILE"
+    [ -f "$ENVFILE" ] || printf '%s\n' '-- Overrides locales de entorno (CripertoShell)' > "$ENVFILE"
+    _upsert_hypr_env "$ENVFILE" "XCURSOR_THEME" "$THEME"
+    _upsert_hypr_env "$ENVFILE" "XCURSOR_SIZE" "$SIZE"
+    _upsert_hypr_env "$ENVFILE" "HYPRCURSOR_THEME" "$THEME"
+    _upsert_hypr_env "$ENVFILE" "HYPRCURSOR_SIZE" "$SIZE"
 else
     echo "INFO: $ENVFILE no existe; aplicando cursor_fallback universal XDG/GTK" >&2
 fi

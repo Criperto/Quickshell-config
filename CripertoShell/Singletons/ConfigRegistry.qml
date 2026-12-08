@@ -275,6 +275,11 @@ QtObject {
                 "title": I18n.t("config.modules.thispc"),
                 "view": "AboutThisPC",
                 "icon": "devices.svg"
+            }, {
+                "id": "updates",
+                "title": I18n.t("config.modules.updates"),
+                "view": "AboutUpdates",
+                "icon": "refresh.svg"
             }]
         }];
         // Solo mostrar el módulo Usuarios si el usuario actual es sudoer

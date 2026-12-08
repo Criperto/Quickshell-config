@@ -35,5 +35,11 @@ ln -sf "$TARGET_BIN" "$PROJECT_ROOT/bin/qs-helper"
 echo "==> Creando symlink en ~/.local/bin/qs-helper..."
 ln -sf "$TARGET_BIN" "$HOME/.local/bin/qs-helper"
 
+# Registrar hash de fuentes Rust para detectar cambios en post-update.sh
+SRC_HASH="$(find "$PROJECT_ROOT/tools/qs-helper/src" "$PROJECT_ROOT/tools/qs-helper/Cargo.toml" "$PROJECT_ROOT/tools/qs-helper/Cargo.lock" -type f 2>/dev/null | LC_ALL=C sort | xargs -r sha256sum | sha256sum | awk '{print $1}')"
+if [[ -n "$SRC_HASH" ]]; then
+    printf '%s\n' "$SRC_HASH" > "$CARGO_TARGET_DIR/.qs-helper-src.sha256"
+fi
+
 echo "==> Listo! qs-helper instalado y vinculado correctamente."
 "$PROJECT_ROOT/bin/qs-helper" help

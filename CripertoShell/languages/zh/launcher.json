@@ -55,7 +55,8 @@
     "empty_search_installed": "输入以搜索已安装的软件包...",
     "no_terminal": "在 PATH 中找不到终端模拟器 (kitty, ghostty, alacritty, foot...)。",
     "building_flatpak": "正在构建 Flatpak 索引（首次）...",
-    "flatpak_error": "错误：无法构建 Flatpak 索引"
+    "flatpak_error": "错误：无法构建 Flatpak 索引",
+    "qs_update_dotfiles": "更新配置文件"
   },
   "bang": {
     "open_in": "在…中打开",

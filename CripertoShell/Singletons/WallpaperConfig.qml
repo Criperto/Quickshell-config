@@ -768,8 +768,7 @@ Singleton {
                 "p=\"$h/local/theme.local.lua\"; " +
                 "mkdir -p \"$h/local\"; " +
                 "if [ ! -f \"$p\" ]; then " +
-                "  if [ -f \"$h/defaults/theme.lua\" ]; then cp -f \"$h/defaults/theme.lua\" \"$p\"; " +
-                "  elif [ -f \"$h/theme.lua\" ]; then cp -f \"$h/theme.lua\" \"$p\"; fi; " +
+                "  printf '%s\\n' '-- Overrides locales (editado por CripertoShell)' > \"$p\"; " +
                 "fi; " +
                 "if [ -f \"$p\" ]; then " +
                 "  line=\"hl.animation({ leaf = \\\"workspaces\\\", enabled = true, speed = 7, bezier = \\\"menu_decel\\\", style = \\\"$s\\\" })\"; " +

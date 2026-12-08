@@ -186,16 +186,16 @@ Singleton {
     }
 
     function _syncEnvLua() {
-        var localTxt = envLocalLuaView.text() || ""
         var baseTxt = envLuaView.text() || ""
-        var src = localTxt.trim() !== "" ? localTxt : baseTxt
-        if (src) _parseEnvLua(src, localTxt.trim() !== "")
+        var localTxt = envLocalLuaView.text() || ""
+        if (baseTxt) _parseEnvLua(baseTxt, false)
+        if (localTxt) _parseEnvLua(localTxt, true)
     }
 
     function _parseEnvLua(src, isLocal) {
         if (!src) return
-        var mT = src.match(/hl\.env\("XCURSOR_THEME"\s*,\s*"([^"]*)"\)/)
-        var mS = src.match(/hl\.env\("XCURSOR_SIZE"\s*,\s*"([^"]*)"\)/)
+        var mT = src.match(/^[ \t]*hl\.env\("XCURSOR_THEME"\s*,\s*"([^"]*)"\)/m)
+        var mS = src.match(/^[ \t]*hl\.env\("XCURSOR_SIZE"\s*,\s*"([^"]*)"\)/m)
         if (mT && (isLocal || root.cursorTheme === "")) root.cursorTheme = mT[1]
         if (mS) {
             var n = parseInt(mS[1], 10)

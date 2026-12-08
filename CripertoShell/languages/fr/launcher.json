@@ -55,7 +55,8 @@
     "empty_search_installed": "Saisissez pour rechercher des paquets installés...",
     "no_terminal": "Aucun émulateur de terminal trouvé dans le PATH (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Construction de l'index Flatpak (première fois)...",
-    "flatpak_error": "Erreur : impossible de construire l'index Flatpak"
+    "flatpak_error": "Erreur : impossible de construire l'index Flatpak",
+    "qs_update_dotfiles": "Mettre à jour les dotfiles"
   },
   "bang": {
     "open_in": "Ouvrir dans",
