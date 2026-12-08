@@ -4,6 +4,10 @@ set -euo pipefail
 # criperto-update — Wrapper CLI para verificar o ejecutar actualizaciones de CripertoOS.
 # Enlazado automáticamente a ~/.local/bin/criperto-update por post-update.sh y setup.sh.
 
+SCRIPT_PATH="$(realpath -m "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
+SHELL_DIR="$(cd "$(dirname "$SCRIPT_PATH")/../.." && pwd)"
+QS_REPO_ROOT="$(cd "$SHELL_DIR/.." && pwd)"
+
 XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 STATE_DIR="$XDG_STATE_HOME/criperto-os"
@@ -13,11 +17,19 @@ CACHE_OS_DIR="$XDG_CACHE_HOME/criperto-repos/CripertoShell"
 OS_REPO_DEFAULT="${CRIPERTO_OS_REPO:-https://github.com/Criperto/CripertoShell.git}"
 
 check_only=0
+wants_json=0
 for arg in "$@"; do
     case "$arg" in
-        --check-updates|--check|--json|-h|--help) check_only=1 ;;
+        --check-updates|--check) check_only=1 ;;
+        --json)                  wants_json=1 ;;
+        -h|--help)               check_only=1 ;;
     esac
 done
+
+_is_valid_os_dir() {
+    local d="${1:-}"
+    [[ -n "$d" && -f "$d/setup.sh" && -f "$d/sdata/steps/10_update.sh" ]]
+}
 
 _resolve_os_branch() {
     if [[ -r "$REPOS_STATE" ]]; then
@@ -25,7 +37,16 @@ _resolve_os_branch() {
         b="$(awk -F'=' '/^OS_BRANCH=/{print $2; exit}' "$REPOS_STATE" 2>/dev/null | tr -d '"' || true)"
         [[ -n "$b" ]] && { printf '%s\n' "$b"; return 0; }
     fi
-    printf '%s\n' "${REPO_BRANCH:-main}"
+    if [[ -n "${REPO_BRANCH:-}" ]]; then
+        printf '%s\n' "$REPO_BRANCH"
+        return 0
+    fi
+    if [[ -d "$QS_REPO_ROOT/.git" ]] && command -v git >/dev/null 2>&1; then
+        local qs_b=""
+        qs_b="$(git -C "$QS_REPO_ROOT" symbolic-ref --short HEAD 2>/dev/null || true)"
+        [[ -n "$qs_b" ]] && { printf '%s\n' "$qs_b"; return 0; }
+    fi
+    printf 'main\n'
 }
 
 _resolve_os_repo() {
@@ -38,22 +59,63 @@ _resolve_os_repo() {
 }
 
 _pick_os_dir() {
-    if [[ -n "${CRIPERTO_OS_DIR:-}" && -f "$CRIPERTO_OS_DIR/setup.sh" ]]; then
+    if _is_valid_os_dir "${CRIPERTO_OS_DIR:-}"; then
         printf '%s\n' "$CRIPERTO_OS_DIR"
         return 0
     fi
     if [[ -r "$INSTALLER_PTR" ]]; then
         local saved=""
         saved="$(head -n1 "$INSTALLER_PTR" 2>/dev/null || true)"
-        if [[ -n "$saved" && -f "$saved/setup.sh" && -f "$saved/sdata/steps/10_update.sh" ]]; then
+        if _is_valid_os_dir "$saved"; then
             printf '%s\n' "$saved"
             return 0
         fi
     fi
-    if [[ -f "$CACHE_OS_DIR/setup.sh" && -f "$CACHE_OS_DIR/sdata/steps/10_update.sh" ]]; then
+    if _is_valid_os_dir "$CACHE_OS_DIR"; then
         printf '%s\n' "$CACHE_OS_DIR"
         return 0
     fi
+    local dev_cand
+    for dev_cand in "$HOME/Proyectos/OS" "$HOME/OS"; do
+        if _is_valid_os_dir "$dev_cand"; then
+            printf '%s\n' "$dev_cand"
+            return 0
+        fi
+    done
+    return 1
+}
+
+_clone_os_dir() {
+    local os_url="$1"
+    local os_branch="$2"
+    command -v git >/dev/null 2>&1 || return 1
+
+    mkdir -p "$(dirname "$CACHE_OS_DIR")"
+    rm -rf "$CACHE_OS_DIR"
+    if [[ "$check_only" -eq 0 ]]; then
+        echo "==> Obteniendo CripertoOS ($os_url, rama: $os_branch)..." >&2
+    fi
+
+    if GIT_TERMINAL_PROMPT=0 git clone --depth=1 --branch "$os_branch" "$os_url" "$CACHE_OS_DIR" >/dev/null 2>&1 \
+        && _is_valid_os_dir "$CACHE_OS_DIR"; then
+        mkdir -p "$STATE_DIR"
+        printf '%s\n' "$CACHE_OS_DIR" > "$INSTALLER_PTR"
+        printf '%s\n' "$CACHE_OS_DIR"
+        return 0
+    fi
+
+    if [[ "$os_branch" != "main" ]]; then
+        rm -rf "$CACHE_OS_DIR"
+        if GIT_TERMINAL_PROMPT=0 git clone --depth=1 --branch main "$os_url" "$CACHE_OS_DIR" >/dev/null 2>&1 \
+            && _is_valid_os_dir "$CACHE_OS_DIR"; then
+            mkdir -p "$STATE_DIR"
+            printf '%s\n' "$CACHE_OS_DIR" > "$INSTALLER_PTR"
+            printf '%s\n' "$CACHE_OS_DIR"
+            return 0
+        fi
+    fi
+
+    rm -rf "$CACHE_OS_DIR"
     return 1
 }
 
@@ -61,22 +123,17 @@ OS_DIR="$(_pick_os_dir || true)"
 if [[ -z "$OS_DIR" ]]; then
     os_url="$(_resolve_os_repo)"
     os_branch="$(_resolve_os_branch)"
-    if ! command -v git >/dev/null 2>&1; then
-        echo "Error: git is required to locate CripertoOS updater." >&2
-        exit 1
+    OS_DIR="$(_clone_os_dir "$os_url" "$os_branch" || true)"
+fi
+
+if [[ -z "$OS_DIR" ]]; then
+    msg="CripertoOS updater (10_update.sh) unavailable for branch $(_resolve_os_branch)."
+    if [[ "$wants_json" -eq 1 ]]; then
+        printf '{"skippedReload":false,"hasUpdates":false,"totalUpdatesCount":0,"offline":true,"error":"%s"}\n' "$msg"
+        exit 0
     fi
-    mkdir -p "$(dirname "$CACHE_OS_DIR")"
-    rm -rf "$CACHE_OS_DIR"
-    if [[ "$check_only" -eq 0 ]]; then
-        echo "==> Obteniendo CripertoOS ($os_url, rama: $os_branch)..." >&2
-    fi
-    if ! GIT_TERMINAL_PROMPT=0 git clone --depth=1 --branch "$os_branch" "$os_url" "$CACHE_OS_DIR" >/dev/null 2>&1; then
-        echo "Error: could not clone $os_url ($os_branch)." >&2
-        exit 1
-    fi
-    mkdir -p "$STATE_DIR"
-    printf '%s\n' "$CACHE_OS_DIR" > "$INSTALLER_PTR"
-    OS_DIR="$CACHE_OS_DIR"
+    echo "Error: $msg" >&2
+    exit 1
 fi
 
 if [[ "$check_only" -eq 1 ]]; then

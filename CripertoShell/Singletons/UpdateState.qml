@@ -241,6 +241,7 @@ Singleton {
         if (startup) args.push("--startup");
 
         checkProc.collectedOut = "";
+        checkProc.collectedErr = "";
         checkProc.command = args;
         checkProc.running = true;
     }
@@ -287,21 +288,35 @@ Singleton {
     Process {
         id: checkProc
         property string collectedOut: ""
+        property string collectedErr: ""
         running: false
         stdout: StdioCollector {
             onStreamFinished: checkProc.collectedOut = text || ""
+        }
+        stderr: StdioCollector {
+            onStreamFinished: checkProc.collectedErr = text || ""
         }
         onExited: (exitCode, exitStatus) => {
             var isStartup = root._pendingStartupNotify;
             root._pendingStartupNotify = false;
             root._assign("checking", false);
-            if (exitCode !== 0 && checkProc.collectedOut.trim() === "") {
+            var out = (checkProc.collectedOut || "").trim();
+            if (exitCode !== 0 && !out.startsWith("{")) {
                 if (!isStartup) {
-                    root._assign("lastError", I18n.t("config.updates.error_exec", "Update check failed (code {code}).").replace("{code}", String(exitCode)));
+                    var errDetail = (checkProc.collectedErr || "").trim().split("\n")[0] || "";
+                    var msg = I18n.t("config.updates.error_exec", "Update check failed (code {code}).").replace("{code}", String(exitCode));
+                    root._assign("lastError", errDetail ? (msg + " (" + errDetail + ")") : msg);
                 }
                 return;
             }
-            root._applyCheckPayload(checkProc.collectedOut, isStartup);
+            if (out === "") {
+                if (!isStartup) {
+                    var errEmpty = (checkProc.collectedErr || "").trim().split("\n")[0] || "";
+                    root._assign("lastError", errEmpty || I18n.t("config.updates.error_empty", "Empty response while checking updates."));
+                }
+                return;
+            }
+            root._applyCheckPayload(out, isStartup);
         }
     }
 
