@@ -1,7 +1,6 @@
 // PolkitDialog.qml — Agente de autenticación Polkit nativo embebido en el shell principal.
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.Polkit
@@ -85,11 +84,14 @@ Item {
 
             namespaceName: "qs-polkit"
             titleText: I18n.t("common.auth.required")
+            subtitleText: polkitAgent.flow ? polkitAgent.flow.message : ""
             showFailureText: polkitRoot.showFailureText
             responseVisible: polkitAgent.flow !== null && polkitAgent.flow.responseVisible
             acceptSucceeded: polkitAgent.flow !== null && polkitAgent.flow.isCompleted && polkitAgent.flow.isSuccessful
             clearOnSubmit: true
+            interceptEscape: polkitRoot.identityMenuOpen
 
+            onEscapeIntercepted: polkitRoot.identityMenuOpen = false
             onPasswordEdited: polkitRoot.showFailureText = false
             onSubmitted: password => {
                 if (polkitAgent.flow) {
@@ -103,221 +105,262 @@ Item {
                 polkitRoot._authVisible = false;
             }
 
-        headerExtra: Rectangle {
-            visible: polkitAgent.flow !== null && polkitAgent.flow.identities.length > 1
-            implicitWidth: identityRow.implicitWidth + 16
-            implicitHeight: 28
-            radius: 10
-            color: identityMa.pressed
-                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                : identityHov.containsMouse
-                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    : "transparent"
-            border.color: identityHov.containsMouse
-                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
-                : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.15)
-            border.width: 1
-            scale: identityMa.pressed ? 0.94 : 1.0
+            headerExtra: Rectangle {
+                id: identityBadge
 
-            HoverHandler { id: identityHov }
+                readonly property bool canSwitch: polkitAgent.flow !== null && polkitAgent.flow.identities.length > 1
+                readonly property string identityName: (polkitAgent.flow && polkitAgent.flow.selectedIdentity)
+                    ? polkitAgent.flow.selectedIdentity.displayName
+                    : ""
 
-            RowLayout {
-                id: identityRow
-                anchors.centerIn: parent
-                spacing: 4
+                visible: identityName !== ""
+                implicitWidth: identityRow.implicitWidth + 18
+                implicitHeight: 28
+                radius: Theme.radiusMd
+                activeFocusOnTab: canSwitch
+                color: {
+                    if (!canSwitch) return Theme.tint(Theme.accent, 0.14);
+                    if (identityMa.pressed) return Theme.tint(Theme.accent, 0.22);
+                    if (identityHov.hovered || polkitRoot.identityMenuOpen) return Theme.tint(Theme.accent, 0.16);
+                    return Theme.tint(Theme.text, 0.07);
+                }
+                scale: (canSwitch && identityMa.pressed) ? 0.95 : 1.0
 
-                Text {
-                    text: polkitAgent.flow ? (polkitAgent.flow.selectedIdentity ? polkitAgent.flow.selectedIdentity.displayName : "") : ""
-                    color: identityHov.containsMouse ? Theme.text : Theme.muted
-                    elide: Text.ElideRight
-                    Layout.maximumWidth: 120
-                    font { pixelSize: 12; family: Theme.fontFamily }
+                HoverHandler {
+                    id: identityHov
+                    enabled: identityBadge.canSwitch
                 }
 
-                Image {
-                    id: identityChevron
-                    property real identityChevronAngle: 0
-                    width: 14
-                    height: 14
-                    source: Theme.iconsPath + "chevron-down.svg"
-                    sourceSize: Qt.size(14, 14)
-                    rotation: identityChevronAngle
-                    layer.enabled: !GamemodeService.gamemodeActive
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: identityHov.containsMouse ? Theme.text : Theme.muted
-                    }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: "transparent"
+                    border.width: 1.5
+                    border.color: Theme.borderFocus
+                    visible: identityBadge.canSwitch && identityBadge.activeFocus
                 }
-            }
 
-            MouseArea {
-                id: identityMa
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: polkitRoot.identityMenuOpen = !polkitRoot.identityMenuOpen
-            }
+                RowLayout {
+                    id: identityRow
+                    anchors.centerIn: parent
+                    spacing: 5
 
-            Behavior on color {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                ColorAnimation { duration: 100 }
-            }
-            Behavior on border.color {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                ColorAnimation { duration: 100 }
-            }
-            Behavior on scale {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 200; easing.type: Easing.OutBack }
-            }
-
-            NumberAnimation {
-                id: chevronOpenAnim
-                target: identityChevron
-                property: "identityChevronAngle"
-                from: 0; to: 180; duration: 220; easing.type: Easing.InOutQuad
-            }
-
-            NumberAnimation {
-                id: chevronCloseAnim
-                target: identityChevron
-                property: "identityChevronAngle"
-                from: 180; to: 360; duration: 220; easing.type: Easing.InOutQuad
-                onFinished: identityChevron.identityChevronAngle = 0
-            }
-
-            Connections {
-                target: polkitRoot
-                function onIdentityMenuOpenChanged() {
-                    if (polkitRoot.identityMenuOpen) {
-                        chevronCloseAnim.stop();
-                        identityChevron.identityChevronAngle = 0;
-                        chevronOpenAnim.start();
-                    } else {
-                        chevronOpenAnim.stop();
-                        identityChevron.identityChevronAngle = 180;
-                        chevronCloseAnim.start();
-                    }
-                }
-            }
-        }
-
-        // Dropdown de identidades
-        Item {
-            id: identityListContainer
-            Layout.fillWidth: true
-            Layout.preferredHeight: 0
-            clip: true
-            visible: polkitAgent.flow !== null && polkitAgent.flow.identities.length > 1
-            opacity: polkitRoot.identityMenuOpen ? 1 : 0
-
-            ColumnLayout {
-                id: identityListCol
-                width: parent.width
-                spacing: 2
-
-                Repeater {
-                    model: polkitAgent.flow ? polkitAgent.flow.identities : []
-
-                    delegate: Rectangle {
-                        required property var modelData
-                        required property int index
-                        readonly property bool isCurrent: polkitAgent.flow !== null && polkitAgent.flow.selectedIdentity === modelData
-
-                        Layout.fillWidth: true
-                        implicitHeight: 30
-                        radius: 6
-                        color: isCurrent
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                            : idItemHov.containsMouse
-                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
-                                : "transparent"
-
-                        HoverHandler { id: idItemHov }
-
-                        RowLayout {
-                            spacing: 8
-                            anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
-
-                            Rectangle {
-                                width: 6; height: 6; radius: 3
-                                color: isCurrent ? Theme.accent : "transparent"
-                                border.color: isCurrent ? "transparent" : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
-                                border.width: 1
-                            }
-
-                            Text {
-                                text: modelData.displayName
-                                color: isCurrent ? Theme.accent : Theme.text
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                                font { pixelSize: 12; bold: isCurrent; family: Theme.fontFamily }
-                            }
+                    Text {
+                        text: identityBadge.identityName
+                        color: identityBadge.canSwitch
+                            ? ((identityHov.hovered || polkitRoot.identityMenuOpen) ? Theme.text : Theme.muted)
+                            : Theme.readableOn(Theme.accent, Theme.surfaceCard, 4.5)
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: 120
+                        font {
+                            pixelSize: Theme.fontSizeBodySecondary
+                            bold: !identityBadge.canSwitch || polkitRoot.identityMenuOpen
+                            family: Theme.fontFamily
                         }
+                    }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (!isCurrent && polkitAgent.flow) {
-                                    polkitAgent.flow.selectedIdentity = modelData;
-                                    authShell.clearPassword();
-                                }
-                                polkitRoot.identityMenuOpen = false;
-                            }
-                        }
+                    QsIcon {
+                        id: identityChevron
+                        visible: identityBadge.canSwitch
+                        width: 13
+                        height: 13
+                        source: Theme.iconsPath + "chevron-down.svg"
+                        color: (identityHov.hovered || polkitRoot.identityMenuOpen) ? Theme.text : Theme.muted
+                        rotation: polkitRoot.identityMenuOpen ? 180 : 0
 
-                        Behavior on color {
+                        Behavior on rotation {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                            ColorAnimation { duration: 100 }
+                            NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
                         }
                     }
                 }
-            }
 
-            Behavior on Layout.preferredHeight {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-            }
+                MouseArea {
+                    id: identityMa
+                    anchors.fill: parent
+                    enabled: identityBadge.canSwitch
+                    cursorShape: identityBadge.canSwitch ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: polkitRoot.identityMenuOpen = !polkitRoot.identityMenuOpen
+                }
 
-            states: State {
-                name: "open"
-                when: polkitRoot.identityMenuOpen
-                PropertyChanges {
-                    target: identityListContainer
-                    Layout.preferredHeight: identityListCol.implicitHeight
+                Keys.onReturnPressed: event => {
+                    if (!identityBadge.canSwitch) return;
+                    event.accepted = true;
+                    polkitRoot.identityMenuOpen = !polkitRoot.identityMenuOpen;
+                }
+                Keys.onSpacePressed: event => {
+                    if (!identityBadge.canSwitch) return;
+                    event.accepted = true;
+                    polkitRoot.identityMenuOpen = !polkitRoot.identityMenuOpen;
+                }
+                Keys.onEscapePressed: event => {
+                    event.accepted = true;
+                    authShell.handleEscape();
+                }
+
+                Behavior on color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    ColorAnimation { duration: Theme.animFast }
+                }
+                Behavior on scale {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 180; easing.type: Easing.OutBack }
                 }
             }
 
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 120 }
+            // Dropdown de identidades (borderless, solo visible al desplegar o animar)
+            Item {
+                id: identityListContainer
+                Layout.fillWidth: true
+                Layout.preferredHeight: 0
+                clip: true
+                visible: polkitAgent.flow !== null && polkitAgent.flow.identities.length > 1 && (polkitRoot.identityMenuOpen || height > 0)
+                opacity: polkitRoot.identityMenuOpen ? 1 : 0
+
+                Rectangle {
+                    id: identityListSurface
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: identityListCol.implicitHeight + 8
+                    radius: Theme.radiusMd
+                    color: Theme.surfaceInput
+
+                    ColumnLayout {
+                        id: identityListCol
+                        anchors {
+                            top: parent.top
+                            left: parent.left
+                            right: parent.right
+                            margins: 4
+                        }
+                        spacing: 2
+
+                        Repeater {
+                            model: polkitAgent.flow ? polkitAgent.flow.identities : []
+
+                            delegate: Rectangle {
+                                required property var modelData
+                                required property int index
+                                readonly property bool isCurrent: polkitAgent.flow !== null && polkitAgent.flow.selectedIdentity === modelData
+
+                                Layout.fillWidth: true
+                                implicitHeight: 32
+                                radius: Theme.radiusSm
+                                color: isCurrent
+                                    ? Theme.tint(Theme.accent, 0.16)
+                                    : (idItemHov.hovered ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent")
+
+                                HoverHandler { id: idItemHov }
+
+                                RowLayout {
+                                    spacing: 8
+                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+
+                                    Text {
+                                        text: modelData.displayName
+                                        color: isCurrent ? Theme.readableOn(Theme.accent, Theme.surfaceInput, 4.5) : Theme.text
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        font {
+                                            pixelSize: Theme.fontSizeBody
+                                            bold: isCurrent
+                                            family: Theme.fontFamily
+                                        }
+                                    }
+
+                                    QsIcon {
+                                        visible: isCurrent
+                                        width: 14
+                                        height: 14
+                                        source: Theme.iconsPath + "check.svg"
+                                        color: Theme.readableOn(Theme.accent, Theme.surfaceInput, 4.5)
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (!isCurrent && polkitAgent.flow) {
+                                            polkitAgent.flow.selectedIdentity = modelData;
+                                            authShell.clearPassword();
+                                        }
+                                        polkitRoot.identityMenuOpen = false;
+                                    }
+                                }
+
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: Theme.animFast }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Behavior on Layout.preferredHeight {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
+
+                states: State {
+                    name: "open"
+                    when: polkitRoot.identityMenuOpen
+                    PropertyChanges {
+                        target: identityListContainer
+                        Layout.preferredHeight: identityListSurface.height
+                    }
+                }
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 120 }
+                }
+            }
+
+            // Mensaje suplementario de error o estado
+            Rectangle {
+                id: suppBox
+                readonly property bool isErr: polkitAgent.flow !== null && polkitAgent.flow.supplementaryIsError
+                visible: polkitAgent.flow !== null && polkitAgent.flow.supplementaryMessage !== ""
+                Layout.fillWidth: true
+                implicitHeight: suppRow.implicitHeight + 14
+                radius: Theme.radiusMd
+                color: suppBox.isErr ? Theme.tint(Theme.danger, 0.12) : Theme.tint(Theme.text, 0.05)
+
+                RowLayout {
+                    id: suppRow
+                    anchors {
+                        fill: parent
+                        leftMargin: 12
+                        rightMargin: 12
+                        topMargin: 7
+                        bottomMargin: 7
+                    }
+                    spacing: 8
+
+                    QsIcon {
+                        Layout.alignment: Qt.AlignTop
+                        Layout.topMargin: 1
+                        width: 14
+                        height: 14
+                        source: Theme.iconsPath + (suppBox.isErr ? "alert.svg" : "info.svg")
+                        color: suppBox.isErr
+                            ? Theme.readableOn(Theme.danger, Theme.surfaceCard, 4.5)
+                            : Theme.muted
+                    }
+
+                    Text {
+                        text: polkitAgent.flow ? polkitAgent.flow.supplementaryMessage : ""
+                        color: suppBox.isErr
+                            ? Theme.readableOn(Theme.danger, Theme.surfaceCard, 4.5)
+                            : Theme.muted
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                        font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
+                    }
+                }
             }
         }
-
-        // Mensaje del flow
-        Text {
-            visible: text !== ""
-            text: polkitAgent.flow ? polkitAgent.flow.message : ""
-            color: Theme.text
-            opacity: 0.85
-            wrapMode: Text.WordWrap
-            horizontalAlignment: Text.AlignHCenter
-            Layout.alignment: Qt.AlignHCenter
-            Layout.fillWidth: true
-            font { pixelSize: 13; family: Theme.fontFamily }
-        }
-
-        // Mensaje de error suplementario
-        Text {
-            visible: polkitAgent.flow !== null && polkitAgent.flow.supplementaryMessage !== ""
-            text: polkitAgent.flow ? polkitAgent.flow.supplementaryMessage : ""
-            color: polkitAgent.flow && polkitAgent.flow.supplementaryIsError ? Qt.hsva(0, 0.8, 0.9, 1) : Theme.muted
-            wrapMode: Text.WordWrap
-            horizontalAlignment: Text.AlignHCenter
-            Layout.alignment: Qt.AlignHCenter
-            Layout.fillWidth: true
-            font { pixelSize: 12; family: Theme.fontFamily }
-        }
-    }
     }
 }

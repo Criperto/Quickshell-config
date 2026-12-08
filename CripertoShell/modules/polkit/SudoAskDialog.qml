@@ -39,7 +39,7 @@ Item {
             authShellLoader.item.stopFocusTimer();
         }
         if (fifoPath !== "") {
-            fifoWriter.command = ["sh", "-c", "head -n 1 > \"$1\"", "sh", fifoPath];
+            fifoWriter.command = ["sh", "-c", "[ -p \"$1\" ] && head -n 1 > \"$1\"", "sh", fifoPath];
             fifoWriter.running = true;
             fifoWriter.write(pass + "\n");
         } else {
@@ -89,7 +89,10 @@ Item {
             visible: sudoRoot._authVisible
 
             namespaceName: "qs-asksudo"
-            titleText: sudoRoot.promptText
+            titleText: I18n.t("common.auth.sudo")
+            subtitleText: (sudoRoot.promptText !== "" && sudoRoot.promptText !== titleText)
+                ? sudoRoot.promptText
+                : ""
             elideTitle: true
             clearOnSubmit: false
 
@@ -98,20 +101,18 @@ Item {
 
             headerExtra: Rectangle {
                 visible: sudoRoot.currentUser !== ""
-                implicitWidth: userText.implicitWidth + 20
+                implicitWidth: userText.implicitWidth + 18
                 implicitHeight: 28
-                radius: 10
-                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                border.width: 1
+                radius: Theme.radiusMd
+                color: Theme.tint(Theme.accent, 0.14)
 
                 Text {
                     id: userText
                     anchors.centerIn: parent
                     text: sudoRoot.currentUser
-                    color: Theme.accent
+                    color: Theme.readableOn(Theme.accent, Theme.surfaceCard, 4.5)
                     elide: Text.ElideRight
-                    font { pixelSize: 11; bold: true; family: Theme.fontFamily }
+                    font { pixelSize: Theme.fontSizeBodySecondary; bold: true; family: Theme.fontFamily }
                 }
             }
         }
