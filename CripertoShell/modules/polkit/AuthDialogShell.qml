@@ -9,7 +9,9 @@ PanelWindow {
     id: shellWin
 
     property string namespaceName: "qs-auth"
+    property string iconSource: Theme.iconsPath + "shield-lock.svg"
     property string titleText: ""
+    property string subtitleText: ""
     property bool elideTitle: false
     property string placeholderText: I18n.t("common.auth.password_placeholder")
     property string failurePlaceholderText: I18n.t("common.auth.password_wrong")
@@ -17,20 +19,34 @@ PanelWindow {
     property bool responseVisible: false
     property bool acceptSucceeded: false
     property bool clearOnSubmit: true
+    property bool interceptEscape: false
+
+    property bool _revealPassword: false
+    property int _focusAttempts: 0
+    property real _enterOpacity: 0.0
+    property real _enterScale: 0.96
+    property ShellScreen targetScreen: HyprlandEvents.resolveFocusedScreen()
 
     property alias passwordText: passwordInput.text
     default property alias bodyContent: bodySlot.data
     property alias headerExtra: headerExtraSlot.data
+    readonly property alias stageItem: stage
 
     signal submitted(string password)
     signal cancelled()
     signal passwordEdited()
+    signal escapeIntercepted()
 
     function resetAndFocus() {
+        targetScreen = HyprlandEvents.resolveFocusedScreen();
         passwordInput.text = "";
-        focusTimer.start();
+        _revealPassword = false;
+        _focusAttempts = 0;
+        focusTimer.restart();
         Qt.callLater(function() {
-            passwordInput.forceActiveFocus();
+            if (passwordInput) {
+                passwordInput.forceActiveFocus();
+            }
         });
     }
 
@@ -48,12 +64,41 @@ PanelWindow {
 
     function triggerAcceptFlash() {}
 
+    function handleEscape() {
+        if (sharedContextMenu.visible) {
+            sharedContextMenu.close();
+            return;
+        }
+        if (shellWin.interceptEscape) {
+            shellWin.escapeIntercepted();
+            return;
+        }
+        shellWin.cancelled();
+    }
+
+    function _playEnterAnim() {
+        if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+            _enterOpacity = 0.0;
+            _enterScale = 0.96;
+            Qt.callLater(function() {
+                if (shellWin && shellWin.visible) {
+                    _enterOpacity = 1.0;
+                    _enterScale = 1.0;
+                }
+            });
+        } else {
+            _enterOpacity = 1.0;
+            _enterScale = 1.0;
+        }
+    }
+
+    screen: targetScreen ?? HyprlandEvents.resolveFocusedScreen()
     visible: false
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: namespaceName
     exclusionMode: ExclusionMode.Ignore
-    color: "#60000000"
+    color: GamemodeService.gamemodeActive ? "#88000000" : "#66000000"
 
     anchors {
         top: true
@@ -62,85 +107,125 @@ PanelWindow {
         right: true
     }
 
-    // Reclama foco continuamente mientras el diálogo está activo
+    // Reintenta foco al abrir la superficie Wayland sin robar foco indefinidamente al navegar con Tab
     Timer {
         id: focusTimer
-        interval: 100
+        interval: 50
         repeat: true
         running: false
-        onTriggered: passwordInput.forceActiveFocus()
+        onTriggered: {
+            if (!shellWin.visible || sharedContextMenu.visible) {
+                stop();
+                return;
+            }
+            shellWin._focusAttempts++;
+            if (passwordInput.activeFocus || shellWin._focusAttempts >= 10) {
+                stop();
+                return;
+            }
+            passwordInput.forceActiveFocus();
+        }
     }
 
     onVisibleChanged: {
-        if (!visible) focusTimer.stop();
+        if (visible) {
+            resetAndFocus();
+            _playEnterAnim();
+        } else {
+            focusTimer.stop();
+            _revealPassword = false;
+            _enterOpacity = 0.0;
+            _enterScale = 0.96;
+            if (sharedContextMenu.visible) {
+                sharedContextMenu.close();
+            }
+        }
     }
 
-    // Absorbe clicks en el fondo para no propagar ni cerrar (seguridad de auth)
-    MouseArea {
-        anchors.fill: parent
-        z: -1
+    Component.onCompleted: {
+        if (visible) {
+            resetAndFocus();
+            _playEnterAnim();
+        }
     }
 
     Item {
-        id: dialogCard
+        id: stage
+        anchors.fill: parent
+        focus: true
 
-        width: Math.min(480, parent.width * 0.9)
-        height: contentCol.implicitHeight + 32
-        x: (parent.width - width) / 2
-        y: (parent.height - height) / 2
+        Keys.onEscapePressed: event => {
+            event.accepted = true;
+            shellWin.handleEscape();
+        }
+
+        // Absorbe clicks en el fondo para no propagar ni cerrar (seguridad de auth)
+        MouseArea {
+            anchors.fill: parent
+            z: -1
+            onClicked: {
+                if (sharedContextMenu.visible) {
+                    sharedContextMenu.close();
+                }
+            }
+        }
+
+        Item {
+            id: dialogCard
+
+        readonly property int cardRadius: Math.max(12, Math.min(20, HyprlandConfig.rounding > 0 ? HyprlandConfig.rounding : Theme.radiusLg))
+        readonly property color cardSurface: GamemodeService.gamemodeActive
+            ? Theme.elevatedSurface(Theme.surface, 0.06, -0.04, 1.0)
+            : Theme.elevatedSurface(Theme.surface, 0.06, -0.04, Math.max(0.92, Theme.panelOpacity))
+
+        width: Math.min(460, Math.round(parent.width * 0.9))
+        height: contentCol.implicitHeight + 40
+        x: Math.round((parent.width - width) / 2)
+        y: Math.round((parent.height - height) / 2)
+        opacity: shellWin._enterOpacity
+        scale: shellWin._enterScale
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+        }
+
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+        }
+
+        Keys.onEscapePressed: event => {
+            event.accepted = true;
+            shellWin.handleEscape();
+        }
 
         MouseArea {
             anchors.fill: parent
             z: -1
+            onClicked: {
+                if (sharedContextMenu.visible) {
+                    sharedContextMenu.close();
+                }
+            }
         }
 
+        // Superficie aislada sin hijos desbordantes para garantizar sombra limpia sin halos
         Rectangle {
+            id: cardBg
             anchors.fill: parent
-            radius: Theme.radiusLg
-            color: GamemodeService.gamemodeActive
-                ? Theme.elevatedSurface(Theme.surface, 0.06, -0.04, 1.0)
-                : Theme.surfaceRaised
+            radius: dialogCard.cardRadius
+            color: dialogCard.cardSurface
             border.width: 1
             border.color: Theme.borderDefault
             layer.enabled: shellWin.visible && !GamemodeService.gamemodeActive
 
             layer.effect: MultiEffect {
                 shadowEnabled: !GamemodeService.gamemodeActive
-                shadowColor: "#D0000000"
-                shadowBlur: 0.8
-                shadowVerticalOffset: 12
+                shadowColor: "#90000000"
+                shadowBlur: 0.75
+                shadowVerticalOffset: 8
                 shadowHorizontalOffset: 0
-            }
-
-            MouseArea {
-                id: globalMouseTracker
-                anchors.fill: parent
-                hoverEnabled: true
-                propagateComposedEvents: true
-                acceptedButtons: Qt.NoButton
-            }
-
-            Rectangle {
-                z: -1
-                width: 320
-                height: 320
-                radius: 160
-                x: globalMouseTracker.mouseX - 160
-                y: globalMouseTracker.mouseY - 160
-                color: Theme.tint(Theme.accent, 0.04)
-                opacity: globalMouseTracker.containsMouse ? 1 : 0
-
-                Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 300 }
-                }
-
-                layer.enabled: shellWin.visible && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                    blurMax: HyprlandConfig.quickshellBlurMax
-                    blur: 0.9
-                }
             }
         }
 
@@ -162,186 +247,363 @@ PanelWindow {
                 top: parent.top
                 left: parent.left
                 right: parent.right
-                margins: 16
+                margins: 20
             }
 
-            // Encabezado: ícono + título + slot derecho (selector identidad o pill usuario)
+            // Encabezado: chip de ícono + título/subtítulo + slot derecho (identidad o usuario)
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 12
 
-                Image {
-                    width: 32
-                    height: 32
-                    source: Theme.iconsPath + "shield-lock.svg"
-                    sourceSize: Qt.size(32, 32)
+                Rectangle {
                     Layout.alignment: Qt.AlignTop
-                    layer.enabled: visible
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: Theme.accent
+                    implicitWidth: 38
+                    implicitHeight: 38
+                    width: 38
+                    height: 38
+                    radius: Theme.radiusMd
+                    color: shellWin.acceptSucceeded
+                        ? Theme.tint(Theme.success, 0.16)
+                        : (shellWin.showFailureText ? Theme.tint(Theme.danger, 0.16) : Theme.tint(Theme.accent, 0.14))
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: Theme.animFast }
+                    }
+
+                    QsIcon {
+                        anchors.centerIn: parent
+                        width: 20
+                        height: 20
+                        source: shellWin.acceptSucceeded ? (Theme.iconsPath + "check.svg") : shellWin.iconSource
+                        color: shellWin.acceptSucceeded
+                            ? Theme.readableOn(Theme.success, dialogCard.cardSurface, 4.5)
+                            : (shellWin.showFailureText
+                                ? Theme.readableOn(Theme.danger, dialogCard.cardSurface, 4.5)
+                                : Theme.readableOn(Theme.accent, dialogCard.cardSurface, 4.5))
                     }
                 }
 
-                Text {
-                    text: shellWin.titleText
-                    color: Theme.text
-                    elide: shellWin.elideTitle ? Text.ElideRight : Text.ElideNone
+                ColumnLayout {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter
-                    font {
-                        pixelSize: Theme.fontSizeTitleLarge
-                        bold: true
-                        family: Theme.fontFamily
+                    spacing: 2
+
+                    Text {
+                        text: shellWin.titleText
+                        color: Theme.text
+                        elide: shellWin.elideTitle ? Text.ElideRight : Text.ElideNone
+                        wrapMode: shellWin.elideTitle ? Text.NoWrap : Text.WordWrap
+                        Layout.fillWidth: true
+                        font {
+                            pixelSize: Theme.fontSizeTitleLarge
+                            bold: true
+                            family: Theme.fontFamilyDisplay
+                        }
+                    }
+
+                    Text {
+                        visible: shellWin.subtitleText !== ""
+                        text: shellWin.subtitleText
+                        color: Theme.muted
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 4
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        font {
+                            pixelSize: Theme.fontSizeBody
+                            family: Theme.fontFamily
+                        }
                     }
                 }
 
                 RowLayout {
                     id: headerExtraSlot
-                    Layout.alignment: Qt.AlignVCenter
+                    Layout.alignment: Qt.AlignTop
                     spacing: 6
                 }
             }
 
-            // Slot central opcional (dropdown de identidades, mensaje de flow, etc.)
+            // Slot central opcional (selector de identidades o mensajes suplementarios)
             ColumnLayout {
                 id: bodySlot
                 Layout.fillWidth: true
-                spacing: 12
-                visible: children.length > 0
+                spacing: 10
+                visible: {
+                    for (var i = 0; i < children.length; i++) {
+                        if (children[i].visible && (children[i].implicitHeight > 0 || children[i].height > 0)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
             }
 
-            // Campo de contraseña (estilo LockSurface)
+            // Campo de contraseña limpio sin borde
             Rectangle {
-                id: passwordPill
+                id: passwordField
                 Layout.fillWidth: true
-                implicitHeight: 42
-                radius: Theme.radiusPill
-                color: Theme.surfaceInput
-                border.width: 1
-                border.color: passwordInput.activeFocus ? Theme.borderFocus : Theme.borderSubtle
+                implicitHeight: 44
+                radius: Theme.radiusMd
+                color: shellWin.showFailureText
+                    ? Theme.tint(Theme.danger, 0.14)
+                    : (passwordInput.activeFocus
+                        ? Theme.elevatedSurface(Theme.surface, -0.07, -0.08, 0.90)
+                        : Theme.surfaceInput)
                 clip: true
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.leftMargin: 16
-                    visible: passwordInput.text === ""
-                    text: shellWin.showFailureText ? shellWin.failurePlaceholderText : shellWin.placeholderText
-                    color: shellWin.showFailureText ? Theme.danger : Theme.muted
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle }
+                Behavior on color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    ColorAnimation { duration: Theme.animFast }
+                }
 
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        ColorAnimation { duration: 150 }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.IBeamCursor
+                    onClicked: mouse => {
+                        passwordInput.forceActiveFocus();
+                        if (mouse.button === Qt.RightButton) {
+                            sharedContextMenu.open(passwordInput);
+                        }
                     }
                 }
 
-                TextInput {
-                    id: passwordInput
+                RowLayout {
+                    anchors {
+                        fill: parent
+                        leftMargin: 14
+                        rightMargin: shellWin.responseVisible ? 14 : 8
+                    }
+                    spacing: 8
 
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.leftMargin: 16
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
-                    echoMode: shellWin.responseVisible ? TextInput.Normal : TextInput.Password
-                    opacity: 0
-                    color: Theme.text
-                    focus: true
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle }
+                    Item {
+                        id: inputViewport
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
 
-                    CustomTextCursor {}
+                        Text {
+                            anchors {
+                                left: parent.left
+                                leftMargin: 4
+                                right: parent.right
+                                verticalCenter: parent.verticalCenter
+                            }
+                            visible: passwordInput.text === ""
+                            text: shellWin.showFailureText ? shellWin.failurePlaceholderText : shellWin.placeholderText
+                            color: shellWin.showFailureText
+                                ? Theme.readableOn(Theme.danger, dialogCard.cardSurface, 4.5)
+                                : Theme.muted
+                            elide: Text.ElideRight
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.RightButton
-                        onClicked: mouse => {
-                            if (mouse.button === Qt.RightButton) {
-                                sharedContextMenu.open(passwordInput);
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 150 }
+                            }
+                        }
+
+                        TextInput {
+                            id: passwordInput
+                            anchors.fill: parent
+                            verticalAlignment: TextInput.AlignVCenter
+                            echoMode: (shellWin.responseVisible || shellWin._revealPassword)
+                                ? TextInput.Normal
+                                : TextInput.Password
+                            opacity: (passwordInput.text === "" || shellWin.responseVisible || shellWin._revealPassword) ? 1 : 0
+                            color: Theme.text
+                            selectByMouse: true
+                            focus: true
+                            clip: true
+                            inputMethodHints: shellWin.responseVisible
+                                ? Qt.ImhNone
+                                : (Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase)
+                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle }
+
+                            CustomTextCursor {
+                                baseColor: shellWin.showFailureText ? Theme.danger : Theme.accent
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                cursorShape: Qt.IBeamCursor
+                                onClicked: mouse => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        passwordInput.forceActiveFocus();
+                                        sharedContextMenu.open(passwordInput);
+                                    }
+                                }
+                            }
+
+                            Keys.onEscapePressed: event => {
+                                event.accepted = true;
+                                shellWin.handleEscape();
+                            }
+
+                            onTextChanged: shellWin.passwordEdited()
+
+                            onAccepted: {
+                                if (text !== "") {
+                                    var submittedText = text;
+                                    if (shellWin.clearOnSubmit) text = "";
+                                    shellWin._revealPassword = false;
+                                    shellWin.submitted(submittedText);
+                                }
+                            }
+                        }
+
+                        Item {
+                            id: dotsViewport
+                            anchors {
+                                left: parent.left
+                                right: parent.right
+                                verticalCenter: parent.verticalCenter
+                            }
+                            height: 12
+                            clip: true
+                            visible: !shellWin.responseVisible && !shellWin._revealPassword && passwordInput.text.length > 0
+
+                            QsPasswordDots {
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: Math.min(0, dotsViewport.width - implicitWidth)
+                                dotSize: 10
+                                spacing: 4
+                                length: passwordInput.text.length
+                                errorState: shellWin.showFailureText
                             }
                         }
                     }
 
-                    onTextChanged: {
-                        shellWin.passwordEdited();
-                    }
+                    // Toggle para mostrar/ocultar la contraseña escrita
+                    Rectangle {
+                        id: revealBtn
+                        visible: !shellWin.responseVisible
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: 30
+                        Layout.preferredHeight: 30
+                        width: 30
+                        height: 30
+                        radius: Theme.radiusSm
+                        activeFocusOnTab: true
+                        color: revealMa.pressed
+                            ? Theme.tint(Theme.text, Theme.ghostPress)
+                            : (revealHov.hovered ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent")
 
-                    onAccepted: {
-                        if (text !== "") {
-                            var submittedText = text;
-                            if (shellWin.clearOnSubmit) text = "";
-                            shellWin.submitted(submittedText);
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: Theme.animFast }
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: "transparent"
+                            border.width: 1.5
+                            border.color: Theme.borderFocus
+                            visible: revealBtn.activeFocus
+                        }
+
+                        QsIcon {
+                            anchors.centerIn: parent
+                            width: 16
+                            height: 16
+                            source: Theme.iconsPath + (shellWin._revealPassword ? "visibility-off.svg" : "visibility.svg")
+                            color: (revealHov.hovered || shellWin._revealPassword) ? Theme.text : Theme.muted
+                        }
+
+                        HoverHandler { id: revealHov }
+
+                        MouseArea {
+                            id: revealMa
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                shellWin._revealPassword = !shellWin._revealPassword;
+                                passwordInput.forceActiveFocus();
+                            }
+                        }
+
+                        Keys.onReturnPressed: event => {
+                            event.accepted = true;
+                            shellWin._revealPassword = !shellWin._revealPassword;
+                        }
+                        Keys.onSpacePressed: event => {
+                            event.accepted = true;
+                            shellWin._revealPassword = !shellWin._revealPassword;
+                        }
+                        Keys.onEscapePressed: event => {
+                            event.accepted = true;
+                            shellWin.handleEscape();
                         }
                     }
-                }
-
-                QsPasswordDots {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !shellWin.responseVisible && passwordInput.text.length > 0
-                    length: passwordInput.text.length
-                    errorState: shellWin.showFailureText
-                }
-
-                Text {
-                    visible: shellWin.responseVisible && passwordInput.text.length > 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.leftMargin: 16
-                    text: passwordInput.text
-                    color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle }
                 }
             }
 
             // Botones: Cancelar + Aceptar
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 10
 
                 QsButton {
                     id: btnCancel
                     variant: "secondary"
                     Layout.fillWidth: true
-                    implicitHeight: 36
+                    Layout.preferredWidth: 1
+                    implicitHeight: 38
                     text: I18n.t("common.actions.cancel")
                     onClicked: shellWin.cancelled()
+                    Keys.onEscapePressed: event => {
+                        event.accepted = true;
+                        shellWin.handleEscape();
+                    }
                 }
 
                 QsButton {
                     id: btnAccept
                     variant: "primary"
                     Layout.fillWidth: true
-                    implicitHeight: 36
+                    Layout.preferredWidth: 1
+                    implicitHeight: 38
                     enabled: passwordInput.text.length > 0 || shellWin.acceptSucceeded
-                    text: shellWin.acceptSucceeded ? "✓" : I18n.t("common.actions.accept")
+                    text: shellWin.acceptSucceeded ? "" : I18n.t("common.actions.accept")
                     onClicked: {
                         if (passwordInput.text !== "") {
                             var submittedText = passwordInput.text;
                             if (shellWin.clearOnSubmit) passwordInput.text = "";
+                            shellWin._revealPassword = false;
                             shellWin.submitted(submittedText);
                         }
                     }
+                    Keys.onEscapePressed: event => {
+                        event.accepted = true;
+                        shellWin.handleEscape();
+                    }
 
-                    Binding {
-                        target: btnAccept
-                        property: "color"
-                        value: Theme.tint(Theme.success, 0.7)
-                        when: shellWin.acceptSucceeded
-                        restoreMode: Binding.RestoreBindingOrValue
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: btnAccept.radius
+                        color: Theme.success
+                        visible: shellWin.acceptSucceeded
+
+                        QsIcon {
+                            anchors.centerIn: parent
+                            width: 18
+                            height: 18
+                            source: Theme.iconsPath + "check.svg"
+                            color: Theme.textOn(Theme.success)
+                        }
                     }
                 }
             }
-
-            Item { implicitHeight: 2 }
         }
 
         transform: Translate {
             id: cardShakeTx
             x: 0
         }
+    }
     }
 
     ContextMenu {
