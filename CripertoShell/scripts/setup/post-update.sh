@@ -2,17 +2,29 @@
 set -euo pipefail
 
 # post-update.sh — Hook unificado post-instalación y post-actualización de CripertoShell.
-# Uso: post-update.sh [QS_DIR] [CFG_DIR]
+# Uso: post-update.sh [--refresh-themes] [QS_DIR] [CFG_DIR]
 
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 XDG_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
+
+REFRESH_THEMES=0
+POSITIONAL=()
+for arg in "$@"; do
+    case "$arg" in
+        --refresh-themes) REFRESH_THEMES=1 ;;
+        *) POSITIONAL+=("$arg") ;;
+    esac
+done
+set -- "${POSITIONAL[@]}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_QS_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 QS_DIR="${1:-$DEFAULT_QS_DIR}"
 CFG_DIR="${2:-$XDG_CFG/cripertoshell}"
 LOCAL_BIN="$HOME/.local/bin"
+
+mkdir -p "$CFG_DIR"
 
 _link_rel() {
     local target="$1"
@@ -68,7 +80,19 @@ _resolve_valid_helper() {
 }
 
 helper_bin="$(_resolve_valid_helper || true)"
-if [[ -z "$helper_bin" ]] && command -v cargo >/dev/null 2>&1 && [[ -x "$QS_DIR/scripts/setup/build-helper.sh" ]]; then
+CARGO_CACHE_DIR="$XDG_CACHE/cripertoshell/cargo-target"
+NEED_HELPER_REBUILD=0
+if [[ -z "$helper_bin" ]]; then
+    NEED_HELPER_REBUILD=1
+elif [[ -d "$QS_DIR/tools/qs-helper/src" ]]; then
+    CUR_HELPER_HASH="$(find "$QS_DIR/tools/qs-helper/src" "$QS_DIR/tools/qs-helper/Cargo.toml" "$QS_DIR/tools/qs-helper/Cargo.lock" -type f 2>/dev/null | LC_ALL=C sort | xargs -r sha256sum | sha256sum | awk '{print $1}')"
+    SAVED_HELPER_HASH="$(cat "$CARGO_CACHE_DIR/.qs-helper-src.sha256" 2>/dev/null || true)"
+    if [[ -n "$CUR_HELPER_HASH" && "$CUR_HELPER_HASH" != "$SAVED_HELPER_HASH" ]]; then
+        NEED_HELPER_REBUILD=1
+    fi
+fi
+
+if [[ "$NEED_HELPER_REBUILD" -eq 1 ]] && command -v cargo >/dev/null 2>&1 && [[ -x "$QS_DIR/scripts/setup/build-helper.sh" ]]; then
     "$QS_DIR/scripts/setup/build-helper.sh"
     helper_bin="$(_resolve_valid_helper || true)"
 fi
@@ -98,12 +122,18 @@ for theme_name in CripertoGTK CripertoBridge; do
     src_theme="$QS_DIR/scripts/theme/gtk/$theme_name"
     dst_theme="$XDG_DATA/themes/$theme_name"
     if [[ -d "$src_theme" ]]; then
-        if [[ -L "$dst_theme" || ! -d "$dst_theme" ]]; then
+        if [[ "$REFRESH_THEMES" -eq 1 || -L "$dst_theme" || ! -d "$dst_theme" ]]; then
             rm -rf "$dst_theme"
             cp -a "$src_theme" "$dst_theme"
+            find "$dst_theme" -name 'assets' -type d -exec sh -c 'rm -f "$1/assets"' _ {} \; 2>/dev/null || true
         fi
     fi
 done
+
+if [[ "$REFRESH_THEMES" -eq 1 && -s "$XDG_CACHE/wal/colors.json" ]]; then
+    [[ -x "$XDG_CFG/matugen/postrun/gtk-pywal.sh" ]] && "$XDG_CFG/matugen/postrun/gtk-pywal.sh" >/dev/null 2>&1 || true
+    [[ -x "$XDG_CFG/matugen/postrun/qt6ct-helium-pywal.sh" ]] && "$XDG_CFG/matugen/postrun/qt6ct-helium-pywal.sh" >/dev/null 2>&1 || true
+fi
 
 # 5) Ejecutar migraciones ejecutables en scripts/migrations/*.sh
 if [[ -d "$QS_DIR/scripts/migrations" ]]; then

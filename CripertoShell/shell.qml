@@ -78,8 +78,20 @@ ShellRoot {
         }
     }
 
+    Connections {
+        target: NotificationStore
+        function onTsLoadedChanged() {
+            if (NotificationStore.tsLoaded) {
+                UpdateState.triggerStartupCheckIfNeeded();
+            }
+        }
+    }
+
     Component.onCompleted: {
         root._maybeLaunchWelcome();
+        if (NotificationStore.tsLoaded) {
+            UpdateState.triggerStartupCheckIfNeeded();
+        }
     }
 
     Timer {

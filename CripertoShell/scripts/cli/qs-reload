@@ -22,6 +22,12 @@ set -euo pipefail
 export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
 export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
+_mark_reload_skip_update_check() {
+    local rdir="${XDG_RUNTIME_DIR:-/tmp}"
+    mkdir -p "$rdir" 2>/dev/null || true
+    date +%s > "$rdir/cripertoshell-skip-update-check" 2>/dev/null || true
+}
+
 # ── Colores ───────────────────────────────────────────────────────────────────
 if [[ -t 1 ]]; then
     RED='\033[0;31m'
@@ -68,6 +74,7 @@ cleanup_orphans() {
 # ── Argumentos ────────────────────────────────────────────────────────────────
 if [[ "${1:-}" == "--restart" || "${1:-}" == "-r" ]]; then
     echo -e "\033[0;36m\033[1m⟳ Reiniciando proceso completo de Quickshell (quickshell -c CripertoShell -d)...\033[0m"
+    _mark_reload_skip_update_check
     cleanup_orphans
     if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet cripertoshell.service 2>/dev/null; then
         systemctl --user stop cripertoshell.service 2>/dev/null || true
@@ -113,6 +120,7 @@ PRE_LINES=$(echo "$PRE_LOG" | wc -l)
 
 # ── Enviar el IPC reload ─────────────────────────────────────────────────────
 echo -e "${CYAN}${BOLD}⟳ Enviando ${RELOAD_FN}...${RESET}"
+_mark_reload_skip_update_check
 IPC_OUTPUT=$(qs -c "$QS_CONFIG_NAME" ipc call shell "$RELOAD_FN" 2>&1 || true)
 
 if echo "$IPC_OUTPUT" | grep -qi "pantalla bloqueada"; then

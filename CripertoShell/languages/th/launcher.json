@@ -55,7 +55,8 @@
     "empty_search_installed": "พิมพ์เพื่อค้นหาแพ็กเกจที่ติดตั้งไว้...",
     "no_terminal": "ไม่พบโปรแกรมจำลองเทอร์มินัลใน PATH (kitty, ghostty, alacritty, foot...)",
     "building_flatpak": "กำลังสร้างดัชนี Flatpak (ครั้งแรก)...",
-    "flatpak_error": "ข้อผิดพลาด: ไม่สามารถสร้างดัชนี Flatpak ได้"
+    "flatpak_error": "ข้อผิดพลาด: ไม่สามารถสร้างดัชนี Flatpak ได้",
+    "qs_update_dotfiles": "อัปเดต dotfiles"
   },
   "bang": {
     "open_in": "เปิดใน",

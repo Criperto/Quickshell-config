@@ -361,11 +361,11 @@ Item {
             "  HYPR=\"$CFG/hypr\"; LOCAL=\"$HYPR/local\"; mkdir -p \"$LOCAL\"; " +
             "  ENV_BASE=\"$HYPR/defaults/env.lua\"; ENV_LOCAL=\"$LOCAL/env.local.lua\"; " +
             "  if [ -f \"$ENV_LOCAL\" ] || [ -f \"$ENV_BASE\" ]; then " +
-            "    [ -f \"$ENV_LOCAL\" ] || cp -f \"$ENV_BASE\" \"$ENV_LOCAL\"; " +
-            "    if grep -q 'hl\\.env(\"TERMINAL\"' \"$ENV_LOCAL\"; then " +
-            "      awk -v tb=\"$T_BIN\" '{ if ($0 ~ /hl\\.env\\(\"TERMINAL\",/) { sub(/\"[^\"]*\"\\)/, \"\\\"\" tb \"\\\")\") } print }' \"$ENV_LOCAL\" > \"$ENV_LOCAL.tmp.$$\" && mv \"$ENV_LOCAL.tmp.$$\" \"$ENV_LOCAL\"; " +
+            "    [ -f \"$ENV_LOCAL\" ] || printf '%s\\n' '-- Overrides locales de entorno (CripertoShell)' > \"$ENV_LOCAL\"; " +
+            "    if grep -q '^[[:space:]]*hl\\.env(\"TERMINAL\"' \"$ENV_LOCAL\"; then " +
+            "      awk -v tb=\"$T_BIN\" '{ if ($0 ~ /^[[:space:]]*hl\\.env\\(\"TERMINAL\",/) { sub(/\"[^\"]*\"\\)/, \"\\\"\" tb \"\\\")\") } print }' \"$ENV_LOCAL\" > \"$ENV_LOCAL.tmp.$$\" && mv \"$ENV_LOCAL.tmp.$$\" \"$ENV_LOCAL\"; " +
             "    else " +
-            "      printf '\\nhl.env(\"TERMINAL\", \"%s\")\\n' \"$T_BIN\" >> \"$ENV_LOCAL\"; " +
+            "      printf 'hl.env(\"TERMINAL\", \"%s\")\\n' \"$T_BIN\" >> \"$ENV_LOCAL\"; " +
             "    fi; " +
             "  fi; " +
             "  set_kb_shortcut \"config.shortcuts.terminal\" \"$T_BIN\"; " +

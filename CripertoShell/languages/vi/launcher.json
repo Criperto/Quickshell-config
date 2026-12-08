@@ -55,7 +55,8 @@
     "empty_search_installed": "Nhập để tìm gói đã cài đặt...",
     "no_terminal": "Không tìm thấy trình giả lập terminal trong PATH (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Đang tạo chỉ mục Flatpak (lần đầu)...",
-    "flatpak_error": "Lỗi: không thể tạo chỉ mục Flatpak"
+    "flatpak_error": "Lỗi: không thể tạo chỉ mục Flatpak",
+    "qs_update_dotfiles": "Cập nhật dotfiles"
   },
   "bang": {
     "open_in": "Mở bằng",

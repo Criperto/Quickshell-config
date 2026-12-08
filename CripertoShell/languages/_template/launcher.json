@@ -55,7 +55,8 @@
     "empty_search_installed": "",
     "no_terminal": "No terminal emulator found in PATH (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Building Flatpak index (first time)...",
-    "flatpak_error": "Error: could not build Flatpak index"
+    "flatpak_error": "Error: could not build Flatpak index",
+    "qs_update_dotfiles": ""
   },
   "bang": {
     "open_in": "",

@@ -216,7 +216,7 @@ Singleton {
                     root._pendingProvider = ""
                 }
                 root.stateLoaded = true
-                if (hadPending) root._persistState()
+                root._persistState()
                 if (root._wantsInitialFetch) {
                     root._initialFetched = true
                     makeRequest("", 1)

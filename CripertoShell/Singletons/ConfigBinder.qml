@@ -44,8 +44,10 @@ QtObject {
         printErrors: false
         onLoaded: {
             binder._loading = true;
-            binder.applyConfig(ConfigIO.parseIni(text()));
+            var hasMissingKeys = binder.applyConfig(ConfigIO.parseIni(text()));
             binder._loading = false;
+            if (hasMissingKeys)
+                binder.saveConfig();
         }
         onLoadFailed: function(error) {
             binder._loading = false;
@@ -74,13 +76,18 @@ QtObject {
 
     function applyConfig(raw) {
         if (!raw)
-            return ;
+            return false;
 
         var schema = target.schema;
+        var hasMissingKeys = false;
         for (var i = 0; i < schema.length; i++) {
             var s = schema[i];
-            if (!s.key || !(s.key in raw))
+            if (!s.key || s.type === "separator" || s.type === "header")
                 continue;
+            if (!(s.key in raw)) {
+                hasMissingKeys = true;
+                continue;
+            }
 
             target[s.key] = ConfigIO.convert(s, raw[s.key], target[s.key]);
         }
@@ -90,6 +97,7 @@ QtObject {
 
         // Post-apply: resolver passwords del keyring de forma asíncrona
         _resolveKeyringPasswords(raw);
+        return hasMissingKeys;
     }
 
     // Detecta campos password con valor "keyring:" y dispara lookups async

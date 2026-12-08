@@ -126,6 +126,7 @@ Item {
     // Script base: $1 = intervalo en segundos
     readonly property var statsCommand: ["bash", "-c", `
         CONF_FILE="\${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/gpu_type.conf"
+        mkdir -p "$(dirname "$CONF_FILE")"
         if [ ! -f "$CONF_FILE" ]; then
             if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1; then
                 echo "nvidia" > "$CONF_FILE"

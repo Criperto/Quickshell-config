@@ -55,7 +55,8 @@
     "empty_search_installed": "Введите для поиска установленных пакетов...",
     "no_terminal": "Эмулятор терминала не найден в PATH (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Создание индекса Flatpak (первый запуск)...",
-    "flatpak_error": "Ошибка: не удалось создать индекс Flatpak"
+    "flatpak_error": "Ошибка: не удалось создать индекс Flatpak",
+    "qs_update_dotfiles": "Обновить dotfiles"
   },
   "bang": {
     "open_in": "Открыть в",

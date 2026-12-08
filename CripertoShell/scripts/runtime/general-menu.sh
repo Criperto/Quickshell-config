@@ -858,7 +858,17 @@ exec_config_hyprland() {
                 cfg_target="$hypr_dir/local/${name}.local.lua"
             elif [ -f "$hypr_dir/defaults/${name}.lua" ]; then
                 mkdir -p "$hypr_dir/local"
-                cp -f "$hypr_dir/defaults/${name}.lua" "$hypr_dir/local/${name}.local.lua"
+                case "$name" in
+                    theme|input|windows)
+                        printf -- "-- Overrides locales encima de defaults/%s.lua\nhl.config({\n})\n" "$name" > "$hypr_dir/local/${name}.local.lua"
+                        ;;
+                    env|perm|devices|gamemode)
+                        printf -- "-- Overrides locales encima de defaults/%s.lua\n" "$name" > "$hypr_dir/local/${name}.local.lua"
+                        ;;
+                    *)
+                        cp -f "$hypr_dir/defaults/${name}.lua" "$hypr_dir/local/${name}.local.lua"
+                        ;;
+                esac
                 cfg_target="$hypr_dir/local/${name}.local.lua"
             elif [ -f "$hypr_dir/${name}.lua" ]; then
                 mkdir -p "$hypr_dir/local"
@@ -879,7 +889,7 @@ exec_config_hyprland() {
 show_qs_control() {
     export CUSTOM_ICON="refresh.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.qs_control")"
-    export CUSTOM_LINES=5
+    export CUSTOM_LINES=6
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_qs_control"
@@ -890,6 +900,7 @@ show_qs_control() {
 list_qs_control() {
     echo "refresh.svg|||$(qs_t "launcher.general_menu.qs_soft_reload")|||soft"
     echo "refresh.svg|||$(qs_t "launcher.general_menu.qs_hard_reload")|||hard"
+    echo "download.svg|||$(qs_t "launcher.general_menu.qs_update_dotfiles")|||update"
     echo "terminal.svg|||$(qs_t "launcher.general_menu.qs_view_logs")|||logs"
     echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
 }
@@ -909,6 +920,10 @@ exec_qs_control() {
         hard)
             close_launcher
             launch_in_terminal bash "$SHELL_ROOT/scripts/cli/qs-reload" --hard
+            ;;
+        update)
+            close_launcher
+            launch_in_terminal bash "$SHELL_ROOT/scripts/cli/criperto-update"
             ;;
         logs)
             close_launcher

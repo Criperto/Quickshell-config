@@ -100,7 +100,11 @@ Singleton {
         printErrors: false
         onLoaded: root._applySideConf(text())
         onFileChanged: reload()
-        onLoadFailed: function(error) {}
+        onLoadFailed: function(error) {
+            if (!root._syncingSideConf) {
+                root._writeSideConf(root.gameOverlayRight)
+            }
+        }
     }
 
     function _applySideConf(txt) {
