@@ -23,6 +23,7 @@ EditableNotifList 1.0 EditableNotifList.qml
 NotifCardChildRenderer 1.0 NotifCardChildRenderer.qml
 EditableStatusPill 1.0 EditableStatusPill.qml
 CrispSvgIcon 1.0 CrispSvgIcon.qml
+SvgIconShadow 1.0 SvgIconShadow.qml
 MicroShapeRenderer 1.0 MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 CompositeGlyphRenderer.qml
 WidgetWrapper 1.0 WidgetWrapper.qml
