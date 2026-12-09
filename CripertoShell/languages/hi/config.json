@@ -1870,6 +1870,18 @@
     "notif_action": "अपडेट खोलें",
     "error_empty": "अपडेट जांचते समय खाली उत्तर मिला।",
     "error_parse": "अपडेट स्थिति पढ़ी नहीं जा सकी।",
-    "error_exec": "अपडेट जाँच विफल (कोड {code})।"
+    "error_exec": "अपडेट जाँच विफल (कोड {code})।",
+    "state_checking_title": "अपडेट जांचे जा रहे हैं...",
+    "state_error_title": "अपडेट जांच नहीं सका",
+    "state_offline_title": "इंटरनेट कनेक्शन नहीं है",
+    "state_available_title": "अपडेट उपलब्ध हैं",
+    "state_uptodate_title": "सब कुछ अप-टू-डेट है",
+    "state_idle_title": "जांच के लिए तैयार",
+    "state_checking_desc": "CripertoShell, Hyprland और पैकेज जांचे जा रहे हैं...",
+    "state_offline_desc": "अपना नेटवर्क कनेक्शन जांचें और पुनः प्रयास करें।",
+    "state_available_desc": "टर्मिनल में समीक्षा और इंस्टॉल करने के लिए नए बदलाव तैयार हैं।",
+    "state_uptodate_desc": "CripertoShell, Hyprland और आपकी मूल सेटिंग्स नवीनतम हैं।",
+    "state_idle_desc": "देखें कि कोई लंबित अपडेट उपलब्ध है या नहीं।",
+    "checked_at": "{time} पर जांचा गया"
   }
 }

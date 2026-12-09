@@ -1870,6 +1870,18 @@
     "notif_action": "更新画面を開く",
     "error_empty": "更新確認の結果が空でした。",
     "error_parse": "更新状態を解析できませんでした。",
-    "error_exec": "更新確認に失敗しました（コード {code}）。"
+    "error_exec": "更新確認に失敗しました（コード {code}）。",
+    "state_checking_title": "アップデートを確認中...",
+    "state_error_title": "確認できませんでした",
+    "state_offline_title": "インターネット未接続",
+    "state_available_title": "アップデートがあります",
+    "state_uptodate_title": "最新の状態です",
+    "state_idle_title": "確認の準備完了",
+    "state_checking_desc": "CripertoShell、Hyprland、パッケージを確認しています...",
+    "state_offline_desc": "ネットワーク接続を確認して再試行してください。",
+    "state_available_desc": "新しい変更を端末で確認・インストールできます。",
+    "state_uptodate_desc": "CripertoShell、Hyprland、基本設定は最新です。",
+    "state_idle_desc": "適用待ちのアップデートがあるか確認します。",
+    "checked_at": "{time} に確認"
   }
 }

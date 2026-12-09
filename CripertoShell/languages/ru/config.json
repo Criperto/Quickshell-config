@@ -1870,6 +1870,18 @@
     "notif_action": "Открыть обновления",
     "error_empty": "Пустой ответ при проверке обновлений.",
     "error_parse": "Не удалось разобрать ответ о статусе обновлений.",
-    "error_exec": "Ошибка проверки обновлений (код {code})."
+    "error_exec": "Ошибка проверки обновлений (код {code}).",
+    "state_checking_title": "Поиск обновлений...",
+    "state_error_title": "Не удалось проверить обновления",
+    "state_offline_title": "Нет подключения к интернету",
+    "state_available_title": "Доступны обновления",
+    "state_uptodate_title": "Система актуальна",
+    "state_idle_title": "Готово к проверке",
+    "state_checking_desc": "Проверка CripertoShell, Hyprland и пакетов...",
+    "state_offline_desc": "Проверьте сетевое подключение и повторите попытку.",
+    "state_available_desc": "Изменения готовы к просмотру и установке в терминале.",
+    "state_uptodate_desc": "CripertoShell, Hyprland и базовая конфигурация актуальны.",
+    "state_idle_desc": "Проверьте наличие доступных обновлений.",
+    "checked_at": "Проверено {time}"
   }
 }

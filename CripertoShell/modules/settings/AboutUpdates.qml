@@ -1,55 +1,150 @@
 // AboutUpdates.qml — vista "Acerca de → Actualizar Shell".
 //
 // Estética alineada con AboutDistro/AboutThisPC sin hero banners ni logos:
-// header de texto plano, SpecCard para estado de repos/dot/paquetes,
-// SettingsRow + SettingsSwitch para alcance y SettingsActionButton para acciones.
+// header plano, tarjeta única de estado accionable y toggles de alcance.
 
 import "."
 import CripertoShell 1.0
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 
 Item {
     id: root
 
-    function _formatRepoStatus(status, behind, isGitDev, dirty) {
-        if (!UpdateState.hasChecked)
-            return I18n.t("config.updates.status_not_checked", "Not checked yet");
-        if (dirty && isGitDev)
-            return I18n.t("config.updates.status_dirty", "Local uncommitted changes (protected)");
-        if (status === "offline" || UpdateState.offline)
-            return I18n.t("config.updates.status_offline", "Offline / remote unreachable");
-        if (behind > 0)
-            return I18n.t("config.updates.status_behind", "{count} update(s) available").replace("{count}", String(behind));
-        if (status === "up_to_date")
-            return I18n.t("config.updates.status_uptodate", "Up to date");
-        return I18n.t("config.updates.status_local", "Installed cleanly");
+    readonly property bool hasPendingPackages: UpdateState.installMissingPackages && UpdateState.missingPkgsCount > 0
+    readonly property bool hasPendingDots: UpdateState.includeOptionalDots && UpdateState.dotsOutdatedCount > 0
+    readonly property bool hasPendingUpdates:
+        UpdateState.qsBehind > 0 ||
+        UpdateState.hyprBehind > 0 ||
+        UpdateState.osBehind > 0 ||
+        hasPendingPackages ||
+        hasPendingDots
+
+    readonly property bool hasProtectedChanges:
+        (UpdateState.qsDirty && UpdateState.qsIsGitDev) ||
+        (UpdateState.hyprDirty && UpdateState.hyprIsGitDev)
+
+    readonly property string statusMode: {
+        if (UpdateState.checking) return "checking";
+        if (UpdateState.lastError !== "") return "error";
+        if (UpdateState.offline) return "offline";
+        if (!UpdateState.hasChecked) return "idle";
+        if (hasPendingUpdates) return "available";
+        return "uptodate";
     }
 
-    function _formatCommitPair(branch, localSha, remoteSha, behind) {
-        var b = branch || "main";
-        var l = localSha ? localSha.substring(0, 7) : "—";
-        if (behind > 0 && remoteSha) {
-            return b + " · " + l + " -> " + remoteSha.substring(0, 7);
+    readonly property color statusColor: {
+        switch (statusMode) {
+        case "checking":  return Theme.accent;
+        case "error":     return Theme.danger;
+        case "offline":   return Theme.warning;
+        case "available": return Theme.accent;
+        case "uptodate":  return Theme.success;
+        default:          return Theme.muted;
         }
-        return b + " · " + l;
     }
 
-    function _formatPackagesValue() {
-        if (!UpdateState.hasChecked)
-            return I18n.t("config.updates.status_not_checked", "Not checked yet");
-        var pac = UpdateState.missingPacmanPkgs ? UpdateState.missingPacmanPkgs.length : 0;
-        var aur = UpdateState.missingAurPkgs ? UpdateState.missingAurPkgs.length : 0;
-        var notes = UpdateState.notesUpdateAvailable ? 1 : 0;
-        var total = pac + aur + notes;
-        if (total === 0)
-            return I18n.t("config.updates.pkgs_none", "All declared packages installed");
-        var chunks = [];
-        if (pac > 0) chunks.push("Pacman: " + pac);
-        if (aur > 0) chunks.push("AUR: " + aur);
-        if (notes > 0) chunks.push("criperto-notes");
-        return I18n.t("config.updates.pkgs_pending", "{count} new package(s)").replace("{count}", String(total)) + " (" + chunks.join(" · ") + ")";
+    readonly property string statusIcon: {
+        switch (statusMode) {
+        case "error":     return Theme.iconsPath + "alert.svg";
+        case "offline":   return Theme.iconsPath + "wifi-off.svg";
+        case "available": return Theme.iconsPath + "download.svg";
+        case "uptodate":  return Theme.iconsPath + "check.svg";
+        default:          return Theme.iconsPath + "refresh.svg";
+        }
+    }
+
+    readonly property string statusTitle: {
+        switch (statusMode) {
+        case "checking":  return I18n.t("config.updates.state_checking_title", "Checking for updates...");
+        case "error":     return I18n.t("config.updates.state_error_title", "Couldn't check for updates");
+        case "offline":   return I18n.t("config.updates.state_offline_title", "No internet connection");
+        case "available": return I18n.t("config.updates.state_available_title", "Updates available");
+        case "uptodate":  return I18n.t("config.updates.state_uptodate_title", "You're up to date");
+        default:          return I18n.t("config.updates.state_idle_title", "Ready to check");
+        }
+    }
+
+    readonly property string statusSubtitle: {
+        switch (statusMode) {
+        case "checking":
+            return I18n.t("config.updates.state_checking_desc", "Checking CripertoShell, Hyprland and packages...");
+        case "error":
+            return UpdateState.lastError;
+        case "offline":
+            return I18n.t("config.updates.state_offline_desc", "Check your network connection and try again.");
+        case "available":
+            return I18n.t("config.updates.state_available_desc", "New changes are ready to review and install in terminal.");
+        case "uptodate": {
+            var base = I18n.t("config.updates.state_uptodate_desc", "CripertoShell, Hyprland and your base setup are current.");
+            var checked = _formatCheckedTime(UpdateState.lastCheckedAt);
+            return checked !== ""
+                ? (base + " · " + I18n.t("config.updates.checked_at", "Checked {time}").replace("{time}", checked))
+                : base;
+        }
+        default:
+            return I18n.t("config.updates.state_idle_desc", "Check if there are pending updates to apply.");
+        }
+    }
+
+    readonly property var pendingBreakdown: {
+        if (!UpdateState.hasChecked || UpdateState.checking || UpdateState.offline)
+            return [];
+
+        var items = [];
+        if (UpdateState.qsBehind > 0) {
+            items.push({
+                "label": "CripertoShell",
+                "badge": "+" + String(UpdateState.qsBehind),
+                "detail": ""
+            });
+        }
+        if (UpdateState.hyprBehind > 0) {
+            items.push({
+                "label": "Hyprland",
+                "badge": "+" + String(UpdateState.hyprBehind),
+                "detail": ""
+            });
+        }
+        if (UpdateState.osBehind > 0) {
+            items.push({
+                "label": "CripertoOS",
+                "badge": "+" + String(UpdateState.osBehind),
+                "detail": ""
+            });
+        }
+        if (root.hasPendingPackages) {
+            items.push({
+                "label": I18n.t("config.updates.label_new_pkgs", "New packages"),
+                "badge": String(UpdateState.missingPkgsCount),
+                "detail": root._formatMissingList()
+            });
+        }
+        if (root.hasPendingDots) {
+            var dotsInfo = I18n.t("config.updates.dots_pending", "{count} updated file(s) available")
+                .replace("{count}", String(UpdateState.dotsOutdatedCount));
+            if (UpdateState.dotsConflictCount > 0) {
+                dotsInfo += " · " + I18n.t("config.updates.dots_conflicts", "{count} modified locally")
+                    .replace("{count}", String(UpdateState.dotsConflictCount));
+            }
+            items.push({
+                "label": I18n.t("config.updates.label_optional_dots", "Optional .confs"),
+                "badge": String(UpdateState.dotsOutdatedCount),
+                "detail": dotsInfo
+            });
+        }
+        return items;
+    }
+
+    function _formatCheckedTime(iso) {
+        if (!iso) return "";
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "";
+        var hh = ("0" + d.getHours()).slice(-2);
+        var mm = ("0" + d.getMinutes()).slice(-2);
+        return hh + ":" + mm;
     }
 
     function _formatMissingList() {
@@ -59,22 +154,21 @@ Item {
         for (var i = 0; i < pac.length; i++) all.push(pac[i]);
         for (var j = 0; j < aur.length; j++) all.push("aur/" + aur[j]);
         if (UpdateState.notesUpdateAvailable) {
-            var tag = UpdateState.notesRemoteVersion ? ("criperto-notes " + UpdateState.notesRemoteVersion) : "criperto-notes";
+            var tag = UpdateState.notesRemoteVersion
+                ? ("criperto-notes " + UpdateState.notesRemoteVersion)
+                : "criperto-notes";
             all.push(tag);
         }
-        return all.length > 0 ? all.join(", ") : "—";
+        return all.join(", ");
     }
 
-    function _formatDotsValue() {
-        if (!UpdateState.hasChecked)
-            return I18n.t("config.updates.status_not_checked", "Not checked yet");
-        if (UpdateState.dotsOutdatedCount === 0)
-            return I18n.t("config.updates.dots_none", "No pending upstream changes");
-        var msg = I18n.t("config.updates.dots_pending", "{count} updated file(s) available").replace("{count}", String(UpdateState.dotsOutdatedCount));
-        if (UpdateState.dotsConflictCount > 0) {
-            msg += " · " + I18n.t("config.updates.dots_conflicts", "{count} modified locally").replace("{count}", String(UpdateState.dotsConflictCount));
-        }
-        return msg;
+    function _formatDevSummary() {
+        var parts = [];
+        if (UpdateState.qsBranch)
+            parts.push("QS " + UpdateState.qsBranch + (UpdateState.qsLocalCommit ? " · " + UpdateState.qsLocalCommit.substring(0, 7) : ""));
+        if (UpdateState.hyprBranch)
+            parts.push("Hypr " + UpdateState.hyprBranch + (UpdateState.hyprLocalCommit ? " · " + UpdateState.hyprLocalCommit.substring(0, 7) : ""));
+        return parts.join("  |  ");
     }
 
     Component.onCompleted: {
@@ -128,125 +222,251 @@ Item {
                 }
             }
 
-            // Fila de estado general y botones de acción
-            RowLayout {
+            // Tarjeta única de estado + acciones + detalle condicional únicamente si hay novedades
+            Rectangle {
+                id: statusCard
+
+                readonly property bool highlighted:
+                    root.statusMode === "available" ||
+                    root.statusMode === "offline" ||
+                    root.statusMode === "error"
+
                 Layout.fillWidth: true
-                spacing: 10
+                implicitHeight: statusCardCol.implicitHeight + 28
+                radius: Theme.radiusMd
+                color: highlighted
+                    ? Theme.tint(root.statusColor, 0.08)
+                    : Theme.tint(Theme.text, 0.04)
+                border.width: 1
+                border.color: highlighted
+                    ? Theme.tint(root.statusColor, 0.22)
+                    : Theme.borderSubtle
 
-                SettingsActionButton {
-                    text: UpdateState.checking
-                        ? I18n.t("config.updates.btn_checking", "Checking...")
-                        : I18n.t("config.updates.btn_check", "Check for updates")
-                    iconSource: Theme.iconsPath + "refresh.svg"
-                    iconSpin: UpdateState.checking
-                    active: !UpdateState.checking
-                    onClicked: UpdateState.checkUpdates(false)
-                }
+                ColumnLayout {
+                    id: statusCardCol
 
-                SettingsActionButton {
-                    text: I18n.t("config.updates.btn_update", "Update in terminal")
-                    iconSource: Theme.iconsPath + "download.svg"
-                    btnColor: UpdateState.hasUpdates ? Theme.success : Theme.accent
-                    active: !UpdateState.checking
-                    onClicked: UpdateState.launchUpdateTerminal()
-                }
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        top: parent.top
+                        margins: 14
+                    }
+                    spacing: 12
 
-                Item {
-                    Layout.fillWidth: true
-                }
+                    // Cabecera de estado
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
 
-                Text {
-                    visible: UpdateState.hasChecked && UpdateState.lastCheckedAt !== ""
-                    text: UpdateState.offline
-                        ? I18n.t("config.updates.status_offline", "Offline")
-                        : (UpdateState.hasUpdates
-                            ? I18n.t("config.updates.summary_pending", "{count} pending").replace("{count}", String(UpdateState.totalUpdatesCount))
-                            : I18n.t("config.updates.status_uptodate", "Up to date"))
-                    color: UpdateState.offline
-                        ? Theme.warning
-                        : (UpdateState.hasUpdates ? Theme.accent : Theme.success)
-                    font {
-                        pixelSize: Theme.fontSizeBodySecondary
-                        bold: true
-                        family: Theme.fontFamily
+                        Rectangle {
+                            Layout.preferredWidth: 38
+                            Layout.preferredHeight: 38
+                            Layout.alignment: Qt.AlignTop
+                            radius: 19
+                            color: Theme.tint(root.statusColor, 0.16)
+
+                            Image {
+                                id: statusBadgeIcon
+                                anchors.centerIn: parent
+                                width: 18
+                                height: 18
+                                source: root.statusIcon
+                                sourceSize: Qt.size(width, height)
+                                smooth: true
+                                layer.enabled: visible
+
+                                layer.effect: MultiEffect {
+                                    colorization: 1
+                                    colorizationColor: root.statusColor
+                                }
+
+                                NumberAnimation on rotation {
+                                    from: 0
+                                    to: 360
+                                    duration: 900
+                                    loops: Animation.Infinite
+                                    running: UpdateState.checking
+                                        && root.visible
+                                        && (root.Window.window ? root.Window.window.visible : false)
+                                        && Theme.animationsEnabled
+                                        && !GamemodeService.gamemodeActive
+                                    onStopped: statusBadgeIcon.rotation = 0
+                                }
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.statusTitle
+                                color: Theme.text
+                                wrapMode: Text.WordWrap
+                                font {
+                                    pixelSize: Theme.fontSizeSubheading
+                                    bold: true
+                                    family: Theme.fontFamilyDisplay
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.statusSubtitle
+                                color: root.statusMode === "error" ? Theme.danger : Theme.muted
+                                wrapMode: Text.WordWrap
+                                font {
+                                    pixelSize: Theme.fontSizeBodySecondary
+                                    family: Theme.fontFamily
+                                }
+                            }
+                        }
+                    }
+
+                    // Desglose compacto (solo cuando existen cambios pendientes o repos dev protegidos)
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: root.pendingBreakdown.length > 0 || root.hasProtectedChanges
+                        spacing: 8
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 1
+                            color: Theme.borderSubtle
+                        }
+
+                        Repeater {
+                            model: root.pendingBreakdown
+
+                            delegate: ColumnLayout {
+                                required property var modelData
+
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    Rectangle {
+                                        width: 6
+                                        height: 6
+                                        radius: 3
+                                        color: Theme.accent
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: modelData.label || ""
+                                        color: Theme.text
+                                        font {
+                                            pixelSize: Theme.fontSizeBody
+                                            bold: true
+                                            family: Theme.fontFamily
+                                        }
+                                    }
+
+                                    Text {
+                                        text: modelData.badge || ""
+                                        color: Theme.accent
+                                        font {
+                                            pixelSize: Theme.fontSizeBodySecondary
+                                            bold: true
+                                            family: Theme.fontFamily
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    visible: (modelData.detail || "") !== ""
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: 14
+                                    text: modelData.detail || ""
+                                    color: Theme.muted
+                                    wrapMode: Text.WordWrap
+                                    font {
+                                        pixelSize: Theme.fontSizeSmall
+                                        family: Theme.fontFamily
+                                    }
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            visible: root.hasProtectedChanges
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Image {
+                                width: 13
+                                height: 13
+                                source: Theme.iconsPath + "info.svg"
+                                sourceSize: Qt.size(width, height)
+                                layer.enabled: visible
+
+                                layer.effect: MultiEffect {
+                                    colorization: 1
+                                    colorizationColor: Theme.muted
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: I18n.t("config.updates.status_dirty", "Local uncommitted changes (protected)")
+                                color: Theme.muted
+                                wrapMode: Text.WordWrap
+                                font {
+                                    pixelSize: Theme.fontSizeSmall
+                                    family: Theme.fontFamily
+                                }
+                            }
+                        }
+                    }
+
+                    // Botones de acción integrados en la tarjeta
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        SettingsActionButton {
+                            text: UpdateState.checking
+                                ? I18n.t("config.updates.btn_checking", "Checking...")
+                                : I18n.t("config.updates.btn_check", "Check for updates")
+                            iconSource: Theme.iconsPath + "refresh.svg"
+                            iconSpin: UpdateState.checking
+                            active: !UpdateState.checking
+                            btnColor: root.hasPendingUpdates ? Theme.color8 : Theme.accent
+                            textColor: root.hasPendingUpdates ? Theme.text : Theme.accent
+                            onClicked: UpdateState.checkUpdates(false)
+                        }
+
+                        SettingsActionButton {
+                            text: I18n.t("config.updates.btn_update", "Update in terminal")
+                            iconSource: Theme.iconsPath + "download.svg"
+                            active: !UpdateState.checking
+                            btnColor: root.hasPendingUpdates ? Theme.success : Theme.color8
+                            textColor: root.hasPendingUpdates ? Theme.success : Theme.text
+                            onClicked: UpdateState.launchUpdateTerminal()
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    Text {
+                        visible: TestConfig.devModeActive && UpdateState.hasChecked
+                        Layout.fillWidth: true
+                        text: root._formatDevSummary()
+                        color: Theme.muted
+                        elide: Text.ElideRight
+                        font {
+                            pixelSize: Theme.fontSizeSmall
+                            family: Theme.fontFamilyMonospace
+                        }
                     }
                 }
-            }
-
-            Text {
-                visible: UpdateState.lastError !== ""
-                text: UpdateState.lastError
-                color: Theme.danger
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
-                font {
-                    pixelSize: Theme.fontSizeBodySecondary
-                    family: Theme.fontFamily
-                }
-            }
-
-            // Tarjeta 1: CripertoShell
-            SpecCard {
-                title: "CripertoShell"
-                icon: "settings.svg"
-                rows: [
-                    {
-                        label: I18n.t("config.updates.label_status", "Status"),
-                        value: root._formatRepoStatus(UpdateState.qsStatus, UpdateState.qsBehind, UpdateState.qsIsGitDev, UpdateState.qsDirty)
-                    },
-                    {
-                        label: I18n.t("config.updates.label_branch", "Branch / Commit"),
-                        value: root._formatCommitPair(UpdateState.qsBranch, UpdateState.qsLocalCommit, UpdateState.qsRemoteCommit, UpdateState.qsBehind)
-                    },
-                    {
-                        label: I18n.t("config.updates.label_user_confs", "User settings"),
-                        value: I18n.t("config.updates.user_confs_preserved", "~/.config/cripertoshell/*.conf preserved (missing configs auto-regenerate)")
-                    }
-                ]
-            }
-
-            // Tarjeta 2: Hyprland-config
-            SpecCard {
-                title: "Hyprland"
-                icon: "monitor.svg"
-                rows: [
-                    {
-                        label: I18n.t("config.updates.label_status", "Status"),
-                        value: root._formatRepoStatus(UpdateState.hyprStatus, UpdateState.hyprBehind, UpdateState.hyprIsGitDev, UpdateState.hyprDirty)
-                    },
-                    {
-                        label: I18n.t("config.updates.label_branch", "Branch / Commit"),
-                        value: root._formatCommitPair(UpdateState.hyprBranch, UpdateState.hyprLocalCommit, UpdateState.hyprRemoteCommit, UpdateState.hyprBehind)
-                    },
-                    {
-                        label: I18n.t("config.updates.label_hypr_layers", "Update policy"),
-                        value: I18n.t("config.updates.hypr_policy", "Updates defaults/, conf/ & overwrites scripts/; keeps local/*.local.lua ({count})").replace("{count}", String(UpdateState.hyprLocalOverrides))
-                    }
-                ]
-            }
-
-            // Tarjeta 3: CripertoOS, otros .confs y paquetes
-            SpecCard {
-                title: I18n.t("config.updates.card_extras", "Packages & Optional Dotfiles")
-                icon: "download.svg"
-                rows: [
-                    {
-                        label: "CripertoOS",
-                        value: root._formatRepoStatus(UpdateState.osStatus, UpdateState.osBehind, false, false) + " (" + root._formatCommitPair(UpdateState.osBranch, UpdateState.osLocalCommit, UpdateState.osRemoteCommit, UpdateState.osBehind) + ")"
-                    },
-                    {
-                        label: I18n.t("config.updates.label_new_pkgs", "New packages"),
-                        value: root._formatPackagesValue()
-                    },
-                    {
-                        label: I18n.t("config.updates.label_pkg_list", "Pending list"),
-                        value: root._formatMissingList()
-                    },
-                    {
-                        label: I18n.t("config.updates.label_optional_dots", "Optional .confs"),
-                        value: root._formatDotsValue()
-                    }
-                ]
             }
 
             // Opciones de actualización (SettingsRow + SettingsSwitch)

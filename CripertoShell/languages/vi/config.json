@@ -1870,6 +1870,18 @@
     "notif_action": "Mở Cập nhật",
     "error_empty": "Phản hồi trống khi kiểm tra cập nhật.",
     "error_parse": "Không thể đọc trạng thái cập nhật.",
-    "error_exec": "Kiểm tra cập nhật thất bại (mã {code})."
+    "error_exec": "Kiểm tra cập nhật thất bại (mã {code}).",
+    "state_checking_title": "Đang kiểm tra cập nhật...",
+    "state_error_title": "Không thể kiểm tra cập nhật",
+    "state_offline_title": "Không có kết nối internet",
+    "state_available_title": "Có bản cập nhật mới",
+    "state_uptodate_title": "Hệ thống đã mới nhất",
+    "state_idle_title": "Sẵn sàng kiểm tra",
+    "state_checking_desc": "Đang kiểm tra CripertoShell, Hyprland và các gói...",
+    "state_offline_desc": "Vui lòng kiểm tra kết nối mạng và thử lại.",
+    "state_available_desc": "Các thay đổi mới đã sẵn sàng để xem và cài trong terminal.",
+    "state_uptodate_desc": "CripertoShell, Hyprland và cấu hình cơ bản đều đã cập nhật.",
+    "state_idle_desc": "Kiểm tra xem có bản cập nhật nào đang chờ hay không.",
+    "checked_at": "Kiểm tra lúc {time}"
   }
 }

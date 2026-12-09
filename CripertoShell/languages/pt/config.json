@@ -1870,6 +1870,18 @@
     "notif_action": "Abrir Atualizações",
     "error_empty": "Resposta vazia ao verificar atualizações.",
     "error_parse": "Não foi possível ler o estado de atualizações.",
-    "error_exec": "Falha ao verificar atualizações (código {code})."
+    "error_exec": "Falha ao verificar atualizações (código {code}).",
+    "state_checking_title": "Verificando atualizações...",
+    "state_error_title": "Não foi possível verificar",
+    "state_offline_title": "Sem ligação à internet",
+    "state_available_title": "Atualizações disponíveis",
+    "state_uptodate_title": "O sistema está atualizado",
+    "state_idle_title": "Pronto para verificar",
+    "state_checking_desc": "A verificar CripertoShell, Hyprland e pacotes...",
+    "state_offline_desc": "Verifique a sua ligação de rede e tente novamente.",
+    "state_available_desc": "Novas alterações estão prontas para rever e instalar no terminal.",
+    "state_uptodate_desc": "CripertoShell, Hyprland e a configuração base estão em dia.",
+    "state_idle_desc": "Verifique se existem atualizações pendentes.",
+    "checked_at": "Verificado {time}"
   }
 }

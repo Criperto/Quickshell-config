@@ -1870,6 +1870,18 @@
     "notif_action": "เปิดหน้าอัปเดต",
     "error_empty": "ไม่ได้รับข้อมูลขณะตรวจสอบอัปเดต",
     "error_parse": "ไม่สามารถอ่านสถานะการอัปเดตได้",
-    "error_exec": "การตรวจสอบอัปเดตล้มเหลว (รหัส {code})"
+    "error_exec": "การตรวจสอบอัปเดตล้มเหลว (รหัส {code})",
+    "state_checking_title": "กำลังตรวจสอบการอัปเดต...",
+    "state_error_title": "ไม่สามารถตรวจสอบได้",
+    "state_offline_title": "ไม่มีการเชื่อมต่ออินเทอร์เน็ต",
+    "state_available_title": "มีการอัปเดตพร้อมใช้งาน",
+    "state_uptodate_title": "ระบบของคุณเป็นปัจจุบันแล้ว",
+    "state_idle_title": "พร้อมตรวจสอบ",
+    "state_checking_desc": "กำลังตรวจสอบ CripertoShell, Hyprland และแพ็กเกจ...",
+    "state_offline_desc": "โปรดตรวจสอบการเชื่อมต่อเครือข่ายแล้วลองอีกครั้ง",
+    "state_available_desc": "มีการเปลี่ยนแปลงใหม่พร้อมตรวจสอบและติดตั้งในเทอร์มินัล",
+    "state_uptodate_desc": "CripertoShell, Hyprland และการตั้งค่าพื้นฐานเป็นปัจจุบันแล้ว",
+    "state_idle_desc": "ตรวจสอบว่ามีการอัปเดตที่รอดำเนินการหรือไม่",
+    "checked_at": "ตรวจสอบเมื่อ {time}"
   }
 }
