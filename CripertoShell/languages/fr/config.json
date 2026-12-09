@@ -1899,6 +1899,11 @@
     "branch_auto": "Suivre la branche installée",
     "branch_stable": "Stable",
     "opt_custom_branches": "Choisir une branche par dépôt",
-    "opt_custom_branches_desc": "Définir des branches de test indépendantes pour CripertoShell, Hyprland et CripertoOS"
+    "opt_custom_branches_desc": "Définir des branches de test indépendantes pour CripertoShell, Hyprland et CripertoOS",
+    "label_missing_bins": "Binaires requis manquants",
+    "branch_mixed": "mixte",
+    "rollback_title": "Restaurer la sauvegarde précédente",
+    "rollback_desc": "Annuler la dernière mise à jour depuis l'instantané ({date})",
+    "btn_rollback": "Annuler"
   }
 }

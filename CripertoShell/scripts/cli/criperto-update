@@ -24,7 +24,7 @@ prev_flag=""
 for arg in "$@"; do
     if [[ -n "$prev_flag" ]]; then
         case "$prev_flag" in
-            --os-branch|--branch) explicit_os_branch="$arg" ;;
+            --os-branch|--branch|--channel) explicit_os_branch="$arg" ;;
         esac
         prev_flag=""
         continue
@@ -35,8 +35,8 @@ for arg in "$@"; do
         --json)                                  wants_json=1 ;;
         -h|--help)                               check_only=1 ;;
         --os-branch=*)                           explicit_os_branch="${arg#*=}" ;;
-        --branch=*)                              [[ -z "$explicit_os_branch" ]] && explicit_os_branch="${arg#*=}" ;;
-        --os-branch|--branch)                    prev_flag="$arg" ;;
+        --branch=*|--channel=*)                  [[ -z "$explicit_os_branch" ]] && explicit_os_branch="${arg#*=}" ;;
+        --os-branch|--branch|--channel)          prev_flag="$arg" ;;
     esac
 done
 

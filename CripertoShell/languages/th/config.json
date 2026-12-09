@@ -1899,6 +1899,11 @@
     "branch_auto": "ใช้สาขาที่ติดตั้งไว้",
     "branch_stable": "เสถียร",
     "opt_custom_branches": "เลือกสาขาแยกตามคลัง",
-    "opt_custom_branches_desc": "กำหนดสาขาทดสอบแยกกันสำหรับ CripertoShell, Hyprland และ CripertoOS"
+    "opt_custom_branches_desc": "กำหนดสาขาทดสอบแยกกันสำหรับ CripertoShell, Hyprland และ CripertoOS",
+    "label_missing_bins": "ไฟล์ไบนารีที่จำเป็นขาดหายไป",
+    "branch_mixed": "ผสม",
+    "rollback_title": "กู้คืนข้อมูลสำรองการอัปเดตก่อนหน้า",
+    "rollback_desc": "ย้อนกลับการอัปเดตล่าสุดโดยใช้สแนปช็อตที่บันทึกไว้ ({date})",
+    "btn_rollback": "ย้อนกลับ"
   }
 }

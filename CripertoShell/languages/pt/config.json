@@ -1899,6 +1899,11 @@
     "branch_auto": "Seguir ramo instalado",
     "branch_stable": "Estável",
     "opt_custom_branches": "Escolher ramo por repositório",
-    "opt_custom_branches_desc": "Defina ramos de teste independentes para CripertoShell, Hyprland e CripertoOS"
+    "opt_custom_branches_desc": "Defina ramos de teste independentes para CripertoShell, Hyprland e CripertoOS",
+    "label_missing_bins": "Binários obrigatórios em falta",
+    "branch_mixed": "misto",
+    "rollback_title": "Restaurar cópia de segurança",
+    "rollback_desc": "Reverter a última atualização a partir da cópia guardada ({date})",
+    "btn_rollback": "Reverter"
   }
 }

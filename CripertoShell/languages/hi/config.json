@@ -1899,6 +1899,11 @@
     "branch_auto": "इंस्टॉल की गई ब्रांच का पालन करें",
     "branch_stable": "स्थिर",
     "opt_custom_branches": "प्रत्येक रेपो के लिए अलग ब्रांच चुनें",
-    "opt_custom_branches_desc": "CripertoShell, Hyprland और CripertoOS के लिए स्वतंत्र टेस्टिंग ब्रांच सेट करें"
+    "opt_custom_branches_desc": "CripertoShell, Hyprland और CripertoOS के लिए स्वतंत्र टेस्टिंग ब्रांच सेट करें",
+    "label_missing_bins": "आवश्यक बाइनरी फ़ाइलें गायब हैं",
+    "branch_mixed": "मिश्रित",
+    "rollback_title": "पिछला अपडेट बैकअप पुनर्स्थापित करें",
+    "rollback_desc": "सहेजे गए स्नैपशॉट ({date}) का उपयोग करके अंतिम अपडेट वापस लें",
+    "btn_rollback": "वापस लें"
   }
 }

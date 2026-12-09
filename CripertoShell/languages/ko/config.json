@@ -1899,6 +1899,11 @@
     "branch_auto": "설치된 브랜치 따르기",
     "branch_stable": "안정",
     "opt_custom_branches": "저장소별 브랜치 선택",
-    "opt_custom_branches_desc": "CripertoShell, Hyprland, CripertoOS에 대해 개별 테스트 브랜치를 설정합니다"
+    "opt_custom_branches_desc": "CripertoShell, Hyprland, CripertoOS에 대해 개별 테스트 브랜치를 설정합니다",
+    "label_missing_bins": "필수 바이너리 누락",
+    "branch_mixed": "혼합",
+    "rollback_title": "이전 업데이트 백업 복원",
+    "rollback_desc": "저장된 스냅샷({date})을 사용하여 마지막 업데이트를 되돌립니다",
+    "btn_rollback": "되돌리기"
   }
 }

@@ -92,6 +92,8 @@ Singleton {
     property bool offline: false
     property string lastError: ""
     property string lastCheckedAt: ""
+    property bool hasRollback: false
+    property string lastBackupAt: ""
     property bool hasUpdates: false
     property int totalUpdatesCount: 0
 
@@ -194,35 +196,19 @@ Singleton {
         return trimmed;
     }
 
-    function _resolveTargetBranchFor(repoKey) {
-        if (root.customBranchesMode) {
-            if (repoKey === "os") return (root.osBranchOverride || "").trim();
-            if (repoKey === "qs") return (root.qsBranchOverride || "").trim();
-            if (repoKey === "hypr") return (root.hyprBranchOverride || "").trim();
-            return "";
-        }
-        var ch = (root.channelBranch || "").trim();
-        if (ch === "") return "";
-        // En modo canal unificado: si un repo no tiene esa rama de pruebas, caer limpiamente a main
-        if (root.branchesLoaded) {
-            var list = repoKey === "os"
-                ? root.availableOsBranches
-                : (repoKey === "qs" ? root.availableQsBranches : root.availableHyprBranches);
-            if (Array.isArray(list) && list.length > 0 && list.indexOf(ch) === -1) {
-                return "main";
-            }
-        }
-        return ch;
-    }
-
     function _buildBranchCliArgs() {
         var args = [];
-        var ob = _resolveTargetBranchFor("os");
-        var qb = _resolveTargetBranchFor("qs");
-        var hb = _resolveTargetBranchFor("hypr");
-        if (ob !== "") args.push("--os-branch=" + ob);
-        if (qb !== "") args.push("--qs-branch=" + qb);
-        if (hb !== "") args.push("--hypr-branch=" + hb);
+        if (root.customBranchesMode) {
+            var ob = (root.osBranchOverride || "").trim();
+            var qb = (root.qsBranchOverride || "").trim();
+            var hb = (root.hyprBranchOverride || "").trim();
+            if (ob !== "") args.push("--os-branch=" + ob);
+            if (qb !== "") args.push("--qs-branch=" + qb);
+            if (hb !== "") args.push("--hypr-branch=" + hb);
+        } else {
+            var ch = (root.channelBranch || "").trim();
+            if (ch !== "") args.push("--channel=" + ch);
+        }
         return args;
     }
 
@@ -251,6 +237,8 @@ Singleton {
         _assign("offline", !!data.offline);
         _assign("lastError", data.error ? String(data.error) : "");
         _assign("lastCheckedAt", data.checkedAt ? String(data.checkedAt) : "");
+        _assign("hasRollback", !!data.hasRollback);
+        _assign("lastBackupAt", data.lastBackupAt ? String(data.lastBackupAt) : "");
         _assign("hasChecked", true);
 
         if (data.os && typeof data.os === "object") {
@@ -442,6 +430,15 @@ Singleton {
         var bArgs = _buildBranchCliArgs();
         for (var i = 0; i < bArgs.length; i++) args.push(bArgs[i]);
         Quickshell.execDetached(args);
+    }
+
+    function launchRollbackTerminal() {
+        var updScript = ConfigIO.shellDir + "/scripts/cli/criperto-update";
+        var openTerm = ConfigIO.shellDir + "/scripts/lib/open-terminal.sh";
+        Quickshell.execDetached([
+            "bash", openTerm, "--",
+            "bash", updScript, "--rollback", "--pause-on-exit"
+        ]);
     }
 
     Timer {

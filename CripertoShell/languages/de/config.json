@@ -1899,6 +1899,11 @@
     "branch_auto": "Installiertem Branch folgen",
     "branch_stable": "Stabil",
     "opt_custom_branches": "Branch pro Repository wählen",
-    "opt_custom_branches_desc": "Unabhängige Test-Branches für CripertoShell, Hyprland und CripertoOS festlegen"
+    "opt_custom_branches_desc": "Unabhängige Test-Branches für CripertoShell, Hyprland und CripertoOS festlegen",
+    "label_missing_bins": "Fehlende erforderliche Binärdateien",
+    "branch_mixed": "gemischt",
+    "rollback_title": "Vorherige Sicherung wiederherstellen",
+    "rollback_desc": "Letztes Update mithilfe der gespeicherten Sicherung ({date}) rückgängig machen",
+    "btn_rollback": "Zurücksetzen"
   }
 }

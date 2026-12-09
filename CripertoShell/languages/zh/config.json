@@ -1899,6 +1899,11 @@
     "branch_auto": "跟随当前安装分支",
     "branch_stable": "稳定版",
     "opt_custom_branches": "按仓库单独选择分支",
-    "opt_custom_branches_desc": "为 CripertoShell、Hyprland 和 CripertoOS 分别设置测试分支"
+    "opt_custom_branches_desc": "为 CripertoShell、Hyprland 和 CripertoOS 分别设置测试分支",
+    "label_missing_bins": "缺少必需的可执行文件",
+    "branch_mixed": "混合",
+    "rollback_title": "恢复先前的更新备份",
+    "rollback_desc": "使用已保存的快照（{date}）回退上次更新",
+    "btn_rollback": "回退"
   }
 }
