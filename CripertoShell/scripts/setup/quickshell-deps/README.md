@@ -29,6 +29,7 @@ paru -Bi --needed .
 
 ## Notas
 
-- Los paquetes en `depends=` se instalan como dependencias de `quickshell-deps`
-- Mientras `quickshell-deps` esté instalado, ninguno se considera huérfano
-- Si eliminás `quickshell-deps`, todos se marcarán como huérfanos y podés limpiarlos
+- Los paquetes núcleo en `depends=` se instalan y protegen como dependencias de `quickshell-deps`
+- Mientras `quickshell-deps` esté instalado, ninguna dependencia núcleo se marca como huérfana ni se elimina con `pacman -Qtdq`
+- Las apps elegibles / reemplazables vía XDG o **Welcome** (`nautilus`, `kitty`, `xdg-desktop-portal-gtk`) viven en `optdepends=` para que puedas cambiar de explorador, terminal o portal sin bloquear `pacman -R`
+- Si eliminás `quickshell-deps`, sus dependencias se evaluarán como huérfanos normalmente

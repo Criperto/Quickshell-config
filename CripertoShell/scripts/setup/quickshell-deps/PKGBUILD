@@ -1,8 +1,8 @@
 # Maintainer: Criperto
 pkgname=quickshell-deps
 pkgver=1.0
-pkgrel=9
-pkgdesc="Meta-paquete con todas las dependencias de CripertoShell (Quickshell + Hyprland + Matugen)"
+pkgrel=10
+pkgdesc="Meta-paquete núcleo de CripertoShell (protege dependencias base sin bloquear apps XDG/Welcome reemplazables)"
 arch=('any')
 url="https://github.com/Criperto/Quickshell-config"
 license=('GPL-3.0-or-later')
@@ -21,7 +21,6 @@ depends=(
   'archlinux-xdg-menu'
   'xdg-desktop-portal'
   'xdg-desktop-portal-hyprland'
-  'xdg-desktop-portal-gtk'
   'pam'
   'polkit-kde-agent'
 
@@ -61,10 +60,8 @@ depends=(
   'gpu-screen-recorder'
   'wf-recorder'
   'libqalculate'
-  'kitty'
   'fastfetch'
   'bottom'
-  'nautilus'
   'swayimg'
   'jq'
   'qrencode'
@@ -75,6 +72,9 @@ depends=(
   'python'
 )
 optdepends=(
+  'nautilus: explorador de archivos por defecto (reemplazable vía Welcome: dolphin, thunar, nemo, pcmanfm, yazi, etc.)'
+  'kitty: terminal por defecto (reemplazable vía Welcome: foot, wezterm, alacritty, ghostty)'
+  'xdg-desktop-portal-gtk: backend portal XDG GTK (reemplazable por xdg-desktop-portal-kde o -termfilechooser según app)'
   'criperto-notes: editor de notas integrado de CripertoOS'
   'nvidia-utils: estadísticas de GPU NVIDIA en el panel de sistema'
 )

@@ -1899,6 +1899,11 @@
     "branch_auto": "Follow installed branch",
     "branch_stable": "Stable",
     "opt_custom_branches": "Choose branch per repository",
-    "opt_custom_branches_desc": "Set independent testing branches for CripertoShell, Hyprland and CripertoOS"
+    "opt_custom_branches_desc": "Set independent testing branches for CripertoShell, Hyprland and CripertoOS",
+    "label_missing_bins": "Missing required binaries",
+    "branch_mixed": "mixed",
+    "rollback_title": "Restore previous update backup",
+    "rollback_desc": "Revert the last update using saved snapshot ({date})",
+    "btn_rollback": "Revert"
   }
 }

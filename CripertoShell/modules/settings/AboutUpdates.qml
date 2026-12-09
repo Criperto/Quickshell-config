@@ -2,7 +2,7 @@
 //
 // Estética alineada con todos los submenús de Settings:
 // sin subfondo ni banners, botones con esquema Theme.accent, indicador único de carga
-// (sin íconos duplicados girando), desglose condicional y selector de rama/beta.
+// (sin íconos duplicados girando), desglose condicional, rollback y selector de ramas activas.
 
 import "."
 import CripertoShell 1.0
@@ -13,6 +13,8 @@ import QtQuick.Layouts
 
 Item {
     id: root
+
+    property var _pendingScrollTarget: null
 
     readonly property bool hasPendingPackages: UpdateState.installMissingPackages && UpdateState.missingPkgsCount > 0
     readonly property bool hasPendingDots: UpdateState.includeOptionalDots && UpdateState.dotsOutdatedCount > 0
@@ -28,8 +30,10 @@ Item {
         hasPendingDots
 
     readonly property bool hasProtectedChanges:
-        (UpdateState.qsDirty && UpdateState.qsIsGitDev) ||
-        (UpdateState.hyprDirty && UpdateState.hyprIsGitDev)
+        UpdateState.hasChecked &&
+        !UpdateState.checking &&
+        ((UpdateState.qsDirty && UpdateState.qsIsGitDev) ||
+         (UpdateState.hyprDirty && UpdateState.hyprIsGitDev))
 
     readonly property string statusMode: {
         if (UpdateState.checking) return "checking";
@@ -177,6 +181,15 @@ Item {
             });
         }
 
+        if (UpdateState.missingBins && UpdateState.missingBins.length > 0 && !root.hasPendingPackages) {
+            items.push({
+                "label": I18n.t("config.updates.label_missing_bins", "Missing required binaries"),
+                "badge": String(UpdateState.missingBins.length),
+                "detail": UpdateState.missingBins.join(", "),
+                "warn": true
+            });
+        }
+
         if (root.hasPendingPackages) {
             items.push({
                 "label": I18n.t("config.updates.label_missing_pkgs", "Missing / new packages"),
@@ -213,6 +226,14 @@ Item {
         return hh + ":" + mm;
     }
 
+    function _formatBackupLabel(raw) {
+        if (!raw) return "";
+        // Convierte "20261209_191522" en "2026-12-09 19:15"
+        var m = String(raw).match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})$/);
+        if (m) return m[1] + "-" + m[2] + "-" + m[3] + " " + m[4] + ":" + m[5];
+        return String(raw);
+    }
+
     function _formatMissingList() {
         var all = [];
         var pac = UpdateState.missingPacmanPkgs || [];
@@ -228,7 +249,15 @@ Item {
         return all.join(", ");
     }
 
-    function _buildBranchOptions(branchList, currentActive, includeAuto) {
+    function _unifiedInstalledLabel() {
+        var q = UpdateState.qsActiveBranch || "main";
+        var h = UpdateState.hyprActiveBranch || "main";
+        var o = UpdateState.osActiveBranch || "main";
+        if (q === h && h === o) return q;
+        return I18n.t("config.updates.branch_mixed", "mixed");
+    }
+
+    function _buildBranchOptions(branchList, currentActive, currentSelected, includeAuto) {
         var seen = {};
         var opts = [];
         if (includeAuto) {
@@ -248,11 +277,15 @@ Item {
             opts.push({ "value": name, "label": lbl });
         };
         addBranch("main");
-        if (currentActive) addBranch(currentActive);
         if (Array.isArray(branchList)) {
             for (var i = 0; i < branchList.length; i++) {
                 addBranch(String(branchList[i] || ""));
             }
+        }
+        // Conservar visible la rama actualmente instalada o seleccionada aunque haya envejecido
+        if (currentSelected) addBranch(currentSelected);
+        if (currentActive && currentActive !== I18n.t("config.updates.branch_mixed", "mixed")) {
+            addBranch(currentActive);
         }
         return opts;
     }
@@ -268,6 +301,45 @@ Item {
         return parts.join("  |  ");
     }
 
+    function _scheduleEnsureVisible(item) {
+        if (!item) return;
+        root._pendingScrollTarget = item;
+        comboScrollTimer.interval = (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 195 : 20;
+        comboScrollTimer.restart();
+    }
+
+    function _applyEnsureVisible() {
+        var item = root._pendingScrollTarget;
+        root._pendingScrollTarget = null;
+        if (!item || !item.visible) return;
+        var pos = item.mapToItem(col, 0, 0);
+        var bottom = pos.y + item.height + 12;
+        var maxY = Math.max(0, scroll.contentHeight - scroll.height);
+        if (bottom > scroll.contentY + scroll.height) {
+            var targetY = Math.min(maxY, Math.max(0, bottom - scroll.height));
+            if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                comboScrollAnim.to = targetY;
+                comboScrollAnim.restart();
+            } else {
+                scroll.contentY = targetY;
+            }
+        }
+    }
+
+    Timer {
+        id: comboScrollTimer
+        repeat: false
+        onTriggered: root._applyEnsureVisible()
+    }
+
+    NumberAnimation {
+        id: comboScrollAnim
+        target: scroll
+        property: "contentY"
+        duration: 150
+        easing.type: Easing.OutCubic
+    }
+
     Component.onCompleted: {
         if (!UpdateState.hasChecked && !UpdateState.checking) {
             UpdateState.checkUpdates(false);
@@ -275,6 +347,11 @@ Item {
         if (!UpdateState.branchesLoaded && !UpdateState.loadingBranches) {
             UpdateState.fetchAvailableBranches();
         }
+    }
+
+    Component.onDestruction: {
+        comboScrollTimer.stop();
+        comboScrollAnim.stop();
     }
 
     Flickable {
@@ -381,7 +458,7 @@ Item {
                 // Desglose compacto únicamente cuando hay elementos pendientes o avisos concretos
                 ColumnLayout {
                     Layout.fillWidth: true
-                    visible: root.pendingBreakdown.length > 0 || root.hasProtectedChanges || root.hasDepsMetaSyncNeeded
+                    visible: root.pendingBreakdown.length > 0 || root.hasProtectedChanges || (root.hasDepsMetaSyncNeeded && UpdateState.hasChecked && !UpdateState.checking)
                     spacing: 8
 
                     Repeater {
@@ -615,6 +692,19 @@ Item {
                         onToggled: UpdateState.syncSystemWide = !UpdateState.syncSystemWide
                     }
                 }
+
+                SettingsRow {
+                    visible: UpdateState.hasRollback
+                    title: I18n.t("config.updates.rollback_title", "Restore previous update backup")
+                    comment: I18n.t("config.updates.rollback_desc", "Revert the last update using saved snapshot ({date})").replace("{date}", root._formatBackupLabel(UpdateState.lastBackupAt))
+                    SettingsActionButton {
+                        text: I18n.t("config.updates.btn_rollback", "Revert")
+                        iconSource: Theme.iconsPath + "refresh.svg"
+                        btnColor: Theme.accent
+                        active: !UpdateState.checking
+                        onClicked: UpdateState.launchRollbackTerminal()
+                    }
+                }
             }
 
             Rectangle {
@@ -623,7 +713,7 @@ Item {
                 color: Theme.borderSubtle
             }
 
-            // Canal / Ramas de prueba (betas)
+            // Canal / Ramas activas de prueba (betas)
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -639,6 +729,7 @@ Item {
                 }
 
                 SettingsComboBox {
+                    id: unifiedBranchCombo
                     visible: !UpdateState.customBranchesMode
                     title: I18n.t("config.updates.branch_channel_label", "Target branch")
                     comment: I18n.t("config.updates.branch_channel_desc", "Switch to a beta or feature branch to test changes; repos without that branch stay on main.")
@@ -646,9 +737,11 @@ Item {
                     active: !UpdateState.checking
                     options: root._buildBranchOptions(
                         UpdateState.availableAllBranches,
-                        UpdateState.qsActiveBranch,
+                        root._unifiedInstalledLabel(),
+                        UpdateState.channelBranch,
                         true
                     )
+                    onMenuOpenChanged: if (menuOpen) root._scheduleEnsureVisible(unifiedBranchCombo)
                     onSelected: value => UpdateState.selectUnifiedBranch(String(value))
                 }
 
@@ -670,38 +763,47 @@ Item {
                     spacing: 8
 
                     SettingsComboBox {
+                        id: qsBranchCombo
                         title: "CripertoShell"
                         currentValue: UpdateState.qsBranchOverride
                         active: !UpdateState.checking
                         options: root._buildBranchOptions(
                             UpdateState.availableQsBranches,
                             UpdateState.qsActiveBranch,
+                            UpdateState.qsBranchOverride,
                             true
                         )
+                        onMenuOpenChanged: if (menuOpen) root._scheduleEnsureVisible(qsBranchCombo)
                         onSelected: value => UpdateState.selectRepoBranch("qs", String(value))
                     }
 
                     SettingsComboBox {
+                        id: hyprBranchCombo
                         title: "Hyprland"
                         currentValue: UpdateState.hyprBranchOverride
                         active: !UpdateState.checking
                         options: root._buildBranchOptions(
                             UpdateState.availableHyprBranches,
                             UpdateState.hyprActiveBranch,
+                            UpdateState.hyprBranchOverride,
                             true
                         )
+                        onMenuOpenChanged: if (menuOpen) root._scheduleEnsureVisible(hyprBranchCombo)
                         onSelected: value => UpdateState.selectRepoBranch("hypr", String(value))
                     }
 
                     SettingsComboBox {
+                        id: osBranchCombo
                         title: "CripertoOS"
                         currentValue: UpdateState.osBranchOverride
                         active: !UpdateState.checking
                         options: root._buildBranchOptions(
                             UpdateState.availableOsBranches,
                             UpdateState.osActiveBranch,
+                            UpdateState.osBranchOverride,
                             true
                         )
+                        onMenuOpenChanged: if (menuOpen) root._scheduleEnsureVisible(osBranchCombo)
                         onSelected: value => UpdateState.selectRepoBranch("os", String(value))
                     }
                 }

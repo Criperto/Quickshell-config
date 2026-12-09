@@ -1899,6 +1899,11 @@
     "branch_auto": "Theo nhánh đang cài",
     "branch_stable": "Ổn định",
     "opt_custom_branches": "Chọn nhánh riêng theo từng kho",
-    "opt_custom_branches_desc": "Đặt nhánh thử nghiệm độc lập cho CripertoShell, Hyprland và CripertoOS"
+    "opt_custom_branches_desc": "Đặt nhánh thử nghiệm độc lập cho CripertoShell, Hyprland và CripertoOS",
+    "label_missing_bins": "Thiếu tệp nhị phân bắt buộc",
+    "branch_mixed": "hỗn hợp",
+    "rollback_title": "Khôi phục bản sao lưu cập nhật trước",
+    "rollback_desc": "Hoàn tác bản cập nhật gần nhất từ bản chụp đã lưu ({date})",
+    "btn_rollback": "Hoàn tác"
   }
 }

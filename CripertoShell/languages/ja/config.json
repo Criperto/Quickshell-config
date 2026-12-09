@@ -1899,6 +1899,11 @@
     "branch_auto": "現在のブランチに追従",
     "branch_stable": "安定版",
     "opt_custom_branches": "リポジトリごとにブランチを指定",
-    "opt_custom_branches_desc": "CripertoShell・Hyprland・CripertoOS ごとに個別のテストブランチを設定します"
+    "opt_custom_branches_desc": "CripertoShell・Hyprland・CripertoOS ごとに個別のテストブランチを設定します",
+    "label_missing_bins": "必須バイナリが不足しています",
+    "branch_mixed": "混在",
+    "rollback_title": "前回の更新バックアップを復元",
+    "rollback_desc": "保存されたスナップショット ({date}) を使って直前の更新を元に戻します",
+    "btn_rollback": "元に戻す"
   }
 }

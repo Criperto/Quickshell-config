@@ -1899,6 +1899,11 @@
     "branch_auto": "Следовать установленной ветке",
     "branch_stable": "Стабильная",
     "opt_custom_branches": "Выбрать ветку для каждого репозитория",
-    "opt_custom_branches_desc": "Задать отдельные тестовые ветки для CripertoShell, Hyprland и CripertoOS"
+    "opt_custom_branches_desc": "Задать отдельные тестовые ветки для CripertoShell, Hyprland и CripertoOS",
+    "label_missing_bins": "Отсутствуют необходимые бинарные файлы",
+    "branch_mixed": "смешано",
+    "rollback_title": "Восстановить резервную копию",
+    "rollback_desc": "Откатить последнее обновление из сохранённого снимка ({date})",
+    "btn_rollback": "Откатить"
   }
 }
