@@ -1882,6 +1882,23 @@
     "state_available_desc": "已有新更改可在终端中查看并安装。",
     "state_uptodate_desc": "CripertoShell、Hyprland 与基础配置均为最新。",
     "state_idle_desc": "检查是否有待应用的更新。",
-    "checked_at": "检查于 {time}"
+    "checked_at": "检查于 {time}",
+    "state_branch_missing_title": "未找到所选分支",
+    "state_branch_missing_desc": "所选分支之一在远程已不存在。请切回 main 或选择其他分支。",
+    "state_repair_title": "检测到完整性问题",
+    "state_repair_desc": "部分核心文件或可执行文件缺失或损坏。请在终端中运行修复以安全还原。",
+    "label_broken_files": "缺失或损坏的核心文件",
+    "label_lua_errors": "本地覆盖文件中的 Lua 语法错误",
+    "label_missing_pkgs": "缺失 / 新增软件包",
+    "deps_meta_pending": "下次更新时将同步 quickshell-deps 元软件包，以防止孤立包清理误删必需依赖。",
+    "btn_repair": "在终端中修复",
+    "btn_back_main": "返回 main",
+    "branches_header": "更新分支（测试 / Beta）",
+    "branch_channel_label": "目标分支",
+    "branch_channel_desc": "切换至测试或 Beta 分支以体验新更改；不含该分支的仓库将保持在 main。",
+    "branch_auto": "跟随当前安装分支",
+    "branch_stable": "稳定版",
+    "opt_custom_branches": "按仓库单独选择分支",
+    "opt_custom_branches_desc": "为 CripertoShell、Hyprland 和 CripertoOS 分别设置测试分支"
   }
 }

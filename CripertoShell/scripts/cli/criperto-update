@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# criperto-update — Wrapper CLI para verificar o ejecutar actualizaciones de CripertoOS.
+# criperto-update — Wrapper CLI para verificar, cambiar rama, reparar o ejecutar actualizaciones de CripertoOS.
 # Enlazado automáticamente a ~/.local/bin/criperto-update por post-update.sh y setup.sh.
 
 SCRIPT_PATH="$(realpath -m "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")"
@@ -18,13 +18,36 @@ OS_REPO_DEFAULT="${CRIPERTO_OS_REPO:-https://github.com/Criperto/CripertoShell.g
 
 check_only=0
 wants_json=0
+explicit_os_branch=""
+
+prev_flag=""
 for arg in "$@"; do
+    if [[ -n "$prev_flag" ]]; then
+        case "$prev_flag" in
+            --os-branch|--branch) explicit_os_branch="$arg" ;;
+        esac
+        prev_flag=""
+        continue
+    fi
     case "$arg" in
-        --check-updates|--check) check_only=1 ;;
-        --json)                  wants_json=1 ;;
-        -h|--help)               check_only=1 ;;
+        --check-updates|--check|--list-branches) check_only=1 ;;
+        --rollback)                              check_only=1 ;;
+        --json)                                  wants_json=1 ;;
+        -h|--help)                               check_only=1 ;;
+        --os-branch=*)                           explicit_os_branch="${arg#*=}" ;;
+        --branch=*)                              [[ -z "$explicit_os_branch" ]] && explicit_os_branch="${arg#*=}" ;;
+        --os-branch|--branch)                    prev_flag="$arg" ;;
     esac
 done
+
+_json_escape() {
+    local s="${1:-}"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"
+    s="${s//$'\r'/}"
+    printf '%s' "$s"
+}
 
 _is_valid_os_dir() {
     local d="${1:-}"
@@ -32,9 +55,13 @@ _is_valid_os_dir() {
 }
 
 _resolve_os_branch() {
+    if [[ -n "$explicit_os_branch" ]]; then
+        printf '%s\n' "$explicit_os_branch"
+        return 0
+    fi
     if [[ -r "$REPOS_STATE" ]]; then
         local b=""
-        b="$(awk -F'=' '/^OS_BRANCH=/{print $2; exit}' "$REPOS_STATE" 2>/dev/null | tr -d '"' || true)"
+        b="$(awk -F'=' '/^OS_BRANCH=/{print $2; exit}' "$REPOS_STATE" 2>/dev/null | tr -d '"\r' || true)"
         [[ -n "$b" ]] && { printf '%s\n' "$b"; return 0; }
     fi
     if [[ -n "${REPO_BRANCH:-}" ]]; then
@@ -52,7 +79,7 @@ _resolve_os_branch() {
 _resolve_os_repo() {
     if [[ -r "$REPOS_STATE" ]]; then
         local u=""
-        u="$(awk -F'=' '/^OS_REPO=/{print $2; exit}' "$REPOS_STATE" 2>/dev/null | tr -d '"' || true)"
+        u="$(awk -F'=' '/^OS_REPO=/{print $2; exit}' "$REPOS_STATE" 2>/dev/null | tr -d '"\r' || true)"
         [[ -n "$u" ]] && { printf '%s\n' "$u"; return 0; }
     fi
     printf '%s\n' "$OS_REPO_DEFAULT"
@@ -65,7 +92,7 @@ _pick_os_dir() {
     fi
     if [[ -r "$INSTALLER_PTR" ]]; then
         local saved=""
-        saved="$(head -n1 "$INSTALLER_PTR" 2>/dev/null || true)"
+        saved="$(head -n1 "$INSTALLER_PTR" 2>/dev/null | tr -d '\r' || true)"
         if _is_valid_os_dir "$saved"; then
             printf '%s\n' "$saved"
             return 0
@@ -129,7 +156,7 @@ fi
 if [[ -z "$OS_DIR" ]]; then
     msg="CripertoOS updater (10_update.sh) unavailable for branch $(_resolve_os_branch)."
     if [[ "$wants_json" -eq 1 ]]; then
-        printf '{"skippedReload":false,"hasUpdates":false,"totalUpdatesCount":0,"offline":true,"error":"%s"}\n' "$msg"
+        printf '{"skippedReload":false,"hasUpdates":false,"totalUpdatesCount":0,"offline":true,"error":"%s"}\n' "$(_json_escape "$msg")"
         exit 0
     fi
     echo "Error: $msg" >&2

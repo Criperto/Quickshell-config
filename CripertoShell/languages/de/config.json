@@ -1882,6 +1882,23 @@
     "state_available_desc": "Neue Änderungen können im Terminal geprüft und installiert werden.",
     "state_uptodate_desc": "CripertoShell, Hyprland und die Basiskonfiguration sind aktuell.",
     "state_idle_desc": "Prüfe, ob ausstehende Updates verfügbar sind.",
-    "checked_at": "Geprüft {time}"
+    "checked_at": "Geprüft {time}",
+    "state_branch_missing_title": "Ausgewählter Branch nicht gefunden",
+    "state_branch_missing_desc": "Einer der ausgewählten Branches existiert nicht mehr auf dem Server. Wechsle zurück zu main oder wähle einen anderen Branch.",
+    "state_repair_title": "Integritätsprobleme erkannt",
+    "state_repair_desc": "Wichtige Basisdateien oder Binärdateien fehlen oder sind beschädigt. Führe eine Reparatur im Terminal aus.",
+    "label_broken_files": "Fehlende oder beschädigte Basisdateien",
+    "label_lua_errors": "Lua-Syntaxfehler in lokalen Overrides",
+    "label_missing_pkgs": "Fehlende / neue Pakete",
+    "deps_meta_pending": "Das Meta-Paket quickshell-deps wird beim nächsten Update synchronisiert, um Abhängigkeiten vor Waisen-Bereinigung zu schützen.",
+    "btn_repair": "Im Terminal reparieren",
+    "btn_back_main": "Zurück zu main",
+    "branches_header": "Update-Branch (Tests / Betas)",
+    "branch_channel_label": "Ziel-Branch",
+    "branch_channel_desc": "Wechsle für Tests auf einen Beta-Branch; Repos ohne diesen Branch bleiben auf main.",
+    "branch_auto": "Installiertem Branch folgen",
+    "branch_stable": "Stabil",
+    "opt_custom_branches": "Branch pro Repository wählen",
+    "opt_custom_branches_desc": "Unabhängige Test-Branches für CripertoShell, Hyprland und CripertoOS festlegen"
   }
 }

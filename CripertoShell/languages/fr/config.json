@@ -1882,6 +1882,23 @@
     "state_available_desc": "Des modifications sont prêtes à être installées dans le terminal.",
     "state_uptodate_desc": "CripertoShell, Hyprland et votre configuration de base sont à jour.",
     "state_idle_desc": "Vérifiez s'il existe des mises à jour en attente.",
-    "checked_at": "Vérifié {time}"
+    "checked_at": "Vérifié {time}",
+    "state_branch_missing_title": "Branche sélectionnée introuvable",
+    "state_branch_missing_desc": "L'une des branches choisies n'existe plus sur le dépôt distant. Revenez sur main ou choisissez une autre branche.",
+    "state_repair_title": "Problèmes d'intégrité détectés",
+    "state_repair_desc": "Des fichiers essentiels ou binaires manquent ou sont endommagés. Lancez la réparation dans le terminal.",
+    "label_broken_files": "Fichiers essentiels manquants ou endommagés",
+    "label_lua_errors": "Erreurs de syntaxe Lua dans vos surcharges locales",
+    "label_missing_pkgs": "Paquets manquants / nouveaux",
+    "deps_meta_pending": "Le méta-paquet quickshell-deps sera synchronisé à la prochaine mise à jour pour protéger les dépendances des orphelins.",
+    "btn_repair": "Réparer dans le terminal",
+    "btn_back_main": "Revenir à main",
+    "branches_header": "Branche de mise à jour (tests / bêtas)",
+    "branch_channel_label": "Branche cible",
+    "branch_channel_desc": "Passez sur une branche bêta pour tester les nouveautés ; les dépôts sans cette branche restent sur main.",
+    "branch_auto": "Suivre la branche installée",
+    "branch_stable": "Stable",
+    "opt_custom_branches": "Choisir une branche par dépôt",
+    "opt_custom_branches_desc": "Définir des branches de test indépendantes pour CripertoShell, Hyprland et CripertoOS"
   }
 }
