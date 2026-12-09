@@ -1869,6 +1869,18 @@
     "notif_action": "",
     "error_empty": "",
     "error_parse": "",
-    "error_exec": ""
+    "error_exec": "",
+    "state_checking_title": "Checking for updates...",
+    "state_error_title": "Couldn't check for updates",
+    "state_offline_title": "No internet connection",
+    "state_available_title": "Updates available",
+    "state_uptodate_title": "You're up to date",
+    "state_idle_title": "Ready to check",
+    "state_checking_desc": "Checking CripertoShell, Hyprland and packages...",
+    "state_offline_desc": "Check your network connection and try again.",
+    "state_available_desc": "New changes are ready to review and install in terminal.",
+    "state_uptodate_desc": "CripertoShell, Hyprland and your base setup are current.",
+    "state_idle_desc": "Check if there are pending updates to apply.",
+    "checked_at": "Checked {time}"
   }
 }

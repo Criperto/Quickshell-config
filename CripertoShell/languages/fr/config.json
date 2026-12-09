@@ -1870,6 +1870,18 @@
     "notif_action": "Ouvrir les mises à jour",
     "error_empty": "Réponse vide lors de la vérification.",
     "error_parse": "Impossible de lire l'état des mises à jour.",
-    "error_exec": "Échec de la vérification (code {code})."
+    "error_exec": "Échec de la vérification (code {code}).",
+    "state_checking_title": "Recherche de mises à jour...",
+    "state_error_title": "Vérification impossible",
+    "state_offline_title": "Aucune connexion Internet",
+    "state_available_title": "Mises à jour disponibles",
+    "state_uptodate_title": "Votre système est à jour",
+    "state_idle_title": "Prêt à vérifier",
+    "state_checking_desc": "Vérification de CripertoShell, Hyprland et des paquets...",
+    "state_offline_desc": "Vérifiez votre connexion réseau et réessayez.",
+    "state_available_desc": "Des modifications sont prêtes à être installées dans le terminal.",
+    "state_uptodate_desc": "CripertoShell, Hyprland et votre configuration de base sont à jour.",
+    "state_idle_desc": "Vérifiez s'il existe des mises à jour en attente.",
+    "checked_at": "Vérifié {time}"
   }
 }

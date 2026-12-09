@@ -1870,6 +1870,18 @@
     "notif_action": "Updates öffnen",
     "error_empty": "Leere Antwort beim Prüfen auf Updates.",
     "error_parse": "Update-Antwort konnte nicht gelesen werden.",
-    "error_exec": "Update-Prüfung fehlgeschlagen (Code {code})."
+    "error_exec": "Update-Prüfung fehlgeschlagen (Code {code}).",
+    "state_checking_title": "Suche nach Updates...",
+    "state_error_title": "Prüfung fehlgeschlagen",
+    "state_offline_title": "Keine Internetverbindung",
+    "state_available_title": "Updates verfügbar",
+    "state_uptodate_title": "Alles ist aktuell",
+    "state_idle_title": "Bereit zur Prüfung",
+    "state_checking_desc": "Prüfe CripertoShell, Hyprland und Pakete...",
+    "state_offline_desc": "Prüfe deine Netzwerkverbindung und versuche es erneut.",
+    "state_available_desc": "Neue Änderungen können im Terminal geprüft und installiert werden.",
+    "state_uptodate_desc": "CripertoShell, Hyprland und die Basiskonfiguration sind aktuell.",
+    "state_idle_desc": "Prüfe, ob ausstehende Updates verfügbar sind.",
+    "checked_at": "Geprüft {time}"
   }
 }

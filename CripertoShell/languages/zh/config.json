@@ -1870,6 +1870,18 @@
     "notif_action": "打开更新界面",
     "error_empty": "检查更新时返回结果为空。",
     "error_parse": "无法解析更新状态信息。",
-    "error_exec": "检查更新失败（退出码 {code}）。"
+    "error_exec": "检查更新失败（退出码 {code}）。",
+    "state_checking_title": "正在检查更新...",
+    "state_error_title": "无法检查更新",
+    "state_offline_title": "无网络连接",
+    "state_available_title": "有可用更新",
+    "state_uptodate_title": "已是最新状态",
+    "state_idle_title": "准备检查",
+    "state_checking_desc": "正在检查 CripertoShell、Hyprland 和软件包...",
+    "state_offline_desc": "请检查网络连接后重试。",
+    "state_available_desc": "已有新更改可在终端中查看并安装。",
+    "state_uptodate_desc": "CripertoShell、Hyprland 与基础配置均为最新。",
+    "state_idle_desc": "检查是否有待应用的更新。",
+    "checked_at": "检查于 {time}"
   }
 }
