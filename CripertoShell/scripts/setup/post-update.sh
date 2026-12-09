@@ -7,6 +7,7 @@ set -euo pipefail
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 XDG_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
+XDG_STATE="${XDG_STATE_HOME:-$HOME/.local/state}"
 
 REFRESH_THEMES=0
 POSITIONAL=()
@@ -23,6 +24,8 @@ DEFAULT_QS_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 QS_DIR="${1:-$DEFAULT_QS_DIR}"
 CFG_DIR="${2:-$XDG_CFG/cripertoshell}"
 LOCAL_BIN="$HOME/.local/bin"
+THEME_STATE_DIR="$XDG_STATE/criperto-os"
+THEME_CLEANUP_QUEUE="$THEME_STATE_DIR/pending-theme-cleanup"
 
 mkdir -p "$CFG_DIR"
 
@@ -33,19 +36,83 @@ _link_rel() {
     link_dir="$(dirname "$link_path")"
     mkdir -p "$link_dir"
     rel_target="$(realpath -m --relative-to="$link_dir" "$target")"
-    rm -rf "$link_path"
+    rm -rf "$link_path" 2>/dev/null || true
     ln -sfn "$rel_target" "$link_path"
+}
+
+_hash_paths() {
+    local -a existing=()
+    local p
+    for p in "$@"; do
+        [[ -e "$p" ]] && existing+=("$p")
+    done
+    [[ "${#existing[@]}" -gt 0 ]] || return 0
+    find "${existing[@]}" -type f 2>/dev/null \
+        | LC_ALL=C sort \
+        | xargs -r sha256sum 2>/dev/null \
+        | sha256sum \
+        | awk '{print $1}'
+}
+
+_remove_dir_resilient() {
+    local target="$1"
+    [[ -e "$target" || -L "$target" ]] || return 0
+
+    if [[ -L "$target" ]]; then
+        rm -f "$target" 2>/dev/null && return 0
+    fi
+
+    chmod -R u+rwX "$target" 2>/dev/null || true
+    if rm -rf "$target" 2>/dev/null && [[ ! -e "$target" && ! -L "$target" ]]; then
+        return 0
+    fi
+
+    # Si adentro hay archivos con otro dueño (ej. invitado/root heredados), mover fuera de ruta sin fallar
+    local parent base trash
+    parent="$(dirname "$target")"
+    base="$(basename "$target")"
+    trash="$parent/.${base}.trash.$$"
+    if mv "$target" "$trash" 2>/dev/null; then
+        chmod -R u+rwX "$trash" 2>/dev/null || true
+        rm -rf "$trash" 2>/dev/null || true
+        if [[ -e "$trash" ]]; then
+            if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+                sudo -n rm -rf "$trash" 2>/dev/null || true
+            fi
+        fi
+        if [[ -e "$trash" ]]; then
+            mkdir -p "$THEME_STATE_DIR"
+            printf '%s\n' "$trash" >> "$THEME_CLEANUP_QUEUE"
+        fi
+        return 0
+    fi
+
+    return 1
+}
+
+_sync_mutable_template_if_needed() {
+    local src="$1"
+    local dst="$2"
+    local force="${3:-0}"
+    [[ -f "$src" ]] || return 1
+    mkdir -p "$(dirname "$dst")"
+    if [[ -L "$dst" || ! -f "$dst" || "$force" -eq 1 ]]; then
+        rm -f "$dst" 2>/dev/null || true
+        cp -f --no-preserve=ownership "$src" "$dst"
+        return 0
+    fi
+    return 1
 }
 
 # 1) Asegurar permisos de ejecución en scripts, CLI wrappers y polkit asksudo
 if [[ -d "$QS_DIR/scripts" ]]; then
-    find "$QS_DIR/scripts" -type f -name '*.sh' -exec chmod +x {} +
+    find "$QS_DIR/scripts" -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
     if [[ -d "$QS_DIR/scripts/cli" ]]; then
-        find "$QS_DIR/scripts/cli" -maxdepth 1 -type f -exec chmod +x {} +
+        find "$QS_DIR/scripts/cli" -maxdepth 1 -type f -exec chmod +x {} + 2>/dev/null || true
     fi
 fi
 if [[ -f "$QS_DIR/modules/polkit/asksudo" ]]; then
-    chmod +x "$QS_DIR/modules/polkit/asksudo"
+    chmod +x "$QS_DIR/modules/polkit/asksudo" 2>/dev/null || true
 fi
 
 # 2) Enlazar TODOS los wrappers ejecutables de scripts/cli/* en ~/.local/bin/
@@ -105,7 +172,9 @@ if [[ -n "$helper_bin" ]]; then
     ln -sfn "$helper_bin" "$LOCAL_BIN/qs-helper"
 fi
 
-# 4) Refrescar symlinks GTK/Qt y copiar temas base si faltan en $XDG_DATA_HOME/themes/
+# 4) Sincronizar enlaces GTK/Qt + detectar cambios en temas/plantillas GTK y Qt por hash
+mkdir -p "$CARGO_CACHE_DIR" "$XDG_DATA/themes"
+
 if [[ -f "$QS_DIR/scripts/theme/gtk/gtk-pywal.sh" ]]; then
     _link_rel "$QS_DIR/scripts/theme/gtk/gtk-pywal.sh" "$XDG_CFG/matugen/postrun/gtk-pywal.sh"
 fi
@@ -116,24 +185,83 @@ if [[ -f "$QS_DIR/scripts/theme/qt/criperto-overrides.qss" ]]; then
     _link_rel "$QS_DIR/scripts/theme/qt/criperto-overrides.qss" "$XDG_CFG/qt5ct/qss/criperto-overrides.qss"
     _link_rel "$QS_DIR/scripts/theme/qt/criperto-overrides.qss" "$XDG_CFG/qt6ct/qss/criperto-overrides.qss"
 fi
+_link_rel "$XDG_CACHE/wal/pywal.kvconfig" "$XDG_CFG/Kvantum/pywal/pywal.kvconfig"
+_link_rel "$XDG_CACHE/wal/pywal.svg"      "$XDG_CFG/Kvantum/pywal/pywal.svg"
 
-mkdir -p "$XDG_DATA/themes"
+CUR_GTK_HASH="$(_hash_paths "$QS_DIR/scripts/theme/gtk" "$QS_DIR/scripts/theme/icons")"
+SAVED_GTK_HASH="$(cat "$CARGO_CACHE_DIR/.theme-gtk.sha256" 2>/dev/null || true)"
+CUR_QT_HASH="$(_hash_paths "$QS_DIR/scripts/theme/qt" "$QS_DIR/scripts/theme/apply-window-opacity.sh")"
+SAVED_QT_HASH="$(cat "$CARGO_CACHE_DIR/.theme-qt.sha256" 2>/dev/null || true)"
+
+GTK_SRC_CHANGED=0
+QT_SRC_CHANGED=0
+[[ -n "$CUR_GTK_HASH" && "$CUR_GTK_HASH" != "$SAVED_GTK_HASH" ]] && GTK_SRC_CHANGED=1
+[[ -n "$CUR_QT_HASH"  && "$CUR_QT_HASH"  != "$SAVED_QT_HASH"  ]] && QT_SRC_CHANGED=1
+
+NEED_GTK_APPLY="$REFRESH_THEMES"
+NEED_QT_APPLY="$REFRESH_THEMES"
+NEED_MATUGEN_REGEN=0
+CUR_USER="$(id -un 2>/dev/null || true)"
+
 for theme_name in CripertoGTK CripertoBridge; do
     src_theme="$QS_DIR/scripts/theme/gtk/$theme_name"
     dst_theme="$XDG_DATA/themes/$theme_name"
-    if [[ -d "$src_theme" ]]; then
-        if [[ "$REFRESH_THEMES" -eq 1 || -L "$dst_theme" || ! -d "$dst_theme" ]]; then
-            rm -rf "$dst_theme"
-            cp -a "$src_theme" "$dst_theme"
+    [[ -d "$src_theme" ]] || continue
+
+    need_copy=0
+    if [[ "$REFRESH_THEMES" -eq 1 || "$GTK_SRC_CHANGED" -eq 1 || -L "$dst_theme" || ! -d "$dst_theme" ]]; then
+        need_copy=1
+    elif [[ -n "$CUR_USER" ]] && find "$dst_theme" -maxdepth 4 ! -user "$CUR_USER" -print -quit 2>/dev/null | grep -q .; then
+        # Auto-repara subdirectorios heredados con permisos/dueño incorrectos (ej. invitado/root)
+        need_copy=1
+    fi
+
+    if [[ "$need_copy" -eq 1 ]]; then
+        if _remove_dir_resilient "$dst_theme"; then
+            cp -a --no-preserve=ownership "$src_theme" "$dst_theme"
+            chmod -R u+rwX "$dst_theme" 2>/dev/null || true
             find "$dst_theme" -name 'assets' -type d -exec sh -c 'rm -f "$1/assets"' _ {} \; 2>/dev/null || true
+            [[ "$theme_name" == "CripertoGTK" ]] && NEED_GTK_APPLY=1
         fi
     fi
 done
 
-if [[ "$REFRESH_THEMES" -eq 1 && -s "$XDG_CACHE/wal/colors.json" ]]; then
-    [[ -x "$XDG_CFG/matugen/postrun/gtk-pywal.sh" ]] && "$XDG_CFG/matugen/postrun/gtk-pywal.sh" >/dev/null 2>&1 || true
-    [[ -x "$XDG_CFG/matugen/postrun/qt6ct-helium-pywal.sh" ]] && "$XDG_CFG/matugen/postrun/qt6ct-helium-pywal.sh" >/dev/null 2>&1 || true
+MATUGEN_TMPL_DIR="$XDG_CFG/matugen/templates"
+if _sync_mutable_template_if_needed "$QS_DIR/scripts/theme/gtk/gtk-wal-colors.css" "$MATUGEN_TMPL_DIR/gtk-wal-colors.css" "$((REFRESH_THEMES | GTK_SRC_CHANGED))"; then
+    NEED_GTK_APPLY=1
+    NEED_MATUGEN_REGEN=1
 fi
+if _sync_mutable_template_if_needed "$QS_DIR/scripts/theme/qt/pywal.kvconfig" "$MATUGEN_TMPL_DIR/pywal.kvconfig" "$((REFRESH_THEMES | QT_SRC_CHANGED))"; then
+    NEED_QT_APPLY=1
+    NEED_MATUGEN_REGEN=1
+fi
+if _sync_mutable_template_if_needed "$QS_DIR/scripts/theme/qt/pywal.svg" "$MATUGEN_TMPL_DIR/pywal.svg" "$((REFRESH_THEMES | QT_SRC_CHANGED))"; then
+    NEED_QT_APPLY=1
+    NEED_MATUGEN_REGEN=1
+fi
+[[ "$GTK_SRC_CHANGED" -eq 1 ]] && NEED_GTK_APPLY=1
+[[ "$QT_SRC_CHANGED"  -eq 1 ]] && NEED_QT_APPLY=1
+
+if [[ "$NEED_MATUGEN_REGEN" -eq 1 ]] \
+    && [[ -s "$XDG_CACHE/wal/matugen_colors.json" && -f "$XDG_CFG/matugen/config.toml" ]] \
+    && command -v matugen >/dev/null 2>&1; then
+    matugen json "$XDG_CACHE/wal/matugen_colors.json" -c "$XDG_CFG/matugen/config.toml" -q >/dev/null 2>&1 || true
+fi
+
+if [[ "$NEED_GTK_APPLY" -eq 1 && -s "$XDG_CACHE/wal/colors.json" && -f "$XDG_CFG/matugen/postrun/gtk-pywal.sh" ]]; then
+    bash "$XDG_CFG/matugen/postrun/gtk-pywal.sh" >/dev/null 2>&1 || true
+fi
+
+if [[ "$NEED_QT_APPLY" -eq 1 && -s "$XDG_CACHE/wal/colors.json" && -f "$XDG_CFG/matugen/postrun/qt6ct-helium-pywal.sh" ]]; then
+    bash "$XDG_CFG/matugen/postrun/qt6ct-helium-pywal.sh" >/dev/null 2>&1 || true
+fi
+
+if [[ ( "$NEED_GTK_APPLY" -eq 1 || "$NEED_QT_APPLY" -eq 1 ) && -f "$QS_DIR/scripts/theme/apply-window-opacity.sh" ]]; then
+    bash "$QS_DIR/scripts/theme/apply-window-opacity.sh" >/dev/null 2>&1 || true
+fi
+
+[[ -n "$CUR_GTK_HASH" ]] && printf '%s\n' "$CUR_GTK_HASH" > "$CARGO_CACHE_DIR/.theme-gtk.sha256"
+[[ -n "$CUR_QT_HASH"  ]] && printf '%s\n' "$CUR_QT_HASH"  > "$CARGO_CACHE_DIR/.theme-qt.sha256"
 
 # 5) Ejecutar migraciones ejecutables en scripts/migrations/*.sh
 if [[ -d "$QS_DIR/scripts/migrations" ]]; then
