@@ -1,7 +1,7 @@
 # Maintainer: Criperto
 pkgname=quickshell-deps
 pkgver=1.0
-pkgrel=10
+pkgrel=11
 pkgdesc="Meta-paquete núcleo de CripertoShell (protege dependencias base sin bloquear apps XDG/Welcome reemplazables)"
 arch=('any')
 url="https://github.com/Criperto/Quickshell-config"
@@ -22,7 +22,6 @@ depends=(
   'xdg-desktop-portal'
   'xdg-desktop-portal-hyprland'
   'pam'
-  'polkit-kde-agent'
 
   # Audio, Red, Bluetooth y Energía
   'pipewire'
