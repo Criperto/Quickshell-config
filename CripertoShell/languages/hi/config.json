@@ -1882,6 +1882,23 @@
     "state_available_desc": "टर्मिनल में समीक्षा और इंस्टॉल करने के लिए नए बदलाव तैयार हैं।",
     "state_uptodate_desc": "CripertoShell, Hyprland और आपकी मूल सेटिंग्स नवीनतम हैं।",
     "state_idle_desc": "देखें कि कोई लंबित अपडेट उपलब्ध है या नहीं।",
-    "checked_at": "{time} पर जांचा गया"
+    "checked_at": "{time} पर जांचा गया",
+    "state_branch_missing_title": "चयनित ब्रांच नहीं मिली",
+    "state_branch_missing_desc": "चुनी गई ब्रांच में से एक अब सर्वर पर मौजूद नहीं है। main पर वापस लौटें या दूसरी ब्रांच चुनें।",
+    "state_repair_title": "अखंडता समस्याएं पाई गईं",
+    "state_repair_desc": "कुछ मुख्य फ़ाइलें या बाइनरी गायब या क्षतिग्रस्त हैं। सुरक्षित रूप से ठीक करने के लिए टर्मिनल में रिपेयर चलाएं।",
+    "label_broken_files": "गायब या क्षतिग्रस्त मुख्य फ़ाइलें",
+    "label_lua_errors": "स्थानीय ओवरराइड में Lua सिंटैक्स त्रुटियां",
+    "label_missing_pkgs": "गायब / नए पैकेज",
+    "deps_meta_pending": "अगले अपडेट पर quickshell-deps मेटा-पैकेज सिंक होगा ताकि ऑर्फ़न क्लीनअप आवश्यक पैकेज न हटाए।",
+    "btn_repair": "टर्मिनल में रिपेयर करें",
+    "btn_back_main": "main पर वापस जाएं",
+    "branches_header": "अपडेट ब्रांच (टेस्टिंग / बीटा)",
+    "branch_channel_label": "लक्ष्य ब्रांच",
+    "branch_channel_desc": "बदलाव जांचने के लिए बीटा या टेस्ट ब्रांच चुनें; जिन रेपो में वह ब्रांच नहीं है वे main पर रहेंगे।",
+    "branch_auto": "इंस्टॉल की गई ब्रांच का पालन करें",
+    "branch_stable": "स्थिर",
+    "opt_custom_branches": "प्रत्येक रेपो के लिए अलग ब्रांच चुनें",
+    "opt_custom_branches_desc": "CripertoShell, Hyprland और CripertoOS के लिए स्वतंत्र टेस्टिंग ब्रांच सेट करें"
   }
 }

@@ -1,6 +1,6 @@
 pragma Singleton
-// UpdateState.qml — Estado unificado (SSOT) para verificación y disparo de
-// actualizaciones de CripertoOS / CripertoShell / Hyprland / paquetes / dotfiles.
+// UpdateState.qml — Estado unificado (SSOT) para verificación, selección de ramas
+// y ejecución de actualizaciones de CripertoOS / CripertoShell / Hyprland / paquetes / dotfiles.
 //
 // Lee y persiste sus opciones en $XDG_CONFIG_HOME/cripertoshell/updates.conf vía ConfigBinder.
 
@@ -17,6 +17,11 @@ Singleton {
     property bool includeOptionalDots: false
     property bool installMissingPackages: true
     property bool syncSystemWide: true
+    property string channelBranch: ""
+    property bool customBranchesMode: false
+    property string osBranchOverride: ""
+    property string qsBranchOverride: ""
+    property string hyprBranchOverride: ""
 
     readonly property var schema: [
         {
@@ -35,13 +40,43 @@ Singleton {
             "key": "installMissingPackages",
             "type": "bool",
             "default": true,
-            "comment": "Detectar e instalar paquetes nuevos faltantes de packages.txt"
+            "comment": "Detectar e instalar paquetes faltantes o nuevos de packages.txt"
         },
         {
             "key": "syncSystemWide",
             "type": "bool",
             "default": true,
             "comment": "Sincronizar /etc/skel y binarios compartidos (solo sudoers)"
+        },
+        {
+            "key": "channelBranch",
+            "type": "string",
+            "default": "",
+            "comment": "Rama objetivo unificada para actualizaciones/betas (vacío = rama actual)"
+        },
+        {
+            "key": "customBranchesMode",
+            "type": "bool",
+            "default": false,
+            "comment": "Permitir elegir ramas distintas por cada repositorio"
+        },
+        {
+            "key": "osBranchOverride",
+            "type": "string",
+            "default": "",
+            "comment": "Rama objetivo para CripertoOS (en modo ramas individuales)"
+        },
+        {
+            "key": "qsBranchOverride",
+            "type": "string",
+            "default": "",
+            "comment": "Rama objetivo para CripertoShell (en modo ramas individuales)"
+        },
+        {
+            "key": "hyprBranchOverride",
+            "type": "string",
+            "default": "",
+            "comment": "Rama objetivo para Hyprland-config (en modo ramas individuales)"
         }
     ]
 
@@ -62,6 +97,7 @@ Singleton {
 
     // CripertoOS
     property string osBranch: "main"
+    property string osActiveBranch: "main"
     property string osLocalCommit: ""
     property string osRemoteCommit: ""
     property int osBehind: 0
@@ -69,6 +105,7 @@ Singleton {
 
     // CripertoShell
     property string qsBranch: "main"
+    property string qsActiveBranch: "main"
     property string qsLocalCommit: ""
     property string qsRemoteCommit: ""
     property int qsBehind: 0
@@ -78,6 +115,7 @@ Singleton {
 
     // Hyprland-config
     property string hyprBranch: "main"
+    property string hyprActiveBranch: "main"
     property string hyprLocalCommit: ""
     property string hyprRemoteCommit: ""
     property int hyprBehind: 0
@@ -91,17 +129,46 @@ Singleton {
     property int dotsConflictCount: 0
     property var dotsChangedFiles: []
 
-    // Paquetes nuevos / criperto-notes
+    // Paquetes faltantes / nuevos / criperto-notes
     property var missingPacmanPkgs: []
     property var missingAurPkgs: []
     property string notesLocalVersion: ""
     property string notesRemoteVersion: ""
     property bool notesUpdateAvailable: false
 
+    // Integridad local y meta-paquete quickshell-deps
+    property var brokenFiles: []
+    property var luaErrors: []
+    property var missingBins: []
+    property string depsMetaStatus: "unknown"
+
+    // Ramas remotas detectadas para testing/betas
+    property bool loadingBranches: false
+    property bool branchesLoaded: false
+    property var availableOsBranches: ["main"]
+    property var availableQsBranches: ["main"]
+    property var availableHyprBranches: ["main"]
+    property var availableAllBranches: ["main"]
+
     readonly property int missingPkgsCount:
         (missingPacmanPkgs ? missingPacmanPkgs.length : 0) +
         (missingAurPkgs ? missingAurPkgs.length : 0) +
         (notesUpdateAvailable ? 1 : 0)
+
+    readonly property bool hasBranchNotFound:
+        osStatus === "branch_not_found" ||
+        qsStatus === "branch_not_found" ||
+        hyprStatus === "branch_not_found"
+
+    readonly property bool hasBranchSwitchPending:
+        osStatus === "branch_switch" ||
+        qsStatus === "branch_switch" ||
+        hyprStatus === "branch_switch"
+
+    readonly property bool hasIntegrityIssues:
+        (brokenFiles && brokenFiles.length > 0) ||
+        (luaErrors && luaErrors.length > 0) ||
+        (missingBins && missingBins.length > 0)
 
     property bool _pendingStartupNotify: false
     property bool _startupCheckDone: false
@@ -113,9 +180,55 @@ Singleton {
         }
     }
 
-    function _applyCheckPayload(rawText, isStartupCheck) {
+    function _extractJsonObjectLine(rawText) {
         var trimmed = (rawText || "").trim();
-        if (trimmed === "") {
+        if (trimmed === "") return "";
+        if (trimmed.startsWith("{") && trimmed.endsWith("}")) return trimmed;
+        var lines = trimmed.split(/\r?\n/);
+        for (var i = lines.length - 1; i >= 0; i--) {
+            var line = lines[i].trim();
+            if (line.startsWith("{") && line.endsWith("}")) {
+                return line;
+            }
+        }
+        return trimmed;
+    }
+
+    function _resolveTargetBranchFor(repoKey) {
+        if (root.customBranchesMode) {
+            if (repoKey === "os") return (root.osBranchOverride || "").trim();
+            if (repoKey === "qs") return (root.qsBranchOverride || "").trim();
+            if (repoKey === "hypr") return (root.hyprBranchOverride || "").trim();
+            return "";
+        }
+        var ch = (root.channelBranch || "").trim();
+        if (ch === "") return "";
+        // En modo canal unificado: si un repo no tiene esa rama de pruebas, caer limpiamente a main
+        if (root.branchesLoaded) {
+            var list = repoKey === "os"
+                ? root.availableOsBranches
+                : (repoKey === "qs" ? root.availableQsBranches : root.availableHyprBranches);
+            if (Array.isArray(list) && list.length > 0 && list.indexOf(ch) === -1) {
+                return "main";
+            }
+        }
+        return ch;
+    }
+
+    function _buildBranchCliArgs() {
+        var args = [];
+        var ob = _resolveTargetBranchFor("os");
+        var qb = _resolveTargetBranchFor("qs");
+        var hb = _resolveTargetBranchFor("hypr");
+        if (ob !== "") args.push("--os-branch=" + ob);
+        if (qb !== "") args.push("--qs-branch=" + qb);
+        if (hb !== "") args.push("--hypr-branch=" + hb);
+        return args;
+    }
+
+    function _applyCheckPayload(rawText, isStartupCheck) {
+        var jsonStr = _extractJsonObjectLine(rawText);
+        if (jsonStr === "") {
             if (!isStartupCheck) {
                 _assign("lastError", I18n.t("config.updates.error_empty", "Empty response while checking updates."));
             }
@@ -124,7 +237,7 @@ Singleton {
 
         var data = null;
         try {
-            data = JSON.parse(trimmed);
+            data = JSON.parse(jsonStr);
         } catch (e) {
             if (!isStartupCheck) {
                 _assign("lastError", I18n.t("config.updates.error_parse", "Could not parse update status response."));
@@ -142,6 +255,7 @@ Singleton {
 
         if (data.os && typeof data.os === "object") {
             _assign("osBranch", String(data.os.branch || "main"));
+            _assign("osActiveBranch", String(data.os.activeBranch || data.os.branch || "main"));
             _assign("osLocalCommit", String(data.os.localCommit || ""));
             _assign("osRemoteCommit", String(data.os.remoteCommit || ""));
             _assign("osBehind", Number(data.os.behind || 0));
@@ -150,6 +264,7 @@ Singleton {
 
         if (data.quickshell && typeof data.quickshell === "object") {
             _assign("qsBranch", String(data.quickshell.branch || "main"));
+            _assign("qsActiveBranch", String(data.quickshell.activeBranch || data.quickshell.branch || "main"));
             _assign("qsLocalCommit", String(data.quickshell.localCommit || ""));
             _assign("qsRemoteCommit", String(data.quickshell.remoteCommit || ""));
             _assign("qsBehind", Number(data.quickshell.behind || 0));
@@ -160,6 +275,7 @@ Singleton {
 
         if (data.hyprland && typeof data.hyprland === "object") {
             _assign("hyprBranch", String(data.hyprland.branch || "main"));
+            _assign("hyprActiveBranch", String(data.hyprland.activeBranch || data.hyprland.branch || "main"));
             _assign("hyprLocalCommit", String(data.hyprland.localCommit || ""));
             _assign("hyprRemoteCommit", String(data.hyprland.remoteCommit || ""));
             _assign("hyprBehind", Number(data.hyprland.behind || 0));
@@ -183,6 +299,13 @@ Singleton {
             _assign("notesUpdateAvailable", !!data.packages.notesUpdateAvailable);
         }
 
+        if (data.integrity && typeof data.integrity === "object") {
+            root.brokenFiles = Array.isArray(data.integrity.brokenFiles) ? data.integrity.brokenFiles : [];
+            root.luaErrors = Array.isArray(data.integrity.luaErrors) ? data.integrity.luaErrors : [];
+            root.missingBins = Array.isArray(data.integrity.missingBins) ? data.integrity.missingBins : [];
+            _assign("depsMetaStatus", String(data.integrity.depsMetaStatus || "unknown"));
+        }
+
         _assign("hasUpdates", !!data.hasUpdates);
         _assign("totalUpdatesCount", Number(data.totalUpdatesCount || 0));
 
@@ -190,6 +313,23 @@ Singleton {
             root._startupNotified = true;
             root._sendStartupNotification();
         }
+    }
+
+    function _applyBranchesPayload(rawText) {
+        var jsonStr = _extractJsonObjectLine(rawText);
+        if (jsonStr === "") return;
+        var data = null;
+        try {
+            data = JSON.parse(jsonStr);
+        } catch (e) {
+            return;
+        }
+        if (!data || typeof data !== "object") return;
+        if (Array.isArray(data.os) && data.os.length > 0) root.availableOsBranches = data.os;
+        if (Array.isArray(data.quickshell) && data.quickshell.length > 0) root.availableQsBranches = data.quickshell;
+        if (Array.isArray(data.hyprland) && data.hyprland.length > 0) root.availableHyprBranches = data.hyprland;
+        if (Array.isArray(data.common) && data.common.length > 0) root.availableAllBranches = data.common;
+        if (!data.offline) _assign("branchesLoaded", true);
     }
 
     function _sendStartupNotification() {
@@ -200,9 +340,9 @@ Singleton {
             parts.push("Hyprland (" + root.hyprBehind + ")");
         if (root.osBehind > 0)
             parts.push("CripertoOS (" + root.osBehind + ")");
-        if (root.missingPkgsCount > 0)
+        if (root.installMissingPackages && root.missingPkgsCount > 0)
             parts.push(I18n.t("config.updates.notif_packages", "Packages") + " (" + root.missingPkgsCount + ")");
-        if (root.dotsOutdatedCount > 0)
+        if (root.includeOptionalDots && root.dotsOutdatedCount > 0)
             parts.push("Dotfiles (" + root.dotsOutdatedCount + ")");
 
         var body = parts.length > 0
@@ -239,11 +379,45 @@ Singleton {
         var script = ConfigIO.shellDir + "/scripts/cli/criperto-update";
         var args = ["bash", script, "--check-updates", "--json"];
         if (startup) args.push("--startup");
+        var bArgs = _buildBranchCliArgs();
+        for (var i = 0; i < bArgs.length; i++) args.push(bArgs[i]);
 
         checkProc.collectedOut = "";
         checkProc.collectedErr = "";
         checkProc.command = args;
         checkProc.running = true;
+    }
+
+    function fetchAvailableBranches() {
+        if (root.loadingBranches) return;
+        _assign("loadingBranches", true);
+        var script = ConfigIO.shellDir + "/scripts/cli/criperto-update";
+        branchesProc.collectedOut = "";
+        branchesProc.command = ["bash", script, "--list-branches", "--json"];
+        branchesProc.running = true;
+    }
+
+    function selectUnifiedBranch(branchName) {
+        var b = (branchName || "").trim();
+        _assign("channelBranch", b);
+        if (!root.checking) checkUpdates(false);
+    }
+
+    function selectRepoBranch(repoKey, branchName) {
+        var b = (branchName || "").trim();
+        if (repoKey === "os") _assign("osBranchOverride", b);
+        else if (repoKey === "qs") _assign("qsBranchOverride", b);
+        else if (repoKey === "hypr") _assign("hyprBranchOverride", b);
+        if (!root.checking) checkUpdates(false);
+    }
+
+    function resetBranchesToMain() {
+        _assign("customBranchesMode", false);
+        _assign("channelBranch", "main");
+        _assign("osBranchOverride", "");
+        _assign("qsBranchOverride", "");
+        _assign("hyprBranchOverride", "");
+        if (!root.checking) checkUpdates(false);
     }
 
     function triggerStartupCheckIfNeeded() {
@@ -252,7 +426,7 @@ Singleton {
         startupDelayTimer.restart();
     }
 
-    function launchUpdateTerminal() {
+    function launchUpdateTerminal(repairMode) {
         var updScript = ConfigIO.shellDir + "/scripts/cli/criperto-update";
         var openTerm = ConfigIO.shellDir + "/scripts/lib/open-terminal.sh";
         var args = [
@@ -262,8 +436,11 @@ Singleton {
             "--update-dots=" + (root.includeOptionalDots ? "all" : "none"),
             "--conflict-policy=ask"
         ];
+        if (repairMode === true || root.hasIntegrityIssues) args.push("--repair");
         if (!root.installMissingPackages) args.push("--skip-pkgs");
         if (!root.syncSystemWide || !UsersState.currentUserIsSudoer) args.push("--no-system-wide");
+        var bArgs = _buildBranchCliArgs();
+        for (var i = 0; i < bArgs.length; i++) args.push(bArgs[i]);
         Quickshell.execDetached(args);
     }
 
@@ -301,7 +478,7 @@ Singleton {
             root._pendingStartupNotify = false;
             root._assign("checking", false);
             var out = (checkProc.collectedOut || "").trim();
-            if (exitCode !== 0 && !out.startsWith("{")) {
+            if (exitCode !== 0 && out.indexOf("{") === -1) {
                 if (!isStartup) {
                     var errDetail = (checkProc.collectedErr || "").trim().split("\n")[0] || "";
                     var msg = I18n.t("config.updates.error_exec", "Update check failed (code {code}).").replace("{code}", String(exitCode));
@@ -317,6 +494,21 @@ Singleton {
                 return;
             }
             root._applyCheckPayload(out, isStartup);
+        }
+    }
+
+    Process {
+        id: branchesProc
+        property string collectedOut: ""
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: branchesProc.collectedOut = text || ""
+        }
+        onExited: (exitCode, exitStatus) => {
+            root._assign("loadingBranches", false);
+            if (exitCode === 0) {
+                root._applyBranchesPayload(branchesProc.collectedOut);
+            }
         }
     }
 
@@ -343,6 +535,7 @@ Singleton {
     Component.onDestruction: {
         startupDelayTimer.stop();
         if (checkProc.running) checkProc.running = false;
+        if (branchesProc.running) branchesProc.running = false;
         if (notifyProc.running) notifyProc.running = false;
     }
 }

@@ -1,7 +1,7 @@
 # Maintainer: Criperto
 pkgname=quickshell-deps
 pkgver=1.0
-pkgrel=8
+pkgrel=9
 pkgdesc="Meta-paquete con todas las dependencias de CripertoShell (Quickshell + Hyprland + Matugen)"
 arch=('any')
 url="https://github.com/Criperto/Quickshell-config"
@@ -10,6 +10,7 @@ depends=(
   # Núcleo y Wayland / Hyprland
   'quickshell'
   'hyprland'
+  'uwsm'
   'hypridle'
   'hyprsunset'
   'wl-clipboard'
@@ -30,6 +31,7 @@ depends=(
   'wireplumber'
   'libpulse'
   'playerctl'
+  'cava'
   'networkmanager'
   'iw'
   'bluez'
@@ -73,5 +75,6 @@ depends=(
   'python'
 )
 optdepends=(
+  'criperto-notes: editor de notas integrado de CripertoOS'
   'nvidia-utils: estadísticas de GPU NVIDIA en el panel de sistema'
 )

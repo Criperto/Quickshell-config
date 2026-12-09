@@ -1882,6 +1882,23 @@
     "state_available_desc": "Các thay đổi mới đã sẵn sàng để xem và cài trong terminal.",
     "state_uptodate_desc": "CripertoShell, Hyprland và cấu hình cơ bản đều đã cập nhật.",
     "state_idle_desc": "Kiểm tra xem có bản cập nhật nào đang chờ hay không.",
-    "checked_at": "Kiểm tra lúc {time}"
+    "checked_at": "Kiểm tra lúc {time}",
+    "state_branch_missing_title": "Không tìm thấy nhánh đã chọn",
+    "state_branch_missing_desc": "Một trong các nhánh đã chọn không còn tồn tại trên máy chủ. Hãy quay lại main hoặc chọn nhánh khác.",
+    "state_repair_title": "Phát hiện lỗi toàn vẹn tệp",
+    "state_repair_desc": "Một số tệp cốt lõi hoặc tệp thực thi bị thiếu hoặc hỏng. Hãy chạy sửa chữa trong terminal để khôi phục an toàn.",
+    "label_broken_files": "Tệp cốt lõi bị thiếu hoặc hỏng",
+    "label_lua_errors": "Lỗi cú pháp Lua trong tệp ghi đè cục bộ",
+    "label_missing_pkgs": "Gói còn thiếu / gói mới",
+    "deps_meta_pending": "Gói meta quickshell-deps sẽ được đồng bộ ở lần cập nhật tới để tránh công cụ dọn gói mồ côi xóa nhầm phụ thuộc.",
+    "btn_repair": "Sửa chữa trong terminal",
+    "btn_back_main": "Quay lại main",
+    "branches_header": "Nhánh cập nhật (thử nghiệm / beta)",
+    "branch_channel_label": "Nhánh đích",
+    "branch_channel_desc": "Chuyển sang nhánh beta hoặc thử nghiệm; các kho không có nhánh đó sẽ giữ nguyên main.",
+    "branch_auto": "Theo nhánh đang cài",
+    "branch_stable": "Ổn định",
+    "opt_custom_branches": "Chọn nhánh riêng theo từng kho",
+    "opt_custom_branches_desc": "Đặt nhánh thử nghiệm độc lập cho CripertoShell, Hyprland và CripertoOS"
   }
 }

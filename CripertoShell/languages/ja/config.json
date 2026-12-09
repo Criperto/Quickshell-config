@@ -1882,6 +1882,23 @@
     "state_available_desc": "新しい変更を端末で確認・インストールできます。",
     "state_uptodate_desc": "CripertoShell、Hyprland、基本設定は最新です。",
     "state_idle_desc": "適用待ちのアップデートがあるか確認します。",
-    "checked_at": "{time} に確認"
+    "checked_at": "{time} に確認",
+    "state_branch_missing_title": "選択されたブランチが見つかりません",
+    "state_branch_missing_desc": "選択されたブランチの一部がリモートに存在しません。main に戻すか別のブランチを選択してください。",
+    "state_repair_title": "整合性の問題を検出しました",
+    "state_repair_desc": "基本ファイルまたはバイナリが不足・破損しています。端末で修復を実行してください。",
+    "label_broken_files": "不足または破損した基本ファイル",
+    "label_lua_errors": "ローカル上書きファイルの Lua 構文エラー",
+    "label_missing_pkgs": "不足・新規パッケージ",
+    "deps_meta_pending": "次回の更新時に quickshell-deps メタパッケージが同期され、孤立パッケージ削除から依存関係を保護します。",
+    "btn_repair": "端末で修復",
+    "btn_back_main": "main に戻す",
+    "branches_header": "更新ブランチ（テスト / ベータ）",
+    "branch_channel_label": "対象ブランチ",
+    "branch_channel_desc": "テストやベータ用ブランチに切り替えられます。該当ブランチがないリポジトリは main を維持します。",
+    "branch_auto": "現在のブランチに追従",
+    "branch_stable": "安定版",
+    "opt_custom_branches": "リポジトリごとにブランチを指定",
+    "opt_custom_branches_desc": "CripertoShell・Hyprland・CripertoOS ごとに個別のテストブランチを設定します"
   }
 }

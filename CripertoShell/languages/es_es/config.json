@@ -1882,6 +1882,23 @@
     "state_available_desc": "Hay cambios listos para revisar e instalar en terminal.",
     "state_uptodate_desc": "CripertoShell, Hyprland y tus configuraciones base están actualizados.",
     "state_idle_desc": "Comprueba si hay actualizaciones pendientes para aplicar.",
-    "checked_at": "Comprobado {time}"
+    "checked_at": "Comprobado {time}",
+    "state_branch_missing_title": "La rama seleccionada no existe",
+    "state_branch_missing_desc": "Una de las ramas elegidas ya no existe en el servidor. Vuelve a main o elige otra rama.",
+    "state_repair_title": "Se detectaron archivos o paquetes dañados",
+    "state_repair_desc": "Faltan archivos base o binarios necesarios. Ejecuta la reparación en terminal para restaurarlos sin perder tus ajustes.",
+    "label_broken_files": "Archivos base faltantes o dañados",
+    "label_lua_errors": "Errores de sintaxis Lua en overrides locales",
+    "label_missing_pkgs": "Paquetes faltantes / nuevos",
+    "deps_meta_pending": "El meta-paquete quickshell-deps se sincronizará al actualizar para evitar que scripts de huérfanos eliminen dependencias.",
+    "btn_repair": "Reparar en terminal",
+    "btn_back_main": "Volver a main",
+    "branches_header": "Rama de actualizaciones (pruebas / betas)",
+    "branch_channel_label": "Rama objetivo",
+    "branch_channel_desc": "Cambia a una rama beta o de pruebas; los repositorios sin esa rama se mantienen en main.",
+    "branch_auto": "Seguir rama instalada",
+    "branch_stable": "Estable",
+    "opt_custom_branches": "Elegir rama por repositorio",
+    "opt_custom_branches_desc": "Configura ramas de prueba independientes para CripertoShell, Hyprland y CripertoOS"
   }
 }

@@ -1882,6 +1882,23 @@
     "state_available_desc": "New changes are ready to review and install in terminal.",
     "state_uptodate_desc": "CripertoShell, Hyprland and your base setup are current.",
     "state_idle_desc": "Check if there are pending updates to apply.",
-    "checked_at": "Checked {time}"
+    "checked_at": "Checked {time}",
+    "state_branch_missing_title": "Selected branch not found",
+    "state_branch_missing_desc": "One of the selected branches no longer exists remotely. Switch back to main or pick another branch.",
+    "state_repair_title": "Integrity issues detected",
+    "state_repair_desc": "Some core files or binaries are missing or damaged. Run repair in terminal to restore safely.",
+    "label_broken_files": "Missing or damaged core files",
+    "label_lua_errors": "Lua syntax errors in local overrides",
+    "label_missing_pkgs": "Missing / new packages",
+    "deps_meta_pending": "quickshell-deps meta-package will sync on next update to protect dependencies from orphan cleanup.",
+    "btn_repair": "Repair in terminal",
+    "btn_back_main": "Back to main",
+    "branches_header": "Update branch (testing / betas)",
+    "branch_channel_label": "Target branch",
+    "branch_channel_desc": "Switch to a beta or feature branch to test changes; repos without that branch stay on main.",
+    "branch_auto": "Follow installed branch",
+    "branch_stable": "Stable",
+    "opt_custom_branches": "Choose branch per repository",
+    "opt_custom_branches_desc": "Set independent testing branches for CripertoShell, Hyprland and CripertoOS"
   }
 }

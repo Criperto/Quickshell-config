@@ -1882,6 +1882,23 @@
     "state_available_desc": "มีการเปลี่ยนแปลงใหม่พร้อมตรวจสอบและติดตั้งในเทอร์มินัล",
     "state_uptodate_desc": "CripertoShell, Hyprland และการตั้งค่าพื้นฐานเป็นปัจจุบันแล้ว",
     "state_idle_desc": "ตรวจสอบว่ามีการอัปเดตที่รอดำเนินการหรือไม่",
-    "checked_at": "ตรวจสอบเมื่อ {time}"
+    "checked_at": "ตรวจสอบเมื่อ {time}",
+    "state_branch_missing_title": "ไม่พบสาขาที่เลือก",
+    "state_branch_missing_desc": "หนึ่งในสาขาที่เลือกไม่มีอยู่บนเซิร์ฟเวอร์แล้ว โปรดกลับไปใช้ main หรือเลือกสาขาอื่น",
+    "state_repair_title": "พบปัญหาความสมบูรณ์ของระบบ",
+    "state_repair_desc": "ไฟล์หลักหรือโปรแกรมบางส่วนหายไปหรือเสียหาย โปรดรันการซ่อมแซมในเทอร์มินัล",
+    "label_broken_files": "ไฟล์หลักที่หายไปหรือเสียหาย",
+    "label_lua_errors": "ข้อผิดพลาดไวยากรณ์ Lua ในไฟล์ปรับแต่ง",
+    "label_missing_pkgs": "แพ็กเกจที่ขาดหาย / ใหม่",
+    "deps_meta_pending": "เมตาแพ็กเกจ quickshell-deps จะซิงก์ในการอัปเดตครั้งถัดไปเพื่อป้องกันการลบแพ็กเกจกำพร้าโดยไม่ได้ตั้งใจ",
+    "btn_repair": "ซ่อมแซมในเทอร์มินัล",
+    "btn_back_main": "กลับไปยัง main",
+    "branches_header": "สาขาการอัปเดต (ทดสอบ / เบต้า)",
+    "branch_channel_label": "สาขาเป้าหมาย",
+    "branch_channel_desc": "สลับไปยังสาขาเบต้าหรือทดสอบ; คลังที่ไม่มีสาขานั้นจะยังคงอยู่ที่ main",
+    "branch_auto": "ใช้สาขาที่ติดตั้งไว้",
+    "branch_stable": "เสถียร",
+    "opt_custom_branches": "เลือกสาขาแยกตามคลัง",
+    "opt_custom_branches_desc": "กำหนดสาขาทดสอบแยกกันสำหรับ CripertoShell, Hyprland และ CripertoOS"
   }
 }

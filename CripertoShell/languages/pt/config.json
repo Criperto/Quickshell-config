@@ -1882,6 +1882,23 @@
     "state_available_desc": "Novas alterações estão prontas para rever e instalar no terminal.",
     "state_uptodate_desc": "CripertoShell, Hyprland e a configuração base estão em dia.",
     "state_idle_desc": "Verifique se existem atualizações pendentes.",
-    "checked_at": "Verificado {time}"
+    "checked_at": "Verificado {time}",
+    "state_branch_missing_title": "Ramo selecionado não encontrado",
+    "state_branch_missing_desc": "Um dos ramos escolhidos já não existe no remoto. Volte para main ou escolha outro ramo.",
+    "state_repair_title": "Problemas de integridade detetados",
+    "state_repair_desc": "Faltam ficheiros base ou binários necessários. Execute a reparação no terminal para restaurar em segurança.",
+    "label_broken_files": "Ficheiros base em falta ou danificados",
+    "label_lua_errors": "Erros de sintaxe Lua em overrides locais",
+    "label_missing_pkgs": "Pacotes em falta / novos",
+    "deps_meta_pending": "O meta-pacote quickshell-deps será sincronizado na próxima atualização para proteger dependências de limpeza de órfãos.",
+    "btn_repair": "Reparar no terminal",
+    "btn_back_main": "Voltar para main",
+    "branches_header": "Ramo de atualizações (testes / betas)",
+    "branch_channel_label": "Ramo de destino",
+    "branch_channel_desc": "Mude para um ramo beta ou de testes; repositórios sem esse ramo permanecem em main.",
+    "branch_auto": "Seguir ramo instalado",
+    "branch_stable": "Estável",
+    "opt_custom_branches": "Escolher ramo por repositório",
+    "opt_custom_branches_desc": "Defina ramos de teste independentes para CripertoShell, Hyprland e CripertoOS"
   }
 }

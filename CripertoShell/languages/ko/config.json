@@ -1882,6 +1882,23 @@
     "state_available_desc": "터미널에서 새 변경 사항을 검토하고 설치할 수 있습니다.",
     "state_uptodate_desc": "CripertoShell, Hyprland 및 기본 설정이 최신입니다.",
     "state_idle_desc": "적용할 업데이트가 있는지 확인하세요.",
-    "checked_at": "{time} 확인됨"
+    "checked_at": "{time} 확인됨",
+    "state_branch_missing_title": "선택한 브랜치를 찾을 수 없습니다",
+    "state_branch_missing_desc": "선택한 브랜치 중 하나가 원격에 더 이상 존재하지 않습니다. main으로 돌아가거나 다른 브랜치를 선택하세요.",
+    "state_repair_title": "무결성 문제가 감지되었습니다",
+    "state_repair_desc": "일부 핵심 파일이나 바이너리가 누락되었거나 손상되었습니다. 터미널에서 복구를 실행하세요.",
+    "label_broken_files": "누락되거나 손상된 핵심 파일",
+    "label_lua_errors": "로컬 오버라이드의 Lua 구문 오류",
+    "label_missing_pkgs": "누락 / 새 패키지",
+    "deps_meta_pending": "다음 업데이트 시 quickshell-deps 메타 패키지가 동기화되어 고아 패키지 정리로부터 의존성을 보호합니다.",
+    "btn_repair": "터미널에서 복구",
+    "btn_back_main": "main으로 돌아가기",
+    "branches_header": "업데이트 브랜치 (테스트 / 베타)",
+    "branch_channel_label": "대상 브랜치",
+    "branch_channel_desc": "베타 또는 기능 브랜치로 전환하여 테스트합니다. 해당 브랜치가 없는 저장소는 main을 유지합니다.",
+    "branch_auto": "설치된 브랜치 따르기",
+    "branch_stable": "안정",
+    "opt_custom_branches": "저장소별 브랜치 선택",
+    "opt_custom_branches_desc": "CripertoShell, Hyprland, CripertoOS에 대해 개별 테스트 브랜치를 설정합니다"
   }
 }
