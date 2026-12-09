@@ -4,7 +4,6 @@
 // Presenta iconos dinámicos (play/pause, repeat/repeat-one), estado activo resaltado
 // para shuffle/loop, feedback táctil/hover y compatibilidad con transformaciones 3D.
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
 import CripertoShell 1.0
@@ -181,19 +180,6 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        Component {
-            id: shadowEffectComp
-            MultiEffect {
-                shadowEnabled: true
-                shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
-                shadowBlur: root.objShadowBlur
-                shadowHorizontalOffset: root.objShadowOffsetX
-                shadowVerticalOffset: root.objShadowOffsetY
-            }
-        }
-        layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
-        layer.effect: (root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive) ? shadowEffectComp : null
-
         Item {
             id: buttonBody
             anchors.fill: parent
@@ -202,6 +188,22 @@ WidgetWrapper {
             Behavior on scale {
                 enabled: LockEnv.animationsAllowed
                 NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+            }
+
+            Loader {
+                id: mediaShadowLoader
+                anchors.fill: buttonIcon
+                active: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
+                sourceComponent: SvgIconShadow {
+                    source: Theme.iconsPath + root.currentIconName
+                    graphicWidth: root.visualGraphicWidth
+                    graphicHeight: root.visualGraphicHeight
+                    shadowColor: root.objShadowColor
+                    shadowAlpha: root.objShadowAlpha
+                    shadowOffsetX: root.objShadowOffsetX
+                    shadowOffsetY: root.objShadowOffsetY
+                    shadowBlur: root.objShadowBlur
+                }
             }
 
             Loader {

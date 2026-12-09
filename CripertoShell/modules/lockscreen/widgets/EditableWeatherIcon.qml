@@ -6,7 +6,6 @@
 // Modo Monocromático: Permite colorización personalizada vía MultiEffect y Theme/Pywal.
 // Elemento puramente visual derivado de WidgetWrapper, sin interactividad táctil/ratón.
 import QtQuick
-import QtQuick.Effects
 import CripertoShell 1.0
 import ".."
 
@@ -81,19 +80,21 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        Component {
-            id: weatherShadowComp
-            MultiEffect {
-                shadowEnabled: true
-                shadowHorizontalOffset: root.objShadowOffsetX
-                shadowVerticalOffset: root.objShadowOffsetY
+        Loader {
+            id: weatherShadowLoader
+            anchors.fill: iconImage
+            active: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
+            sourceComponent: SvgIconShadow {
+                source: WeatherService.iconPath
+                graphicWidth: root.visualGraphicWidth
+                graphicHeight: root.visualGraphicHeight
+                shadowColor: root.objShadowColor
+                shadowAlpha: root.objShadowAlpha
+                shadowOffsetX: root.objShadowOffsetX
+                shadowOffsetY: root.objShadowOffsetY
                 shadowBlur: root.objShadowBlur
-                shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
             }
         }
-        layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
-        layer.smooth: true
-        layer.effect: (root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive) ? weatherShadowComp : null
 
         Loader {
             anchors.fill: iconImage

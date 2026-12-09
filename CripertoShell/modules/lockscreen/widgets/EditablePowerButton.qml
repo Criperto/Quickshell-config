@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import CripertoShell 1.0
 import ".."
 
@@ -116,19 +115,24 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        Component {
-            id: powerShadowComp
-            MultiEffect {
-                shadowEnabled: true
-                shadowHorizontalOffset: root.objShadowOffsetX
-                shadowVerticalOffset: root.objShadowOffsetY
+        Loader {
+            id: powerShadowLoader
+            anchors.fill: powerIcon
+            active: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
+            sourceComponent: SvgIconShadow {
+                source: Theme.iconsPath + root.iconName
+                graphicWidth: root.visualGraphicWidth
+                graphicHeight: root.visualGraphicHeight
+                iconScale: powerIcon.iconScale
+                animateScale: powerIcon.animateScale
+                iconScaleDuration: powerIcon.iconScaleDuration
+                shadowColor: root.objShadowColor
+                shadowAlpha: root.objShadowAlpha
+                shadowOffsetX: root.objShadowOffsetX
+                shadowOffsetY: root.objShadowOffsetY
                 shadowBlur: root.objShadowBlur
-                shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
             }
         }
-        layer.enabled: root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive
-        layer.smooth: true
-        layer.effect: (root.objShadowEnabled && root.visible && !LockEnv.gamemodeActive) ? powerShadowComp : null
 
         Loader {
             anchors.fill: powerIcon
