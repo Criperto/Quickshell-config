@@ -1698,7 +1698,10 @@
     "header_screenshots": "",
     "screenshot_dir": "",
     "screenshot_dir_comment": "",
-    "default_screenshot_folder": ""
+    "default_screenshot_folder": "",
+    "header_power_menu": "",
+    "power_key_double_press_confirm": "",
+    "power_key_double_press_confirm_comment": ""
   },
   "weather": {
     "title": "",

@@ -1698,7 +1698,10 @@
     "header_screenshots": "Screenshots",
     "screenshot_dir": "Screenshots directory",
     "screenshot_dir_comment": "Destination folder where screenshots are saved. Supports variables like $XDG_PICTURES_DIR, $HOME, or ~.",
-    "default_screenshot_folder": "Screenshots"
+    "default_screenshot_folder": "Screenshots",
+    "header_power_menu": "Power Menu",
+    "power_key_double_press_confirm": "Confirm on second hardware power button press",
+    "power_key_double_press_confirm_comment": "When enabled, pressing the physical power or sleep button a second time while awaiting confirmation runs the action immediately"
   },
   "weather": {
     "title": "Weather",

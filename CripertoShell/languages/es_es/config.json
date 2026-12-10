@@ -1698,7 +1698,10 @@
     "header_screenshots": "Capturas de pantalla",
     "screenshot_dir": "Carpeta de capturas de pantalla",
     "screenshot_dir_comment": "Carpeta donde se guardan las capturas de pantalla. Admite variables como $XDG_PICTURES_DIR, $HOME o ~.",
-    "default_screenshot_folder": "Capturas de pantalla"
+    "default_screenshot_folder": "Capturas de pantalla",
+    "header_power_menu": "Menú de sesión",
+    "power_key_double_press_confirm": "Confirmar con segunda pulsación del botón físico",
+    "power_key_double_press_confirm_comment": "Si está activo, pulsar el botón físico de encendido o suspensión una segunda vez mientras espera confirmación ejecuta la acción de inmediato"
   },
   "weather": {
     "title": "Clima",

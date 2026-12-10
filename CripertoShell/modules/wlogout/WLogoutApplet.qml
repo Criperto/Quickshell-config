@@ -55,6 +55,8 @@ Scope {
             if (loader.item && act !== "") {
                 if (!loader.item.pendingButton || loader.item.pendingButton.actionId !== act) {
                     loader.item.armAction(act);
+                } else if (GeneralConfig.powerKeyDoublePressConfirm) {
+                    loader.item.activateButton(loader.item.pendingButton);
                 }
             }
             return;

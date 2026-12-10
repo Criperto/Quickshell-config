@@ -1698,7 +1698,10 @@
     "header_screenshots": "Captures d'écran",
     "screenshot_dir": "Dossier des captures d'écran",
     "screenshot_dir_comment": "Dossier où sont enregistrées les captures d'écran. Prend en charge les variables comme $XDG_PICTURES_DIR, $HOME ou ~.",
-    "default_screenshot_folder": "Captures d'écran"
+    "default_screenshot_folder": "Captures d'écran",
+    "header_power_menu": "Menu d’alimentation",
+    "power_key_double_press_confirm": "Confirmer au deuxième appui sur le bouton physique",
+    "power_key_double_press_confirm_comment": "Si activé, appuyer une seconde fois sur le bouton physique d’alimentation ou de veille pendant la confirmation exécute l’action immédiatement"
   },
   "weather": {
     "title": "Météo",

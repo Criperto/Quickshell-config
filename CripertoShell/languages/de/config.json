@@ -1698,7 +1698,10 @@
     "header_screenshots": "Bildschirmfotos",
     "screenshot_dir": "Ordner für Bildschirmfotos",
     "screenshot_dir_comment": "Zielordner für gespeicherte Bildschirmfotos. Unterstützt Variablen wie $XDG_PICTURES_DIR, $HOME oder ~.",
-    "default_screenshot_folder": "Bildschirmfotos"
+    "default_screenshot_folder": "Bildschirmfotos",
+    "header_power_menu": "Energiemenü",
+    "power_key_double_press_confirm": "Mit zweitem Druck auf physische Taste bestätigen",
+    "power_key_double_press_confirm_comment": "Wenn aktiviert, führt ein zweiter Druck auf den physischen Ein-/Ausschalter oder die Ruhetaste während der Bestätigung die Aktion sofort aus"
   },
   "weather": {
     "title": "Wetter",

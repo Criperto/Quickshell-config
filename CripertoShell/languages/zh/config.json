@@ -1698,7 +1698,10 @@
     "header_screenshots": "屏幕截图",
     "screenshot_dir": "截图保存目录",
     "screenshot_dir_comment": "保存屏幕截图的目标文件夹。支持 $XDG_PICTURES_DIR、$HOME 或 ~ 等变量。",
-    "default_screenshot_folder": "屏幕截图"
+    "default_screenshot_folder": "屏幕截图",
+    "header_power_menu": "电源菜单",
+    "power_key_double_press_confirm": "再次按下物理电源键立即确认",
+    "power_key_double_press_confirm_comment": "启用后，在等待确认期间再次按下物理电源键或睡眠键将立即执行对应操作"
   },
   "weather": {
     "title": "天气",
