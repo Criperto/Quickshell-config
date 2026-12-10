@@ -258,7 +258,8 @@ Item {
                 from: 0; to: 360
                 duration: 900
                 loops: Animation.Infinite
-                running: cardSpinner.visible && !GamemodeService.gamemodeActive
+                running: cardSpinner.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                onStopped: cardSpinner.rotation = 0
             }
         }
 
@@ -428,7 +429,7 @@ Item {
 
             layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             layer.effect: MultiEffect {
-                shadowEnabled: true
+                shadowEnabled: !GamemodeService.gamemodeActive
                 shadowColor: "#50000000"
                 shadowBlur: 0.4
                 shadowVerticalOffset: 4

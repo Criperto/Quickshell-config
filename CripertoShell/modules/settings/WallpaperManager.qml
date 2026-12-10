@@ -243,7 +243,7 @@ Item {
                                         radius: 7
                                         color: isCurrent ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
                                         Behavior on color {
-                                            enabled: Theme.animationsEnabled
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                              ColorAnimation { duration: 130 } }
                                     }
                                 }
@@ -256,7 +256,7 @@ Item {
                                     elide: Text.ElideRight
                                     horizontalAlignment: Text.AlignHCenter
                                     Behavior on color {
-                                        enabled: Theme.animationsEnabled
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                          ColorAnimation { duration: 130 } }
                                 }
                             }
@@ -289,11 +289,11 @@ Item {
                             : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
                     scale: customImageMA.pressed ? 0.94 : 1.0
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 80 }
                     }
                     Behavior on scale {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
                     }
 
@@ -359,11 +359,11 @@ Item {
                     border.width: isSelected ? 1 : 0
 
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 120 }
                     }
                     Behavior on border.color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 120 }
                     }
 
@@ -441,11 +441,11 @@ Item {
                         border.width: isSelected ? 1 : 0
 
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation { duration: 120 }
                         }
                         Behavior on border.color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation { duration: 120 }
                         }
 
@@ -545,7 +545,7 @@ Item {
                     border.color: Theme.accent
                     border.width: 1
 
-                    Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
+                    Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 100 } }
 
                     HoverHandler { id: setSrcHov }
 

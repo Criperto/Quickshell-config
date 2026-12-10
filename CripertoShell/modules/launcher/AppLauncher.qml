@@ -1449,7 +1449,7 @@ Scope {
                             : "transparent"
 
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation { duration: 120 }
                         }
 
@@ -1508,7 +1508,7 @@ Scope {
                 right: parent.right; rightMargin: 16
             }
             Behavior on opacity {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: 150 }
             }
         }
@@ -1642,7 +1642,7 @@ Scope {
                     : AppService.effectiveHighlightRadius
                 color: (!isSel && resultsList.mouseNavActive && rowHov.containsMouse) ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
                 Behavior on color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 100 } }
                 HoverHandler {
                     id: rowHov
@@ -1879,7 +1879,7 @@ Scope {
                                 clip: true
 
                                 Behavior on width {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     SpringAnimation {
                                         spring: 6.5
                                         damping: 0.65
@@ -1888,7 +1888,7 @@ Scope {
                                     }
                                 }
                                 Behavior on color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 150 }
                                 }
 
@@ -1913,7 +1913,7 @@ Scope {
                                             sourceSize: Qt.size(14, 14)
                                             opacity: actionBtn.isActive ? 1.0 : 0.65
                                             Behavior on opacity {
-                                                enabled: Theme.animationsEnabled
+                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                 NumberAnimation { duration: 150 }
                                             }
                                             layer.enabled: root._windowVisible
@@ -1932,7 +1932,7 @@ Scope {
                                             font { pixelSize: Theme.fontSizeCaption; bold: true; family: Theme.fontFamily }
                                             color: actionBtn.pillFg
                                             Behavior on color {
-                                                enabled: Theme.animationsEnabled
+                                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                                 ColorAnimation { duration: 150 }
                                             }
                                         }
@@ -1994,7 +1994,7 @@ Scope {
                                 clip: true
 
                                 Behavior on width {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     SpringAnimation {
                                         spring: 6.5
                                         damping: 0.65
@@ -2003,7 +2003,7 @@ Scope {
                                     }
                                 }
                                 Behavior on color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                      ColorAnimation { duration: 150 }
                                 }
 

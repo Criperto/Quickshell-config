@@ -122,11 +122,11 @@ Item {
                 title: I18n.t("config.energy.gamemode_title", "Modo Rendimiento (Optimización)")
                 comment: GamemodeService.isLocked
                     ? I18n.t("config.energy.gamemode_locked_desc", "Activado y bloqueado por el perfil Power-Save del sistema.")
-                    : I18n.t("config.energy.gamemode_desc", "Desactiva blur, esquinas redondeadas, sombras, animaciones y gaps para optimizar rendimiento.")
+                    : I18n.t("config.energy.gamemode_desc", "Desactiva blur, sombras, animaciones y gaps para optimizar rendimiento.")
                 SettingsSwitch {
                     checked: GamemodeService.gamemodeActive
                     enabled: !GamemodeService.isLocked
-                    onToggled: GamemodeService.setGamemodeManual(Theme.animationsEnabled)
+                    onToggled: if (!GamemodeService.isLocked) GamemodeService.setGamemodeManual(!GamemodeService.gamemodeManual)
                 }
             }
 

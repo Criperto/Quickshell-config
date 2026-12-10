@@ -34,7 +34,7 @@ Item {
     property bool _elementsReady: false
     property bool _unlocking: false
     readonly property bool _xrayActive: (typeof HyprlandConfig !== "undefined" && !!HyprlandConfig.sessionLockXray)
-    readonly property bool _canAnimateSurface: !root.isEditMode && LockEnv.animationsAllowed && (root.isTestMode || root._xrayActive)
+    readonly property bool _canAnimateSurface: !root.isEditMode && LockEnv.animationsAllowed && !GamemodeService.gamemodeActive && (root.isTestMode || root._xrayActive)
     readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready || wallpaper.status === Image.Error)
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
 
@@ -627,7 +627,7 @@ Item {
         return _fw | (_aw << 16) | ((_e & 0xFF) << 24)
     }
 
-    readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(root.screenName)
+    readonly property bool isParallaxEnabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && WallpaperConfig.isParallaxEnabledFor(root.screenName)
     readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(root.screenName)
 
     // Parallax efectivo: activo en pantalla bloqueada, y en modo editor controlado por editorState.parallaxPreviewEnabled

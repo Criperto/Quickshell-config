@@ -1508,7 +1508,7 @@ Item {
 
                         layer.enabled: visible && !GamemodeService.gamemodeActive
                         layer.effect: MultiEffect {
-                            shadowEnabled: true
+                            shadowEnabled: !GamemodeService.gamemodeActive
                             shadowColor: Qt.rgba(0, 0, 0, 0.5)
                             shadowBlur: 0.6
                             shadowVerticalOffset: 4

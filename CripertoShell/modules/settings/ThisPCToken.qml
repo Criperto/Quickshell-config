@@ -309,7 +309,7 @@ Item {
                     ? Theme.accent
                     : Theme.text
 
-                shadowEnabled: true
+                shadowEnabled: !GamemodeService.gamemodeActive
                 shadowBlur: (root.isDragging || root.isRotating) ? 0.75 : (root.isHovered ? 0.55 : 0.35)
                 shadowVerticalOffset: (root.isDragging || root.isRotating) ? 6 : 2
                 shadowHorizontalOffset: 0
@@ -663,7 +663,7 @@ Item {
 
             layer.enabled: tooltipContainer.visible && !GamemodeService.gamemodeActive
             layer.effect: MultiEffect {
-                shadowEnabled: true
+                shadowEnabled: !GamemodeService.gamemodeActive
                 shadowColor: Qt.rgba(0, 0, 0, 0.5)
                 shadowBlur: 0.6
                 shadowVerticalOffset: 4

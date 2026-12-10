@@ -159,7 +159,7 @@ PanelWindow {
         }
 
         Behavior on opacity {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
         }
 
@@ -256,7 +256,7 @@ PanelWindow {
             preferredHighlightEnd:   (width + carouselContainer.cardW) / 2
             highlightRangeMode:      ListView.StrictlyEnforceRange
             highlightFollowsCurrentItem: true
-            highlightMoveDuration:   90
+            highlightMoveDuration:   (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 90 : 0
 
             cacheBuffer: (carouselContainer.cardW + carouselContainer.cardSpacing) * 3
 

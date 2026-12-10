@@ -264,7 +264,7 @@ Item {
             anchors.centerIn: parent
             width: logoSlot.width + 32
             height: logoSlot.height + 32
-            layer.enabled: true
+            layer.enabled: !GamemodeService.gamemodeActive
 
             Rectangle {
                 anchors.centerIn: parent
@@ -286,7 +286,7 @@ Item {
                     anchors.centerIn: parent
                     width: 58
                     height: 58
-                    layer.enabled: true
+                    layer.enabled: bannerLogo.status !== Image.Ready && !GamemodeService.gamemodeActive
 
                     Image {
                         anchors.centerIn: parent
@@ -303,7 +303,7 @@ Item {
                     }
 
                     layer.effect: MultiEffect {
-                        shadowEnabled: true
+                        shadowEnabled: !GamemodeService.gamemodeActive
                         shadowColor: "#99000000"
                         shadowBlur: 0.5
                         shadowHorizontalOffset: 0
@@ -327,7 +327,7 @@ Item {
             }
 
             layer.effect: MultiEffect {
-                shadowEnabled: true
+                shadowEnabled: !GamemodeService.gamemodeActive
                 shadowColor: "#B8000000"
                 shadowBlur: 0.7
                 shadowHorizontalOffset: 0
@@ -356,7 +356,7 @@ Item {
         text: root.title
         color: "#FFFFFF"
         elide: Text.ElideRight
-        layer.enabled: true
+        layer.enabled: !GamemodeService.gamemodeActive
 
         font {
             pixelSize: 22
@@ -365,7 +365,7 @@ Item {
         }
 
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !GamemodeService.gamemodeActive
             shadowColor: "#99000000"
             shadowBlur: 0.45
             shadowVerticalOffset: 2

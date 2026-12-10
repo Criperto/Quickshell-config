@@ -19,11 +19,21 @@ Item {
 
     readonly property bool isScrollbarActive: customSb ? customSb.isShowing : false
 
+    function _triggerSlide() {
+        if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+            menuSlideAnim.restart()
+        } else {
+            menuSlideAnim.stop()
+            menuColumn.animX = 0
+            menuColumn.animOpacity = 1
+        }
+    }
+
     function pushApp(app) {
         slideForward = true
         currentApp = app
         navStack = []
-        menuSlideAnim.restart()
+        _triggerSlide()
     }
 
     function pushSubmenu(entry) {
@@ -31,7 +41,7 @@ Item {
         var s = navStack.slice()
         s.push(entry)
         navStack = s
-        menuSlideAnim.restart()
+        _triggerSlide()
     }
 
     function popSubmenu() {
@@ -39,7 +49,7 @@ Item {
         if (navStack.length > 0) {
             var s = navStack.slice(0, navStack.length - 1)
             navStack = s
-            menuSlideAnim.restart()
+            _triggerSlide()
         } else {
             currentApp = null
         }
@@ -179,11 +189,11 @@ Item {
                 transform: Translate { x: iconGridView.slideX }
 
                 Behavior on slideX {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                 }
                 Behavior on opacity {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
 
@@ -252,7 +262,7 @@ Item {
                                 }
 
                                 Behavior on color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 120 }
                                 }
                             }
@@ -288,11 +298,11 @@ Item {
                 transform: Translate { x: menuScrollView.slideX }
 
                 Behavior on slideX {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                 }
                 Behavior on opacity {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
 
@@ -424,7 +434,7 @@ Item {
                                 }
 
                                 Behavior on color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 120 }
                                 }
                             }

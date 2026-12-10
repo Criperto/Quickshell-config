@@ -51,7 +51,7 @@ ColumnLayout {
                     rotation: wsSection.expanded ? 180 : 0
                     layer.enabled: true
                     Behavior on rotation {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
                     }
                     layer.effect: MultiEffect { colorization: 1; colorizationColor: Theme.muted }
@@ -66,7 +66,7 @@ ColumnLayout {
                 onClicked: wsSection.expanded = !wsSection.expanded
             }
 
-            Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 120 } }
+            Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 120 } }
         }
 
         Rectangle {
@@ -83,7 +83,7 @@ ColumnLayout {
         clip: true
 
         Behavior on implicitHeight {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
         }
 

@@ -129,7 +129,7 @@ Rectangle {
                     to: 360
                     duration: 900
                     loops: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? Animation.Infinite : 1
-                    running: card.installing && !GamemodeService.gamemodeActive
+                    running: card.installing && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     onStopped: spinImg.rotation = 0
                 }
             }

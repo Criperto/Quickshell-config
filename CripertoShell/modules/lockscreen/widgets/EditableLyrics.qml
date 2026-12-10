@@ -163,7 +163,7 @@ WidgetWrapper {
     Component {
         id: lyricShadowComp
         MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !LockEnv.gamemodeActive
             shadowColor: root.objShadowColor
             shadowHorizontalOffset: root.objShadowOffsetX
             shadowVerticalOffset: root.objShadowOffsetY

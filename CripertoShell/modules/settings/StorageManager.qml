@@ -103,7 +103,7 @@ Item {
                     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                     border.width: 1
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 120 }
                     }
 
@@ -121,7 +121,7 @@ Item {
                             colorizationColor: refreshHover.containsMouse ? Theme.accent : Theme.muted
                         }
                         Behavior on rotation {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 500; easing.type: Easing.OutCubic }
                         }
                     }
@@ -131,7 +131,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             StorageInfo.refresh()
-                            if (Theme.animationsEnabled) {
+                            if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
                                 refreshIcon.rotation += 360
                             }
                         }
@@ -239,7 +239,7 @@ Item {
                         }
 
                         Behavior on width {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation {
                                 duration: 450
                                 easing.type: Easing.OutCubic
@@ -365,7 +365,7 @@ Item {
                             }
 
                             Behavior on width {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 NumberAnimation {
                                     duration: 450
                                     easing.type: Easing.OutCubic
@@ -527,11 +527,11 @@ Item {
                                 : "transparent"
                             border.width: 1
                             Behavior on color {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation { duration: 100 }
                             }
                             Behavior on border.color {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation { duration: 100 }
                             }
 
@@ -595,7 +595,7 @@ Item {
                                 }
                             }
                             Behavior on width {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 NumberAnimation {
                                     duration: 450
                                     easing.type: Easing.OutCubic
@@ -674,7 +674,7 @@ Item {
                         sourceSize: Qt.size(14, 14)
                         rotation: root.xdgExpanded ? 180 : 0
                         Behavior on rotation {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation {
                                 duration: 200
                                 easing.type: Easing.OutCubic
@@ -708,7 +708,7 @@ Item {
                 visible: height > 0
 
                 Behavior on height {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation {
                         duration: 250
                         easing.type: Easing.OutCubic
@@ -781,7 +781,7 @@ Item {
                                         0.12)
                                 border.width: 1
                                 Behavior on border.color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 150 }
                                 }
 
@@ -868,11 +868,11 @@ Item {
                                         0.10)
                                 border.width: 1
                                 Behavior on color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 100 }
                                 }
                                 Behavior on border.color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 100 }
                                 }
 
@@ -892,7 +892,7 @@ Item {
                                             : Theme.muted
                                     }
                                     Behavior on rotation {
-                                        enabled: Theme.animationsEnabled
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                         NumberAnimation {
                                             duration: 500
                                             easing.type: Easing.OutCubic
@@ -906,7 +906,7 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         StorageInfo.resetXdgDir(modelData.key)
-                                        if (Theme.animationsEnabled) {
+                                        if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
                                             xdgResetIcon.rotation += 360
                                         }
                                     }
@@ -947,11 +947,11 @@ Item {
                                         0.10)
                                 border.width: 1
                                 Behavior on color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 100 }
                                 }
                                 Behavior on border.color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 100 }
                                 }
 

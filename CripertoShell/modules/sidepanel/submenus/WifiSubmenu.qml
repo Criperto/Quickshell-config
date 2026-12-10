@@ -448,7 +448,7 @@ Item {
                                         }
 
                                         Behavior on opacity {
-                                            enabled: Theme.animationsEnabled
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                                             NumberAnimation {
                                                 duration: 180

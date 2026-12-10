@@ -18,7 +18,7 @@ ClippingRectangle {
 
     color: pillColor
     Behavior on color {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         ColorAnimation { duration: 200 }
     }
 
@@ -29,13 +29,13 @@ ClippingRectangle {
 
     width: targetW
     Behavior on width {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
     }
 
     opacity: RecordingState.recording ? 1 : 0
     Behavior on opacity {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
     }
 
@@ -57,7 +57,7 @@ ClippingRectangle {
                     && recPillDot.visible
                     && (recPillDot.Window.window ? recPillDot.Window.window.visible : false)
                     && recordingPill.barVisibleToUser
-                    && Theme.animationsEnabled
+                    && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 loops: Animation.Infinite
                 NumberAnimation { to: 0.25; duration: 500 }
                 NumberAnimation { to: 1.00; duration: 500 }

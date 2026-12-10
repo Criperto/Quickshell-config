@@ -92,7 +92,8 @@ Item {
                 from: 0; to: 360
                 duration: 900
                 loops: Animation.Infinite
-                running: loadingContainer.visible && !GamemodeService.gamemodeActive
+                running: loadingContainer.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                onStopped: loadingSpinner.rotation = 0
             }
         }
     }

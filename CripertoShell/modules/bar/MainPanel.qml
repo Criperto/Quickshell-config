@@ -489,7 +489,7 @@ PanelWindow {
         z: -1
 
         Behavior on color {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }
         }
     }
@@ -514,7 +514,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on color {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 ColorAnimation { duration: Theme.animFast }
             }
 
@@ -570,7 +570,7 @@ PanelWindow {
             width:  RecordingState.recording ? 4 : 0
             height: 1
             Behavior on width {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
             }
         }
@@ -585,7 +585,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on color {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 ColorAnimation { duration: Theme.animFast }
             }
 
@@ -598,7 +598,7 @@ PanelWindow {
 
             onTrayOpenChanged: {
                 if (!_ready) return
-                if (!Theme.animationsEnabled) {
+                if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
                     openAnim.stop()
                     closeAnim.stop()
                     arrowAngle = trayOpen ? 180 : 0
@@ -621,7 +621,7 @@ PanelWindow {
                 property:    "arrowAngle"
                 from:        0
                 to:          180
-                duration:    Theme.animationsEnabled ? 220 : 0
+                duration:    (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 220 : 0
                 easing.type: Easing.InOutQuad
             }
 
@@ -631,7 +631,7 @@ PanelWindow {
                 property:    "arrowAngle"
                 from:        180
                 to:          360
-                duration:    Theme.animationsEnabled ? 220 : 0
+                duration:    (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 220 : 0
                 easing.type: Easing.InOutQuad
                 onFinished:  trayBtn.arrowAngle = 0
             }
@@ -687,7 +687,7 @@ PanelWindow {
             width: PrivacyState.iconCount > 0 ? 7 : 0
             height: 1
             Behavior on width {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
             }
         }

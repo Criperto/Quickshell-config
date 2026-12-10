@@ -120,7 +120,7 @@ Scope {
 
             readonly property bool isCurrentWallpaperTransparent: WallpaperConfig.isTransparentFormat(bgScope.currentPath)
             readonly property bool isSelectorFocusedScreen: WallpaperConfig.selectorActive && (screenName === WallpaperConfig.activeSelectorMonitor)
-            readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(screenName) && !isZoomedOrZooming
+            readonly property bool isParallaxEnabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && WallpaperConfig.isParallaxEnabledFor(screenName) && !isZoomedOrZooming
             readonly property bool isParallaxActive: isParallaxEnabled
             readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(screenName)
 
@@ -471,6 +471,7 @@ Scope {
             Connections {
                 target: bgRoot
                 function onPulseRequested() {
+                    if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) return
                     if (bgScope.activeWp && bgScope.activeWp.status === Image.Ready) {
                         hotplugPulseAnim.restart()
                     } else {
@@ -482,10 +483,23 @@ Scope {
             Connections {
                 target: GamemodeService
                 function onGamemodeActiveChanged() {
-                    if (GamemodeService.gamemodeActive && bgScope._transitioning && bgScope._stagedSlot !== "") {
-                        transitionAnimation.stop()
-                        transitionTimer.stop()
-                        bgScope._commitTransition(bgScope._stagedSlot)
+                    if (GamemodeService.gamemodeActive) {
+                        bgScope._pendingPulse = false
+                        if (hotplugPulseAnim.running) {
+                            hotplugPulseAnim.stop()
+                            bgScope._pulseScale = 1.0
+                        }
+                        if (firstLoadEntryAnim.running) {
+                            firstLoadEntryAnim.stop()
+                            bgScope._firstLoadOpacity = 1.0
+                            bgScope._isFirstLoad = false
+                            bgScope.zoomOutProgress = WallpaperConfig.selectorActive ? 100.0 : 0.0
+                        }
+                        if (bgScope._transitioning && bgScope._stagedSlot !== "") {
+                            transitionAnimation.stop()
+                            transitionTimer.stop()
+                            bgScope._commitTransition(bgScope._stagedSlot)
+                        }
                     }
                 }
             }
@@ -624,7 +638,9 @@ Scope {
                 }
                 if (bgScope._pendingPulse) {
                     bgScope._pendingPulse = false
-                    hotplugPulseAnim.restart()
+                    if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                        hotplugPulseAnim.restart()
+                    }
                 }
             }
 
@@ -647,7 +663,9 @@ Scope {
                 }
                 if (bgScope._pendingPulse) {
                     bgScope._pendingPulse = false
-                    hotplugPulseAnim.restart()
+                    if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                        hotplugPulseAnim.restart()
+                    }
                 }
             }
 
@@ -754,14 +772,6 @@ Scope {
                 _stagedSlot = otherSlot
                 _setSlotPath(otherSlot, currentPath)
                 bgVariants._log("Staged transition in slot " + otherSlot + " -> " + currentPath + " (keeping active slot " + _activeSlot + ")")
-
-                if (GamemodeService.gamemodeActive) {
-                    _commitTransition(otherSlot)
-                    if (WallpaperConfig.applyingFromSelector) {
-                        WallpaperConfig.finishSelectorSession()
-                    }
-                    return
-                }
 
                 var stagedItem = _slotItemFor(otherSlot)
                 var stagedImg = stagedItem ? stagedItem.imageItem : null
@@ -1085,7 +1095,7 @@ Scope {
                                         id: slotImg
                                         readonly property bool isSlide: slotItem.isIncoming && slotItem.tType.startsWith("slide_")
 
-                                        source: GamemodeService.gamemodeActive ? "" : slotItem.imageSource
+                                        source: slotItem.imageSource
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                         smooth: true
@@ -1184,7 +1194,7 @@ Scope {
                         z: 20
 
                         Behavior on opacity {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                         }
 
@@ -1311,7 +1321,7 @@ Scope {
                             sourceSize: Qt.size(bgScope._maxDisplayDim, bgScope._maxDisplayDim)
                             opacity: 0.0
                             Behavior on opacity {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
                             }
                             onStatusChanged: {
@@ -1337,7 +1347,7 @@ Scope {
                             sourceSize: Qt.size(bgScope._maxDisplayDim, bgScope._maxDisplayDim)
                             opacity: 0.0
                             Behavior on opacity {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
                             }
                             onStatusChanged: {

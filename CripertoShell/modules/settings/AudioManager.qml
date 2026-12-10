@@ -84,8 +84,13 @@ Item {
             if (target < 0) target = 0
             var maxY = Math.max(0, audioFlickable.contentHeight - audioFlickable.height)
             if (target > maxY) target = maxY
-            scrollToTarget.to = target
-            scrollToTarget.restart()
+            if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                scrollToTarget.to = target
+                scrollToTarget.restart()
+            } else {
+                scrollToTarget.stop()
+                audioFlickable.contentY = target
+            }
         }
     }
 
@@ -215,7 +220,7 @@ Item {
                             ? Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.30)
                             : Theme.accent
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                              ColorAnimation { duration: 150 } }
                     }
                     Rectangle {
@@ -226,7 +231,7 @@ Item {
                         color: Theme.color2
                         scale: sinkDrag.active ? 1.3 : (hSink.hovered ? 1.15 : 1.0)
                         Behavior on scale {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                              NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
                         HoverHandler { id: hSink }
@@ -285,7 +290,7 @@ Item {
                         : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
                                   Math.min(1, Theme.surface.hsvValue + 0.15), 0.6)
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                          ColorAnimation { duration: 150 } }
 
                     Image {
@@ -367,7 +372,7 @@ Item {
                             ? Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.30)
                             : Theme.accent
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                              ColorAnimation { duration: 150 } }
                     }
                     Rectangle {
@@ -378,7 +383,7 @@ Item {
                         color: Theme.color2
                         scale: micDrag.active ? 1.3 : (hMic.hovered ? 1.15 : 1.0)
                         Behavior on scale {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                              NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
                         HoverHandler { id: hMic }
@@ -431,7 +436,7 @@ Item {
                         : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
                                   Math.min(1, Theme.surface.hsvValue + 0.15), 0.6)
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                          ColorAnimation { duration: 150 } }
 
                     Image {
@@ -544,7 +549,7 @@ Item {
                             opacity: appMuted ? 0.35 : 0.65
                             font { pixelSize: 12; bold: true; family: Theme.fontFamily; letterSpacing: 0.5 }
                             Behavior on opacity {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                  NumberAnimation { duration: 150 } }
                         }
 
@@ -589,7 +594,7 @@ Item {
                                     ? Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.30)
                                     : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                                 Behavior on color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                      ColorAnimation { duration: 150 } }
                             }
                             Rectangle {
@@ -603,7 +608,7 @@ Item {
                                 visible: !appMuted && appPeakMonitor.peak > 0.001
 
                                 Behavior on width {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
                                 }
                             }
@@ -615,7 +620,7 @@ Item {
                                 color: Theme.color2
                                 scale: appDragH.active ? 1.3 : (hApp.hovered ? 1.15 : 1.0)
                                 Behavior on scale {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                      NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
                                 HoverHandler { id: hApp }
@@ -665,7 +670,7 @@ Item {
                                 : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
                                           Math.min(1, Theme.surface.hsvValue + 0.15), 0.6)
                             Behavior on color {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                  ColorAnimation { duration: 150 } }
 
                             Image {

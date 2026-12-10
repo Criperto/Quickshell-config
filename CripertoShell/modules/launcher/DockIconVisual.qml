@@ -21,7 +21,7 @@ Item {
 
     property bool isLaunching: false
 
-    readonly property bool shouldBounce: root.isLaunching && root.closeScale > 0.7 && DockConfig.effectiveMacosBounce && Theme.animationsEnabled
+    readonly property bool shouldBounce: root.isLaunching && root.closeScale > 0.7 && DockConfig.effectiveMacosBounce && Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
     // Altura del salto en píxeles (calibrada para no desbordar la superficie Wayland)
     readonly property real _maxBounceHop: Math.round(14 * root.renderScale)
@@ -224,7 +224,14 @@ Item {
             }
         } else if (!_singleBounceMode) {
             bounceAnim.stop()
-            bounceSettleAnim.restart()
+            if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                bounceSettleAnim.restart()
+            } else {
+                bounceSettleAnim.stop()
+                _bouncePos = 0
+                _squashX = 1.0
+                _squashY = 1.0
+            }
         }
     }
 
@@ -253,13 +260,13 @@ Item {
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
             : "transparent"
         Behavior on color {
-            enabled: Theme.animationsEnabled && !DockConfig.macosAnimation
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !DockConfig.macosAnimation
             ColorAnimation { duration: DockConfig.animDragHoverDuration }
         }
 
         scale: root.hovered ? 1.10 : 1.0
         Behavior on scale {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: DockConfig.animDragHoverDuration; easing.type: Easing.OutCubic }
         }
 

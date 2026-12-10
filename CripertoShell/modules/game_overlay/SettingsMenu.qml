@@ -134,7 +134,7 @@ Item {
                 case 3: _toggleSide(); break
                 case 4:
                     if (!GamemodeService.isLocked)
-                        GamemodeService.setGamemodeManual(Theme.animationsEnabled)
+                        GamemodeService.setGamemodeManual(!GamemodeService.gamemodeManual)
                     break
             }
             event.accepted = true
@@ -209,10 +209,10 @@ Item {
         border.width: 1
 
         Behavior on color        {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
              ColorAnimation { duration: 160 } }
         Behavior on border.color {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
              ColorAnimation { duration: 160 } }
 
         // Ícono
@@ -234,7 +234,7 @@ Item {
                 colorization: 1.0
                 colorizationColor: rowRoot.isOn ? settingsMenu.iconOn : settingsMenu.iconOff
                 Behavior on colorizationColor {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 200 } }
             }
         }
@@ -251,7 +251,7 @@ Item {
             font.pixelSize: Math.round(15 * Theme.fontSizeScale)
             font.weight: rowRoot.isOn ? Font.Medium : Font.Normal
             Behavior on color {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                  ColorAnimation { duration: 200 } }
         }
 
@@ -267,7 +267,7 @@ Item {
                 radius: 4
                 color: rowRoot.isOn ? settingsMenu.toggleOn : settingsMenu.toggleOff
                 Behavior on color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 200 } }
             }
             Rectangle {
@@ -276,7 +276,7 @@ Item {
                 x: rowRoot.isOn ? 23 : 3
                 color: Theme.text
                 Behavior on x {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             }
         }
@@ -380,7 +380,7 @@ Item {
             labelText:  I18n.t("gameoverlay.settings.gamemode_label", "Modo Rendimiento")
             opacity:    GamemodeService.isLocked ? 0.5 : 1.0
             enabled:    !GamemodeService.isLocked
-            onToggled:  GamemodeService.setGamemodeManual(Theme.animationsEnabled)
+            onToggled: if (!GamemodeService.isLocked) GamemodeService.setGamemodeManual(!GamemodeService.gamemodeManual)
         }
     }
 

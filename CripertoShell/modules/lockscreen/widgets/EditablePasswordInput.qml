@@ -226,7 +226,7 @@ WidgetWrapper {
         Component {
             id: inputShadowComp
             MultiEffect {
-                shadowEnabled: true
+                shadowEnabled: !LockEnv.gamemodeActive
                 shadowHorizontalOffset: root.objShadowOffsetX
                 shadowVerticalOffset: root.objShadowOffsetY
                 shadowBlur: root.objShadowBlur
@@ -239,7 +239,7 @@ WidgetWrapper {
             target: root.context
             function onShowFailureChanged() {
                 var doShake = root.effectiveData ? (root.effectiveData.shakeOnFail === true) : false
-                if (doShake && root.context && root.context.showFailure && LockEnv.animationsAllowed) {
+                if (doShake && root.context && root.context.showFailure && LockEnv.animationsAllowed && !LockEnv.gamemodeActive) {
                     shakeAnim.restart()
                 }
             }

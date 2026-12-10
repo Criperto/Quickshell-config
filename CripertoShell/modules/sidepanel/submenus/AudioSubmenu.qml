@@ -222,7 +222,7 @@ Item {
             implicitHeight: root.sinkMenuOpen ? expandedHeight : collapsedHeight
 
             Behavior on implicitHeight {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
             }
 
@@ -272,7 +272,7 @@ Item {
                             sourceSize: Qt.size(14, 14)
                             rotation: root.sinkMenuOpen ? 180 : 0
                             Behavior on rotation {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
                             }
                             layer.enabled: true
@@ -300,7 +300,7 @@ Item {
                     opacity: root.sinkMenuOpen ? 1 : 0
 
                     Behavior on opacity {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 180 }
                     }
 
@@ -324,11 +324,11 @@ Item {
                             y: root.activeSinkItemRef ? (root.activeSinkItemRef.y + sinkItemsCol.y) : 0
 
                             Behavior on y {
-                                enabled: Theme.animationsEnabled && root.sinkMenuOpen
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.sinkMenuOpen
                                 NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                             }
                             Behavior on height {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                             }
                         }

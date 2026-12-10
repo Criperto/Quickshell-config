@@ -30,7 +30,7 @@ Item {
 
 
     Behavior on easeVal {
-        enabled: av._initialized && av.animated && !av.isSpring
+        enabled: av._initialized && av.animated && !av.isSpring && !LockEnv.gamemodeActive
         NumberAnimation {
             id: animEase
             duration: (av.motion && av.motion.duration !== undefined) ? av.motion.duration : 150
@@ -40,7 +40,7 @@ Item {
     }
 
     Behavior on springVal {
-        enabled: av._initialized && av.animated && av.isSpring
+        enabled: av._initialized && av.animated && av.isSpring && !LockEnv.gamemodeActive
         SpringAnimation {
             id: animSpring
             spring: (av.motion && av.motion.spring !== undefined) ? av.motion.spring : 10.0

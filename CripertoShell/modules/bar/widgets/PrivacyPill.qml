@@ -20,19 +20,19 @@ ClippingRectangle {
 
     width: PrivacyState.iconCount > 0 ? Math.ceil(height * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0
     Behavior on width {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
     }
 
     opacity: PrivacyState.iconCount > 0 ? 1 : 0
     Behavior on opacity {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: Theme.animFast; easing.type: Easing.InOutQuad }
     }
 
     color: pillColor
     Behavior on color {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         ColorAnimation { duration: 200 }
     }
 

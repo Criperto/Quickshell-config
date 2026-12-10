@@ -328,7 +328,7 @@ Item {
             font.pixelSize: card.valueText.length > 0 ? Theme.fontSizeBody : Math.round(15 * Theme.fontSizeScale)
             font.weight:    Font.DemiBold
             Behavior on color {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                  ColorAnimation { duration: 180 } }
         }
 

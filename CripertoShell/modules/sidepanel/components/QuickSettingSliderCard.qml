@@ -342,7 +342,7 @@ Rectangle {
             width: 0
 
             NumberAnimation on width {
-                running: card._holdVisual
+                running: card._holdVisual && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 from: 0
                 to: card.width
                 duration: 2720

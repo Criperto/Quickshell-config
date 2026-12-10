@@ -188,8 +188,35 @@ Item {
         interval: 50
         repeat: false
         onTriggered: {
-            _spawnScaleAnim.restart()
-            _spawnFadeAnim.restart()
+            if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                _spawnScaleAnim.restart()
+                _spawnFadeAnim.restart()
+            } else {
+                slotRoot._animScale = 1.0
+                slotRoot._animOpacity = 1.0
+            }
+        }
+    }
+
+    Connections {
+        target: GamemodeService
+        function onGamemodeActiveChanged() {
+            if (GamemodeService.gamemodeActive) {
+                _spawnDelayTimer.stop()
+                if (_spawnScaleAnim.running || _spawnFadeAnim.running) {
+                    _spawnScaleAnim.stop()
+                    _spawnFadeAnim.stop()
+                    slotRoot._animScale = 1.0
+                    slotRoot._animOpacity = 1.0
+                }
+                if (_closeScaleAnim.running || _closeFadeAnim.running) {
+                    _closeScaleAnim.stop()
+                    _closeFadeAnim.stop()
+                    slotRoot._animScale = 0
+                    slotRoot._animOpacity = 0
+                    if (!slotRoot.overlayMode) _purgeDelayTimer.restart()
+                }
+            }
         }
     }
 
@@ -227,16 +254,27 @@ Item {
 
     onModelDataChanged: {
         if (overlayMode && modelData && modelData.closing) {
-            _closeScaleAnim.restart()
-            _closeFadeAnim.restart()
+            if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                _closeScaleAnim.restart()
+                _closeFadeAnim.restart()
+            } else {
+                _animScale = 0
+                _animOpacity = 0
+            }
         }
     }
 
     Component.onCompleted: {
         if (!modelData || modelData.pinned || isSeparator || !dockScreenScope) return
         if (modelData.closing) {
-            _closeScaleAnim.start()
-            _closeFadeAnim.start()
+            if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                _closeScaleAnim.start()
+                _closeFadeAnim.start()
+            } else {
+                _animScale = 0
+                _animOpacity = 0
+                if (!slotRoot.overlayMode) _purgeDelayTimer.restart()
+            }
             return
         }
         var reg = overlayMode ? dockScreenScope._overlayAnimatedIds : dockScreenScope._animatedIds
@@ -244,9 +282,14 @@ Item {
         reg[modelData.appId] = true
         if (!dockScreenScope._settled) return
 
-        _animScale = 0.0
-        _animOpacity = 0.0
-        _spawnDelayTimer.restart()
+        if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+            _animScale = 0.0
+            _animOpacity = 0.0
+            _spawnDelayTimer.restart()
+        } else {
+            _animScale = 1.0
+            _animOpacity = 1.0
+        }
     }
 
     Component.onDestruction: {

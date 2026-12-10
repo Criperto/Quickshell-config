@@ -29,7 +29,7 @@ Item {
     clip:   false
 
     Behavior on width {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
     }
 

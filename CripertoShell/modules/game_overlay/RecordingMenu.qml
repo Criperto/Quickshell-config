@@ -298,7 +298,7 @@ Item {
                     visible: !recordMenu.paused
                     color:   recordMenu.recording ? "#ff3333" : Theme.muted
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                          ColorAnimation { duration: 300 } }
                 }
 
@@ -340,7 +340,7 @@ Item {
                 font.family:    Theme.fontFamily
                 font.pixelSize: Theme.fontSizeSubheading
                 Behavior on color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 300 } }
             }
         }
@@ -366,13 +366,13 @@ Item {
                         : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
                 border.width: (recordMenu.inputFocused && recordMenu.keyIndex === 0) ? 2 : 1.5
                 Behavior on color        {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 220 } }
                 Behavior on border.color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 130 } }
                 Behavior on width        {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
                 Row {
@@ -426,7 +426,7 @@ Item {
                         font.pixelSize: Theme.fontSizeTitleLarge
                         font.weight:    Font.Medium
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                              ColorAnimation { duration: 200 } }
                     }
                 }
@@ -469,10 +469,10 @@ Item {
                         : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45))
                 border.width: (recordMenu.inputFocused && recordMenu.keyIndex === -1) ? 2 : 1.5
                 Behavior on color        {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 220 } }
                 Behavior on border.color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 130 } }
 
                 Image {
@@ -567,11 +567,11 @@ Item {
             border.width: _kbSelected ? 2 : 1
 
             Behavior on color {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 ColorAnimation { duration: 150 }
             }
             Behavior on border.color {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 ColorAnimation { duration: 150 }
             }
 

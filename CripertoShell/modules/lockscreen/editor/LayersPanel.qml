@@ -400,7 +400,7 @@ Item {
 
         layer.enabled: root.visible && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !GamemodeService.gamemodeActive
             shadowColor: "#80000000"
             shadowBlur: 0.7
             shadowVerticalOffset: 8
@@ -832,7 +832,7 @@ Item {
 
         layer.enabled: root.visible && root.isDraggingLayer && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !GamemodeService.gamemodeActive
             shadowColor: "#80000000"
             shadowBlur: 0.4
             shadowVerticalOffset: 2
@@ -872,7 +872,7 @@ Item {
 
         layer.enabled: root.visible && root.isDraggingLayer && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !GamemodeService.gamemodeActive
             shadowColor: "#b0000000"
             shadowBlur: 0.6
             shadowVerticalOffset: 4
