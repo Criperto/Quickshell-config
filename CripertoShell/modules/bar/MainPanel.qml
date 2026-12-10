@@ -226,17 +226,17 @@ PanelWindow {
 
     // En modo flotante, elevar a (barHeight + 80) solo mientras ConfigApp está abierta
     // para evitar resizes SHM al arrastrar floatingMargin; en reposo ajustar al margen real + 8px.
-    readonly property int _visualBarHeight: BarStyleConfig.barStyle === "bar-curved"
+    readonly property int _visualBarHeight: BarStyleConfig.effectiveBarStyle === "bar-curved"
         ? BarStyleConfig.barHeight + barCurveR
-        : (BarStyleConfig.barStyle === "floating" ? BarStyleConfig.barHeight + (BarStyleConfig.effectiveFloatingMargin * 2) : BarStyleConfig.barHeight)
+        : (BarStyleConfig.effectiveBarStyle === "floating" ? BarStyleConfig.barHeight + (BarStyleConfig.effectiveFloatingMargin * 2) : BarStyleConfig.barHeight)
 
-    implicitHeight: BarStyleConfig.barStyle === "floating"
+    implicitHeight: BarStyleConfig.effectiveBarStyle === "floating"
         ? (ConfigAppState.visible
             ? (BarStyleConfig.barHeight + 80)
             : (BarStyleConfig.barHeight + BarStyleConfig.effectiveFloatingMargin * 2 + 8))
         : _visualBarHeight
 
-    readonly property real _offscreenTarget: -(_visualBarHeight + (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.effectiveFloatingMargin * 2 + 12) : 12))
+    readonly property real _offscreenTarget: -(_visualBarHeight + (BarStyleConfig.effectiveBarStyle === "floating" ? (BarStyleConfig.effectiveFloatingMargin * 2 + 12) : 12))
 
     WlrLayershell.namespace: "status_bar"
     WlrLayershell.margins.top:    0
@@ -377,6 +377,7 @@ PanelWindow {
         function onBarHeightChanged()               { Qt.callLater(mainBar._applyExclusiveZone) }
         function onEffectiveFloatingMarginChanged() { Qt.callLater(mainBar._applyExclusiveZone) }
         function onBarStyleChanged()                { Qt.callLater(mainBar._applyExclusiveZone) }
+        function onEffectiveBarStyleChanged()       { Qt.callLater(mainBar._applyExclusiveZone) }
     }
 
     Connections {
@@ -399,7 +400,7 @@ PanelWindow {
 
     readonly property int barCurveR: Math.min(60, Math.max(0, HyprlandConfig.rounding + Math.max(0, HyprlandConfig.gapsOut)))
 
-    readonly property int barSideMargin: BarStyleConfig.barStyle === "floating"
+    readonly property int barSideMargin: BarStyleConfig.effectiveBarStyle === "floating"
         ? Math.round(BarStyleConfig.effectiveFloatingMargin * 1.5 + Math.max(14, BarStyleConfig.effectiveFloatingRadius + 4))
         : 14
 
@@ -454,7 +455,7 @@ PanelWindow {
         Rectangle {
             id: standardBarBg
             anchors.fill: parent
-            visible: BarStyleConfig.barStyle !== "bar-curved" && BarStyleConfig.barStyle !== "floating"
+            visible: BarStyleConfig.effectiveBarStyle !== "bar-curved" && BarStyleConfig.effectiveBarStyle !== "floating"
             color: mainBar.computedBgColor
             z: -1
             Behavior on color {
@@ -467,7 +468,7 @@ PanelWindow {
     CurvedBarBackground {
         id: curvedBgCanvas
         anchors.fill: parent
-        visible: BarStyleConfig.barStyle === "bar-curved"
+        visible: BarStyleConfig.effectiveBarStyle === "bar-curved"
         z: -1
         bgColor: mainBar.computedBgColor
         curveR: mainBar.barCurveR
@@ -476,7 +477,7 @@ PanelWindow {
     // FONDO FLOTANTE (solo en modo floating)
     Rectangle {
         id: floatingBgRect
-        visible: BarStyleConfig.barStyle === "floating"
+        visible: BarStyleConfig.effectiveBarStyle === "floating"
         anchors.fill: parent
         anchors.leftMargin: BarStyleConfig.effectiveFloatingMargin * 1.5
         anchors.rightMargin: BarStyleConfig.effectiveFloatingMargin * 1.5
@@ -498,9 +499,9 @@ PanelWindow {
         id: leftContainer
         anchors.left:                 parent.left
         anchors.verticalCenter:       parent.verticalCenter
-        anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
+        anchors.verticalCenterOffset: BarStyleConfig.effectiveBarStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
+            : (BarStyleConfig.effectiveBarStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
         anchors.leftMargin:           mainBar.barSideMargin
         spacing:                      3
 
@@ -552,9 +553,9 @@ PanelWindow {
         id: rightContainer
         anchors.right:                parent.right
         anchors.verticalCenter:       parent.verticalCenter
-        anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
+        anchors.verticalCenterOffset: BarStyleConfig.effectiveBarStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
+            : (BarStyleConfig.effectiveBarStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
         anchors.rightMargin:          mainBar.barSideMargin
         spacing:                      3
 
@@ -709,9 +710,9 @@ PanelWindow {
     WorkspacesWidget {
         screenScopeData: screenScope.modelData
         mainBarRef: mainBar
-        anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
+        anchors.verticalCenterOffset: BarStyleConfig.effectiveBarStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
+            : (BarStyleConfig.effectiveBarStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
     }
     }
 }

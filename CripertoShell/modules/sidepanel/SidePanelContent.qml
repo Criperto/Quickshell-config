@@ -238,7 +238,7 @@ ClippingRectangle {
     // Fondo general del panel
     // Utiliza el color y opacidad de los applets definidos en BarStyleConfig
     readonly property bool isLeftPosition: SidePanelConfig.position === "izquierda"
-    readonly property bool isFloatingMode: SidePanelConfig.styleMode === "floating" && SidePanelConfig.effectiveMargin > 0
+    readonly property bool isFloatingMode: SidePanelConfig.effectiveStyleMode === "floating" && SidePanelConfig.effectiveMargin > 0
     readonly property real topCenterOriginX: Math.round((panelRoot.width - 45) / 2)
 
     topLeftRadius: (isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.effectiveCornerRadius

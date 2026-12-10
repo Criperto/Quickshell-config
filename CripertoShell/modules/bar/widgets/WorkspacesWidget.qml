@@ -51,7 +51,7 @@ Item {
     }
 
     anchors.centerIn: parent
-    anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
+    anchors.verticalCenterOffset: BarStyleConfig.effectiveBarStyle === "bar-curved"
         ? (BarStyleConfig.barPosition === "bottom" ? (mainBarRef.barCurveR / 2) : -(mainBarRef.barCurveR / 2))
         : 0
 

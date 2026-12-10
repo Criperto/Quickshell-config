@@ -92,7 +92,7 @@ Scope {
             readonly property real targetH: 170
             readonly property bool barAtBottom: BarStyleConfig.barPosition === "bottom"
             readonly property real barExclusion: {
-                if (BarStyleConfig.barStyle === "floating") {
+                if (BarStyleConfig.effectiveBarStyle === "floating") {
                     var h = BarStyleConfig.barHeight;
                     var m = BarStyleConfig.effectiveFloatingMargin;
                     var g = HyprlandConfig.gapsOut;

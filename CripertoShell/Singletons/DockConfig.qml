@@ -302,7 +302,7 @@ Singleton {
         var sh = (screenObj && screenObj.height) ? Math.max(200, Math.round(screenObj.height)) : 1080
         var isHoriz = (root.position === "bottom" || root.position === "top")
 
-        var barVisH = BarStyleConfig.barStyle === "floating"
+        var barVisH = BarStyleConfig.effectiveBarStyle === "floating"
             ? (BarStyleConfig.barHeight + (BarStyleConfig.effectiveFloatingMargin * 2))
             : BarStyleConfig.barHeight
         var topClear = (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "top") ? barVisH : 0
