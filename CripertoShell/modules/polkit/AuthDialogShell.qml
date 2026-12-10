@@ -65,10 +65,6 @@ PanelWindow {
     function triggerAcceptFlash() {}
 
     function handleEscape() {
-        if (sharedContextMenu.visible) {
-            sharedContextMenu.close();
-            return;
-        }
         if (shellWin.interceptEscape) {
             shellWin.escapeIntercepted();
             return;
@@ -114,7 +110,7 @@ PanelWindow {
         repeat: true
         running: false
         onTriggered: {
-            if (!shellWin.visible || sharedContextMenu.visible) {
+            if (!shellWin.visible) {
                 stop();
                 return;
             }
@@ -136,9 +132,6 @@ PanelWindow {
             _revealPassword = false;
             _enterOpacity = 0.0;
             _enterScale = 0.96;
-            if (sharedContextMenu.visible) {
-                sharedContextMenu.close();
-            }
         }
     }
 
@@ -163,11 +156,6 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             z: -1
-            onClicked: {
-                if (sharedContextMenu.visible) {
-                    sharedContextMenu.close();
-                }
-            }
         }
 
         Item {
@@ -203,11 +191,6 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             z: -1
-            onClicked: {
-                if (sharedContextMenu.visible) {
-                    sharedContextMenu.close();
-                }
-            }
         }
 
         // Superficie aislada sin hijos desbordantes para garantizar sombra limpia sin halos
@@ -359,13 +342,11 @@ PanelWindow {
 
                 MouseArea {
                     anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     cursorShape: Qt.IBeamCursor
-                    onClicked: mouse => {
+                    onPressed: mouse => {
                         passwordInput.forceActiveFocus();
-                        if (mouse.button === Qt.RightButton) {
-                            sharedContextMenu.open(passwordInput);
-                        }
+                        mouse.accepted = true;
                     }
                 }
 
@@ -386,7 +367,6 @@ PanelWindow {
                         Text {
                             anchors {
                                 left: parent.left
-                                leftMargin: 4
                                 right: parent.right
                                 verticalCenter: parent.verticalCenter
                             }
@@ -411,9 +391,10 @@ PanelWindow {
                             echoMode: (shellWin.responseVisible || shellWin._revealPassword)
                                 ? TextInput.Normal
                                 : TextInput.Password
-                            opacity: (passwordInput.text === "" || shellWin.responseVisible || shellWin._revealPassword) ? 1 : 0
+                            opacity: (shellWin.responseVisible || shellWin._revealPassword) ? 1 : 0
                             color: Theme.text
-                            selectByMouse: true
+                            cursorVisible: false
+                            selectByMouse: false
                             focus: true
                             clip: true
                             inputMethodHints: shellWin.responseVisible
@@ -421,19 +402,29 @@ PanelWindow {
                                 : (Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase)
                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle }
 
-                            CustomTextCursor {
-                                baseColor: shellWin.showFailureText ? Theme.danger : Theme.accent
-                            }
-
                             MouseArea {
                                 anchors.fill: parent
-                                acceptedButtons: Qt.RightButton
+                                acceptedButtons: Qt.RightButton | Qt.MiddleButton
                                 cursorShape: Qt.IBeamCursor
-                                onClicked: mouse => {
-                                    if (mouse.button === Qt.RightButton) {
-                                        passwordInput.forceActiveFocus();
-                                        sharedContextMenu.open(passwordInput);
-                                    }
+                                onPressed: mouse => {
+                                    mouse.accepted = true;
+                                    passwordInput.forceActiveFocus();
+                                }
+                            }
+
+                            Keys.onPressed: event => {
+                                var ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+                                var shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+                                if (event.matches(StandardKey.Copy)
+                                    || event.matches(StandardKey.Cut)
+                                    || event.matches(StandardKey.Paste)
+                                    || event.key === Qt.Key_Copy
+                                    || event.key === Qt.Key_Cut
+                                    || event.key === Qt.Key_Paste
+                                    || (ctrl && (event.key === Qt.Key_C || event.key === Qt.Key_V || event.key === Qt.Key_X || event.key === Qt.Key_Insert))
+                                    || (shift && (event.key === Qt.Key_Insert || event.key === Qt.Key_Delete))) {
+                                    event.accepted = true;
+                                    return;
                                 }
                             }
 
@@ -604,9 +595,5 @@ PanelWindow {
             x: 0
         }
     }
-    }
-
-    ContextMenu {
-        id: sharedContextMenu
     }
 }
