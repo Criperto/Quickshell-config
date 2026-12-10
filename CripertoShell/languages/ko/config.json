@@ -1639,7 +1639,10 @@
     "audio_next": "다음 미디어 트랙.",
     "audio_pause": "음악 재생 일시 중지.",
     "audio_play": "음악 재생 / 일시 중지.",
-    "audio_prev": "이전 미디어 트랙."
+    "audio_prev": "이전 미디어 트랙.",
+    "power_key": "시스템 종료 확인 창 열기(물리 전원 버튼).",
+    "sleep_key": "절전 확인 창 열기(물리 절전 버튼).",
+    "suspend_key": "대기 모드 확인 창 열기(물리 대기 버튼)."
   },
   "storage": {
     "title": "저장소",

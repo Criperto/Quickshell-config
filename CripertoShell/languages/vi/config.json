@@ -1639,7 +1639,10 @@
     "audio_next": "Bài phát đa phương tiện tiếp theo.",
     "audio_pause": "Tạm dừng phát nhạc.",
     "audio_play": "Phát / Tạm dừng phát nhạc.",
-    "audio_prev": "Bài phát đa phương tiện trước đó."
+    "audio_prev": "Bài phát đa phương tiện trước đó.",
+    "power_key": "Mở xác nhận tắt máy (nút nguồn vật lý).",
+    "sleep_key": "Mở xác nhận tạm nghỉ (phím ngủ vật lý).",
+    "suspend_key": "Mở xác nhận tạm ngưng (phím tạm ngưng vật lý)."
   },
   "storage": {
     "title": "Lưu trữ",

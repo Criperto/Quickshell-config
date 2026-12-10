@@ -256,6 +256,29 @@ Singleton {
         }
     }
 
+    // Inhibidor de botones físicos de energía/suspensión (handle-power-key:handle-suspend-key)
+    // Mientras CripertoShell corre, systemd-logind ignora el botón físico para que Hyprland
+    // abra wlogout con confirmación. Al salir o caer CripertoShell, el descriptor stdin se cierra
+    // automáticamente y systemd-logind retoma el comportamiento directo por defecto.
+    Process {
+        id: hardwareKeyInhibitorProc
+        stdinEnabled: true
+        command: [
+            "systemd-inhibit",
+            "--what=handle-power-key:handle-suspend-key",
+            "--who=CripertoShell",
+            "--why=CripertoShell intercepts hardware power and sleep buttons",
+            "--mode=block",
+            "/bin/cat"
+        ]
+        running: true
+        onExited: (code, status) => {
+            if (code !== 0) {
+                console.warn("[PowerManagementService] hardwareKeyInhibitorProc exited with code:", code);
+            }
+        }
+    }
+
     // Soporte de Umbral de Carga en Sysfs (Laptops)
     Process {
         id: checkChargeLimitProc
@@ -286,5 +309,6 @@ Singleton {
 
     Component.onDestruction: {
         if (checkChargeLimitProc.running) checkChargeLimitProc.running = false;
+        if (hardwareKeyInhibitorProc.running) hardwareKeyInhibitorProc.running = false;
     }
 }

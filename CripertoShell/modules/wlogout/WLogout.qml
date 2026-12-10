@@ -15,6 +15,7 @@ Variants {
 		LogoutButton {
 			actionId:        "shutdown"
 			requiresConfirm: true
+			keybind:         Qt.Key_S
 			command:         "systemctl poweroff"
 			text:            I18n.t("lockscreen.power.shutdown")
 			icon:            "shutdown"
@@ -23,6 +24,7 @@ Variants {
 		LogoutButton {
 			actionId:        "reboot"
 			requiresConfirm: true
+			keybind:         Qt.Key_R
 			command:         "systemctl reboot"
 			text:            I18n.t("lockscreen.power.reboot")
 			icon:            "reboot"
@@ -31,6 +33,7 @@ Variants {
 		LogoutButton {
 			actionId:        "suspend"
 			requiresConfirm: true
+			keybind:         Qt.Key_U
 			command:         "systemctl suspend"
 			text:            I18n.t("lockscreen.power.suspend")
 			icon:            "suspend"
@@ -39,6 +42,7 @@ Variants {
 		LogoutButton {
 			actionId:        "lock"
 			requiresConfirm: false
+			keybind:         Qt.Key_L
 			command:         "loginctl lock-session"
 			text:            I18n.t("wlogout.buttons.lock")
 			icon:            "lock"
@@ -47,6 +51,7 @@ Variants {
 		LogoutButton {
 			actionId:        "logout"
 			requiresConfirm: true
+			keybind:         Qt.Key_E
 			command:         "if command -v uwsm >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1; then exec uwsm stop; else exec loginctl terminate-session \"${XDG_SESSION_ID:-}\"; fi"
 			text:            I18n.t("lockscreen.power.logout")
 			icon:            "logout"
@@ -55,6 +60,7 @@ Variants {
 		LogoutButton {
 			actionId:        "task_manager"
 			requiresConfirm: false
+			keybind:         Qt.Key_T
 			command:         HyprlandConfig.taskManager
 			text:            I18n.t("wlogout.buttons.task_manager")
 			icon:            "settings"
@@ -92,7 +98,42 @@ Variants {
 	// Estado de confirmación diferida (30 s) para los botones destructivos/de sesión
 	property var pendingButton: null
 	property int remainingSeconds: 30
+	property bool _skipAnimations: false
 	readonly property bool hasPendingConfirm: root.pendingButton !== null
+
+	function formatButtonLabel(btn): string {
+		if (!btn) return "";
+		var keyHint = (btn.keybind !== null && btn.keybind !== undefined)
+			? (" [" + String.fromCharCode(btn.keybind).toUpperCase() + "]")
+			: "";
+		return btn.text + keyHint;
+	}
+
+	function findButtonByAction(actionId) {
+		if (!actionId) return null;
+		var list = root.effectiveButtons;
+		if (!list) return null;
+		for (var i = 0; i < list.length; i++) {
+			if (list[i] && list[i].actionId === actionId) {
+				return list[i];
+			}
+		}
+		return null;
+	}
+
+	function armAction(actionId): bool {
+		var btn = root.findButtonByAction(actionId);
+		if (!btn) {
+			root.cancelConfirmation();
+			return false;
+		}
+		if (btn.requiresConfirm) {
+			root.armConfirmation(btn);
+		} else {
+			root.cancelConfirmation();
+		}
+		return true;
+	}
 
 	function armConfirmation(btn) {
 		if (!btn) return;
@@ -109,20 +150,24 @@ Variants {
 		root.remainingSeconds = 30;
 	}
 
+	function _executeAndCloseImmediate(btn) {
+		if (!btn) return;
+		root._confirmTimer.stop();
+		root._skipAnimations = true;
+		root.closeImmediateRequested();
+		btn.exec();
+	}
+
 	function activateButton(btn) {
 		if (!btn) return;
 		if (btn.requiresConfirm) {
 			if (root.pendingButton === btn) {
-				root.cancelConfirmation();
-				btn.exec();
-				root.requestClose();
+				root._executeAndCloseImmediate(btn);
 			} else {
 				root.armConfirmation(btn);
 			}
 		} else {
-			root.cancelConfirmation();
-			btn.exec();
-			root.requestClose();
+			root._executeAndCloseImmediate(btn);
 		}
 	}
 
@@ -139,10 +184,10 @@ Variants {
 				root.remainingSeconds -= 1;
 			} else {
 				var btn = root.pendingButton;
-				root.cancelConfirmation();
 				if (btn) {
-					btn.exec();
-					root.requestClose();
+					root._executeAndCloseImmediate(btn);
+				} else {
+					root.cancelConfirmation();
 				}
 			}
 		}
@@ -150,7 +195,14 @@ Variants {
 
 	onOpenChanged: {
 		if (!root.open) {
+			root._confirmTimer.stop();
+		}
+	}
+
+	onWindowVisibleChanged: {
+		if (!root.windowVisible) {
 			root.cancelConfirmation();
+			root._skipAnimations = false;
 		}
 	}
 
@@ -163,6 +215,7 @@ Variants {
 	readonly property real buttonRadius: Math.min(60, Math.max(0, (typeof HyprlandConfig !== "undefined") ? HyprlandConfig.rounding : 20))
 
 	signal closeRequested()
+	signal closeImmediateRequested()
 	property bool open: false
 	property bool windowVisible: open
 
@@ -201,7 +254,6 @@ Variants {
 	}
 
 	function requestClose() {
-		root.cancelConfirmation();
 		if (!root.open) return;
 		root.closeRequested();
 	}
@@ -288,11 +340,16 @@ Variants {
 			function onOpenChanged() {
 				w.syncFocus();
 			}
+			function onHasPendingConfirmChanged() {
+				if (w.visible && w.isCurrentScreen && root.open) {
+					keyScope.forceActiveFocus();
+				}
+			}
 		}
 
 		exclusionMode:               ExclusionMode.Ignore
 		WlrLayershell.layer:         WlrLayer.Overlay
-		WlrLayershell.keyboardFocus: (root.windowVisible && w.isCurrentScreen) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+		WlrLayershell.keyboardFocus: (root.open && root.windowVisible && w.isCurrentScreen) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 		WlrLayershell.namespace:     "wlogout"
 
 		color: "transparent"
@@ -320,21 +377,46 @@ Variants {
 					return;
 				}
 
+				var noCtrlAltMeta = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0;
+
 				if (root.hasPendingConfirm) {
 					if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
 						event.accepted = true;
 						root.activateButton(root.pendingButton);
+						return;
 					}
+					if (noCtrlAltMeta && root.pendingButton && root.pendingButton.keybind !== null && event.key === root.pendingButton.keybind) {
+						event.accepted = true;
+						root.activateButton(root.pendingButton);
+						return;
+					}
+					event.accepted = true;
 					return;
 				}
 
 				if (event.key === Qt.Key_Left) {
 					event.accepted = true;
 					w.moveCardFocus(-1);
-				} else if (event.key === Qt.Key_Right) {
+					return;
+				}
+				if (event.key === Qt.Key_Right) {
 					event.accepted = true;
 					w.moveCardFocus(1);
+					return;
 				}
+
+				if (noCtrlAltMeta) {
+					var list = root.effectiveButtons;
+					for (var i = 0; i < list.length; i++) {
+						var btn = list[i];
+						if (btn && btn.keybind !== null && event.key === btn.keybind) {
+							event.accepted = true;
+							root.activateButton(btn);
+							return;
+						}
+					}
+				}
+				event.accepted = false;
 			}
 
 		// Fondo oscurecido al 50% de negro con fade suave
@@ -345,7 +427,7 @@ Variants {
 			opacity: root.open ? 1.0 : 0.0
 
 			Behavior on opacity {
-				enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+				enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 				NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
 			}
 
@@ -382,7 +464,7 @@ Variants {
 			enabled: w.isCurrentScreen && root.open
 
 			Behavior on opacity {
-				enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+				enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 				NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
 			}
 
@@ -429,7 +511,7 @@ Variants {
 						activeFocusOnTab: root.open && w.isCurrentScreen && !isHiddenByPending
 
 						Behavior on x {
-							enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && buttonItem._animateX
+							enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && buttonItem._animateX && !root._skipAnimations
 							SpringAnimation {
 								spring: 10.0
 								damping: 0.65
@@ -439,7 +521,7 @@ Variants {
 						}
 
 						Behavior on opacity {
-							enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+							enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 							NumberAnimation { duration: 200; easing.type: Easing.OutQuad }
 						}
 
@@ -447,13 +529,18 @@ Variants {
 						readonly property bool isPressed: root.open && !isHiddenByPending && btnHover.pressed
 
 						Keys.onPressed: event => {
-							if (!root.open || isHiddenByPending) return;
+							if (!root.open || isHiddenByPending) {
+								event.accepted = false;
+								return;
+							}
 							if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
 								if (btnData) {
 									root.activateButton(btnData);
 								}
 								event.accepted = true;
+								return;
 							}
+							event.accepted = false;
 						}
 
 						Rectangle {
@@ -464,15 +551,17 @@ Variants {
 							anchors.horizontalCenter: parent.horizontalCenter
 							radius: w.scaledRadius
 							color: buttonItem.isHovered ? Theme.accent : Theme.surfaceCard
-							border.width: (buttonItem.activeFocus || buttonItem.isPending) ? 2 : 0
+							border.width: buttonItem.isPending
+								? (buttonItem.isHovered ? 2 : 0)
+								: (buttonItem.activeFocus ? 2 : 0)
 							border.color: buttonItem.isPending
-								? (buttonItem.isHovered ? Theme.textOn(Theme.accent) : Theme.accent)
+								? (buttonItem.isHovered ? Theme.textOn(Theme.accent) : "transparent")
 								: (buttonItem.activeFocus
 									? (buttonItem.isHovered ? Theme.textOn(Theme.accent) : Theme.borderFocus)
 									: "transparent")
 
 							Behavior on color {
-								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 								ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
 							}
 
@@ -481,7 +570,7 @@ Variants {
 								: (buttonItem.isPressed ? 0.95 : (buttonItem.isHovered ? 1.08 : 1.0))
 
 							Behavior on scale {
-								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && buttonItem._animateX && !root._skipAnimations
 								SpringAnimation {
 									spring: 10.0
 									damping: 0.65
@@ -513,7 +602,7 @@ Variants {
 										? Theme.textOn(Theme.accent)
 										: (buttonItem.isPending ? Theme.accent : Theme.foreground)
 									Behavior on colorizationColor {
-										enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+										enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 										ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
 									}
 								}
@@ -531,7 +620,7 @@ Variants {
 							height: buttonItem.isPending ? pendingCol.implicitHeight : normalLabelText.implicitHeight
 
 							Behavior on anchors.topMargin {
-								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && buttonItem._animateX
+								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && buttonItem._animateX && !root._skipAnimations
 								SpringAnimation {
 									spring: 10.0
 									damping: 0.65
@@ -549,14 +638,14 @@ Variants {
 								visible: !buttonItem.isPending
 								opacity: buttonItem.isPending ? 0.0 : 1.0
 
-								text: btnData ? btnData.text : ""
+								text: root.formatButtonLabel(btnData)
 								color: buttonItem.isHovered ? Theme.accent : Theme.foreground
 								font.family: Theme.fontFamily
 								font.pixelSize: w.labelFontSize
 								font.weight: Font.Medium
 
 								Behavior on color {
-									enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+									enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 									ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
 								}
 							}
@@ -569,7 +658,7 @@ Variants {
 								opacity: buttonItem.isPending ? 1.0 : 0.0
 
 								Behavior on opacity {
-									enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+									enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 									NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
 								}
 
@@ -579,7 +668,7 @@ Variants {
 									spacing: Math.round(8 * w.uiScale)
 
 									Text {
-										text: btnData ? btnData.text : ""
+										text: root.formatButtonLabel(btnData)
 										color: buttonItem.isHovered ? Theme.accent : Theme.foreground
 										font.family: Theme.fontFamily
 										font.pixelSize: w.labelFontSize
@@ -615,7 +704,7 @@ Variants {
 							anchors.topMargin: buttonItem.isPending ? -Math.round(w.cardSize * 0.14) : 0
 							anchors.bottom: labelContainer.bottom
 							anchors.horizontalCenter: cardBox.horizontalCenter
-							width: buttonItem.isPending ? Math.round(w.cardSize * 1.28) : w.cardSize
+							width: buttonItem.isPending ? Math.round(w.cardSize * 1.28) : Math.max(w.cardSize, normalLabelText.contentWidth)
 							enabled: root.open && !buttonItem.isHiddenByPending
 							hoverEnabled: true
 							cursorShape: Qt.PointingHandCursor
@@ -643,11 +732,16 @@ Variants {
 			readonly property bool isPressed: root.open && !root.hasPendingConfirm && taskHover.pressed
 
 			Keys.onPressed: event => {
-				if (!root.open || !taskBtn || root.hasPendingConfirm) return;
+				if (!root.open || !taskBtn || root.hasPendingConfirm) {
+					event.accepted = false;
+					return;
+				}
 				if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
 					root.activateButton(taskBtn);
 					event.accepted = true;
+					return;
 				}
+				event.accepted = false;
 			}
 
 			visible: taskBtn !== null && opacity > 0.001
@@ -655,7 +749,7 @@ Variants {
 			enabled: w.isCurrentScreen && root.open && taskBtn !== null && !root.hasPendingConfirm
 
 			Behavior on opacity {
-				enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+				enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 				NumberAnimation { duration: 200; easing.type: Easing.OutQuad }
 			}
 
@@ -673,13 +767,13 @@ Variants {
 					: "transparent"
 
 				Behavior on color {
-					enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+					enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 					ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
 				}
 
 				scale: taskManagerContainer.isPressed ? 0.95 : (taskManagerContainer.isHovered ? 1.05 : 1.0)
 				Behavior on scale {
-					enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+					enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 					SpringAnimation {
 						spring: 10.0
 						damping: 0.65
@@ -714,7 +808,7 @@ Variants {
 							colorization: 1.0
 							colorizationColor: taskManagerContainer.isHovered ? Theme.textOn(Theme.accent) : Theme.foreground
 							Behavior on colorizationColor {
-								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+								enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 								ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
 							}
 						}
@@ -724,14 +818,14 @@ Variants {
 						anchors.verticalCenter: parent.verticalCenter
 						width: Math.min(implicitWidth, Math.max(80, Math.round(w.screenW * 0.92) - w.taskPadX * 2 - w.taskIconSize - w.taskSpacing))
 						elide: Text.ElideRight
-						text: taskManagerContainer.taskBtn ? taskManagerContainer.taskBtn.text : ""
+						text: root.formatButtonLabel(taskManagerContainer.taskBtn)
 						color: taskManagerContainer.isHovered ? Theme.textOn(Theme.accent) : Theme.foreground
 						font.family: Theme.fontFamily
 						font.pixelSize: w.taskFontSize
 						font.weight: Font.Medium
 
 						Behavior on color {
-							enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+							enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._skipAnimations
 							ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
 						}
 					}

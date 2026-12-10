@@ -2,23 +2,58 @@
 set -euo pipefail
 
 # qs-wlogout — Wrapper para abrir/alternar el menú de sesión residente vía IPC,
-# con fallback automático al proceso standalone si CripertoShell no está activo.
+# con soporte para pre-armar una acción (`action shutdown|suspend|...`) y
+# fallback automático al proceso standalone si CripertoShell no está activo.
 
 export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
 export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
+IF_RUNNING=false
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --if-running)
+            IF_RUNNING=true
+            shift
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
 ACTION="${1:-toggle}"
+TARGET_ACTION="${2:-}"
+
 case "$ACTION" in
-    open|close|toggle) ;;
-    *) ACTION="toggle" ;;
+    open|close|toggle)
+        if qs -c "$QS_CONFIG_NAME" ipc call wlogout "$ACTION" >/dev/null 2>&1; then
+            exit 0
+        fi
+        ;;
+    action)
+        if [[ -z "$TARGET_ACTION" ]]; then
+            ACTION="toggle"
+            if qs -c "$QS_CONFIG_NAME" ipc call wlogout toggle >/dev/null 2>&1; then
+                exit 0
+            fi
+        elif qs -c "$QS_CONFIG_NAME" ipc call wlogout openAction "$TARGET_ACTION" >/dev/null 2>&1; then
+            exit 0
+        fi
+        ;;
+    *)
+        ACTION="toggle"
+        if qs -c "$QS_CONFIG_NAME" ipc call wlogout toggle >/dev/null 2>&1; then
+            exit 0
+        fi
+        ;;
 esac
 
-if qs -c "$QS_CONFIG_NAME" ipc call wlogout "$ACTION" >/dev/null 2>&1; then
+if $IF_RUNNING || [[ "$ACTION" == "close" ]]; then
     exit 0
 fi
 
-if [[ "$ACTION" == "close" ]]; then
-    exit 0
+if [[ "$ACTION" == "action" && -n "$TARGET_ACTION" ]]; then
+    export QS_WLOGOUT_ACTION="$TARGET_ACTION"
 fi
 
 exec env -u QS_CONFIG_NAME QML_IMPORT_PATH="$QML_IMPORT_PATH" qs --no-duplicate -p "${HOME}/.config/quickshell/CripertoShell/modules/wlogout/shell.qml"

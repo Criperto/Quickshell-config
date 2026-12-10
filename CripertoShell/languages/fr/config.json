@@ -1639,7 +1639,10 @@
     "audio_next": "Piste de lecture suivante.",
     "audio_pause": "Mettre en pause la lecture de musique.",
     "audio_play": "Lire / Mettre en pause la lecture de musique.",
-    "audio_prev": "Piste de lecture précédente."
+    "audio_prev": "Piste de lecture précédente.",
+    "power_key": "Afficher la confirmation d’arrêt (bouton d’alimentation physique).",
+    "sleep_key": "Afficher la confirmation de mise en veille (touche veille physique).",
+    "suspend_key": "Afficher la confirmation de suspension (touche suspension physique)."
   },
   "storage": {
     "title": "Stockage",
