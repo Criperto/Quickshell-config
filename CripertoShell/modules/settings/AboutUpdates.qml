@@ -603,7 +603,10 @@ Item {
                             ? I18n.t("config.updates.btn_repair", "Repair in terminal")
                             : I18n.t("config.updates.btn_update", "Update in terminal")
                         iconSource: Theme.iconsPath + "download.svg"
-                        active: !UpdateState.checking && !UpdateState.hasBranchNotFound
+                        active: !UpdateState.checking && !UpdateState.hasBranchNotFound && root.statusMode !== "uptodate"
+                        tooltipText: root.statusMode === "uptodate"
+                            ? I18n.t("config.updates.state_uptodate_title", "You're up to date")
+                            : ""
                         btnColor: Theme.accent
                         onClicked: UpdateState.launchUpdateTerminal(UpdateState.hasIntegrityIssues)
                     }
