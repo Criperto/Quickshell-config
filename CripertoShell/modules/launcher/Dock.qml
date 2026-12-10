@@ -572,11 +572,11 @@ Scope {
             }
 
             Behavior on dragAxisOffset {
-                enabled: Theme.animationsEnabled && screenScope.dragSnapping
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && screenScope.dragSnapping
                 NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
             }
             Behavior on dragPerpOffset {
-                enabled: Theme.animationsEnabled && screenScope.dragSnapping
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && screenScope.dragSnapping
                 NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic }
             }
 
@@ -1076,7 +1076,7 @@ Scope {
             }
 
             Behavior on _animLen {
-                enabled: Theme.animationsEnabled && screenScope._settled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && screenScope._settled
                 SpringAnimation {
                     spring:  10.00
                     damping: 0.50
@@ -1279,7 +1279,7 @@ Scope {
             readonly property real _hideTarget: -(screenScope._baseThick + DockConfig.effectiveEdgeGap + 8)
             property real _slide: screenScope._shouldShow ? 0 : _hideTarget
             Behavior on _slide {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation {
                     duration: screenScope._animSlideResizeDuration
                     easing.type: Easing.OutCubic
@@ -1729,7 +1729,7 @@ Scope {
                                 border.width: (DockConfig.borderEnabled && !screenScope._dockBorderIsGradient) ? DockConfig.borderWidth : 0
                                 border.color: screenScope._dockBorderColor
                                 Behavior on color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: screenScope._animDragHoverDuration }
                                 }
                                 Behavior on border.color {

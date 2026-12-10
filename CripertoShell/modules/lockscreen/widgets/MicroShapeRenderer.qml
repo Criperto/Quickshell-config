@@ -495,7 +495,7 @@ Item {
         Component {
             id: shadowEffectComp
             MultiEffect {
-                shadowEnabled: true
+                shadowEnabled: !GamemodeService.gamemodeActive
                 shadowHorizontalOffset: root.objShadowOffsetX
                 shadowVerticalOffset: root.objShadowOffsetY
                 shadowBlur: root.objShadowBlur

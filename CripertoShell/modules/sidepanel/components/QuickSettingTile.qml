@@ -117,7 +117,7 @@ Rectangle {
     border.color: "transparent"
 
     Behavior on color {
-        enabled: tile.animateColor && Theme.animationsEnabled
+        enabled: tile.animateColor && Theme.animationsEnabled && !GamemodeService.gamemodeActive
         ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
     }
     Behavior on scale {
@@ -157,7 +157,7 @@ Rectangle {
                         transformOrigin: tile.isDndBell ? Item.Top : Item.Center
                         rotation: tile.iconRotation + (tile.isDndBell ? dndBellSwing.swingAngle : 0)
                         Behavior on rotation {
-                            enabled: !tile.isDndBell && tile.animateColor && Theme.animationsEnabled
+                            enabled: !tile.isDndBell && tile.animateColor && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                         }
                         layer.enabled: tile.colorizeIcon && tile.visible
@@ -197,7 +197,7 @@ Rectangle {
                             visible: opacity > 0
                             opacity: text !== "" ? 1 : 0
                             Behavior on opacity {
-                                enabled: tile.animateColor && Theme.animationsEnabled
+                                enabled: tile.animateColor && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                             }
                         }
@@ -292,7 +292,7 @@ Rectangle {
                         transformOrigin: tile.isDndBell ? Item.Top : Item.Center
                         rotation: tile.iconRotation + (tile.isDndBell ? dndBellSwing.swingAngle : 0)
                         Behavior on rotation {
-                            enabled: !tile.isDndBell && tile.animateColor && Theme.animationsEnabled
+                            enabled: !tile.isDndBell && tile.animateColor && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                         }
                         layer.enabled: tile.colorizeIcon && tile.visible
@@ -386,7 +386,7 @@ Rectangle {
                     transformOrigin: tile.isDndBell ? Item.Top : Item.Center
                     rotation: tile.iconRotation + (tile.isDndBell ? dndBellSwing.swingAngle : 0)
                     Behavior on rotation {
-                        enabled: !tile.isDndBell && tile.animateColor && Theme.animationsEnabled
+                        enabled: !tile.isDndBell && tile.animateColor && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                     }
                     layer.enabled: tile.colorizeIcon && tile.visible
@@ -445,7 +445,7 @@ Rectangle {
             width: 0
 
             NumberAnimation on width {
-                running: tile._holdVisualActive
+                running: tile._holdVisualActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 from: 0
                 to: tile.width
                 duration: 2720

@@ -50,7 +50,7 @@ Item {
 
         layer.enabled: visible && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !GamemodeService.gamemodeActive
             shadowColor: "#99000000"
             shadowBlur: 0.7
             shadowVerticalOffset: 6
@@ -71,7 +71,7 @@ Item {
 
         layer.enabled: visible && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !GamemodeService.gamemodeActive
             shadowColor: "#99000000"
             shadowBlur: 0.7
             shadowVerticalOffset: 6

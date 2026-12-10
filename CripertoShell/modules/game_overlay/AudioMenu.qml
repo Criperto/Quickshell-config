@@ -631,7 +631,7 @@ Item {
                             elide:              Text.ElideRight
                             width:              parent.width - 40
                             Behavior on opacity {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                  NumberAnimation { duration: 150 } }
                         }
                     }

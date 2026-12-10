@@ -361,6 +361,13 @@ ColumnLayout {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         enabled: clearBtnContainer.opacity > 0.5
                         onClicked: {
+                            if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                                clearAllTimer.stop()
+                                NotificationStore.clearAll()
+                                notifSection.clearingAll = false
+                                notifSection.activeExpandedGroupKey = ""
+                                return
+                            }
                             clearFlashAnim.restart()
                             if (!notifSection.clearingAll) {
                                 notifSection.clearingAll = true
@@ -623,6 +630,14 @@ ColumnLayout {
                             notifSection.draggingOffset = 0
 
                             if (Math.abs(notifDel.dragX) > notifDel.width / 8) {
+                                if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                                    if (notifDel.itemIsGroup) {
+                                        NotificationStore.dismissGroup(notifDel.itemNidList)
+                                    } else {
+                                        NotificationStore.dismissNotif(notifDel.itemId)
+                                    }
+                                    return
+                                }
                                 var dir = notifDel.dragX > 0 ? 1 : -1
                                 dismissSwipeAnim.to = dir * notifDel.dismissDistance
                                 dismissSwipeAnim.restart()
@@ -664,6 +679,7 @@ ColumnLayout {
                     id: clearStaggerTimer
                     interval: Math.max(0, notifDel.animIndex) * 45
                     onTriggered: {
+                        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) return
                         notifDel.clearAnimMode = true
                         var outDir = notifDel.isSidepanelLeft ? -1 : 1
                         dismissSwipeAnim.to = outDir * notifDel.dismissDistance
@@ -1044,6 +1060,10 @@ ColumnLayout {
                                             onActiveChanged: {
                                                 if (!active) {
                                                     if (Math.abs(childCard.dragX) > childCard.width / 8) {
+                                                        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                                                            NotificationStore.dismissNotif(childCard.childNotifId)
+                                                            return
+                                                        }
                                                         var dir = childCard.dragX > 0 ? 1 : -1
                                                         childDismissAnim.to = dir * (childCard.width * 1.35 + 80)
                                                         childDismissAnim.restart()

@@ -243,10 +243,10 @@ Item {
                 border.color: "#FFFFFF"
                 border.width: 2
                 scale: sliderMouse.pressed ? 1.22 : (sliderHover.hovered ? 1.12 : 1.0)
-                layer.enabled: true
+                layer.enabled: !GamemodeService.gamemodeActive
 
                 layer.effect: MultiEffect {
-                    shadowEnabled: true
+                    shadowEnabled: !GamemodeService.gamemodeActive
                     shadowColor: "#70000000"
                     shadowBlur: 0.35
                     shadowVerticalOffset: 1
@@ -302,7 +302,7 @@ Item {
         color: Qt.hsva(root._safeHue(Theme.surface), Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 0.96)
         border.color: Qt.hsva(root._safeHue(Theme.text), Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
-        layer.enabled: true
+        layer.enabled: !GamemodeService.gamemodeActive
 
         // Consumir clics y scroll dentro de la tarjeta
         MouseArea {
@@ -449,10 +449,10 @@ Item {
                     border.color: (svMouse.containsMouse || svMouse.pressed) ? Theme.accent : "#FFFFFF"
                     border.width: 1.5
                     scale: svMouse.pressed ? 1.25 : (svMouse.containsMouse ? 1.12 : 1.0)
-                    layer.enabled: true
+                    layer.enabled: !GamemodeService.gamemodeActive
 
                     layer.effect: MultiEffect {
-                        shadowEnabled: true
+                        shadowEnabled: !GamemodeService.gamemodeActive
                         shadowColor: "#80000000"
                         shadowBlur: 0.35
                         shadowVerticalOffset: 1
@@ -678,7 +678,7 @@ Item {
         }
 
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !GamemodeService.gamemodeActive
             shadowColor: "#80000000"
             shadowBlur: 0.6
             shadowVerticalOffset: 6

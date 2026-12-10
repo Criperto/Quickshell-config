@@ -62,7 +62,7 @@ PanelWindow {
             layer.enabled: !GamemodeService.gamemodeActive
 
             layer.effect: MultiEffect {
-                shadowEnabled: true
+                shadowEnabled: !GamemodeService.gamemodeActive
                 shadowColor: "#D0000000"
                 shadowBlur: 0.8
                 shadowVerticalOffset: 12
@@ -185,11 +185,11 @@ PanelWindow {
                     color: confirmOverlayWindow.confirmSeconds <= 5 ? Theme.danger : Theme.accent
 
                     Behavior on width {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 900 }
                     }
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 250 }
                     }
                 }

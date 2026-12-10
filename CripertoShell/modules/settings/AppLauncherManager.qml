@@ -323,7 +323,7 @@ Item {
 
             layer.enabled: bangEditOverlay.visible && !GamemodeService.gamemodeActive
             layer.effect: MultiEffect {
-                shadowEnabled: true
+                shadowEnabled: !GamemodeService.gamemodeActive
                 shadowColor: "#E0000000"
                 shadowBlur: 0.8
                 shadowVerticalOffset: 12

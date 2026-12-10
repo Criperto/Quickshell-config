@@ -32,7 +32,7 @@ Item {
 
         layer.enabled: modalRoot.visible && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !GamemodeService.gamemodeActive
             shadowColor: "#a0000000"
             shadowBlur: 0.8
             shadowVerticalOffset: 10

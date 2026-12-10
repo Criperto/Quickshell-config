@@ -137,7 +137,7 @@ Item {
                 }
 
                 Behavior on color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                     ColorAnimation {
                         duration: 200

@@ -172,7 +172,7 @@ ColumnLayout {
                         }
                     }
 
-                    Behavior on border.color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 120 } }
+                    Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 120 } }
                 }
             }
         }
@@ -222,8 +222,8 @@ ColumnLayout {
                     font.pixelSize: 10; font.bold: mNoneBtn.active; font.family: Theme.fontFamily
                 }
                 MouseArea { id: mNoneMA; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: formRoot._set("mirror", "") }
-                Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 80 } }
-                Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 80 } }
+                Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
             }
 
             Repeater {
@@ -242,8 +242,8 @@ ColumnLayout {
                         font.pixelSize: 10; font.bold: mirrorMonBtn.active; font.family: Theme.fontFamily
                     }
                     MouseArea { id: mirrorMonMA; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: formRoot._set("mirror", modelData.name) }
-                    Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 80 } }
-                    Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                    Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 80 } }
+                    Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                 }
             }
         }
@@ -382,8 +382,8 @@ ColumnLayout {
                                     font.pixelSize: 10; font.bold: cmPillBtn.active; font.family: Theme.fontFamily
                                 }
                                 MouseArea { id: cmPillMA; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: formRoot._set("colorManagement", parent.modelData.val) }
-                                Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 80 } }
-                                Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                                Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 80 } }
+                                Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                             }
                         }
                     }

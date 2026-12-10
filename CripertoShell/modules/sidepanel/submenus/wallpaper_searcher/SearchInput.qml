@@ -230,7 +230,7 @@ Item {
 
         layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !GamemodeService.gamemodeActive
             shadowColor: "#50000000"
             shadowBlur: 0.5
             shadowVerticalOffset: 6

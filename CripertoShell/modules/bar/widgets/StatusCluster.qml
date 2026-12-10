@@ -70,7 +70,7 @@ Item {
                 return Theme.text
             }
             Behavior on iconColor {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 ColorAnimation { duration: Theme.animFast }
             }
 
@@ -98,7 +98,8 @@ Item {
                     function onUnreadCountChanged() {
                         if (NotificationStore.unreadCount > notifIcon._prevUnread
                             && !NotificationStore.doNotDisturb
-                            && Theme.animationsEnabled) {
+                            && Theme.animationsEnabled
+                            && !GamemodeService.gamemodeActive) {
                             notifPop.restart()
                         }
                         notifIcon._prevUnread = NotificationStore.unreadCount

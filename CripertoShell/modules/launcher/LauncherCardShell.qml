@@ -750,7 +750,7 @@ Scope {
 
                                     Component.onCompleted: {
                                         if (isNew) {
-                                            if (GamemodeService.gamemodeActive) pwdDot.scale = 1;
+                                            if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) pwdDot.scale = 1;
                                             else pwdDotAnim.start();
                                         }
                                     }

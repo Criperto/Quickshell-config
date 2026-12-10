@@ -533,10 +533,12 @@ Scope {
                                     border.width: 1
                                     opacity: 1
                                     SequentialAnimation on opacity {
+                                        running: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                         loops: 2
                                         NumberAnimation { from: 0.2; to: 1.0; duration: 250; easing.type: Easing.InOutQuad }
                                         NumberAnimation { from: 1.0; to: 0.2; duration: 250; easing.type: Easing.InOutQuad }
                                         NumberAnimation { to: 1.0; duration: 150 }
+                                        onRunningChanged: if (!running) opacity = 1
                                     }
                                 }
                             }
@@ -622,10 +624,15 @@ Scope {
                                 if (flickable) {
                                     var mapped = firstMatch.mapToItem(flickable.contentItem, 0, 0);
                                     var targetY = Math.max(0, Math.min(flickable.contentHeight - flickable.height, mapped.y - 20));
-                                    scrollAnimator.target = flickable;
-                                    scrollAnimator.from = flickable.contentY;
-                                    scrollAnimator.to = targetY;
-                                    scrollAnimator.start();
+                                    if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                                        scrollAnimator.target = flickable;
+                                        scrollAnimator.from = flickable.contentY;
+                                        scrollAnimator.to = targetY;
+                                        scrollAnimator.start();
+                                    } else {
+                                        scrollAnimator.stop();
+                                        flickable.contentY = targetY;
+                                    }
                                 }
                             }
 
@@ -928,9 +935,9 @@ Scope {
                             }
                         }
                         Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 180 } }                        Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 180 } }
-                        layer.enabled: rootItem.isCompactMode && rootItem.compactSidebarOpen
+                        layer.enabled: rootItem.isCompactMode && rootItem.compactSidebarOpen && !GamemodeService.gamemodeActive
                         layer.effect: MultiEffect {
-                            shadowEnabled: true
+                            shadowEnabled: !GamemodeService.gamemodeActive
                             shadowColor: "#D0000000"
                             shadowBlur: 0.8
                             shadowHorizontalOffset: 8

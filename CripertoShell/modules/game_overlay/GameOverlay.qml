@@ -524,12 +524,12 @@ PanelWindow {
 
                     // Reflow suave de los vecinos
                     Behavior on y {
-                        enabled: Theme.animationsEnabled && (!btnItem.isDragged)
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (!btnItem.isDragged)
                         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                     }
                     // Animación sólo en el snap final (no durante drag)
                     Behavior on dragY {
-                        enabled: Theme.animationsEnabled && (btnItem.snapping)
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (btnItem.snapping)
                         NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                     }
 
@@ -542,7 +542,7 @@ PanelWindow {
                     // Ligero lift al arrastrar
                     scale: btnItem.isDragged ? 1.1 : 1.0
                     Behavior on scale {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                          NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                     property bool _selected: w.activeMenu >= 0
@@ -554,7 +554,7 @@ PanelWindow {
                     ? Qt.rgba(1, 1, 1, 0.18)
                     : Qt.rgba(1, 1, 1, 0.08))
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                          ColorAnimation { duration: 150 } }
 
                     // Borde: accent normal, foreground en modo reorden para el cursor
@@ -563,7 +563,7 @@ PanelWindow {
                         : (_selected ? Theme.accent : "transparent")
                     border.width: (w.reorderMode && w.sidebarCursor === index) ? 2 : 1.5
                     Behavior on border.color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                          ColorAnimation { duration: 130 } }
 
                     // Ícono SVG con colorización
@@ -690,7 +690,7 @@ PanelWindow {
                     ? 0
                     : (w.side === "left" ? -w.menuPanelW : w.menuPanelW)
                 Behavior on slideX {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     
                     NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                 }

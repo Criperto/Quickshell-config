@@ -40,7 +40,7 @@ Item {
 
     SequentialAnimation on offset {
         running: labelRoot.overflows && labelRoot.active && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+        loops: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? Animation.Infinite : 1
         PauseAnimation { duration: labelRoot.pauseDuration }
         NumberAnimation {
             from: 0

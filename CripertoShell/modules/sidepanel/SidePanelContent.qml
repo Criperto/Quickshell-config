@@ -479,11 +479,11 @@ ClippingRectangle {
         enabled: panelRoot.mainContentEnabled
 
         Behavior on x {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
         }
         Behavior on opacity {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
         }
 
@@ -920,8 +920,8 @@ ClippingRectangle {
         enabled: panelRoot.activePage === 1 && !panelRoot.wallpaperMenuOpen
         active: panelRoot.activePage === 1 || opacity > 0
 
-        Behavior on x { enabled: Theme.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-        Behavior on opacity { enabled: Theme.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        Behavior on opacity { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
 
         sourceComponent: Component {
             CalendarPage {
@@ -1063,8 +1063,8 @@ ClippingRectangle {
             height: 7
             radius: 3.5
             color: panelRoot.activePage === 0 ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.35)
-            Behavior on width { enabled: Theme.animationsEnabled; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
+            Behavior on width { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 200 } }
             MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: panelRoot.activePage = 0 }
         }
 
@@ -1073,8 +1073,8 @@ ClippingRectangle {
             height: 7
             radius: 3.5
             color: panelRoot.activePage === 1 ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.35)
-            Behavior on width { enabled: Theme.animationsEnabled; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-            Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
+            Behavior on width { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 200 } }
             MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: panelRoot.activePage = 1 }
         }
     }

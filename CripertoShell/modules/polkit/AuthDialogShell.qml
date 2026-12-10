@@ -59,7 +59,9 @@ PanelWindow {
     }
 
     function triggerShake() {
-        shakeAnim.start();
+        if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+            shakeAnim.start();
+        }
     }
 
     function triggerAcceptFlash() {}

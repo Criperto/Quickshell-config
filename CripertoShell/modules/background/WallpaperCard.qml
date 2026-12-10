@@ -62,11 +62,11 @@ Item {
         border.width: (isCurrent || isApplied) ? 2 : 1.5
 
         Behavior on color {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             ColorAnimation { duration: 150 }
         }
         Behavior on border.color {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             ColorAnimation { duration: 150 }
         }
 
@@ -108,7 +108,7 @@ Item {
                 radius: thumbClip.radius
                 color: isCurrent ? Qt.hsva(highlightColor.hsvHue, highlightColor.hsvSaturation, highlightColor.hsvValue, 0.12) : "transparent"
                 Behavior on color {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     ColorAnimation { duration: 130 }
                 }
             }
@@ -273,7 +273,7 @@ Item {
             opacity: (cardRoot.isCurrent && !WallpaperConfig.originalAspectMode) ? 1.0 : 0.0
 
             Behavior on opacity {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
             }
 

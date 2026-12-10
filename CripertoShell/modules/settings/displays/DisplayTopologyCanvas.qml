@@ -565,7 +565,7 @@ ColumnLayout {
                     TapHandler { onTapped: canvasRoot.monitorSelected(monRect.modelData.name) }
 
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 150 }
                     }
                 }
@@ -621,7 +621,7 @@ ColumnLayout {
                     }
                 }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: Qt.SizeHorCursor }
-                Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 100 } }
+                Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 100 } }
             }
             MouseArea {
                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -703,7 +703,7 @@ ColumnLayout {
                     onClicked: canvasRoot.monitorSelected(modelData.name)
                 }
 
-                Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 150 } }
+                Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 150 } }
             }
         }
     }

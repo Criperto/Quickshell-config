@@ -31,7 +31,7 @@ WidgetWrapper {
         function onShowFailureChanged() {
             if (root.isAuthFeedback && root.context && root.context.showFailure) {
                 var doShake = effectiveData ? (effectiveData.shakeOnFail !== false) : true
-                if (doShake && LockEnv.animationsAllowed) {
+                if (doShake && LockEnv.animationsAllowed && !LockEnv.gamemodeActive) {
                     authShakeAnim.restart()
                 }
             }
@@ -358,7 +358,7 @@ WidgetWrapper {
 
     SequentialAnimation {
         id: trackMarqueeAnim
-        running: root.trackTextOverflows && root.visible && LockEnv.animationsAllowed
+        running: root.trackTextOverflows && root.visible && LockEnv.animationsAllowed && !LockEnv.gamemodeActive
         loops: Animation.Infinite
 
         PauseAnimation { duration: 2500 }

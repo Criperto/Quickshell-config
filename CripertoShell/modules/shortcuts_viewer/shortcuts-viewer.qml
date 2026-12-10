@@ -453,7 +453,7 @@ ShellRoot {
 
                 layer.enabled: !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
-                    shadowEnabled: true
+                    shadowEnabled: !GamemodeService.gamemodeActive
                     shadowColor: "#E0000000"
                     shadowBlur: 0.9
                     shadowVerticalOffset: 16

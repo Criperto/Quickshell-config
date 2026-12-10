@@ -30,7 +30,7 @@ Item {
                 mipmap: true
                 layer.enabled: !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
-                    shadowEnabled: true
+                    shadowEnabled: !GamemodeService.gamemodeActive
                     shadowColor: "#A0000000"
                     shadowBlur: 0.65
                     shadowHorizontalOffset: 0

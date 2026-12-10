@@ -68,15 +68,15 @@ Rectangle {
     visible: (useOpacityForVisible ? (opacity > 0) : (elevated || animating)) && (!requirePageZeroForVisible || activePage === 0)
 
     Behavior on color {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
     }
     Behavior on contentTextColor {
-        enabled: Theme.animationsEnabled
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         ColorAnimation { duration: 200 }
     }
     Behavior on opacity {
-        enabled: Theme.animationsEnabled && !cardRoot.fadeFromZero
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !cardRoot.fadeFromZero
         NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
     }
     Behavior on height {
@@ -110,6 +110,22 @@ Rectangle {
         menuOpen = true
         elevated = true
         closeAnim.stop()
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            visible = true
+            if (onBeforeOpen)
+                onBeforeOpen()
+            detailView.visible = true
+            detailView.enabled = true
+            detailView.opacity = 1
+            if (fadeMainLayer && mainContentLayer)
+                mainContentLayer.opacity = mainLayerOpacityOnOpen
+            if (fadeTopSection && topSectionGroup)
+                topSectionGroup.opacity = 0
+            if (hasButtonContent)
+                buttonHolder.opacity = 0
+            _restoreExpandedBindings()
+            return
+        }
         x = collapsedX
         y = collapsedY
         width = collapsedWidth
@@ -129,6 +145,29 @@ Rectangle {
         openAnim.restart()
     }
 
+    function _finishCloseImmediate() {
+        detailView.visible = false
+        detailView.enabled = false
+        detailView.opacity = 0
+        if (hasButtonContent)
+            buttonHolder.opacity = 1
+        if (fadeTopSection && topSectionGroup)
+            topSectionGroup.opacity = 1
+        if (restoreMainLayerOnClose && mainContentLayer)
+            mainContentLayer.opacity = Qt.binding(function() { return cardRoot.panelRoot.mainContentTargetOpacity })
+        if (keepVisibleWhenClosed) {
+            visible = true
+        } else {
+            opacity = 0
+            visible = false
+        }
+        menuOpen = false
+        elevated = false
+        _restoreCollapsedBindings()
+        if (onAfterClose)
+            onAfterClose()
+    }
+
     function close() {
         if (!menuOpen) return
         var curX = x
@@ -138,6 +177,11 @@ Rectangle {
         var curR = radius
         openAnim.stop()
         menuOpen = false
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            closeAnim.stop()
+            _finishCloseImmediate()
+            return
+        }
         x = curX
         y = curY
         width = curW
@@ -152,19 +196,32 @@ Rectangle {
     function snapFinishClose() {
         if (!closeAnim.running) return
         closeAnim.stop()
-        detailView.visible = false
-        detailView.enabled = false
-        if (hasButtonContent)
-            buttonHolder.opacity = 1
-        if (!keepVisibleWhenClosed) {
-            opacity = 0
-            visible = false
+        _finishCloseImmediate()
+    }
+
+    Connections {
+        target: GamemodeService
+        function onGamemodeActiveChanged() {
+            if (GamemodeService.gamemodeActive) {
+                if (openAnim.running) {
+                    openAnim.stop()
+                    detailView.visible = true
+                    detailView.enabled = true
+                    detailView.opacity = 1
+                    if (cardRoot.fadeMainLayer && cardRoot.mainContentLayer)
+                        cardRoot.mainContentLayer.opacity = cardRoot.mainLayerOpacityOnOpen
+                    if (cardRoot.fadeTopSection && cardRoot.topSectionGroup)
+                        cardRoot.topSectionGroup.opacity = 0
+                    if (cardRoot.hasButtonContent)
+                        buttonHolder.opacity = 0
+                    cardRoot._restoreExpandedBindings()
+                }
+                if (closeAnim.running) {
+                    closeAnim.stop()
+                    cardRoot._finishCloseImmediate()
+                }
+            }
         }
-        menuOpen = false
-        elevated = false
-        _restoreCollapsedBindings()
-        if (onAfterClose)
-            onAfterClose()
     }
 
     function resetState() {

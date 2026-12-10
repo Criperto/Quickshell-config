@@ -90,7 +90,7 @@ Rectangle {
                         to: 360
                         duration: 900
                         loops: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? Animation.Infinite : 1
-                        running: btn.iconSpin && !GamemodeService.gamemodeActive
+                        running: btn.iconSpin && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         onStopped: btnIconImg.rotation = 0
                     }
 

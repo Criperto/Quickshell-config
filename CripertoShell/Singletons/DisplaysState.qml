@@ -972,6 +972,13 @@ Singleton {
     function startSunsetTransition(fromTemp, toTemp) {
         // Cancelar cualquier transición en curso
         sunsetTransitionTimer.stop();
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            root._sunsetDisplayTemp = toTemp;
+            var finalArgs = toTemp === 6600 ? ["identity"] : ["temperature", String(toTemp)];
+            root._enqueueSunsetArgs(finalArgs, true);
+            root._enqueueSunsetArgs(["gamma", String(root.sunsetGamma)], true);
+            return;
+        }
         sunsetTransitionTimer._from = fromTemp;
         sunsetTransitionTimer._to   = toTemp;
         sunsetTransitionTimer._step = 0;

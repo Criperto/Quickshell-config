@@ -777,7 +777,7 @@ Item {
                                             return 0
                                         }
                                         Behavior on y {
-                                            enabled: Theme.animationsEnabled && (kbdListContainer.draggingIndex !== -1 && index !== kbdListContainer.draggingIndex)
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (kbdListContainer.draggingIndex !== -1 && index !== kbdListContainer.draggingIndex)
                                             NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
                                         }
                                     }
@@ -1002,7 +1002,7 @@ Item {
                                         sourceSize: Qt.size(12, 12)
                                         rotation: root.commonKbdMenuOpen ? 180 : 0
                                         Behavior on rotation {
-                                            enabled: Theme.animationsEnabled
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                              NumberAnimation { duration: 150 } }
                                         layer.enabled: true
                                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
@@ -1036,7 +1036,7 @@ Item {
                                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                                 border.width: 1
                                 Behavior on border.color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                      ColorAnimation { duration: 150 } }
 
                                 TextInput {
@@ -1129,7 +1129,7 @@ Item {
                             clip: true
                             Layout.preferredHeight: root.commonKbdMenuOpen ? Math.min(180, commonKbdListInner.implicitHeight) : 0
                             Behavior on Layout.preferredHeight {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                  NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             radius: 8
                             color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)

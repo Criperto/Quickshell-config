@@ -82,6 +82,12 @@ Item {
         slideDir = 1;
         pendingYear = (displayMonth === 11) ? displayYear + 1 : displayYear;
         pendingMonth = (displayMonth === 11) ? 0 : displayMonth + 1;
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            displayMonth = pendingMonth;
+            displayYear = pendingYear;
+            slideContent.x = 0;
+            return ;
+        }
         slideOutAnim.start();
     }
 
@@ -92,6 +98,12 @@ Item {
         slideDir = -1;
         pendingYear = (displayMonth === 0) ? displayYear - 1 : displayYear;
         pendingMonth = (displayMonth === 0) ? 11 : displayMonth - 1;
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            displayMonth = pendingMonth;
+            displayYear = pendingYear;
+            slideContent.x = 0;
+            return ;
+        }
         slideOutAnim.start();
     }
 
@@ -109,6 +121,12 @@ Item {
         slideDir = (ny > displayYear || (ny === displayYear && nm > displayMonth)) ? 1 : -1;
         pendingMonth = nm;
         pendingYear = ny;
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            displayMonth = pendingMonth;
+            displayYear = pendingYear;
+            slideContent.x = 0;
+            return ;
+        }
         slideOutAnim.start();
     }
 

@@ -287,7 +287,7 @@ Item {
     }
 
     function replayOnce() {
-        if (hasOnceToken && LockEnv.animationsAllowed) {
+        if (hasOnceToken && LockEnv.animationsAllowed && !LockEnv.gamemodeActive) {
             onceColorVal = onceFromColor
             onceAnim.restart()
         } else if (hasOnceToken) {
@@ -350,7 +350,7 @@ Item {
         value: driver.interactiveTargetColor
     }
     Behavior on interactiveAnimatedColor {
-        enabled: LockEnv.animationsAllowed && (driver.hasHoverToken || driver.hasPressToken)
+        enabled: LockEnv.animationsAllowed && !LockEnv.gamemodeActive && (driver.hasHoverToken || driver.hasPressToken)
         ColorAnimation {
             duration: (driver.hasPressToken && driver.isPressed) ? driver.pressDuration : (driver.hasHoverToken ? driver.hoverDuration : (driver.hasPressToken ? driver.pressDuration : 200))
             easing.type: (driver.hasPressToken && driver.isPressed) ? driver.pressResolvedEasing.type : (driver.hasHoverToken ? driver.hoverResolvedEasing.type : driver.pressResolvedEasing.type)
@@ -422,7 +422,7 @@ Item {
         value: driver.whenTargetColor
     }
     Behavior on whenAnimatedColor {
-        enabled: LockEnv.animationsAllowed && driver.hasWhenToken
+        enabled: LockEnv.animationsAllowed && !LockEnv.gamemodeActive && driver.hasWhenToken
         ColorAnimation {
             duration: driver.whenDuration
             easing.type: driver.whenResolvedEasing.type
@@ -445,7 +445,7 @@ Item {
         value: driver.toggleTargetColor
     }
     Behavior on toggleAnimatedColor {
-        enabled: LockEnv.animationsAllowed && driver.hasToggleToken
+        enabled: LockEnv.animationsAllowed && !LockEnv.gamemodeActive && driver.hasToggleToken
         ColorAnimation {
             duration: driver.toggleDuration
             easing.type: driver.toggleResolvedEasing.type
@@ -469,7 +469,7 @@ Item {
         value: driver.cycleTargetColor
     }
     Behavior on cycleAnimatedColor {
-        enabled: LockEnv.animationsAllowed && driver.hasCycleToken
+        enabled: LockEnv.animationsAllowed && !LockEnv.gamemodeActive && driver.hasCycleToken
         ColorAnimation { duration: 150; easing.type: Easing.InOutQuad }
     }
 

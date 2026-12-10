@@ -135,7 +135,7 @@ Item {
 
         layer.enabled: root.visible && !GamemodeService.gamemodeActive
         layer.effect: MultiEffect {
-            shadowEnabled: true
+            shadowEnabled: !GamemodeService.gamemodeActive
             shadowColor: "#90000000"
             shadowBlur: 0.75
             shadowVerticalOffset: 8

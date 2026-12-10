@@ -504,7 +504,7 @@ Scope {
                         radius: isPlaying ? 7 : 14
                         opacity: (win.hasPlayer && win.player.canTogglePlaying) ? 1.0 : (win.hasPlayer ? 0.7 : 0.4)
                         Behavior on radius {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 300; easing.type: Easing.InOutQuad }
                         }
                         Layout.alignment: Qt.AlignVCenter
@@ -514,7 +514,7 @@ Scope {
                                          Theme.accent.hsvSaturation,
                                          Theme.accent.hsvValue, 0.85)
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation { duration: 300 }
                         }
 
@@ -532,7 +532,7 @@ Scope {
                                 colorization:      1
                                 colorizationColor: playPauseBtn.iconColor
                                 Behavior on colorizationColor {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 200 }
                                 }
                             }
@@ -702,7 +702,7 @@ Scope {
                                 strokeWidth: 6
                                 amplitudeMax: 2
                                 Behavior on color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 300 }
                                 }
                             }
@@ -720,11 +720,11 @@ Scope {
                                 visible: popupProgressBar.progress > 0
                                 scale: popupScrubDrag.active ? 1.3 : 1.0
                                 Behavior on scale {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     NumberAnimation { duration: 120 }
                                 }
                                 Behavior on color {
-                                    enabled: Theme.animationsEnabled
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 300 }
                                 }
 
@@ -905,7 +905,7 @@ Scope {
         property real chipWAnim: chipWClosed
         onChipWChanged: chipWAnim = chipW
         Behavior on chipWAnim {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             SpringAnimation { spring: 9.7; damping: 0.6; mass: 0.9; epsilon: 0.4 }
         }
         onChipWAnimChanged: win.mprisChipW = chipWAnim
@@ -916,7 +916,7 @@ Scope {
         height: chipH + (win.selectorOpen ? listH : 0)
         clip:   true
         Behavior on height {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             SpringAnimation { spring: 9.7; damping: 0.6; mass: 0.9; epsilon: 0.4 }
         }
 
@@ -926,7 +926,7 @@ Scope {
             anchors.fill: parent; radius: 8
             color: chipOverlay.chipColor
             Behavior on color {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 ColorAnimation { duration: 300 }
             }
         }
@@ -948,7 +948,7 @@ Scope {
                     elide: Text.ElideRight
                     width: implicitWidth
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 200 }
                     }
                 }
@@ -960,7 +960,7 @@ Scope {
                     width: 12; height: 12; sourceSize: Qt.size(24, 24)
                     rotation: win.selectorOpen ? 180 : 0
                     Behavior on rotation {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         SpringAnimation { spring: 9.7; damping: 0.6; mass: 0.9; epsilon: 0.4 }
                     }
                     layer.enabled: win.visible
@@ -990,7 +990,7 @@ Scope {
             color: Qt.rgba(1, 1, 1, 0.18)
             opacity: win.selectorOpen ? 1 : 0
             Behavior on opacity {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: 150 }
             }
         }
@@ -1010,7 +1010,7 @@ Scope {
                     readonly property bool isCurrent: modelData === win.player
                     color: isCurrent ? Qt.rgba(1, 1, 1, 0.22) : "transparent"
                     Behavior on color {
-                        enabled: Theme.animationsEnabled
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 150 }
                     }
 
