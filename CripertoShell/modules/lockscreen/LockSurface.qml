@@ -1105,7 +1105,7 @@ Item {
                 source: root.monitorWallpaperPath
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
-                asynchronous: root.isEditMode || root.isTestMode
+                asynchronous: root.isEditMode
                 cache: false
                 sourceSize.width: Math.min(3840, Math.max(1, Math.round(root.sWidth * root.screenDpr * (root.effectiveParallaxEnabled ? 1.15 : 1.0) * (root.zoomPercent / 100.0))))
 
@@ -1228,7 +1228,7 @@ Item {
                 }
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
-                asynchronous: root.isEditMode || root.isTestMode
+                asynchronous: root.isEditMode
                 cache: false
                 sourceSize.width: Math.round(secArtboard.width > 0 ? secArtboard.width : 1920)
 

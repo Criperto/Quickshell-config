@@ -33,7 +33,7 @@ Item {
     property bool elementsReady: true
     property bool isSecondaryArtboard: false
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
-    readonly property bool _isLiveWallpaperSource: layerRoot.isEditMode || layerRoot.isTestMode
+    readonly property bool _isLiveWallpaperSource: layerRoot.isEditMode
     readonly property var _emptyObj: ({ id: "", type: "shape", visible: false, isMask: false })
 
     readonly property bool hasActiveLiquidGlass: {
@@ -613,7 +613,7 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
                 smooth: true
-                asynchronous: true
+                asynchronous: layerRoot.isEditMode
                 cache: false
                 source: wpFeatherEntry.isActiveCache ? layerRoot.resolveWpMaskPath(wpFeatherEntry.modelData) : ""
                 onStatusChanged: if (status === Image.Ready) {
@@ -836,7 +836,7 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
                 smooth: true
-                asynchronous: true
+                asynchronous: layerRoot.isEditMode
                 cache: false
                 source: (stencilItem.isWpMask && !stencilItem.useSharedFeather) ? layerRoot.resolveWpMaskPath(stencilItem.modelData) : ""
             }
@@ -1315,7 +1315,7 @@ Item {
 
             readonly property real occlusionRatio: {
                 if (depthCutoutMode !== "limit_50") return 0.0
-                if (!activeWpMaskPath || activeWpMaskPath === "" || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
+                if (!activeWpMaskPath || activeWpMaskPath === "" || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.status === Image.Loading || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
 
                 var left = elemCenterX - elemWidth / 2
                 var right = elemCenterX + elemWidth / 2
@@ -1562,11 +1562,18 @@ Item {
                         sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
-                        asynchronous: layerRoot.isEditMode || layerRoot.isTestMode
+                        asynchronous: layerRoot.isEditMode
                         cache: false
+                        property bool _opacityAnimReady: false
+                        Timer {
+                            interval: 16
+                            running: !layerRoot.isEditMode && !cutoutLayer._opacityAnimReady
+                            repeat: false
+                            onTriggered: cutoutLayer._opacityAnimReady = true
+                        }
                         opacity: (layerRoot.isEditMode || (status === Image.Ready && (!layerRoot.wallpaperItem || layerRoot.wallpaperItem.status === Image.Ready))) ? 1.0 : 0.0
                         Behavior on opacity {
-                            enabled: !layerRoot.isEditMode && LockEnv.animationsAllowed && !GamemodeService.gamemodeActive
+                            enabled: cutoutLayer._opacityAnimReady && !layerRoot.isEditMode && LockEnv.animationsAllowed && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
                         source: {
