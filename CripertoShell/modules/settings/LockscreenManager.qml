@@ -30,7 +30,7 @@ Item {
 
     Behavior on _bgBlurAmount {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
     }
 
     function _syncProgressWatch() {
@@ -1863,6 +1863,7 @@ Item {
         id: maskLightboxShell
         maxModalWidth: 820
         maxModalHeight: 580
+        originOverlayEnabled: false
         originIconName: "search.svg"
         onClosed: {
             root.lightboxUrl = ""

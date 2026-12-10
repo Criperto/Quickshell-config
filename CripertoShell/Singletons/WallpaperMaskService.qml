@@ -652,10 +652,12 @@ Singleton {
 
         // 2. Si el wallpaper ya tiene alguna máscara generada en maskCache, usar ese modelo
         for (var k in maskCache) {
-            if (k.indexOf(p + ":") === 0) {
+            var kImg = _imagePathFromKey(k)
+            if (kImg === p) {
                 var parts = k.split(":")
-                if (parts.length >= 2 && parts[1] && parts[1] !== "") {
-                    return parts[1]
+                var kModel = parts.length >= 4 ? parts[parts.length - 3] : ""
+                if (kModel && kModel !== "") {
+                    return kModel
                 }
             }
         }

@@ -12,6 +12,7 @@ Item {
     property bool isOpen: false
     property bool isClosing: false
     property bool isFromButton: false
+    property bool originOverlayEnabled: true
     readonly property bool modalActive: isOpen || isClosing
     readonly property bool isShowing: isOpen && !isClosing
     readonly property bool _animEnabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -245,10 +246,10 @@ Item {
     ParallelAnimation {
         id: openCardAnim
 
-        SpringAnimation { target: card; property: "x"; to: Math.round((shellRoot.width - shellRoot.targetWidth) / 2); spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
-        SpringAnimation { target: card; property: "y"; to: Math.round((shellRoot.height - shellRoot.targetHeight) / 2); spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
-        SpringAnimation { target: card; property: "width"; to: shellRoot.targetWidth; spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
-        SpringAnimation { target: card; property: "height"; to: shellRoot.targetHeight; spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
+        NumberAnimation { target: card; property: "x"; to: Math.round((shellRoot.width - shellRoot.targetWidth) / 2); duration: shellRoot._animEnabled ? 220 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "y"; to: Math.round((shellRoot.height - shellRoot.targetHeight) / 2); duration: shellRoot._animEnabled ? 220 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "width"; to: shellRoot.targetWidth; duration: shellRoot._animEnabled ? 220 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "height"; to: shellRoot.targetHeight; duration: shellRoot._animEnabled ? 220 : 0; easing.type: Easing.OutCubic }
         NumberAnimation { target: card; property: "radius"; to: 16; duration: shellRoot._animEnabled ? 200 : 0; easing.type: Easing.OutCubic }
         NumberAnimation { target: cardBtnContent; property: "opacity"; to: 0.0; duration: shellRoot._animEnabled ? 100 : 0; easing.type: Easing.OutCubic }
         NumberAnimation { target: modalBgGroup; property: "opacity"; to: 1.0; duration: shellRoot._animEnabled ? 200 : 0; easing.type: Easing.OutCubic }
@@ -262,13 +263,13 @@ Item {
     ParallelAnimation {
         id: closeCardAnim
 
-        NumberAnimation { target: modalContentLayout; property: "opacity"; to: 0.0; duration: shellRoot._animEnabled ? 80 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: modalContentLayout; property: "opacity"; to: 0.0; duration: shellRoot._animEnabled ? 120 : 0; easing.type: Easing.OutCubic }
         NumberAnimation { target: modalBgGroup; property: "opacity"; to: 0.0; duration: shellRoot._animEnabled ? 200 : 0; easing.type: Easing.OutCubic }
 
-        SpringAnimation { target: card; property: "x"; to: shellRoot.originRect.x; spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
-        SpringAnimation { target: card; property: "y"; to: shellRoot.originRect.y; spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
-        SpringAnimation { target: card; property: "width"; to: (shellRoot.originRect.width > 0 ? shellRoot.originRect.width : 38); spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
-        SpringAnimation { target: card; property: "height"; to: (shellRoot.originRect.height > 0 ? shellRoot.originRect.height : 38); spring: 3.5; damping: 0.38; mass: 0.85; epsilon: 0.25 }
+        NumberAnimation { target: card; property: "x"; to: shellRoot.originRect.x; duration: shellRoot._animEnabled ? 200 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "y"; to: shellRoot.originRect.y; duration: shellRoot._animEnabled ? 200 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "width"; to: (shellRoot.originRect.width > 0 ? shellRoot.originRect.width : 38); duration: shellRoot._animEnabled ? 200 : 0; easing.type: Easing.OutCubic }
+        NumberAnimation { target: card; property: "height"; to: (shellRoot.originRect.height > 0 ? shellRoot.originRect.height : 38); duration: shellRoot._animEnabled ? 200 : 0; easing.type: Easing.OutCubic }
         NumberAnimation { target: card; property: "radius"; to: 8; duration: shellRoot._animEnabled ? 180 : 0; easing.type: Easing.OutCubic }
 
         SequentialAnimation {
@@ -334,7 +335,7 @@ Item {
             readonly property real _s: shellRoot._originColor.hsvSaturation
             readonly property real _v: shellRoot._originColor.hsvValue
             color: Qt.hsva(_h, _s, _v, 0.28)
-            visible: shellRoot.isFromButton && opacity > 0
+            visible: shellRoot.isFromButton && shellRoot.originOverlayEnabled && opacity > 0
             opacity: 1.0 - modalBgGroup.opacity
         }
 
@@ -367,7 +368,7 @@ Item {
             anchors.centerIn: parent
             width: Math.min(parent.width, (shellRoot.originRect.width > 0) ? shellRoot.originRect.width : 38)
             height: Math.min(parent.height, (shellRoot.originRect.height > 0) ? shellRoot.originRect.height : 38)
-            visible: shellRoot.isFromButton && opacity > 0 && (shellRoot._originIconSource !== "" || shellRoot._originText !== "")
+            visible: shellRoot.isFromButton && shellRoot.originOverlayEnabled && opacity > 0 && (shellRoot._originIconSource !== "" || shellRoot._originText !== "")
             opacity: 0.0
             z: 10
             clip: true

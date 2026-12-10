@@ -26,6 +26,14 @@ Item {
     onMaskItemChanged: if (!root._effectiveLive) Qt.callLater(scheduleUpdate)
     Component.onCompleted: if (!root._effectiveLive) Qt.callLater(scheduleUpdate)
 
+    Connections {
+        target: root.maskItem
+        enabled: !root._effectiveLive && root.maskItem !== null
+        ignoreUnknownSignals: true
+        function onStatusChanged() { Qt.callLater(root.scheduleUpdate) }
+        function onOpacityChanged() { Qt.callLater(root.scheduleUpdate) }
+    }
+
     ShaderEffectSource {
         id: maskProxy
         visible: false

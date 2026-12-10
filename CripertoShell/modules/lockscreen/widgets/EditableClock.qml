@@ -576,6 +576,7 @@ WidgetWrapper {
     Connections {
         target: root.wallpaperItem
         ignoreUnknownSignals: true
+        function onStatusChanged() { root._scheduleCharRecompute() }
         function onXChanged() { root._scheduleCharRecompute() }
         function onYChanged() { root._scheduleCharRecompute() }
         function onWidthChanged() { root._scheduleCharRecompute() }
@@ -595,7 +596,7 @@ WidgetWrapper {
 
     function recomputeCharDepthEvaluation() {
         if (root.charSplitOverride) return
-        if (root.depthCutoutMode !== "limit_50" || root.activeWallpaperMaskPath === "" || !root.wallpaperItem || root.wallpaperItem.width <= 0 || root.wallpaperItem.height <= 0 || typeof WallpaperMaskService === "undefined") {
+        if (root.depthCutoutMode !== "limit_50" || root.activeWallpaperMaskPath === "" || !root.wallpaperItem || root.wallpaperItem.status === Image.Loading || root.wallpaperItem.width <= 0 || root.wallpaperItem.height <= 0 || typeof WallpaperMaskService === "undefined") {
             _charHysteresisMap = ({})
             _computedCharDepth = { chars: [], anyOver: false, allOver: false, mixed: false, maxOcclusion: 0.0 }
             return
