@@ -25,7 +25,6 @@ Este repositorio guarda la configuración del shell de escritorio **CripertoShel
 
 Funcionalidades y mejoras planificadas para próximas versiones de **CripertoShell**:
 
-- [ ] **Actualizaciones automáticas desde GitHub:** sistema para descargar y aplicar actualizaciones de los archivos de configuración directamente desde el repositorio remoto.
 - [ ] **Widgets e iconos de escritorio:** soporte para iconos y widgets interactivos en el escritorio, con un editor visual para organizarlos en pantalla y un creador de widgets desde cero basado en la arquitectura del editor del lockscreen.
 - [ ] **Gestor de sesión o tema SDDM:** implementación de una pantalla de inicio de sesión nativa en Quickshell o de un tema dedicado para SDDM, eligiendo la opción más adecuada según la evaluación de sus capacidades técnicas.
 - [ ] **Personalización modular de barra y dock:** mini editores dedicados para ajustar la barra superior y el dock al detalle, además de un modo unificado que fusione ambos componentes en una sola barra de tareas.
@@ -57,7 +56,6 @@ This repository hosts the **CripertoShell** desktop shell built on **Quickshell 
 
 Planned features and improvements for upcoming **CripertoShell** releases:
 
-- [ ] **Automated GitHub updater:** system to fetch and apply configuration file updates directly from the remote repository.
 - [ ] **Desktop widgets and icons:** support for interactive desktop icons and widgets, featuring a visual layout editor to arrange them on screen and a widget creator from scratch built on the lockscreen editor architecture.
 - [ ] **Session manager or SDDM theme:** native Quickshell login manager or a dedicated SDDM theme, choosing the best fit after evaluating technical capabilities and compatibility.
 - [ ] **Modular bar and dock customization:** dedicated mini-editors to fine-tune the top bar and dock, along with a unified mode that merges both components into a single taskbar.
