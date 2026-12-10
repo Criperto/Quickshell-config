@@ -219,7 +219,7 @@ ColumnLayout {
         Layout.fillWidth: true
         clip: true
         Layout.preferredHeight: (root.menuOpen && root.filteredOptions.length > 0)
-            ? Math.min(root.maxDropHeight, listContent.implicitHeight)
+            ? Math.min(root.maxDropHeight, listContent.implicitHeight + 4)
             : 0
         radius: 8
         color: Theme.elevatedSurface(Theme.surface, 0.05, -0.05, 1.0)
@@ -231,14 +231,15 @@ ColumnLayout {
             anchors.fill: parent
             clip: true
             interactive: root.menuOpen
-            contentHeight: listContent.implicitHeight
+            contentHeight: listContent.implicitHeight + 4
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: CustomScrollBar { id: dropSb; thickness: 6; alwaysOn: true; thumbOpacity: 0.6 }
 
             ColumnLayout {
                 id: listContent
-                x: 10
-                width: parent.width - 16 - dropSb.reservedSpace
+                x: 0
+                y: 2
+                width: parent.width - dropSb.reservedSpace
                 spacing: 0
 
                 Repeater {
@@ -254,19 +255,12 @@ ColumnLayout {
 
                         Rectangle {
                             radius: 6
+                            border.width: 0
                             color: itemMA.containsMouse
                                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
                                 : "transparent"
-                            border.color: itemMA.containsMouse
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                : "transparent"
-                            border.width: 1
                             anchors { fill: parent; leftMargin: 4; rightMargin: 4; topMargin: 2; bottomMargin: 2 }
                             Behavior on color {
-                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                ColorAnimation { duration: 80 }
-                            }
-                            Behavior on border.color {
                                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation { duration: 80 }
                             }
