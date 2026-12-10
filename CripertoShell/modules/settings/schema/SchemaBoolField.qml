@@ -29,7 +29,7 @@ SettingsRow {
     SettingsSwitch {
         checked: bf.val
         enabled: !bf.isDisabled
-        elastic: true
+        externalPressed: bf.pressed
         onToggled: {
             if (bf.entry && !bf.isDisabled)
                 ConfigRegistry.setValue(bf.moduleId, bf.entry.key, !bf.val);

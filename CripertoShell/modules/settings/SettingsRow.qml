@@ -14,6 +14,8 @@ Rectangle {
     property real titlePixelSize: Theme.fontSizeSubheading
     property real commentPixelSize: Theme.fontSizeBodySecondary
 
+    readonly property bool pressed: rowMouse.containsPress
+
     signal clicked()
 
     default property alias content: rowContent.data
@@ -49,6 +51,7 @@ Rectangle {
     }
 
     MouseArea {
+        id: rowMouse
         anchors.fill: parent
         enabled: row.clickable && row.active
         cursorShape: (row.clickable && row.active) ? Qt.PointingHandCursor : Qt.ArrowCursor
