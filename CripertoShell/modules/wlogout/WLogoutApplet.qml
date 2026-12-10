@@ -17,45 +17,83 @@ Scope {
     property bool _keepActive: false
     property bool _preloadActive: false
     property int _openSeq: 0
+    property int _preparedSeq: -1
+    property string _pendingOpenAction: ""
 
     readonly property bool isOpen: root._open
 
+    function _prepareItem(item) {
+        if (!item || root._preparedSeq === root._openSeq) return;
+        root._preparedSeq = root._openSeq;
+
+        var act = root._pendingOpenAction;
+        root._pendingOpenAction = "";
+        if (act !== "") {
+            item.armAction(act);
+        } else {
+            item.cancelConfirmation();
+        }
+        item.refreshActiveScreen();
+
+        var seq = root._openSeq;
+        Qt.callLater(function() {
+            if (root._open && root._openSeq === seq) {
+                root._animOpen = true;
+            }
+        });
+    }
+
     function open() {
-        if (root.blocked || root._open) return;
+        openAction("");
+    }
+
+    function openAction(actionId: string) {
+        if (root.blocked) return;
+        var act = (actionId || "").trim();
+
+        if (root._open) {
+            if (loader.item && act !== "") {
+                if (!loader.item.pendingButton || loader.item.pendingButton.actionId !== act) {
+                    loader.item.armAction(act);
+                }
+            }
+            return;
+        }
 
         unloadTimer.stop();
         lingerTimer.stop();
 
         root._openSeq += 1;
-        var seq = root._openSeq;
+        root._pendingOpenAction = act;
 
         root._preloadActive = true;
         root._keepActive = true;
         root._open = true;
 
         if (loader.item) {
-            loader.item.cancelConfirmation();
-            loader.item.refreshActiveScreen();
-            Qt.callLater(function() {
-                if (root._open && root._openSeq === seq) {
-                    root._animOpen = true;
-                }
-            });
+            root._prepareItem(loader.item);
         }
     }
 
     function close() {
         if (!root._open && !root._animOpen) return;
 
-        if (loader.item) {
-            loader.item.cancelConfirmation();
-        }
         root._openSeq += 1;
+        root._pendingOpenAction = "";
         root._open = false;
         root._animOpen = false;
 
         lingerTimer.interval = (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 220 : 16;
         lingerTimer.restart();
+    }
+
+    function closeImmediate() {
+        root._openSeq += 1;
+        root._pendingOpenAction = "";
+        lingerTimer.stop();
+        root._keepActive = false;
+        root._animOpen = false;
+        root._open = false;
     }
 
     function toggle() {
@@ -68,11 +106,7 @@ Scope {
 
     onBlockedChanged: {
         if (root.blocked && (root._open || root._animOpen)) {
-            root._openSeq += 1;
-            root._open = false;
-            root._animOpen = false;
-            lingerTimer.stop();
-            root._keepActive = false;
+            root.closeImmediate();
         }
     }
 
@@ -113,6 +147,12 @@ Scope {
             return "ok";
         }
 
+        function openAction(actionId: string): string {
+            if (root.blocked) return "blocked";
+            root.openAction(actionId);
+            return "ok";
+        }
+
         function close(): string {
             root.close();
             return "ok";
@@ -134,14 +174,8 @@ Scope {
         active: root._keepActive || root._preloadActive
 
         onItemChanged: {
-            if (item) {
-                item.refreshActiveScreen();
-                var seq = root._openSeq;
-                Qt.callLater(function() {
-                    if (root._open && root._openSeq === seq) {
-                        root._animOpen = true;
-                    }
-                });
+            if (item && root._open) {
+                root._prepareItem(item);
             }
         }
 
@@ -149,6 +183,7 @@ Scope {
             open: root._animOpen
             windowVisible: root._keepActive
             onCloseRequested: root.close()
+            onCloseImmediateRequested: root.closeImmediate()
         }
     }
 }

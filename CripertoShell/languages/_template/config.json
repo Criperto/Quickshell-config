@@ -1639,7 +1639,10 @@
     "audio_next": "",
     "audio_pause": "",
     "audio_play": "",
-    "audio_prev": ""
+    "audio_prev": "",
+    "power_key": "",
+    "sleep_key": "",
+    "suspend_key": ""
   },
   "storage": {
     "title": "",

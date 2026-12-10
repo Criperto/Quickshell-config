@@ -276,6 +276,7 @@ Scope {
                 "│    emoji                 Selector de emojis                │",
                 "├─ TARGET: wlogout ──────────────────────────────────────────┤",
                 "│    open / close / toggle Abre, cierra o alterna menú sesión│",
+                "│    openAction <id>       Abre pre-armando shutdown/suspend │",
                 "│    isOpen                Consulta si está abierto          │",
                 "├─ TARGET: customLauncher ───────────────────────────────────┤",
                 "│    open / refresh        Abre o actualiza con JSON CUSTOM_*│",

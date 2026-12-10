@@ -1639,7 +1639,10 @@
     "audio_next": "Next media track.",
     "audio_pause": "Pause music playback.",
     "audio_play": "Play / Pause music playback.",
-    "audio_prev": "Previous media track."
+    "audio_prev": "Previous media track.",
+    "power_key": "Prompt shutdown confirmation (physical power button).",
+    "sleep_key": "Prompt suspend confirmation (physical sleep button).",
+    "suspend_key": "Prompt suspend confirmation (physical suspend button)."
   },
   "storage": {
     "title": "Storage",

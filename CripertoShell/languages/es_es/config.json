@@ -1639,7 +1639,10 @@
     "audio_next": "Siguiente pista de reproducción.",
     "audio_pause": "Pausar reproducción de música.",
     "audio_play": "Reproducir / Pausar reproducción de música.",
-    "audio_prev": "Pista de reproducción anterior."
+    "audio_prev": "Pista de reproducción anterior.",
+    "power_key": "Abrir confirmación de apagado (botón físico de encendido).",
+    "sleep_key": "Abrir confirmación de suspensión (tecla física de reposo).",
+    "suspend_key": "Abrir confirmación de suspensión (tecla física de suspensión)."
   },
   "storage": {
     "title": "Almacenamiento",

@@ -1639,7 +1639,10 @@
     "audio_next": "下一首媒体曲目。",
     "audio_pause": "暂停音乐播放。",
     "audio_play": "播放 / 暂停音乐播放。",
-    "audio_prev": "上一首媒体曲目。"
+    "audio_prev": "上一首媒体曲目。",
+    "power_key": "打开关机确认菜单（物理电源键）。",
+    "sleep_key": "打开休眠确认菜单（物理睡眠键）。",
+    "suspend_key": "打开挂起确认菜单（物理挂起键）。"
   },
   "storage": {
     "title": "存储",

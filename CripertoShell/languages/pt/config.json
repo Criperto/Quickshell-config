@@ -1639,7 +1639,10 @@
     "audio_next": "Próxima faixa de reprodução.",
     "audio_pause": "Pausar a reprodução de música.",
     "audio_play": "Reproduzir / Pausar a reprodução de música.",
-    "audio_prev": "Faixa de reprodução anterior."
+    "audio_prev": "Faixa de reprodução anterior.",
+    "power_key": "Abrir confirmação de desligamento (botão físico de energia).",
+    "sleep_key": "Abrir confirmação de suspensão (botão físico de repouso).",
+    "suspend_key": "Abrir confirmação de suspensão (botão físico de suspensão)."
   },
   "storage": {
     "title": "Armazenamento",

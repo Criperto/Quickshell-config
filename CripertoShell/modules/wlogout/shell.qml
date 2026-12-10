@@ -12,6 +12,7 @@ ShellRoot {
 
 	readonly property string widgetName: "wlogout"
 	readonly property string windowTitle: "qs-" + widgetName
+	readonly property string initialAction: Quickshell.env("QS_WLOGOUT_ACTION") || ""
 	property bool _open: false
 	property bool _keepVisible: false
 
@@ -27,6 +28,14 @@ ShellRoot {
 		root._open = false;
 		closeQuitTimer.interval = (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 220 : 16;
 		closeQuitTimer.restart();
+	}
+
+	function closeImmediateAndQuit() {
+		closeQuitTimer.stop();
+		root._keepVisible = false;
+		root._open = false;
+		Quickshell.execDetached(["rm", "-f", root.lockFile]);
+		Qt.quit();
 	}
 
 	Timer {
@@ -60,6 +69,9 @@ ShellRoot {
 				} else if (t === "new") {
 					root._keepVisible = true;
 					wlogout.refreshActiveScreen();
+					if (root.initialAction !== "") {
+						wlogout.armAction(root.initialAction);
+					}
 					Qt.callLater(function() {
 						root._open = true;
 					});
@@ -79,5 +91,6 @@ ShellRoot {
 		open: root._open
 		windowVisible: root._keepVisible
 		onCloseRequested: root.closeAndQuit()
+		onCloseImmediateRequested: root.closeImmediateAndQuit()
 	}
 }
