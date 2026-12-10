@@ -907,7 +907,7 @@ Scope {
                 return hasPinned && hasRunning
             }
 
-            readonly property int _barVisualHeight: BarStyleConfig.barStyle === "floating"
+            readonly property int _barVisualHeight: BarStyleConfig.effectiveBarStyle === "floating"
                 ? (BarStyleConfig.barHeight + (BarStyleConfig.effectiveFloatingMargin * 2))
                 : BarStyleConfig.barHeight
             readonly property int _topBarClearance: (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "top") ? _barVisualHeight : 0

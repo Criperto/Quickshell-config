@@ -75,14 +75,17 @@ Singleton {
     ]
 
     property string barStyle: "floating"
+    readonly property string effectiveBarStyle: GamemodeService.gamemodeActive ? "bar" : barStyle
     property int floatingRadius: -1
     property int floatingMargin: -1
     readonly property int effectiveFloatingRadius: floatingRadius === -1
         ? Math.min(30, Math.max(0, HyprlandConfig.rounding))
         : Math.max(0, Math.min(30, floatingRadius))
-    readonly property int effectiveFloatingMargin: floatingMargin === -1
-        ? Math.min(40, Math.max(0, HyprlandConfig.gapsOut))
-        : Math.max(0, Math.min(40, floatingMargin))
+    readonly property int effectiveFloatingMargin: GamemodeService.gamemodeActive
+        ? 0
+        : (floatingMargin === -1
+            ? Math.min(40, Math.max(0, HyprlandConfig.gapsOut))
+            : Math.max(0, Math.min(40, floatingMargin)))
     property bool hideWorkspaces: false
     property string workspaceLabelStyle: "numbers"
     property bool hideWorkspaceLabels: false
@@ -168,7 +171,7 @@ Singleton {
 
     readonly property int effectiveExclusionZone: {
         if (autoHide) return 0;
-        if (barStyle === "floating") {
+        if (effectiveBarStyle === "floating") {
             var h = barHeight;
             var m = effectiveFloatingMargin;
             var g = HyprlandConfig.gapsOut;

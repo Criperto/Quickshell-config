@@ -81,13 +81,14 @@ Scope {
     readonly property var sidePanelContent: panelWinLoader.item ? panelWinLoader.item.sidePanelContent : null
     readonly property bool hasFullscreenWindow: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
     readonly property bool trayMenuOpen: _panelOpen && sidePanelContent !== null && sidePanelContent.trayMenuOpen
-    readonly property bool barVisible: !hasFullscreenWindow
-    readonly property int sideMarginGap: SidePanelConfig.effectiveMargin
+    readonly property bool barVisible: !GamemodeService.gamemodeActive && !hasFullscreenWindow
+    readonly property int sideMarginGap: GamemodeService.gamemodeActive ? 0 : SidePanelConfig.effectiveMargin
 
     readonly property int barTopGap: {
+        if (GamemodeService.gamemodeActive) return 0
         if (!barVisible) return 0
         if (BarStyleConfig.barPosition !== "top") return 0
-        if (BarStyleConfig.barStyle === "floating") {
+        if (BarStyleConfig.effectiveBarStyle === "floating") {
             return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
         } else {
             return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
@@ -95,22 +96,23 @@ Scope {
     }
 
     readonly property int barBottomGap: {
+        if (GamemodeService.gamemodeActive) return 0
         if (!barVisible) return 0
         if (BarStyleConfig.barPosition !== "bottom") return 0
-        if (BarStyleConfig.barStyle === "floating") {
+        if (BarStyleConfig.effectiveBarStyle === "floating") {
             return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
         } else {
             return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
         }
     }
 
-    readonly property int topMarginVal: (barVisible && BarStyleConfig.barPosition === "top")
-        ? barTopGap
-        : sideMarginGap
+    readonly property int topMarginVal: GamemodeService.gamemodeActive
+        ? 0
+        : ((barVisible && BarStyleConfig.barPosition === "top") ? barTopGap : sideMarginGap)
 
-    readonly property int bottomMarginVal: (barVisible && BarStyleConfig.barPosition === "bottom")
-        ? barBottomGap
-        : Math.max(0, sideMarginGap - 1)
+    readonly property int bottomMarginVal: GamemodeService.gamemodeActive
+        ? 0
+        : ((barVisible && BarStyleConfig.barPosition === "bottom") ? barBottomGap : Math.max(0, sideMarginGap - 1))
 
     property ShellScreen pendingTargetScreen: null
     property string pendingSubmenu: ""

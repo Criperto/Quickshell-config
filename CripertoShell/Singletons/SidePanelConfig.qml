@@ -402,8 +402,11 @@ Singleton {
         return Math.max(0, cornerRadius)
     }
 
+    readonly property string effectiveStyleMode: GamemodeService.gamemodeActive ? "normal" : styleMode
+
     readonly property int effectiveMargin: {
-        if (styleMode !== "floating") return 0
+        if (GamemodeService.gamemodeActive) return 0
+        if (effectiveStyleMode !== "floating") return 0
         if (customMargin === -1) {
             return HyprlandConfig.gapsOut
         }
