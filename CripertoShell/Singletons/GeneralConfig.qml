@@ -47,6 +47,10 @@ Singleton {
           key: "gameOverlayRight", type: "bool", default: false,
           label: I18n.t("config.general.game_overlay_right", "Game Overlay a la derecha"),
           comment: I18n.t("config.general.game_overlay_right_comment", "Ubica la barra lateral y los paneles del Game Overlay en el lateral derecho de la pantalla en lugar del izquierdo") },
+        { header: I18n.t("config.general.header_power_menu", "Menú de sesión"),
+          key: "powerKeyDoublePressConfirm", type: "bool", default: false,
+          label: I18n.t("config.general.power_key_double_press_confirm", "Confirmar con segunda pulsación del botón físico"),
+          comment: I18n.t("config.general.power_key_double_press_confirm_comment", "Si está activo, presionar el botón físico de apagado o suspensión una segunda vez mientras espera confirmación ejecuta la acción de inmediato") },
         { header: I18n.t("config.general.header_privacy"),
           key: "privacyAuditEnabled", type: "bool", default: true,
           label: I18n.t("config.general.privacy_audit_enabled"),
@@ -68,6 +72,7 @@ Singleton {
     property int iconRadius: 45
     property bool classicThisPc: false
     property bool gameOverlayRight: false
+    property bool powerKeyDoublePressConfirm: false
     property bool privacyAuditEnabled: true
     property string screenshotDir: "$XDG_PICTURES_DIR/screenshots"
 

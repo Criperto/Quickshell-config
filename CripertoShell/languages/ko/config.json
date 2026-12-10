@@ -1698,7 +1698,10 @@
     "header_screenshots": "스크린샷",
     "screenshot_dir": "스크린샷 디렉터리",
     "screenshot_dir_comment": "스크린샷이 저장되는 대상 폴더. $XDG_PICTURES_DIR, $HOME 또는 ~ 같은 변수를 지원합니다.",
-    "default_screenshot_folder": "스크린샷"
+    "default_screenshot_folder": "스크린샷",
+    "header_power_menu": "전원 메뉴",
+    "power_key_double_press_confirm": "물리 전원 버튼 두 번째 누름으로 즉시 확인",
+    "power_key_double_press_confirm_comment": "활성화하면 확인 대기 중에 물리 전원 또는 절전 버튼을 한 번 더 누를 때 작업을 즉시 실행합니다"
   },
   "weather": {
     "title": "날씨",

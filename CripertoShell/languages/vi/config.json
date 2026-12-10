@@ -1698,7 +1698,10 @@
     "header_screenshots": "Ảnh chụp màn hình",
     "screenshot_dir": "Thư mục ảnh chụp màn hình",
     "screenshot_dir_comment": "Thư mục đích lưu ảnh chụp màn hình. Hỗ trợ biến như $XDG_PICTURES_DIR, $HOME hoặc ~.",
-    "default_screenshot_folder": "Ảnh chụp màn hình"
+    "default_screenshot_folder": "Ảnh chụp màn hình",
+    "header_power_menu": "Menu nguồn",
+    "power_key_double_press_confirm": "Xác nhận khi nhấn nút nguồn vật lý lần thứ hai",
+    "power_key_double_press_confirm_comment": "Khi bật, nhấn nút nguồn hoặc nút ngủ vật lý lần thứ hai trong lúc chờ xác nhận sẽ thực thi hành động ngay lập tức"
   },
   "weather": {
     "title": "Thời tiết",

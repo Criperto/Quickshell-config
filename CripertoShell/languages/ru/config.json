@@ -1698,7 +1698,10 @@
     "header_screenshots": "Снимки экрана",
     "screenshot_dir": "Папка для снимков экрана",
     "screenshot_dir_comment": "Папка назначения для сохранения снимков экрана. Поддерживает переменные $XDG_PICTURES_DIR, $HOME и ~.",
-    "default_screenshot_folder": "Снимки экрана"
+    "default_screenshot_folder": "Снимки экрана",
+    "header_power_menu": "Меню питания",
+    "power_key_double_press_confirm": "Подтверждать повторным нажатием физической кнопки",
+    "power_key_double_press_confirm_comment": "Если включено, повторное нажатие физической кнопки питания или сна во время ожидания подтверждения немедленно выполнит действие"
   },
   "weather": {
     "title": "Погода",

@@ -1698,7 +1698,10 @@
     "header_screenshots": "स्क्रीनशॉट",
     "screenshot_dir": "स्क्रीनशॉट निर्देशिका",
     "screenshot_dir_comment": "गंतव्य फ़ोल्डर जहाँ स्क्रीनशॉट सहेजे जाते हैं। $XDG_PICTURES_DIR, $HOME या ~ जैसे चर समर्थित।",
-    "default_screenshot_folder": "स्क्रीनशॉट"
+    "default_screenshot_folder": "स्क्रीनशॉट",
+    "header_power_menu": "पावर मेन्यू",
+    "power_key_double_press_confirm": "भौतिक पावर बटन के दूसरे दबाव पर पुष्टि करें",
+    "power_key_double_press_confirm_comment": "सक्षम होने पर, पुष्टि की प्रतीक्षा के दौरान भौतिक पावर या स्लीप बटन को दूसरी बार दबाने से क्रिया तुरंत निष्पादित हो जाती है"
   },
   "weather": {
     "title": "मौसम",

@@ -1698,7 +1698,10 @@
     "header_screenshots": "スクリーンショット",
     "screenshot_dir": "スクリーンショットの保存先",
     "screenshot_dir_comment": "スクリーンショットを保存するフォルダ。$XDG_PICTURES_DIR、$HOME、~ などの変数に対応しています。",
-    "default_screenshot_folder": "スクリーンショット"
+    "default_screenshot_folder": "スクリーンショット",
+    "header_power_menu": "電源メニュー",
+    "power_key_double_press_confirm": "物理電源ボタンの2回目押下で確認する",
+    "power_key_double_press_confirm_comment": "有効にすると、確認待機中に物理の電源ボタンまたはスリープボタンをもう一度押したとき即座に実行します"
   },
   "weather": {
     "title": "天気",

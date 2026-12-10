@@ -1698,7 +1698,10 @@
     "header_screenshots": "ภาพหน้าจอ",
     "screenshot_dir": "โฟลเดอร์ภาพหน้าจอ",
     "screenshot_dir_comment": "โฟลเดอร์ปลายทางสำหรับบันทึกภาพหน้าจอ รองรับตัวแปรเช่น $XDG_PICTURES_DIR, $HOME หรือ ~",
-    "default_screenshot_folder": "ภาพหน้าจอ"
+    "default_screenshot_folder": "ภาพหน้าจอ",
+    "header_power_menu": "เมนูพลังงาน",
+    "power_key_double_press_confirm": "ยืนยันเมื่อกดปุ่มเปิด/ปิดจริงซ้ำครั้งที่สอง",
+    "power_key_double_press_confirm_comment": "เมื่อเปิดใช้งาน การกดปุ่มเปิด/ปิดหรือปุ่มพักเครื่องจริงซ้ำอีกครั้งระหว่างรอยืนยันจะดำเนินการทันที"
   },
   "weather": {
     "title": "สภาพอากาศ",
