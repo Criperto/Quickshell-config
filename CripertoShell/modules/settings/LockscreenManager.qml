@@ -612,40 +612,43 @@ Item {
             }
 
             SettingsRow {
+                id: rowPowerAuth
                 hoverHighlight: true
                 clickable: true
                 title: I18n.t("config.lockscreen.require_power_auth", "Requerir contraseña para acciones de energía")
                 comment: I18n.t("config.lockscreen.require_power_auth_desc", "Solicitar confirmación de contraseña antes de apagar, reiniciar, suspender o cerrar sesión")
                 onClicked: LockscreenConfig.requirePowerAuth = !LockscreenConfig.requirePowerAuth
                 SettingsSwitch {
-                    elastic: true
                     checked: LockscreenConfig.requirePowerAuth
+                    externalPressed: rowPowerAuth.pressed
                     onToggled: LockscreenConfig.requirePowerAuth = !LockscreenConfig.requirePowerAuth
                 }
             }
 
             SettingsRow {
+                id: rowFingerprint
                 hoverHighlight: true
                 clickable: true
                 title: I18n.t("config.lockscreen.enable_fingerprint", "Desbloqueo con huella dactilar")
                 comment: I18n.t("config.lockscreen.enable_fingerprint_desc", "Usar fprintd en paralelo a la contraseña si hay un lector y dedos registrados")
                 onClicked: LockscreenConfig.enableFingerprint = !LockscreenConfig.enableFingerprint
                 SettingsSwitch {
-                    elastic: true
                     checked: LockscreenConfig.enableFingerprint
+                    externalPressed: rowFingerprint.pressed
                     onToggled: LockscreenConfig.enableFingerprint = !LockscreenConfig.enableFingerprint
                 }
             }
 
             SettingsRow {
+                id: rowNotifDismiss
                 hoverHighlight: true
                 clickable: true
                 title: I18n.t("config.lockscreen.allow_notif_dismiss", "Permitir borrar notificaciones bloqueado")
                 comment: I18n.t("config.lockscreen.allow_notif_dismiss_desc", "Habilita deslizar o usar el botón X para descartar notificaciones sin desbloquear")
                 onClicked: LockscreenConfig.allowNotifDismissOnLock = !LockscreenConfig.allowNotifDismissOnLock
                 SettingsSwitch {
-                    elastic: true
                     checked: LockscreenConfig.allowNotifDismissOnLock
+                    externalPressed: rowNotifDismiss.pressed
                     onToggled: LockscreenConfig.allowNotifDismissOnLock = !LockscreenConfig.allowNotifDismissOnLock
                 }
             }
@@ -664,14 +667,15 @@ Item {
             }
 
             SettingsRow {
+                id: rowIdleDpms
                 hoverHighlight: true
                 clickable: true
                 title: I18n.t("config.lockscreen.idle_dpms_enabled", "Atenuar y apagar pantalla al estar bloqueado")
                 comment: I18n.t("config.lockscreen.idle_dpms_enabled_desc", "Atenúa el lockscreen y apaga los monitores por DPMS tras inactividad")
                 onClicked: LockscreenConfig.lockIdleDpmsEnabled = !LockscreenConfig.lockIdleDpmsEnabled
                 SettingsSwitch {
-                    elastic: true
                     checked: LockscreenConfig.lockIdleDpmsEnabled
+                    externalPressed: rowIdleDpms.pressed
                     onToggled: LockscreenConfig.lockIdleDpmsEnabled = !LockscreenConfig.lockIdleDpmsEnabled
                 }
             }
@@ -707,14 +711,15 @@ Item {
             }
 
             SettingsRow {
+                id: rowBlurWallpaper
                 hoverHighlight: true
                 clickable: true
                 title: I18n.t("config.lockscreen.blur_wallpaper", "Difuminar wallpapers")
                 comment: I18n.t("config.lockscreen.blur_wallpaper_desc", "Difumina el fondo de pantalla en el lockscreen en todos los modos (desactiva el recorte de máscara)")
                 onClicked: LockscreenConfig.blurWallpaper = !LockscreenConfig.blurWallpaper
                 SettingsSwitch {
-                    elastic: true
                     checked: LockscreenConfig.blurWallpaper
+                    externalPressed: rowBlurWallpaper.pressed
                     onToggled: LockscreenConfig.blurWallpaper = !LockscreenConfig.blurWallpaper
                 }
             }

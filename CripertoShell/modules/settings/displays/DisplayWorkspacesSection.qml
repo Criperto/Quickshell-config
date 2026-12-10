@@ -286,23 +286,12 @@ ColumnLayout {
 
                                     RowLayout {
                                         spacing: 6
-                                        Rectangle {
-                                            width: 32; height: 18; radius: 9
-                                            color: wsDelegate.wsRule.persistent ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.8) : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
-                                            Rectangle {
-                                                width: 12; height: 12; radius: 6
-                                                color: Theme.text
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                x: wsDelegate.wsRule.persistent ? parent.width - width - 3 : 3
-                                                Behavior on x {
-                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                                                }
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                                onClicked: DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "persistent", !wsDelegate.wsRule.persistent)
-                                            }
+                                        SettingsSwitch {
+                                            pillWidth: 32
+                                            pillHeight: 18
+                                            activeColor: Theme.accent
+                                            checked: !!wsDelegate.wsRule.persistent
+                                            onToggled: DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "persistent", !wsDelegate.wsRule.persistent)
                                         }
                                         Text {
                                             text: I18n.t("config.displays.ws_persistent", "Persistente")
