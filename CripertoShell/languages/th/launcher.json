@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " เปิดโฟลเดอร์",
-    "navigation_hint": "Enter: เปิด  ·  ..: ย้อนกลับ"
+    "navigation_hint": "Enter: เปิด  ·  ..: ย้อนกลับ",
+    "copy_path_hint": "คัดลอกเส้นทาง",
+    "open_fm_hint": "ตัวจัดการไฟล์",
+    "back_hint": "ย้อนกลับ",
+    "open_hint": "เปิด"
   },
   "general_menu": {
     "placeholder_main": "เมนูทั่วไป — เลือกตัวเลือก...",
@@ -56,15 +60,62 @@
     "no_terminal": "ไม่พบโปรแกรมจำลองเทอร์มินัลใน PATH (kitty, ghostty, alacritty, foot...)",
     "building_flatpak": "กำลังสร้างดัชนี Flatpak (ครั้งแรก)...",
     "flatpak_error": "ข้อผิดพลาด: ไม่สามารถสร้างดัชนี Flatpak ได้",
-    "qs_update_dotfiles": "อัปเดต dotfiles"
+    "qs_update_dotfiles": "อัปเดต dotfiles",
+    "select_hint": "เลือก"
   },
   "bang": {
     "open_in": "เปิดใน",
-    "placeholder": "!bang + คำค้นหา…"
+    "placeholder": "!bang + คำค้นหา…",
+    "autocomplete_hint": "เติมอัตโนมัติ",
+    "type_command": "คำสั่ง"
   },
   "shortcuts_viewer": {
     "title": "ทางลัดระบบ",
     "subtitle": "ตัวดูแป้นพิมพ์ลัด",
     "comment": "ตัวดูแป้นพิมพ์ลัดระบบแบบโต้ตอบ"
+  },
+  "calc": {
+    "copy_result": "คัดลอกผลลัพธ์: %1",
+    "copy_equation": "คัดลอกสมการ",
+    "placeholder": "พิมพ์นิพจน์คณิตศาสตร์…",
+    "history_label": "ประวัติ"
+  },
+  "actions": {
+    "new_instance": "เปิดอินสแตนซ์ใหม่",
+    "launch_dgpu": "เปิดด้วย GPU แยก",
+    "copy_command": "คัดลอกคำสั่ง",
+    "pin_dock": "ปักหมุดไว้ที่ dock",
+    "unpin_dock": "เลิกปักหมุดจาก dock"
+  },
+  "windows": {
+    "placeholder": "ค้นหาหน้าต่างที่เปิดอยู่…",
+    "empty": "ไม่มีหน้าต่างที่เปิดอยู่",
+    "hint_focus": "โฟกัส",
+    "hint_close": "ปิด",
+    "hint_move_here": "ย้ายมาที่นี่",
+    "ws_badge": "พื้นที่ทำงาน %1"
+  },
+  "files": {
+    "placeholder": "ค้นหาไฟล์ในโฟลเดอร์โฮม…",
+    "empty": "ไม่พบไฟล์ที่ตรงกัน",
+    "hint_open": "เปิด",
+    "hint_explorer": "สำรวจ",
+    "hint_copy_path": "คัดลอกเส้นทาง",
+    "hint_autocomplete": "เติมอัตโนมัติ"
+  },
+  "clipboard": {
+    "hint_copy": "คัดลอก",
+    "hint_paste": "วาง",
+    "hint_pin": "ปักหมุด",
+    "hint_delete": "ลบ",
+    "hint_wipe": "ล้างทั้งหมด",
+    "pinned_badge": "ปักหมุดแล้ว",
+    "lines_meta": "%1 บรรทัด",
+    "image_tag": "รูปภาพ"
+  },
+  "common": {
+    "no_results": "ไม่พบผลลัพธ์สำหรับ «%1»",
+    "selected_count": "เลือกแล้ว %1 รายการ",
+    "back": "ย้อนกลับ"
   }
 }

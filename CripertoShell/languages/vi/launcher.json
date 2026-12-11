@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " Mở thư mục",
-    "navigation_hint": "Enter: mở  ·  ..: quay lại"
+    "navigation_hint": "Enter: mở  ·  ..: quay lại",
+    "copy_path_hint": "Sao chép đường dẫn",
+    "open_fm_hint": "Trình quản lý tệp",
+    "back_hint": "Quay lại",
+    "open_hint": "Mở"
   },
   "general_menu": {
     "placeholder_main": "Menu chung — Chọn một tùy chọn...",
@@ -56,15 +60,62 @@
     "no_terminal": "Không tìm thấy trình giả lập terminal trong PATH (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Đang tạo chỉ mục Flatpak (lần đầu)...",
     "flatpak_error": "Lỗi: không thể tạo chỉ mục Flatpak",
-    "qs_update_dotfiles": "Cập nhật dotfiles"
+    "qs_update_dotfiles": "Cập nhật dotfiles",
+    "select_hint": "Chọn"
   },
   "bang": {
     "open_in": "Mở bằng",
-    "placeholder": "!bang + từ khóa tìm kiếm…"
+    "placeholder": "!bang + từ khóa tìm kiếm…",
+    "autocomplete_hint": "Hoàn tất",
+    "type_command": "Lệnh"
   },
   "shortcuts_viewer": {
     "title": "Phím tắt hệ thống",
     "subtitle": "Trình xem phím tắt",
     "comment": "Trình xem phím tắt hệ thống tương tác"
+  },
+  "calc": {
+    "copy_result": "Sao chép kết quả: %1",
+    "copy_equation": "Sao chép biểu thức",
+    "placeholder": "Nhập biểu thức toán học…",
+    "history_label": "Lịch sử"
+  },
+  "actions": {
+    "new_instance": "Phiên bản mới",
+    "launch_dgpu": "Chạy bằng GPU rời",
+    "copy_command": "Sao chép lệnh",
+    "pin_dock": "Ghim vào dock",
+    "unpin_dock": "Bỏ ghim khỏi dock"
+  },
+  "windows": {
+    "placeholder": "Tìm cửa sổ đang mở…",
+    "empty": "Không có cửa sổ nào đang mở",
+    "hint_focus": "Chuyển tới",
+    "hint_close": "Đóng",
+    "hint_move_here": "Chuyển sang đây",
+    "ws_badge": "Không gian %1"
+  },
+  "files": {
+    "placeholder": "Tìm tệp trong thư mục cá nhân…",
+    "empty": "Không có tệp phù hợp",
+    "hint_open": "Mở",
+    "hint_explorer": "Duyệt",
+    "hint_copy_path": "Sao chép đường dẫn",
+    "hint_autocomplete": "Hoàn tất"
+  },
+  "clipboard": {
+    "hint_copy": "Sao chép",
+    "hint_paste": "Dán",
+    "hint_pin": "Ghim",
+    "hint_delete": "Xóa",
+    "hint_wipe": "Xóa tất cả",
+    "pinned_badge": "Đã ghim",
+    "lines_meta": "%1 dòng",
+    "image_tag": "Hình ảnh"
+  },
+  "common": {
+    "no_results": "Không có kết quả cho «%1»",
+    "selected_count": "Đã chọn %1",
+    "back": "Quay lại"
   }
 }

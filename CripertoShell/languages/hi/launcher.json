@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " फ़ोल्डर खोलें",
-    "navigation_hint": "Enter: खोलें  ·  ..: पीछे"
+    "navigation_hint": "Enter: खोलें  ·  ..: पीछे",
+    "copy_path_hint": "पथ कॉपी करें",
+    "open_fm_hint": "फ़ाइल प्रबंधक",
+    "back_hint": "पीछे",
+    "open_hint": "खोलें"
   },
   "general_menu": {
     "placeholder_main": "सामान्य मेन्यू — एक विकल्प चुनें…",
@@ -56,15 +60,62 @@
     "no_terminal": "PATH में कोई टर्मिनल एमुलेटर नहीं मिला (kitty, ghostty, alacritty, foot...)।",
     "building_flatpak": "Flatpak इंडेक्स बनाया जा रहा है (पहली बार)...",
     "flatpak_error": "त्रुटि: Flatpak इंडेक्स नहीं बनाया जा सका",
-    "qs_update_dotfiles": "डॉटफ़ाइल अपडेट करें"
+    "qs_update_dotfiles": "डॉटफ़ाइल अपडेट करें",
+    "select_hint": "चुनें"
   },
   "bang": {
     "open_in": "में खोलें",
-    "placeholder": "!bang + खोज शब्द…"
+    "placeholder": "!bang + खोज शब्द…",
+    "autocomplete_hint": "पूरा करें",
+    "type_command": "कमांड"
   },
   "shortcuts_viewer": {
     "title": "सिस्टम शॉर्टकट",
     "subtitle": "कीबोर्ड शॉर्टकट दर्शक",
     "comment": "इंटरैक्टिव सिस्टम कीबोर्ड शॉर्टकट दर्शक"
+  },
+  "calc": {
+    "copy_result": "परिणाम कॉपी करें: %1",
+    "copy_equation": "समीकरण कॉपी करें",
+    "placeholder": "गणितीय व्यंजक लिखें…",
+    "history_label": "इतिहास"
+  },
+  "actions": {
+    "new_instance": "नया इंस्टैंस",
+    "launch_dgpu": "अलग GPU पर लॉन्च करें",
+    "copy_command": "कमांड कॉपी करें",
+    "pin_dock": "डॉक पर पिन करें",
+    "unpin_dock": "डॉक से अनपिन करें"
+  },
+  "windows": {
+    "placeholder": "खुली विंडो खोजें…",
+    "empty": "कोई खुली विंडो नहीं",
+    "hint_focus": "फ़ोकस",
+    "hint_close": "बंद करें",
+    "hint_move_here": "यहाँ लाएँ",
+    "ws_badge": "कार्यक्षेत्र %1"
+  },
+  "files": {
+    "placeholder": "होम फ़ोल्डर में फ़ाइलें खोजें…",
+    "empty": "कोई मेल खाने वाली फ़ाइल नहीं",
+    "hint_open": "खोलें",
+    "hint_explorer": "एक्सप्लोर करें",
+    "hint_copy_path": "पथ कॉपी करें",
+    "hint_autocomplete": "पूरा करें"
+  },
+  "clipboard": {
+    "hint_copy": "कॉपी करें",
+    "hint_paste": "पेस्ट करें",
+    "hint_pin": "पिन करें",
+    "hint_delete": "हटाएँ",
+    "hint_wipe": "सभी साफ़ करें",
+    "pinned_badge": "पिन किया गया",
+    "lines_meta": "%1 पंक्तियाँ",
+    "image_tag": "छवि"
+  },
+  "common": {
+    "no_results": "«%1» के लिए कोई परिणाम नहीं",
+    "selected_count": "%1 चयनित",
+    "back": "पीछे"
   }
 }

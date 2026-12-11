@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " 打开文件夹",
-    "navigation_hint": "Enter: 打开  ·  ..: 返回"
+    "navigation_hint": "Enter: 打开  ·  ..: 返回",
+    "copy_path_hint": "复制路径",
+    "open_fm_hint": "文件管理器",
+    "back_hint": "返回",
+    "open_hint": "打开"
   },
   "general_menu": {
     "placeholder_main": "常规菜单 — 选择一个选项...",
@@ -56,15 +60,62 @@
     "no_terminal": "在 PATH 中找不到终端模拟器 (kitty, ghostty, alacritty, foot...)。",
     "building_flatpak": "正在构建 Flatpak 索引（首次）...",
     "flatpak_error": "错误：无法构建 Flatpak 索引",
-    "qs_update_dotfiles": "更新配置文件"
+    "qs_update_dotfiles": "更新配置文件",
+    "select_hint": "选择"
   },
   "bang": {
     "open_in": "在…中打开",
-    "placeholder": "!bang + 搜索词…"
+    "placeholder": "!bang + 搜索词…",
+    "autocomplete_hint": "补全",
+    "type_command": "命令"
   },
   "shortcuts_viewer": {
     "title": "系统快捷键",
     "subtitle": "键盘快捷键查看器",
     "comment": "交互式系统快捷键查看器"
+  },
+  "calc": {
+    "copy_result": "复制结果：%1",
+    "copy_equation": "复制算式",
+    "placeholder": "输入数学表达式…",
+    "history_label": "历史记录"
+  },
+  "actions": {
+    "new_instance": "新建实例",
+    "launch_dgpu": "使用独立显卡启动",
+    "copy_command": "复制命令",
+    "pin_dock": "固定到 Dock",
+    "unpin_dock": "从 Dock 取消固定"
+  },
+  "windows": {
+    "placeholder": "搜索已打开的窗口…",
+    "empty": "没有打开的窗口",
+    "hint_focus": "聚焦",
+    "hint_close": "关闭",
+    "hint_move_here": "移至此处",
+    "ws_badge": "工作区 %1"
+  },
+  "files": {
+    "placeholder": "搜索主目录中的文件…",
+    "empty": "没有匹配的文件",
+    "hint_open": "打开",
+    "hint_explorer": "浏览",
+    "hint_copy_path": "复制路径",
+    "hint_autocomplete": "补全"
+  },
+  "clipboard": {
+    "hint_copy": "复制",
+    "hint_paste": "粘贴",
+    "hint_pin": "固定",
+    "hint_delete": "删除",
+    "hint_wipe": "全部清空",
+    "pinned_badge": "已固定",
+    "lines_meta": "%1 行",
+    "image_tag": "图片"
+  },
+  "common": {
+    "no_results": "没有找到 «%1» 的结果",
+    "selected_count": "已选择 %1 项",
+    "back": "返回"
   }
 }

@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " Open Folder",
-    "navigation_hint": "Enter: open  ·  ..: back"
+    "navigation_hint": "Enter: open  ·  ..: back",
+    "copy_path_hint": "Copy path",
+    "open_fm_hint": "File manager",
+    "back_hint": "Back",
+    "open_hint": "Open"
   },
   "general_menu": {
     "placeholder_main": "General Menu — Select an option...",
@@ -56,15 +60,62 @@
     "no_terminal": "No terminal emulator found in PATH (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Building Flatpak index (first time)...",
     "flatpak_error": "Error: could not build Flatpak index",
-    "qs_update_dotfiles": "Update dotfiles"
+    "qs_update_dotfiles": "Update dotfiles",
+    "select_hint": "Select"
   },
   "bang": {
     "open_in": "Open in",
-    "placeholder": "!bang + search term…"
+    "placeholder": "!bang + search term…",
+    "autocomplete_hint": "Complete",
+    "type_command": "Command"
   },
   "shortcuts_viewer": {
     "title": "System Shortcuts",
     "subtitle": "Keyboard shortcuts viewer",
     "comment": "Interactive system keyboard shortcuts viewer"
+  },
+  "calc": {
+    "copy_result": "Copy result: %1",
+    "copy_equation": "Copy equation",
+    "placeholder": "Type a math expression…",
+    "history_label": "History"
+  },
+  "actions": {
+    "new_instance": "New instance",
+    "launch_dgpu": "Launch on dedicated GPU",
+    "copy_command": "Copy command",
+    "pin_dock": "Pin to dock",
+    "unpin_dock": "Unpin from dock"
+  },
+  "windows": {
+    "placeholder": "Search open windows…",
+    "empty": "No open windows",
+    "hint_focus": "Focus",
+    "hint_close": "Close",
+    "hint_move_here": "Move here",
+    "ws_badge": "WS %1"
+  },
+  "files": {
+    "placeholder": "Search files in home folder…",
+    "empty": "No matching files",
+    "hint_open": "Open",
+    "hint_explorer": "Explore",
+    "hint_copy_path": "Copy path",
+    "hint_autocomplete": "Complete"
+  },
+  "clipboard": {
+    "hint_copy": "Copy",
+    "hint_paste": "Paste",
+    "hint_pin": "Pin",
+    "hint_delete": "Delete",
+    "hint_wipe": "Clear all",
+    "pinned_badge": "Pinned",
+    "lines_meta": "%1 lines",
+    "image_tag": "Image"
+  },
+  "common": {
+    "no_results": "No results for «%1»",
+    "selected_count": "%1 selected",
+    "back": "Back"
   }
 }

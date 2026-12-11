@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " 폴더 열기",
-    "navigation_hint": "Enter: 열기  ·  ..: 뒤로"
+    "navigation_hint": "Enter: 열기  ·  ..: 뒤로",
+    "copy_path_hint": "경로 복사",
+    "open_fm_hint": "파일 관리자",
+    "back_hint": "뒤로",
+    "open_hint": "열기"
   },
   "general_menu": {
     "placeholder_main": "일반 메뉴 — 옵션을 선택하세요...",
@@ -56,15 +60,62 @@
     "no_terminal": "PATH에서 터미널 에뮬레이터를 찾을 수 없습니다 (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Flatpak 인덱스 구축 중 (처음 실행)...",
     "flatpak_error": "오류: Flatpak 인덱스를 구축할 수 없습니다",
-    "qs_update_dotfiles": "Dotfiles 업데이트"
+    "qs_update_dotfiles": "Dotfiles 업데이트",
+    "select_hint": "선택"
   },
   "bang": {
     "open_in": "다음에서 열기:",
-    "placeholder": "!bang + 검색어…"
+    "placeholder": "!bang + 검색어…",
+    "autocomplete_hint": "자동 완성",
+    "type_command": "명령어"
   },
   "shortcuts_viewer": {
     "title": "시스템 단축키",
     "subtitle": "키보드 단축키 뷰어",
     "comment": "대화형 시스템 키보드 단축키 뷰어"
+  },
+  "calc": {
+    "copy_result": "결과 복사: %1",
+    "copy_equation": "수식 복사",
+    "placeholder": "수식 입력…",
+    "history_label": "기록"
+  },
+  "actions": {
+    "new_instance": "새 인스턴스",
+    "launch_dgpu": "외장 GPU로 실행",
+    "copy_command": "명령어 복사",
+    "pin_dock": "독에 고정",
+    "unpin_dock": "독에서 고정 해제"
+  },
+  "windows": {
+    "placeholder": "열린 창 검색…",
+    "empty": "열린 창이 없습니다",
+    "hint_focus": "포커스",
+    "hint_close": "닫기",
+    "hint_move_here": "여기로 이동",
+    "ws_badge": "작업 공간 %1"
+  },
+  "files": {
+    "placeholder": "홈 폴더에서 파일 검색…",
+    "empty": "일치하는 파일이 없습니다",
+    "hint_open": "열기",
+    "hint_explorer": "탐색",
+    "hint_copy_path": "경로 복사",
+    "hint_autocomplete": "자동 완성"
+  },
+  "clipboard": {
+    "hint_copy": "복사",
+    "hint_paste": "붙여넣기",
+    "hint_pin": "고정",
+    "hint_delete": "삭제",
+    "hint_wipe": "모두 지우기",
+    "pinned_badge": "고정됨",
+    "lines_meta": "%1줄",
+    "image_tag": "이미지"
+  },
+  "common": {
+    "no_results": "«%1»에 대한 결과 없음",
+    "selected_count": "%1개 선택됨",
+    "back": "뒤로"
   }
 }

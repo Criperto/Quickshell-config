@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " Открыть папку",
-    "navigation_hint": "Enter: открыть  ·  ..: назад"
+    "navigation_hint": "Enter: открыть  ·  ..: назад",
+    "copy_path_hint": "Копировать путь",
+    "open_fm_hint": "Файловый менеджер",
+    "back_hint": "Назад",
+    "open_hint": "Открыть"
   },
   "general_menu": {
     "placeholder_main": "Главное меню — Выберите опцию...",
@@ -56,15 +60,62 @@
     "no_terminal": "Эмулятор терминала не найден в PATH (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Создание индекса Flatpak (первый запуск)...",
     "flatpak_error": "Ошибка: не удалось создать индекс Flatpak",
-    "qs_update_dotfiles": "Обновить dotfiles"
+    "qs_update_dotfiles": "Обновить dotfiles",
+    "select_hint": "Выбрать"
   },
   "bang": {
     "open_in": "Открыть в",
-    "placeholder": "!bang + поисковый запрос…"
+    "placeholder": "!bang + поисковый запрос…",
+    "autocomplete_hint": "Дополнить",
+    "type_command": "Команда"
   },
   "shortcuts_viewer": {
     "title": "Системные комбинации клавиш",
     "subtitle": "Просмотр горячих клавиш",
     "comment": "Интерактивный просмотр системных горячих клавиш"
+  },
+  "calc": {
+    "copy_result": "Копировать результат: %1",
+    "copy_equation": "Копировать выражение",
+    "placeholder": "Введите математическое выражение…",
+    "history_label": "История"
+  },
+  "actions": {
+    "new_instance": "Новый экземпляр",
+    "launch_dgpu": "Запустить на дискретной GPU",
+    "copy_command": "Копировать команду",
+    "pin_dock": "Закрепить в доке",
+    "unpin_dock": "Открепить от дока"
+  },
+  "windows": {
+    "placeholder": "Поиск открытых окон…",
+    "empty": "Нет открытых окон",
+    "hint_focus": "Фокус",
+    "hint_close": "Закрыть",
+    "hint_move_here": "Переместить сюда",
+    "ws_badge": "Раб. стол %1"
+  },
+  "files": {
+    "placeholder": "Поиск файлов в домашней папке…",
+    "empty": "Подходящие файлы не найдены",
+    "hint_open": "Открыть",
+    "hint_explorer": "Обзор",
+    "hint_copy_path": "Копировать путь",
+    "hint_autocomplete": "Дополнить"
+  },
+  "clipboard": {
+    "hint_copy": "Копировать",
+    "hint_paste": "Вставить",
+    "hint_pin": "Закрепить",
+    "hint_delete": "Удалить",
+    "hint_wipe": "Очистить всё",
+    "pinned_badge": "Закреплено",
+    "lines_meta": "%1 строк",
+    "image_tag": "Изображение"
+  },
+  "common": {
+    "no_results": "Нет результатов для «%1»",
+    "selected_count": "Выбрано: %1",
+    "back": "Назад"
   }
 }

@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " フォルダを開く",
-    "navigation_hint": "Enter: 開く  ·  ..: 戻る"
+    "navigation_hint": "Enter: 開く  ·  ..: 戻る",
+    "copy_path_hint": "パスをコピー",
+    "open_fm_hint": "ファイルマネージャー",
+    "back_hint": "戻る",
+    "open_hint": "開く"
   },
   "general_menu": {
     "placeholder_main": "一般メニュー — オプションを選択してください...",
@@ -56,15 +60,62 @@
     "no_terminal": "PATH にターミナルエミュレータが見つかりません (kitty, ghostty, alacritty, foot...)。",
     "building_flatpak": "Flatpak インデックスを作成中（初回）...",
     "flatpak_error": "エラー: Flatpak インデックスを作成できませんでした",
-    "qs_update_dotfiles": "Dotfiles を更新"
+    "qs_update_dotfiles": "Dotfiles を更新",
+    "select_hint": "選択"
   },
   "bang": {
     "open_in": "開く",
-    "placeholder": "!bang + 検索語…"
+    "placeholder": "!bang + 検索語…",
+    "autocomplete_hint": "補完",
+    "type_command": "コマンド"
   },
   "shortcuts_viewer": {
     "title": "システムショートカット",
     "subtitle": "キーボードショートカットビューアー",
     "comment": "インタラクティブなシステムショートカットビューアー"
+  },
+  "calc": {
+    "copy_result": "結果をコピー: %1",
+    "copy_equation": "数式をコピー",
+    "placeholder": "数式を入力…",
+    "history_label": "履歴"
+  },
+  "actions": {
+    "new_instance": "新しいインスタンス",
+    "launch_dgpu": "専用GPUで起動",
+    "copy_command": "コマンドをコピー",
+    "pin_dock": "ドックに固定",
+    "unpin_dock": "ドックから固定解除"
+  },
+  "windows": {
+    "placeholder": "開いているウィンドウを検索…",
+    "empty": "開いているウィンドウはありません",
+    "hint_focus": "フォーカス",
+    "hint_close": "閉じる",
+    "hint_move_here": "ここへ移動",
+    "ws_badge": "ワークスペース %1"
+  },
+  "files": {
+    "placeholder": "ホームフォルダ内のファイルを検索…",
+    "empty": "一致するファイルがありません",
+    "hint_open": "開く",
+    "hint_explorer": "探索",
+    "hint_copy_path": "パスをコピー",
+    "hint_autocomplete": "補完"
+  },
+  "clipboard": {
+    "hint_copy": "コピー",
+    "hint_paste": "貼り付け",
+    "hint_pin": "固定",
+    "hint_delete": "削除",
+    "hint_wipe": "すべて消去",
+    "pinned_badge": "固定済み",
+    "lines_meta": "%1 行",
+    "image_tag": "画像"
+  },
+  "common": {
+    "no_results": "「%1」の結果はありません",
+    "selected_count": "%1 件選択",
+    "back": "戻る"
   }
 }

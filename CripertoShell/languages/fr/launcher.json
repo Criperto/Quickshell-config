@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " Ouvrir le dossier",
-    "navigation_hint": "Entrée: ouvrir  ·  ..: retour"
+    "navigation_hint": "Entrée: ouvrir  ·  ..: retour",
+    "copy_path_hint": "Copier le chemin",
+    "open_fm_hint": "Gestionnaire de fichiers",
+    "back_hint": "Retour",
+    "open_hint": "Ouvrir"
   },
   "general_menu": {
     "placeholder_main": "Menu général — Sélectionnez une option...",
@@ -56,15 +60,62 @@
     "no_terminal": "Aucun émulateur de terminal trouvé dans le PATH (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Construction de l'index Flatpak (première fois)...",
     "flatpak_error": "Erreur : impossible de construire l'index Flatpak",
-    "qs_update_dotfiles": "Mettre à jour les dotfiles"
+    "qs_update_dotfiles": "Mettre à jour les dotfiles",
+    "select_hint": "Sélectionner"
   },
   "bang": {
     "open_in": "Ouvrir dans",
-    "placeholder": "!bang + terme de recherche…"
+    "placeholder": "!bang + terme de recherche…",
+    "autocomplete_hint": "Compléter",
+    "type_command": "Commande"
   },
   "shortcuts_viewer": {
     "title": "Raccourcis système",
     "subtitle": "Visualiseur de raccourcis clavier",
     "comment": "Visualiseur interactif des raccourcis clavier du système"
+  },
+  "calc": {
+    "copy_result": "Copier le résultat : %1",
+    "copy_equation": "Copier l’équation",
+    "placeholder": "Saisissez une expression mathématique…",
+    "history_label": "Historique"
+  },
+  "actions": {
+    "new_instance": "Nouvelle instance",
+    "launch_dgpu": "Lancer sur le GPU dédié",
+    "copy_command": "Copier la commande",
+    "pin_dock": "Épingler au dock",
+    "unpin_dock": "Détacher du dock"
+  },
+  "windows": {
+    "placeholder": "Rechercher des fenêtres ouvertes…",
+    "empty": "Aucune fenêtre ouverte",
+    "hint_focus": "Activer",
+    "hint_close": "Fermer",
+    "hint_move_here": "Déplacer ici",
+    "ws_badge": "Espace %1"
+  },
+  "files": {
+    "placeholder": "Rechercher des fichiers dans le dossier personnel…",
+    "empty": "Aucun fichier correspondant",
+    "hint_open": "Ouvrir",
+    "hint_explorer": "Explorer",
+    "hint_copy_path": "Copier le chemin",
+    "hint_autocomplete": "Compléter"
+  },
+  "clipboard": {
+    "hint_copy": "Copier",
+    "hint_paste": "Coller",
+    "hint_pin": "Épingler",
+    "hint_delete": "Supprimer",
+    "hint_wipe": "Tout effacer",
+    "pinned_badge": "Épinglé",
+    "lines_meta": "%1 lignes",
+    "image_tag": "Image"
+  },
+  "common": {
+    "no_results": "Aucun résultat pour « %1 »",
+    "selected_count": "%1 sélectionnés",
+    "back": "Retour"
   }
 }
