@@ -274,6 +274,7 @@ Scope {
                 "│    launcher              Lanzador de aplicaciones          │",
                 "│    clipboard             Historial del portapapeles        │",
                 "│    emoji                 Selector de emojis                │",
+                "│    windows               Buscador de ventanas abiertas     │",
                 "├─ TARGET: wlogout ──────────────────────────────────────────┤",
                 "│    open / close / toggle Abre, cierra o alterna menú sesión│",
                 "│    openAction <id>       Abre pre-armando shutdown/suspend │",
@@ -349,6 +350,10 @@ Scope {
 
         function emoji() {
             if (router.appLauncher) router.appLauncher.showEmoji("");
+        }
+
+        function windows() {
+            if (router.appLauncher) router.appLauncher.showWindows("");
         }
 
         function sidepanel() {
