@@ -325,18 +325,7 @@ Scope {
     function getRowActions(app) {
         var _av = root._actionsVersion;
         var _rv = root._runningWindowsVersion;
-        if (!app || app.isBang || app.isEmoji || app.isWindow || app.isFile) return [];
-        if (app.isCalc) {
-            if (app.calcExpr) {
-                return [{
-                    kind: "calc_copy_expr",
-                    name: I18n.t("launcher.calc.copy_equation", "Copiar ecuación"),
-                    icon: "content-copy.svg",
-                    app: app
-                }];
-            }
-            return [];
-        }
+        if (!app || app.isBang || app.isEmoji || app.isWindow || app.isFile || app.isCalc) return [];
         var out = [];
         var desktopActions = app.id ? AppService.getActions(app.id) : [];
         for (var i = 0; i < desktopActions.length; i++) {
@@ -396,10 +385,6 @@ Scope {
 
     function executeRowAction(actionObj) {
         if (!actionObj) return;
-        if (actionObj.kind === "calc_copy_expr") {
-            root.launchCalcItem(actionObj.app, true);
-            return;
-        }
         if (actionObj.kind === "desktop") {
             if (actionObj.app && actionObj.app.id) {
                 AppService.launchAction(actionObj.app.id, actionObj.desktopIndex);
@@ -4014,7 +3999,7 @@ Scope {
                         }
                     }
 
-                    // App & Calc action pills (.desktop actions + Quick Actions)
+                    // App action pills (.desktop actions + Quick Actions)
                     Row {
                         visible: root.activeMode === "apps" && rowDelegate.rowActions.length > 0
                         spacing: 6
