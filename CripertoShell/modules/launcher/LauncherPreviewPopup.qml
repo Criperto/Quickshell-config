@@ -67,40 +67,40 @@ Rectangle {
     Behavior on x {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 8.0
-            damping: 0.88
-            mass: 0.50
-            epsilon: 0.5
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
+            epsilon: 0.50
         }
     }
 
     Behavior on y {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 8.0
-            damping: 0.88
-            mass: 0.50
-            epsilon: 0.5
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
+            epsilon: 0.50
         }
     }
 
     Behavior on width {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 8.0
-            damping: 0.88
-            mass: 0.50
-            epsilon: 0.5
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
+            epsilon: 0.50
         }
     }
 
     Behavior on height {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 8.0
-            damping: 0.88
-            mass: 0.50
-            epsilon: 0.5
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
+            epsilon: 0.50
         }
     }
 

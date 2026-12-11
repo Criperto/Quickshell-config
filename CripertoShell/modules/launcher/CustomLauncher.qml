@@ -3026,10 +3026,10 @@ Scope {
                         Behavior on width {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             SpringAnimation {
-                                spring: 8.0
-                                damping: 0.88
-                                mass: 0.45
-                                epsilon: 0.25
+                                spring: 10.0
+                                damping: 0.65
+                                mass: 1.00
+                                epsilon: 0.50
                             }
                         }
 
