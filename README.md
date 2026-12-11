@@ -56,8 +56,8 @@ Este repositorio guarda la configuración del shell de escritorio **CripertoShel
 | **Emojis** | `Tab` / `Shift+Tab` | Cambiar de categoría (`Recientes`, `Emoticonos`, etc.). |
 | | `←` / `→` | Elegir tono de piel cuando el emoji lo soporta. |
 | **Ventanas (`@` / `w:`)** | `Enter` / `Ctrl+1` / `Ctrl+2` | Enfocar ventana / cerrar ventana / traer al workspace actual. |
-| **Archivos (`~` / `/`)** | `Enter` / `Shift+Enter` | Abrir archivo (`xdg-open`) o entrar en carpeta / abrir carpeta en gestor del sistema. |
-| | `Tab` / `Shift+Tab` (`Alt+←`) / `Ctrl+1` | Autocompletar carpeta / subir nivel / copiar ruta completa. |
+| **Archivos (`~` / `/`)** | `Enter` / `Shift+Enter` | Abrir archivo (`xdg-open`) o entrar en carpeta / abrir carpeta en gestor del sistema (hover en imágenes muestra preview). |
+| | `Tab` / `Backspace` / `Shift+Tab` (`Alt+←`) / `Ctrl+1` | Autocompletar carpeta / borrar carpeta completa / subir nivel / copiar ruta completa. |
 | **`CustomLauncher` / Scripts** | `←` / `→` (en `CUSTOM_LAYOUT=grid`) | Mover selección entre columnas de la grilla. |
 | | `Alt+←` / botón volver / `Backspace` vacío | Ejecutar `CUSTOM_BACK_CMD` (volver en `qs-menu`). |
 | | `Tab` / `Ctrl+Space` / `Alt+A` | Marcar ítem / marcar o desmarcar todos (`CUSTOM_MULTI_SELECT=1`). |
@@ -137,8 +137,8 @@ This repository hosts the **CripertoShell** desktop shell built on **Quickshell 
 | **Emojis** | `Tab` / `Shift+Tab` | Switch emoji category. |
 | | `←` / `→` | Select skin-tone variant when supported. |
 | **Windows (`@` / `w:`)** | `Enter` / `Ctrl+1` / `Ctrl+2` | Focus window / close window / move window to active workspace. |
-| **Files (`~` / `/`)** | `Enter` / `Shift+Enter` | Open file (`xdg-open`) or enter folder / open folder in system file manager. |
-| | `Tab` / `Shift+Tab` (`Alt+←`) / `Ctrl+1` | Autocomplete folder / navigate up / copy full path. |
+| **Files (`~` / `/`)** | `Enter` / `Shift+Enter` | Open file (`xdg-open`) or enter folder / open folder in system file manager (hovering images shows preview). |
+| | `Tab` / `Backspace` / `Shift+Tab` (`Alt+←`) / `Ctrl+1` | Autocomplete folder / delete full folder segment / navigate up / copy full path. |
 | **`CustomLauncher` / Scripts** | `←` / `→` (with `CUSTOM_LAYOUT=grid`) | Move across grid columns. |
 | | `Alt+←` / back button / empty `Backspace` | Run `CUSTOM_BACK_CMD` (go back in `qs-menu`). |
 | | `Tab` / `Ctrl+Space` / `Alt+A` | Toggle item / toggle all visible items (`CUSTOM_MULTI_SELECT=1`). |
