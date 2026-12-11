@@ -2575,9 +2575,6 @@ Scope {
     readonly property int _activeRowH: (root.activeMode === "windows" || root.activeMode === "files")
         ? root._twoLineH
         : (root.clipMode ? root.clipRowH : root._itemH)
-    readonly property bool _hasHintFooter: (root.activeMode === "windows" && root._activeLen > 0)
-        || (root.activeMode === "files" && root._activeLen > 0)
-        || (root.activeMode === "clipboard" && root._activeLen > 0 && _clipConf.showShortcutHint)
     readonly property string _searchTrimmed: (root.shell && root.shell.searchInput) ? root.shell.searchInput.text.trim() : ""
     readonly property bool _showEmptyState: {
         if (!root.shell || root.shell.loading) return false;
@@ -2594,7 +2591,7 @@ Scope {
             return _emojiCatBarH + count * _activeRowH + 16
         }
         if (_activeLen > 0) {
-            return Math.min(_activeLen, _maxVisible) * _activeRowH + (_hasHintFooter ? 42 : 16)
+            return Math.min(_activeLen, _maxVisible) * _activeRowH + (root.clipMode && _clipConf.showShortcutHint ? 38 : 16)
         }
         if (_showEmptyState) {
             return 64
@@ -3026,48 +3023,6 @@ Scope {
             onActivated: root.clipTogglePinSelected()
         }
 
-        readonly property var _activeHints: {
-            if (root.activeMode === "windows" && root._activeLen > 0) {
-                return [
-                    { key: "Enter", label: I18n.t("launcher.windows.hint_focus", "Enfocar"), actionId: "win_focus" },
-                    { key: "Ctrl+1", label: I18n.t("launcher.windows.hint_close", "Cerrar"), actionId: "win_close", danger: true },
-                    { key: "Ctrl+2", label: I18n.t("launcher.windows.hint_move_here", "Mover acá"), actionId: "win_move_here" }
-                ];
-            }
-            if (root.activeMode === "files" && root._activeLen > 0) {
-                return [
-                    { key: "Enter", label: I18n.t("launcher.files.hint_explorer", "Explorar"), actionId: "file_open" },
-                    { key: "Shift+Enter", label: I18n.t("launcher.files.hint_open", "Abrir"), actionId: "file_open_xdg" },
-                    { key: "Tab", label: I18n.t("launcher.files.hint_autocomplete", "Completar"), actionId: "file_complete" },
-                    { key: "Ctrl+1", label: I18n.t("launcher.files.hint_copy_path", "Copiar ruta"), actionId: "file_copy_path" }
-                ];
-            }
-            if (root.activeMode === "clipboard" && _clipConf.showShortcutHint && root._activeLen > 0) {
-                var curClip = (root.clipSelectedIndex >= 0 && root.clipSelectedIndex < root.clipFilteredItems.length)
-                    ? root.clipFilteredItems[root.clipSelectedIndex] : null;
-                var pinLbl = I18n.t("launcher.clipboard.hint_pin", "Fijar");
-                var hints = [
-                    {
-                        key: "Enter",
-                        label: AppService.clipboard_direct_paste
-                            ? I18n.t("launcher.clipboard.hint_paste", "Pegar")
-                            : I18n.t("launcher.clipboard.hint_copy", "Copiar"),
-                        actionId: "clip_primary"
-                    }
-                ];
-                if (!AppService.clipboard_direct_paste && (typeof DependencyService === "undefined" || DependencyService.has("wtype"))) {
-                    hints.push({ key: "Shift+Enter", label: I18n.t("launcher.clipboard.hint_paste", "Pegar"), actionId: "clip_paste" });
-                }
-                if (!curClip || !curClip.isImage) {
-                    hints.push({ key: "Tab", label: pinLbl, actionId: "clip_pin" });
-                }
-                hints.push({ key: "Ctrl+1", label: I18n.t("launcher.clipboard.hint_delete", "Borrar"), actionId: "clip_delete" });
-                hints.push({ key: "Ctrl+2", label: I18n.t("launcher.clipboard.hint_wipe", "Limpiar"), actionId: "clip_wipe", danger: true });
-                return hints;
-            }
-            return [];
-        }
-
         // Barra de categorías de emojis
         Item {
             id: emojiCategoryBar
@@ -3189,32 +3144,21 @@ Scope {
             }
         }
 
-        LauncherHintBar {
-            id: modeHintBar
-            visible: appBody._activeHints.length > 0
-            hints: appBody._activeHints
-            highContrastMode: root.effectiveHighContrast
-            textOpacity: root._bodyOpacity
-            anchors {
-                left: parent.left; leftMargin: 16
-                right: parent.right; rightMargin: 16
-                bottom: parent.bottom; bottomMargin: 8
-            }
-            onHintClicked: (actionId) => {
-                if (actionId === "win_focus") root.winFocusSelected()
-                else if (actionId === "win_close") root.winCloseSelected()
-                else if (actionId === "win_move_here") root.winMoveToCurrentWsSelected()
-                else if (actionId === "file_open") root.fileOpenSelected(false)
-                else if (actionId === "file_open_xdg") root.fileOpenSelected(true)
-                else if (actionId === "file_complete") root.fileAutocompleteSelected()
-                else if (actionId === "file_copy_path") root.fileCopyPathSelected()
-                else if (actionId === "clip_primary") root.clipLaunchSelected(AppService.clipboard_direct_paste)
-                else if (actionId === "clip_paste") root.clipLaunchSelected(true)
-                else if (actionId === "clip_pin") root.clipTogglePinSelected()
-                else if (actionId === "clip_delete") root.clipDeleteSelected()
-                else if (actionId === "clip_wipe") root.clipWipeAll()
-                if (shell && root._ownsShell) shell.focusInput()
-            }
+        Text {
+            id: clipHintBar
+            visible: root.clipMode && _clipConf.showShortcutHint && root._activeLen > 0
+            anchors { top: parent.top; left: parent.left; leftMargin: 20; right: parent.right; rightMargin: 20 }
+            height: visible ? 22 : 0
+            verticalAlignment: Text.AlignVCenter
+            text: "Enter: " + (AppService.clipboard_direct_paste
+                    ? I18n.t("launcher.clipboard.hint_paste", "Pegar")
+                    : I18n.t("launcher.clipboard.hint_copy", "Copiar"))
+                + "  ·  Tab / Ctrl+P: " + I18n.t("launcher.clipboard.hint_pin", "Fijar")
+                + "  ·  Ctrl+1: " + I18n.t("launcher.clipboard.hint_delete", "Borrar")
+                + "  ·  Ctrl+2: " + I18n.t("launcher.clipboard.hint_wipe", "Limpiar")
+            color: Theme.muted
+            font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
+            elide: Text.ElideRight
         }
 
         Item {
@@ -3222,12 +3166,12 @@ Scope {
             visible: root._activeLen > 0 || root.emojiMode || root._showEmptyState
             clip: true
             anchors {
-                top: root.emojiMode ? emojiCategoryBar.bottom : parent.top
-                topMargin: root._hasHintFooter ? 6 : 8
+                top: root.emojiMode ? emojiCategoryBar.bottom : ((root.clipMode && _clipConf.showShortcutHint && root._activeLen > 0) ? clipHintBar.bottom : parent.top)
+                topMargin: root.emojiMode ? 6 : 8
                 left: parent.left; leftMargin: 8
                 right: parent.right; rightMargin: 8
-                bottom: modeHintBar.visible ? modeHintBar.top : parent.bottom
-                bottomMargin: modeHintBar.visible ? 4 : 8
+                bottom: parent.bottom
+                bottomMargin: 8
             }
 
             Row {

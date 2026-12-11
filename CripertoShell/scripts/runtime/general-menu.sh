@@ -128,7 +128,6 @@ reset_custom_env() {
     export CUSTOM_PREVIEW_MODE=""
     export CUSTOM_BACK_CMD=""
     export CUSTOM_BACK_ON_EMPTY_BACKSPACE=0
-    export CUSTOM_HINTS=""
     export CUSTOM_JSON_ROWS=0
     export CUSTOM_DEBOUNCE_MS=0
     export CUSTOM_ICONS_COLORIZE=""
@@ -144,21 +143,6 @@ reset_custom_env() {
     export CUSTOM_CLOSE_ON_EXEC=1
     export CUSTOM_KEY_CUSTOM_1=""
     export CUSTOM_KEY_CUSTOM_2=""
-}
-
-_build_hints_main() {
-    local lbl_select
-    lbl_select="$(qs_t "launcher.general_menu.select_hint")"
-    jq -cn --arg sel "$lbl_select" \
-        '[{"key":"Enter","label":$sel,"actionId":"select"}]'
-}
-
-_build_hints_submenu() {
-    local lbl_select lbl_back
-    lbl_select="$(qs_t "launcher.general_menu.select_hint")"
-    lbl_back="$(qs_t "launcher.general_menu.back")"
-    jq -cn --arg sel "$lbl_select" --arg back "$lbl_back" \
-        '[{"key":"Enter","label":$sel,"actionId":"select"},{"key":"Alt+←","label":$back,"actionId":"back","icon":"chevron-left.svg"}]'
 }
 
 _tsv_to_pkg_json() {
@@ -187,7 +171,6 @@ show_main() {
     export CUSTOM_LINES=12
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
-    export CUSTOM_HINTS="$(_build_hints_main)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_main"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_main"
     refresh_or_run
@@ -265,7 +248,6 @@ show_packages() {
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_main"
-    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_packages"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_packages"
     refresh_or_run
@@ -320,7 +302,6 @@ show_pm_actions() {
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_packages"
-    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_pm_actions $(printf %q "$pm")"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_pm_actions $(printf %q "$pm")"
     refresh_or_run
@@ -423,7 +404,6 @@ show_install_search() {
     export CUSTOM_JSON_ROWS=1
     export CUSTOM_DEBOUNCE_MS=180
     export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_pm_actions $(printf %q "$pm")"
-    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_PREVIEW_CMD="bash $(printf %q "$SCRIPT") preview_pkg $(printf %q "$pm") \"\$1\""
     export CUSTOM_PREVIEW_POS="right"
     export CUSTOM_PREVIEW_WIDTH=380
@@ -576,7 +556,6 @@ show_remove_list() {
     export CUSTOM_ICONS_COLORIZE=1
     export CUSTOM_JSON_ROWS=1
     export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_pm_actions $(printf %q "$pm")"
-    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_PREVIEW_CMD="bash $(printf %q "$SCRIPT") preview_pkg $(printf %q "$pm") \"\$1\""
     export CUSTOM_PREVIEW_POS="right"
     export CUSTOM_PREVIEW_WIDTH=380
@@ -840,7 +819,6 @@ show_notifications() {
     export CUSTOM_ICONS_COLORIZE=1
     export CUSTOM_JSON_ROWS=1
     export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_main"
-    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_notifications"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_notifications"
     refresh_or_run
@@ -933,7 +911,6 @@ show_energy() {
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_JSON_ROWS=1
     export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_main"
-    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_energy"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_energy"
     refresh_or_run
@@ -1042,7 +1019,6 @@ show_config() {
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_main"
-    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_config"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_config"
     refresh_or_run
@@ -1080,7 +1056,6 @@ show_config_quickshell() {
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_config"
-    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_config_quickshell"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_config_quickshell"
     refresh_or_run
@@ -1124,7 +1099,6 @@ show_config_hyprland() {
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_config"
-    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_config_hyprland"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_config_hyprland"
     refresh_or_run
@@ -1221,7 +1195,6 @@ show_qs_control() {
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_main"
-    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_qs_control"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_qs_control"
     refresh_or_run

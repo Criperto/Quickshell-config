@@ -430,14 +430,7 @@ cmd_preview() {
 
 cmd_open() {
     local explore_path q_script q_path
-    local open_hint back_hint copy_path_hint open_fm_hint
     explore_path="$(normalize_dir "${1:-$HOME}")"
-
-    # shellcheck source=../lib/i18n.sh
-    source "$SHELL_ROOT/scripts/lib/i18n.sh"
-    open_hint="$(qs_t "launcher.file_explorer.open_hint")"
-    copy_path_hint="$(qs_t "launcher.file_explorer.copy_path_hint")"
-    open_fm_hint="$(qs_t "launcher.file_explorer.open_fm_hint")"
 
     q_script="$(sh_quote "$SCRIPT")"
     q_path="$(sh_quote "$explore_path")"
@@ -466,30 +459,9 @@ cmd_open() {
     export CUSTOM_KEY_CUSTOM_2="bash $q_script open-fm $q_path"
 
     if [ "$explore_path" != "/" ]; then
-        back_hint="$(qs_t "launcher.file_explorer.back_hint")"
         export CUSTOM_BACK_CMD="bash $q_script $(sh_quote "$(dirname "$explore_path")")"
-        export CUSTOM_HINTS="$(jq -cn \
-            --arg open "$open_hint" \
-            --arg back "$back_hint" \
-            --arg copy "$copy_path_hint" \
-            --arg fm "$open_fm_hint" \
-            '[
-                {key: "Enter", label: $open, actionId: "select"},
-                {key: "Alt+←", label: $back, actionId: "back"},
-                {key: "Ctrl+1", label: $copy, actionId: "custom_1"},
-                {key: "Ctrl+2", label: $fm, actionId: "custom_2"}
-            ]')"
     else
         export CUSTOM_BACK_CMD=""
-        export CUSTOM_HINTS="$(jq -cn \
-            --arg open "$open_hint" \
-            --arg copy "$copy_path_hint" \
-            --arg fm "$open_fm_hint" \
-            '[
-                {key: "Enter", label: $open, actionId: "select"},
-                {key: "Ctrl+1", label: $copy, actionId: "custom_1"},
-                {key: "Ctrl+2", label: $fm, actionId: "custom_2"}
-            ]')"
     fi
 
     if [ -n "$QS_HELPER" ] && [ -x "$QS_HELPER" ]; then

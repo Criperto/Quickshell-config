@@ -49,7 +49,7 @@ ShellRoot {
             "CUSTOM_JSON_ROWS", "CUSTOM_ROFI_SCRIPT",
             "CUSTOM_BACK_CMD", "CUSTOM_BACK_ON_EMPTY_BACKSPACE",
             "CUSTOM_REFRESH_ON_KEY", "CUSTOM_POLL_MS",
-            "CUSTOM_VALIDATE_CMD", "CUSTOM_HISTORY_FILE", "CUSTOM_HINTS",
+            "CUSTOM_VALIDATE_CMD", "CUSTOM_HISTORY_FILE",
             "CUSTOM_STDIN_FILE"
         ];
         for (var i = 1; i <= 9; i++) {
