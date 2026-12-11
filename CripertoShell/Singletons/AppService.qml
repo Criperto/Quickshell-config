@@ -27,6 +27,7 @@ Singleton {
     // del singleton.
     readonly property bool isHyprland: currentDesktop === "Hyprland" || !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
     readonly property bool isUwsmSession: (Quickshell.env("UWSM_FINALIZE_VARNAMES") ?? "") !== ""
+    property bool _destroyed: false
 
     Process {
         id: envDetect
@@ -311,9 +312,82 @@ Singleton {
         { key: "search_keywords",     type: "bool", default: false,
           label: I18n.t("config.applauncher.search_keywords"),
           comment: I18n.t("config.applauncher.search_keywords_comment") },
+        { key: "enable_frecency",     type: "bool", default: true,
+          label: I18n.t("config.applauncher.enable_frecency", "Prioritize frequent apps (Frecency)"),
+          comment: I18n.t("config.applauncher.enable_frecency_comment", "Rank results using launch frequency and recency") },
+        { key: "show_recent_apps_on_empty", type: "bool", default: false,
+          showIf: "enable_frecency",
+          label: I18n.t("config.applauncher.show_recent_apps_on_empty", "Show recent apps when empty"),
+          comment: I18n.t("config.applauncher.show_recent_apps_on_empty_comment", "Show most used apps before typing a search query") },
+        { key: "recent_apps_count",   type: "int", min: 3, max: 10, default: 6,
+          showIf: ["enable_frecency", "show_recent_apps_on_empty"],
+          label: I18n.t("config.applauncher.recent_apps_count", "Recent apps count"),
+          comment: I18n.t("config.applauncher.recent_apps_count_comment", "Maximum number of recent apps shown when search is empty") },
+        { key: "focus_or_launch",     type: "bool", default: false,
+          label: I18n.t("config.applauncher.focus_or_launch", "Focus existing window if running"),
+          comment: I18n.t("config.applauncher.focus_or_launch_comment", "Focus an already running window instead of launching a new instance") },
+        { key: "enable_app_quick_actions", type: "bool", default: true,
+          label: I18n.t("config.applauncher.enable_app_quick_actions", "Enable app quick actions"),
+          comment: I18n.t("config.applauncher.enable_app_quick_actions_comment", "Allow expanding desktop actions and launching on discrete GPU") },
+        { key: "enable_alt_number_shortcuts", type: "bool", default: true,
+          label: I18n.t("config.applauncher.enable_alt_number_shortcuts", "Enable Alt+1..9 shortcuts"),
+          comment: I18n.t("config.applauncher.enable_alt_number_shortcuts_comment", "Launch visible results directly using Alt+1 through Alt+9") },
+        { key: "max_visible_results", type: "int", min: 4, max: 10, default: 8,
+          label: I18n.t("config.applauncher.max_visible_results", "Max visible results"),
+          comment: I18n.t("config.applauncher.max_visible_results_comment", "Maximum number of rows visible before scrolling") },
+        { key: "highlight_matches",   type: "bool", default: true,
+          label: I18n.t("config.applauncher.highlight_matches", "Highlight matching characters"),
+          comment: I18n.t("config.applauncher.highlight_matches_comment", "Highlight matched characters in search results") },
         { key: "enable_calculator",   type: "bool", default: true,
           label: I18n.t("config.applauncher.enable_calculator"),
           comment: I18n.t("config.applauncher.enable_calculator_comment") },
+        { key: "calculator_trigger",  type: "enum",
+          values: ["auto", "prefix"], default: "auto",
+          showIf: "enable_calculator",
+          labels: [I18n.t("config.applauncher.calculator_trigger_auto", "Automatic"),
+                   I18n.t("config.applauncher.calculator_trigger_prefix", "Prefix (=)")],
+          label: I18n.t("config.applauncher.calculator_trigger", "Calculator trigger"),
+          comment: I18n.t("config.applauncher.calculator_trigger_comment", "Auto-detect math expressions or require the = prefix") },
+        { key: "calculator_position", type: "enum",
+          values: ["top", "bottom"], default: "top",
+          showIf: "enable_calculator",
+          labels: [I18n.t("config.applauncher.calculator_pos_top", "Top"),
+                   I18n.t("config.applauncher.calculator_pos_bottom", "Bottom")],
+          label: I18n.t("config.applauncher.calculator_position", "Calculator position"),
+          comment: I18n.t("config.applauncher.calculator_position_comment", "Place the calculator result at the top or bottom of the list") },
+
+        { header: I18n.t("config.applauncher.header_modes", "Launcher modes"),
+          key: "enable_window_switcher", type: "bool", default: true,
+          label: I18n.t("config.applauncher.enable_window_switcher", "Enable window switcher"),
+          comment: I18n.t("config.applauncher.enable_window_switcher_comment", "Search and focus open windows using a prefix") },
+        { key: "window_switcher_prefix", type: "enum",
+          values: ["both", "@", "w:"], default: "both",
+          showIf: "enable_window_switcher",
+          labels: [I18n.t("config.applauncher.window_switcher_prefix_both", "Both (@ and w:)"),
+                   I18n.t("config.applauncher.window_switcher_prefix_at", "@ only"),
+                   I18n.t("config.applauncher.window_switcher_prefix_w", "w: only")],
+          label: I18n.t("config.applauncher.window_switcher_prefix", "Window switcher prefix"),
+          comment: I18n.t("config.applauncher.window_switcher_prefix_comment", "Prefix used to trigger window search mode") },
+        { key: "window_switcher_all_workspaces", type: "bool", default: true,
+          showIf: "enable_window_switcher",
+          label: I18n.t("config.applauncher.window_switcher_all_workspaces", "All workspaces"),
+          comment: I18n.t("config.applauncher.window_switcher_all_workspaces_comment", "Show windows from all workspaces instead of only the active workspace") },
+        { key: "enable_file_search",  type: "bool", default: true,
+          label: I18n.t("config.applauncher.enable_file_search", "Enable file search"),
+          comment: I18n.t("config.applauncher.enable_file_search_comment", "Search files in your home folder using ~ or / prefixes") },
+        { key: "file_search_max_depth", type: "int", min: 1, max: 8, default: 4,
+          showIf: "enable_file_search",
+          label: I18n.t("config.applauncher.file_search_max_depth", "File search max depth"),
+          comment: I18n.t("config.applauncher.file_search_max_depth_comment", "Maximum directory traversal depth for file search") },
+        { key: "file_search_show_hidden", type: "bool", default: false,
+          showIf: "enable_file_search",
+          label: I18n.t("config.applauncher.file_search_show_hidden", "Show hidden files"),
+          comment: I18n.t("config.applauncher.file_search_show_hidden_comment", "Include hidden files and dotfiles in file search results") },
+        { key: "file_search_max_results", type: "int", min: 20, max: 200, default: 80,
+          showIf: "enable_file_search",
+          label: I18n.t("config.applauncher.file_search_max_results", "File search max results"),
+          comment: I18n.t("config.applauncher.file_search_max_results_comment", "Maximum number of file search results returned") },
+
         { header: I18n.t("config.applauncher.header_clipboard"),
           key: "preview_position",    type: "enum",
           values: ["right","left","top","bottom"], default: "right",
@@ -330,6 +404,15 @@ Singleton {
         { key: "show_shortcut_hint",  type: "bool", default: true,
           label: I18n.t("config.applauncher.show_hint"),
           comment: I18n.t("config.applauncher.show_hint_comment") },
+        { key: "clipboard_text_preview", type: "bool", default: true,
+          label: I18n.t("config.applauncher.clipboard_text_preview", "Show long text preview"),
+          comment: I18n.t("config.applauncher.clipboard_text_preview_comment", "Display full multi-line preview panel for long clipboard text entries") },
+        { key: "clipboard_color_swatch", type: "bool", default: true,
+          label: I18n.t("config.applauncher.clipboard_color_swatch", "Show color swatch"),
+          comment: I18n.t("config.applauncher.clipboard_color_swatch_comment", "Display a color preview swatch for hex, rgb, and hsl colors") },
+        { key: "clipboard_direct_paste", type: "bool", default: false,
+          label: I18n.t("config.applauncher.clipboard_direct_paste", "Direct paste on select"),
+          comment: I18n.t("config.applauncher.clipboard_direct_paste_comment", "Automatically paste clipboard selection into the active window using wtype") },
 
         { header: I18n.t("config.applauncher.header_appearance"),
           key: "bgOpacity",           type: "real", min: 0.10, max: 1.0, default: 0.75,
@@ -379,12 +462,32 @@ Singleton {
     property bool   search_generic_name: true
     property bool   search_categories:   false
     property bool   search_keywords:     false
+    property bool   enable_frecency:     true
+    property bool   show_recent_apps_on_empty: false
+    property int    recent_apps_count:   6
+    property bool   focus_or_launch:     false
+    property bool   enable_app_quick_actions: true
+    property bool   enable_alt_number_shortcuts: true
+    property int    max_visible_results: 8
+    property bool   highlight_matches:   true
     property bool   enable_calculator:   true
+    property string calculator_trigger:  "auto"
+    property string calculator_position: "top"
+    property bool   enable_window_switcher: true
+    property string window_switcher_prefix: "both"
+    property bool   window_switcher_all_workspaces: true
+    property bool   enable_file_search:  true
+    property int    file_search_max_depth: 4
+    property bool   file_search_show_hidden: false
+    property int    file_search_max_results: 80
     property bool   enable_bangs:        true
     property string preview_position:    "right"
     property int    preview_width:       320
     property int    preview_height:      180
     property bool   show_shortcut_hint:  true
+    property bool   clipboard_text_preview: true
+    property bool   clipboard_color_swatch: true
+    property bool   clipboard_direct_paste: false
     property real   bgOpacity:           0.75
     property int    compactRadius:       -1
     property int    expandedRadius:      -1
@@ -430,10 +533,11 @@ Singleton {
         return _bangsCacheDir + "/" + clean + ".png"
     }
 
-    // Encola descargas de favicons para bangs sin icono cacheado
+    // Encola descargas de favicons para bangs URL sin icono cacheado
     function _queueMissingFavicons() {
         for (var i = 0; i < bangsList.length; i++) {
             var bang = bangsList[i]
+            if (!bang || (bang.type || "url") === "command") continue
             // extraer dominio de la url
             var domain = _extractDomain(bang.url)
             if (!domain) continue
@@ -444,6 +548,7 @@ Singleton {
     }
 
     function _extractDomain(url) {
+        if (!url || typeof url !== "string") return ""
         try {
             // Si no tiene esquema, agregar https:// para que el regex lo parsee bien
             var normalized = url.match(/^https?:\/\//i) ? url : "https://" + url
@@ -497,32 +602,39 @@ Singleton {
     }
 
     // CRUD de Bangs
-    function addBang(name, prefix, url) {
+    function addBang(name, prefix, url, type) {
+        var bType = (type === "command") ? "command" : "url"
         var list = bangsList.slice()
-        list.push({ name: name, prefix: prefix, url: url, icon: "" })
+        list.push({ name: name, prefix: prefix, url: url, icon: "", type: bType })
         bangsList = list
         bangsJson = JSON.stringify(list)
         faviconRefreshTimer.start()
-        // Descargar favicon del nuevo bang
-        var domain = _extractDomain(url)
-        if (domain) {
-            _bangIconQueue.push({ path: bangIconPath(prefix), domain: domain, prefix: prefix })
-            if (!_bangIconBusy) _processNextBangIcon()
+        if (bType !== "command") {
+            var domain = _extractDomain(url)
+            if (domain) {
+                _bangIconQueue.push({ path: bangIconPath(prefix), domain: domain, prefix: prefix })
+                if (!_bangIconBusy) _processNextBangIcon()
+            }
         }
     }
 
-    function editBang(index, name, prefix, url) {
+    function editBang(index, name, prefix, url, type) {
         if (index < 0 || index >= bangsList.length) return
         var list = bangsList.slice()
-        list[index] = { name: name, prefix: prefix, url: url, icon: list[index].icon }
+        var prev = list[index] || {}
+        var bType = (type !== undefined)
+            ? ((type === "command") ? "command" : "url")
+            : ((prev.type === "command") ? "command" : "url")
+        list[index] = { name: name, prefix: prefix, url: url, icon: prev.icon || "", type: bType }
         bangsList = list
         bangsJson = JSON.stringify(list)
         faviconRefreshTimer.start()
-        // Re-descargar favicon si la URL cambió
-        var domain = _extractDomain(url)
-        if (domain) {
-            _bangIconQueue.push({ path: bangIconPath(prefix), domain: domain, prefix: prefix })
-            if (!_bangIconBusy) _processNextBangIcon()
+        if (bType !== "command") {
+            var domain = _extractDomain(url)
+            if (domain) {
+                _bangIconQueue.push({ path: bangIconPath(prefix), domain: domain, prefix: prefix })
+                if (!_bangIconBusy) _processNextBangIcon()
+            }
         }
     }
 
@@ -540,6 +652,7 @@ Singleton {
         var lower = inputText.toLowerCase()
         var list = bangsList
         for (var i = 0; i < list.length; i++) {
+            if (!list[i] || !list[i].prefix) continue
             var prefix = list[i].prefix.toLowerCase()
             if (lower === prefix || lower.startsWith(prefix + " ")) {
                 var query = inputText.slice(list[i].prefix.length).trim()
@@ -548,6 +661,7 @@ Singleton {
         }
         // Coincidencia parcial (usuario aún escribiendo el prefijo)
         for (var j = 0; j < list.length; j++) {
+            if (!list[j] || !list[j].prefix) continue
             var p = list[j].prefix.toLowerCase()
             if (p.startsWith(lower)) {
                 return { bang: list[j], query: "", index: j, partial: true }
@@ -556,10 +670,57 @@ Singleton {
         return null
     }
 
+    // Devuelve todos los bangs coincidentes para sugerencias / completado
+    function matchBangsList(inputText) {
+        if (!inputText || typeof inputText !== "string" || !inputText.startsWith("!")) return []
+        var list = root.bangsList || []
+        if (list.length === 0) return []
+
+        if (inputText === "!") {
+            var all = []
+            for (var k = 0; k < list.length; k++) {
+                var bk = list[k]
+                if (!bk || !bk.prefix) continue
+                all.push({ bang: bk, query: "", index: k, partial: true, exact: false })
+            }
+            return all
+        }
+
+        var lower = inputText.toLowerCase()
+        var exactMatches = []
+        var partialMatches = []
+        for (var i = 0; i < list.length; i++) {
+            var b = list[i]
+            if (!b || !b.prefix) continue
+            var prefix = String(b.prefix).toLowerCase()
+            if (lower === prefix || lower.startsWith(prefix + " ")) {
+                var query = inputText.slice(b.prefix.length).trim()
+                exactMatches.push({ bang: b, query: query, index: i, partial: false, exact: true })
+            } else if (prefix.startsWith(lower)) {
+                partialMatches.push({ bang: b, query: "", index: i, partial: true, exact: false })
+            }
+        }
+        return exactMatches.concat(partialMatches)
+    }
+
     function openBang(bang, query) {
         if (!bang || !bang.url) return
-        var encoded = encodeURIComponent(query)
-        var url = bang.url.replace("{query}", encoded)
+        var qStr = (query !== undefined && query !== null) ? String(query) : ""
+        var bType = (bang.type || "url")
+        if (bType === "command") {
+            var escapedQuery = "'" + qStr.replace(/'/g, "'\\''") + "'"
+            var rawCmd = String(bang.url)
+            var cmd
+            if (rawCmd.indexOf("{query}") !== -1) {
+                cmd = rawCmd.split("{query}").join(escapedQuery)
+            } else {
+                cmd = qStr.trim() !== "" ? (rawCmd.trim() + " " + escapedQuery) : rawCmd.trim()
+            }
+            if (cmd !== "") _doLaunchShell(cmd)
+            return
+        }
+        var encoded = encodeURIComponent(qStr)
+        var url = String(bang.url).split("{query}").join(encoded)
         // Si no tiene esquema (http/https), forzar https:// para que
         // xdg-open la trate como URL web y no como ruta de archivo local
         if (!url.match(/^https?:\/\//i))
@@ -601,12 +762,479 @@ Singleton {
         return []
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // Frecency Store ($XDG_DATA_HOME/cripertoshell/app_frecency.json)
+    // ─────────────────────────────────────────────────────────────────────────
+    readonly property string _dataDir: (Quickshell.env("XDG_DATA_HOME") || (root.homeDir + "/.local/share")).replace(/\/+$/, "") + "/cripertoshell"
+    readonly property string _frecencyPath: _dataDir + "/app_frecency.json"
+    property var appFrecency: ({})
+    property int frecencyVersion: 0
+    property bool _frecencyLoaded: false
+    property bool _frecencyDirty: false
+    property bool _frecencyCleared: false
+    property bool _frecencySavePending: false
+
+    function _flushAtomicDetached(filePath, payload) {
+        if (!filePath) return
+        var text = String(payload || "")
+        if (text.length <= 65536) {
+            Quickshell.execDetached([
+                "/bin/sh", "-c",
+                "mkdir -p \"$(dirname \"$2\")\" && tmp=\"$2.tmp.$$\" && printf '%s' \"$1\" > \"$tmp\" && mv -f \"$tmp\" \"$2\"",
+                "_", text, filePath
+            ])
+        } else {
+            var chunks = []
+            for (var i = 0; i < text.length; i += 65536) {
+                chunks.push(text.slice(i, i + 65536))
+            }
+            Quickshell.execDetached([
+                "/bin/sh", "-c",
+                "dest=\"$1\"; shift; mkdir -p \"$(dirname \"$dest\")\" && tmp=\"$dest.tmp.$$\" && : > \"$tmp\" && for c in \"$@\"; do printf '%s' \"$c\" >> \"$tmp\"; done && mv -f \"$tmp\" \"$dest\"",
+                "_", filePath
+            ].concat(chunks))
+        }
+    }
+
+    FileView {
+        id: _frecencyFile
+        path: root._frecencyPath
+        preload: true
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            if (!root._frecencyCleared) {
+                try {
+                    var raw = text()
+                    if (raw && raw.trim() !== "") {
+                        var parsed = JSON.parse(raw)
+                        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                            if (root._frecencyDirty) {
+                                var merged = Object.assign({}, parsed)
+                                var cur = root.appFrecency || {}
+                                for (var k in cur) {
+                                    if (!merged[k]) {
+                                        merged[k] = cur[k]
+                                    } else {
+                                        var cEntry = cur[k]
+                                        var mEntry = merged[k]
+                                        merged[k] = {
+                                            score: (Number(mEntry.score) || 0) + (Number(cEntry.score) || 0),
+                                            lastUsed: Math.max(Number(mEntry.lastUsed) || 0, Number(cEntry.lastUsed) || 0),
+                                            count: (Number(mEntry.count) || 0) + (Number(cEntry.count) || 0)
+                                        }
+                                    }
+                                }
+                                root.appFrecency = merged
+                            } else {
+                                root.appFrecency = parsed
+                            }
+                            root.frecencyVersion++
+                        }
+                    }
+                } catch(e) {
+                    console.warn("[AppService] frecency parse error:", e)
+                }
+            }
+            root._frecencyLoaded = true
+        }
+        onLoadFailed: {
+            root._frecencyLoaded = true
+        }
+    }
+
+    Timer {
+        id: frecencySaveTimer
+        interval: 600
+        repeat: false
+        onTriggered: root._writeFrecencyNow()
+    }
+
+    Process {
+        id: frecencyWriterProc
+        property string pendingPayload: ""
+        command: [
+            "/bin/sh", "-c",
+            "mkdir -p \"$(dirname \"$1\")\" && tmp=\"$1.tmp.$$\" && cat > \"$tmp\" && mv -f \"$tmp\" \"$1\"",
+            "_",
+            root._frecencyPath
+        ]
+        stdinEnabled: true
+        running: false
+        onStarted: {
+            frecencyWriterProc.write(frecencyWriterProc.pendingPayload)
+            frecencyWriterProc.pendingPayload = ""
+            frecencyWriterProc.stdinEnabled = false
+        }
+        onExited: (code, status) => {
+            frecencyWriterProc.stdinEnabled = true
+            if (code !== 0) {
+                console.warn("[AppService] frecency write failed, code:", code)
+            }
+            if (!root._destroyed && frecencyWriterProc.pendingPayload !== "") {
+                frecencyWriterProc.running = true
+            }
+        }
+    }
+
+    function _writeFrecencyNow() {
+        if (root._destroyed) return
+        root._frecencySavePending = false
+        frecencyWriterProc.pendingPayload = JSON.stringify(root.appFrecency || {})
+        if (!frecencyWriterProc.running) {
+            frecencyWriterProc.stdinEnabled = true
+            frecencyWriterProc.running = true
+        }
+    }
+
+    function _scheduleFrecencySave() {
+        if (root._destroyed) return
+        root._frecencySavePending = true
+        frecencySaveTimer.restart()
+    }
+
+    function _normalizeFrecencyKey(appId) {
+        if (!appId) return ""
+        return String(appId).trim().toLowerCase()
+    }
+
+    function _getFrecencyEntry(appId) {
+        var key = _normalizeFrecencyKey(appId)
+        if (!key || !root.appFrecency) return null
+        if (root.appFrecency[key]) return root.appFrecency[key]
+        if (key.endsWith(".desktop")) {
+            var without = key.substring(0, key.length - 8)
+            if (root.appFrecency[without]) return root.appFrecency[without]
+        } else {
+            var withExt = key + ".desktop"
+            if (root.appFrecency[withExt]) return root.appFrecency[withExt]
+        }
+        return null
+    }
+
+    function _computeDecayedScore(entry, nowMs) {
+        if (!entry || typeof entry !== "object") return 0
+        var baseScore = Number(entry.score) || 0
+        if (baseScore <= 0) return 0
+        var lastUsed = Number(entry.lastUsed) || 0
+        if (lastUsed <= 0) return baseScore
+        var ageDays = Math.max(0, (nowMs - lastUsed) / 86400000.0)
+        return baseScore * Math.pow(0.5, ageDays / 14.0)
+    }
+
+    function recordAppLaunch(appId) {
+        if (!root.enable_frecency || !appId) return
+        var key = _normalizeFrecencyKey(appId)
+        if (!key) return
+        var now = Date.now()
+        var map = Object.assign({}, root.appFrecency || {})
+        var prev = map[key]
+        var prevScore = prev ? _computeDecayedScore(prev, now) : 0
+        var prevCount = (prev && typeof prev.count === "number") ? prev.count : 0
+        map[key] = {
+            score: prevScore + 1.0,
+            lastUsed: now,
+            count: prevCount + 1
+        }
+        root._frecencyDirty = true
+        root._frecencyCleared = false
+        root.appFrecency = map
+        root.frecencyVersion++
+        _scheduleFrecencySave()
+    }
+
+    function getFrecencyScore(appId) {
+        if (!root.enable_frecency || !appId) return 0
+        var entry = _getFrecencyEntry(appId)
+        if (!entry) return 0
+        return _computeDecayedScore(entry, Date.now())
+    }
+
+    function getRecentApps(limit) {
+        if (!root.enable_frecency) return []
+        var maxCount = (typeof limit === "number") ? limit : root.recent_apps_count
+        if (maxCount <= 0) return []
+        var map = root.appFrecency || {}
+        var keys = Object.keys(map)
+        if (keys.length === 0) return []
+
+        var now = Date.now()
+        var bestById = ({})
+        var items = []
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i]
+            var entry = map[k]
+            if (!entry) continue
+            var app = root.appById(k)
+            if (!app || !app.id) continue
+            var score = _computeDecayedScore(entry, now)
+            var lastUsed = Number(entry.lastUsed) || 0
+            if (bestById[app.id]) {
+                if (score > bestById[app.id].score) bestById[app.id].score = score
+                if (lastUsed > bestById[app.id].lastUsed) bestById[app.id].lastUsed = lastUsed
+            } else {
+                var obj = { app: app, score: score, lastUsed: lastUsed }
+                bestById[app.id] = obj
+                items.push(obj)
+            }
+        }
+        items.sort(function(a, b) {
+            if (Math.abs(b.score - a.score) > 1e-9) return b.score - a.score
+            if (b.lastUsed !== a.lastUsed) return b.lastUsed - a.lastUsed
+            return (a.app.name || "").toLowerCase().localeCompare((b.app.name || "").toLowerCase())
+        })
+        var out = []
+        var n = Math.min(maxCount, items.length)
+        for (var j = 0; j < n; j++) {
+            out.push(items[j].app)
+        }
+        return out
+    }
+
+    function clearFrecency() {
+        root._frecencyDirty = true
+        root._frecencyCleared = true
+        root.appFrecency = ({})
+        root.frecencyVersion++
+        frecencySaveTimer.stop()
+        _writeFrecencyNow()
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Clipboard Pins Store ($XDG_DATA_HOME/cripertoshell/clipboard_pins.json)
+    // ─────────────────────────────────────────────────────────────────────────
+    readonly property string _clipboardPinsPath: _dataDir + "/clipboard_pins.json"
+    property var clipboardPins: []
+    property bool _clipboardPinsLoaded: false
+    property bool _clipboardPinsDirty: false
+    property bool _clipboardPinsSavePending: false
+    property var _clipboardPinsTombstones: ({})
+
+    FileView {
+        id: _clipboardPinsFile
+        path: root._clipboardPinsPath
+        preload: true
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            try {
+                var raw = text()
+                if (raw && raw.trim() !== "") {
+                    var parsed = JSON.parse(raw)
+                    if (Array.isArray(parsed)) {
+                        var valid = []
+                        var seen = ({})
+                        if (root._clipboardPinsDirty) {
+                            var cur = root.clipboardPins || []
+                            for (var ci = 0; ci < cur.length; ci++) {
+                                var cItem = cur[ci]
+                                if (cItem && typeof cItem.text === "string" && cItem.text !== "" && !seen[cItem.text]) {
+                                    seen[cItem.text] = true
+                                    valid.push(cItem)
+                                }
+                            }
+                        }
+                        var skippedByTombstone = false
+                        for (var i = 0; i < parsed.length; i++) {
+                            var item = parsed[i]
+                            if (!item || typeof item.text !== "string") continue
+                            var norm = root._normalizeClipboardPinText(item.text)
+                            if (!norm || seen[norm]) continue
+                            if (root._clipboardPinsTombstones[norm]) {
+                                skippedByTombstone = true
+                                continue
+                            }
+                            seen[norm] = true
+                            valid.push({
+                                text: norm,
+                                display: (typeof item.display === "string" && item.display !== "") ? item.display : root._formatClipboardPinDisplay(norm),
+                                pinnedAt: (typeof item.pinnedAt === "number") ? item.pinnedAt : Date.now()
+                            })
+                            if (valid.length >= 30) break
+                        }
+                        root.clipboardPins = valid.slice(0, 30)
+                        if (skippedByTombstone) root._scheduleClipboardPinsSave()
+                    }
+                }
+            } catch(e) {
+                console.warn("[AppService] clipboardPins parse error:", e)
+            }
+            root._clipboardPinsTombstones = ({})
+            root._clipboardPinsLoaded = true
+        }
+        onLoadFailed: {
+            root._clipboardPinsTombstones = ({})
+            root._clipboardPinsLoaded = true
+        }
+    }
+
+    Timer {
+        id: clipboardPinsSaveTimer
+        interval: 400
+        repeat: false
+        onTriggered: root._writeClipboardPinsNow()
+    }
+
+    Process {
+        id: clipboardPinsWriterProc
+        property string pendingPayload: ""
+        command: [
+            "/bin/sh", "-c",
+            "mkdir -p \"$(dirname \"$1\")\" && tmp=\"$1.tmp.$$\" && cat > \"$tmp\" && mv -f \"$tmp\" \"$1\"",
+            "_",
+            root._clipboardPinsPath
+        ]
+        stdinEnabled: true
+        running: false
+        onStarted: {
+            clipboardPinsWriterProc.write(clipboardPinsWriterProc.pendingPayload)
+            clipboardPinsWriterProc.pendingPayload = ""
+            clipboardPinsWriterProc.stdinEnabled = false
+        }
+        onExited: (code, status) => {
+            clipboardPinsWriterProc.stdinEnabled = true
+            if (code !== 0) {
+                console.warn("[AppService] clipboardPins write failed, code:", code)
+            }
+            if (!root._destroyed && clipboardPinsWriterProc.pendingPayload !== "") {
+                clipboardPinsWriterProc.running = true
+            }
+        }
+    }
+
+    function _writeClipboardPinsNow() {
+        if (root._destroyed) return
+        root._clipboardPinsSavePending = false
+        clipboardPinsWriterProc.pendingPayload = JSON.stringify(root.clipboardPins || [])
+        if (!clipboardPinsWriterProc.running) {
+            clipboardPinsWriterProc.stdinEnabled = true
+            clipboardPinsWriterProc.running = true
+        }
+    }
+
+    function _scheduleClipboardPinsSave() {
+        if (root._destroyed) return
+        root._clipboardPinsSavePending = true
+        clipboardPinsSaveTimer.restart()
+    }
+
+    function _normalizeClipboardPinText(rawText) {
+        if (rawText === null || rawText === undefined) return ""
+        return String(rawText).replace(/\r\n/g, "\n").trim()
+    }
+
+    function _formatClipboardPinDisplay(normText) {
+        var flat = String(normText || "").replace(/[\r\n]+/g, " ").trim()
+        return flat.length > 240 ? (flat.slice(0, 240) + "…") : flat
+    }
+
+    function isClipboardPinned(rawText) {
+        var norm = _normalizeClipboardPinText(rawText)
+        if (!norm) return false
+        var list = root.clipboardPins || []
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].text === norm) return true
+        }
+        return false
+    }
+
+    function toggleClipboardPin(rawText) {
+        var norm = _normalizeClipboardPinText(rawText)
+        if (!norm) return false
+        var list = (root.clipboardPins || []).slice()
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].text === norm) {
+                list.splice(i, 1)
+                if (!root._clipboardPinsLoaded) root._clipboardPinsTombstones[norm] = true
+                root._clipboardPinsDirty = true
+                root.clipboardPins = list
+                _scheduleClipboardPinsSave()
+                return false
+            }
+        }
+        if (!root._clipboardPinsLoaded && root._clipboardPinsTombstones[norm]) {
+            delete root._clipboardPinsTombstones[norm]
+        }
+        list.unshift({
+            text: norm,
+            display: _formatClipboardPinDisplay(norm),
+            pinnedAt: Date.now()
+        })
+        if (list.length > 30) list = list.slice(0, 30)
+        root._clipboardPinsDirty = true
+        root.clipboardPins = list
+        _scheduleClipboardPinsSave()
+        return true
+    }
+
+    function removeClipboardPin(rawText) {
+        var norm = _normalizeClipboardPinText(rawText)
+        if (!norm) return false
+        if (!root._clipboardPinsLoaded) {
+            root._clipboardPinsTombstones[norm] = true
+            root._clipboardPinsDirty = true
+        }
+        var list = (root.clipboardPins || []).slice()
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].text === norm) {
+                list.splice(i, 1)
+                root._clipboardPinsDirty = true
+                root.clipboardPins = list
+                _scheduleClipboardPinsSave()
+                return true
+            }
+        }
+        return false
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Lazy dGPU Detection
+    // ─────────────────────────────────────────────────────────────────────────
+    property bool hasDiscreteGpu: false
+    property string dgpuWrapper: ""
+    property bool _dgpuProbed: false
+
+    Process {
+        id: dgpuProbeProc
+        property string _result: ""
+        command: [
+            "/bin/sh", "-c",
+            "if command -v prime-run >/dev/null 2>&1; then printf 'prime-run\\n'; exit 0; fi; " +
+            "if command -v nvidia-offload >/dev/null 2>&1; then printf 'nvidia-offload\\n'; exit 0; fi; " +
+            "set -- /sys/class/drm/card[0-9]; " +
+            "if [ -e \"$1\" ] && [ $# -gt 1 ]; then printf 'DRI_PRIME=1\\n'; exit 0; fi; " +
+            "set -- /dev/dri/renderD*; " +
+            "if [ -e \"$1\" ] && [ $# -gt 1 ]; then printf 'DRI_PRIME=1\\n'; exit 0; fi"
+        ]
+        running: false
+        onStarted: _result = ""
+        stdout: SplitParser {
+            onRead: (line) => {
+                var t = line.trim()
+                if (t !== "") dgpuProbeProc._result = t
+            }
+        }
+        onExited: (code, status) => {
+            if (root._destroyed) return
+            var w = (code === 0) ? dgpuProbeProc._result : ""
+            root.dgpuWrapper = w
+            root.hasDiscreteGpu = (w !== "")
+        }
+    }
+
+    function ensureDgpuProbed() {
+        if (root._dgpuProbed || dgpuProbeProc.running || root._destroyed) return
+        root._dgpuProbed = true
+        dgpuProbeProc.running = true
+    }
+
     function launchAction(appId, actionIndex) {
         markLaunching(appId, appById(appId))
         var uiActions = getActions(appId)
         if (!uiActions || actionIndex < 0 || actionIndex >= uiActions.length) return
         var uiAction = uiActions[actionIndex]
         if (!uiAction || !uiAction.id) return
+        recordAppLaunch(appId)
 
         var app = appById(appId)
         if (app && app.isVirtual && typeof uiAction.execute === "function") {
@@ -1788,11 +2416,27 @@ Singleton {
         _doLaunchShell(cmd)
     }
 
+    function _launchCommandArray(cmdArray) {
+        if (!cmdArray || cmdArray.length === 0) return
+        if (root.isHyprland) {
+            var fullCmd = cmdArray.map(function(arg) {
+                return "'" + String(arg).replace(/'/g, "'\\''") + "'"
+            }).join(" ")
+            if (root.isUwsmSession) {
+                fullCmd = "if command -v uwsm-app >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1; then exec uwsm-app -- " + fullCmd + "; else exec " + fullCmd + "; fi"
+            }
+            Hyprland.dispatch(_luaExecDispatch(fullCmd))
+        } else {
+            Quickshell.execDetached(["setsid", "-f"].concat(cmdArray))
+        }
+    }
+
     function launch(app) {
         if (!app) return
 
         if (app.isVirtual && typeof app.execute === "function") {
             markLaunching(app.id, app)
+            recordAppLaunch(app.id)
             app.execute()
             return
         }
@@ -1807,38 +2451,92 @@ Singleton {
         }
 
         markLaunching(app.id, app)
+        recordAppLaunch(app.id)
 
-        if (root.isHyprland) {
-            var fullCmd = ""
-            if (app.runInTerminal && root.terminalCmd !== "") {
-                var termParts = root.terminalCmd.trim().split(/\s+/).filter(p => p.length > 0)
-                var combined = termParts.concat(app.command)
-                fullCmd = combined.map(function(arg) {
-                    return "'" + arg.replace(/'/g, "'\\''") + "'"
-                }).join(" ")
-            } else {
-                fullCmd = app.command.map(function(arg) {
-                    return "'" + arg.replace(/'/g, "'\\''") + "'"
-                }).join(" ")
-            }
-            if (root.isUwsmSession) {
-                fullCmd = "if command -v uwsm-app >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1; then exec uwsm-app -- " + fullCmd + "; else exec " + fullCmd + "; fi"
-            }
-            Hyprland.dispatch(_luaExecDispatch(fullCmd))
+        var appCmd = app.command || []
+        if (app.runInTerminal && root.terminalCmd !== "") {
+            var termParts = root.terminalCmd.trim().split(/\s+/).filter(p => p.length > 0)
+            _launchCommandArray(termParts.concat(appCmd))
+        } else if (root.isHyprland) {
+            _launchCommandArray(appCmd)
         } else {
-            if (app.runInTerminal && root.terminalCmd !== "") {
-                var termParts = root.terminalCmd.trim().split(/\s+/).filter(p => p.length > 0)
-                Quickshell.execDetached(["setsid", "-f"].concat(termParts).concat(app.command))
-            } else {
-                app.execute()
-            }
+            app.execute()
         }
     }
 
+    function launchOnDiscreteGpu(app) {
+        if (!app) return
+        if (!root._dgpuProbed) root.ensureDgpuProbed()
+
+        if (app.isVirtual && typeof app.execute === "function") {
+            root.launch(app)
+            return
+        }
+
+        if (app.runInTerminal && root.terminalCmd === "") {
+            if (typeof DependencyService !== "undefined") {
+                DependencyService.require("kitty", "Terminal")
+            } else {
+                console.warn("[AppService] No se encontró emulador de terminal para ejecutar:", app.name || app.id)
+            }
+            return
+        }
+
+        var baseCmd = (app.command && app.command.length > 0) ? app.command.slice() : []
+        if (baseCmd.length === 0) {
+            root.launch(app)
+            return
+        }
+
+        if (app.runInTerminal && root.terminalCmd !== "") {
+            var termParts = root.terminalCmd.trim().split(/\s+/).filter(p => p.length > 0)
+            baseCmd = termParts.concat(baseCmd)
+        }
+
+        var wrapper = root.dgpuWrapper || ""
+        var wrappedCmd
+        if (wrapper === "DRI_PRIME=1") {
+            wrappedCmd = ["env", "DRI_PRIME=1"].concat(baseCmd)
+        } else if (wrapper !== "") {
+            wrappedCmd = [wrapper].concat(baseCmd)
+        } else {
+            wrappedCmd = baseCmd
+        }
+
+        markLaunching(app.id, app)
+        recordAppLaunch(app.id)
+        _launchCommandArray(wrappedCmd)
+    }
+
     Component.onDestruction: {
-        if (envDetect.running)          envDetect.running          = false
-        if (terminalDetect.running)     terminalDetect.running     = false
-        if (xdgFilterProc.running)      xdgFilterProc.running      = false
-        if (bangIconFetchProc.running)  bangIconFetchProc.running  = false
+        root._destroyed = true
+        _launchCleanupTimer.stop()
+        faviconRefreshTimer.stop()
+        xdgRefreshTimer.stop()
+
+        var flushFrecency = root._frecencySavePending || frecencySaveTimer.running || frecencyWriterProc.pendingPayload !== ""
+        root._frecencySavePending = false
+        frecencySaveTimer.stop()
+        frecencyWriterProc.pendingPayload = ""
+
+        var flushPins = root._clipboardPinsSavePending || clipboardPinsSaveTimer.running || clipboardPinsWriterProc.pendingPayload !== ""
+        root._clipboardPinsSavePending = false
+        clipboardPinsSaveTimer.stop()
+        clipboardPinsWriterProc.pendingPayload = ""
+
+        if (envDetect.running)               envDetect.running               = false
+        if (terminalDetect.running)          terminalDetect.running          = false
+        if (xdgFilterProc.running)           xdgFilterProc.running           = false
+        if (bangIconFetchProc.running)       bangIconFetchProc.running       = false
+        if (frecencyWriterProc.running)      frecencyWriterProc.running      = false
+        if (clipboardPinsWriterProc.running) clipboardPinsWriterProc.running = false
+        if (dgpuProbeProc.running)           dgpuProbeProc.running           = false
+
+        if (flushFrecency) {
+            root._flushAtomicDetached(root._frecencyPath, JSON.stringify(root.appFrecency || {}))
+        }
+        if (flushPins) {
+            root._flushAtomicDetached(root._clipboardPinsPath, JSON.stringify(root.clipboardPins || []))
+        }
     }
 }

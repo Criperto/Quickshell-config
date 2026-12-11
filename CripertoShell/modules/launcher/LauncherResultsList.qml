@@ -96,6 +96,11 @@ ListView {
         return Math.max(0, root.count - 1)
     }
 
+    function firstVisibleIndex() {
+        if (root.count <= 0) return 0
+        return Math.max(0, getItemIndexAt(targetContentY + 2))
+    }
+
     function ensureIndexVisible(idx, immediate) {
         if (count <= 0 || idx < 0) {
             targetContentY = 0
