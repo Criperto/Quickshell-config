@@ -1,8 +1,10 @@
 #!/bin/sh
 # qs-custom-launcher — Wrapper para CustomLauncher residente (vía qs-helper)
 
-SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-QS_HELPER="$SCRIPT_DIR/../../bin/qs-helper"
+SELF_PATH="$(readlink -f -- "$0" 2>/dev/null || printf '%s' "$0")"
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$SELF_PATH")" && pwd)"
+SHELL_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)"
+QS_HELPER="$SHELL_DIR/bin/qs-helper"
 
 if [ ! -x "$QS_HELPER" ]; then
     QS_HELPER="$(command -v qs-helper 2>/dev/null || true)"
@@ -12,6 +14,38 @@ if [ -n "$QS_HELPER" ] && [ -x "$QS_HELPER" ]; then
     exec "$QS_HELPER" custom-launcher "$@"
 fi
 
+CFG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
+SKIP_NEXT=0
+for arg in "$@"; do
+    if [ "$SKIP_NEXT" -eq 1 ]; then
+        SKIP_NEXT=0
+        continue
+    fi
+    case "$arg" in
+        --json)
+            SKIP_NEXT=1
+            ;;
+        --close)
+            exec qs -c "$CFG_NAME" ipc call customLauncher close
+            ;;
+        --reload)
+            exec qs -c "$CFG_NAME" ipc call customLauncher reloadList
+            ;;
+        --status)
+            if OUT="$(qs -c "$CFG_NAME" ipc call customLauncher isActive 2>/dev/null)" && [ "$OUT" = "true" ]; then
+                printf 'active\n'
+                exit 0
+            fi
+            exit 1
+            ;;
+        --print|--dmenu)
+            export CUSTOM_PRINT=1
+            ;;
+    esac
+done
+
 unset QS_CONFIG_NAME
-export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-exec qs -p "$SCRIPT_DIR/../../modules/launcher/custom-launcher.qml"
+QS_BASE="$(CDPATH= cd -- "$SHELL_DIR/.." && pwd)"
+CFG_BASE="$(CDPATH= cd -- "$QS_BASE/.." && pwd)"
+export QML_IMPORT_PATH="${QS_BASE}:${CFG_BASE}${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+exec qs -p "$SHELL_DIR/modules/launcher/custom-launcher.qml"
