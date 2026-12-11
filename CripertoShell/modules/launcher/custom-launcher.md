@@ -5,7 +5,7 @@ Lanzador genérico tipo `rofi -dmenu` para Quickshell + Wayland (`wlr-layer-shel
 **Archivos relacionados:**
 - Residente embebido en [`shell.qml`](../../shell.qml): [`CustomLauncher.qml`](CustomLauncher.qml)
 - Cascarón UI compartido con [`AppLauncher.qml`](AppLauncher.qml): [`LauncherCardShell.qml`](LauncherCardShell.qml)
-- Subcomponentes UI: [`LauncherPreviewPopup.qml`](LauncherPreviewPopup.qml), [`LauncherHintBar.qml`](LauncherHintBar.qml)
+- Subcomponentes UI: [`LauncherPreviewPopup.qml`](LauncherPreviewPopup.qml)
 - Fallback standalone (`ShellRoot`): [`custom-launcher.qml`](custom-launcher.qml)
 - Cliente rápido en Rust (`qs-helper custom-launcher`): [`custom_launcher.rs`](../../tools/qs-helper/src/custom_launcher.rs)
 - Wrapper CLI (`qs-custom-launcher`): [`qs-custom-launcher`](../../scripts/cli/qs-custom-launcher)
@@ -187,7 +187,7 @@ Variables de entorno Rofi inyectadas automáticamente en `CUSTOM_EXEC_CMD`, `CUS
 - **`ROFI_INFO`**: contenido de `info` de la fila seleccionada (o del primer ítem en multi-select).
 - **`ROFI_DATA`**: estado opaco persistente dentro de la sesión, actualizado por el script mediante el header `\0data\x1f<valor>`.
 
-### Navegación atrás, refresco, polling, validación, historial y hints
+### Navegación atrás, refresco, polling, validación e historial
 
 | Variable | Default | Descripción |
 |---|---|---|
@@ -198,7 +198,6 @@ Variables de entorno Rofi inyectadas automáticamente en `CUSTOM_EXEC_CMD`, `CUS
 | `CUSTOM_POLL_MS` | `0` | Intervalo en ms (mínimo `500`, `0` = desactivado) para re-ejecutar `CUSTOM_LIST_CMD` en segundo plano y actualizar la lista atómicamente mientras el launcher está visible (no aplica con `CUSTOM_EXEC_SEARCH_CMD`) |
 | `CUSTOM_VALIDATE_CMD` | `""` | Valida texto libre (`CUSTOM_FORMAT=f` o `CUSTOM_NO_MATCH_EXEC=1`) antes de ejecutar. Recibe el texto por `stdin` (`ROFI_RETV=0`). Exit `0` = válido; distinto de `0` = bloquea el envío, marca el input en error y muestra la primera línea de `stderr` (o `"Entrada no válida"`) en `CUSTOM_MESG` hasta la siguiente edición |
 | `CUSTOM_HISTORY_FILE` | `""` | Ruta al archivo de historial (soporta `~/`) para `CUSTOM_FORMAT=f` con `CUSTOM_PASSWORD=0`. Guarda hasta `100` entradas únicas recientes y habilita navegación con `↑`/`↓` |
-| `CUSTOM_HINTS` | `""` | Personaliza los chips interactivos de atajos al pie (`LauncherHintBar`, clickeables con el mouse). Acepta string `"Tecla:Etiqueta\|Tecla2:Etiqueta2"` (infiere acción para `Enter`, `Esc`, `Tab`, `Alt+←`/`Backspace`, `Ctrl+Space`/`Alt+A`, `Ctrl+1..9`) o JSON array `[{"key":"Ctrl+1","label":"Borrar","actionId":"custom_1","danger":true,"icon":"delete.svg"}]` (`actionId` válidos: `select`, `cancel`, `back`, `toggle_select`, `select_all`, `clear_selection`, `custom_1`..`custom_9`). Si se omite, genera chips automáticos según `CUSTOM_BACK_CMD`, `CUSTOM_MULTI_SELECT` y `CUSTOM_KEY_CUSTOM_1..9` |
 
 ### Overrides puntuales de apariencia (opcionales)
 
@@ -268,7 +267,6 @@ Si una línea de la salida estándar (`stdout`) de `CUSTOM_LIST_CMD`, `stdin` o 
 | `columns` | Cambia la cantidad de columnas en modo `grid` (`2`–`8`) |
 | `preview-cmd` | Cambia `CUSTOM_PREVIEW_CMD` en vivo |
 | `back-cmd` | Cambia `CUSTOM_BACK_CMD` en vivo |
-| `hints` | Actualiza `CUSTOM_HINTS` en vivo (string `\|` o JSON array) |
 
 ### 2. Metadatos por fila (`<fila>\0<clave>\x1f<valor>...`)
 
@@ -302,7 +300,6 @@ branch="$(
   git branch --format='%(refname:short)' |
     CUSTOM_ICON="git-branch.svg" \
     CUSTOM_PLACEHOLDER="Cambiar de rama (Ctrl+1: borrar)..." \
-    CUSTOM_HINTS="Enter:Checkout|Ctrl+1:Borrar|Esc:Cancelar" \
     qs-helper custom-launcher --dmenu
 )"
 rc=$?
@@ -369,11 +366,10 @@ CUSTOM_PREVIEW_DEBOUNCE_MS=80 \
 CUSTOM_KEY_CUSTOM_1='git restore -- "$(cat)"' \
 CUSTOM_KEY_CUSTOM_1_REFRESH=1 \
 CUSTOM_EXEC_CMD='setsid -f kitty nvim "$(cat)"' \
-CUSTOM_HINTS='[{"key":"Enter","label":"Editar","actionId":"select"},{"key":"Ctrl+1","label":"Descartar","actionId":"custom_1","danger":true,"icon":"refresh.svg"}]' \
 qs-helper custom-launcher
 ```
 
-- Combina `CUSTOM_JSON_ROWS=1` (subtítulos y badges de estado con color), `CUSTOM_PREVIEW_CMD` mostrando el `git diff` en tiempo real al mover la selección, chip destructivo clickable en `CUSTOM_HINTS` y recarga instantánea (`CUSTOM_KEY_CUSTOM_1_REFRESH=1`) al descartar cambios con `Ctrl+1`.
+- Combina `CUSTOM_JSON_ROWS=1` (subtítulos y badges de estado con color), `CUSTOM_PREVIEW_CMD` mostrando el `git diff` en tiempo real al mover la selección y recarga instantánea (`CUSTOM_KEY_CUSTOM_1_REFRESH=1`) al descartar cambios con `Ctrl+1`.
 
 ### 4. Prompt con validación y archivo de historial (`CUSTOM_FORMAT=f`)
 

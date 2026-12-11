@@ -145,7 +145,7 @@ Scope {
     // Fase 5
     property bool   ignoreAccents:    true
 
-    // Launcher v2 (dmenu/wait, preview, grid, JSON/Rofi, back/poll/validate/history/hints)
+    // Launcher v2 (dmenu/wait, preview, grid, JSON/Rofi, back/poll/validate/history)
     property bool   printSelection:       false
     property bool   _resultSent:          false
     property int    _exitCode:            0
@@ -195,7 +195,6 @@ Scope {
     property string _historyDraft:        ""
     property bool   _suppressHistoryReset: false
     property real   _lastHistorySelfWriteMs: 0
-    property var    customHints:          []
 
     // Overrides puntuales por invocación (-2 / -1 = sin override)
     property real   _overrideBgOpacity: -1
@@ -349,195 +348,6 @@ Scope {
             }
         }
         return map;
-    }
-
-    function _inferHintAction(keyStr) {
-        var k = String(keyStr || "").trim().toLowerCase();
-        if (k === "enter" || k === "return") return "select";
-        if (k === "esc" || k === "escape") return "cancel";
-        if (k === "tab") return "toggle_select";
-        if (k === "alt+left" || k === "alt+←" || k === "backspace") return "back";
-        if (k === "ctrl+space" || k === "alt+a") return "select_all";
-        var m = k.match(/^(?:ctrl\+|c-|\^)([1-9])$/);
-        if (m) return "custom_" + m[1];
-        return "";
-    }
-
-    function _applyHintsConfig(rawHints) {
-        if (rawHints === undefined || rawHints === null) {
-            root.customHints = [];
-            return;
-        }
-        if (Array.isArray(rawHints)) {
-            var arrList = [];
-            for (var ai = 0; ai < rawHints.length; ai++) {
-                var entry = rawHints[ai];
-                if (!entry || typeof entry !== "object") continue;
-                var kA = entry.key !== undefined ? String(entry.key) : "";
-                var lA = entry.label !== undefined ? String(entry.label) : "";
-                var actA = entry.actionId !== undefined ? String(entry.actionId) : (entry.action !== undefined ? String(entry.action) : _inferHintAction(kA));
-                arrList.push({
-                    key: kA,
-                    label: lA,
-                    actionId: actA,
-                    danger: envBool(entry.danger),
-                    icon: entry.icon !== undefined ? String(entry.icon) : ""
-                });
-            }
-            root.customHints = arrList;
-            return;
-        }
-        var s = String(rawHints).trim();
-        if (s === "") {
-            root.customHints = [];
-            return;
-        }
-        if (s.charAt(0) === "[") {
-            try {
-                var parsed = JSON.parse(s);
-                if (Array.isArray(parsed)) {
-                    _applyHintsConfig(parsed);
-                    return;
-                }
-            } catch (e) {}
-        }
-        var list = [];
-        var segs = s.split("|");
-        for (var i = 0; i < segs.length; i++) {
-            var seg = segs[i].trim();
-            if (seg === "") continue;
-            var colon = seg.indexOf(":");
-            if (colon >= 0) {
-                var keyPart = seg.substring(0, colon).trim();
-                var labelPart = seg.substring(colon + 1).trim();
-                list.push({
-                    key: keyPart,
-                    label: labelPart,
-                    actionId: _inferHintAction(keyPart),
-                    danger: false,
-                    icon: ""
-                });
-            } else {
-                list.push({
-                    key: "",
-                    label: seg,
-                    actionId: "",
-                    danger: false,
-                    icon: ""
-                });
-            }
-        }
-        root.customHints = list;
-    }
-
-    function _shortCmdLabel(cmdStr) {
-        if (!cmdStr) return "";
-        var clean = String(cmdStr).trim().split(/[|;&]/)[0].trim();
-        var parts = clean.split(/\s+/);
-        var tok = parts.length > 0 ? parts[0] : "";
-        var slash = tok.lastIndexOf("/");
-        if (slash >= 0) tok = tok.substring(slash + 1);
-        if (tok.length > 16) tok = tok.substring(0, 15) + "…";
-        return tok;
-    }
-
-    readonly property var effectiveHints: {
-        var list = [];
-        if (root.multiSelect && root.selectedEntries.length > 0) {
-            list.push({
-                key: "",
-                label: I18n.t("launcher.common.selected_count", "%1 marcados").replace("%1", root.selectedEntries.length),
-                actionId: "clear_selection",
-                danger: false,
-                icon: "check.svg"
-            });
-        }
-        if (root.customHints && root.customHints.length > 0) {
-            for (var ci = 0; ci < root.customHints.length; ci++) {
-                list.push(root.customHints[ci]);
-            }
-            return list;
-        }
-        var hasAuto = false;
-        if (root.backCmd !== "") {
-            hasAuto = true;
-            list.push({
-                key: "Alt+←",
-                label: I18n.t("launcher.general_menu.back", "Volver"),
-                actionId: "back",
-                danger: false,
-                icon: "chevron-left.svg"
-            });
-        }
-        if (root.multiSelect) {
-            hasAuto = true;
-            list.push({
-                key: "Tab",
-                label: I18n.t("common.actions.select", "Seleccionar"),
-                actionId: "toggle_select",
-                danger: false,
-                icon: ""
-            });
-            list.push({
-                key: "Alt+A",
-                label: I18n.t("common.actions.select_all", "Seleccionar todo"),
-                actionId: "select_all",
-                danger: false,
-                icon: ""
-            });
-        }
-        for (var kn = 1; kn <= 9; kn++) {
-            if (root.keyCustom[kn]) {
-                hasAuto = true;
-                list.push({
-                    key: "Ctrl+" + kn,
-                    label: _shortCmdLabel(root.keyCustom[kn]),
-                    actionId: "custom_" + kn,
-                    danger: false,
-                    icon: ""
-                });
-            }
-        }
-        if (hasAuto) {
-            list.push({
-                key: "Enter",
-                label: I18n.t("common.actions.accept", "Aceptar"),
-                actionId: "select",
-                danger: false,
-                icon: ""
-            });
-        }
-        return list;
-    }
-
-    function _handleHintClick(actionId) {
-        if (!actionId || !root._sessionOpen || !root._ownsShell) return;
-        if (actionId === "select") {
-            root.launchSelected();
-        } else if (actionId === "back") {
-            root._triggerBackCommand();
-        } else if (actionId === "toggle_select") {
-            if (root.multiSelect && root.filteredItems.length > 0) {
-                root.toggleSelectionAt(root.selectedIndex < 0 ? 0 : root.selectedIndex);
-            }
-        } else if (actionId === "select_all") {
-            if (root.multiSelect) {
-                root.toggleSelectAll();
-            }
-        } else if (actionId === "clear_selection") {
-            root.selectedValues = [];
-            root.selectedEntries = [];
-        } else if (actionId === "cancel") {
-            root.closeLauncher();
-        } else {
-            var m = String(actionId).match(/^custom_([1-9])$/);
-            if (m) {
-                var n = parseInt(m[1], 10);
-                if (root.keyCustom[n] || root._waitSockets.length > 0 || root.printSelection) {
-                    root.launchSelected(root.keyCustom[n] || "", n);
-                }
-            }
-        }
     }
 
     function parseLine(line) {
@@ -721,8 +531,6 @@ Scope {
             previewCmd = value;
         } else if (option === "back-cmd") {
             backCmd = value;
-        } else if (option === "hints") {
-            _applyHintsConfig(value);
         }
     }
 
@@ -2006,7 +1814,6 @@ Scope {
         _historyItems = [];
         _historyIndex = -1;
         _historyDraft = "";
-        customHints = [];
 
         _overrideBgOpacity = -1;
         _overrideCompactRadius = -2;
@@ -2156,7 +1963,7 @@ Scope {
             if (!isNaN(ch)) gridCellHeight = Math.max(72, Math.min(320, ch));
         }
 
-        // JSON / Rofi / Chained menu / Validation / History / Hints (3.d & 3.e)
+        // JSON / Rofi / Chained menu / Validation / History (3.d & 3.e)
         jsonRows = envBool(data.CUSTOM_JSON_ROWS);
         rofiScriptMode = envBool(data.CUSTOM_ROFI_SCRIPT);
         if (data.CUSTOM_BACK_CMD !== undefined && data.CUSTOM_BACK_CMD !== null) {
@@ -2178,9 +1985,6 @@ Scope {
                 if (hDir !== "") hf = hDir + hf.substring(1);
             }
             historyFile = hf;
-        }
-        if (data.CUSTOM_HINTS !== undefined) {
-            _applyHintsConfig(data.CUSTOM_HINTS);
         }
 
         // Overrides de apariencia opcionales por invocación
@@ -2576,16 +2380,21 @@ Scope {
     }
 
     // ── Bindings y conexión hacia el cascarón compartido ─────────────────────
-    readonly property int _mesgH: root.mesgText !== "" ? 22 : 0
-    readonly property int _hintBarH: root.effectiveHints.length > 0 ? 32 : 0
+    readonly property string _multiCountText: (root.multiSelect && root.selectedEntries.length > 0)
+        ? I18n.t("launcher.common.selected_count", "%1 marcados").replace("%1", root.selectedEntries.length)
+        : ""
+    readonly property string _effectiveMesgText: (root.mesgText !== "" && root._multiCountText !== "")
+        ? (root.mesgText + "  ·  " + root._multiCountText)
+        : (root.mesgText !== "" ? root.mesgText : root._multiCountText)
+    readonly property int _mesgH: root._effectiveMesgText !== "" ? 22 : 0
 
     Binding { target: root.shell; property: "pillWidth"; value: root.customWidth; when: root._ownsShell }
     Binding { target: root.shell; property: "pillHeight"; value: 52; when: root._ownsShell }
     Binding { target: root.shell; property: "pillAnchor"; value: root.customAnchor; when: root._ownsShell }
     Binding { target: root.shell; property: "marginTop"; value: root.marginTop; when: root._ownsShell }
     Binding { target: root.shell; property: "marginBottom"; value: root.marginBottom; when: root._ownsShell }
-    Binding { target: root.shell; property: "bodyHeight"; value: root._holdingBodyHeight ? root._heldBodyHeight : (root._mesgH + root.resultsHeight + root._hintBarH); when: root._ownsShell }
-    Binding { target: root.shell; property: "expanded"; value: root._holdingBodyHeight ? root._heldExpanded : (root.resultsHeight > 0 || root._mesgH > 0 || root._hintBarH > 0); when: root._ownsShell }
+    Binding { target: root.shell; property: "bodyHeight"; value: root._holdingBodyHeight ? root._heldBodyHeight : (root._mesgH + root.resultsHeight); when: root._ownsShell }
+    Binding { target: root.shell; property: "expanded"; value: root._holdingBodyHeight ? root._heldExpanded : (root.resultsHeight > 0 || root._mesgH > 0); when: root._ownsShell }
     Binding { target: root.shell; property: "bgOpacity"; value: root.effectiveBgOpacity; when: root._ownsShell }
     Binding { target: root.shell; property: "compactRadius"; value: root.effectiveCompactRadius; when: root._ownsShell }
     Binding { target: root.shell; property: "expandedRadius"; value: root.effectiveExpandedRadius; when: root._ownsShell }
@@ -2780,7 +2589,7 @@ Scope {
         // ── Mensaje secundario (CUSTOM_MESG) ─────────────────────────────────
         Text {
             id: mesgLabel
-            visible: root.mesgText !== ""
+            visible: root._effectiveMesgText !== ""
             anchors {
                 top: parent.top
                 left: parent.left; leftMargin: 20
@@ -2788,7 +2597,7 @@ Scope {
             }
             height: root._mesgH
             verticalAlignment: Text.AlignVCenter
-            text: root.mesgText
+            text: root._effectiveMesgText
             color: root._showingValidationError ? Theme.danger : Theme.muted
             Behavior on color {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -2796,7 +2605,7 @@ Scope {
             }
             font { pixelSize: 12; family: Theme.fontFamily }
             elide: Text.ElideRight
-            textFormat: (root.customMarkup && !root._showingValidationError) ? Text.RichText : Text.PlainText
+            textFormat: (root.customMarkup && !root._showingValidationError && root._multiCountText === "") ? Text.RichText : Text.PlainText
             opacity: root.activeOpacity
         }
 
@@ -2846,7 +2655,7 @@ Scope {
                 topMargin: 4
                 left: parent.left; leftMargin: 8
                 right: parent.right; rightMargin: 8
-                bottom: hintBarWrapper.visible ? hintBarWrapper.top : parent.bottom
+                bottom: parent.bottom
                 bottomMargin: 4
             }
 
@@ -2950,7 +2759,7 @@ Scope {
                 top: mesgLabel.visible ? mesgLabel.bottom : parent.top
                 left: parent.left; leftMargin: 16
                 right: parent.right; rightMargin: 16
-                bottom: hintBarWrapper.visible ? hintBarWrapper.top : parent.bottom
+                bottom: parent.bottom
             }
 
             Text {
@@ -2981,7 +2790,7 @@ Scope {
                 topMargin: 8
                 left: parent.left; leftMargin: 8
                 right: parent.right; rightMargin: 8
-                bottom: hintBarWrapper.visible ? hintBarWrapper.top : parent.bottom
+                bottom: parent.bottom
                 bottomMargin: 8
             }
 
@@ -3847,42 +3656,6 @@ Scope {
             }
         }
 
-        // ── Barra de atajos / chips interactivos (LauncherHintBar) ──────────
-        Item {
-            id: hintBarWrapper
-            visible: root._hintBarH > 0
-            height: visible ? 26 : 0
-            opacity: root.activeOpacity
-            anchors {
-                left: parent.left; leftMargin: 16
-                right: parent.right; rightMargin: 16
-                bottom: parent.bottom; bottomMargin: 6
-            }
-
-            Rectangle {
-                visible: root.showSeparator && (root.filteredItems.length > 0 || root.showEmptyState || root.mesgText !== "")
-                anchors {
-                    top: parent.top
-                    left: parent.left
-                    right: parent.right
-                }
-                height: 1
-                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-            }
-
-            LauncherHintBar {
-                id: hintBar
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    bottom: parent.bottom
-                }
-                hints: root.effectiveHints
-                highContrastMode: root.effectiveHighContrast
-                textOpacity: root.activeOpacity
-                onHintClicked: (actionId) => root._handleHintClick(actionId)
-            }
-        }
     }
 
     LauncherPreviewPopup {
