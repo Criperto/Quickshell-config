@@ -5,7 +5,7 @@ Lanzador genérico tipo `rofi -dmenu` para Quickshell + Wayland (`wlr-layer-shel
 **Archivos relacionados:**
 - Residente embebido en [`shell.qml`](../../shell.qml): [`CustomLauncher.qml`](CustomLauncher.qml)
 - Cascarón UI compartido con [`AppLauncher.qml`](AppLauncher.qml): [`LauncherCardShell.qml`](LauncherCardShell.qml)
-- Subcomponentes UI: [`LauncherPreviewPopup.qml`](LauncherPreviewPopup.qml)
+- Subcomponentes UI: [`LauncherPreviewPopup.qml`](LauncherPreviewPopup.qml), [`LauncherAltBadge.qml`](LauncherAltBadge.qml), [`LauncherHighlight.qml`](LauncherHighlight.qml), [`LauncherResultsList.qml`](LauncherResultsList.qml), [`LauncherMatchUtils.js`](LauncherMatchUtils.js)
 - Fallback standalone (`ShellRoot`): [`custom-launcher.qml`](custom-launcher.qml)
 - Cliente rápido en Rust (`qs-helper custom-launcher`): [`custom_launcher.rs`](../../tools/qs-helper/src/custom_launcher.rs)
 - Wrapper CLI (`qs-custom-launcher`): [`qs-custom-launcher`](../../scripts/cli/qs-custom-launcher)
@@ -230,7 +230,7 @@ Por defecto hereda la apariencia global configurada en `AppLauncherManager` / `A
 | `Ctrl+p` / `Ctrl+k` | Navegar arriba (estilo Vim/Readline) |
 | `PageUp` / `PageDown` | Navegar subiendo/bajando una página (`CUSTOM_LINES` ítems o filas de grilla) |
 | `Home` / `End` | Seleccionar el primer / último resultado seleccionable |
-| `Alt+1`..`9` (mantener `Alt`) | Ejecutar directamente el ítem visible en la posición 1..9 |
+| `Alt+1`..`9`, `0` | Ejecutar directamente el ítem visible en la posición 1..10 (`enable_alt_number_shortcuts`; badges visuales animados con `SpringAnimation` opcionales vía `show_alt_number_badges`, off por defecto) |
 | `Alt+←` / `Backspace` (vacío) | Ejecutar `CUSTOM_BACK_CMD` (si está definido) |
 | `Ctrl+w` | Borrar palabra anterior (estilo Readline) |
 | `Ctrl+u` | Borrar línea de texto antes del cursor (estilo Readline) |
@@ -448,8 +448,8 @@ CUSTOM_ROFI_SCRIPT=1 CUSTOM_LIST_CMD="/tmp/rofi-demo.sh" CUSTOM_EXEC_CMD="/tmp/r
 
 ## Wrappers incluidos en CripertoShell
 
-- [`general-menu.sh`](../../scripts/runtime/general-menu.sh): menú general dinámico con submenús (paquetes, notificaciones, energía, configuración de Quickshell/Hyprland, control de recarga). Usa `qs-helper custom-launcher` con *cross-fade* y `--close` al lanzar acciones finales.
-- La exploración rápida de archivos ahora es nativa en [`AppLauncher.qml`](AppLauncher.qml) (prefijos `~` / `/` o `qs -c CripertoShell ipc call panel files`).
+- [`general-menu.sh`](../../scripts/runtime/general-menu.sh): menú general dinámico con submenús (`CUSTOM_JSON_ROWS`, previews de paquetes, `CUSTOM_BACK_CMD` desde el botón `<` del header o `Alt+←` sin filas `Volver` redundantes) y delegación de archivos a `qs -c CripertoShell ipc call panel files`. Usa `qs-helper custom-launcher` con *cross-fade* y `--close` al lanzar acciones finales.
+- La exploración rápida de archivos ahora es nativa en [`AppLauncher.qml`](AppLauncher.qml) (prefijos `~` / `/` o `qs -c CripertoShell ipc call panel files`, también asignado a `Super+Shift+E` en Hyprland).
 
 ---
 
@@ -466,14 +466,15 @@ CUSTOM_ROFI_SCRIPT=1 CUSTOM_LIST_CMD="/tmp/rofi-demo.sh" CUSTOM_EXEC_CMD="/tmp/r
 
 ## AppLauncher (relacionado)
 
-Archivo: [`AppLauncher.qml`](AppLauncher.qml) (comparte [`LauncherCardShell.qml`](LauncherCardShell.qml) con `CustomLauncher`).
+Archivo: [`AppLauncher.qml`](AppLauncher.qml) (comparte [`LauncherCardShell.qml`](LauncherCardShell.qml), [`LauncherPreviewPopup.qml`](LauncherPreviewPopup.qml) y [`LauncherAltBadge.qml`](LauncherAltBadge.qml) con `CustomLauncher`).
 
-No usa variables `CUSTOM_*`. Es el lanzador residente principal de CripertoShell, con modos integrados:
-- **Aplicaciones:** búsqueda por tokens sobre `.desktop` (con frecency opcional), acciones secundarias (`←`/`→`), calculadora (`qalc`) y bangs (`!`).
-- **Portapapeles (`:`):** historial `cliphist` precargado con vista previa de imágenes, texto y swatches de color, fijado, borrado (`Ctrl+1`) y wipe (`Ctrl+2`).
-- **Emojis (`;`):** categorías, búsqueda traducida, tonos de piel y recientes.
-- **Ventanas (`@` / `w:`):** buscador y conmutador en vivo de ventanas abiertas en Hyprland (enfocar, cerrar o mover al workspace actual).
-- **Archivos (`~` / `/`):** explorador y buscador rápido de archivos desde `~` o `/` (autocompletado de carpetas con `Tab` y búsqueda recursiva agregando un espacio tras la ruta).
+No usa variables `CUSTOM_*`. Es el lanzador residente principal de CripertoShell, configurable desde Ajustes (`AppService` / `AppLauncherManager.qml`), con modos integrados:
+- **Aplicaciones:** búsqueda por tokens sobre `.desktop` con resaltado opcional, **Frecency** y lista de recientes al abrir vacío (o listado alfabético completo con espacio `" "`), **Focus or Launch** opcional (indicador izquierdo sin desalinear iconos; `Enter` enfoca ventana existente y `Shift+Enter` abre nueva instancia), acciones `.desktop` y acciones rápidas opcionales (`←`/`→`, off por defecto), **calculadora (`qalc`)** (`auto` o solo `=`, posición arriba/abajo e historial reciente con `=`) y **bangs (`!`)** de URL o comando local con autocompletado (`Tab`/`Enter`).
+- **Portapapeles (`:`):** historial `cliphist` precargado con pines persistentes (`Tab` / `Ctrl+P`, sobreviven a `Ctrl+2`), swatches de color CSS, preview flotante de imágenes, texto largo y color, borrado (`Ctrl+1`), vaciado (`Ctrl+2`) y pegado directo opcional con `wtype` (`clipboard_direct_paste` o `Shift+Enter`).
+- **Emojis (`;`):** categorías (`Tab`/`Shift+Tab`), búsqueda traducida, recientes y selector de tono de piel (`←`/`→` o rueda horizontal).
+- **Ventanas (`@` / `w:`):** buscador y conmutador en vivo de ventanas activas en Hyprland sincronizado con `OverviewState.clientsByAddr` (filtra ventanas ya cerradas, no mapeadas o sin workspace válido), mostrando título, app y workspace/monitor (`Enter` enfocar, `Ctrl+1` cerrar, `Ctrl+2` traer al workspace actual).
+- **Archivos (`~` / `/`):** explorador/buscador nativo desde `~` o `/` con filas compactas sin subtítulo repetitivo al navegar carpetas (`_itemH = 48 px`), vista de dos líneas con ruta padre al buscar recursivamente tras un espacio (`fd`/`find`), navegación directa in-place con `Enter`, apertura en gestor del sistema con `Shift+Enter`, autocompletado (`Tab`), borrado por segmento de carpeta con `Backspace` (ej. `~/Descargas/localsend/` → `~/Descargas/`), subida de nivel (`Shift+Tab` / `Alt+←`), copia de ruta (`Ctrl+1`) y preview flotante al hacer hover sobre imágenes compatibles (`.png`, `.jpg`, `.svg`, `.webp`, `.gif`, `.avif`, `.jxl`, etc.).
+- **Comportamiento UI compartido:** desplazamiento automático del placeholder en submodos detrás del prefijo y cursor (`:` / `;` / `@` / `w:`), estado vacío estable sin parpadeo ni rebotes de altura al escribir, y atajos numéricos `Alt+1..9, 0` (con badges opcionales animados por `SpringAnimation`, off por defecto).
 
 Triggers IPC en [`shell.qml`](../../shell.qml) / [`ShellIpcRouter.qml`](../../ShellIpcRouter.qml):
 
@@ -482,4 +483,5 @@ qs -c CripertoShell ipc call panel launcher
 qs -c CripertoShell ipc call panel clipboard
 qs -c CripertoShell ipc call panel emoji
 qs -c CripertoShell ipc call panel windows
+qs -c CripertoShell ipc call panel files
 ```
