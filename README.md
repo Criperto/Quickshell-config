@@ -42,7 +42,7 @@ Este repositorio guarda la configuración del shell de escritorio **CripertoShel
 | **General (todos los modos)** | `↑` / `↓` / `Ctrl+N` / `Ctrl+J` / `Ctrl+P` / `Ctrl+K` | Navegar resultados (o historial en `CUSTOM_FORMAT=f` con historial). |
 | | `PageUp` / `PageDown` / `Home` / `End` | Saltar página o ir al inicio/fin de la lista. |
 | | `Ctrl+W` / `Ctrl+U` / `Ctrl+A` / `Ctrl+E` | Edición rápida Readline (borrar palabra, borrar línea, inicio/fin de texto). |
-| | `Alt` + `1`..`9`, `0` | Lanzar directo el ítem visible 1..10 (mantener `Alt` muestra los índices). |
+| | `Alt` + `1`..`9`, `0` | Lanzar directo el ítem visible 1..10 (indicadores numéricos opcionales en Ajustes). |
 | | `Escape` / clic fuera | Cerrar el lanzador. |
 | **Apps** | `Espacio` (input vacío) | Listar todas las aplicaciones ordenadas alfabéticamente. |
 | | `Enter` | Lanzar app (o enfocar ventana existente si *Focus or Launch* está activo). |
@@ -123,7 +123,7 @@ This repository hosts the **CripertoShell** desktop shell built on **Quickshell 
 | **General (all modes)** | `↑` / `↓` / `Ctrl+N` / `Ctrl+J` / `Ctrl+P` / `Ctrl+K` | Navigate results (or command history in `CUSTOM_FORMAT=f` with history file). |
 | | `PageUp` / `PageDown` / `Home` / `End` | Page up/down or jump to first/last item. |
 | | `Ctrl+W` / `Ctrl+U` / `Ctrl+A` / `Ctrl+E` | Readline input editing (delete word, delete before cursor, start/end of line). |
-| | `Alt` + `1`..`9`, `0` | Launch visible item 1..10 directly (hold `Alt` to display slot badges). |
+| | `Alt` + `1`..`9`, `0` | Launch visible item 1..10 directly (optional slot badges can be enabled in Settings). |
 | | `Escape` / click outside | Close launcher. |
 | **Apps** | `Space` (empty query) | List all applications alphabetically. |
 | | `Enter` | Launch app (or focus existing window if *Focus or Launch* is enabled). |

@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "Permettre de déplier les actions du bureau et de lancer sur le GPU dédié",
         "enable_alt_number_shortcuts": "Activer les raccourcis Alt+1..9",
         "enable_alt_number_shortcuts_comment": "Lancer directement les résultats visibles avec Alt+1 à Alt+9",
+        "show_alt_number_badges": "Afficher les badges Alt+1..9",
+        "show_alt_number_badges_comment": "Afficher les numéros de raccourci dans l'interface en maintenant la touche Alt",
         "max_visible_results": "Résultats visibles max.",
         "max_visible_results_comment": "Nombre maximal de lignes visibles avant défilement",
         "highlight_matches": "Surligner les correspondances",

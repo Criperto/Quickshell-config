@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "데스크톱 동작 확장 및 외장 GPU 실행을 허용합니다",
         "enable_alt_number_shortcuts": "Alt+1..9 단축키 활성화",
         "enable_alt_number_shortcuts_comment": "Alt+1부터 Alt+9까지 눌러 보이는 결과를 바로 실행합니다",
+        "show_alt_number_badges": "Alt+1..9 배지 표시",
+        "show_alt_number_badges_comment": "Alt 키를 누르고 있는 동안 목록 행에 숫자 단축키 배지를 표시합니다",
         "max_visible_results": "최대 표시 결과 수",
         "max_visible_results_comment": "스크롤 전 한 번에 표시할 최대 행 수",
         "highlight_matches": "일치하는 문자 강조",

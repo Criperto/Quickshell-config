@@ -2754,6 +2754,7 @@ Scope {
 
     function _showAltBadge(slotOffset) {
         return AppService.enable_alt_number_shortcuts
+            && AppService.show_alt_number_badges
             && Boolean(root.shell && root.shell.altHeld)
             && slotOffset >= 0
             && slotOffset < root._maxVisible;
@@ -3662,23 +3663,12 @@ Scope {
                     }
 
                     // Alt+1..0 badge (clipboard mode)
-                    Rectangle {
-                        visible: root.clipMode && root._showAltBadge(rowDelegate.slotOffset)
-                        Layout.alignment: Qt.AlignVCenter
-                        width: 20; height: 20; radius: 5
-                        color: (isSel && root.effectiveHighContrast)
-                            ? Qt.rgba(Theme.textOn(Theme.accent).r, Theme.textOn(Theme.accent).g, Theme.textOn(Theme.accent).b, 0.22)
-                            : Theme.tint(Theme.text, 0.12)
-                        border.width: 1
-                        border.color: (isSel && root.effectiveHighContrast)
-                            ? Qt.rgba(Theme.textOn(Theme.accent).r, Theme.textOn(Theme.accent).g, Theme.textOn(Theme.accent).b, 0.35)
-                            : Theme.tint(Theme.text, 0.18)
-                        Text {
-                            anchors.centerIn: parent
-                            text: rowDelegate.slotOffset === 9 ? "0" : String(rowDelegate.slotOffset + 1)
-                            color: (isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : Theme.text
-                            font { pixelSize: Theme.fontSizeCaption; family: Theme.fontFamilyMonospace; bold: true }
-                        }
+                    LauncherAltBadge {
+                        active: root.clipMode && root._showAltBadge(rowDelegate.slotOffset)
+                        slotOffset: rowDelegate.slotOffset
+                        isSelected: rowDelegate.isSel
+                        highContrast: root.effectiveHighContrast
+                        rowSpacing: 10
                     }
 
                     Item {
@@ -4309,26 +4299,12 @@ Scope {
                     }
 
                     // Alt+1..0 number shortcut badge
-                    Rectangle {
-                        visible: !root.clipMode && root._showAltBadge(rowDelegate.slotOffset)
-                        Layout.alignment: Qt.AlignVCenter
-                        width: 20
-                        height: 20
-                        radius: 5
-                        color: (isSel && root.effectiveHighContrast)
-                            ? Qt.rgba(Theme.textOn(Theme.accent).r, Theme.textOn(Theme.accent).g, Theme.textOn(Theme.accent).b, 0.22)
-                            : Theme.tint(Theme.text, 0.12)
-                        border.width: 1
-                        border.color: (isSel && root.effectiveHighContrast)
-                            ? Qt.rgba(Theme.textOn(Theme.accent).r, Theme.textOn(Theme.accent).g, Theme.textOn(Theme.accent).b, 0.35)
-                            : Theme.tint(Theme.text, 0.18)
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: rowDelegate.slotOffset === 9 ? "0" : String(rowDelegate.slotOffset + 1)
-                            color: (isSel && root.effectiveHighContrast) ? Theme.textOn(Theme.accent) : Theme.text
-                            font { pixelSize: Theme.fontSizeCaption; family: Theme.fontFamilyMonospace; bold: true }
-                        }
+                    LauncherAltBadge {
+                        active: !root.clipMode && root._showAltBadge(rowDelegate.slotOffset)
+                        slotOffset: rowDelegate.slotOffset
+                        isSelected: rowDelegate.isSel
+                        highContrast: root.effectiveHighContrast
+                        rowSpacing: 12
                     }
                 }
 

@@ -348,6 +348,8 @@
     "enable_app_quick_actions_comment": "",
     "enable_alt_number_shortcuts": "",
     "enable_alt_number_shortcuts_comment": "",
+    "show_alt_number_badges": "",
+    "show_alt_number_badges_comment": "",
     "max_visible_results": "",
     "max_visible_results_comment": "",
     "highlight_matches": "",
