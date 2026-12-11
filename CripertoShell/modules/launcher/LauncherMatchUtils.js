@@ -519,8 +519,8 @@ var _FILE_EXT_ICONS = {
     "png": "image.svg", "jpg": "image.svg", "jpeg": "image.svg", "gif": "image.svg",
     "webp": "image.svg", "svg": "image.svg", "bmp": "image.svg", "ico": "image.svg",
     "avif": "image.svg", "heic": "image.svg", "heif": "image.svg", "tiff": "image.svg",
-    "tif": "image.svg", "jxl": "image.svg", "raw": "image.svg", "psd": "image.svg",
-    "xcf": "image.svg", "kra": "image.svg",
+    "tif": "image.svg", "jxl": "image.svg", "svgz": "image.svg", "qoi": "image.svg",
+    "raw": "image.svg", "psd": "image.svg", "xcf": "image.svg", "kra": "image.svg",
     // Video
     "mp4": "movie.svg", "mkv": "movie.svg", "webm": "movie.svg", "avi": "movie.svg",
     "mov": "movie.svg", "wmv": "movie.svg", "flv": "movie.svg", "m4v": "movie.svg",
@@ -608,4 +608,28 @@ function shortenHomePath(absPath, homeDir) {
     if (p === h) return "~";
     if (p.indexOf(h + "/") === 0) return "~" + p.slice(h.length);
     return p;
+}
+
+var _PREVIEWABLE_IMAGE_EXTS = {
+    "png": true, "jpg": true, "jpeg": true, "jpe": true, "jfif": true,
+    "gif": true, "webp": true, "svg": true, "svgz": true,
+    "bmp": true, "ico": true, "icns": true, "cur": true,
+    "avif": true, "heic": true, "heif": true, "jxl": true, "jp2": true, "jxr": true,
+    "tga": true, "tif": true, "tiff": true, "wbmp": true, "qoi": true,
+    "xbm": true, "xpm": true, "ppm": true, "pgm": true, "pbm": true,
+    "exr": true, "hdr": true, "psd": true, "xcf": true, "kra": true, "dds": true, "pcx": true
+};
+
+/**
+ * Returns true if the filename/path has a Qt/Quickshell-supported image extension.
+ * @param {string} nameOrPath
+ * @returns {boolean}
+ */
+function isImageFileName(nameOrPath) {
+    if (!nameOrPath || typeof nameOrPath !== "string") return false;
+    var slash = nameOrPath.lastIndexOf("/");
+    var base = (slash >= 0 ? nameOrPath.slice(slash + 1) : nameOrPath).toLowerCase();
+    var dot = base.lastIndexOf(".");
+    if (dot <= 0 || dot >= base.length - 1) return false;
+    return Boolean(_PREVIEWABLE_IMAGE_EXTS[base.slice(dot + 1)]);
 }

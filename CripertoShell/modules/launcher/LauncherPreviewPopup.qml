@@ -29,7 +29,10 @@ Rectangle {
         || ((mode === "text" || mode === "richtext") && textContent !== "")
         || (mode === "color" && !Qt.colorEqual(swatchColor, "transparent"))
 
-    readonly property bool _shouldShow: Boolean(shell && shell.windowVisible && active && ready && hasContent)
+    readonly property bool _shouldShow: Boolean(
+        shell && shell.windowVisible && active && ready && hasContent
+        && (mode !== "image" || previewImg.status !== Image.Error)
+    )
     readonly property bool _animEnabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
     width: previewWidth

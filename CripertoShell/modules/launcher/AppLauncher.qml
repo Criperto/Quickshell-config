@@ -653,6 +653,7 @@ Scope {
     // ── Estado File Search ────────────────────────────────────────────────────
     property var    fileFilteredItems: []
     property int    fileSelectedIndex: 0
+    property int    fileHoveredIndex: -1
     property string _activeFileHighlightQuery: ""
     property bool   _fileIsRecursive: false
     property string _fileListCacheDir: ""
@@ -727,6 +728,7 @@ Scope {
         if (filtered.length > maxRes) filtered = filtered.slice(0, maxRes);
         root._activeFileHighlightQuery = namePrefix || "";
         root._fileIsRecursive = false;
+        root.fileHoveredIndex = -1;
         root.fileFilteredItems = filtered;
         root.fileSelectedIndex = 0;
         root.fileFilteredItemsChanged();
@@ -751,6 +753,7 @@ Scope {
         }
 
         fileRecursiveDebounce.stop();
+        root._fileIsRecursive = false;
         root._fileSearchEpoch++;
         if (fileSearchProc.running) fileSearchProc.running = false;
         if (shell && root._ownsShell) shell.loading = false;
@@ -827,6 +830,49 @@ Scope {
         }
         Quickshell.execDetached(["wl-copy", "--", item.fullPath]);
         root.hide();
+    }
+
+    function _handleFileBackspace() {
+        if (!shell || !shell.searchInput) return false;
+        var inp = shell.searchInput;
+        var txt = inp.text || "";
+        if (inp.selectionStart !== inp.selectionEnd || inp.cursorPosition !== txt.length) {
+            return false;
+        }
+        if (txt === "~/" || txt === "~" || txt === "/") {
+            inp.text = "";
+            inp.cursorPosition = 0;
+            return true;
+        }
+        if (txt.endsWith("/") && txt.length > 1) {
+            var trimmed = txt.slice(0, -1);
+            var prevSlash = trimmed.lastIndexOf("/");
+            if (prevSlash >= 0) {
+                var nextPath = trimmed.slice(0, prevSlash + 1);
+                inp.text = nextPath;
+                inp.cursorPosition = nextPath.length;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function _encodeFileUrl(path) {
+        if (!path) return "";
+        return "file://" + encodeURI(String(path)).replace(/#/g, "%23").replace(/\?/g, "%3F");
+    }
+
+    readonly property var _activeFilePreviewItem: {
+        if (root.activeMode !== "files" || !root._ownsShell) return null;
+        var idx = root.fileHoveredIndex;
+        if (idx < 0 || idx >= root.fileFilteredItems.length) return null;
+        return root.fileFilteredItems[idx];
+    }
+
+    readonly property string filePreviewImagePath: {
+        var it = root._activeFilePreviewItem;
+        if (!it || it.isDir || !it.fullPath) return "";
+        return MatchUtils.isImageFileName(it.name || it.fullPath) ? it.fullPath : "";
     }
 
     Timer {
@@ -1014,6 +1060,7 @@ Scope {
             });
             root._activeFileHighlightQuery = fileSearchProc.searchTerm;
             root._fileIsRecursive = true;
+            root.fileHoveredIndex = -1;
             root.fileFilteredItems = res;
             root.fileSelectedIndex = 0;
             root.fileFilteredItemsChanged();
@@ -1253,6 +1300,7 @@ Scope {
 
         if (activeMode !== "files") {
             fileRecursiveDebounce.stop();
+            root.fileHoveredIndex = -1;
             root._fileListEpoch++;
             root._fileSearchEpoch++;
             if (fileListProc.running) fileListProc.running = false;
@@ -1260,6 +1308,7 @@ Scope {
             if (shell && root._ownsShell) shell.loading = false;
         } else {
             fileSelectedIndex = 0;
+            fileHoveredIndex = -1;
         }
 
         if (activeMode === "apps" && AppService.focus_or_launch) {
@@ -2001,6 +2050,7 @@ Scope {
         _activeClipQuery = "";
         _activeFileHighlightQuery = "";
         _fileIsRecursive = false;
+        fileHoveredIndex = -1;
         bodyFadeAnim.enabled = false;
         root._bodyOpacity = 1.0;
         bodyFadeAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
@@ -2633,7 +2683,7 @@ Scope {
         }
     }
     readonly property int _activeLen: root._activeModel ? root._activeModel.length : 0
-    readonly property int _activeRowH: (root.activeMode === "windows" || root.activeMode === "files")
+    readonly property int _activeRowH: (root.activeMode === "windows" || (root.activeMode === "files" && root._fileIsRecursive))
         ? root._twoLineH
         : (root.clipMode ? root.clipRowH : root._itemH)
     readonly property string _searchTrimmed: (root.shell && root.shell.searchInput) ? root.shell.searchInput.text.trim() : ""
@@ -3086,6 +3136,13 @@ Scope {
         }
 
         function onKeyPressed(event) {
+            if (root.activeMode === "files" && event.key === Qt.Key_Backspace
+                    && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier))) {
+                if (root._handleFileBackspace()) {
+                    event.accepted = true;
+                    return;
+                }
+            }
             var hasCtrl = Boolean(event.modifiers & Qt.ControlModifier);
             if (hasCtrl && event.key === Qt.Key_1) {
                 if (root.clipMode) { root.clipDeleteSelected(); event.accepted = true; }
@@ -3362,6 +3419,7 @@ Scope {
                         root.winSelectedIndex = idx
                     } else if (root.activeMode === "files") {
                         root.fileSelectedIndex = idx
+                        root.fileHoveredIndex = idx
                     } else {
                         root.selectedIndex = idx
                         root.selectedActionIndex = 0
@@ -3379,6 +3437,7 @@ Scope {
                         root.winSelectedIndex = idx
                     } else if (root.activeMode === "files") {
                         root.fileSelectedIndex = idx
+                        root.fileHoveredIndex = idx
                     } else {
                         root.selectedIndex = idx
                         root.selectedActionIndex = 0
@@ -3447,6 +3506,9 @@ Scope {
                         if (root.clipMode) {
                             if (rowHov.hovered) root.clipHoveredIndex = index
                             else if (root.clipHoveredIndex === index) root.clipHoveredIndex = -1
+                        } else if (root.activeMode === "files") {
+                            if (rowHov.hovered) root.fileHoveredIndex = index
+                            else if (root.fileHoveredIndex === index) root.fileHoveredIndex = -1
                         }
                     }
                 }
@@ -3456,6 +3518,7 @@ Scope {
                     onPositionChanged: (mouse) => resultsList.handleItemHover(index, mouse, this)
                     onExited: {
                         if (root.clipMode && root.clipHoveredIndex === index) root.clipHoveredIndex = -1
+                        else if (root.activeMode === "files" && root.fileHoveredIndex === index) root.fileHoveredIndex = -1
                     }
                     onClicked: (mouse) => {
                         var isShift = Boolean(mouse.modifiers & Qt.ShiftModifier);
@@ -3873,7 +3936,7 @@ Scope {
                                 ? MatchUtils.highlightMatches(rawTitle, hlQuery, hlMode, hlTok, true, rowDelegate.hlAccentHex)
                                 : rawTitle
                             color: isSel ? root.selectionFgColor(Theme.accent) : Theme.text
-                            pixelSize: Theme.fontSizeSubheading
+                            pixelSize: (modelData && modelData.isFile && !root._fileIsRecursive) ? Theme.fontSizeTitle : Theme.fontSizeSubheading
                             active: isSel && root._windowVisible
                             pauseDuration: 1500
                             msPerPx: 12
@@ -3890,7 +3953,9 @@ Scope {
                                     return (an !== "" && an.toLowerCase() !== tt.toLowerCase()) ? an : "";
                                 }
                                 if (modelData.isFile) {
-                                    return MatchUtils.shortenHomePath(modelData.parentPath || "", AppService.homeDir);
+                                    return root._fileIsRecursive
+                                        ? MatchUtils.shortenHomePath(modelData.parentPath || "", AppService.homeDir)
+                                        : "";
                                 }
                                 return "";
                             }
@@ -4275,18 +4340,24 @@ Scope {
 
     }
 
-    // Preview flotante unificado (solo modo clipboard: imagen / color / texto largo)
+    // Preview flotante unificado (clipboard: imagen / color / texto largo; files: imagen al hacer hover)
     LauncherPreviewPopup {
         id: previewPopup
         shell: root.shell
-        active: root._ownsShell && root.clipMode && root._activeLen > 0
-        ready: root._clipPreviewReady
-        mode: root.activePreviewMode
-        imageSource: root.activePreviewSource
-        textContent: root.activePreviewText
-        title: root.activePreviewTitle
-        subtitle: root.activePreviewSubtitle
-        swatchColor: root.activePreviewColor
+        active: root._ownsShell && root._activeLen > 0 && (
+            root.clipMode || (root.activeMode === "files" && root.filePreviewImagePath !== "")
+        )
+        ready: root.clipMode
+            ? root._clipPreviewReady
+            : (root.activeMode === "files" && Boolean(root.shell && root.shell.windowVisible && !root.shell.isClosing))
+        mode: root.activeMode === "files" ? "image" : root.activePreviewMode
+        imageSource: root.activeMode === "files"
+            ? (root.filePreviewImagePath !== "" ? root._encodeFileUrl(root.filePreviewImagePath) : "")
+            : root.activePreviewSource
+        textContent: root.activeMode === "files" ? "" : root.activePreviewText
+        title: root.activeMode === "files" ? "" : root.activePreviewTitle
+        subtitle: root.activeMode === "files" ? "" : root.activePreviewSubtitle
+        swatchColor: root.activeMode === "files" ? "transparent" : root.activePreviewColor
         position: _clipConf.previewPosition
         previewWidth: _clipConf.previewWidth
         previewHeight: _clipConf.previewHeight
