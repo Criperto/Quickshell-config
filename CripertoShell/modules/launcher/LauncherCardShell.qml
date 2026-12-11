@@ -735,8 +735,29 @@ Scope {
                         }
                     }
 
+                    TextMetrics {
+                        id: inputPrefixMetrics
+                        font: searchInput.font
+                        text: (root.showPlaceholder && !root.passwordMode && searchInput.text.length > 0)
+                            ? searchInput.text
+                            : ""
+                    }
+
+                    TextMetrics {
+                        id: inputSpaceMetrics
+                        font: searchInput.font
+                        text: " "
+                    }
+
+                    readonly property real placeholderPrefixPadding: (root.showPlaceholder && !root.passwordMode && searchInput.text.length > 0)
+                        ? Math.ceil(inputPrefixMetrics.advanceWidth) + Math.max(8, Math.ceil(inputSpaceMetrics.advanceWidth) + 3)
+                        : 0
+
                     Text {
+                        id: placeholderLabel
                         visible: root.showPlaceholder
+                        leftPadding: searchRow.placeholderPrefixPadding
+                        elide: Text.ElideRight
                         anchors {
                             left: searchIco.right
                             leftMargin: searchIco.hasIcon ? 13 : (root.showBackButton ? 10 : 20)

@@ -2038,6 +2038,7 @@ Scope {
             if (!root.clipMode) {
                 var stripped = root._stripActiveModePrefix(shell.searchInput.text);
                 shell.searchInput.text = ":" + stripped;
+                shell.searchInput.cursorPosition = shell.searchInput.text.length;
             } else {
                 // Si ya está en clipMode, refrescar novedades de cliphist en background
                 if (!clipListProc.running) clipListProc.running = true;
