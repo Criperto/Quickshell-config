@@ -81,6 +81,8 @@ const OPTIONAL_BINS: &[BinSpec] = &[
     BinSpec { bin: "iw", pkg: "iw", repo: "pacman", feature: "Wi-Fi signal diagnostics" },
     BinSpec { bin: "curl", pkg: "curl", repo: "pacman", feature: "Weather & online search" },
     BinSpec { bin: "cargo", pkg: "rust", repo: "pacman", feature: "Building qs-helper" },
+    BinSpec { bin: "fd", pkg: "fd", repo: "pacman", feature: "Fast file search in AppLauncher (~ /)" },
+    BinSpec { bin: "wtype", pkg: "wtype", repo: "pacman", feature: "Direct clipboard paste (Shift+Enter)" },
 ];
 
 const TERMINAL_CANDIDATES: &[&str] = &[

@@ -41,6 +41,16 @@ for arg in "$@"; do
         --print|--dmenu)
             export CUSTOM_PRINT=1
             ;;
+        --wait|--standalone)
+            ;;
+        -h|--help)
+            printf 'Uso: qs-custom-launcher [--wait] [--print] [--dmenu] [--standalone] [--close|--reload|--status]\n'
+            exit 0
+            ;;
+        *)
+            printf 'Error: opción desconocida '\''%s'\''\n' "$arg" >&2
+            exit 1
+            ;;
     esac
 done
 

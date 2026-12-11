@@ -32,7 +32,7 @@ ListView {
     }
 
     signal itemHovered(int index)
-    signal wheelSelectIndex(int index)
+    signal wheelSelectIndex(int index, int direction)
     signal horizontalWheel(real deltaX)
 
     clip: false
@@ -246,9 +246,9 @@ ListView {
                         if (newTarget !== oldTarget) {
                             root.targetContentY = newTarget
                             root.contentY = newTarget
-                            root.wheelSelectIndex(root.getItemIndexAt(newTarget + cursorY))
+                            root.wheelSelectIndex(root.getItemIndexAt(newTarget + cursorY), 1)
                         } else {
-                            root.wheelSelectIndex(Math.min(root.count - 1, curIdx + 1))
+                            root.wheelSelectIndex(Math.min(root.count - 1, curIdx + 1), 1)
                         }
                     } else {
                         var oldTargetUp = root.targetContentY
@@ -256,16 +256,16 @@ ListView {
                         if (newTargetUp !== oldTargetUp) {
                             root.targetContentY = newTargetUp
                             root.contentY = newTargetUp
-                            root.wheelSelectIndex(root.getItemIndexAt(newTargetUp + cursorY))
+                            root.wheelSelectIndex(root.getItemIndexAt(newTargetUp + cursorY), -1)
                         } else {
-                            root.wheelSelectIndex(Math.max(0, curIdx - 1))
+                            root.wheelSelectIndex(Math.max(0, curIdx - 1), -1)
                         }
                     }
                 } else {
                     if (wheel.angleDelta.y < 0) {
-                        root.wheelSelectIndex(curIdx >= root.count - 1 ? 0 : curIdx + 1)
+                        root.wheelSelectIndex(curIdx >= root.count - 1 ? 0 : curIdx + 1, 1)
                     } else {
-                        root.wheelSelectIndex(curIdx <= 0 ? root.count - 1 : curIdx - 1)
+                        root.wheelSelectIndex(curIdx <= 0 ? root.count - 1 : curIdx - 1, -1)
                     }
                 }
             } else if (wheel.angleDelta.x !== 0) {

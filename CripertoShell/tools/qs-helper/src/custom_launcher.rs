@@ -102,6 +102,16 @@ fn cleanup_temp_file(path: &Option<PathBuf>) {
     }
 }
 
+fn is_valid_custom_key(key: &str) -> bool {
+    let Some(suffix) = key.strip_prefix("CUSTOM_") else {
+        return false;
+    };
+    !suffix.is_empty()
+        && suffix
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
 fn has_non_empty_str(data: &Map<String, Value>, key: &str) -> bool {
     match data.get(key) {
         Some(Value::String(s)) => !s.trim().is_empty(),
@@ -113,7 +123,19 @@ fn should_read_stdin(stdin_is_terminal: bool, dmenu: bool, data: &Map<String, Va
     if stdin_is_terminal {
         return false;
     }
-    if data.contains_key("_stdinData") || data.contains_key("_stdinFile") {
+    if data.contains_key("_stdinData")
+        || data.contains_key("_stdinFile")
+        || has_non_empty_str(data, "CUSTOM_STDIN_FILE")
+    {
+        return false;
+    }
+    if !dmenu
+        && data
+            .get("CUSTOM_FORMAT")
+            .and_then(|v| v.as_str())
+            .map(|s| s.trim_start().starts_with('f'))
+            .unwrap_or(false)
+    {
         return false;
     }
     if dmenu {
@@ -301,9 +323,16 @@ fn parse_socket_response(resp: &str, wait: bool, print_output: bool) -> Option<S
         });
     }
 
-    if trimmed == "OK" || trimmed == "DONE" || (wait && trimmed.is_empty()) {
+    if trimmed == "OK" || trimmed == "DONE" {
         return Some(SocketOutcome {
             exit_code: 0,
+            stdout_output: None,
+        });
+    }
+
+    if wait && trimmed.is_empty() {
+        return Some(SocketOutcome {
+            exit_code: 1,
             stdout_output: None,
         });
     }
@@ -559,7 +588,14 @@ pub fn run(args: &[String]) {
 
     let mut data: Map<String, Value> = if let Some(raw) = opts.extra_json {
         match serde_json::from_str::<Value>(&raw) {
-            Ok(Value::Object(m)) => m,
+            Ok(Value::Object(m)) => m
+                .into_iter()
+                .filter(|(k, _)| {
+                    is_valid_custom_key(k)
+                        && k != "CUSTOM_STDIN_FILE"
+                        && k != "CUSTOM_PRINT"
+                })
+                .collect(),
             Ok(_) => {
                 eprintln!("Error: --json debe ser un objeto JSON");
                 process::exit(1);
@@ -574,7 +610,7 @@ pub fn run(args: &[String]) {
     };
 
     for (k, v) in env::vars() {
-        if k.starts_with("CUSTOM_")
+        if is_valid_custom_key(&k)
             && k != "CUSTOM_STDIN_FILE"
             && k != "CUSTOM_PRINT"
             && !data.contains_key(&k)
@@ -641,6 +677,9 @@ pub fn run(args: &[String]) {
 
         if let Some(resp) = send_socket_request(&payload, timeout) {
             if let Some(outcome) = parse_socket_response(&resp, wait, print_output) {
+                if wait {
+                    cleanup_temp_file(&created_temp_file);
+                }
                 if let Some(out) = outcome.stdout_output {
                     println!("{}", out);
                 }
@@ -789,11 +828,21 @@ mod tests {
         assert_eq!(legacy_done.stdout_output, None);
 
         let wait_empty = parse_socket_response("", true, true).unwrap();
-        assert_eq!(wait_empty.exit_code, 0);
+        assert_eq!(wait_empty.exit_code, 1);
         assert_eq!(wait_empty.stdout_output, None);
 
         assert_eq!(parse_socket_response("", false, false), None);
         assert_eq!(parse_socket_response("ERR", true, true), None);
+    }
+
+    #[test]
+    fn test_is_valid_custom_key_filters_injections() {
+        assert!(is_valid_custom_key("CUSTOM_LINES"));
+        assert!(is_valid_custom_key("CUSTOM_KEY_CUSTOM_1"));
+        assert!(!is_valid_custom_key("CUSTOM_"));
+        assert!(!is_valid_custom_key("LD_PRELOAD"));
+        assert!(!is_valid_custom_key("_stdinFile"));
+        assert!(!is_valid_custom_key("CUSTOM_BAD-KEY"));
     }
 
     #[test]
@@ -802,6 +851,11 @@ mod tests {
         assert!(!should_read_stdin(true, false, &data));
         assert!(!should_read_stdin(true, true, &data));
         assert!(should_read_stdin(false, false, &data));
+
+        data.insert("CUSTOM_FORMAT".to_string(), Value::String("f".to_string()));
+        assert!(!should_read_stdin(false, false, &data));
+        assert!(should_read_stdin(false, true, &data));
+        data.remove("CUSTOM_FORMAT");
 
         data.insert("CUSTOM_LIST_CMD".to_string(), Value::String("".to_string()));
         data.insert(

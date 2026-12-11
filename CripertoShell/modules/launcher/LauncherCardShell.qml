@@ -136,7 +136,7 @@ Scope {
     signal endPressed()
     signal shiftReturnPressed()
     signal altNumberPressed(int slot)
-    signal backPressed()
+    signal backPressed(bool fromEmptyBackspace)
 
     onHasFullscreenWindowChanged: {
         if (root._windowVisible && searchInput) {
@@ -269,6 +269,7 @@ Scope {
 
     function openShell(forceReopen) {
         var focused = resolveFocusedScreen();
+        if (!focused) return;
         if (root.active && root._isClosing) {
             root._isClosing = false;
             _closeAnimTimer.stop();
@@ -500,16 +501,19 @@ Scope {
         Item {
             id: pill
 
-            width: root.pillWidth
+            width: Math.min(root.pillWidth, Math.max(240, win.width - 16))
             height: card.height
             opacity: root.monitorOpacity * root._popOpacity
             scale: root._popScale
 
             anchors.horizontalCenter: parent.horizontalCenter
             y: {
-                if (root.pillAnchor === "top") return root.marginTop;
-                if (root.pillAnchor === "bottom") return Math.max(0, win._effectiveWinH - pill.height - root.marginBottom);
-                return Math.round((win._effectiveWinH - pill.height) / 2);
+                var maxY = Math.max(8, win._effectiveWinH - pill.height - 8);
+                var rawY;
+                if (root.pillAnchor === "top") rawY = root.marginTop;
+                else if (root.pillAnchor === "bottom") rawY = win._effectiveWinH - pill.height - root.marginBottom;
+                else rawY = Math.round((win._effectiveWinH - pill.height) / 2);
+                return Math.max(8, Math.min(maxY, rawY));
             }
 
             Behavior on width {
@@ -553,7 +557,11 @@ Scope {
                 id: card
 
                 readonly property int verticalGap: Math.round(win._effectiveWinH / 8)
-                readonly property int maxCardH: Math.max(200, win._effectiveWinH - 2 * verticalGap)
+                readonly property int maxCardH: {
+                    if (root.pillAnchor === "top") return Math.max(200, win._effectiveWinH - root.marginTop - 16);
+                    if (root.pillAnchor === "bottom") return Math.max(200, win._effectiveWinH - root.marginBottom - 16);
+                    return Math.max(200, win._effectiveWinH - 2 * verticalGap);
+                }
 
                 width: parent.width
                 height: Math.min(root.pillHeight + root.bodyHeight, maxCardH)
@@ -561,7 +569,7 @@ Scope {
                 color: Theme.elevatedSurface(Theme.surface, 0.07, -0.07, root.bgOpacity)
                 border.color: root.inputError
                     ? Theme.danger
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
+                    : Theme.tint(Theme.text, 0.13)
                 border.width: 1
 
                 Behavior on border.color {
@@ -658,7 +666,7 @@ Scope {
                             enabled: root.showBackButton
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.backPressed()
+                            onClicked: root.backPressed(false)
                         }
                     }
 
@@ -809,6 +817,7 @@ Scope {
                         }
 
                         clip: true
+                        maximumLength: root.passwordMode ? 512 : 4096
                         color: Theme.text
                         verticalAlignment: TextInput.AlignVCenter
                         selectByMouse: true
@@ -913,14 +922,14 @@ Scope {
                                     return;
                                 }
                                 if (event.key === Qt.Key_Left) {
-                                    root.backPressed();
+                                    root.backPressed(false);
                                     event.accepted = true;
                                     return;
                                 }
                             }
 
                             if (event.key === Qt.Key_Backspace && !hasCtrl && !hasAlt && !hasShift && !hasMeta && searchInput.text === "") {
-                                root.backPressed();
+                                root.backPressed(true);
                                 event.accepted = true;
                                 return;
                             }

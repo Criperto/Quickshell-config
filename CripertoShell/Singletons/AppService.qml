@@ -599,6 +599,7 @@ Singleton {
         command: ["true"]
         running: false
         onExited: {
+            if (root._destroyed) return
             root._processNextBangIcon()
             root.faviconVersion++
             root.bangsListChanged()
@@ -757,12 +758,15 @@ Singleton {
     }
 
     function getActions(appId) {
-        if (!appId) return []
-        if (root.appActions[appId]) return root.appActions[appId]
-        var idLower = appId.toLowerCase()
+        if (!appId || !root.appActions || typeof root.appActions !== "object") return []
+        var idStr = String(appId)
+        if (root.appActions[idStr]) return root.appActions[idStr]
+        var idLower = idStr.toLowerCase()
         if (idLower.endsWith(".desktop")) idLower = idLower.substring(0, idLower.length - 8)
         for (var key in root.appActions) {
-            if (key.toLowerCase() === idLower) return root.appActions[key]
+            var kLower = key.toLowerCase()
+            if (kLower.endsWith(".desktop")) kLower = kLower.substring(0, kLower.length - 8)
+            if (kLower === idLower) return root.appActions[key]
         }
         return []
     }
@@ -782,7 +786,7 @@ Singleton {
     function _flushAtomicDetached(filePath, payload) {
         if (!filePath) return
         var text = String(payload || "")
-        if (text.length <= 65536) {
+        if (text.length <= 16384) {
             Quickshell.execDetached([
                 "/bin/sh", "-c",
                 "mkdir -p \"$(dirname \"$2\")\" && tmp=\"$2.tmp.$$\" && printf '%s' \"$1\" > \"$tmp\" && mv -f \"$tmp\" \"$2\"",
@@ -790,8 +794,8 @@ Singleton {
             ])
         } else {
             var chunks = []
-            for (var i = 0; i < text.length; i += 65536) {
-                chunks.push(text.slice(i, i + 65536))
+            for (var i = 0; i < text.length; i += 16384) {
+                chunks.push(text.slice(i, i + 16384))
             }
             Quickshell.execDetached([
                 "/bin/sh", "-c",
@@ -942,7 +946,6 @@ Singleton {
             count: prevCount + 1
         }
         root._frecencyDirty = true
-        root._frecencyCleared = false
         root.appFrecency = map
         root.frecencyVersion++
         _scheduleFrecencySave()
@@ -1234,44 +1237,45 @@ Singleton {
     }
 
     function launchAction(appId, actionIndex) {
-        markLaunching(appId, appById(appId))
         var uiActions = getActions(appId)
         if (!uiActions || actionIndex < 0 || actionIndex >= uiActions.length) return
         var uiAction = uiActions[actionIndex]
         if (!uiAction || !uiAction.id) return
-        recordAppLaunch(appId)
 
         var app = appById(appId)
-        if (app && app.isVirtual && typeof uiAction.execute === "function") {
+        if (app && app.isVirtual) {
+            if (typeof uiAction.execute !== "function") return
+            markLaunching(appId, app)
+            recordAppLaunch(appId)
             uiAction.execute()
             return
         }
 
-        if (root.isHyprland) {
-            if (uiAction.exec) {
-                var cleanCmd = uiAction.exec.replace(/%[fFuUiIckK]/g, "").trim()
-                if (cleanCmd) {
-                    Hyprland.dispatch(_luaExecDispatch(_wrapUwsmShell(cleanCmd)))
-                    return
-                }
+        var cleanCmd = uiAction.exec ? String(uiAction.exec).replace(/%[fFuUiIckK]/g, "").trim() : ""
+        var nativeActions = (app && app.actions) ? app.actions : []
+        var matchedNative = null
+        for (var i = 0; i < nativeActions.length; i++) {
+            if (nativeActions[i] && nativeActions[i].id === uiAction.id) {
+                matchedNative = nativeActions[i]
+                break
             }
         }
+        if (!cleanCmd && (!matchedNative || typeof matchedNative.execute !== "function")) return
 
-        var app = appById(appId)
-        if (app) {
-            var nativeActions = app.actions
-            for (var i = 0; i < nativeActions.length; i++) {
-                if (nativeActions[i].id === uiAction.id) {
-                    nativeActions[i].execute()
-                    return
-                }
-            }
+        markLaunching(appId, app)
+        recordAppLaunch(appId)
+
+        if (root.isHyprland && cleanCmd) {
+            Hyprland.dispatch(_luaExecDispatch(_wrapUwsmShell(cleanCmd)))
+            return
         }
 
-        if (!uiAction.exec) return
-        var cleanCmd = uiAction.exec.replace(/%[fFuUiIckK]/g, "").trim()
-        if (!cleanCmd) return
-        _doLaunchShell(cleanCmd)
+        if (matchedNative && typeof matchedNative.execute === "function") {
+            matchedNative.execute()
+            return
+        }
+
+        if (cleanCmd) _doLaunchShell(cleanCmd)
     }
 
     // Expande un valor Icon= de .desktop a candidatos ordenados.
@@ -2519,12 +2523,15 @@ Singleton {
         faviconRefreshTimer.stop()
         xdgRefreshTimer.stop()
 
-        var flushFrecency = root._frecencySavePending || frecencySaveTimer.running || frecencyWriterProc.pendingPayload !== ""
+        _bangIconQueue = []
+        _bangIconBusy = false
+
+        var flushFrecency = root._frecencySavePending || frecencySaveTimer.running || frecencyWriterProc.pendingPayload !== "" || frecencyWriterProc.running
         root._frecencySavePending = false
         frecencySaveTimer.stop()
         frecencyWriterProc.pendingPayload = ""
 
-        var flushPins = root._clipboardPinsSavePending || clipboardPinsSaveTimer.running || clipboardPinsWriterProc.pendingPayload !== ""
+        var flushPins = root._clipboardPinsSavePending || clipboardPinsSaveTimer.running || clipboardPinsWriterProc.pendingPayload !== "" || clipboardPinsWriterProc.running
         root._clipboardPinsSavePending = false
         clipboardPinsSaveTimer.stop()
         clipboardPinsWriterProc.pendingPayload = ""
