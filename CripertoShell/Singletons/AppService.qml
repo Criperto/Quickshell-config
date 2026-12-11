@@ -326,7 +326,7 @@ Singleton {
         { key: "focus_or_launch",     type: "bool", default: false,
           label: I18n.t("config.applauncher.focus_or_launch", "Focus existing window if running"),
           comment: I18n.t("config.applauncher.focus_or_launch_comment", "Focus an already running window instead of launching a new instance") },
-        { key: "enable_app_quick_actions", type: "bool", default: true,
+        { key: "enable_app_quick_actions", type: "bool", default: false,
           label: I18n.t("config.applauncher.enable_app_quick_actions", "Enable app quick actions"),
           comment: I18n.t("config.applauncher.enable_app_quick_actions_comment", "Allow expanding desktop actions and launching on discrete GPU") },
         { key: "enable_alt_number_shortcuts", type: "bool", default: true,
@@ -466,7 +466,7 @@ Singleton {
     property bool   show_recent_apps_on_empty: false
     property int    recent_apps_count:   6
     property bool   focus_or_launch:     false
-    property bool   enable_app_quick_actions: true
+    property bool   enable_app_quick_actions: false
     property bool   enable_alt_number_shortcuts: true
     property int    max_visible_results: 8
     property bool   highlight_matches:   true
