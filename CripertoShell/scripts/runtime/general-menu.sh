@@ -112,14 +112,82 @@ refresh_or_run() {
     exec qs -p "$QS_LAUNCHER"
 }
 
+reset_custom_env() {
+    local v
+    for v in $(compgen -e CUSTOM_ 2>/dev/null); do
+        unset "$v"
+    done
+    export CUSTOM_EXEC_SEARCH_CMD=""
+    export CUSTOM_LIST_CMD=""
+    export CUSTOM_EXEC_CMD=""
+    export CUSTOM_PREVIEW_CMD=""
+    export CUSTOM_PREVIEW_POS=""
+    export CUSTOM_PREVIEW_WIDTH=""
+    export CUSTOM_PREVIEW_HEIGHT=""
+    export CUSTOM_PREVIEW_DEBOUNCE_MS=""
+    export CUSTOM_PREVIEW_MODE=""
+    export CUSTOM_BACK_CMD=""
+    export CUSTOM_BACK_ON_EMPTY_BACKSPACE=0
+    export CUSTOM_HINTS=""
+    export CUSTOM_JSON_ROWS=0
+    export CUSTOM_DEBOUNCE_MS=0
+    export CUSTOM_ICONS_COLORIZE=""
+    export CUSTOM_ICONS_IN_ROWS=0
+    export CUSTOM_IMAGES_IN_ROWS=0
+    export CUSTOM_MESG=""
+    export CUSTOM_INITIAL_QUERY=""
+    export CUSTOM_TOKENIZE=0
+    export CUSTOM_MULTI_SELECT=0
+    export CUSTOM_MARKUP=0
+    export CUSTOM_NO_MATCH_EXEC=0
+    export CUSTOM_AUTO_SELECT=0
+    export CUSTOM_CLOSE_ON_EXEC=1
+    export CUSTOM_KEY_CUSTOM_1=""
+    export CUSTOM_KEY_CUSTOM_2=""
+}
+
+_build_hints_main() {
+    local lbl_select
+    lbl_select="$(qs_t "launcher.general_menu.select_hint")"
+    jq -cn --arg sel "$lbl_select" \
+        '[{"key":"Enter","label":$sel,"actionId":"select"}]'
+}
+
+_build_hints_submenu() {
+    local lbl_select lbl_back
+    lbl_select="$(qs_t "launcher.general_menu.select_hint")"
+    lbl_back="$(qs_t "launcher.general_menu.back")"
+    jq -cn --arg sel "$lbl_select" --arg back "$lbl_back" \
+        '[{"key":"Enter","label":$sel,"actionId":"select"},{"key":"Alt+←","label":$back,"actionId":"back","icon":"chevron-left.svg"}]'
+}
+
+_tsv_to_pkg_json() {
+    local icon="$1"
+    local icon_color="${2:-}"
+    jq -Rc --arg icon "$icon" --arg iconColor "$icon_color" '
+        split("\t") |
+        select(length >= 1 and .[0] != "") |
+        {
+            icon: $icon,
+            iconColor: $iconColor,
+            display: (.[0] // ""),
+            subtitle: (.[1] // ""),
+            badge: (.[2] // ""),
+            value: (if (.[3] // "") != "" then .[3] else (.[0] // "") end)
+        }
+    '
+}
+
 # Menú Principal
 
 show_main() {
+    reset_custom_env
     export CUSTOM_ICON="settings.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.placeholder_main")"
     export CUSTOM_LINES=12
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_HINTS="$(_build_hints_main)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_main"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_main"
     refresh_or_run
@@ -190,11 +258,14 @@ exec_main() {
 # Submenú: Paquetes
 
 show_packages() {
+    reset_custom_env
     export CUSTOM_ICON="download.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.packages")"
     export CUSTOM_LINES=6
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_main"
+    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_packages"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_packages"
     refresh_or_run
@@ -233,6 +304,7 @@ exec_packages() {
 
 show_pm_actions() {
     local pm="$1"
+    reset_custom_env
     export CUSTOM_ICON="download.svg"
 
     local pm_title
@@ -247,8 +319,10 @@ show_pm_actions() {
     export CUSTOM_LINES=6
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
-    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_pm_actions $pm"
-    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_pm_actions $pm"
+    export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_packages"
+    export CUSTOM_HINTS="$(_build_hints_submenu)"
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_pm_actions $(printf %q "$pm")"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_pm_actions $(printf %q "$pm")"
     refresh_or_run
 }
 
@@ -301,22 +375,30 @@ exec_pm_actions() {
 # Submenú: Búsqueda de Paquetes (Instalación)
 
 # Construye (o refresca) el índice local de flatpak en background.
-# El archivo TSV tiene columnas: application\tname\tversion
+# El archivo TSV tiene columnas: application\tname\tversion\tdescription
 flatpak_ensure_cache() {
     local force="${1:-}"
-    # Reconstruir si: no existe, tiene más de 60 min, o se pide force
+    local need_rebuild=0
+    # Reconstruir si: no existe, tiene más de 60 min, tiene formato viejo (<4 cols), o se pide force
     if [ "$force" = "force" ] || [ ! -f "$FLATPAK_CACHE" ] || \
        [ -n "$(find "$FLATPAK_CACHE" -mmin +60 2>/dev/null)" ]; then
+        need_rebuild=1
+    elif [ "$(awk -F'\t' 'NR==1{print NF; exit}' "$FLATPAK_CACHE" 2>/dev/null || echo 0)" -lt 4 ]; then
+        need_rebuild=1
+    fi
+
+    if [ "$need_rebuild" -eq 1 ]; then
         _log IPC "Reconstruyendo índice de Flatpak en segundo plano..."
-        flatpak remote-ls --cached --app --system --columns=application,name,version \
-            2>/dev/null > "${FLATPAK_CACHE}.tmp" && \
+        flatpak remote-ls --cached --app --system --columns=application,name,version,description \
+            </dev/null 2>/dev/null > "${FLATPAK_CACHE}.tmp" && \
             mv "${FLATPAK_CACHE}.tmp" "$FLATPAK_CACHE"
-        _log TIMING "Flatpak index: $(wc -l < "$FLATPAK_CACHE") apps"
+        _log TIMING "Flatpak index: $(wc -l < "$FLATPAK_CACHE" 2>/dev/null || echo 0) apps"
     fi
 }
 
 show_install_search() {
     local pm="$1"
+    reset_custom_env
     local pm_title
     case "$pm" in
         pacman) pm_title="Pacman" ;;
@@ -330,7 +412,7 @@ show_install_search() {
 
     # Para flatpak, precalentar el índice en segundo plano al abrir el submenú
     if [ "$pm" = "flatpak" ]; then
-        flatpak_ensure_cache &
+        flatpak_ensure_cache >/dev/null 2>&1 </dev/null &
     fi
 
     export CUSTOM_ICON="search.svg"
@@ -338,67 +420,108 @@ show_install_search() {
     export CUSTOM_LINES=8
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
-    export CUSTOM_EXEC_SEARCH_CMD="bash $(printf %q "$SCRIPT") search_packages $pm \"\$1\""
-    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_install $pm"
+    export CUSTOM_JSON_ROWS=1
+    export CUSTOM_DEBOUNCE_MS=180
+    export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_pm_actions $(printf %q "$pm")"
+    export CUSTOM_HINTS="$(_build_hints_submenu)"
+    export CUSTOM_PREVIEW_CMD="bash $(printf %q "$SCRIPT") preview_pkg $(printf %q "$pm") \"\$1\""
+    export CUSTOM_PREVIEW_POS="right"
+    export CUSTOM_PREVIEW_WIDTH=380
+    export CUSTOM_PREVIEW_HEIGHT=260
+    export CUSTOM_PREVIEW_DEBOUNCE_MS=150
+    export CUSTOM_EXEC_SEARCH_CMD="bash $(printf %q "$SCRIPT") search_packages $(printf %q "$pm") \"\$1\""
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_install $(printf %q "$pm")"
     refresh_or_run
 }
 
 search_packages() {
     local pm="$1"
     local query="$2"
-    if [ -z "$query" ]; then
-        echo "search.svg|||$(qs_t "launcher.general_menu.empty_search")|||empty"
-        echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||empty"
+    if [ -z "${query//[[:space:]]/}" ]; then
+        jq -cn --arg icon "search.svg" --arg display "$(qs_t "launcher.general_menu.empty_search")" \
+            '{icon: $icon, display: $display, value: "empty", nonselectable: true}'
+        jq -cn --arg icon "chevron-left.svg" --arg display "$(qs_t "launcher.general_menu.back")" \
+            '{icon: $icon, display: $display, value: "back_pm_actions"}'
         return
     fi
 
     local _score_awk='
-    /^[a-zA-Z0-9_\-]/ {
-        pkgname = $1; sub(/^.*\//, "", pkgname)
+    /^[a-zA-Z0-9_.-]+\// {
+        repo_pkg = $1
+        repo = repo_pkg; sub(/\/.*$/, "", repo)
+        pkgname = repo_pkg; sub(/^.*\//, "", pkgname)
         ver_status = ""
         for (i=2; i<=NF; i++) ver_status = ver_status (i>2 ? " " : "") $i
-        getline
+        desc = ""
+        if ((getline desc) > 0) {
+            sub(/^[ \t]+/, "", desc)
+        }
         if (seen[pkgname]++) next
         pn = tolower(pkgname); q = tolower(Q)
         score = 10
         if (pn == q)              score = 100
         else if (index(pn,q)==1)  score = 80
         else if (index(pn,q)>0)   score = 60
-        printf "%03d\tdownload.svg|||%s (%s)|||%s\n", score, pkgname, ver_status, pkgname
+        badge = (repo != "" ? repo " · " : "") ver_status
+        gsub(/[\t\r\n]+/, " ", desc)
+        gsub(/[\t\r\n]+/, " ", badge)
+        printf "%03d\t%s\t%s\t%s\n", score, pkgname, desc, badge
     }'
 
     case "$pm" in
         pacman)
-            pacman -Ss "$query" 2>/dev/null | awk -v Q="$query" "$_score_awk" | sort -rn | cut -f2- | head -n 50
+            pacman -Ss -- "$query" 2>/dev/null \
+                | awk -v Q="$query" "$_score_awk" \
+                | sort -rn | head -n 50 | cut -f2- \
+                | _tsv_to_pkg_json "download.svg" ""
             ;;
         yay|paru)
             # Buscar en repositorios oficiales y en AUR, deduplicar por nombre
-            (pacman -Ss "$query" 2>/dev/null; "$pm" -Ss --aur "$query" 2>/dev/null) | awk -v Q="$query" "$_score_awk" | sort -rn | cut -f2- | head -n 50
+            (pacman -Ss -- "$query" 2>/dev/null; "$pm" -Ss --aur -- "$query" 2>/dev/null) \
+                | awk -v Q="$query" "$_score_awk" \
+                | sort -rn | head -n 50 | cut -f2- \
+                | _tsv_to_pkg_json "download.svg" ""
             ;;
         flatpak)
-            # Usar cache local (TSV: application\tname\tversion) para búsqueda instantánea
-            # Si el cache no existe todavía, construirlo ahora (primera vez)
-            if [ ! -f "$FLATPAK_CACHE" ]; then
-                echo "search.svg|||$(qs_t "launcher.general_menu.building_flatpak")|||empty"
+            # Usar cache local (TSV: application\tname\tversion\tdescription) para búsqueda instantánea
+            # Si el cache no existe todavía (o tiene formato antiguo), reconstruirlo ahora
+            if [ ! -f "$FLATPAK_CACHE" ] || \
+               [ "$(awk -F'\t' 'NR==1{print NF; exit}' "$FLATPAK_CACHE" 2>/dev/null || echo 0)" -lt 4 ]; then
+                jq -cn --arg icon "search.svg" --arg display "$(qs_t "launcher.general_menu.building_flatpak")" \
+                    '{icon: $icon, display: $display, value: "empty", nonselectable: true}'
                 flatpak_ensure_cache
             fi
 
             if [ -f "$FLATPAK_CACHE" ]; then
-                grep -i "$query" "$FLATPAK_CACHE" 2>/dev/null | head -n 50 | \
-                awk -F'\t' '{
-                    id = $1; name = $2; ver = $3
+                awk -F'\t' -v Q="$query" '
+                BEGIN { q = tolower(Q) }
+                {
+                    if (index(tolower($0), q) == 0) next
+                    id = $1; name = $2; ver = $3; desc = $4
                     gsub(/^[ \t]+|[ \t]+$/, "", id)
                     gsub(/^[ \t]+|[ \t]+$/, "", name)
                     gsub(/^[ \t]+|[ \t]+$/, "", ver)
+                    gsub(/^[ \t]+|[ \t]+$/, "", desc)
+                    gsub(/[\t\r\n]+/, " ", desc)
                     # Excluir BaseApp, Locale y Debug que no son apps reales
-                    if (id != "" && id !~ /\.BaseApp$/ && id !~ /\.(Locale|Debug)$/) {
-                        print "download.svg|||" name " (" id ") [" ver "]|||" id
-                    }
-                }'
+                    if (id == "" || id ~ /\.BaseApp$/ || id ~ /\.(Locale|Debug)$/) next
+                    if (name == "") name = id
+                    sub_txt = (desc != "" ? desc : id)
+                    badge_txt = (ver != "" ? ver : "flatpak")
+                    nl = tolower(name); il = tolower(id)
+                    score = 10
+                    if (nl == q || il == q) score = 100
+                    else if (index(nl, q) == 1 || index(il, q) == 1) score = 80
+                    else if (index(nl, q) > 0 || index(il, q) > 0) score = 60
+                    printf "%03d\t%s\t%s\t%s\t%s\n", score, name, sub_txt, badge_txt, id
+                }' "$FLATPAK_CACHE" 2>/dev/null \
+                    | sort -rn | head -n 50 | cut -f2- \
+                    | _tsv_to_pkg_json "download.svg" ""
                 # Reconstruir el índice en background si tiene más de 60 min
-                flatpak_ensure_cache &
+                flatpak_ensure_cache >/dev/null 2>&1 </dev/null &
             else
-                echo "search.svg|||$(qs_t "launcher.general_menu.flatpak_error")|||empty"
+                jq -cn --arg icon "search.svg" --arg display "$(qs_t "launcher.general_menu.flatpak_error")" \
+                    '{icon: $icon, display: $display, value: "empty", nonselectable: true}'
             fi
             ;;
     esac
@@ -408,7 +531,7 @@ exec_install() {
     local pm="$1"
     local pkg
     read -r pkg
-    if [ -z "$pkg" ] || [ "$pkg" = "empty" ]; then
+    if [ -z "$pkg" ] || [ "$pkg" = "empty" ] || [ "$pkg" = "back_pm_actions" ]; then
         bash "$SCRIPT" show_pm_actions "$pm"
         return
     fi
@@ -426,6 +549,7 @@ exec_install() {
 show_remove_list() {
     local pm="$1"
     local action_type="$2"
+    reset_custom_env
     local pm_title
     case "$pm" in
         pacman) pm_title="Pacman" ;;
@@ -450,18 +574,28 @@ show_remove_list() {
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_ICONS_COLORIZE=1
+    export CUSTOM_JSON_ROWS=1
+    export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_pm_actions $(printf %q "$pm")"
+    export CUSTOM_HINTS="$(_build_hints_submenu)"
+    export CUSTOM_PREVIEW_CMD="bash $(printf %q "$SCRIPT") preview_pkg $(printf %q "$pm") \"\$1\""
+    export CUSTOM_PREVIEW_POS="right"
+    export CUSTOM_PREVIEW_WIDTH=380
+    export CUSTOM_PREVIEW_HEIGHT=260
+    export CUSTOM_PREVIEW_DEBOUNCE_MS=150
 
     if [ "$total_pkgs" -le 100 ]; then
         # Lista estática completa si es menor o igual a 100
+        export CUSTOM_DEBOUNCE_MS=0
         export CUSTOM_EXEC_SEARCH_CMD=""
-        export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_installed_full $pm"
+        export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_installed_full $(printf %q "$pm")"
     else
         # Búsqueda dinámica si es mayor a 100
+        export CUSTOM_DEBOUNCE_MS=180
         export CUSTOM_LIST_CMD=""
-        export CUSTOM_EXEC_SEARCH_CMD="bash $(printf %q "$SCRIPT") search_installed_dynamic $pm \"\$1\""
+        export CUSTOM_EXEC_SEARCH_CMD="bash $(printf %q "$SCRIPT") search_installed_dynamic $(printf %q "$pm") \"\$1\""
     fi
 
-    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_remove $pm $action_type"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_remove $(printf %q "$pm") $(printf %q "$action_type")"
     refresh_or_run
 }
 
@@ -469,67 +603,197 @@ list_installed_full() {
     local pm="$1"
     case "$pm" in
         pacman)
-            pacman -Q 2>/dev/null | awk '{print "delete.svg::#ff6b6b|||" $1 " (" $2 ")|||" $1}'
+            pacman -Qs '' 2>/dev/null | awk '
+            /^[a-zA-Z0-9_.-]+\// {
+                full_pkg = $1; sub(/^local\//, "", full_pkg)
+                ver = $0; sub(/^[^ ]+ /, "", ver)
+                desc = ""
+                if ((getline desc) > 0) sub(/^[ \t]+/, "", desc)
+                gsub(/[\t\r\n]+/, " ", desc)
+                gsub(/[\t\r\n]+/, " ", ver)
+                printf "%s\t%s\t%s\n", full_pkg, desc, ver
+            }' | _tsv_to_pkg_json "delete.svg" "#ff6b6b"
             ;;
         yay|paru)
-            pacman -Qm 2>/dev/null | awk '{print "delete.svg::#ff6b6b|||" $1 " (" $2 ")|||" $1}'
+            awk '
+            NR==FNR { foreign[$1] = $2; next }
+            /^[a-zA-Z0-9_.-]+\// {
+                full_pkg = $1; sub(/^local\//, "", full_pkg)
+                ver = $0; sub(/^[^ ]+ /, "", ver)
+                desc = ""
+                if ((getline desc) > 0) sub(/^[ \t]+/, "", desc)
+                if (full_pkg in foreign) {
+                    seen[full_pkg] = 1
+                    gsub(/[\t\r\n]+/, " ", desc)
+                    gsub(/[\t\r\n]+/, " ", ver)
+                    printf "%s\t%s\t%s\n", full_pkg, desc, ver
+                }
+            }
+            END {
+                for (p in foreign) {
+                    if (!(p in seen)) printf "%s\t\t%s\n", p, foreign[p]
+                }
+            }' <(pacman -Qm 2>/dev/null) <(pacman -Qs '' 2>/dev/null) \
+                | _tsv_to_pkg_json "delete.svg" "#ff6b6b"
             ;;
         flatpak)
-            flatpak list --app --columns=application,name,version 2>/dev/null | awk -F'\t' '{
-                id = $1; name = $2; ver = $3
+            flatpak list --app --columns=application,name,version,description 2>/dev/null | awk -F'\t' '{
+                id = $1; name = $2; ver = $3; desc = $4
                 gsub(/^[ \t]+|[ \t]+$/, "", id)
                 gsub(/^[ \t]+|[ \t]+$/, "", name)
                 gsub(/^[ \t]+|[ \t]+$/, "", ver)
+                gsub(/^[ \t]+|[ \t]+$/, "", desc)
+                gsub(/[\t\r\n]+/, " ", desc)
                 if (id != "") {
-                    print "delete.svg::#ff6b6b|||" name " (" id ") [" ver "]|||" id
+                    if (name == "") name = id
+                    sub_txt = (desc != "" ? desc : id)
+                    badge_txt = (ver != "" ? ver : "flatpak")
+                    printf "%s\t%s\t%s\t%s\n", name, sub_txt, badge_txt, id
                 }
-            }'
+            }' | _tsv_to_pkg_json "delete.svg" "#ff6b6b"
             ;;
     esac
-    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_pm_actions"
+    jq -cn --arg icon "chevron-left.svg" --arg display "$(qs_t "launcher.general_menu.back")" \
+        '{icon: $icon, display: $display, value: "back_pm_actions"}'
 }
 
 search_installed_dynamic() {
     local pm="$1"
     local query="$2"
 
-    if [ -z "$query" ]; then
-        echo "search.svg|||$(qs_t "launcher.general_menu.empty_search_installed")|||empty"
-        echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_pm_actions"
+    if [ -z "${query//[[:space:]]/}" ]; then
+        jq -cn --arg icon "search.svg" --arg display "$(qs_t "launcher.general_menu.empty_search_installed")" \
+            '{icon: $icon, display: $display, value: "empty", nonselectable: true}'
+        jq -cn --arg icon "chevron-left.svg" --arg display "$(qs_t "launcher.general_menu.back")" \
+            '{icon: $icon, display: $display, value: "back_pm_actions"}'
         return
     fi
 
     local _inst_awk='
-    /^[a-zA-Z0-9_\-]+/ {
+    /^[a-zA-Z0-9_.-]+\// {
         full_pkg = $1
         sub(/^local\//, "", full_pkg)
         version_status = $0
         sub(/^[^ ]+ /, "", version_status)
-        if (getline desc > 0) {
+        desc = ""
+        if ((getline desc) > 0) {
             sub(/^[ \t]+/, "", desc)
-            print "delete.svg::#ff6b6b|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
         }
+        pn = tolower(full_pkg); q = tolower(Q)
+        score = 10
+        if (pn == q) score = 100
+        else if (index(pn, q) == 1) score = 80
+        else if (index(pn, q) > 0) score = 60
+        gsub(/[\t\r\n]+/, " ", desc)
+        gsub(/[\t\r\n]+/, " ", version_status)
+        printf "%03d\t%s\t%s\t%s\n", score, full_pkg, desc, version_status
     }'
 
     case "$pm" in
         pacman)
-            pacman -Qs "$query" 2>/dev/null | awk "$_inst_awk" | head -n 50
+            pacman -Qs -- "$query" 2>/dev/null \
+                | awk -v Q="$query" "$_inst_awk" \
+                | sort -rn | head -n 50 | cut -f2- \
+                | _tsv_to_pkg_json "delete.svg" "#ff6b6b"
             ;;
         yay|paru)
-            pacman -Qms "$query" 2>/dev/null | awk "$_inst_awk" | head -n 50
+            awk -v Q="$query" '
+            NR==FNR { foreign[$1] = 1; next }
+            /^[a-zA-Z0-9_.-]+\// {
+                full_pkg = $1
+                sub(/^local\//, "", full_pkg)
+                version_status = $0
+                sub(/^[^ ]+ /, "", version_status)
+                desc = ""
+                if ((getline desc) > 0) {
+                    sub(/^[ \t]+/, "", desc)
+                }
+                if (!(full_pkg in foreign)) next
+                pn = tolower(full_pkg); q = tolower(Q)
+                score = 10
+                if (pn == q) score = 100
+                else if (index(pn, q) == 1) score = 80
+                else if (index(pn, q) > 0) score = 60
+                gsub(/[\t\r\n]+/, " ", desc)
+                gsub(/[\t\r\n]+/, " ", version_status)
+                printf "%03d\t%s\t%s\t%s\n", score, full_pkg, desc, version_status
+            }' <(pacman -Qmq 2>/dev/null) <(pacman -Qs -- "$query" 2>/dev/null) \
+                | sort -rn | head -n 50 | cut -f2- \
+                | _tsv_to_pkg_json "delete.svg" "#ff6b6b"
             ;;
         flatpak)
-            flatpak list --app --columns=application,name,version 2>/dev/null | grep -i "$query" | head -n 50 | awk -F'\t' '{
-                id = $1; name = $2; ver = $3
+            flatpak list --app --columns=application,name,version,description 2>/dev/null | awk -F'\t' -v Q="$query" '
+            BEGIN { q = tolower(Q) }
+            {
+                if (index(tolower($0), q) == 0) next
+                id = $1; name = $2; ver = $3; desc = $4
                 gsub(/^[ \t]+|[ \t]+$/, "", id)
                 gsub(/^[ \t]+|[ \t]+$/, "", name)
                 gsub(/^[ \t]+|[ \t]+$/, "", ver)
-                if (id != "") {
-                    print "delete.svg::#ff6b6b|||" name " (" id ") [" ver "]|||" id
-                }
-            }'
+                gsub(/^[ \t]+|[ \t]+$/, "", desc)
+                gsub(/[\t\r\n]+/, " ", desc)
+                if (id == "") next
+                if (name == "") name = id
+                sub_txt = (desc != "" ? desc : id)
+                badge_txt = (ver != "" ? ver : "flatpak")
+                nl = tolower(name); il = tolower(id)
+                score = 10
+                if (nl == q || il == q) score = 100
+                else if (index(nl, q) == 1 || index(il, q) == 1) score = 80
+                else if (index(nl, q) > 0 || index(il, q) > 0) score = 60
+                printf "%03d\t%s\t%s\t%s\t%s\n", score, name, sub_txt, badge_txt, id
+            }' | sort -rn | head -n 50 | cut -f2- \
+                | _tsv_to_pkg_json "delete.svg" "#ff6b6b"
             ;;
     esac
+}
+
+preview_pkg() {
+    local pm="${1:-}"
+    local pkg="${2:-}"
+    [ -z "$pkg" ] && return 0
+    case "$pkg" in
+        empty|back_*|back)
+            return 0
+            ;;
+    esac
+
+    local out=""
+    case "$pm" in
+        pacman)
+            out=$(pacman -Si -- "$pkg" 2>/dev/null | awk 'NF==0{exit} {print}' || true)
+            if [ -z "$out" ]; then
+                out=$(pacman -Qi -- "$pkg" 2>/dev/null | awk 'NF==0{exit} {print}' || true)
+            fi
+            ;;
+        yay|paru)
+            out=$(pacman -Si -- "$pkg" 2>/dev/null | awk 'NF==0{exit} {print}' || true)
+            if [ -z "$out" ]; then
+                out=$(pacman -Qi -- "$pkg" 2>/dev/null | awk 'NF==0{exit} {print}' || true)
+            fi
+            if [ -z "$out" ] && command -v "$pm" >/dev/null 2>&1; then
+                out=$("$pm" -Si -- "$pkg" 2>/dev/null | awk 'NF==0{exit} {print}' || true)
+            fi
+            ;;
+        flatpak)
+            out=$(flatpak info --system -- "$pkg" </dev/null 2>/dev/null || true)
+            if [ -z "$out" ]; then
+                out=$(flatpak info --user -- "$pkg" </dev/null 2>/dev/null || true)
+            fi
+            if [ -z "$out" ]; then
+                local remote
+                while IFS= read -r remote; do
+                    [ -z "$remote" ] && continue
+                    out=$(flatpak remote-info --system --cached "$remote" "$pkg" </dev/null 2>/dev/null || true)
+                    [ -n "$out" ] && break
+                done < <(flatpak remotes --system --columns=name 2>/dev/null)
+            fi
+            ;;
+    esac
+
+    if [ -n "$out" ]; then
+        printf '%s\n' "$out" | sed '/./,$!d' | head -n 25
+    fi
 }
 
 exec_remove() {
@@ -537,7 +801,7 @@ exec_remove() {
     local action_type="$2"
     local pkg
     read -r pkg
-    if [ "$pkg" = "back_pm_actions" ] || [ -z "$pkg" ]; then
+    if [ "$pkg" = "back_pm_actions" ] || [ "$pkg" = "empty" ] || [ -z "$pkg" ]; then
         bash "$SCRIPT" show_pm_actions "$pm"
         return
     fi
@@ -567,12 +831,16 @@ exec_remove() {
 # Submenú: Notificaciones
 
 show_notifications() {
+    reset_custom_env
     export CUSTOM_ICON="notifications.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.notifications")"
     export CUSTOM_LINES=4
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_ICONS_COLORIZE=1
+    export CUSTOM_JSON_ROWS=1
+    export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_main"
+    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_notifications"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_notifications"
     refresh_or_run
@@ -580,35 +848,58 @@ show_notifications() {
 
 list_notifications() {
     local json
-    json=$(qs -c CripertoShell ipc call shell getNotificationState 2>/dev/null)
+    json=$(qs -c CripertoShell ipc call shell getNotificationState 2>/dev/null || true)
 
     local dnd="false"
-    local unread=0
+    local unread="0"
     local accent="#ff0000"
     local muted="#888888"
     local text="#ffffff"
 
     if [ -n "$json" ] && [ "$json" != "null" ]; then
-        IFS=$'\t' read -r dnd unread accent muted text < <(printf '%s' "$json" | jq -r '[.doNotDisturb, .unreadCount, .accentColor, .mutedColor, .textColor] | @tsv')
+        IFS=$'\t' read -r dnd unread accent muted text < <(printf '%s' "$json" | jq -r '[(.doNotDisturb // false), (.unreadCount // 0), (.accentColor // "#ff0000"), (.mutedColor // "#888888"), (.textColor // "#ffffff")] | @tsv' 2>/dev/null || true)
     fi
+    [[ "$unread" =~ ^[0-9]+$ ]] || unread=0
 
-    local state_text
-    local notif_icon
+    local notif_icon notif_color dnd_active dnd_badge
     if [ "$dnd" = "true" ]; then
-        state_text=" [$(qs_t "launcher.general_menu.active")]"
-        notif_icon="notifications-off.svg::${muted}"
+        dnd_active=true
+        dnd_badge="$(qs_t "launcher.general_menu.active")"
+        notif_icon="notifications-off.svg"
+        notif_color="$muted"
     else
-        state_text=" [$(qs_t "launcher.general_menu.inactive")]"
+        dnd_active=false
+        dnd_badge="$(qs_t "launcher.general_menu.inactive")"
         if [ "$unread" -gt 0 ]; then
-            notif_icon="notifications-unread.svg::${accent}"
+            notif_icon="notifications-unread.svg"
+            notif_color="$accent"
         else
-            notif_icon="notifications.svg::${text}"
+            notif_icon="notifications.svg"
+            notif_color="$text"
         fi
     fi
 
-    echo "${notif_icon}|||$(qs_t "launcher.general_menu.toggle_dnd")$state_text|||toggle_dnd"
-    echo "delete.svg::#ff6b6b|||$(qs_t "launcher.general_menu.clear_history")|||clear_history"
-    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
+    jq -cn \
+        --arg icon "$notif_icon" \
+        --arg iconColor "$notif_color" \
+        --arg display "$(qs_t "launcher.general_menu.toggle_dnd")" \
+        --arg value "toggle_dnd" \
+        --arg badge "$dnd_badge" \
+        --argjson active "$dnd_active" \
+        '{icon: $icon, iconColor: $iconColor, display: $display, value: $value, active: $active, badge: $badge}'
+
+    jq -cn \
+        --arg icon "delete.svg" \
+        --arg iconColor "#ff6b6b" \
+        --arg display "$(qs_t "launcher.general_menu.clear_history")" \
+        --arg value "clear_history" \
+        '{icon: $icon, iconColor: $iconColor, display: $display, value: $value, urgent: true}'
+
+    jq -cn \
+        --arg icon "chevron-left.svg" \
+        --arg display "$(qs_t "launcher.general_menu.back")" \
+        --arg value "back_main" \
+        '{icon: $icon, display: $display, value: $value}'
 }
 
 exec_notifications() {
@@ -634,11 +925,15 @@ exec_notifications() {
 # Submenú: Modos de energía
 
 show_energy() {
+    reset_custom_env
     export CUSTOM_ICON="bolt.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.energy_modes")"
     export CUSTOM_LINES=5
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_JSON_ROWS=1
+    export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_main"
+    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_energy"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_energy"
     refresh_or_run
@@ -646,54 +941,77 @@ show_energy() {
 
 list_energy() {
     local cur_prof
-    cur_prof=$(qs -c CripertoShell ipc call shell getPowerProfile 2>/dev/null | tr -d '"')
+    cur_prof=$(qs -c CripertoShell ipc call shell getPowerProfile 2>/dev/null | tr -d '"\r\n ' || true)
     if [ -z "$cur_prof" ] || [ "$cur_prof" = "null" ]; then
-        cur_prof=$(powerprofilesctl get 2>/dev/null)
+        cur_prof=$(powerprofilesctl get 2>/dev/null | tr -d '\r\n ' || true)
     fi
     if [ -z "$cur_prof" ]; then
-        cur_prof=$(qs -c CripertoShell ipc call shell getCpuGovernor 2>/dev/null | tr -d '"')
+        cur_prof=$(qs -c CripertoShell ipc call shell getCpuGovernor 2>/dev/null | tr -d '"\r\n ' || true)
     fi
 
     local raw_profs
-    raw_profs=$(qs -c CripertoShell ipc call shell getAvailablePowerProfiles 2>/dev/null | tr -d '[]" ' | tr ',' ' ')
+    raw_profs=$(qs -c CripertoShell ipc call shell getAvailablePowerProfiles 2>/dev/null | tr -d '[]" \r\n' | tr ',' ' ' || true)
     if [ -z "$raw_profs" ] || [ "$raw_profs" = "null" ]; then
-        raw_profs=$(powerprofilesctl list 2>/dev/null | awk -F: '/^[ *]/ {sub(/^[ *]+/, "", $1); print $1}')
+        raw_profs=$(powerprofilesctl list 2>/dev/null | awk -F: '/^[ *]/ {sub(/^[ *]+/, "", $1); print $1}' || true)
     fi
     if [ -z "$raw_profs" ]; then
         raw_profs="power-saver balanced"
     fi
 
-    local active_suffix=" [$(qs_t "launcher.general_menu.active")]"
+    local active_label
+    active_label="$(qs_t "launcher.general_menu.active")"
 
+    local p
     for p in $raw_profs; do
-        local icon name is_active=""
+        local icon name is_active="false" badge=""
         case "$p" in
             power-saver|powersave)
                 icon="power-saver.svg"
-                name=$(qs_t "launcher.general_menu.power_save")
-                [ "$cur_prof" = "power-saver" ] || [ "$cur_prof" = "powersave" ] && is_active="$active_suffix"
+                name="$(qs_t "launcher.general_menu.power_save")"
+                if [ "$cur_prof" = "power-saver" ] || [ "$cur_prof" = "powersave" ]; then
+                    is_active="true"
+                fi
                 ;;
             balanced|schedutil)
                 icon="balance.svg"
-                name=$(qs_t "launcher.general_menu.balance")
-                [ "$cur_prof" = "balanced" ] || [ "$cur_prof" = "schedutil" ] && is_active="$active_suffix"
+                name="$(qs_t "launcher.general_menu.balance")"
+                if [ "$cur_prof" = "balanced" ] || [ "$cur_prof" = "schedutil" ]; then
+                    is_active="true"
+                fi
                 ;;
             performance)
                 icon="rocket-launch.svg"
-                name=$(qs_t "launcher.general_menu.performance")
-                [ "$cur_prof" = "performance" ] && is_active="$active_suffix"
+                name="$(qs_t "launcher.general_menu.performance")"
+                if [ "$cur_prof" = "performance" ]; then
+                    is_active="true"
+                fi
                 ;;
             *)
                 icon="help.svg"
                 # Formatear nombre: "eco_mode" o "custom-profile" -> "Eco Mode"
-                name=$(echo "$p" | sed -E 's/[_-]+/ /g' | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) substr($i,2); print}')
-                [ "$cur_prof" = "$p" ] && is_active="$active_suffix"
+                name=$(printf '%s' "$p" | sed -E 's/[_-]+/ /g' | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) substr($i,2); print}')
+                if [ "$cur_prof" = "$p" ]; then
+                    is_active="true"
+                fi
                 ;;
         esac
-        echo "${icon}|||${name}${is_active}|||${p}"
+        if [ "$is_active" = "true" ]; then
+            badge="$active_label"
+        fi
+        jq -cn \
+            --arg icon "$icon" \
+            --arg display "$name" \
+            --arg value "$p" \
+            --arg badge "$badge" \
+            --argjson active "$is_active" \
+            'if $active then {icon: $icon, display: $display, value: $value, active: true, badge: $badge} else {icon: $icon, display: $display, value: $value, active: false} end'
     done
 
-    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
+    jq -cn \
+        --arg icon "chevron-left.svg" \
+        --arg display "$(qs_t "launcher.general_menu.back")" \
+        --arg value "back_main" \
+        '{icon: $icon, display: $display, value: $value, active: false}'
 }
 
 exec_energy() {
@@ -717,11 +1035,14 @@ exec_energy() {
 # Submenú: Configuración
 
 show_config() {
+    reset_custom_env
     export CUSTOM_ICON="settings.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.configuration")"
     export CUSTOM_LINES=4
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_main"
+    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_config"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_config"
     refresh_or_run
@@ -752,11 +1073,14 @@ exec_config() {
 }
 
 show_config_quickshell() {
+    reset_custom_env
     export CUSTOM_ICON="settings.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.config_quickshell")"
     export CUSTOM_LINES=10
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_config"
+    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_config_quickshell"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_config_quickshell"
     refresh_or_run
@@ -793,11 +1117,14 @@ exec_config_quickshell() {
 }
 
 show_config_hyprland() {
+    reset_custom_env
     export CUSTOM_ICON="settings.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.config_hyprland")"
     export CUSTOM_LINES=10
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_config"
+    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_config_hyprland"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_config_hyprland"
     refresh_or_run
@@ -887,11 +1214,14 @@ exec_config_hyprland() {
 # Submenú: Control de Quickshell
 
 show_qs_control() {
+    reset_custom_env
     export CUSTOM_ICON="refresh.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.qs_control")"
     export CUSTOM_LINES=6
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_BACK_CMD="bash $(printf %q "$SCRIPT") show_main"
+    export CUSTOM_HINTS="$(_build_hints_submenu)"
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_qs_control"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_qs_control"
     refresh_or_run
@@ -945,6 +1275,7 @@ case "$ACTION" in
     show_pm_actions|list_pm_actions|exec_pm_actions|\
     show_install_search|search_packages|exec_install|\
     show_remove_list|list_installed_full|search_installed_dynamic|exec_remove|\
+    preview_pkg|\
     show_notifications|list_notifications|exec_notifications|\
     show_energy|list_energy|exec_energy|\
     show_config|list_config|exec_config|\
@@ -958,13 +1289,17 @@ case "$ACTION" in
                 # Leer stdin antes de pasarlo a la función
                 _SEL=$(cat)
                 _log EXEC "Selección recibida: '$_SEL'"
-                echo "$_SEL" | "$ACTION" "$@"
+                printf '%s\n' "$_SEL" | "$ACTION" "$@"
             else
                 # list_* y search_*: contar líneas de salida
                 _OUT=$("$ACTION" "$@")
-                _LINES=$(echo "$_OUT" | wc -l)
-                _log_timer_end "$ACTION (${_LINES} ítems)"
-                echo "$_OUT"
+                if [ -n "$_OUT" ]; then
+                    _LINES=$(printf '%s\n' "$_OUT" | wc -l)
+                    _log_timer_end "$ACTION (${_LINES} ítems)"
+                    printf '%s\n' "$_OUT"
+                else
+                    _log_timer_end "$ACTION (0 ítems)"
+                fi
             fi
         else
             "$ACTION" "$@"
