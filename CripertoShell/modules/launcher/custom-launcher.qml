@@ -24,6 +24,8 @@ ShellRoot {
     property bool _showHighlightIndicator: true
     property bool _adaptiveHighlightContrast: true
     property bool _highContrastHighlight: false
+    property var  _pendingEnvData: null
+    property string _capturedStdinFile: ""
 
     function _collectEnvData() {
         var keys = [
@@ -39,10 +41,20 @@ ShellRoot {
             "CUSTOM_BG_OPACITY", "CUSTOM_COMPACT_RADIUS", "CUSTOM_EXPANDED_RADIUS",
             "CUSTOM_HIGHLIGHT_RADIUS", "CUSTOM_SHOW_SEPARATOR",
             "CUSTOM_SHOW_HIGHLIGHT_INDICATOR", "CUSTOM_ADAPTIVE_HIGHLIGHT_CONTRAST",
-            "CUSTOM_HIGH_CONTRAST_HIGHLIGHT"
+            "CUSTOM_HIGH_CONTRAST_HIGHLIGHT",
+            "CUSTOM_PRINT", "CUSTOM_PREVIEW_CMD", "CUSTOM_PREVIEW_POS",
+            "CUSTOM_PREVIEW_WIDTH", "CUSTOM_PREVIEW_HEIGHT",
+            "CUSTOM_PREVIEW_DEBOUNCE_MS", "CUSTOM_PREVIEW_MODE",
+            "CUSTOM_LAYOUT", "CUSTOM_COLUMNS", "CUSTOM_CELL_HEIGHT",
+            "CUSTOM_JSON_ROWS", "CUSTOM_ROFI_SCRIPT",
+            "CUSTOM_BACK_CMD", "CUSTOM_BACK_ON_EMPTY_BACKSPACE",
+            "CUSTOM_REFRESH_ON_KEY", "CUSTOM_POLL_MS",
+            "CUSTOM_VALIDATE_CMD", "CUSTOM_HISTORY_FILE", "CUSTOM_HINTS",
+            "CUSTOM_STDIN_FILE"
         ];
         for (var i = 1; i <= 9; i++) {
             keys.push("CUSTOM_KEY_CUSTOM_" + i);
+            keys.push("CUSTOM_KEY_CUSTOM_" + i + "_REFRESH");
         }
         var data = {};
         for (var k = 0; k < keys.length; k++) {
@@ -110,7 +122,44 @@ ShellRoot {
 
         onClosedDone: {
             lockWatcher.running = false;
-            lockRemove.running = true;
+            if (launcher.printSelection && (launcher._exitCode === 0 || launcher._exitCode >= 10)) {
+                printProc.command = ["/bin/sh", "-c", "printf '%s\\n' \"$0\" > \"/proc/$PPID/fd/1\"", launcher.lastOutput];
+                printProc.running = true;
+            } else {
+                lockRemove.running = true;
+            }
+        }
+    }
+
+    Process {
+        id: printProc
+        running: false
+        onExited: (code, status) => lockRemove.running = true
+    }
+
+    Process {
+        id: stdinToTempProc
+        command: ["/bin/sh", "-c",
+            "if [ -p \"/proc/$PPID/fd/0\" ] || [ -f \"/proc/$PPID/fd/0\" ]; then " +
+            "_f=$(mktemp \"$0/qs-stdin-XXXXXX\") && cat \"/proc/$PPID/fd/0\" > \"$_f\" 2>/dev/null && printf '%s\\n' \"$_f\"; " +
+            "fi",
+            root._xdgDir]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                var s = line.trim();
+                if (s !== "") root._capturedStdinFile = s;
+            }
+        }
+        onExited: (code, status) => {
+            var d = root._pendingEnvData || root._collectEnvData();
+            root._pendingEnvData = null;
+            if (root._capturedStdinFile !== "") {
+                d._stdinFile = root._capturedStdinFile;
+                root._capturedStdinFile = "";
+            }
+            launcher.openFromData(d);
+            lockWatcher.running = true;
         }
     }
 
@@ -127,7 +176,15 @@ ShellRoot {
         id: lockRemove
         command: ["/bin/sh", "-c", "rm -f " + root.lockFile]
         running: false
-        onRunningChanged: if (!running) Qt.quit()
+        onRunningChanged: {
+            if (!running) {
+                if (launcher.printSelection) {
+                    Qt.exit(launcher._exitCode);
+                } else {
+                    Qt.quit();
+                }
+            }
+        }
     }
 
     Process {
@@ -147,8 +204,16 @@ ShellRoot {
                 if (t === "exists") {
                     ipcForwarder.running = true;
                 } else if (t === "new") {
-                    launcher.openFromData(root._collectEnvData());
-                    lockWatcher.running = true;
+                    var envData = root._collectEnvData();
+                    var isFreeFormat = envData.CUSTOM_FORMAT !== undefined && String(envData.CUSTOM_FORMAT).trim().charAt(0) === "f";
+                    if (!envData.CUSTOM_LIST_CMD && !envData.CUSTOM_EXEC_SEARCH_CMD && !envData.CUSTOM_STDIN_FILE && !isFreeFormat) {
+                        root._pendingEnvData = envData;
+                        root._capturedStdinFile = "";
+                        stdinToTempProc.running = true;
+                    } else {
+                        launcher.openFromData(envData);
+                        lockWatcher.running = true;
+                    }
                 }
             }
         }
@@ -178,6 +243,10 @@ ShellRoot {
             }
             launcher.openFromData(data);
         }
+
+        function reloadList() {
+            launcher.reloadList(true);
+        }
     }
 
     Component.onDestruction: {
@@ -185,5 +254,7 @@ ShellRoot {
         if (lockRemove.running) lockRemove.running = false;
         if (lockCheck.running) lockCheck.running = false;
         if (lockWatcher.running) lockWatcher.running = false;
+        if (stdinToTempProc.running) stdinToTempProc.running = false;
+        if (printProc.running) printProc.running = false;
     }
 }
