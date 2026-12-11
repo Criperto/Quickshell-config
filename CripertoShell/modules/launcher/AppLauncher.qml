@@ -864,7 +864,7 @@ Scope {
 
     readonly property var _activeFilePreviewItem: {
         if (root.activeMode !== "files" || !root._ownsShell) return null;
-        var idx = root.fileHoveredIndex;
+        var idx = root.fileHoveredIndex >= 0 ? root.fileHoveredIndex : root.fileSelectedIndex;
         if (idx < 0 || idx >= root.fileFilteredItems.length) return null;
         return root.fileFilteredItems[idx];
     }
@@ -3003,6 +3003,8 @@ Scope {
 
         function onUpPressed() {
             resultsList.registerNavKey()
+            root.clipHoveredIndex = -1
+            root.fileHoveredIndex = -1
             var len = root._activeLen
             if (len > 0) {
                 var idx = root._activeSelectedIndex()
@@ -3012,6 +3014,8 @@ Scope {
 
         function onDownPressed() {
             resultsList.registerNavKey()
+            root.clipHoveredIndex = -1
+            root.fileHoveredIndex = -1
             var len = root._activeLen
             if (len > 0) {
                 var idx = root._activeSelectedIndex()
@@ -3021,6 +3025,8 @@ Scope {
 
         function onPageUpPressed() {
             resultsList.registerNavKey()
+            root.clipHoveredIndex = -1
+            root.fileHoveredIndex = -1
             if (root._activeLen > 0) {
                 var step = Math.max(1, root._maxVisible - 1)
                 var idx = root._activeSelectedIndex()
@@ -3030,6 +3036,8 @@ Scope {
 
         function onPageDownPressed() {
             resultsList.registerNavKey()
+            root.clipHoveredIndex = -1
+            root.fileHoveredIndex = -1
             if (root._activeLen > 0) {
                 var step = Math.max(1, root._maxVisible - 1)
                 var idx = root._activeSelectedIndex()
@@ -3039,6 +3047,8 @@ Scope {
 
         function onHomePressed() {
             resultsList.registerNavKey()
+            root.clipHoveredIndex = -1
+            root.fileHoveredIndex = -1
             if (root._activeLen > 0) {
                 root._setActiveSelectedIndex(0)
             }
@@ -3046,6 +3056,8 @@ Scope {
 
         function onEndPressed() {
             resultsList.registerNavKey()
+            root.clipHoveredIndex = -1
+            root.fileHoveredIndex = -1
             if (root._activeLen > 0) {
                 root._setActiveSelectedIndex(root._activeLen - 1)
             }
