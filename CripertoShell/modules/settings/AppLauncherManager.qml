@@ -22,18 +22,35 @@ Item {
     property string bangEditName:   ""
     property string bangEditPrefix: ""
     property string bangEditUrl:    ""
+    property string bangEditType:   "url"   // "url" | "command"
+
+    // Feedback temporal al limpiar historial de Frecency
+    property bool _frecencyClearedFeedback: false
+
+    Timer {
+        id: frecencyFeedbackTimer
+        interval: 2000
+        repeat: false
+        onTriggered: root._frecencyClearedFeedback = false
+    }
+
+    Component.onDestruction: {
+        frecencyFeedbackTimer.stop()
+    }
 
     // Validaciones para el modal
     readonly property bool _bangPrefixValid:  bangEditPrefix.trim().length >= 1
-    readonly property bool _bangUrlValid:     bangEditUrl.indexOf("{query}") >= 0
+    readonly property bool _bangUrlValid:     bangEditType === "command"
+        ? bangEditUrl.trim().length > 0
+        : bangEditUrl.indexOf("{query}") >= 0
     readonly property bool _bangNameValid:    bangEditName.trim().length > 0
     readonly property bool _bangNoDuplicate: {
         if (!_bangPrefixValid) return true
         var pLow = "!" + bangEditPrefix.toLowerCase().trim()
-        var list = AppService.bangsList
+        var list = AppService.bangsList || []
         for (var i = 0; i < list.length; i++) {
             if (bangEditIndex >= 0 && i === bangEditIndex) continue
-            if (list[i].prefix.toLowerCase() === pLow) return false
+            if (list[i] && list[i].prefix && list[i].prefix.toLowerCase() === pLow) return false
         }
         return true
     }
@@ -63,6 +80,32 @@ Item {
                 showFooterButtons: false
             }
 
+            // Limpiar historial de uso (Frecency)
+            RowLayout {
+                Layout.fillWidth: true
+                visible: AppService.enable_frecency
+                spacing: 10
+
+                SettingsActionButton {
+                    id: clearFrecencyBtn
+                    implicitHeight: 34
+                    iconSize: 14
+                    fontSize: 12
+                    text: root._frecencyClearedFeedback
+                        ? I18n.t("config.applauncher.clear_frecency_done", "Historial limpiado")
+                        : I18n.t("config.applauncher.clear_frecency", "Limpiar historial de uso")
+                    iconSource: Theme.iconsPath + "delete.svg"
+                    btnColor: Theme.warning
+                    onClicked: {
+                        AppService.clearFrecency()
+                        root._frecencyClearedFeedback = true
+                        frecencyFeedbackTimer.restart()
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+            }
+
             Text {
                 text: I18n.t("config.applauncher.bangs_description")
                 color: Theme.muted
@@ -84,11 +127,12 @@ Item {
                         id: bangCard
                         required property var modelData
                         required property int index
+                        readonly property bool isCommand: ((modelData && modelData.type) || "url") === "command"
                         Layout.fillWidth: true
                         height: 54
                         radius: 8
-                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        color: Qt.hsva(Math.max(0, Theme.surface.hsvHue), Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1.0)
+                        border.color: Qt.hsva(Math.max(0, Theme.text.hsvHue), Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                         border.width: 1
 
                         HoverHandler { id: bangCardHov }
@@ -99,7 +143,7 @@ Item {
                             anchors.rightMargin: 10
                             spacing: 10
 
-                            // Favicon
+                            // Favicon / ícono de comando
                             ClippingRectangle {
                                 width: 28; height: 28
                                 radius: 6
@@ -110,24 +154,42 @@ Item {
                                     id: bangFavico
                                     anchors.fill: parent
                                     source: {
+                                        if (bangCard.isCommand || !modelData || !modelData.prefix) return ""
                                         var path = AppService.bangIconPath(modelData.prefix)
                                         return "file://" + path + "?v=" + AppService.faviconVersion
                                     }
                                     asynchronous: true
-                                    cache: true
+                                    cache: false
                                     smooth: true
                                     fillMode: Image.PreserveAspectCrop
                                     sourceSize: Qt.size(28, 28)
-                                    visible: status === Image.Ready && paintedWidth > 0
+                                    visible: !bangCard.isCommand && status === Image.Ready && paintedWidth > 0
                                 }
                                 Rectangle {
-                                    visible: !bangFavico.visible
+                                    visible: bangCard.isCommand || !bangFavico.visible
                                     anchors.fill: parent
                                     radius: 6
-                                    color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
-                                    Text {
+                                    color: Qt.hsva(Math.max(0, Theme.accent.hsvHue), Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
+
+                                    Image {
+                                        visible: bangCard.isCommand
                                         anchors.centerIn: parent
-                                        text: modelData.name ? modelData.name.charAt(0).toUpperCase() : "?"
+                                        width: 16
+                                        height: 16
+                                        sourceSize: Qt.size(16, 16)
+                                        source: bangCard.isCommand ? (Theme.iconsPath + "terminal.svg") : ""
+                                        smooth: true
+                                        layer.enabled: visible
+                                        layer.effect: MultiEffect {
+                                            colorization: 1
+                                            colorizationColor: Theme.accent
+                                        }
+                                    }
+
+                                    Text {
+                                        visible: !bangCard.isCommand
+                                        anchors.centerIn: parent
+                                        text: (modelData && modelData.name) ? modelData.name.charAt(0).toUpperCase() : "?"
                                         color: Theme.accent
                                         font { pixelSize: 13; bold: true; family: Theme.fontFamily }
                                     }
@@ -142,7 +204,7 @@ Item {
                                 RowLayout {
                                     spacing: 6
                                     Text {
-                                        text: modelData.name
+                                        text: (modelData && modelData.name) ? modelData.name : ""
                                         color: Theme.text
                                         font { pixelSize: 13; bold: true; family: Theme.fontFamily }
                                     }
@@ -151,15 +213,32 @@ Item {
                                         height: 18
                                         width: prefixLbl.implicitWidth + 12
                                         radius: 4
-                                        color: Qt.hsva(Theme.color2.hsvHue, Theme.color2.hsvSaturation, Theme.color2.hsvValue, 0.15)
-                                        border.color: Qt.hsva(Theme.color2.hsvHue, Theme.color2.hsvSaturation, Theme.color2.hsvValue, 0.35)
+                                        color: Qt.hsva(Math.max(0, Theme.color2.hsvHue), Theme.color2.hsvSaturation, Theme.color2.hsvValue, 0.15)
+                                        border.color: Qt.hsva(Math.max(0, Theme.color2.hsvHue), Theme.color2.hsvSaturation, Theme.color2.hsvValue, 0.35)
                                         border.width: 1
                                         Text {
                                             id: prefixLbl
                                             anchors.centerIn: parent
-                                            text: modelData.prefix
+                                            text: (modelData && modelData.prefix) ? modelData.prefix : ""
                                             color: Theme.color2
                                             font { pixelSize: 10; bold: true; family: Theme.fontFamilyMonospace }
+                                        }
+                                    }
+                                    // Badge de tipo comando
+                                    Rectangle {
+                                        visible: bangCard.isCommand
+                                        height: 18
+                                        width: cmdBadgeLbl.implicitWidth + 12
+                                        radius: 4
+                                        color: Qt.hsva(Math.max(0, Theme.accent.hsvHue), Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+                                        border.color: Qt.hsva(Math.max(0, Theme.accent.hsvHue), Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                        border.width: 1
+                                        Text {
+                                            id: cmdBadgeLbl
+                                            anchors.centerIn: parent
+                                            text: I18n.t("config.applauncher.bang_type_command", "Comando")
+                                            color: Theme.accent
+                                            font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                                         }
                                     }
                                 }
@@ -220,14 +299,17 @@ Item {
                                     btnColor: Theme.accent
                                     tooltipText: I18n.t("config.applauncher.bang_modal_edit")
                                     onClicked: {
+                                        if (!modelData) return
                                         bangEditIndex = index
-                                        bangEditName = modelData.name
-                                        var cleanPrefix = modelData.prefix.startsWith("!") ? modelData.prefix.slice(1) : modelData.prefix
+                                        bangEditName = modelData.name || ""
+                                        var rawPrefix = modelData.prefix || ""
+                                        var cleanPrefix = rawPrefix.startsWith("!") ? rawPrefix.slice(1) : rawPrefix
                                         bangEditPrefix = cleanPrefix
-                                        bangEditUrl = modelData.url
-                                        bangEditNameInput.text = modelData.name
+                                        bangEditUrl = modelData.url || ""
+                                        bangEditType = (modelData.type === "command") ? "command" : "url"
+                                        bangEditNameInput.text = bangEditName
                                         bangEditPrefixInput.text = cleanPrefix
-                                        bangEditUrlInput.text = modelData.url
+                                        bangEditUrlInput.text = bangEditUrl
                                         bangEditMode = true
                                     }
                                 }
@@ -264,6 +346,7 @@ Item {
                     bangEditName = ""
                     bangEditPrefix = ""
                     bangEditUrl = ""
+                    bangEditType = "url"
                     bangEditNameInput.text = ""
                     bangEditPrefixInput.text = ""
                     bangEditUrlInput.text = ""
@@ -347,6 +430,30 @@ Item {
                     color: Theme.accent
                     font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.0 }
                     Layout.alignment: Qt.AlignHCenter
+                }
+
+                // Campo Tipo (URL vs Comando)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Text {
+                        text: I18n.t("config.applauncher.bang_type_label", "Tipo de acción")
+                        color: Theme.muted
+                        font { pixelSize: 10; family: Theme.fontFamily }
+                    }
+                    SettingsSegmentedPicker {
+                        Layout.fillWidth: true
+                        barHeight: 34
+                        barRadius: 10
+                        indicatorRadius: 8
+                        values: ["url", "command"]
+                        labels: [
+                            I18n.t("config.applauncher.bang_type_url", "URL web"),
+                            I18n.t("config.applauncher.bang_type_command", "Comando")
+                        ]
+                        currentValue: root.bangEditType
+                        onSelected: (val) => { root.bangEditType = val }
+                    }
                 }
 
                 // Campo Nombre
@@ -455,17 +562,23 @@ Item {
                     }
                 }
 
-                // Campo URL
+                // Campo URL o Comando
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Text { text: I18n.t("config.applauncher.bang_url_label"); color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
+                    Text {
+                        text: root.bangEditType === "command"
+                            ? I18n.t("config.applauncher.bang_cmd_label", "Comando a ejecutar ({query} opcional)")
+                            : I18n.t("config.applauncher.bang_url_label")
+                        color: Theme.muted
+                        font { pixelSize: 10; family: Theme.fontFamily }
+                    }
                     Rectangle {
                         Layout.fillWidth: true; height: 36; radius: 10
                         color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                         border.color: {
                             if (bangEditUrlInput.activeFocus) return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            if (root.bangEditUrl.length > 0 && !root._bangUrlValid) return Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.65)
+                            if (root.bangEditType !== "command" && root.bangEditUrl.length > 0 && !root._bangUrlValid) return Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.65)
                             return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         }
                         border.width: 1
@@ -473,13 +586,18 @@ Item {
                             id: bangEditUrlInput
                             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                             color: Theme.text
-                            font { pixelSize: 12; family: Theme.fontFamily }
+                            font {
+                                pixelSize: 12
+                                family: root.bangEditType === "command" ? Theme.fontFamilyMonospace : Theme.fontFamily
+                            }
                             verticalAlignment: TextInput.AlignVCenter
                             selectByMouse: true; clip: true
                             CustomTextCursor {}
                             onTextChanged: root.bangEditUrl = text
                             Text {
-                                text: I18n.t("config.applauncher.bang_url_placeholder")
+                                text: root.bangEditType === "command"
+                                    ? I18n.t("config.applauncher.bang_cmd_placeholder", "Ej: kitty -e {query}  o  notify-send {query}")
+                                    : I18n.t("config.applauncher.bang_url_placeholder")
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
                                 visible: parent.text === ""
                                 font: parent.font
@@ -497,7 +615,7 @@ Item {
                         }
                     }
                     Text {
-                        visible: root.bangEditUrl.length > 0 && !root._bangUrlValid
+                        visible: root.bangEditType !== "command" && root.bangEditUrl.length > 0 && !root._bangUrlValid
                         text: I18n.t("config.applauncher.bang_url_missing_query")
                         color: Theme.danger
                         font { pixelSize: 10; bold: true; family: Theme.fontFamily }
@@ -520,9 +638,9 @@ Item {
                         onClicked: {
                             var finalPrefix = "!" + root.bangEditPrefix.trim()
                             if (root.bangEditIndex >= 0)
-                                AppService.editBang(root.bangEditIndex, root.bangEditName.trim(), finalPrefix, root.bangEditUrl.trim())
+                                AppService.editBang(root.bangEditIndex, root.bangEditName.trim(), finalPrefix, root.bangEditUrl.trim(), root.bangEditType)
                             else
-                                AppService.addBang(root.bangEditName.trim(), finalPrefix, root.bangEditUrl.trim())
+                                AppService.addBang(root.bangEditName.trim(), finalPrefix, root.bangEditUrl.trim(), root.bangEditType)
                             root.bangEditMode = false
                         }
                     }

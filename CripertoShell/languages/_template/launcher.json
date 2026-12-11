@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": "",
-    "navigation_hint": ""
+    "navigation_hint": "",
+    "copy_path_hint": "",
+    "open_fm_hint": "",
+    "back_hint": "",
+    "open_hint": ""
   },
   "general_menu": {
     "placeholder_main": "",
@@ -56,15 +60,62 @@
     "no_terminal": "No terminal emulator found in PATH (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Building Flatpak index (first time)...",
     "flatpak_error": "Error: could not build Flatpak index",
-    "qs_update_dotfiles": ""
+    "qs_update_dotfiles": "",
+    "select_hint": ""
   },
   "bang": {
     "open_in": "",
-    "placeholder": ""
+    "placeholder": "",
+    "autocomplete_hint": "",
+    "type_command": ""
   },
   "shortcuts_viewer": {
     "title": "System Shortcuts",
     "subtitle": "Keyboard shortcuts viewer",
     "comment": "Interactive system keyboard shortcuts viewer"
+  },
+  "calc": {
+    "copy_result": "",
+    "copy_equation": "",
+    "placeholder": "",
+    "history_label": ""
+  },
+  "actions": {
+    "new_instance": "",
+    "launch_dgpu": "",
+    "copy_command": "",
+    "pin_dock": "",
+    "unpin_dock": ""
+  },
+  "windows": {
+    "placeholder": "",
+    "empty": "",
+    "hint_focus": "",
+    "hint_close": "",
+    "hint_move_here": "",
+    "ws_badge": ""
+  },
+  "files": {
+    "placeholder": "",
+    "empty": "",
+    "hint_open": "",
+    "hint_explorer": "",
+    "hint_copy_path": "",
+    "hint_autocomplete": ""
+  },
+  "clipboard": {
+    "hint_copy": "",
+    "hint_paste": "",
+    "hint_pin": "",
+    "hint_delete": "",
+    "hint_wipe": "",
+    "pinned_badge": "",
+    "lines_meta": "",
+    "image_tag": ""
+  },
+  "common": {
+    "no_results": "",
+    "selected_count": "",
+    "back": ""
   }
 }

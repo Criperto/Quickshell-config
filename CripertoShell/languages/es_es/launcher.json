@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " Abrir Carpeta",
-    "navigation_hint": "Enter: abrir  ·  ..: volver"
+    "navigation_hint": "Enter: abrir  ·  ..: volver",
+    "copy_path_hint": "Copiar ruta",
+    "open_fm_hint": "Gestor de archivos",
+    "back_hint": "Volver",
+    "open_hint": "Abrir"
   },
   "general_menu": {
     "placeholder_main": "Menú General — Selecciona una opción...",
@@ -56,15 +60,62 @@
     "no_terminal": "No se encontró un emulador de terminal en PATH (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Construyendo índice de Flatpak (primera vez)...",
     "flatpak_error": "Error: no se pudo construir el índice de Flatpak",
-    "qs_update_dotfiles": "Actualizar dotfiles"
+    "qs_update_dotfiles": "Actualizar dotfiles",
+    "select_hint": "Seleccionar"
   },
   "bang": {
     "open_in": "Abrir en",
-    "placeholder": "!bang + término de búsqueda…"
+    "placeholder": "!bang + término de búsqueda…",
+    "autocomplete_hint": "Completar",
+    "type_command": "Comando"
   },
   "shortcuts_viewer": {
     "title": "Atajos del sistema",
     "subtitle": "Visor de atajos de teclado",
     "comment": "Visualizador interactivo de atajos de teclado del sistema"
+  },
+  "calc": {
+    "copy_result": "Copiar resultado: %1",
+    "copy_equation": "Copiar ecuación",
+    "placeholder": "Escribe una expresión matemática…",
+    "history_label": "Historial"
+  },
+  "actions": {
+    "new_instance": "Nueva instancia",
+    "launch_dgpu": "Ejecutar con GPU dedicada",
+    "copy_command": "Copiar comando",
+    "pin_dock": "Fijar al dock",
+    "unpin_dock": "Desfijar del dock"
+  },
+  "windows": {
+    "placeholder": "Buscar ventanas abiertas…",
+    "empty": "No hay ventanas abiertas",
+    "hint_focus": "Enfocar",
+    "hint_close": "Cerrar",
+    "hint_move_here": "Mover aquí",
+    "ws_badge": "Espacio %1"
+  },
+  "files": {
+    "placeholder": "Buscar archivos en tu carpeta personal…",
+    "empty": "No se encontraron archivos",
+    "hint_open": "Abrir",
+    "hint_explorer": "Explorar",
+    "hint_copy_path": "Copiar ruta",
+    "hint_autocomplete": "Completar"
+  },
+  "clipboard": {
+    "hint_copy": "Copiar",
+    "hint_paste": "Pegar",
+    "hint_pin": "Fijar",
+    "hint_delete": "Eliminar",
+    "hint_wipe": "Vaciar todo",
+    "pinned_badge": "Fijado",
+    "lines_meta": "%1 líneas",
+    "image_tag": "Imagen"
+  },
+  "common": {
+    "no_results": "Sin resultados para «%1»",
+    "selected_count": "%1 seleccionados",
+    "back": "Volver"
   }
 }

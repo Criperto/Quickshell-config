@@ -12,7 +12,11 @@
   },
   "file_explorer": {
     "open_folder": " Ordner öffnen",
-    "navigation_hint": "Enter: öffnen  ·  ..: zurück"
+    "navigation_hint": "Enter: öffnen  ·  ..: zurück",
+    "copy_path_hint": "Pfad kopieren",
+    "open_fm_hint": "Dateimanager",
+    "back_hint": "Zurück",
+    "open_hint": "Öffnen"
   },
   "general_menu": {
     "placeholder_main": "Hauptmenü — Option auswählen...",
@@ -56,15 +60,62 @@
     "no_terminal": "Kein Terminal-Emulator im PATH gefunden (kitty, ghostty, alacritty, foot...).",
     "building_flatpak": "Flatpak-Index wird erstellt (erstes Mal)...",
     "flatpak_error": "Fehler: Flatpak-Index konnte nicht erstellt werden",
-    "qs_update_dotfiles": "Dotfiles aktualisieren"
+    "qs_update_dotfiles": "Dotfiles aktualisieren",
+    "select_hint": "Auswählen"
   },
   "bang": {
     "open_in": "Öffnen in",
-    "placeholder": "!bang + Suchbegriff…"
+    "placeholder": "!bang + Suchbegriff…",
+    "autocomplete_hint": "Vervollständigen",
+    "type_command": "Befehl"
   },
   "shortcuts_viewer": {
     "title": "System-Tastenkombinationen",
     "subtitle": "Tastenkombinationen-Betrachter",
     "comment": "Interaktiver Betrachter für System-Tastenkombinationen"
+  },
+  "calc": {
+    "copy_result": "Ergebnis kopieren: %1",
+    "copy_equation": "Gleichung kopieren",
+    "placeholder": "Rechenausdruck eingeben…",
+    "history_label": "Verlauf"
+  },
+  "actions": {
+    "new_instance": "Neue Instanz",
+    "launch_dgpu": "Mit dedizierter GPU starten",
+    "copy_command": "Befehl kopieren",
+    "pin_dock": "An Dock anheften",
+    "unpin_dock": "Vom Dock lösen"
+  },
+  "windows": {
+    "placeholder": "Offene Fenster durchsuchen…",
+    "empty": "Keine offenen Fenster",
+    "hint_focus": "Fokussieren",
+    "hint_close": "Schließen",
+    "hint_move_here": "Hierher verschieben",
+    "ws_badge": "AF %1"
+  },
+  "files": {
+    "placeholder": "Dateien im Home-Ordner suchen…",
+    "empty": "Keine passenden Dateien",
+    "hint_open": "Öffnen",
+    "hint_explorer": "Durchsuchen",
+    "hint_copy_path": "Pfad kopieren",
+    "hint_autocomplete": "Vervollständigen"
+  },
+  "clipboard": {
+    "hint_copy": "Kopieren",
+    "hint_paste": "Einfügen",
+    "hint_pin": "Anheften",
+    "hint_delete": "Löschen",
+    "hint_wipe": "Alles leeren",
+    "pinned_badge": "Angeheftet",
+    "lines_meta": "%1 Zeilen",
+    "image_tag": "Bild"
+  },
+  "common": {
+    "no_results": "Keine Ergebnisse für «%1»",
+    "selected_count": "%1 ausgewählt",
+    "back": "Zurück"
   }
 }
