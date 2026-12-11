@@ -55,6 +55,8 @@ Singleton {
         "hypridle":            { tier: "optional", pkg: "hypridle",            repo: "pacman", feature: "Idle & auto-lock" },
         "cliphist":            { tier: "optional", pkg: "cliphist",            repo: "pacman", feature: "Clipboard history" },
         "wl-copy":             { tier: "optional", pkg: "wl-clipboard",        repo: "pacman", feature: "Clipboard copy" },
+        "wtype":               { tier: "optional", pkg: "wtype",               repo: "pacman", feature: "Clipboard direct paste" },
+        "fd":                  { tier: "optional", pkg: "fd",                  repo: "pacman", feature: "Launcher file search" },
         "grim":                { tier: "optional", pkg: "grim",                repo: "pacman", feature: "Screenshots & color picker" },
         "gpu-screen-recorder": { tier: "optional", pkg: "gpu-screen-recorder", repo: "aur",    feature: "GPU screen recording" },
         "wf-recorder":         { tier: "optional", pkg: "wf-recorder",         repo: "pacman", feature: "Software screen recording" },

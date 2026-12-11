@@ -70,6 +70,10 @@ Scope {
     property real prevOpacity: 0.0
     property bool passwordMode: false
     property bool sendActive: false
+    property bool loading: false
+    property bool showBackButton: false
+    property bool inputError: false
+    property bool altHeld: false
 
     Behavior on iconOpacity {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -126,6 +130,13 @@ Scope {
     signal backtabPressed(var event)
     signal keyPressed(var event)
     signal sendClicked()
+    signal pageUpPressed()
+    signal pageDownPressed()
+    signal homePressed()
+    signal endPressed()
+    signal shiftReturnPressed()
+    signal altNumberPressed(int slot)
+    signal backPressed()
 
     onHasFullscreenWindowChanged: {
         if (root._windowVisible && searchInput) {
@@ -241,6 +252,10 @@ Scope {
         }
 
         root.resetSearchInput();
+        root.loading = false;
+        root.showBackButton = false;
+        root.inputError = false;
+        root.altHeld = false;
         root.prevIconSource = "";
         root.prevPlaceholderText = "";
         setSearchOpacityImmediate(1.0, 0.0);
@@ -294,6 +309,7 @@ Scope {
         }
         root._isClosing = true;
         root._scrollbarReady = false;
+        root.altHeld = false;
         scrollbarCooldownTimer.stop();
         root._popScale = 0.75;
         root._popOpacity = 0.0;
@@ -315,6 +331,10 @@ Scope {
         root._scrollbarReady = false;
         root._popScale = 0.75;
         root._popOpacity = 0.0;
+        root.loading = false;
+        root.showBackButton = false;
+        root.inputError = false;
+        root.altHeld = false;
         root.prevIconSource = "";
         root.prevPlaceholderText = "";
         setSearchOpacityImmediate(1.0, 0.0);
@@ -365,6 +385,10 @@ Scope {
             }
 
             root.resetSearchInput();
+            root.loading = false;
+            root.showBackButton = false;
+            root.inputError = false;
+            root.altHeld = false;
             root.prevIconSource = "";
             root.prevPlaceholderText = "";
             root.setSearchOpacityImmediate(0.0, 0.0);
@@ -488,6 +512,16 @@ Scope {
                 return Math.round((win._effectiveWinH - pill.height) / 2);
             }
 
+            Behavior on width {
+                enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation {
+                    spring: 8.5
+                    damping: 0.88
+                    mass: 0.45
+                    epsilon: 0.30
+                }
+            }
+
             Behavior on scale {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation {
@@ -525,8 +559,15 @@ Scope {
                 height: Math.min(root.pillHeight + root.bodyHeight, maxCardH)
                 radius: root.expanded ? root.expandedRadius : root.compactRadius
                 color: Theme.elevatedSurface(Theme.surface, 0.07, -0.07, root.bgOpacity)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
+                border.color: root.inputError
+                    ? Theme.danger
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
                 border.width: 1
+
+                Behavior on border.color {
+                    enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    ColorAnimation { duration: 150 }
+                }
 
                 Behavior on height {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -563,26 +604,90 @@ Scope {
                         right: parent.right
                     }
 
-                    Item {
-                        id: searchIco
-                        readonly property bool hasIcon: root.iconSource !== "" || (root.prevIconSource !== "" && root.prevOpacity > 0.001)
+                    Rectangle {
+                        id: backBtn
+                        visible: root.showBackButton || width > 0.5
+                        width: root.showBackButton ? 24 : 0
+                        height: 24
+                        radius: 6
+                        clip: true
+                        opacity: root.showBackButton ? 1.0 : 0.0
+                        color: backMa.containsPress
+                            ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
+                            : (backMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.09) : "transparent")
                         anchors {
                             left: parent.left
-                            leftMargin: hasIcon ? 20 : 0
+                            leftMargin: root.showBackButton ? 16 : 0
+                            verticalCenter: parent.verticalCenter
+                        }
+
+                        Behavior on width {
+                            enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
+
+                        Behavior on anchors.leftMargin {
+                            enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
+
+                        Behavior on opacity {
+                            enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 16
+                            height: 16
+                            source: Theme.iconsPath + "chevron-left.svg"
+                            sourceSize: Qt.size(16, 16)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            opacity: backMa.containsMouse ? 0.95 : 0.72
+                            layer.enabled: root._windowVisible && backBtn.visible
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.text
+                            }
+                        }
+
+                        MouseArea {
+                            id: backMa
+                            anchors.fill: parent
+                            enabled: root.showBackButton
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.backPressed()
+                        }
+                    }
+
+                    Item {
+                        id: searchIco
+                        readonly property bool hasIcon: root.loading || root.iconSource !== "" || (root.prevIconSource !== "" && root.prevOpacity > 0.001)
+                        anchors {
+                            left: backBtn.right
+                            leftMargin: hasIcon ? (root.showBackButton ? 8 : 20) : 0
                             verticalCenter: parent.verticalCenter
                         }
                         width: hasIcon ? 20 : 0
                         height: 20
 
+                        Behavior on anchors.leftMargin {
+                            enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
+
                         Image {
+                            visible: root.iconSource !== ""
                             anchors.fill: parent
                             source: root.iconSource
                             sourceSize: Qt.size(20, 20)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                             mipmap: root.iconMipmap
-                            opacity: root.iconOpacity * root.activeOpacity
-                            layer.enabled: root._windowVisible && root.iconSource !== ""
+                            opacity: root.loading ? 0 : (root.iconOpacity * root.activeOpacity)
+                            layer.enabled: root._windowVisible && root.iconSource !== "" && !root.loading
                             layer.effect: MultiEffect {
                                 colorization: 1.0
                                 colorizationColor: root.iconColor
@@ -590,18 +695,42 @@ Scope {
                         }
 
                         Image {
-                            visible: root.prevIconSource !== "" && root.prevOpacity > 0.001
+                            visible: !root.loading && root.prevIconSource !== "" && root.prevOpacity > 0.001
                             anchors.fill: parent
                             source: root.prevIconSource
                             sourceSize: Qt.size(20, 20)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                             mipmap: root.iconMipmap
-                            opacity: root.iconOpacity * root.prevOpacity
-                            layer.enabled: root._windowVisible && root.prevIconSource !== "" && root.prevOpacity > 0.001
+                            opacity: root.loading ? 0 : (root.iconOpacity * root.prevOpacity)
+                            layer.enabled: root._windowVisible && !root.loading && root.prevIconSource !== "" && root.prevOpacity > 0.001
                             layer.effect: MultiEffect {
                                 colorization: 1.0
                                 colorizationColor: root.iconColor
+                            }
+                        }
+
+                        Image {
+                            id: loadingIco
+                            visible: root.loading && root._windowVisible
+                            anchors.fill: parent
+                            source: Theme.iconsPath + "loading.svg"
+                            sourceSize: Qt.size(20, 20)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            layer.enabled: root._windowVisible && root.loading
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
+
+                            NumberAnimation on rotation {
+                                from: 0
+                                to: 360
+                                duration: 900
+                                loops: Animation.Infinite
+                                running: root.loading && root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                onStopped: loadingIco.rotation = 0
                             }
                         }
                     }
@@ -610,10 +739,14 @@ Scope {
                         visible: root.showPlaceholder
                         anchors {
                             left: searchIco.right
-                            leftMargin: searchIco.hasIcon ? 13 : 20
+                            leftMargin: searchIco.hasIcon ? 13 : (root.showBackButton ? 10 : 20)
                             right: sendIco.left
                             rightMargin: 13
                             verticalCenter: parent.verticalCenter
+                        }
+                        Behavior on anchors.leftMargin {
+                            enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
                         text: root.placeholderText
                         color: Theme.muted
@@ -625,10 +758,14 @@ Scope {
                         visible: root.showPlaceholder && root.prevPlaceholderText !== "" && root.prevOpacity > 0.001
                         anchors {
                             left: searchIco.right
-                            leftMargin: searchIco.hasIcon ? 13 : 20
+                            leftMargin: searchIco.hasIcon ? 13 : (root.showBackButton ? 10 : 20)
                             right: sendIco.left
                             rightMargin: 13
                             verticalCenter: parent.verticalCenter
+                        }
+                        Behavior on anchors.leftMargin {
+                            enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
                         text: root.prevPlaceholderText
                         color: Theme.muted
@@ -657,10 +794,14 @@ Scope {
                         focus: true
                         anchors {
                             left: searchIco.right
-                            leftMargin: searchIco.hasIcon ? 13 : 20
+                            leftMargin: searchIco.hasIcon ? 13 : (root.showBackButton ? 10 : 20)
                             right: sendIco.left
                             rightMargin: 13
                             verticalCenter: parent.verticalCenter
+                        }
+                        Behavior on anchors.leftMargin {
+                            enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
                         font { pixelSize: Theme.fontSizeTitle; family: Theme.fontFamily }
                         CustomTextCursor {}
@@ -669,7 +810,14 @@ Scope {
                         echoMode: root.passwordMode ? TextInput.Password : TextInput.Normal
                         passwordCharacter: "•"
 
+                        onActiveFocusChanged: {
+                            if (!activeFocus) {
+                                root.altHeld = false;
+                            }
+                        }
+
                         onTextChanged: {
+                            root.inputError = false;
                             if (!root._suppressSearchText) {
                                 root.searchTextChanged(text);
                             }
@@ -678,8 +826,22 @@ Scope {
                             });
                         }
 
-                        Keys.onReturnPressed: root.returnPressed()
-                        Keys.onEnterPressed:  root.returnPressed()
+                        Keys.onReturnPressed: (event) => {
+                            event.accepted = true;
+                            if (event.modifiers & Qt.ShiftModifier) {
+                                root.shiftReturnPressed();
+                            } else {
+                                root.returnPressed();
+                            }
+                        }
+                        Keys.onEnterPressed: (event) => {
+                            event.accepted = true;
+                            if (event.modifiers & Qt.ShiftModifier) {
+                                root.shiftReturnPressed();
+                            } else {
+                                root.returnPressed();
+                            }
+                        }
                         Keys.onEscapePressed: (event) => {
                             event.accepted = true;
                             if (sharedContextMenu.visible) {
@@ -691,6 +853,10 @@ Scope {
                         Keys.onUpPressed: root.upPressed()
                         Keys.onDownPressed: root.downPressed()
                         Keys.onLeftPressed: (event) => {
+                            if ((event.modifiers & Qt.AltModifier) && !(event.modifiers & Qt.ControlModifier)) {
+                                event.accepted = false;
+                                return;
+                            }
                             event.accepted = false;
                             root.leftPressed(event);
                         }
@@ -707,8 +873,117 @@ Scope {
                             root.backtabPressed(event);
                         }
                         Keys.onPressed: (event) => {
+                            root.altHeld = (event.key === Qt.Key_Alt) || Boolean(event.modifiers & Qt.AltModifier);
+
+                            var hasCtrl = Boolean(event.modifiers & Qt.ControlModifier);
+                            var hasAlt = Boolean(event.modifiers & Qt.AltModifier);
+                            var hasShift = Boolean(event.modifiers & Qt.ShiftModifier);
+                            var hasMeta = Boolean(event.modifiers & Qt.MetaModifier);
+
+                            if (hasAlt && !hasCtrl && !hasMeta) {
+                                if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+                                    root.altNumberPressed(event.key - Qt.Key_1);
+                                    event.accepted = true;
+                                    return;
+                                }
+                                if (event.key === Qt.Key_0) {
+                                    root.altNumberPressed(9);
+                                    event.accepted = true;
+                                    return;
+                                }
+                                if (event.key === Qt.Key_Left) {
+                                    root.backPressed();
+                                    event.accepted = true;
+                                    return;
+                                }
+                            }
+
+                            if (event.key === Qt.Key_Backspace && !hasCtrl && !hasAlt && !hasShift && !hasMeta && searchInput.text === "") {
+                                root.backPressed();
+                                event.accepted = true;
+                                return;
+                            }
+
+                            if (hasCtrl && !hasAlt && !hasShift && !hasMeta) {
+                                if (event.key === Qt.Key_N || event.key === Qt.Key_J) {
+                                    root.downPressed();
+                                    event.accepted = true;
+                                    return;
+                                }
+                                if (event.key === Qt.Key_P || event.key === Qt.Key_K) {
+                                    root.upPressed();
+                                    event.accepted = true;
+                                    return;
+                                }
+                                if (event.key === Qt.Key_W) {
+                                    var txt = searchInput.text;
+                                    var cursor = searchInput.cursorPosition;
+                                    if (cursor > 0) {
+                                        var i = cursor - 1;
+                                        while (i >= 0 && /\s/.test(txt.charAt(i))) i--;
+                                        while (i >= 0 && !/\s/.test(txt.charAt(i))) i--;
+                                        var startOfWord = i + 1;
+                                        searchInput.text = txt.substring(0, startOfWord) + txt.substring(cursor);
+                                        searchInput.cursorPosition = startOfWord;
+                                    }
+                                    event.accepted = true;
+                                    return;
+                                }
+                                if (event.key === Qt.Key_U) {
+                                    var txtU = searchInput.text;
+                                    var cursorU = searchInput.cursorPosition;
+                                    if (cursorU > 0) {
+                                        searchInput.text = txtU.substring(cursorU);
+                                        searchInput.cursorPosition = 0;
+                                    }
+                                    event.accepted = true;
+                                    return;
+                                }
+                                if (event.key === Qt.Key_A) {
+                                    searchInput.cursorPosition = 0;
+                                    event.accepted = true;
+                                    return;
+                                }
+                                if (event.key === Qt.Key_E) {
+                                    searchInput.cursorPosition = searchInput.text.length;
+                                    event.accepted = true;
+                                    return;
+                                }
+                            }
+
+                            if (!hasCtrl && !hasAlt && !hasMeta) {
+                                if (event.key === Qt.Key_PageUp) {
+                                    root.pageUpPressed();
+                                    event.accepted = true;
+                                    return;
+                                }
+                                if (event.key === Qt.Key_PageDown) {
+                                    root.pageDownPressed();
+                                    event.accepted = true;
+                                    return;
+                                }
+                            }
+
+                            if (root.expanded && !hasCtrl && !hasAlt && !hasShift && !hasMeta) {
+                                if (event.key === Qt.Key_Home) {
+                                    root.homePressed();
+                                    event.accepted = true;
+                                    return;
+                                }
+                                if (event.key === Qt.Key_End) {
+                                    root.endPressed();
+                                    event.accepted = true;
+                                    return;
+                                }
+                            }
+
                             event.accepted = false;
                             root.keyPressed(event);
+                        }
+                        Keys.onReleased: (event) => {
+                            if (event.key === Qt.Key_Alt || !(event.modifiers & Qt.AltModifier)) {
+                                root.altHeld = false;
+                            }
                         }
                     }
 
@@ -719,10 +994,14 @@ Scope {
                         opacity: root.activeOpacity
                         anchors {
                             left: searchIco.right
-                            leftMargin: searchIco.hasIcon ? 13 : 20
+                            leftMargin: searchIco.hasIcon ? 13 : (root.showBackButton ? 10 : 20)
                             right: sendIco.left
                             rightMargin: 13
                             verticalCenter: parent.verticalCenter
+                        }
+                        Behavior on anchors.leftMargin {
+                            enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
                         height: 12
 
