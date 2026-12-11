@@ -152,6 +152,12 @@ Scope {
     property bool   ignoreAccents:    true
 
     // Launcher v2 (dmenu/wait, preview, grid, JSON/Rofi, back/poll/validate/history)
+    property int    _maxCustomItems:      25000
+    property int    _maxLineLen:          8192
+    property bool   _suppressReparse:     false
+    property bool   _deleteTempStdinAfterRead: false
+    property int    _validateSeq:         0
+
     property bool   printSelection:       false
     property bool   _resultSent:          false
     property int    _exitCode:            0
@@ -296,6 +302,28 @@ Scope {
         _flushWaitSockets(payload);
     }
 
+    function _encodeLocalFileUrl(pathStr) {
+        if (!pathStr) return "";
+        return "file://" + encodeURI(String(pathStr)).replace(/#/g, "%23").replace(/\?/g, "%3F");
+    }
+
+    function _safeColor(raw) {
+        if (raw === undefined || raw === null) return "";
+        var s = String(raw).trim();
+        if (s === "" || s.length > 80) return "";
+        var css = MatchUtils.parseCssColor(s);
+        if (css && css.hex) return css.hex;
+        var named = {
+            red: "#ff0000", green: "#008000", blue: "#0000ff", yellow: "#ffff00",
+            orange: "#ffa500", purple: "#800080", pink: "#ffc0cb", cyan: "#00ffff",
+            magenta: "#ff00ff", teal: "#008080", lime: "#00ff00", indigo: "#4b0082",
+            gold: "#ffd700", silver: "#c0c0c0", white: "#ffffff", black: "#000000",
+            gray: "#808080", grey: "#808080", transparent: "transparent"
+        };
+        var low = s.toLowerCase();
+        return named[low] || "";
+    }
+
     function toImageUrl(rawPath) {
         if (!rawPath) return "";
         var s = String(rawPath).trim();
@@ -305,9 +333,9 @@ Scope {
             var home = Quickshell.env("HOME") || "";
             if (home !== "") s = home + s.substring(1);
         }
-        if (s.indexOf("/") === 0) return "file://" + s;
-        if (root.customCwd !== "") return "file://" + root.customCwd.replace(/\/+$/, "") + "/" + s;
-        return "file://" + s;
+        if (s.indexOf("/") === 0) return _encodeLocalFileUrl(s);
+        if (root.customCwd !== "") return _encodeLocalFileUrl(root.customCwd.replace(/\/+$/, "") + "/" + s);
+        return _encodeLocalFileUrl(s);
     }
 
     function resolveRowIconSource(rawIcon) {
@@ -319,7 +347,7 @@ Scope {
             var home = Quickshell.env("HOME") || "";
             if (home !== "") s = home + s.substring(1);
         }
-        if (s.indexOf("/") === 0) return "file://" + s;
+        if (s.indexOf("/") === 0) return _encodeLocalFileUrl(s);
         var low = s.toLowerCase();
         if (low.endsWith(".svg") || low.endsWith(".png") || low.endsWith(".jpg") || low.endsWith(".jpeg") || low.endsWith(".webp") || low.endsWith(".ico")) {
             return Theme.iconsPath + s;
@@ -334,8 +362,9 @@ Scope {
     function _parseIndexSpec(specStr) {
         var map = {};
         if (!specStr) return map;
+        var count = 0;
         var tokens = String(specStr).split(",");
-        for (var i = 0; i < tokens.length; i++) {
+        for (var i = 0; i < tokens.length && count < root._maxCustomItems; i++) {
             var tok = tokens[i].trim();
             if (tok === "") continue;
             var dash = tok.indexOf("-");
@@ -344,15 +373,15 @@ Scope {
                 var endIdx = parseInt(tok.substring(dash + 1).trim(), 10);
                 if (!isNaN(startIdx) && !isNaN(endIdx)) {
                     var lo = Math.max(0, Math.min(startIdx, endIdx));
-                    var hi = Math.max(startIdx, endIdx);
-                    for (var idx = lo; idx <= hi && (idx - lo) < 10000; idx++) {
-                        map[idx] = true;
+                    var hi = Math.min(root._maxCustomItems - 1, Math.max(startIdx, endIdx));
+                    for (var idx = lo; idx <= hi && (idx - lo) < 10000 && count < root._maxCustomItems; idx++) {
+                        if (!map[idx]) { map[idx] = true; count++; }
                     }
                 }
             } else {
                 var single = parseInt(tok, 10);
-                if (!isNaN(single) && single >= 0) {
-                    map[single] = true;
+                if (!isNaN(single) && single >= 0 && single < root._maxCustomItems) {
+                    if (!map[single]) { map[single] = true; count++; }
                 }
             }
         }
@@ -360,6 +389,12 @@ Scope {
     }
 
     function parseLine(line) {
+        if (root.itemSep === "\n" && line.endsWith("\r")) {
+            line = line.slice(0, -1);
+        }
+        if (line.length > root._maxLineLen) {
+            line = line.substring(0, root._maxLineLen);
+        }
         var nulIdx = line.indexOf("\u0000");
         var baseLine = nulIdx >= 0 ? line.substring(0, nulIdx) : line;
         var metaSuffix = nulIdx >= 0 ? line.substring(nulIdx + 1) : "";
@@ -376,11 +411,11 @@ Scope {
                     var obj = JSON.parse(trimmedJson);
                     if (obj && typeof obj === "object" && !Array.isArray(obj)) {
                         parsedFromJson = true;
-                        display = obj.display !== undefined ? String(obj.display)
-                            : (obj.name !== undefined ? String(obj.name)
-                            : (obj.title !== undefined ? String(obj.title)
-                            : (obj.value !== undefined ? String(obj.value) : "")));
-                        value = obj.value !== undefined ? String(obj.value) : display;
+                        display = (obj.display !== undefined && obj.display !== null) ? String(obj.display)
+                            : ((obj.name !== undefined && obj.name !== null) ? String(obj.name)
+                            : ((obj.title !== undefined && obj.title !== null) ? String(obj.title)
+                            : ((obj.value !== undefined && obj.value !== null) ? String(obj.value) : "")));
+                        value = (obj.value !== undefined && obj.value !== null) ? String(obj.value) : display;
                         subtitle = obj.subtitle !== undefined && obj.subtitle !== null ? String(obj.subtitle) : "";
                         badge = obj.badge !== undefined && obj.badge !== null ? String(obj.badge) : "";
                         badgeColor = obj.badgeColor !== undefined && obj.badgeColor !== null ? String(obj.badgeColor) : "";
@@ -466,6 +501,9 @@ Scope {
                 }
             }
         }
+
+        iconColor = _safeColor(iconColor);
+        badgeColor = _safeColor(badgeColor);
 
         var cDisplay = cleanText(display);
         var cSubtitle = cleanText(subtitle);
@@ -557,6 +595,12 @@ Scope {
             parseProtocolHeader(line.substring(1));
             return;
         }
+        if (root.itemSep === "\n" && line.endsWith("\r")) {
+            line = line.slice(0, -1);
+            if (line === "") return;
+        }
+        if (allItems.length >= root._maxCustomItems) return;
+        if (line.length > root._maxLineLen) line = line.substring(0, root._maxLineLen);
         _rawLines.push(line);
         var it = parseLine(line);
         it.origIndex = allItems.length;
@@ -627,11 +671,11 @@ Scope {
         flushLoadedItems();
     }
 
-    onImagesInRowsChanged: reparseAll()
-    onIconsInRowsChanged:  reparseAll()
-    onDisplaySepChanged:   reparseAll()
-    onJsonRowsChanged:     reparseAll()
-    onIgnoreAccentsChanged: reparseAll()
+    onImagesInRowsChanged: if (!root._suppressReparse) reparseAll()
+    onIconsInRowsChanged:  if (!root._suppressReparse) reparseAll()
+    onDisplaySepChanged:   if (!root._suppressReparse) reparseAll()
+    onJsonRowsChanged:     if (!root._suppressReparse) reparseAll()
+    onIgnoreAccentsChanged: if (!root._suppressReparse) reparseAll()
 
     // ── Procesos de carga, búsqueda, stdin, polling, preview y validación ─────
     Process {
@@ -666,6 +710,7 @@ Scope {
         onRunningChanged: {
             if (!running) {
                 root._pendingTempStdinFile = "";
+                root._deleteTempStdinAfterRead = false;
                 root._finalizeLoadedItems(stdinProc.activeSeq);
             }
         }
@@ -675,15 +720,18 @@ Scope {
         id: bgListProc
         property int activeSeq: 0
         property var _lines: []
+        property int _lastExitCode: 0
         property bool _preserveSelection: true
         property string _prevVal: ""
         property int _prevIdx: 0
         running: false
+        onStarted: bgListProc._lastExitCode = 0
+        onExited: (code, status) => { bgListProc._lastExitCode = code; }
         stdout: SplitParser {
             splitMarker: root.itemSep
             onRead: line => {
                 if (!root._sessionOpen || root._destroyed || root.isFadingOut || bgListProc.activeSeq !== root._loadSeq) return;
-                if (line !== "") bgListProc._lines.push(line);
+                if (line !== "" && bgListProc._lines.length < root._maxCustomItems) bgListProc._lines.push(line);
             }
         }
         onRunningChanged: {
@@ -691,6 +739,7 @@ Scope {
                 var lines = bgListProc._lines;
                 bgListProc._lines = [];
                 if (!root._sessionOpen || !root._ownsShell || root._destroyed || root.isFadingOut || bgListProc.activeSeq !== root._loadSeq) return;
+                if (bgListProc._lastExitCode !== 0 && lines.length === 0) return;
                 var curIdx = root.selectedIndex;
                 var av = root._activeView();
                 if (av && av.mouseNavActive && av.hoveredIndex >= 0 && av.hoveredIndex < root.filteredItems.length && !root.filteredItems[av.hoveredIndex].nonselectable) {
@@ -706,16 +755,19 @@ Scope {
         id: rofiScriptProc
         property int activeSeq: 0
         property var _lines: []
+        property int _lastExitCode: 0
         property string _pendingStatus: "selected"
         property string _pendingOutput: ""
         property int _pendingExitCode: 0
         property bool _closeAfter: true
         running: false
+        onStarted: rofiScriptProc._lastExitCode = 0
+        onExited: (code, status) => { rofiScriptProc._lastExitCode = code; }
         stdout: SplitParser {
             splitMarker: root.itemSep
             onRead: line => {
                 if (!root._sessionOpen || root._destroyed || root.isFadingOut || rofiScriptProc.activeSeq !== root._loadSeq) return;
-                if (line !== "") rofiScriptProc._lines.push(line);
+                if (line !== "" && rofiScriptProc._lines.length < root._maxCustomItems) rofiScriptProc._lines.push(line);
             }
         }
         onRunningChanged: {
@@ -739,7 +791,7 @@ Scope {
                     }
                     root._swapItemsAtomically(lines, false, prevVal, prevIdx);
                     root.shell.focusInput();
-                } else if (rofiScriptProc._closeAfter) {
+                } else {
                     root._flushWaitSocketsPayload(rofiScriptProc._pendingStatus, rofiScriptProc._pendingOutput, rofiScriptProc._pendingExitCode);
                     root.closeLauncher();
                 }
@@ -765,19 +817,64 @@ Scope {
         }
     }
 
+    Timer {
+        id: previewTimeoutTimer
+        interval: 8000
+        repeat: false
+        onTriggered: {
+            if (previewProc.running) {
+                previewProc.running = false;
+            }
+        }
+    }
+
     Process {
         id: previewProc
         property int activeSeq: 0
+        property var _buf: []
+        property int _bufLen: 0
+        property int _lastExitCode: 0
+        property bool _truncatedByCap: false
         running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
+        onStarted: {
+            previewProc._buf = [];
+            previewProc._bufLen = 0;
+            previewProc._lastExitCode = 0;
+            previewProc._truncatedByCap = false;
+            previewTimeoutTimer.restart();
+        }
+        stdout: SplitParser {
+            onRead: line => {
                 if (!root._sessionOpen || root._destroyed || root.isFadingOut || previewProc.activeSeq !== root._previewSeq) return;
-                root._applyPreviewOutput(text || "");
+                if (previewProc._bufLen >= 32768) return;
+                var piece = String(line || "");
+                var rem = 32768 - previewProc._bufLen;
+                if (piece.length > rem) piece = piece.substring(0, rem);
+                previewProc._buf.push(piece);
+                previewProc._bufLen += piece.length + 1;
+                if (previewProc._bufLen >= 32768) {
+                    previewProc._truncatedByCap = true;
+                    previewProc.running = false;
+                }
             }
         }
         onExited: (code, status) => {
-            if (code !== 0 && previewProc.activeSeq === root._previewSeq) {
-                root._clearPreviewContent();
+            previewProc._lastExitCode = code;
+        }
+        onRunningChanged: {
+            if (!running) {
+                previewTimeoutTimer.stop();
+                var joined = previewProc._buf.join("\n");
+                var wasCapped = previewProc._truncatedByCap;
+                var ec = previewProc._lastExitCode;
+                previewProc._buf = [];
+                previewProc._bufLen = 0;
+                if (!root._sessionOpen || root._destroyed || root.isFadingOut || previewProc.activeSeq !== root._previewSeq) return;
+                if (ec === 0 || wasCapped) {
+                    root._applyPreviewOutput(joined);
+                } else {
+                    root._clearPreviewContent();
+                }
             }
         }
     }
@@ -795,19 +892,35 @@ Scope {
         }
     }
 
+    Timer {
+        id: validateTimeoutTimer
+        interval: 8000
+        repeat: false
+        onTriggered: {
+            if (validateProc.running) {
+                validateProc.running = false;
+            }
+        }
+    }
+
     Process {
         id: validateProc
         property int activeSeq: 0
+        property int validateSeq: 0
         property string _pendingText: ""
         property string _pendingCmd: ""
         property int _pendingKeyNum: 0
         property bool _pendingIsNoMatch: false
         running: false
+        onStarted: validateTimeoutTimer.restart()
         stderr: StdioCollector {
             id: validateStderr
         }
         onExited: (code, status) => {
-            if (!root._sessionOpen || !root._ownsShell || root._destroyed || validateProc.activeSeq !== root._loadSeq) return;
+            validateTimeoutTimer.stop();
+            if (!root._sessionOpen || !root._ownsShell || root._destroyed
+                || validateProc.activeSeq !== root._loadSeq
+                || validateProc.validateSeq !== root._validateSeq) return;
             if (code === 0) {
                 if (root.shell) root.shell.inputError = false;
                 if (root._showingValidationError) {
@@ -951,13 +1064,11 @@ Scope {
         var cdPart = customCwd !== "" ? ("if [ -n \"$1\" ]; then cd \"$1\" 2>/dev/null || true; fi; ") : "";
         var base = ["/bin/sh", "-c",
             cdPart +
-            "_f=$(mktemp \"" + _xdgDir + "/qs-list-XXXXXX.sh\"); " +
-            "printf '%s' \"$0\" > \"$_f\"; sh \"$_f\"; rm -f \"$_f\"",
-            cmdStr, customCwd];
-        if (root.rofiData !== "") {
-            return ["env", "ROFI_DATA=" + root.rofiData].concat(base);
-        }
-        return base;
+            "_f=$(mktemp \"${2:-/tmp}/qs-list-XXXXXX.sh\") || exit 1; " +
+            "trap 'rm -f -- \"$_f\"' EXIT INT TERM HUP; " +
+            "printf '%s' \"$0\" > \"$_f\" && sh \"$_f\" </dev/null",
+            cmdStr, customCwd, _xdgDir];
+        return _withRofiEnv(base, "0", "");
     }
 
     function _clearPreviewContent() {
@@ -1017,10 +1128,11 @@ Scope {
         if (!root._sessionOpen || !root._ownsShell || root._destroyed || root.previewCmd === "") return;
         if (previewProc.running) previewProc.running = false;
         previewProc.activeSeq = seq;
-        var base = ["/bin/sh", "-c",
-            _cdPrefix() + "printf '%s\\n' \"$0\" | exec sh -c \"$1\" _ \"$0\"",
-            itemVal, root.previewCmd];
-        previewProc.command = _withRofiEnv(base, "0", itemInfo || "");
+        previewProc.command = _withRofiEnv(
+            _buildStdinPayloadCommand(itemVal, root.previewCmd, true, true),
+            "0",
+            itemInfo || ""
+        );
         previewProc.running = true;
     }
 
@@ -1213,15 +1325,22 @@ Scope {
     }
 
     function _swapItemsAtomically(lines, preserveSelection, prevValue, prevIndex) {
+        root._headerActiveIndices = ({});
+        root._headerUrgentIndices = ({});
         var newRaw = [];
         var newItems = [];
-        for (var i = 0; i < lines.length; i++) {
+        for (var i = 0; i < lines.length && newItems.length < root._maxCustomItems; i++) {
             var line = lines[i];
             if (!line || line === "") continue;
             if (line.charCodeAt(0) === 0) {
                 parseProtocolHeader(line.substring(1));
                 continue;
             }
+            if (root.itemSep === "\n" && line.endsWith("\r")) {
+                line = line.slice(0, -1);
+                if (line === "") continue;
+            }
+            if (line.length > root._maxLineLen) line = line.substring(0, root._maxLineLen);
             newRaw.push(line);
             var it = parseLine(line);
             it.origIndex = newItems.length;
@@ -1229,8 +1348,10 @@ Scope {
         }
         _syncHeaderFlagsToItems(newItems);
         root._suppressScrollReset = true;
+        root._suppressReparse = true;
         root._rawLines = newRaw;
         root.allItems = newItems;
+        root._suppressReparse = false;
         flushLoadedItems(Boolean(preserveSelection || root._rofiKeepSelection), prevValue, prevIndex);
         root.listLoadComplete = true;
         root.resultsHeight = root.calculateResultsHeight();
@@ -1337,11 +1458,20 @@ Scope {
         _resetMouseNav();
         if (execSearchCmd !== "") {
             root._loadSeq++;
-            listProc.running = false;
+            if (listProc.running) listProc.running = false;
+            if (searchProc.running) searchProc.running = false;
+            root._suppressReparse = true;
+            allItems = [];
+            filteredItems = [];
+            _rawLines = [];
+            listLoadComplete = false;
+            root._suppressReparse = false;
+            allItemsChanged();
+            filteredItemsChanged();
             searchProc.activeSeq = root._loadSeq;
             var cdPartS = customCwd !== "" ? ("if [ -n \"$2\" ]; then cd \"$2\" 2>/dev/null || true; fi; ") : "";
-            var sCmd = ["/bin/sh", "-c", cdPartS + "eval \"$0\"", execSearchCmd, query, customCwd];
-            searchProc.command = root.rofiData !== "" ? ["env", "ROFI_DATA=" + root.rofiData].concat(sCmd) : sCmd;
+            var sCmd = ["/bin/sh", "-c", cdPartS + "eval \"$0\" </dev/null", execSearchCmd, query, customCwd];
+            searchProc.command = _withRofiEnv(sCmd, "0", "");
             searchProc.running = true;
             selectedIndex = customFormat === "f" ? -1 : 0;
             return;
@@ -1396,18 +1526,58 @@ Scope {
     }
 
     function buildPosCommand(item, cmdStr) {
-        var cmd = ["/bin/sh", "-c", _cdPrefix() + "eval \"$0\"", cmdStr];
-        for (var j = 1; j < argPosition; j++) cmd.push("");
-        cmd.push(item);
+        var safeArgPos = Math.max(1, Math.min(64, root.argPosition));
+        var sItem = item !== undefined && item !== null ? String(item) : "";
+        if (sItem.length > 32768) sItem = sItem.substring(0, 32768);
+        var cmd = ["/bin/sh", "-c", _cdPrefix() + "eval \"$0\" </dev/null", cmdStr];
+        for (var j = 1; j < safeArgPos; j++) cmd.push("");
+        cmd.push(sItem);
         return cmd;
     }
 
+    function _buildStdinPayloadCommand(item, cmdStr, appendNewline, passFirstArg) {
+        var s = item !== undefined && item !== null ? String(item) : "";
+        var innerExec = passFirstArg ? "exec sh -c \"$1\" _ \"$0\"" : "exec sh -c \"$1\"";
+        var hasNul = s.indexOf("\0") !== -1;
+        if (!hasNul && s.length <= 32768) {
+            var fmt = appendNewline ? "printf '%s\\n' \"$0\"" : "printf '%s' \"$0\"";
+            return ["/bin/sh", "-c", _cdPrefix() + fmt + " | " + innerExec, s, cmdStr];
+        }
+        // Evitar E2BIG y preservación exacta de bytes NUL en payloads grandes / multi-selección
+        var ops = [];
+        var totalChars = 0;
+        var maxChars = 1048576;
+        var nulParts = hasNul ? s.split("\0") : [s];
+        for (var pi = 0; pi < nulParts.length && totalChars < maxChars; pi++) {
+            if (pi > 0) ops.push("z");
+            var part = nulParts[pi];
+            for (var off = 0; off < part.length && totalChars < maxChars; off += 16384) {
+                var chunk = part.slice(off, Math.min(part.length, off + 16384));
+                if (totalChars + chunk.length > maxChars) {
+                    chunk = chunk.slice(0, maxChars - totalChars);
+                }
+                if (chunk !== "") {
+                    ops.push("d", chunk);
+                    totalChars += chunk.length;
+                }
+            }
+        }
+        var nlStmt = appendNewline ? "printf '\\n'; " : "";
+        var firstPosArg = passFirstArg ? s.substring(0, 16384) : "";
+        var streamScript = _cdPrefix()
+            + "c=\"$1\"; f=\"$2\"; shift 3; "
+            + "{ while [ \"$#\" -gt 0 ]; do "
+            + "case \"$1\" in z) printf '\\0'; shift ;; d) printf '%s' \"$2\"; shift 2 ;; *) shift ;; esac; "
+            + "done; " + nlStmt + "} | exec sh -c \"$c\" _ \"$f\"";
+        return ["/bin/sh", "-c", streamScript, "_", cmdStr, firstPosArg].concat(ops);
+    }
+
     function buildStdinCommand(item, cmdStr) {
-        return ["/bin/sh", "-c", _cdPrefix() + "printf '%s\\n' \"$0\" | sh -c \"$1\"", item, cmdStr];
+        return _buildStdinPayloadCommand(item, cmdStr, true, false);
     }
 
     function buildStdinCommandRaw(item, cmdStr) {
-        return ["/bin/sh", "-c", _cdPrefix() + "printf '%s' \"$0\" | sh -c \"$1\"", item, cmdStr];
+        return _buildStdinPayloadCommand(item, cmdStr, root.outputSep !== "\0", false);
     }
 
     function toggleSelectionAt(idx) {
@@ -1485,7 +1655,9 @@ Scope {
 
     function _startValidation(typedText, targetCmd, keyNum, isNoMatch) {
         if (validateProc.running) return;
+        root._validateSeq++;
         validateProc.activeSeq = root._loadSeq;
+        validateProc.validateSeq = root._validateSeq;
         validateProc._pendingText = typedText;
         validateProc._pendingCmd = targetCmd;
         validateProc._pendingKeyNum = keyNum;
@@ -1619,11 +1791,14 @@ Scope {
     }
 
     function _stopAllWork() {
+        root._validateSeq++;
         holdBodyHeightTimer.stop();
         fadeOutTimer.stop();
         fadeOutTimer.pendingData = null;
         filterDebounce.stop();
         previewDebounce.stop();
+        previewTimeoutTimer.stop();
+        validateTimeoutTimer.stop();
         refreshDelayTimer.stop();
         pollTimer.stop();
         if (listProc.running) listProc.running = false;
@@ -1633,10 +1808,11 @@ Scope {
         if (previewProc.running) previewProc.running = false;
         if (validateProc.running) validateProc.running = false;
         if (rofiScriptProc.running) rofiScriptProc.running = false;
-        if (root._pendingTempStdinFile !== "") {
-            Quickshell.execDetached(["rm", "-f", root._pendingTempStdinFile]);
-            root._pendingTempStdinFile = "";
+        if (root._deleteTempStdinAfterRead && root._pendingTempStdinFile !== "") {
+            Quickshell.execDetached(["rm", "-f", "--", root._pendingTempStdinFile]);
         }
+        root._pendingTempStdinFile = "";
+        root._deleteTempStdinAfterRead = false;
     }
 
     function _doClose() {
@@ -1707,6 +1883,7 @@ Scope {
         && root.customFormat !== "f"
         && !root.isFadingOut
         && !listProc.running
+        && !searchProc.running
         && !stdinProc.running
 
     function calculateResultsHeight() {
@@ -1879,18 +2056,25 @@ Scope {
             displaySep = String(data.CUSTOM_DISPLAY_SEP);
         }
         if (data.CUSTOM_OUTPUT_SEP !== undefined && data.CUSTOM_OUTPUT_SEP !== "") {
-            outputSep = String(data.CUSTOM_OUTPUT_SEP);
+            var osep = String(data.CUSTOM_OUTPUT_SEP);
+            if (osep === "\\0" || osep.toUpperCase() === "NUL") outputSep = "\0";
+            else if (osep === "\\n") outputSep = "\n";
+            else if (osep === "\\t") outputSep = "\t";
+            else outputSep = osep;
         }
 
         var rawFormat = (data.CUSTOM_FORMAT !== undefined ? String(data.CUSTOM_FORMAT) : "s").trim();
-        if (rawFormat.charAt(0) === "f") {
+        if (/^f([1-9]\d*)?$/.test(rawFormat)) {
             customFormat = "f";
             selectedIndex = -1;
             var numStr = rawFormat.substring(1);
             var num = numStr === "" ? 1 : parseInt(numStr, 10);
-            argPosition = (isNaN(num) || num < 1) ? 1 : num;
+            argPosition = (isNaN(num) || num < 1) ? 1 : Math.min(64, num);
+        } else if (/^[sidqe]$/.test(rawFormat)) {
+            customFormat = rawFormat;
+            argPosition = 1;
         } else {
-            customFormat = rawFormat !== "" ? rawFormat : "s";
+            customFormat = "s";
             argPosition = 1;
         }
 
@@ -2080,9 +2264,10 @@ Scope {
         }
 
         var stdinData = (data._stdinData !== undefined && data._stdinData !== null) ? String(data._stdinData) : "";
-        var stdinFile = (data._stdinFile !== undefined && data._stdinFile !== null)
-            ? String(data._stdinFile)
-            : ((data.CUSTOM_STDIN_FILE !== undefined && data.CUSTOM_STDIN_FILE !== null) ? String(data.CUSTOM_STDIN_FILE) : "");
+        var internalStdinFile = (data._stdinFile !== undefined && data._stdinFile !== null) ? String(data._stdinFile) : "";
+        var userStdinFile = (data.CUSTOM_STDIN_FILE !== undefined && data.CUSTOM_STDIN_FILE !== null) ? String(data.CUSTOM_STDIN_FILE) : "";
+        var stdinFile = internalStdinFile !== "" ? internalStdinFile : userStdinFile;
+        var shouldDeleteStdin = internalStdinFile !== "";
 
         root._loadSeq++;
         var seq = root._loadSeq;
@@ -2107,17 +2292,24 @@ Scope {
         } else if (stdinData !== "") {
             listProc.running = false;
             stdinProc.running = false;
+            root._suppressReparse = true;
             var sLines = stdinData.split(root.itemSep);
-            for (var si = 0; si < sLines.length; si++) {
+            for (var si = 0; si < sLines.length && allItems.length < root._maxCustomItems; si++) {
                 root.pushItem(sLines[si]);
             }
+            root._suppressReparse = false;
             root._finalizeLoadedItems(seq);
         } else if (stdinFile !== "") {
             listProc.running = false;
             stdinProc.running = false;
             stdinProc.activeSeq = seq;
             root._pendingTempStdinFile = stdinFile;
-            stdinProc.command = ["/bin/sh", "-c", "cat -- \"$0\" 2>/dev/null; rm -f -- \"$0\"", stdinFile];
+            root._deleteTempStdinAfterRead = shouldDeleteStdin;
+            stdinProc.command = [
+                "/bin/sh", "-c",
+                shouldDeleteStdin ? "cat -- \"$0\" 2>/dev/null; rm -f -- \"$0\"" : "cat -- \"$0\" 2>/dev/null",
+                stdinFile
+            ];
             Qt.callLater(function() {
                 if (root._sessionOpen && !root._destroyed && root._loadSeq === seq) {
                     stdinProc.running = true;
@@ -2348,7 +2540,7 @@ Scope {
                         root._replyAndClose(clientSock, "ERR");
                         return;
                     }
-                    if (!parsed || typeof parsed !== "object") {
+                    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
                         root._replyAndClose(clientSock, "ERR");
                         return;
                     }
@@ -2369,7 +2561,10 @@ Scope {
                         return;
                     }
 
-                    var payload = (parsed.data && typeof parsed.data === "object") ? parsed.data : parsed;
+                    var payload = (parsed.data && typeof parsed.data === "object" && !Array.isArray(parsed.data)) ? parsed.data : parsed;
+                    if (!root._resultSent && root._waitSockets.length > 0) {
+                        root._flushWaitSocketsPayload("cancelled", "", 1);
+                    }
                     if (parsed._wait === true) {
                         var copy = root._waitSockets.slice();
                         copy.push(clientSock);
@@ -2392,10 +2587,14 @@ Scope {
             var data = {};
             if (jsonData && jsonData.trim() !== "") {
                 try {
-                    data = JSON.parse(jsonData);
+                    var parsed = JSON.parse(jsonData);
+                    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) data = parsed;
                 } catch (e) {
                     console.warn("[CustomLauncher] Invalid JSON in open():", e);
                 }
+            }
+            if (!root._resultSent && root._waitSockets.length > 0) {
+                root._flushWaitSocketsPayload("cancelled", "", 1);
             }
             root.openFromData(data);
         }
@@ -2404,10 +2603,14 @@ Scope {
             var data = {};
             if (jsonData && jsonData.trim() !== "") {
                 try {
-                    data = JSON.parse(jsonData);
+                    var parsed = JSON.parse(jsonData);
+                    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) data = parsed;
                 } catch (e) {
                     console.warn("[CustomLauncher] Invalid JSON in refresh():", e);
                 }
+            }
+            if (!root._resultSent && root._waitSockets.length > 0) {
+                root._flushWaitSocketsPayload("cancelled", "", 1);
             }
             root.openFromData(data);
         }
@@ -2508,6 +2711,10 @@ Scope {
 
         function onSearchTextChanged(text) {
             root._activeSearchQuery = text;
+            root._validateSeq++;
+            if (validateProc.running) validateProc.running = false;
+            validateTimeoutTimer.stop();
+            if (root.shell && root.shell.inputError) root.shell.inputError = false;
             if (text === "") {
                 root._justClearedByEditAt = Date.now();
             }
@@ -2595,9 +2802,10 @@ Scope {
             }
         }
 
-        function onBackPressed() {
+        function onBackPressed(fromEmptyBackspace) {
             if (root.backCmd === "") return;
-            if (!root.backOnEmptyBackspace && !(root.shell && root.shell.altHeld) && (Date.now() - root._justClearedByEditAt) < 450) {
+            if (fromEmptyBackspace && !root.backOnEmptyBackspace) return;
+            if (fromEmptyBackspace && !(root.shell && root.shell.altHeld) && (Date.now() - root._justClearedByEditAt) < 450) {
                 return;
             }
             root._triggerBackCommand();
@@ -2674,7 +2882,7 @@ Scope {
             color: Theme.muted
             font { pixelSize: 12; family: Theme.fontFamily }
             elide: Text.ElideRight
-            textFormat: root.customMarkup ? Text.RichText : Text.PlainText
+            textFormat: root.prevCustomMarkup ? Text.RichText : Text.PlainText
             opacity: root.prevOpacity
         }
 
@@ -2689,7 +2897,7 @@ Scope {
                 right: parent.right; rightMargin: 16
             }
             height: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+            color: Theme.tint(Theme.text, 0.10)
         }
 
         // ── Lista / Grilla de resultados previa (cross-fade) ─────────────────
@@ -2839,7 +3047,7 @@ Scope {
                         height: 112
                         radius: root.prevHighlightRadius > 0 ? Math.min(8, root.prevHighlightRadius) : 0
                         clip: true
-                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
+                        color: Theme.tint(Theme.surface, 0.5)
 
                         Image {
                             anchors.fill: parent
@@ -3086,6 +3294,7 @@ Scope {
                 text: root._activeSearchQuery.trim() !== ""
                     ? I18n.t("launcher.common.no_results", "Sin resultados para «%1»").replace("%1", root._activeSearchQuery.trim())
                     : I18n.t("common.states.no_results", "Sin resultados")
+                textFormat: Text.PlainText
                 color: Theme.muted
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
@@ -3175,9 +3384,10 @@ Scope {
                         root.selectedIndex = idx;
                     }
                 }
-                onWheelSelectIndex: function(idx) {
+                onWheelSelectIndex: function(idx, dir) {
                     if (idx >= 0 && idx < root.filteredItems.length) {
-                        var resolved = root._findNearestSelectableIndex(idx, 1);
+                        var d = (dir === -1) ? -1 : 1;
+                        var resolved = root._findNearestSelectableIndex(idx, d);
                         if (resolved >= 0) root.selectedIndex = resolved;
                     }
                 }
@@ -3186,28 +3396,29 @@ Scope {
                     required property var modelData
                     required property int index
 
+                    readonly property var rowItem: modelData || ({})
                     readonly property bool isSel: index === root.selectedIndex
-                    readonly property bool isMarked: root.multiSelect && root.selectedValues.indexOf(modelData.value) !== -1
-                    readonly property bool isImage: modelData.isImage === true
-                    readonly property bool isActiveRow: modelData.active === true
-                    readonly property bool isUrgentRow: modelData.urgent === true
-                    readonly property bool isNonSelectable: modelData.nonselectable === true
-                    readonly property bool hasSubtitle: !isImage && (modelData.subtitle || "") !== ""
-                    readonly property bool hasBadge: !isImage && (modelData.badge || "") !== ""
+                    readonly property bool isMarked: root.multiSelect && root.selectedValues.indexOf(rowItem.value) !== -1
+                    readonly property bool isImage: rowItem.isImage === true
+                    readonly property bool isActiveRow: rowItem.active === true
+                    readonly property bool isUrgentRow: rowItem.urgent === true
+                    readonly property bool isNonSelectable: rowItem.nonselectable === true
+                    readonly property bool hasSubtitle: !isImage && (rowItem.subtitle || "") !== ""
+                    readonly property bool hasBadge: !isImage && (rowItem.badge || "") !== ""
                     readonly property int quickSlot: (AppService.enable_alt_number_shortcuts && AppService.show_alt_number_badges && root.shell && root.shell.altHeld) ? (index - resultsList.firstVisibleIndex()) : -1
                     readonly property bool showQuickSlot: Boolean(AppService.enable_alt_number_shortcuts && AppService.show_alt_number_badges && root.shell && root.shell.altHeld && !isNonSelectable && quickSlot >= 0 && quickSlot <= 9)
 
-                    readonly property color highlightColor: modelData.iconColor
-                        ? modelData.iconColor
+                    readonly property color highlightColor: rowItem.iconColor
+                        ? rowItem.iconColor
                         : (isUrgentRow ? Theme.danger : Theme.accent)
-                    readonly property bool isThemeSvg: (modelData.icon || "").indexOf("/") !== 0
-                        && (modelData.icon || "").indexOf("file://") !== 0
-                        && (modelData.icon || "").toLowerCase().endsWith(".svg")
-                    readonly property bool shouldColorizeIcon: Boolean(modelData.iconColor)
+                    readonly property bool isThemeSvg: (rowItem.icon || "").indexOf("/") !== 0
+                        && (rowItem.icon || "").indexOf("file://") !== 0
+                        && (rowItem.icon || "").toLowerCase().endsWith(".svg")
+                    readonly property bool shouldColorizeIcon: Boolean(rowItem.iconColor)
                         || (root._iconsColorizeMode === 1)
                         || (root._iconsColorizeMode === -1 && isThemeSvg && (isSel || isUrgentRow || isActiveRow))
-                    readonly property color iconTintColor: modelData.iconColor
-                        ? ((isSel && root.effectiveHighContrast) ? Theme.readableOn(modelData.iconColor, Theme.accent, 3.0) : modelData.iconColor)
+                    readonly property color iconTintColor: rowItem.iconColor
+                        ? ((isSel && root.effectiveHighContrast) ? Theme.readableOn(rowItem.iconColor, Theme.accent, 3.0) : rowItem.iconColor)
                         : (isSel ? root.selectionFgColor(Theme.accent)
                             : (isUrgentRow ? Theme.danger
                                 : (isActiveRow ? Theme.accent : Theme.text)))
@@ -3233,7 +3444,7 @@ Scope {
 
                     color: {
                         if (!isSel && resultsList.mouseNavActive && rowHov.containsMouse && !isNonSelectable) {
-                            return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07);
+                            return Theme.tint(Theme.text, 0.07);
                         }
                         if (!isSel && isUrgentRow) return Theme.tint(Theme.danger, 0.14);
                         if (!isSel && isActiveRow) return Theme.tint(Theme.accent, 0.10);
@@ -3279,22 +3490,27 @@ Scope {
                             visible: hasBadge
                             anchors.verticalCenter: parent.verticalCenter
                             height: 20
-                            width: badgeLabel.implicitWidth + 12
+                            width: Math.min(badgeLabel.implicitWidth + 12, Math.max(40, Math.round(resultsList.width * 0.35)))
+                            clip: true
                             radius: root.effectiveHighlightRadius === 0 ? 0 : Theme.radiusSm
-                            color: modelData.badgeColor
-                                ? Theme.tint(modelData.badgeColor, isSel ? 0.28 : 0.16)
+                            color: rowItem.badgeColor
+                                ? Theme.tint(rowItem.badgeColor, isSel ? 0.28 : 0.16)
                                 : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, isSel ? 0.18 : 0.09)
                             border.width: 1
-                            border.color: modelData.badgeColor
-                                ? Theme.tint(modelData.badgeColor, 0.35)
+                            border.color: rowItem.badgeColor
+                                ? Theme.tint(rowItem.badgeColor, 0.35)
                                 : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
 
                             Text {
                                 id: badgeLabel
                                 anchors.centerIn: parent
-                                text: modelData.badge || ""
-                                color: modelData.badgeColor
-                                    ? ((isSel && root.effectiveHighContrast) ? Theme.readableOn(modelData.badgeColor, Theme.accent, 3.0) : modelData.badgeColor)
+                                width: Math.min(implicitWidth, parent.width - 10)
+                                text: rowItem.badge || ""
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                horizontalAlignment: Text.AlignHCenter
+                                color: rowItem.badgeColor
+                                    ? ((isSel && root.effectiveHighContrast) ? Theme.readableOn(rowItem.badgeColor, Theme.accent, 3.0) : rowItem.badgeColor)
                                     : (isSel ? root.selectionFgColor(Theme.accent) : Theme.muted)
                                 font { family: Theme.fontFamily; pixelSize: Theme.fontSizeCaption; bold: true }
                             }
@@ -3312,19 +3528,19 @@ Scope {
 
                     Image {
                         id: rowIcon
-                        visible: !isImage && (modelData.icon || "") !== ""
+                        visible: !isImage && (rowItem.icon || "") !== ""
                         anchors {
                             left: parent.left; leftMargin: 16
                             verticalCenter: parent.verticalCenter
                         }
                         width: visible ? 18 : 0
                         height: 18
-                        source: visible ? root.resolveRowIconSource(modelData.icon) : ""
+                        source: visible ? root.resolveRowIconSource(rowItem.icon) : ""
                         sourceSize: Qt.size(18, 18)
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                         mipmap: true
-                        layer.enabled: root._windowVisible && rowIcon.visible && (root._iconsColorizeMode !== 0 || Boolean(modelData.iconColor))
+                        layer.enabled: root._windowVisible && rowIcon.visible && (root._iconsColorizeMode !== 0 || Boolean(rowItem.iconColor))
                         layer.effect: MultiEffect {
                             colorization: shouldColorizeIcon ? 1.0 : 0.0
                             colorizationColor: iconTintColor
@@ -3347,7 +3563,7 @@ Scope {
                         height: thumbH
                         radius: root.effectiveHighlightRadius > 0 ? Math.min(8, root.effectiveHighlightRadius) : 0
                         clip: true
-                        color:  Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
+                        color:  Theme.tint(Theme.surface, 0.5)
 
                         Behavior on width {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -3362,7 +3578,7 @@ Scope {
                         Image {
                             id: thumbImg
                             anchors.fill: parent
-                            source: isImage ? root.toImageUrl(modelData.imgPath) : ""
+                            source: isImage ? root.toImageUrl(rowItem.imgPath) : ""
                             fillMode: Image.PreserveAspectCrop
                             sourceSize: Qt.size(240, 112)
                             smooth: true
@@ -3398,8 +3614,8 @@ Scope {
                         }
                         height: implicitHeight
                         text: useMatchHighlight
-                            ? MatchUtils.highlightMatches(modelData.display || "", root._activeSearchQuery, root.matchMode, root.tokenize, root.ignoreAccents, highlightHex)
-                            : (modelData.display || "")
+                            ? MatchUtils.highlightMatches(rowItem.display || "", root._activeSearchQuery, root.matchMode, root.tokenize, root.ignoreAccents, highlightHex)
+                            : (rowItem.display || "")
                         color: primaryTextColor
                         pixelSize: 14
                         bold: isActiveRow && !isSel
@@ -3426,8 +3642,8 @@ Scope {
                             width: parent.width
                             height: implicitHeight
                             text: useMatchHighlight
-                                ? MatchUtils.highlightMatches(modelData.display || "", root._activeSearchQuery, root.matchMode, root.tokenize, root.ignoreAccents, highlightHex)
-                                : (modelData.display || "")
+                                ? MatchUtils.highlightMatches(rowItem.display || "", root._activeSearchQuery, root.matchMode, root.tokenize, root.ignoreAccents, highlightHex)
+                                : (rowItem.display || "")
                             color: primaryTextColor
                             pixelSize: 14
                             bold: isActiveRow && !isSel
@@ -3442,8 +3658,8 @@ Scope {
                         Text {
                             width: parent.width
                             text: useMatchHighlight
-                                ? MatchUtils.highlightMatches(modelData.subtitle || "", root._activeSearchQuery, root.matchMode, root.tokenize, root.ignoreAccents, highlightHex)
-                                : (modelData.subtitle || "")
+                                ? MatchUtils.highlightMatches(rowItem.subtitle || "", root._activeSearchQuery, root.matchMode, root.tokenize, root.ignoreAccents, highlightHex)
+                                : (rowItem.subtitle || "")
                             color: isSel ? Qt.rgba(primaryTextColor.r, primaryTextColor.g, primaryTextColor.b, 0.78) : Theme.muted
                             font { pixelSize: 11; family: Theme.fontFamily }
                             elide: Text.ElideRight
@@ -3752,22 +3968,23 @@ Scope {
                             required property var modelData
                             required property int index
 
+                            readonly property var gridItem: modelData || ({})
                             readonly property bool isSel: index === root.selectedIndex
-                            readonly property bool isMarked: root.multiSelect && root.selectedValues.indexOf(modelData.value) !== -1
-                            readonly property bool isImage: modelData.isImage === true
-                            readonly property bool isActiveRow: modelData.active === true
-                            readonly property bool isUrgentRow: modelData.urgent === true
-                            readonly property bool isNonSelectable: modelData.nonselectable === true
-                            readonly property bool hasIcon: !isImage && (modelData.icon || "") !== ""
-                            readonly property bool hasSubtitle: (modelData.subtitle || "") !== ""
-                            readonly property bool isThemeSvg: (modelData.icon || "").indexOf("/") !== 0
-                                && (modelData.icon || "").indexOf("file://") !== 0
-                                && (modelData.icon || "").toLowerCase().endsWith(".svg")
-                            readonly property bool shouldColorizeIcon: Boolean(modelData.iconColor)
+                            readonly property bool isMarked: root.multiSelect && root.selectedValues.indexOf(gridItem.value) !== -1
+                            readonly property bool isImage: gridItem.isImage === true
+                            readonly property bool isActiveRow: gridItem.active === true
+                            readonly property bool isUrgentRow: gridItem.urgent === true
+                            readonly property bool isNonSelectable: gridItem.nonselectable === true
+                            readonly property bool hasIcon: !isImage && (gridItem.icon || "") !== ""
+                            readonly property bool hasSubtitle: (gridItem.subtitle || "") !== ""
+                            readonly property bool isThemeSvg: (gridItem.icon || "").indexOf("/") !== 0
+                                && (gridItem.icon || "").indexOf("file://") !== 0
+                                && (gridItem.icon || "").toLowerCase().endsWith(".svg")
+                            readonly property bool shouldColorizeIcon: Boolean(gridItem.iconColor)
                                 || (root._iconsColorizeMode === 1)
                                 || (root._iconsColorizeMode === -1 && isThemeSvg && (isSel || isUrgentRow || isActiveRow))
-                            readonly property color iconTintColor: modelData.iconColor
-                                ? ((isSel && root.effectiveHighContrast) ? Theme.readableOn(modelData.iconColor, Theme.accent, 3.0) : modelData.iconColor)
+                            readonly property color iconTintColor: gridItem.iconColor
+                                ? ((isSel && root.effectiveHighContrast) ? Theme.readableOn(gridItem.iconColor, Theme.accent, 3.0) : gridItem.iconColor)
                                 : (isSel ? root.selectionFgColor(Theme.accent)
                                     : (isUrgentRow ? Theme.danger
                                         : (isActiveRow ? Theme.accent : Theme.text)))
@@ -3790,7 +4007,7 @@ Scope {
                                 clip: true
                                 color: {
                                     if (!isSel && gridView.mouseNavActive && cellHov.containsMouse && !isNonSelectable) {
-                                        return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07);
+                                        return Theme.tint(Theme.text, 0.07);
                                     }
                                     if (!isSel && isUrgentRow) return Theme.tint(Theme.danger, 0.14);
                                     if (!isSel && isActiveRow) return Theme.tint(Theme.accent, 0.10);
@@ -3823,12 +4040,12 @@ Scope {
                                         anchors.fill: parent
                                         radius: root.effectiveHighlightRadius > 0 ? Math.max(4, root.effectiveHighlightRadius - 3) : 0
                                         clip: true
-                                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
+                                        color: Theme.tint(Theme.surface, 0.5)
 
                                         Image {
                                             id: gridThumbImg
                                             anchors.fill: parent
-                                            source: isImage ? root.toImageUrl(modelData.imgPath) : ""
+                                            source: isImage ? root.toImageUrl(gridItem.imgPath) : ""
                                             fillMode: Image.PreserveAspectCrop
                                             sourceSize: Qt.size(Math.max(48, Math.round(cellVisual.width)), Math.max(48, Math.round(cellVisual.height)))
                                             smooth: true
@@ -3857,14 +4074,14 @@ Scope {
                                         id: gridIcon
                                         visible: hasIcon
                                         anchors.centerIn: parent
-                                        width: Math.min(40, Math.max(20, Math.round(cellVisual.height * 0.6)))
+                                        width: Math.min(40, Math.max(20, Math.round(Math.max(1, cellVisual.height) * 0.6)))
                                         height: width
-                                        source: visible ? root.resolveRowIconSource(modelData.icon) : ""
+                                        source: visible ? root.resolveRowIconSource(gridItem.icon) : ""
                                         sourceSize: Qt.size(width, height)
                                         fillMode: Image.PreserveAspectFit
                                         smooth: true
                                         mipmap: true
-                                        layer.enabled: root._windowVisible && gridIcon.visible && (root._iconsColorizeMode !== 0 || Boolean(modelData.iconColor))
+                                        layer.enabled: root._windowVisible && gridIcon.visible && (root._iconsColorizeMode !== 0 || Boolean(gridItem.iconColor))
                                         layer.effect: MultiEffect {
                                             colorization: shouldColorizeIcon ? 1.0 : 0.0
                                             colorizationColor: iconTintColor
@@ -3881,18 +4098,23 @@ Scope {
                                     spacing: 4
 
                                     Rectangle {
-                                        visible: !isImage && (modelData.badge || "") !== ""
+                                        visible: !isImage && (gridItem.badge || "") !== ""
                                         height: 18
-                                        width: gBadgeTxt.implicitWidth + 10
+                                        width: Math.min(gBadgeTxt.implicitWidth + 10, Math.max(36, Math.round(cellCard.width * 0.55)))
+                                        clip: true
                                         radius: root.effectiveHighlightRadius === 0 ? 0 : 5
-                                        color: modelData.badgeColor
-                                            ? Theme.tint(modelData.badgeColor, 0.20)
+                                        color: gridItem.badgeColor
+                                            ? Theme.tint(gridItem.badgeColor, 0.20)
                                             : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
                                         Text {
                                             id: gBadgeTxt
                                             anchors.centerIn: parent
-                                            text: modelData.badge || ""
-                                            color: modelData.badgeColor ? modelData.badgeColor : Theme.text
+                                            width: Math.min(implicitWidth, parent.width - 8)
+                                            text: gridItem.badge || ""
+                                            textFormat: Text.PlainText
+                                            elide: Text.ElideRight
+                                            horizontalAlignment: Text.AlignHCenter
+                                            color: gridItem.badgeColor ? gridItem.badgeColor : Theme.text
                                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeCaption; bold: true }
                                         }
                                     }
@@ -3922,8 +4144,8 @@ Scope {
                                     Text {
                                         width: parent.width
                                         text: useMatchHighlight
-                                            ? MatchUtils.highlightMatches(modelData.display || "", root._activeSearchQuery, root.matchMode, root.tokenize, root.ignoreAccents, highlightHex)
-                                            : (modelData.display || "")
+                                            ? MatchUtils.highlightMatches(gridItem.display || "", root._activeSearchQuery, root.matchMode, root.tokenize, root.ignoreAccents, highlightHex)
+                                            : (gridItem.display || "")
                                         color: primaryTextColor
                                         horizontalAlignment: Text.AlignHCenter
                                         elide: Text.ElideRight
@@ -3941,8 +4163,8 @@ Scope {
                                         visible: hasSubtitle
                                         width: parent.width
                                         text: useMatchHighlight
-                                            ? MatchUtils.highlightMatches(modelData.subtitle || "", root._activeSearchQuery, root.matchMode, root.tokenize, root.ignoreAccents, highlightHex)
-                                            : (modelData.subtitle || "")
+                                            ? MatchUtils.highlightMatches(gridItem.subtitle || "", root._activeSearchQuery, root.matchMode, root.tokenize, root.ignoreAccents, highlightHex)
+                                            : (gridItem.subtitle || "")
                                         color: isSel ? Qt.rgba(primaryTextColor.r, primaryTextColor.g, primaryTextColor.b, 0.78) : Theme.muted
                                         horizontalAlignment: Text.AlignHCenter
                                         elide: Text.ElideRight

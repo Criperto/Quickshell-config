@@ -239,12 +239,14 @@ Scope {
         }
 
         if (clientsLoaded) {
+            var useLiveFilter = tls.length > 0 && (typeof OverviewState === "undefined" || !OverviewState.visible);
             for (var cAddr in clientsMap) {
                 var c = clientsMap[cAddr];
                 if (!c || c.mapped === false) continue;
                 var normC = root._normalizeAddr(c.address || cAddr);
                 if (!normC) continue;
                 var liveTl = tlByAddr[normC] || null;
+                if (useLiveFilter && !liveTl) continue;
                 var cCls = (c["class"] !== undefined && String(c["class"]) !== "")
                     ? String(c["class"])
                     : (c.initialClass ? String(c.initialClass) : "");
@@ -258,6 +260,21 @@ Scope {
                     : ((c.monitor !== undefined && monById[c.monitor]) ? monById[c.monitor] : "");
                 var cFh = (typeof c.focusHistoryID === "number") ? c.focusHistoryID : Number.MAX_SAFE_INTEGER;
                 pushRaw(normC, cCls, cTitle, cWsId, cWsName, cMon, cFh);
+            }
+            for (var li = 0; li < tls.length; li++) {
+                var ltl = tls[li];
+                if (!ltl) continue;
+                var lAddr = root._normalizeAddr(ltl.address);
+                if (!lAddr || seenAddrs[lAddr]) continue;
+                var lIpc = ltl.lastIpcObject || null;
+                if (!lIpc || lIpc.mapped === false) continue;
+                var lCls = (lIpc["class"] !== undefined) ? String(lIpc["class"]) : (ltl.appId ? String(ltl.appId) : "");
+                var lTitle = ltl.title ? String(ltl.title) : (lIpc.title ? String(lIpc.title) : "");
+                var lWsId = (lIpc.workspace && lIpc.workspace.id !== undefined) ? lIpc.workspace.id : ((ltl.workspace && ltl.workspace.id !== undefined) ? ltl.workspace.id : -1);
+                var lWsName = (lIpc.workspace && lIpc.workspace.name) ? String(lIpc.workspace.name) : ((ltl.workspace && ltl.workspace.name) ? String(ltl.workspace.name) : "");
+                var lMon = (ltl.monitor && ltl.monitor.name) ? String(ltl.monitor.name) : ((lIpc.monitor !== undefined && monById[lIpc.monitor]) ? monById[lIpc.monitor] : "");
+                var lFh = (typeof lIpc.focusHistoryID === "number") ? lIpc.focusHistoryID : Number.MAX_SAFE_INTEGER;
+                pushRaw(lAddr, lCls, lTitle, lWsId, lWsName, lMon, lFh);
             }
             return raw;
         }
@@ -344,17 +361,44 @@ Scope {
         return root._runningAppWindows[app.id] || root._runningAppWindows[String(app.id).toLowerCase()] || null;
     }
 
+    function _resolveRawCommand(app) {
+        if (!app) return "";
+        if (app.execString && String(app.execString).trim() !== "") return String(app.execString).trim();
+        if (app.exec && String(app.exec).trim() !== "") return String(app.exec).trim();
+        if (app.command && app.command.length !== undefined) {
+            try {
+                var joined = Array.from(app.command).join(" ").trim();
+                if (joined !== "") return joined;
+            } catch (e) {}
+        }
+        return "";
+    }
+
     function getRowActions(app) {
         var _av = root._actionsVersion;
         var _rv = root._runningWindowsVersion;
         if (!app || app.isBang || app.isEmoji || app.isWindow || app.isFile || app.isCalc) return [];
         var out = [];
         var desktopActions = app.id ? AppService.getActions(app.id) : [];
+        var nativeActions = (!app.isVirtual && app.actions) ? app.actions : [];
         for (var i = 0; i < desktopActions.length; i++) {
+            var dAct = desktopActions[i];
+            if (!dAct) continue;
+            var hasExec = dAct.exec && String(dAct.exec).trim() !== "";
+            var hasNative = false;
+            if (!app.isVirtual && !hasExec && nativeActions.length > 0 && dAct.id) {
+                for (var ni = 0; ni < nativeActions.length; ni++) {
+                    if (nativeActions[ni] && nativeActions[ni].id === dAct.id) {
+                        hasNative = true;
+                        break;
+                    }
+                }
+            }
+            if (!app.isVirtual && !hasExec && !hasNative) continue;
             out.push({
                 kind: "desktop",
                 desktopIndex: i,
-                name: desktopActions[i].name || "",
+                name: dAct.name || "",
                 icon: "play.svg",
                 app: app
             });
@@ -390,10 +434,7 @@ Scope {
                     app: app
                 });
             }
-            var rawCmd = (app.exec && String(app.exec).trim() !== "")
-                ? String(app.exec).trim()
-                : (Array.isArray(app.command) ? app.command.join(" ") : "");
-            if (rawCmd !== "") {
+            if (root._resolveRawCommand(app) !== "") {
                 out.push({
                     kind: "copy_cmd",
                     name: I18n.t("launcher.actions.copy_command", "Copiar comando"),
@@ -439,9 +480,7 @@ Scope {
         if (actionObj.kind === "copy_cmd") {
             var app = actionObj.app;
             if (!app) return;
-            var rawCmd = (app.exec && String(app.exec).trim() !== "")
-                ? String(app.exec).trim()
-                : (Array.isArray(app.command) ? app.command.join(" ") : "");
+            var rawCmd = root._resolveRawCommand(app);
             var cleanCmd = rawCmd.replace(/%[fFuUiIckK]/g, "").trim();
             if (cleanCmd === "") cleanCmd = rawCmd;
             if (cleanCmd === "") return;
@@ -536,6 +575,12 @@ Scope {
         }
         var qClean = root.cleanText(qRaw);
         var tokens = qClean.split(/\s+/).filter(function(t) { return t.length > 0; });
+        if (tokens.length === 0) {
+            root.winFilteredItems = [];
+            root.winSelectedIndex = 0;
+            root.winFilteredItemsChanged();
+            return;
+        }
         var scored = [];
         for (var i = 0; i < root.winAllItems.length; i++) {
             var it = root.winAllItems[i];
@@ -678,12 +723,14 @@ Scope {
         } else if (txt.startsWith("~/")) {
             expanded = home + txt.slice(1);
         } else if (txt.startsWith("~ ")) {
-            expanded = home + " " + txt.slice(2);
+            expanded = home + "/ " + txt.slice(2);
         } else if (txt.startsWith("~")) {
             expanded = home + "/" + txt.slice(1);
         }
 
-        var wsMatch = expanded.match(/^(\S+)\s+(.*)$/);
+        // Sólo activar búsqueda recursiva si hay espacio tras un directorio terminado en '/'
+        // (no dividir nombres de carpetas que contienen espacios, ej. ~/Grabaciones de pantalla/)
+        var wsMatch = expanded.match(/^(.+?\/)\s+(.*)$/);
         if (wsMatch) {
             var baseDir = wsMatch[1].replace(/\/+$/, "") || "/";
             var term = wsMatch[2].trim();
@@ -745,6 +792,10 @@ Scope {
             root._filePendingRecursiveTerm = parsed.searchTerm;
             root._fileListEpoch++;
             root._fileSearchEpoch++;
+            root.emptyStateSticky = false;
+            root.fileFilteredItems = [];
+            root.fileSelectedIndex = 0;
+            root.fileFilteredItemsChanged();
             if (fileListProc.running) fileListProc.running = false;
             if (fileSearchProc.running) fileSearchProc.running = false;
             if (shell && root._ownsShell) shell.loading = true;
@@ -754,6 +805,7 @@ Scope {
 
         fileRecursiveDebounce.stop();
         root._fileIsRecursive = false;
+        root.emptyStateSticky = false;
         root._fileSearchEpoch++;
         if (fileSearchProc.running) fileSearchProc.running = false;
         if (shell && root._ownsShell) shell.loading = false;
@@ -771,7 +823,7 @@ Scope {
         fileListProc.wantHidden = wantHidden;
         fileListProc.namePrefix = parsed.namePrefix;
         fileListProc.running = false;
-        fileListProc.command = ["ls", wantHidden ? "-1Ap" : "-1p", "--", parsed.dirPath];
+        fileListProc.command = ["ls", wantHidden ? "-1ApL" : "-1pL", "--", parsed.dirPath];
         fileListProc.running = true;
     }
 
@@ -914,8 +966,9 @@ Scope {
                     "--max-depth", String(maxDepth),
                     "--max-results", String(maxRes)
                 ];
+                if (tokens.length > 1) args.push("--full-path");
                 if (showHidden) args.push("--hidden");
-                args.push(tokens[0], baseDir);
+                args.push("--", tokens[0], baseDir);
                 fileSearchProc.command = args;
             } else {
                 fileSearchProc.usingFind = true;
@@ -1038,6 +1091,10 @@ Scope {
 
         onExited: (code, status) => {
             if (shell && root._ownsShell) shell.loading = false;
+            if (code === 127 || code === 126) {
+                if (typeof DependencyService !== "undefined")
+                    DependencyService.reportMissing(fileSearchProc.usingFind ? "find" : "fd", "Files");
+            }
             if (fileSearchProc.reqEpoch !== root._fileSearchEpoch || root.activeMode !== "files") {
                 _buf = [];
                 return;
@@ -1078,6 +1135,7 @@ Scope {
     property bool _clipPreviewReady: false
     property string _activeClipQuery: ""
     property var  _clipTextCache: ({})
+    property int  _clipDecodeSeq: 0
 
     property string activePreviewMode: "image"
     property string activePreviewSource: ""
@@ -1356,6 +1414,12 @@ Scope {
         }
         var q = cleanText(query)
         var tokens = q.split(/\s+/).filter(t => t.length > 0)
+        if (tokens.length === 0) {
+            clipFilteredItems = []
+            clipSelectedIndex = 0
+            clipFilteredItemsChanged()
+            return
+        }
         var res = []
         for (var i = 0; i < clipAllItems.length; i++) {
             var it = clipAllItems[i]
@@ -1392,8 +1456,12 @@ Scope {
                 "printf '%s\\n' \"$0\" | cliphist decode | wl-copy", item.value])
         }
         root.hide()
-        if (shouldPaste && typeof DependencyService !== "undefined" && DependencyService.has("wtype")) {
-            directPasteTimer.restart()
+        if (shouldPaste && typeof DependencyService !== "undefined") {
+            if (DependencyService.has("wtype")) {
+                directPasteTimer.restart()
+            } else if (forcePaste === true) {
+                DependencyService.reportMissing("wtype", "Clipboard")
+            }
         }
     }
 
@@ -1995,6 +2063,9 @@ Scope {
             root._lockEpoch++;
             lockWatcher.running = false;
             lockCheck.running = false;
+            if (AppService.focus_or_launch) {
+                root._rebuildRunningAppWindows();
+            }
             if (isHandover) {
                 bodyFadeAnim.enabled = false;
                 root._bodyOpacity = 0.0;
@@ -2147,12 +2218,21 @@ Scope {
     }
 
     // Filtrar apps
+    function _normalizeCalcInput(q) {
+        var s = String(q || "").trim();
+        if (s === "") return "";
+        s = s.replace(/^(\d+(?:[.,]\d+)?)\s*(?:%|percent)\s+(?:of|de)\s+(.+)$/i, "$1% * $2");
+        s = s.replace(/^(\d+(?:[.,]\d+)?\s*[a-zA-Z°$€£¥]{1,6})\s+(?:in|en)\s+([a-zA-Z°$€£¥]{1,6})$/i, "$1 to $2");
+        return s;
+    }
+
     function filterApps(query) {
         calcResult = "";
         calcQuery = "";
         searchDebounceTimer.stop();
         root._pendingSearchText = "";
         calcDebounce.stop();
+        if (qalcProc.running) qalcProc.running = false;
         if (resultsList) {
             resultsList.mouseNavActive = false;
         }
@@ -2402,6 +2482,7 @@ Scope {
         repeat: false
         onTriggered: {
             if (calcQuery !== "") {
+                if (qalcProc.running) qalcProc.running = false;
                 qalcProc.qInput = calcQuery;
                 qalcProc.running = true;
             }
@@ -2413,7 +2494,7 @@ Scope {
 
         property string qInput: ""
 
-        command: ["/bin/sh", "-c", "exec qalc -t \"$1\"", "_", qInput]
+        command: ["/bin/sh", "-c", "exec qalc -t -- \"$1\"", "_", root._normalizeCalcInput(qInput)]
         running: false
 
         stdout: SplitParser {
@@ -2587,18 +2668,22 @@ Scope {
     Process {
         id: clipTextPreviewDecoder
         property string targetClipId: ""
+        property int reqSeq: 0
         running: false
 
         function decode(clipId, rawValue) {
             if (!clipId || !rawValue) return
+            running = false
             targetClipId = clipId
+            reqSeq = ++root._clipDecodeSeq
             exec(["/bin/sh", "-c",
-                "printf '%s\\n' \"$0\" | cliphist decode | head -c 4097",
+                "printf '%s\\n' \"$0\" | cliphist decode | head -c 16388",
                 rawValue])
         }
 
         stdout: StdioCollector {
             onStreamFinished: {
+                if (!root._sessionOpen || !root.clipMode || clipTextPreviewDecoder.reqSeq !== root._clipDecodeSeq) return
                 var tid = clipTextPreviewDecoder.targetClipId
                 if (!tid) return
                 var raw = (text || "").replace(/\r\n/g, "\n")
@@ -2764,14 +2849,15 @@ Scope {
         if (root.activeMode === "emoji") {
             root.emojiLaunchSelected();
         } else if (root.activeMode === "clipboard") {
-            root.clipLaunchSelected(shiftHeld || AppService.clipboard_direct_paste);
+            root.clipLaunchSelected(shiftHeld);
         } else if (root.activeMode === "windows") {
             root.winFocusSelected();
         } else if (root.activeMode === "files") {
             root.fileOpenSelected(shiftHeld);
         } else {
             if (!shiftHeld && root.selectedActionIndex > 0 && root.filteredApps.length > 0) {
-                var app = root.filteredApps[root.selectedIndex];
+                var safeIdx = Math.max(0, Math.min(root.selectedIndex, root.filteredApps.length - 1));
+                var app = root.filteredApps[safeIdx];
                 var actions = root.getRowActions(app);
                 var actIdx = root.selectedActionIndex - 1;
                 if (actIdx >= 0 && actIdx < actions.length) {
@@ -2806,7 +2892,7 @@ Scope {
             (root.activeMode === "windows" ? "tab.svg" :
             (root.activeMode === "files" ? "folder.svg" :
             (root.bangMode ? "travel-explore.svg" :
-            ((root.shell && root.shell.searchInput.text.startsWith("=")) ? "calculate.svg" : "search.svg")))))
+            ((root.shell && root.shell.searchInput.text.startsWith("=") && AppService.enable_calculator) ? "calculate.svg" : "search.svg")))))
         )
         when: root._ownsShell
     }
@@ -3119,7 +3205,8 @@ Scope {
                     return
                 }
             } else if (root.activeMode === "apps" && root.filteredApps.length > 0) {
-                var app = root.filteredApps[root.selectedIndex]
+                var safeL = Math.max(0, Math.min(root.selectedIndex, root.filteredApps.length - 1))
+                var app = root.filteredApps[safeL]
                 var actCount = root.getRowActions(app).length
                 if (actCount > 0) {
                     root.selectedActionIndex = root.selectedActionIndex <= 0 ? actCount : root.selectedActionIndex - 1
@@ -3138,7 +3225,8 @@ Scope {
                     return
                 }
             } else if (root.activeMode === "apps" && root.filteredApps.length > 0) {
-                var app = root.filteredApps[root.selectedIndex]
+                var safeR = Math.max(0, Math.min(root.selectedIndex, root.filteredApps.length - 1))
+                var app = root.filteredApps[safeR]
                 var actCount = root.getRowActions(app).length
                 if (actCount > 0) {
                     root.selectedActionIndex = root.selectedActionIndex >= actCount ? 0 : root.selectedActionIndex + 1
@@ -3468,7 +3556,8 @@ Scope {
                             }
                         }
                     } else if (root.activeMode === "apps" && root.filteredApps.length > 0) {
-                        var app = root.filteredApps[root.selectedIndex]
+                        var safeW = Math.max(0, Math.min(root.selectedIndex, root.filteredApps.length - 1))
+                        var app = root.filteredApps[safeW]
                         var actCount = root.getRowActions(app).length
                         if (actCount > 0) {
                             if (deltaX < 0) {

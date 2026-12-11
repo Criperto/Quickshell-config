@@ -163,6 +163,7 @@ function highlightMatches(text, query, mode, tokenize, ignoreAccents, accentHex)
     if (text === null || text === undefined) return "";
     var s = String(text);
     if (s === "") return "";
+    if (s.length > 1024) return escapeHtml(s);
     if (query === null || query === undefined) return escapeHtml(s);
 
     var stripAccents = (ignoreAccents !== false);
@@ -234,7 +235,10 @@ function highlightMatches(text, query, mode, tokenize, ignoreAccents, accentHex)
                     searchFrom = idx + 1;
                 }
             }
-            if (prefixIdx === -1) return escapeHtml(s);
+            if (prefixIdx === -1) {
+                if (tokenize) continue;
+                return escapeHtml(s);
+            }
             for (var p = prefixIdx; p < prefixIdx + tok.length; p++) {
                 matchedClusters[foldedToCluster[p]] = true;
             }
@@ -248,7 +252,10 @@ function highlightMatches(text, query, mode, tokenize, ignoreAccents, accentHex)
                 anyMatched = true;
             } else {
                 var bestIndices = _fuzzyBestIndices(folded, tok);
-                if (!bestIndices) return escapeHtml(s);
+                if (!bestIndices) {
+                    if (tokenize) continue;
+                    return escapeHtml(s);
+                }
                 for (var b = 0; b < bestIndices.length; b++) {
                     matchedClusters[foldedToCluster[bestIndices[b]]] = true;
                 }
@@ -256,7 +263,10 @@ function highlightMatches(text, query, mode, tokenize, ignoreAccents, accentHex)
             }
         } else {
             var subIdx = folded.indexOf(tok);
-            if (subIdx === -1) return escapeHtml(s);
+            if (subIdx === -1) {
+                if (tokenize) continue;
+                return escapeHtml(s);
+            }
             for (var u = subIdx; u < subIdx + tok.length; u++) {
                 matchedClusters[foldedToCluster[u]] = true;
             }

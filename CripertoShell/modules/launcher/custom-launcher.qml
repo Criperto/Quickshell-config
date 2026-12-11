@@ -84,7 +84,7 @@ ShellRoot {
                 var v = line.substring(eq + 1).trim();
                 if (k === "bgOpacity") {
                     var n = parseFloat(v);
-                    if (!isNaN(n)) root._bgOpacity = n;
+                    if (!isNaN(n)) root._bgOpacity = Math.max(0.1, Math.min(1.0, n));
                 } else if (k === "compactRadius") {
                     var cr = parseInt(v, 10);
                     if (!isNaN(cr)) root._compactRadius = cr;
@@ -166,23 +166,20 @@ ShellRoot {
     Process {
         id: ipcForwarder
         command: ["/bin/sh", "-c",
-            "JSON_DATA=$(jq -nc 'env | with_entries(select(.key | startswith(\"CUSTOM_\")))'); " +
-            "qs ipc -p \"" + root._launcherPath + "\" call custom-launcher refresh \"$JSON_DATA\""]
+            "JSON_DATA=$(jq -nc 'env | with_entries(select(.key | test(\"^CUSTOM_[A-Za-z0-9_]+$\") and . != \"CUSTOM_STDIN_FILE\" and . != \"CUSTOM_PRINT\"))'); " +
+            "qs ipc -p \"$0\" call custom-launcher refresh \"$JSON_DATA\"",
+            root._launcherPath]
         running: false
         onExited: (code, status) => Qt.quit()
     }
 
     Process {
         id: lockRemove
-        command: ["/bin/sh", "-c", "rm -f " + root.lockFile]
+        command: ["/bin/sh", "-c", "rm -f -- \"$0\"", root.lockFile]
         running: false
         onRunningChanged: {
             if (!running) {
-                if (launcher.printSelection) {
-                    Qt.exit(launcher._exitCode);
-                } else {
-                    Qt.quit();
-                }
+                Qt.exit(launcher._exitCode);
             }
         }
     }
@@ -190,13 +187,14 @@ ShellRoot {
     Process {
         id: lockCheck
         command: ["/bin/sh", "-c",
-            "L='" + root.lockFile + "'; " +
+            "L=\"$0\"; O=\"$1\"; " +
             "if [ -f \"$L\" ] && PID=$(cat \"$L\" 2>/dev/null) && [ -n \"$PID\" ] " +
             "&& kill -0 \"$PID\" 2>/dev/null && grep -q 'custom-launcher.qml' \"/proc/$PID/cmdline\" 2>/dev/null; then " +
             "  echo exists; " +
             "else " +
-            "  echo \"$PPID\" > \"$L\"; rm -f " + root.otherLockFile + "; echo new; " +
-            "fi"]
+            "  printf '%s\\n' \"$PPID\" > \"$L\"; rm -f -- \"$O\"; echo new; " +
+            "fi",
+            root.lockFile, root.otherLockFile]
         running: true
         stdout: SplitParser {
             onRead: line => {
@@ -221,7 +219,7 @@ ShellRoot {
 
     Process {
         id: lockWatcher
-        command: ["/bin/sh", "-c", "exec inotifywait -e delete_self " + root.lockFile + " 2>/dev/null"]
+        command: ["/bin/sh", "-c", "exec inotifywait -e delete_self -- \"$0\" 2>/dev/null", root.lockFile]
         running: false
         onExited: (code, status) => {
             if (code === 0) {
@@ -246,6 +244,10 @@ ShellRoot {
 
         function reloadList() {
             launcher.reloadList(true);
+        }
+
+        function close() {
+            launcher.closeLauncher();
         }
     }
 

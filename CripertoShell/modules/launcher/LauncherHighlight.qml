@@ -95,13 +95,13 @@ Rectangle {
     topRightRadius: currentBaseRadius
     bottomLeftRadius: currentBottomRadius
     bottomRightRadius: currentBottomRadius
-    color: Qt.hsva(Theme.accent.hsvHue,
+    color: Qt.hsva(Math.max(0, Theme.accent.hsvHue),
                    Math.min(1, Theme.accent.hsvSaturation),
                    Math.min(1, Theme.accent.hsvValue),
                    root.highContrastMode ? 0.75 : (gridMode ? 0.22 : 0.18))
     border.width: gridMode ? 1 : 0
     border.color: gridMode
-        ? Qt.hsva(Theme.accent.hsvHue,
+        ? Qt.hsva(Math.max(0, Theme.accent.hsvHue),
                   Math.min(1, Theme.accent.hsvSaturation),
                   Math.min(1, Theme.accent.hsvValue),
                   root.highContrastMode ? 0.85 : 0.45)

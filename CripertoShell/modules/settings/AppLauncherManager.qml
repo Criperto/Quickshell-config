@@ -255,7 +255,7 @@ Item {
                                         width: parent.width
 
                                         property var _parts: {
-                                            var url = modelData.url || ""
+                                            var url = (modelData && modelData.url) ? String(modelData.url) : ""
                                             var idx = url.indexOf("{query}")
                                             if (idx < 0) return [{ text: url, isQuery: false }]
                                             return [
@@ -400,8 +400,8 @@ Item {
             width: 460
             height: bangEditCardCol.implicitHeight + 48
             radius: 16
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+            color: Qt.hsva(Math.max(0, Theme.surface.hsvHue), Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1.0)
+            border.color: Theme.tint(Theme.text, 0.12)
             border.width: 1
 
             layer.enabled: bangEditOverlay.visible && !GamemodeService.gamemodeActive
@@ -463,10 +463,10 @@ Item {
                     Text { text: I18n.t("config.applauncher.bang_name_label"); color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 36; radius: 10
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                        color: Qt.hsva(Math.max(0, Theme.surface.hsvHue), Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                         border.color: bangEditNameInput.activeFocus
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            ? Theme.tint(Theme.accent, 0.65)
+                            : Theme.tint(Theme.text, 0.12)
                         border.width: 1
                         TextInput {
                             id: bangEditNameInput
@@ -479,7 +479,7 @@ Item {
                             onTextChanged: root.bangEditName = text
                             Text {
                                 text: I18n.t("config.applauncher.bang_name_placeholder")
-                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
+                                color: Theme.tint(Theme.text, 0.35)
                                 visible: parent.text === ""
                                 font: parent.font
                                 anchors.verticalCenter: parent.verticalCenter
@@ -504,12 +504,12 @@ Item {
                     Text { text: I18n.t("config.applauncher.bang_prefix_label"); color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 36; radius: 10
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                        color: Qt.hsva(Math.max(0, Theme.surface.hsvHue), Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                         border.color: {
-                            if (bangEditPrefixInput.activeFocus) return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            if (root.bangEditPrefix.length > 0 && !root._bangPrefixValid) return Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.65)
-                            if (!root._bangNoDuplicate) return Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.65)
-                            return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            if (bangEditPrefixInput.activeFocus) return Theme.tint(Theme.accent, 0.65)
+                            if (root.bangEditPrefix.length > 0 && !root._bangPrefixValid) return Theme.tint(Theme.danger, 0.65)
+                            if (!root._bangNoDuplicate) return Theme.tint(Theme.danger, 0.65)
+                            return Theme.tint(Theme.text, 0.12)
                         }
                         border.width: 1
 
@@ -537,7 +537,7 @@ Item {
                                 onTextChanged: root.bangEditPrefix = text
                                 Text {
                                     text: "yt, ddg, gh..."
-                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
+                                    color: Theme.tint(Theme.text, 0.35)
                                     visible: parent.text === ""
                                     font: parent.font
                                     anchors.verticalCenter: parent.verticalCenter
@@ -575,11 +575,11 @@ Item {
                     }
                     Rectangle {
                         Layout.fillWidth: true; height: 36; radius: 10
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                        color: Qt.hsva(Math.max(0, Theme.surface.hsvHue), Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                         border.color: {
-                            if (bangEditUrlInput.activeFocus) return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            if (root.bangEditType !== "command" && root.bangEditUrl.length > 0 && !root._bangUrlValid) return Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.65)
-                            return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            if (bangEditUrlInput.activeFocus) return Theme.tint(Theme.accent, 0.65)
+                            if (root.bangEditType !== "command" && root.bangEditUrl.length > 0 && !root._bangUrlValid) return Theme.tint(Theme.danger, 0.65)
+                            return Theme.tint(Theme.text, 0.12)
                         }
                         border.width: 1
                         TextInput {
@@ -598,7 +598,7 @@ Item {
                                 text: root.bangEditType === "command"
                                     ? I18n.t("config.applauncher.bang_cmd_placeholder", "Ej: kitty -e {query}  o  notify-send {query}")
                                     : I18n.t("config.applauncher.bang_url_placeholder")
-                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
+                                color: Theme.tint(Theme.text, 0.35)
                                 visible: parent.text === ""
                                 font: parent.font
                                 anchors.verticalCenter: parent.verticalCenter

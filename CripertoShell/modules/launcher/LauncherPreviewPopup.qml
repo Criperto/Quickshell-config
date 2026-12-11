@@ -35,38 +35,81 @@ Rectangle {
     )
     readonly property bool _animEnabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
-    width: previewWidth
-    height: previewHeight
+    readonly property int _clampedW: Math.min(Math.max(120, previewWidth), Math.max(120, (shell ? shell.windowWidth : 1920) - 16))
+    readonly property int _clampedH: Math.min(Math.max(80, previewHeight), Math.max(80, (shell ? shell.windowHeight : 1080) - 16))
+    readonly property string _resolvedPosition: {
+        if (!shell) return position
+        var gap = 16
+        var winW = shell.windowWidth
+        var winH = shell.windowHeight
+        if (position === "left") {
+            var leftSpace = shell.pillX - gap - 8
+            var rightSpace = winW - (shell.pillX + shell.pillWidth + gap) - 8
+            if (leftSpace < _clampedW && rightSpace > leftSpace) return "right"
+            return "left"
+        }
+        if (position === "top") {
+            var topSpace = shell.pillY - gap - 8
+            var bottomSpace = winH - (shell.pillY + shell.cardHeight + gap) - 8
+            if (topSpace < _clampedH && bottomSpace > topSpace) return "bottom"
+            return "top"
+        }
+        if (position === "bottom") {
+            var botSpace = winH - (shell.pillY + shell.cardHeight + gap) - 8
+            var upSpace = shell.pillY - gap - 8
+            if (botSpace < _clampedH && upSpace > botSpace) return "top"
+            return "bottom"
+        }
+        var rSpace = winW - (shell.pillX + shell.pillWidth + gap) - 8
+        var lSpace = shell.pillX - gap - 8
+        if (rSpace < _clampedW && lSpace > rSpace) return "left"
+        return "right"
+    }
+
+    width: _clampedW
+    height: _clampedH
     radius: cornerRadius
     clip: true
 
     x: {
         if (!shell) return 0
-        switch (position) {
+        var winW = shell.windowWidth
+        var rawX
+        switch (_resolvedPosition) {
             case "left":
-                return Math.max(8, shell.pillX - previewWidth - 16)
+                rawX = shell.pillX - _clampedW - 16
+                break
             case "top":
             case "bottom":
-                return Math.max(8, Math.min(shell.windowWidth - previewWidth - 8, shell.pillX + (shell.pillWidth - previewWidth) / 2))
+                rawX = shell.pillX + (shell.pillWidth - _clampedW) / 2
+                break
             default:
-                return Math.min(shell.windowWidth - previewWidth - 8, shell.pillX + shell.pillWidth + 16)
+                rawX = shell.pillX + shell.pillWidth + 16
+                break
         }
+        return Math.max(8, Math.min(Math.max(8, winW - _clampedW - 8), rawX))
     }
 
     y: {
         if (!shell) return 0
-        switch (position) {
+        var winH = shell.windowHeight
+        var rawY
+        switch (_resolvedPosition) {
             case "top":
-                return Math.max(8, shell.pillY - previewHeight - 16)
+                rawY = shell.pillY - _clampedH - 16
+                break
             case "bottom":
-                return Math.min(shell.windowHeight - previewHeight - 8, shell.pillY + shell.cardHeight + 16)
+                rawY = shell.pillY + shell.cardHeight + 16
+                break
             default:
-                return Math.max(8, Math.min(shell.windowHeight - previewHeight - 8, shell.pillY + shell.cardHeight / 2 - previewHeight / 2))
+                rawY = shell.pillY + shell.cardHeight / 2 - _clampedH / 2
+                break
         }
+        return Math.max(8, Math.min(Math.max(8, winH - _clampedH - 8), rawY))
     }
 
     Behavior on x {
-        enabled: root._animEnabled
+        enabled: root.visible && root._animEnabled
         SpringAnimation {
             spring: 10.0
             damping: 0.65
@@ -76,7 +119,7 @@ Rectangle {
     }
 
     Behavior on y {
-        enabled: root._animEnabled
+        enabled: root.visible && root._animEnabled
         SpringAnimation {
             spring: 10.0
             damping: 0.65
@@ -193,6 +236,7 @@ Rectangle {
                 visible: root.title !== ""
                 width: parent.width
                 text: root.title
+                textFormat: Text.PlainText
                 color: Theme.text
                 elide: Text.ElideRight
                 font {
@@ -206,6 +250,7 @@ Rectangle {
                 visible: root.subtitle !== ""
                 width: parent.width
                 text: root.subtitle
+                textFormat: Text.PlainText
                 color: Theme.muted
                 elide: Text.ElideRight
                 font {
@@ -243,6 +288,7 @@ Rectangle {
                 text: root.textContent
                 textFormat: root.mode === "richtext" ? Text.RichText : Text.PlainText
                 wrapMode: Text.Wrap
+                maximumLineCount: 80
                 color: Theme.text
                 font {
                     family: root.mode === "richtext" ? Theme.fontFamily : Theme.fontFamilyMonospace
@@ -299,6 +345,7 @@ Rectangle {
                 visible: root.title !== ""
                 width: parent.width
                 text: root.title
+                textFormat: Text.PlainText
                 color: Theme.text
                 elide: Text.ElideRight
                 font {
@@ -312,6 +359,7 @@ Rectangle {
                 visible: root.subtitle !== ""
                 width: parent.width
                 text: root.subtitle
+                textFormat: Text.PlainText
                 color: Theme.muted
                 elide: Text.ElideRight
                 font {

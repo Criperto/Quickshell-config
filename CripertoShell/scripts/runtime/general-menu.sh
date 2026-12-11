@@ -15,7 +15,8 @@ QS_LAUNCHER="$SHELL_ROOT/modules/launcher/custom-launcher.qml"
 QS_HELPER="$SHELL_ROOT/bin/qs-helper"
 [ -x "$QS_HELPER" ] || QS_HELPER="$(command -v qs-helper 2>/dev/null || true)"
 SCRIPT="$SCRIPT_DIR/general-menu.sh"
-FLATPAK_CACHE="/tmp/qs-flatpak-index.tsv"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/cripertoshell"
+FLATPAK_CACHE="$CACHE_DIR/flatpak-index.tsv"
 
 # Logging
 # Activo solo cuando stderr es una terminal (lanzado desde consola).
@@ -368,11 +369,19 @@ flatpak_ensure_cache() {
     fi
 
     if [ "$need_rebuild" -eq 1 ]; then
-        _log IPC "Reconstruyendo índice de Flatpak en segundo plano..."
-        flatpak remote-ls --cached --app --system --columns=application,name,version,description \
-            </dev/null 2>/dev/null > "${FLATPAK_CACHE}.tmp" && \
-            mv "${FLATPAK_CACHE}.tmp" "$FLATPAK_CACHE"
-        _log TIMING "Flatpak index: $(wc -l < "$FLATPAK_CACHE" 2>/dev/null || echo 0) apps"
+        mkdir -p "$CACHE_DIR" 2>/dev/null || return 0
+        (
+            flock -n 9 || exit 0
+            local tmp_cache=""
+            tmp_cache=$(mktemp "${FLATPAK_CACHE}.tmp.XXXXXX" 2>/dev/null) || exit 0
+            _log IPC "Reconstruyendo índice de Flatpak en segundo plano..."
+            if flatpak remote-ls --cached --app --system --columns=application,name,version,description \
+                </dev/null 2>/dev/null > "$tmp_cache" && mv -f "$tmp_cache" "$FLATPAK_CACHE"; then
+                _log TIMING "Flatpak index: $(wc -l < "$FLATPAK_CACHE" 2>/dev/null || echo 0) apps"
+            else
+                rm -f "$tmp_cache"
+            fi
+        ) 9>"${FLATPAK_CACHE}.lock"
     fi
 }
 
@@ -388,7 +397,8 @@ show_install_search() {
     esac
 
     local ph
-    ph=$(qs_t "launcher.general_menu.search_pkg_placeholder" | sed "s/{pm}/$pm_title/")
+    ph=$(qs_t "launcher.general_menu.search_pkg_placeholder")
+    ph="${ph//\{pm\}/$pm_title}"
 
     # Para flatpak, precalentar el índice en segundo plano al abrir el submenú
     if [ "$pm" = "flatpak" ]; then
@@ -423,6 +433,7 @@ search_packages() {
     fi
 
     local _score_awk='
+    BEGIN { q = tolower(ENVIRON["Q"]) }
     /^[a-zA-Z0-9_.-]+\// {
         repo_pkg = $1
         repo = repo_pkg; sub(/\/.*$/, "", repo)
@@ -434,7 +445,7 @@ search_packages() {
             sub(/^[ \t]+/, "", desc)
         }
         if (seen[pkgname]++) next
-        pn = tolower(pkgname); q = tolower(Q)
+        pn = tolower(pkgname)
         score = 10
         if (pn == q)              score = 100
         else if (index(pn,q)==1)  score = 80
@@ -445,17 +456,20 @@ search_packages() {
         printf "%03d\t%s\t%s\t%s\n", score, pkgname, desc, badge
     }'
 
+    local ere_query
+    ere_query=$(printf '%s' "$query" | sed 's/[.[\\(*+?{|^$]/\\&/g')
+
     case "$pm" in
         pacman)
-            pacman -Ss -- "$query" 2>/dev/null \
-                | awk -v Q="$query" "$_score_awk" \
+            pacman -Ss -- "$ere_query" 2>/dev/null \
+                | Q="$query" awk "$_score_awk" \
                 | sort -rn | head -n 50 | cut -f2- \
                 | _tsv_to_pkg_json "download.svg" ""
             ;;
         yay|paru)
             # Buscar en repositorios oficiales y en AUR, deduplicar por nombre
-            (pacman -Ss -- "$query" 2>/dev/null; "$pm" -Ss --aur -- "$query" 2>/dev/null) \
-                | awk -v Q="$query" "$_score_awk" \
+            (pacman -Ss -- "$ere_query" 2>/dev/null; "$pm" -Ss --aur -- "$ere_query" 2>/dev/null) \
+                | Q="$query" awk "$_score_awk" \
                 | sort -rn | head -n 50 | cut -f2- \
                 | _tsv_to_pkg_json "download.svg" ""
             ;;
@@ -470,8 +484,8 @@ search_packages() {
             fi
 
             if [ -f "$FLATPAK_CACHE" ]; then
-                awk -F'\t' -v Q="$query" '
-                BEGIN { q = tolower(Q) }
+                Q="$query" awk -F'\t' '
+                BEGIN { q = tolower(ENVIRON["Q"]) }
                 {
                     if (index(tolower($0), q) == 0) next
                     id = $1; name = $2; ver = $3; desc = $4
@@ -642,6 +656,7 @@ search_installed_dynamic() {
     fi
 
     local _inst_awk='
+    BEGIN { q = tolower(ENVIRON["Q"]) }
     /^[a-zA-Z0-9_.-]+\// {
         full_pkg = $1
         sub(/^local\//, "", full_pkg)
@@ -651,7 +666,7 @@ search_installed_dynamic() {
         if ((getline desc) > 0) {
             sub(/^[ \t]+/, "", desc)
         }
-        pn = tolower(full_pkg); q = tolower(Q)
+        pn = tolower(full_pkg)
         score = 10
         if (pn == q) score = 100
         else if (index(pn, q) == 1) score = 80
@@ -661,15 +676,19 @@ search_installed_dynamic() {
         printf "%03d\t%s\t%s\t%s\n", score, full_pkg, desc, version_status
     }'
 
+    local ere_query
+    ere_query=$(printf '%s' "$query" | sed 's/[.[\\(*+?{|^$]/\\&/g')
+
     case "$pm" in
         pacman)
-            pacman -Qs -- "$query" 2>/dev/null \
-                | awk -v Q="$query" "$_inst_awk" \
+            pacman -Qs -- "$ere_query" 2>/dev/null \
+                | Q="$query" awk "$_inst_awk" \
                 | sort -rn | head -n 50 | cut -f2- \
                 | _tsv_to_pkg_json "delete.svg" "#ff6b6b"
             ;;
         yay|paru)
-            awk -v Q="$query" '
+            Q="$query" awk '
+            BEGIN { q = tolower(ENVIRON["Q"]) }
             NR==FNR { foreign[$1] = 1; next }
             /^[a-zA-Z0-9_.-]+\// {
                 full_pkg = $1
@@ -681,7 +700,7 @@ search_installed_dynamic() {
                     sub(/^[ \t]+/, "", desc)
                 }
                 if (!(full_pkg in foreign)) next
-                pn = tolower(full_pkg); q = tolower(Q)
+                pn = tolower(full_pkg)
                 score = 10
                 if (pn == q) score = 100
                 else if (index(pn, q) == 1) score = 80
@@ -689,13 +708,13 @@ search_installed_dynamic() {
                 gsub(/[\t\r\n]+/, " ", desc)
                 gsub(/[\t\r\n]+/, " ", version_status)
                 printf "%03d\t%s\t%s\t%s\n", score, full_pkg, desc, version_status
-            }' <(pacman -Qmq 2>/dev/null) <(pacman -Qs -- "$query" 2>/dev/null) \
+            }' <(pacman -Qmq 2>/dev/null) <(pacman -Qs -- "$ere_query" 2>/dev/null) \
                 | sort -rn | head -n 50 | cut -f2- \
                 | _tsv_to_pkg_json "delete.svg" "#ff6b6b"
             ;;
         flatpak)
-            flatpak list --app --columns=application,name,version,description 2>/dev/null | awk -F'\t' -v Q="$query" '
-            BEGIN { q = tolower(Q) }
+            flatpak list --app --columns=application,name,version,description 2>/dev/null | Q="$query" awk -F'\t' '
+            BEGIN { q = tolower(ENVIRON["Q"]) }
             {
                 if (index(tolower($0), q) == 0) next
                 id = $1; name = $2; ver = $3; desc = $4
@@ -1042,14 +1061,13 @@ show_config_quickshell() {
 }
 
 list_config_quickshell() {
-    local json
+    local json parsed
     json=$(qs -c CripertoShell ipc call shell getConfigModules 2>/dev/null)
-    if [ -z "$json" ] || [ "$json" = "null" ]; then
-        echo "settings.svg|||$(qs_t "config.schema.title")|||hyprland"
+    if [ -n "$json" ] && [ "$json" != "null" ] && parsed=$(printf '%s' "$json" | jq -er '.[] | "\(.icon // "settings.svg")|||\(.title // .id // "")|||\(.id // "")"' 2>/dev/null); then
+        printf '%s\n' "$parsed"
         return
     fi
-
-    echo "$json" | jq -r '.[] | "\(.icon)|||\(.title)|||\(.id)"'
+    echo "settings.svg|||$(qs_t "config.schema.title")|||hyprland"
 }
 
 exec_config_quickshell() {
@@ -1111,7 +1129,6 @@ exec_config_hyprland() {
             bash "$SCRIPT" show_config
             ;;
         *)
-            close_launcher
             local hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
             local cfg_target="" kind="" name="$sel"
             if [[ "$sel" == lua:* ]]; then
@@ -1119,6 +1136,10 @@ exec_config_hyprland() {
             elif [[ "$sel" == conf:* ]]; then
                 kind="conf"; name="${sel#conf:}"
             fi
+            if [[ ! "$name" =~ ^[A-Za-z0-9._-]+$ ]] || [[ "$name" == *..* ]]; then
+                exit 0
+            fi
+            close_launcher
 
             if [ "$name" = "hyprland" ] && [ -f "$hypr_dir/hyprland.lua" ]; then
                 cfg_target="$hypr_dir/hyprland.lua"
