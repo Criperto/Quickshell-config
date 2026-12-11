@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "允许展开桌面快捷动作并使用独立显卡启动",
         "enable_alt_number_shortcuts": "启用 Alt+1..9 快捷键",
         "enable_alt_number_shortcuts_comment": "使用 Alt+1 到 Alt+9 直接启动当前可见结果",
+        "show_alt_number_badges": "显示 Alt+1..9 徽标",
+        "show_alt_number_badges_comment": "按住 Alt 键时在列表行上显示数字快捷键徽标",
         "max_visible_results": "最大可见结果数",
         "max_visible_results_comment": "出现滚动条前最多显示的结果行数",
         "highlight_matches": "高亮匹配字符",

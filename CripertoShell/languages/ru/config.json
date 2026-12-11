@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "Разрешить раскрытие действий .desktop и запуск на дискретной видеокарте",
         "enable_alt_number_shortcuts": "Горячие клавиши Alt+1..9",
         "enable_alt_number_shortcuts_comment": "Запускать видимые результаты напрямую нажатием Alt+1 … Alt+9",
+        "show_alt_number_badges": "Показывать значки Alt+1..9",
+        "show_alt_number_badges_comment": "Показывать числовые подсказки горячих клавиш на строках при удержании Alt",
         "max_visible_results": "Макс. видимых результатов",
         "max_visible_results_comment": "Максимальное число строк в списке до прокрутки",
         "highlight_matches": "Подсветка совпадений",

@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "デスクトップアクションの展開や専用GPUでの起動を許可します",
         "enable_alt_number_shortcuts": "Alt+1..9 ショートカットを有効化",
         "enable_alt_number_shortcuts_comment": "Alt+1 から Alt+9 で表示中の結果を直接起動します",
+        "show_alt_number_badges": "Alt+1..9 バッジを表示",
+        "show_alt_number_badges_comment": "Alt キーを押している間、行に番号ショートカットバッジを表示します",
         "max_visible_results": "最大表示結果数",
         "max_visible_results_comment": "スクロール前に表示される行の最大数",
         "highlight_matches": "一致文字を強調表示",

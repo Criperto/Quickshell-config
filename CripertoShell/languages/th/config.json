@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "อนุญาตให้ขยายคำสั่งเดสก์ท็อปและเปิดใช้งานบน GPU แยก",
         "enable_alt_number_shortcuts": "เปิดใช้งานคีย์ลัด Alt+1..9",
         "enable_alt_number_shortcuts_comment": "เปิดผลลัพธ์ที่แสดงอยู่ทันทีด้วยปุ่ม Alt+1 ถึง Alt+9",
+        "show_alt_number_badges": "แสดงป้ายกำกับ Alt+1..9",
+        "show_alt_number_badges_comment": "แสดงป้ายตัวเลขคีย์ลัดบนรายการขณะกดปุ่ม Alt ค้างไว้",
         "max_visible_results": "จำนวนผลลัพธ์ที่แสดงสูงสุด",
         "max_visible_results_comment": "จำนวนแถวสูงสุดที่มองเห็นได้ก่อนเลื่อนดู",
         "highlight_matches": "เน้นตัวอักษรที่ตรงกัน",

@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "Allow expanding desktop actions and launching on discrete GPU",
         "enable_alt_number_shortcuts": "Enable Alt+1..9 shortcuts",
         "enable_alt_number_shortcuts_comment": "Launch visible results directly using Alt+1 through Alt+9",
+        "show_alt_number_badges": "Show Alt+1..9 badges",
+        "show_alt_number_badges_comment": "Display numeric shortcut badges on rows while holding the Alt key",
         "max_visible_results": "Max visible results",
         "max_visible_results_comment": "Maximum number of rows visible before scrolling",
         "highlight_matches": "Highlight matching characters",

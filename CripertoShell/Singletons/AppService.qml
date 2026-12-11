@@ -332,6 +332,10 @@ Singleton {
         { key: "enable_alt_number_shortcuts", type: "bool", default: true,
           label: I18n.t("config.applauncher.enable_alt_number_shortcuts", "Enable Alt+1..9 shortcuts"),
           comment: I18n.t("config.applauncher.enable_alt_number_shortcuts_comment", "Launch visible results directly using Alt+1 through Alt+9") },
+        { key: "show_alt_number_badges", type: "bool", default: false,
+          showIf: "enable_alt_number_shortcuts",
+          label: I18n.t("config.applauncher.show_alt_number_badges", "Show Alt+1..9 badges"),
+          comment: I18n.t("config.applauncher.show_alt_number_badges_comment", "Display the numeric shortcut badges on rows while holding the Alt key") },
         { key: "max_visible_results", type: "int", min: 4, max: 10, default: 8,
           label: I18n.t("config.applauncher.max_visible_results", "Max visible results"),
           comment: I18n.t("config.applauncher.max_visible_results_comment", "Maximum number of rows visible before scrolling") },
@@ -468,6 +472,7 @@ Singleton {
     property bool   focus_or_launch:     false
     property bool   enable_app_quick_actions: false
     property bool   enable_alt_number_shortcuts: true
+    property bool   show_alt_number_badges: false
     property int    max_visible_results: 8
     property bool   highlight_matches:   true
     property bool   enable_calculator:   true

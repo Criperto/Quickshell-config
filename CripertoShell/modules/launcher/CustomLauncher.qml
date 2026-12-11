@@ -2534,6 +2534,7 @@ Scope {
         }
 
         function onAltNumberPressed(slot) {
+            if (!AppService.enable_alt_number_shortcuts) return;
             var v = root._activeView();
             var baseIdx = (v && typeof v.firstVisibleIndex === "function") ? v.firstVisibleIndex() : 0;
             var targetIdx = baseIdx + slot;
@@ -2870,8 +2871,8 @@ Scope {
                     readonly property bool isNonSelectable: modelData.nonselectable === true
                     readonly property bool hasSubtitle: !isImage && (modelData.subtitle || "") !== ""
                     readonly property bool hasBadge: !isImage && (modelData.badge || "") !== ""
-                    readonly property int quickSlot: (root.shell && root.shell.altHeld) ? (index - resultsList.firstVisibleIndex()) : -1
-                    readonly property bool showQuickSlot: Boolean(root.shell && root.shell.altHeld && !isNonSelectable && quickSlot >= 0 && quickSlot <= 9)
+                    readonly property int quickSlot: (AppService.enable_alt_number_shortcuts && AppService.show_alt_number_badges && root.shell && root.shell.altHeld) ? (index - resultsList.firstVisibleIndex()) : -1
+                    readonly property bool showQuickSlot: Boolean(AppService.enable_alt_number_shortcuts && AppService.show_alt_number_badges && root.shell && root.shell.altHeld && !isNonSelectable && quickSlot >= 0 && quickSlot <= 9)
 
                     readonly property color highlightColor: modelData.iconColor
                         ? modelData.iconColor
@@ -2939,22 +2940,13 @@ Scope {
                         }
                         spacing: 8
 
-                        Rectangle {
-                            visible: showQuickSlot
+                        LauncherAltBadge {
+                            active: showQuickSlot
+                            slotOffset: quickSlot
+                            isSelected: isSel
+                            highContrast: root.effectiveHighContrast
+                            badgeSize: 18
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 18
-                            height: 18
-                            radius: 5
-                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, isSel ? 0.18 : 0.10)
-                            border.width: 1
-                            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: quickSlot === 9 ? "0" : String(quickSlot + 1)
-                                color: isSel ? root.selectionFgColor(Theme.accent) : Theme.muted
-                                font { family: Theme.fontFamilyMonospace; pixelSize: Theme.fontSizeCaption; bold: true }
-                            }
                         }
 
                         Rectangle {

@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "Desktop-Aktionen aufklappen und Start auf dedizierter GPU erlauben",
         "enable_alt_number_shortcuts": "Alt+1..9-Kürzel aktivieren",
         "enable_alt_number_shortcuts_comment": "Sichtbare Ergebnisse direkt mit Alt+1 bis Alt+9 starten",
+        "show_alt_number_badges": "Alt+1..9-Hinweise anzeigen",
+        "show_alt_number_badges_comment": "Zeigt Nummernabzeichen in der Oberfläche an, solange Alt gedrückt gehalten wird",
         "max_visible_results": "Max. sichtbare Ergebnisse",
         "max_visible_results_comment": "Maximale Anzahl sichtbarer Zeilen vor dem Scrollen",
         "highlight_matches": "Treffer hervorheben",

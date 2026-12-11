@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "Permite desplegar acciones de escritorio y lanzar la app con la GPU dedicada",
         "enable_alt_number_shortcuts": "Habilitar atajos Alt+1..9",
         "enable_alt_number_shortcuts_comment": "Ejecutá directamente los resultados visibles presionando Alt+1 hasta Alt+9",
+        "show_alt_number_badges": "Mostrar indicadores Alt+1..9",
+        "show_alt_number_badges_comment": "Muestra en la UI los números de atajo sobre las filas al mantener presionada la tecla Alt",
         "max_visible_results": "Máximo de resultados visibles",
         "max_visible_results_comment": "Cantidad máxima de filas visibles antes de mostrar el scroll",
         "highlight_matches": "Resaltar coincidencias",

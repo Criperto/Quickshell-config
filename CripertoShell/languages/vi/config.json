@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "Cho phép mở rộng tác vụ desktop và chạy trên GPU rời",
         "enable_alt_number_shortcuts": "Bật phím tắt Alt+1..9",
         "enable_alt_number_shortcuts_comment": "Mở trực tiếp kết quả đang hiển thị bằng phím Alt+1 đến Alt+9",
+        "show_alt_number_badges": "Hiện huy hiệu Alt+1..9",
+        "show_alt_number_badges_comment": "Hiển thị số phím tắt trên các dòng khi giữ phím Alt",
         "max_visible_results": "Số kết quả hiển thị tối đa",
         "max_visible_results_comment": "Số dòng tối đa hiển thị trước khi phải cuộn",
         "highlight_matches": "Tô sáng ký tự khớp",

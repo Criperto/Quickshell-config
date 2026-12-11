@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "Permite expandir ações da área de trabalho e iniciar na GPU dedicada",
         "enable_alt_number_shortcuts": "Ativar atalhos Alt+1..9",
         "enable_alt_number_shortcuts_comment": "Inicia diretamente os resultados visíveis usando Alt+1 até Alt+9",
+        "show_alt_number_badges": "Mostrar indicadores Alt+1..9",
+        "show_alt_number_badges_comment": "Exibe na interface os números de atalho nas linhas ao manter a tecla Alt pressionada",
         "max_visible_results": "Máximo de resultados visíveis",
         "max_visible_results_comment": "Número máximo de linhas visíveis antes da rolagem",
         "highlight_matches": "Destacar correspondências",

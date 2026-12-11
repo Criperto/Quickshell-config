@@ -348,6 +348,8 @@
         "enable_app_quick_actions_comment": "डेस्कटॉप क्रियाएँ विस्तारित करने और अलग GPU पर लॉन्च करने की अनुमति दें",
         "enable_alt_number_shortcuts": "Alt+1..9 शॉर्टकट सक्षम करें",
         "enable_alt_number_shortcuts_comment": "Alt+1 से Alt+9 दबाकर दृश्यमान परिणाम सीधे लॉन्च करें",
+        "show_alt_number_badges": "Alt+1..9 बैज दिखाएँ",
+        "show_alt_number_badges_comment": "Alt कुंजी दबाए रखने पर पंक्तियों में संख्या शॉर्टकट बैज दिखाएँ",
         "max_visible_results": "अधिकतम दृश्यमान परिणाम",
         "max_visible_results_comment": "स्क्रॉल करने से पहले दिखने वाली पंक्तियों की अधिकतम संख्या",
         "highlight_matches": "मिलते अक्षरों को हाइलाइट करें",
