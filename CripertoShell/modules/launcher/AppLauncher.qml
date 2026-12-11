@@ -596,10 +596,36 @@ Scope {
             }
             var stripped = root._stripActiveModePrefix(shell.searchInput.text);
             shell.searchInput.text = prefix + stripped;
+            shell.searchInput.cursorPosition = shell.searchInput.text.length;
             return;
         }
         var text = (typeof prefill === "string" && prefill !== "") ? (prefix + prefill) : prefix;
         show(text);
+    }
+
+    function showFiles(prefill) {
+        if (!shell) return;
+        if (!AppService.enable_file_search) return;
+        var pathText = (typeof prefill === "string" && prefill.trim() !== "")
+            ? MatchUtils.shortenHomePath(prefill.trim(), AppService.homeDir)
+            : "~/";
+        if (!pathText.startsWith("/") && !pathText.startsWith("~")) {
+            pathText = "~/" + pathText;
+        }
+        var focused = resolveFocusedScreen();
+        if (shell.active && !shell.isClosing && root._ownsShell) {
+            if (isDifferentMonitor(focused)) {
+                migrateToMonitor(focused);
+            }
+            if (root.activeMode === "files" && (typeof prefill !== "string" || prefill.trim() === "")) {
+                hide();
+                return;
+            }
+            shell.searchInput.text = pathText;
+            shell.searchInput.cursorPosition = pathText.length;
+            return;
+        }
+        show(pathText);
     }
 
     // ── Estado File Search ────────────────────────────────────────────────────
@@ -730,10 +756,16 @@ Scope {
         var item = root.fileFilteredItems[idx];
         if (!item || !item.fullPath) return;
         if (item.isDir && !forceXdgOpen) {
-            Quickshell.execDetached(["bash", ConfigIO.shellDir + "/scripts/runtime/file-explorer.sh", item.fullPath]);
-        } else {
-            Quickshell.execDetached(["xdg-open", item.fullPath]);
+            var shortPath = MatchUtils.shortenHomePath(item.fullPath, AppService.homeDir);
+            if (!shortPath.endsWith("/")) shortPath += "/";
+            if (shell && shell.searchInput) {
+                shell.searchInput.text = shortPath;
+                shell.searchInput.cursorPosition = shortPath.length;
+                shell.searchInput.forceActiveFocus();
+            }
+            return;
         }
+        Quickshell.execDetached(["xdg-open", item.fullPath]);
         root.hide();
     }
 
@@ -1689,6 +1721,7 @@ Scope {
             }
             var stripped = root._stripActiveModePrefix(shell.searchInput.text);
             shell.searchInput.text = ";" + stripped;
+            shell.searchInput.cursorPosition = shell.searchInput.text.length;
             return;
         }
         var text = (typeof prefill === "string" && prefill !== "") ? ";" + prefill : ";";
@@ -1866,11 +1899,12 @@ Scope {
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
                 if (typeof prefill === "string" && prefill !== "")
-                    Qt.callLater(() => { shell.searchInput.text = prefill });
+                    Qt.callLater(() => { shell.searchInput.text = prefill; shell.searchInput.cursorPosition = shell.searchInput.text.length; });
                 return;
             }
             if (typeof prefill === "string" && prefill !== "") {
                 shell.searchInput.text = prefill;
+                shell.searchInput.cursorPosition = prefill.length;
                 return;
             }
             // Ya abierto en el mismo monitor: si está en otro modo, quitar el prefijo para ir a modo apps
@@ -1900,6 +1934,7 @@ Scope {
             // Aplicar prefill de forma síncrona y asegurar estado limpio de filtros
             if (typeof prefill === "string" && prefill !== "") {
                 shell.searchInput.text = prefill;
+                shell.searchInput.cursorPosition = prefill.length;
             } else {
                 shell.resetSearchInput();
                 root.activeMode = "apps";
@@ -2782,6 +2817,11 @@ Scope {
         enabled: root._ownsShell
 
         function onEscapePressed() { root.hide(); }
+        function onBackPressed() {
+            if (root.activeMode === "files") {
+                root.fileNavigateParent();
+            }
+        }
         function onSendClicked() {
             root._flushSearchDebounce()
             root._activateCurrent(false)
@@ -2821,7 +2861,7 @@ Scope {
                     searchDebounceTimer.restart()
                 }
             } else if (nextMode === "files") {
-                if (text === "~" || text === "~/" || text === "/") {
+                if (text === "~" || text === "~/" || text === "/" || text.endsWith("/")) {
                     searchDebounceTimer.stop()
                     root.fileSearchQuery(text)
                 } else {

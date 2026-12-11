@@ -275,6 +275,7 @@ Scope {
                 "│    clipboard             Historial del portapapeles        │",
                 "│    emoji                 Selector de emojis                │",
                 "│    windows               Buscador de ventanas abiertas     │",
+                "│    files                 Explorador rápido de archivos (~) │",
                 "├─ TARGET: wlogout ──────────────────────────────────────────┤",
                 "│    open / close / toggle Abre, cierra o alterna menú sesión│",
                 "│    openAction <id>       Abre pre-armando shutdown/suspend │",
@@ -354,6 +355,10 @@ Scope {
 
         function windows() {
             if (router.appLauncher) router.appLauncher.showWindows("");
+        }
+
+        function files() {
+            if (router.appLauncher) router.appLauncher.showFiles("");
         }
 
         function sidepanel() {

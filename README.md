@@ -56,17 +56,18 @@ Este repositorio guarda la configuración del shell de escritorio **CripertoShel
 | **Emojis** | `Tab` / `Shift+Tab` | Cambiar de categoría (`Recientes`, `Emoticonos`, etc.). |
 | | `←` / `→` | Elegir tono de piel cuando el emoji lo soporta. |
 | **Ventanas (`@` / `w:`)** | `Enter` / `Ctrl+1` / `Ctrl+2` | Enfocar ventana / cerrar ventana / traer al workspace actual. |
-| **Archivos (`~` / `/`)** | `Enter` / `Shift+Enter` | Abrir archivo (`xdg-open`) o carpeta (`qs-files`) / abrir en gestor del sistema. |
-| | `Tab` / `Shift+Tab` / `Ctrl+1` | Autocompletar carpeta / subir nivel / copiar ruta completa. |
+| **Archivos (`~` / `/`)** | `Enter` / `Shift+Enter` | Abrir archivo (`xdg-open`) o entrar en carpeta / abrir carpeta en gestor del sistema. |
+| | `Tab` / `Shift+Tab` (`Alt+←`) / `Ctrl+1` | Autocompletar carpeta / subir nivel / copiar ruta completa. |
 | **`CustomLauncher` / Scripts** | `←` / `→` (en `CUSTOM_LAYOUT=grid`) | Mover selección entre columnas de la grilla. |
-| | `Alt+←` / botón volver / `Backspace` vacío | Ejecutar `CUSTOM_BACK_CMD` (volver en `qs-menu` y `qs-files`). |
+| | `Alt+←` / botón volver / `Backspace` vacío | Ejecutar `CUSTOM_BACK_CMD` (volver en `qs-menu`). |
 | | `Tab` / `Ctrl+Space` / `Alt+A` | Marcar ítem / marcar o desmarcar todos (`CUSTOM_MULTI_SELECT=1`). |
-| | `Ctrl+1`..`9` | Acciones personalizadas (`CUSTOM_KEY_CUSTOM_N`, en `qs-files`: `Ctrl+1` copiar ruta, `Ctrl+2` abrir carpeta). |
+| | `Ctrl+1`..`9` | Acciones personalizadas (`CUSTOM_KEY_CUSTOM_N`). |
 
 #### Scripts, IPC y `CustomLauncher` (`dmenu`)
 
 - **Configuración visual y ajustes**: `qs -c CripertoShell ipc call configApp select applauncher`.
-- **Menú del sistema y explorador rápido**: `qs-menu` ([`general-menu.sh`](CripertoShell/scripts/runtime/general-menu.sh)) y `qs-files [ruta]` ([`file-explorer.sh`](CripertoShell/scripts/runtime/file-explorer.sh)), ambos con previews laterales y navegación atrás.
+- **Modos directos por IPC**: `qs -c CripertoShell ipc call panel <launcher|clipboard|emoji|windows|files>` (`Super+Shift+E` abre `panel files` en `~/`).
+- **Menú del sistema**: `qs-menu` ([`general-menu.sh`](CripertoShell/scripts/runtime/general-menu.sh)), con previews laterales y navegación atrás.
 - **Modo pipe estilo `rofi -dmenu`**: `printf 'Uno\nDos\nTres\n' | qs-helper custom-launcher --dmenu` (devuelve selección por `stdout` con exit code `0` en `Enter`, `1` en `Esc` y `10..18` en `Ctrl+1..9`).
 - **Referencia completa de `CUSTOM_*`, JSON rows y protocolo Rofi**: [`CripertoShell/modules/launcher/custom-launcher.md`](CripertoShell/modules/launcher/custom-launcher.md).
 
@@ -136,17 +137,18 @@ This repository hosts the **CripertoShell** desktop shell built on **Quickshell 
 | **Emojis** | `Tab` / `Shift+Tab` | Switch emoji category. |
 | | `←` / `→` | Select skin-tone variant when supported. |
 | **Windows (`@` / `w:`)** | `Enter` / `Ctrl+1` / `Ctrl+2` | Focus window / close window / move window to active workspace. |
-| **Files (`~` / `/`)** | `Enter` / `Shift+Enter` | Open file (`xdg-open`) or folder (`qs-files`) / open in system file manager. |
-| | `Tab` / `Shift+Tab` / `Ctrl+1` | Autocomplete folder / navigate up / copy full path. |
+| **Files (`~` / `/`)** | `Enter` / `Shift+Enter` | Open file (`xdg-open`) or enter folder / open folder in system file manager. |
+| | `Tab` / `Shift+Tab` (`Alt+←`) / `Ctrl+1` | Autocomplete folder / navigate up / copy full path. |
 | **`CustomLauncher` / Scripts** | `←` / `→` (with `CUSTOM_LAYOUT=grid`) | Move across grid columns. |
-| | `Alt+←` / back button / empty `Backspace` | Run `CUSTOM_BACK_CMD` (go back in `qs-menu` and `qs-files`). |
+| | `Alt+←` / back button / empty `Backspace` | Run `CUSTOM_BACK_CMD` (go back in `qs-menu`). |
 | | `Tab` / `Ctrl+Space` / `Alt+A` | Toggle item / toggle all visible items (`CUSTOM_MULTI_SELECT=1`). |
-| | `Ctrl+1`..`9` | Custom script keybinds (`CUSTOM_KEY_CUSTOM_N`; in `qs-files`: `Ctrl+1` copy path, `Ctrl+2` open folder). |
+| | `Ctrl+1`..`9` | Custom script keybinds (`CUSTOM_KEY_CUSTOM_N`). |
 
 #### Scripts, IPC & `CustomLauncher` (`dmenu`)
 
 - **Settings UI**: `qs -c CripertoShell ipc call configApp select applauncher`.
-- **System menu & quick file explorer**: `qs-menu` ([`general-menu.sh`](CripertoShell/scripts/runtime/general-menu.sh)) and `qs-files [path]` ([`file-explorer.sh`](CripertoShell/scripts/runtime/file-explorer.sh)), with live side previews and back navigation.
+- **Direct IPC modes**: `qs -c CripertoShell ipc call panel <launcher|clipboard|emoji|windows|files>` (`Super+Shift+E` opens `panel files` at `~/`).
+- **System menu**: `qs-menu` ([`general-menu.sh`](CripertoShell/scripts/runtime/general-menu.sh)), with live side previews and back navigation.
 - **`rofi -dmenu`-style pipe mode**: `printf 'One\nTwo\nThree\n' | qs-helper custom-launcher --dmenu` (prints selection to `stdout`, exiting `0` on `Enter`, `1` on `Esc`, `10..18` on `Ctrl+1..9`).
 - **Full `CUSTOM_*`, JSON rows & Rofi protocol docs**: [`CripertoShell/modules/launcher/custom-launcher.md`](CripertoShell/modules/launcher/custom-launcher.md).
 

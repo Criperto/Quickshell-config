@@ -3609,51 +3609,6 @@ Scope {
                     }
                 }
             }
-
-            Rectangle {
-                id: topEdgeFade
-                visible: resultsClipping.visible && resultsClipping.activeView && resultsClipping.activeView.contentHeight > resultsClipping.activeView.height
-                anchors {
-                    top: parent.top
-                    left: parent.left
-                    right: parent.right
-                }
-                height: 14
-                z: 10
-                opacity: resultsClipping.activeView ? Math.max(0, Math.min(1.0, resultsClipping.activeView.contentY / 14)) : 0
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: shell ? shell.cardColor : "transparent" }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-                Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 120 }
-                }
-            }
-
-            Rectangle {
-                id: bottomEdgeFade
-                readonly property real maxScroll: resultsClipping.activeView
-                    ? Math.max(0, resultsClipping.activeView.contentHeight - resultsClipping.activeView.height)
-                    : 0
-                visible: resultsClipping.visible && resultsClipping.activeView && resultsClipping.activeView.contentHeight > resultsClipping.activeView.height
-                anchors {
-                    bottom: parent.bottom
-                    left: parent.left
-                    right: parent.right
-                }
-                height: 14
-                z: 10
-                opacity: resultsClipping.activeView ? Math.max(0, Math.min(1.0, (maxScroll - resultsClipping.activeView.contentY) / 14)) : 0
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: shell ? shell.cardColor : "transparent" }
-                }
-                Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 120 }
-                }
-            }
         }
 
     }

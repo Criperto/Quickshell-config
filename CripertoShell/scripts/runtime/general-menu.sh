@@ -201,7 +201,8 @@ exec_main() {
             qs -c CripertoShell ipc call panel launcher
             ;;
         file_explorer)
-            nohup setsid bash "$SCRIPT_DIR/file-explorer.sh" "$HOME" &>/dev/null &
+            [ -f "$LOCKFILE" ] && rm -f "$LOCKFILE"
+            qs -c CripertoShell ipc call panel files
             ;;
         wallpaper_selector)
             close_launcher
@@ -264,7 +265,6 @@ list_packages() {
     if command -v flatpak &>/dev/null; then
         echo "download.svg|||$(qs_t "launcher.general_menu.flatpak_title")|||flatpak"
     fi
-    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
 }
 
 exec_packages() {
@@ -316,7 +316,6 @@ list_pm_actions() {
     fi
     echo "refresh.svg|||$(qs_t "launcher.general_menu.update_system")|||update"
     echo "settings.svg|||$(qs_t "launcher.general_menu.repair_pm")|||repair"
-    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_packages"
 }
 
 exec_pm_actions() {
@@ -420,8 +419,6 @@ search_packages() {
     if [ -z "${query//[[:space:]]/}" ]; then
         jq -cn --arg icon "search.svg" --arg display "$(qs_t "launcher.general_menu.empty_search")" \
             '{icon: $icon, display: $display, value: "empty", nonselectable: true}'
-        jq -cn --arg icon "chevron-left.svg" --arg display "$(qs_t "launcher.general_menu.back")" \
-            '{icon: $icon, display: $display, value: "back_pm_actions"}'
         return
     fi
 
@@ -632,8 +629,6 @@ list_installed_full() {
             }' | _tsv_to_pkg_json "delete.svg" "#ff6b6b"
             ;;
     esac
-    jq -cn --arg icon "chevron-left.svg" --arg display "$(qs_t "launcher.general_menu.back")" \
-        '{icon: $icon, display: $display, value: "back_pm_actions"}'
 }
 
 search_installed_dynamic() {
@@ -643,8 +638,6 @@ search_installed_dynamic() {
     if [ -z "${query//[[:space:]]/}" ]; then
         jq -cn --arg icon "search.svg" --arg display "$(qs_t "launcher.general_menu.empty_search_installed")" \
             '{icon: $icon, display: $display, value: "empty", nonselectable: true}'
-        jq -cn --arg icon "chevron-left.svg" --arg display "$(qs_t "launcher.general_menu.back")" \
-            '{icon: $icon, display: $display, value: "back_pm_actions"}'
         return
     fi
 
@@ -872,12 +865,6 @@ list_notifications() {
         --arg display "$(qs_t "launcher.general_menu.clear_history")" \
         --arg value "clear_history" \
         '{icon: $icon, iconColor: $iconColor, display: $display, value: $value, urgent: true}'
-
-    jq -cn \
-        --arg icon "chevron-left.svg" \
-        --arg display "$(qs_t "launcher.general_menu.back")" \
-        --arg value "back_main" \
-        '{icon: $icon, display: $display, value: $value}'
 }
 
 exec_notifications() {
@@ -983,12 +970,6 @@ list_energy() {
             --argjson active "$is_active" \
             'if $active then {icon: $icon, display: $display, value: $value, active: true, badge: $badge} else {icon: $icon, display: $display, value: $value, active: false} end'
     done
-
-    jq -cn \
-        --arg icon "chevron-left.svg" \
-        --arg display "$(qs_t "launcher.general_menu.back")" \
-        --arg value "back_main" \
-        '{icon: $icon, display: $display, value: $value, active: false}'
 }
 
 exec_energy() {
@@ -1027,7 +1008,6 @@ show_config() {
 list_config() {
     echo "settings.svg|||Quickshell|||quickshell"
     echo "settings.svg|||Hyprland|||hyprland"
-    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
 }
 
 exec_config() {
@@ -1066,13 +1046,10 @@ list_config_quickshell() {
     json=$(qs -c CripertoShell ipc call shell getConfigModules 2>/dev/null)
     if [ -z "$json" ] || [ "$json" = "null" ]; then
         echo "settings.svg|||$(qs_t "config.schema.title")|||hyprland"
-        echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
         return
     fi
 
     echo "$json" | jq -r '.[] | "\(.icon)|||\(.title)|||\(.id)"'
-
-    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
 }
 
 exec_config_quickshell() {
@@ -1122,7 +1099,6 @@ list_config_hyprland() {
             conf)     echo "settings.svg|||${name}.conf|||conf:${name}" ;;
         esac
     done
-    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
 }
 
 exec_config_hyprland() {
@@ -1205,7 +1181,6 @@ list_qs_control() {
     echo "refresh.svg|||$(qs_t "launcher.general_menu.qs_hard_reload")|||hard"
     echo "download.svg|||$(qs_t "launcher.general_menu.qs_update_dotfiles")|||update"
     echo "terminal.svg|||$(qs_t "launcher.general_menu.qs_view_logs")|||logs"
-    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
 }
 
 exec_qs_control() {

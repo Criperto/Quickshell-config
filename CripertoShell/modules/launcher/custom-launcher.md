@@ -449,7 +449,7 @@ CUSTOM_ROFI_SCRIPT=1 CUSTOM_LIST_CMD="/tmp/rofi-demo.sh" CUSTOM_EXEC_CMD="/tmp/r
 ## Wrappers incluidos en CripertoShell
 
 - [`general-menu.sh`](../../scripts/runtime/general-menu.sh): menú general dinámico con submenús (paquetes, notificaciones, energía, configuración de Quickshell/Hyprland, control de recarga). Usa `qs-helper custom-launcher` con *cross-fade* y `--close` al lanzar acciones finales.
-- [`file-explorer.sh`](../../scripts/runtime/file-explorer.sh): explorador de archivos rápido con navegación recursiva entre carpetas (`..`, subdirectorios, apertura con `xdg-open`).
+- La exploración rápida de archivos ahora es nativa en [`AppLauncher.qml`](AppLauncher.qml) (prefijos `~` / `/` o `qs -c CripertoShell ipc call panel files`).
 
 ---
 

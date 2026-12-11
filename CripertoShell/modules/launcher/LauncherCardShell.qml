@@ -604,20 +604,16 @@ Scope {
                         right: parent.right
                     }
 
-                    Rectangle {
+                    Item {
                         id: backBtn
                         visible: root.showBackButton || width > 0.5
-                        width: root.showBackButton ? 24 : 0
-                        height: 24
-                        radius: 6
+                        width: root.showBackButton ? 22 : 0
+                        height: 22
                         clip: true
                         opacity: root.showBackButton ? 1.0 : 0.0
-                        color: backMa.containsPress
-                            ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
-                            : (backMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.09) : "transparent")
                         anchors {
                             left: parent.left
-                            leftMargin: root.showBackButton ? 16 : 0
+                            leftMargin: root.showBackButton ? 20 : 0
                             verticalCenter: parent.verticalCenter
                         }
 
@@ -638,17 +634,21 @@ Scope {
 
                         Image {
                             anchors.centerIn: parent
-                            width: 16
-                            height: 16
+                            width: 22
+                            height: 22
                             source: Theme.iconsPath + "chevron-left.svg"
-                            sourceSize: Qt.size(16, 16)
+                            sourceSize: Qt.size(22, 22)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
-                            opacity: backMa.containsMouse ? 0.95 : 0.72
+                            opacity: backMa.containsPress ? 0.85 : (backMa.containsMouse ? 1.0 : 0.65)
                             layer.enabled: root._windowVisible && backBtn.visible
+                            Behavior on opacity {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 160 }
+                            }
                             layer.effect: MultiEffect {
                                 colorization: 1.0
-                                colorizationColor: Theme.text
+                                colorizationColor: backMa.containsMouse ? Theme.accent : Theme.text
                             }
                         }
 
