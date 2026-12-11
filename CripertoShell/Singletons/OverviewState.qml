@@ -81,6 +81,7 @@ Singleton {
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
 
     property var clientsByAddr: ({})
+    property bool clientsLoaded: false
     property var workspaceMonitors: ({})
     property var _rawWorkspaceRules: []
     property int workspaceCount: 10 // Dinámico desde hyprctl workspacerules
@@ -292,6 +293,7 @@ Singleton {
                             HyprlandEvents.activeWindowAddress = a
                         }
                     }
+                    root.clientsLoaded = true
                     root.clientsByAddr = map
                 } catch (e) {
                     console.warn("[Overview] hyprctl parse error:", e)
