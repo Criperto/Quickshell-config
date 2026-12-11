@@ -38,6 +38,7 @@ Rectangle {
     width: previewWidth
     height: previewHeight
     radius: cornerRadius
+    clip: true
 
     x: {
         if (!shell) return 0
@@ -129,18 +130,45 @@ Rectangle {
     }
 
     // Image preview
-    Image {
-        id: previewImg
+    Item {
+        id: imageContainer
         visible: root.mode === "image"
         anchors.fill: parent
         anchors.margins: 10
-        source: (root.mode === "image" && root.imageSource !== "") ? root.imageSource : ""
-        fillMode: Image.PreserveAspectFit
-        smooth: true
-        mipmap: false
-        asynchronous: true
-        cache: false
-        sourceSize: Qt.size(Math.max(64, Math.round(root.previewWidth - 20)), Math.max(64, Math.round(root.previewHeight - 20)))
+        clip: true
+
+        readonly property real imgAspect: (previewImg.implicitWidth > 0 && previewImg.implicitHeight > 0)
+            ? (previewImg.implicitWidth / previewImg.implicitHeight)
+            : (width / Math.max(1, height))
+        readonly property real boxAspect: width / Math.max(1, height)
+        readonly property int fittedWidth: (width <= 0 || height <= 0) ? 0
+            : Math.max(1, boxAspect > imgAspect ? Math.round(height * imgAspect) : width)
+        readonly property int fittedHeight: (width <= 0 || height <= 0) ? 0
+            : Math.max(1, boxAspect > imgAspect ? height : Math.round(width / Math.max(0.01, imgAspect)))
+
+        ClippingRectangle {
+            id: previewImageClip
+            anchors.centerIn: parent
+            width: imageContainer.fittedWidth
+            height: imageContainer.fittedHeight
+            radius: root.cornerRadius > 0
+                ? Math.min(Math.max(4, root.cornerRadius - 4), Math.floor(Math.min(width, height) / 4))
+                : 0
+            color: "transparent"
+            clip: true
+
+            Image {
+                id: previewImg
+                anchors.fill: parent
+                source: (root.mode === "image" && root.imageSource !== "") ? root.imageSource : ""
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                mipmap: true
+                asynchronous: true
+                cache: false
+                sourceSize: Qt.size(Math.max(64, Math.round(root.previewWidth - 20)), Math.max(64, Math.round(root.previewHeight - 20)))
+            }
+        }
     }
 
     // Text / RichText preview

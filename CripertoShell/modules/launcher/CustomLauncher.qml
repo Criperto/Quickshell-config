@@ -83,6 +83,12 @@ Scope {
     property string prevPlaceholder: ""
     property string prevIcon:        ""
     property string prevMesgText:    ""
+    property string prevLayoutMode:  "list"
+    property int    prevGridColumns: 3
+    property int    prevGridCellHeight: 148
+    property bool   prevCustomMarkup: false
+    property int    prevHighlightRadius: 10
+    property real   prevListContentY: 0
     property real   activeOpacity:   1.0
     Behavior on activeOpacity {
         id: activeAnim
@@ -225,8 +231,11 @@ Scope {
 
     readonly property int effectiveHighlightRadius: {
         var val = _overrideHighlightRadius >= -1 ? _overrideHighlightRadius : confHighlightRadius;
-        if (val === -1) return HyprlandConfig.rounding;
-        return Math.max(0, val);
+        var base = (val === -1) ? HyprlandConfig.rounding : Math.max(0, val);
+        if (_overrideExpandedRadius >= 0 && _overrideHighlightRadius < -1) {
+            return Math.min(base, effectiveExpandedRadius);
+        }
+        return base;
     }
 
     readonly property bool showSeparator: _overrideShowSeparator >= 0 ? (_overrideShowSeparator === 1) : confShowSeparator
@@ -683,6 +692,10 @@ Scope {
                 bgListProc._lines = [];
                 if (!root._sessionOpen || !root._ownsShell || root._destroyed || root.isFadingOut || bgListProc.activeSeq !== root._loadSeq) return;
                 var curIdx = root.selectedIndex;
+                var av = root._activeView();
+                if (av && av.mouseNavActive && av.hoveredIndex >= 0 && av.hoveredIndex < root.filteredItems.length && !root.filteredItems[av.hoveredIndex].nonselectable) {
+                    curIdx = av.hoveredIndex;
+                }
                 var curVal = (curIdx >= 0 && curIdx < root.filteredItems.length) ? root.filteredItems[curIdx].value : bgListProc._prevVal;
                 root._swapItemsAtomically(lines, bgListProc._preserveSelection, curVal, curIdx >= 0 ? curIdx : bgListProc._prevIdx);
             }
@@ -1054,6 +1067,10 @@ Scope {
     }
 
     onSelectedIndexChanged: {
+        var av = root._activeView();
+        if (av && root.selectedIndex >= 0 && av.currentIndex !== root.selectedIndex) {
+            av.currentIndex = root.selectedIndex;
+        }
         if (root._sessionOpen && root._ownsShell) {
             root._updatePreviewForCurrentItem();
         }
@@ -1173,6 +1190,11 @@ Scope {
             return;
         }
         if (preserveSelection) {
+            var actView = root._activeView();
+            if (actView && actView.mouseNavActive && actView.hoveredIndex >= 0 && actView.hoveredIndex < n && !root.filteredItems[actView.hoveredIndex].nonselectable) {
+                root.selectedIndex = actView.hoveredIndex;
+                return;
+            }
             if (prevValue !== undefined && prevValue !== null && prevValue !== "") {
                 for (var i = 0; i < n; i++) {
                     if (root.filteredItems[i].value === prevValue && !root.filteredItems[i].nonselectable) {
@@ -1219,8 +1241,13 @@ Scope {
         Qt.callLater(function() {
             root._suppressScrollReset = false;
             var v = root._activeView();
-            if (v && typeof v.ensureIndexVisible === "function") {
-                v.ensureIndexVisible(root.selectedIndex, true);
+            if (v) {
+                if (root.selectedIndex >= 0 && v.currentIndex !== root.selectedIndex) {
+                    v.currentIndex = root.selectedIndex;
+                }
+                if (typeof v.ensureIndexVisible === "function") {
+                    v.ensureIndexVisible(root.selectedIndex, true);
+                }
             }
         });
     }
@@ -1637,6 +1664,12 @@ Scope {
         prevPlaceholder = "";
         prevIcon = "";
         prevMesgText = "";
+        prevLayoutMode = "list";
+        prevGridColumns = 3;
+        prevGridCellHeight = 148;
+        prevCustomMarkup = false;
+        prevHighlightRadius = 10;
+        prevListContentY = 0;
         prevAnim.enabled = false;
         prevOpacity = 0.0;
         prevAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
@@ -1649,6 +1682,7 @@ Scope {
         selectedValues = [];
         selectedEntries = [];
         selectedIndex = 0;
+        _resetMouseNav();
         resultsHeight = 0;
         listLoadComplete = false;
         if (shell && root._ownsShell) {
@@ -2134,6 +2168,12 @@ Scope {
             prevPlaceholder = "";
             prevIcon = "";
             prevMesgText = "";
+            prevLayoutMode = "list";
+            prevGridColumns = 3;
+            prevGridCellHeight = 148;
+            prevCustomMarkup = false;
+            prevHighlightRadius = 10;
+            prevListContentY = 0;
             prevAnim.enabled = false;
             prevOpacity = 0.0;
             prevAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
@@ -2147,6 +2187,7 @@ Scope {
             selectedValues = [];
             selectedEntries = [];
             selectedIndex = 0;
+            _resetMouseNav();
             resultsHeight = 0;
             shell.resetSearchInput();
 
@@ -2185,10 +2226,17 @@ Scope {
         shell.restartScrollbarCooldown();
 
         if (!isFadingOut) {
+            var prevView = _activeView();
             prevItems = filteredItems;
             prevPlaceholder = placeholder;
             prevIcon = customIcon;
             prevMesgText = mesgText;
+            prevLayoutMode = layoutMode;
+            prevGridColumns = gridColumns;
+            prevGridCellHeight = gridCellHeight;
+            prevCustomMarkup = customMarkup;
+            prevHighlightRadius = effectiveHighlightRadius;
+            prevListContentY = (prevView && prevView.contentY !== undefined) ? prevView.contentY : 0;
 
             prevAnim.enabled = false;
             prevOpacity = 1.0;
@@ -2236,6 +2284,8 @@ Scope {
             root.prevPlaceholder = "";
             root.prevIcon = "";
             root.prevMesgText = "";
+            root.prevLayoutMode = "list";
+            root.prevListContentY = 0;
 
             root.allItems = [];
             root.filteredItems = [];
@@ -2243,6 +2293,7 @@ Scope {
             root.selectedValues = [];
             root.selectedEntries = [];
             root.selectedIndex = 0;
+            root._resetMouseNav();
             if (root.shell && root._ownsShell) {
                 root.shell.resetSearchInput();
                 root.shell.prevIconSource = "";
@@ -2641,7 +2692,7 @@ Scope {
             color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
         }
 
-        // ── Lista de resultados previa (cross-fade) ──────────────────────────
+        // ── Lista / Grilla de resultados previa (cross-fade) ─────────────────
         ClippingRectangle {
             id: prevResultsClipping
             visible: root.prevItems.length > 0
@@ -2652,19 +2703,26 @@ Scope {
 
             anchors {
                 top: mesgLabel.visible ? mesgLabel.bottom : parent.top
-                topMargin: 4
+                topMargin: 8
                 left: parent.left; leftMargin: 8
                 right: parent.right; rightMargin: 8
                 bottom: parent.bottom
-                bottomMargin: 4
+                bottomMargin: 8
             }
 
             ListView {
                 id: prevResultsList
+                visible: root.prevLayoutMode !== "grid"
                 anchors.fill: parent
                 clip: true
-                model: root.prevItems
+                model: root.prevLayoutMode !== "grid" ? root.prevItems : []
                 interactive: false
+
+                onModelChanged: {
+                    if (root.prevListContentY > 0) {
+                        contentY = root.prevListContentY;
+                    }
+                }
 
                 ScrollBar.vertical: CustomScrollBar {
                     id: prevResultsSb
@@ -2681,17 +2739,77 @@ Scope {
 
                     readonly property bool isImage: modelData.isImage === true
                     readonly property bool isSel: false
+                    readonly property bool isActiveRow: modelData.active === true
+                    readonly property bool isUrgentRow: modelData.urgent === true
+                    readonly property bool isNonSelectable: modelData.nonselectable === true
+                    readonly property bool hasSubtitle: !isImage && (modelData.subtitle || "") !== ""
+                    readonly property bool hasBadge: !isImage && (modelData.badge || "") !== ""
                     readonly property bool isThemeSvg: (modelData.icon || "").indexOf("/") !== 0
                         && (modelData.icon || "").indexOf("file://") !== 0
                         && (modelData.icon || "").toLowerCase().endsWith(".svg")
                     readonly property bool shouldColorizeIcon: Boolean(modelData.iconColor)
                         || (root._iconsColorizeMode === 1)
-                        || (root._iconsColorizeMode === -1 && isThemeSvg && isSel)
+                        || (root._iconsColorizeMode === -1 && isThemeSvg && (isUrgentRow || isActiveRow))
+                    readonly property color iconTintColor: modelData.iconColor
+                        ? modelData.iconColor
+                        : (isUrgentRow ? Theme.danger : (isActiveRow ? Theme.accent : Theme.text))
+                    readonly property color primaryTextColor: isUrgentRow
+                        ? Theme.danger
+                        : (isNonSelectable ? Theme.muted : (isActiveRow ? Theme.accent : Theme.text))
 
                     width: prevResultsList.width - prevResultsSb.reservedSpace
                     height: root.rowHeightForItem(modelData)
-                    radius: 10
-                    color: "transparent"
+                    opacity: isNonSelectable ? 0.55 : 1.0
+                    radius: root.prevHighlightRadius
+                    color: {
+                        if (isUrgentRow) return Theme.tint(Theme.danger, 0.14);
+                        if (isActiveRow) return Theme.tint(Theme.accent, 0.10);
+                        return "transparent";
+                    }
+
+                    Rectangle {
+                        visible: isActiveRow && !isImage
+                        x: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 3
+                        height: 20
+                        radius: Math.min(2, root.prevHighlightRadius)
+                        color: Theme.accent
+                    }
+
+                    Row {
+                        id: prevRightMetaRow
+                        anchors {
+                            right: parent.right
+                            rightMargin: 12
+                            verticalCenter: parent.verticalCenter
+                        }
+                        spacing: 8
+
+                        Rectangle {
+                            id: prevBadgePill
+                            visible: hasBadge
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: 20
+                            width: prevBadgeLabel.implicitWidth + 12
+                            radius: root.prevHighlightRadius === 0 ? 0 : Theme.radiusSm
+                            color: modelData.badgeColor
+                                ? Theme.tint(modelData.badgeColor, 0.16)
+                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.09)
+                            border.width: 1
+                            border.color: modelData.badgeColor
+                                ? Theme.tint(modelData.badgeColor, 0.35)
+                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+
+                            Text {
+                                id: prevBadgeLabel
+                                anchors.centerIn: parent
+                                text: modelData.badge || ""
+                                color: modelData.badgeColor ? modelData.badgeColor : Theme.muted
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeCaption; bold: true }
+                            }
+                        }
+                    }
 
                     Image {
                         id: rowIconPrev
@@ -2707,10 +2825,10 @@ Scope {
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                         mipmap: true
-                        layer.enabled: root._windowVisible && rowIconPrev.visible && shouldColorizeIcon
+                        layer.enabled: root._windowVisible && rowIconPrev.visible && (root._iconsColorizeMode !== 0 || Boolean(modelData.iconColor))
                         layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: modelData.iconColor ? modelData.iconColor : Theme.text
+                            colorization: shouldColorizeIcon ? 1.0 : 0.0
+                            colorizationColor: iconTintColor
                         }
                     }
 
@@ -2719,7 +2837,8 @@ Scope {
                         anchors.centerIn: parent
                         width: 240
                         height: 112
-                        radius: 8
+                        radius: root.prevHighlightRadius > 0 ? Math.min(8, root.prevHighlightRadius) : 0
+                        clip: true
                         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
 
                         Image {
@@ -2733,18 +2852,217 @@ Scope {
                     }
 
                     Text {
-                        visible: !isImage
+                        visible: !isImage && !hasSubtitle
                         anchors {
                             left: parent.left
                             leftMargin: rowIconPrev.visible ? 44 : 16
-                            right: parent.right; rightMargin: 16
+                            right: prevRightMetaRow.left
+                            rightMargin: prevRightMetaRow.width > 0 ? 10 : 4
                             verticalCenter: parent.verticalCenter
                         }
                         text: modelData.display || ""
-                        color: Theme.text
-                        font { pixelSize: 14; family: Theme.fontFamily }
+                        color: primaryTextColor
+                        font {
+                            pixelSize: 14
+                            family: Theme.fontFamily
+                            bold: isActiveRow
+                        }
                         elide: Text.ElideRight
-                        textFormat: root.customMarkup ? Text.RichText : Text.PlainText
+                        textFormat: root.prevCustomMarkup ? Text.RichText : Text.PlainText
+                    }
+
+                    Column {
+                        visible: !isImage && hasSubtitle
+                        anchors {
+                            left: parent.left
+                            leftMargin: rowIconPrev.visible ? 44 : 16
+                            right: prevRightMetaRow.left
+                            rightMargin: prevRightMetaRow.width > 0 ? 10 : 4
+                            verticalCenter: parent.verticalCenter
+                        }
+                        spacing: 1
+
+                        Text {
+                            width: parent.width
+                            text: modelData.display || ""
+                            color: primaryTextColor
+                            font {
+                                pixelSize: 14
+                                family: Theme.fontFamily
+                                bold: isActiveRow
+                            }
+                            elide: Text.ElideRight
+                            textFormat: root.prevCustomMarkup ? Text.RichText : Text.PlainText
+                        }
+
+                        Text {
+                            width: parent.width
+                            text: modelData.subtitle || ""
+                            color: Theme.muted
+                            font { pixelSize: 11; family: Theme.fontFamily }
+                            elide: Text.ElideRight
+                            textFormat: root.prevCustomMarkup ? Text.RichText : Text.PlainText
+                        }
+                    }
+                }
+            }
+
+            Loader {
+                id: prevGridLoader
+                active: root.prevLayoutMode === "grid" && root.prevItems.length > 0
+                visible: active
+                anchors.fill: parent
+
+                sourceComponent: Component {
+                    GridView {
+                        id: prevGridView
+                        clip: true
+                        interactive: false
+                        model: root.prevItems
+                        cellWidth: Math.max(48, Math.floor((width - prevGridSb.reservedSpace) / Math.max(1, root.prevGridColumns)))
+                        cellHeight: root.prevGridCellHeight
+
+                        onModelChanged: {
+                            if (root.prevListContentY > 0) {
+                                contentY = root.prevListContentY;
+                            }
+                        }
+
+                        ScrollBar.vertical: CustomScrollBar {
+                            id: prevGridSb
+                            thickness: 3
+                            gap: 3
+                            thumbOpacity: 0.65
+                            interactive: false
+                            suppressed: !(shell && shell.scrollbarReady)
+                        }
+
+                        delegate: Item {
+                            required property var modelData
+                            required property int index
+
+                            readonly property bool isImage: modelData.isImage === true
+                            readonly property bool isActiveRow: modelData.active === true
+                            readonly property bool isUrgentRow: modelData.urgent === true
+                            readonly property bool isNonSelectable: modelData.nonselectable === true
+                            readonly property bool hasIcon: !isImage && (modelData.icon || "") !== ""
+                            readonly property bool hasSubtitle: (modelData.subtitle || "") !== ""
+                            readonly property bool isThemeSvg: (modelData.icon || "").indexOf("/") !== 0
+                                && (modelData.icon || "").indexOf("file://") !== 0
+                                && (modelData.icon || "").toLowerCase().endsWith(".svg")
+                            readonly property bool shouldColorizeIcon: Boolean(modelData.iconColor)
+                                || (root._iconsColorizeMode === 1)
+                                || (root._iconsColorizeMode === -1 && isThemeSvg && (isUrgentRow || isActiveRow))
+                            readonly property color iconTintColor: modelData.iconColor
+                                ? modelData.iconColor
+                                : (isUrgentRow ? Theme.danger : (isActiveRow ? Theme.accent : Theme.text))
+                            readonly property color primaryTextColor: isUrgentRow
+                                ? Theme.danger
+                                : (isNonSelectable ? Theme.muted : (isActiveRow ? Theme.accent : Theme.text))
+
+                            width: prevGridView.cellWidth
+                            height: prevGridView.cellHeight
+                            opacity: isNonSelectable ? 0.55 : 1.0
+
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: 3
+                                radius: root.prevHighlightRadius
+                                clip: true
+                                color: isUrgentRow
+                                    ? Theme.tint(Theme.danger, 0.14)
+                                    : (isActiveRow
+                                        ? Theme.tint(Theme.accent, 0.10)
+                                        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.03))
+
+                                Item {
+                                    id: prevCellVisual
+                                    anchors {
+                                        top: parent.top; topMargin: 8
+                                        left: parent.left; leftMargin: 8
+                                        right: parent.right; rightMargin: 8
+                                        bottom: prevCellLabels.top; bottomMargin: 6
+                                    }
+                                    visible: isImage || hasIcon
+
+                                    ClippingRectangle {
+                                        visible: isImage
+                                        anchors.fill: parent
+                                        radius: root.prevHighlightRadius > 0 ? Math.max(4, root.prevHighlightRadius - 3) : 0
+                                        clip: true
+                                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
+
+                                        Image {
+                                            anchors.fill: parent
+                                            source: isImage ? root.toImageUrl(modelData.imgPath) : ""
+                                            fillMode: Image.PreserveAspectCrop
+                                            sourceSize: Qt.size(Math.max(48, Math.round(prevCellVisual.width)), Math.max(48, Math.round(prevCellVisual.height)))
+                                            smooth: true
+                                            mipmap: false
+                                            asynchronous: true
+                                            cache: false
+                                        }
+                                    }
+
+                                    Image {
+                                        id: prevGridIcon
+                                        visible: hasIcon
+                                        anchors.centerIn: parent
+                                        width: Math.min(40, Math.max(20, Math.round(prevCellVisual.height * 0.6)))
+                                        height: width
+                                        source: visible ? root.resolveRowIconSource(modelData.icon) : ""
+                                        sourceSize: Qt.size(width, height)
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        mipmap: true
+                                        layer.enabled: root._windowVisible && prevGridIcon.visible && (root._iconsColorizeMode !== 0 || Boolean(modelData.iconColor))
+                                        layer.effect: MultiEffect {
+                                            colorization: shouldColorizeIcon ? 1.0 : 0.0
+                                            colorizationColor: iconTintColor
+                                        }
+                                    }
+                                }
+
+                                Column {
+                                    id: prevCellLabels
+                                    anchors {
+                                        left: parent.left; leftMargin: 8
+                                        right: parent.right; rightMargin: 8
+                                        bottom: (isImage || hasIcon) ? parent.bottom : undefined
+                                        bottomMargin: (isImage || hasIcon) ? 8 : 0
+                                        verticalCenter: (isImage || hasIcon) ? undefined : parent.verticalCenter
+                                    }
+                                    spacing: 1
+
+                                    Text {
+                                        width: parent.width
+                                        text: modelData.display || ""
+                                        color: primaryTextColor
+                                        horizontalAlignment: Text.AlignHCenter
+                                        elide: Text.ElideRight
+                                        maximumLineCount: (isImage || hasIcon) ? 1 : 2
+                                        wrapMode: (isImage || hasIcon) ? Text.NoWrap : Text.Wrap
+                                        textFormat: root.prevCustomMarkup ? Text.RichText : Text.PlainText
+                                        font {
+                                            family: Theme.fontFamily
+                                            pixelSize: Theme.fontSizeBody
+                                            bold: isActiveRow
+                                        }
+                                    }
+
+                                    Text {
+                                        visible: hasSubtitle
+                                        width: parent.width
+                                        text: modelData.subtitle || ""
+                                        color: Theme.muted
+                                        horizontalAlignment: Text.AlignHCenter
+                                        elide: Text.ElideRight
+                                        textFormat: root.prevCustomMarkup ? Text.RichText : Text.PlainText
+                                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeCaption }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -2784,6 +3102,10 @@ Scope {
             opacity: root.activeOpacity
 
             readonly property var activeView: root.isGridLayout ? gridViewLoader.item : resultsList
+            readonly property real _gridAvailW: (gridViewLoader.item && gridViewLoader.item.width > 0)
+                ? (gridViewLoader.item.width - gridViewLoader.item.reservedSpace)
+                : Math.max(0, resultsClipping.width)
+            readonly property real _gridCellW: Math.max(48, Math.floor(_gridAvailW / Math.max(1, root.gridColumns)))
 
             anchors {
                 top: mesgLabel.visible ? mesgLabel.bottom : parent.top
@@ -2800,19 +3122,19 @@ Scope {
                 gridMode: root.isGridLayout
                 containerHeight: resultsClipping.height
                 scrollbarReservedSpace: resultsClipping.activeView ? resultsClipping.activeView.reservedSpace : 0
-                itemLeft: (root.isGridLayout && gridViewLoader.item && curIdx >= 0)
-                    ? ((curIdx % Math.max(1, root.gridColumns)) * gridViewLoader.item.cellWidth + 3)
+                itemLeft: (root.isGridLayout && curIdx >= 0)
+                    ? ((curIdx % Math.max(1, root.gridColumns)) * resultsClipping._gridCellW + 3)
                     : 0
                 itemTop: root.isGridLayout
-                    ? ((gridViewLoader.item && curIdx >= 0)
-                        ? (Math.floor(curIdx / Math.max(1, root.gridColumns)) * gridViewLoader.item.cellHeight + 3)
+                    ? (curIdx >= 0
+                        ? (Math.floor(curIdx / Math.max(1, root.gridColumns)) * root.gridCellHeight + 3)
                         : 0)
                     : (curIdx >= 0 ? resultsList.getItemTop(curIdx) : 0)
                 itemWidth: root.isGridLayout
-                    ? (gridViewLoader.item ? Math.max(0, gridViewLoader.item.cellWidth - 6) : 0)
+                    ? Math.max(0, resultsClipping._gridCellW - 6)
                     : -1
                 itemHeight: root.isGridLayout
-                    ? (gridViewLoader.item ? Math.max(0, gridViewLoader.item.cellHeight - 6) : root.gridCellHeight)
+                    ? Math.max(0, root.gridCellHeight - 6)
                     : (curIdx >= 0 ? resultsList.getItemHeight(curIdx) : 44)
                 defaultRowHeight: root.isGridLayout ? root.gridCellHeight : 44
                 baseRadius: root.effectiveHighlightRadius
@@ -2829,7 +3151,8 @@ Scope {
                 clip: true
 
                 model: root.isGridLayout ? [] : root.filteredItems
-                currentIndex: root.selectedIndex
+                targetIndex: root.selectedIndex
+                suppressScrollReset: root._suppressScrollReset
                 defaultRowHeight: 44
                 scrollbarSuppressed: !(shell && shell.scrollbarReady)
 
@@ -2882,10 +3205,12 @@ Scope {
                         && (modelData.icon || "").toLowerCase().endsWith(".svg")
                     readonly property bool shouldColorizeIcon: Boolean(modelData.iconColor)
                         || (root._iconsColorizeMode === 1)
-                        || (root._iconsColorizeMode === -1 && isThemeSvg && isSel)
+                        || (root._iconsColorizeMode === -1 && isThemeSvg && (isSel || isUrgentRow || isActiveRow))
                     readonly property color iconTintColor: modelData.iconColor
                         ? ((isSel && root.effectiveHighContrast) ? Theme.readableOn(modelData.iconColor, Theme.accent, 3.0) : modelData.iconColor)
-                        : (isSel ? root.selectionFgColor(Theme.accent) : (isUrgentRow ? Theme.danger : Theme.text))
+                        : (isSel ? root.selectionFgColor(Theme.accent)
+                            : (isUrgentRow ? Theme.danger
+                                : (isActiveRow ? Theme.accent : Theme.text)))
                     readonly property color primaryTextColor: isSel
                         ? root.selectionFgColor(Theme.accent)
                         : (isUrgentRow ? Theme.danger : (isNonSelectable ? Theme.muted : (isActiveRow ? Theme.accent : Theme.text)))
@@ -2927,7 +3252,7 @@ Scope {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 3
                         height: 20
-                        radius: 2
+                        radius: Math.min(2, root.effectiveHighlightRadius)
                         color: Theme.accent
                     }
 
@@ -2955,7 +3280,7 @@ Scope {
                             anchors.verticalCenter: parent.verticalCenter
                             height: 20
                             width: badgeLabel.implicitWidth + 12
-                            radius: Theme.radiusSm
+                            radius: root.effectiveHighlightRadius === 0 ? 0 : Theme.radiusSm
                             color: modelData.badgeColor
                                 ? Theme.tint(modelData.badgeColor, isSel ? 0.28 : 0.16)
                                 : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, isSel ? 0.18 : 0.09)
@@ -2999,9 +3324,9 @@ Scope {
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                         mipmap: true
-                        layer.enabled: root._windowVisible && rowIcon.visible && shouldColorizeIcon
+                        layer.enabled: root._windowVisible && rowIcon.visible && (root._iconsColorizeMode !== 0 || Boolean(modelData.iconColor))
                         layer.effect: MultiEffect {
-                            colorization: 1.0
+                            colorization: shouldColorizeIcon ? 1.0 : 0.0
                             colorizationColor: iconTintColor
                         }
                     }
@@ -3020,7 +3345,8 @@ Scope {
                         anchors.centerIn: parent
                         width:  Math.min(thumbMaxW, Math.max(thumbH, Math.round(thumbH * imgRatio)))
                         height: thumbH
-                        radius: 8
+                        radius: root.effectiveHighlightRadius > 0 ? Math.min(8, root.effectiveHighlightRadius) : 0
+                        clip: true
                         color:  Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
 
                         Behavior on width {
@@ -3129,6 +3455,10 @@ Scope {
                         anchors.fill: parent
                         cursorShape: isNonSelectable ? Qt.ArrowCursor : Qt.PointingHandCursor
                         hoverEnabled: !isNonSelectable
+                        onEntered: {
+                            if (!isNonSelectable) resultsList.handleItemEnter(index);
+                        }
+                        onExited: resultsList.handleItemExit(index)
                         onPositionChanged: (mouse) => {
                             if (!isNonSelectable) resultsList.handleItemHover(index, mouse, this);
                         }
@@ -3162,7 +3492,15 @@ Scope {
                         property real lastGlobalX: -1
                         property real lastGlobalY: -1
                         property bool mouseNavActive: false
+                        property int hoveredIndex: -1
+                        property int targetIndex: root.selectedIndex
                         readonly property real reservedSpace: gridSb.reservedSpace
+
+                        onTargetIndexChanged: {
+                            if (targetIndex >= 0 && currentIndex !== targetIndex) {
+                                currentIndex = targetIndex;
+                            }
+                        }
 
                         clip: true
                         interactive: false
@@ -3170,18 +3508,33 @@ Scope {
                         highlight: null
                         highlightFollowsCurrentItem: false
                         model: root.filteredItems
-                        currentIndex: root.selectedIndex
                         cellWidth: Math.max(48, Math.floor((width - reservedSpace) / Math.max(1, root.gridColumns)))
                         cellHeight: root.gridCellHeight
 
                         function resetMouseNav() {
                             gridView.mouseNavActive = false;
+                            gridView.hoveredIndex = -1;
                             gridView.lastGlobalX = -1;
                             gridView.lastGlobalY = -1;
                         }
 
+                        function handleItemEnter(idx) {
+                            if (idx < 0 || idx >= gridView.count) return;
+                            gridView.hoveredIndex = idx;
+                            if (gridView.mouseNavActive && !root.filteredItems[idx].nonselectable) {
+                                root.selectedIndex = idx;
+                            }
+                        }
+
+                        function handleItemExit(idx) {
+                            if (gridView.hoveredIndex === idx) {
+                                gridView.hoveredIndex = -1;
+                            }
+                        }
+
                         function registerNavKey() {
                             gridView.mouseNavActive = false;
+                            gridView.hoveredIndex = -1;
                             var now = Date.now();
                             var dt = now - gridView._lastWheelTime;
                             gridView._lastWheelTime = now;
@@ -3198,13 +3551,14 @@ Scope {
 
                         function handleItemHover(idx, mouse, mouseAreaItem) {
                             if (idx < 0 || idx >= gridView.count) return;
+                            gridView.hoveredIndex = idx;
                             var pt = mouseAreaItem.mapToItem(null, mouse.x, mouse.y);
                             if (lastGlobalX < 0 || lastGlobalY < 0) {
                                 lastGlobalX = pt.x;
                                 lastGlobalY = pt.y;
                                 return;
                             }
-                            if (Math.abs(pt.x - lastGlobalX) > 3 || Math.abs(pt.y - lastGlobalY) > 3) {
+                            if (Math.abs(pt.x - lastGlobalX) > 2 || Math.abs(pt.y - lastGlobalY) > 2) {
                                 lastGlobalX = pt.x;
                                 lastGlobalY = pt.y;
                                 mouseNavActive = true;
@@ -3268,17 +3622,28 @@ Scope {
 
                         onModelChanged: {
                             if (root._suppressScrollReset) {
-                                ensureIndexVisible(currentIndex, true);
+                                if (targetIndex >= 0 && targetIndex < count) {
+                                    if (currentIndex !== targetIndex) currentIndex = targetIndex;
+                                    ensureIndexVisible(currentIndex, true);
+                                    _prevIndex = currentIndex;
+                                }
                                 return;
                             }
                             _modelResetting = true;
-                            _prevIndex = 0;
+                            var nextIdx = (targetIndex >= 0 && targetIndex < count) ? targetIndex : 0;
+                            _prevIndex = nextIdx;
                             targetContentY = 0;
                             contentY = 0;
+                            if (targetIndex >= 0 && targetIndex < count && currentIndex !== targetIndex) {
+                                currentIndex = targetIndex;
+                            }
                             Qt.callLater(function() { _modelResetting = false; });
                         }
 
                         Component.onCompleted: {
+                            if (targetIndex >= 0 && targetIndex < count && currentIndex !== targetIndex) {
+                                currentIndex = targetIndex;
+                            }
                             if (currentIndex > 0) {
                                 Qt.callLater(function() {
                                     ensureIndexVisible(currentIndex, true);
@@ -3400,10 +3765,12 @@ Scope {
                                 && (modelData.icon || "").toLowerCase().endsWith(".svg")
                             readonly property bool shouldColorizeIcon: Boolean(modelData.iconColor)
                                 || (root._iconsColorizeMode === 1)
-                                || (root._iconsColorizeMode === -1 && isThemeSvg && isSel)
+                                || (root._iconsColorizeMode === -1 && isThemeSvg && (isSel || isUrgentRow || isActiveRow))
                             readonly property color iconTintColor: modelData.iconColor
                                 ? ((isSel && root.effectiveHighContrast) ? Theme.readableOn(modelData.iconColor, Theme.accent, 3.0) : modelData.iconColor)
-                                : (isSel ? root.selectionFgColor(Theme.accent) : (isUrgentRow ? Theme.danger : Theme.text))
+                                : (isSel ? root.selectionFgColor(Theme.accent)
+                                    : (isUrgentRow ? Theme.danger
+                                        : (isActiveRow ? Theme.accent : Theme.text)))
                             readonly property color primaryTextColor: isSel
                                 ? root.selectionFgColor(Theme.accent)
                                 : (isUrgentRow ? Theme.danger : (isNonSelectable ? Theme.muted : (isActiveRow ? Theme.accent : Theme.text)))
@@ -3420,6 +3787,7 @@ Scope {
                                 anchors.fill: parent
                                 anchors.margins: 3
                                 radius: root.effectiveHighlightRadius
+                                clip: true
                                 color: {
                                     if (!isSel && gridView.mouseNavActive && cellHov.containsMouse && !isNonSelectable) {
                                         return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07);
@@ -3453,7 +3821,8 @@ Scope {
                                     ClippingRectangle {
                                         visible: isImage
                                         anchors.fill: parent
-                                        radius: Math.max(6, root.effectiveHighlightRadius - 3)
+                                        radius: root.effectiveHighlightRadius > 0 ? Math.max(4, root.effectiveHighlightRadius - 3) : 0
+                                        clip: true
                                         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
 
                                         Image {
@@ -3495,9 +3864,9 @@ Scope {
                                         fillMode: Image.PreserveAspectFit
                                         smooth: true
                                         mipmap: true
-                                        layer.enabled: root._windowVisible && gridIcon.visible && shouldColorizeIcon
+                                        layer.enabled: root._windowVisible && gridIcon.visible && (root._iconsColorizeMode !== 0 || Boolean(modelData.iconColor))
                                         layer.effect: MultiEffect {
-                                            colorization: 1.0
+                                            colorization: shouldColorizeIcon ? 1.0 : 0.0
                                             colorizationColor: iconTintColor
                                         }
                                     }
@@ -3515,7 +3884,7 @@ Scope {
                                         visible: !isImage && (modelData.badge || "") !== ""
                                         height: 18
                                         width: gBadgeTxt.implicitWidth + 10
-                                        radius: 5
+                                        radius: root.effectiveHighlightRadius === 0 ? 0 : 5
                                         color: modelData.badgeColor
                                             ? Theme.tint(modelData.badgeColor, 0.20)
                                             : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
@@ -3586,6 +3955,10 @@ Scope {
                                     anchors.fill: parent
                                     cursorShape: isNonSelectable ? Qt.ArrowCursor : Qt.PointingHandCursor
                                     hoverEnabled: !isNonSelectable
+                                    onEntered: {
+                                        if (!isNonSelectable) gridView.handleItemEnter(index);
+                                    }
+                                    onExited: gridView.handleItemExit(index)
                                     onPositionChanged: (mouse) => {
                                         if (!isNonSelectable) gridView.handleItemHover(index, mouse, this);
                                     }

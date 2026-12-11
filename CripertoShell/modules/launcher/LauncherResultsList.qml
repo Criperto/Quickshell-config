@@ -9,6 +9,8 @@ ListView {
     property var itemTopProvider: null
     property var itemHeightProvider: null
     property bool scrollbarSuppressed: false
+    property bool suppressScrollReset: false
+    property int targetIndex: -1
     readonly property real reservedSpace: launcherSb.reservedSpace
 
     property real targetContentY: 0
@@ -21,6 +23,13 @@ ListView {
     property real lastGlobalX: -1
     property real lastGlobalY: -1
     property bool mouseNavActive: false
+    property int hoveredIndex: -1
+
+    onTargetIndexChanged: {
+        if (targetIndex >= 0 && currentIndex !== targetIndex) {
+            currentIndex = targetIndex
+        }
+    }
 
     signal itemHovered(int index)
     signal wheelSelectIndex(int index)
@@ -34,12 +43,28 @@ ListView {
 
     function resetMouseNav() {
         root.mouseNavActive = false
+        root.hoveredIndex = -1
         root.lastGlobalX = -1
         root.lastGlobalY = -1
     }
 
+    function handleItemEnter(idx) {
+        if (idx < 0 || idx >= root.count) return
+        root.hoveredIndex = idx
+        if (root.mouseNavActive) {
+            root.itemHovered(idx)
+        }
+    }
+
+    function handleItemExit(idx) {
+        if (root.hoveredIndex === idx) {
+            root.hoveredIndex = -1
+        }
+    }
+
     function handleItemHover(idx, mouse, mouseAreaItem) {
         if (idx < 0 || idx >= root.count) return
+        root.hoveredIndex = idx
         var pt = mouseAreaItem.mapToItem(null, mouse.x, mouse.y)
         if (lastGlobalX < 0 || lastGlobalY < 0) {
             lastGlobalX = pt.x
@@ -48,7 +73,7 @@ ListView {
         }
         var dx = Math.abs(pt.x - lastGlobalX)
         var dy = Math.abs(pt.y - lastGlobalY)
-        if (dx > 3 || dy > 3) {
+        if (dx > 2 || dy > 2) {
             lastGlobalX = pt.x
             lastGlobalY = pt.y
             mouseNavActive = true
@@ -138,10 +163,24 @@ ListView {
     }
 
     onModelChanged: {
+        if (root.suppressScrollReset) {
+            if (root.targetIndex >= 0 && root.targetIndex < root.count) {
+                if (root.currentIndex !== root.targetIndex) {
+                    root.currentIndex = root.targetIndex
+                }
+                ensureIndexVisible(root.currentIndex, true)
+                _prevIndex = root.currentIndex
+            }
+            return
+        }
         _modelResetting = true
-        _prevIndex = 0
+        var nextIdx = (root.targetIndex >= 0 && root.targetIndex < root.count) ? root.targetIndex : 0
+        _prevIndex = nextIdx
         targetContentY = 0
         contentY = 0
+        if (root.targetIndex >= 0 && root.targetIndex < root.count && root.currentIndex !== root.targetIndex) {
+            root.currentIndex = root.targetIndex
+        }
         Qt.callLater(function() { _modelResetting = false })
     }
 
