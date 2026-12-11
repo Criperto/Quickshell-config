@@ -199,8 +199,10 @@ Scope {
     function _collectHyprlandWindows() {
         var tls = (typeof Hyprland !== "undefined" && Hyprland.toplevels && Hyprland.toplevels.values)
             ? Hyprland.toplevels.values : [];
-        var clientsMap = (typeof OverviewState !== "undefined" && OverviewState.clientsByAddr)
+        var hasOverview = typeof OverviewState !== "undefined";
+        var clientsMap = (hasOverview && OverviewState.clientsByAddr)
             ? OverviewState.clientsByAddr : ({});
+        var clientsLoaded = hasOverview && Boolean(OverviewState.clientsLoaded);
         var mons = (typeof Hyprland !== "undefined" && Hyprland.monitors && Hyprland.monitors.values)
             ? Hyprland.monitors.values : [];
         var monById = ({});
@@ -210,11 +212,20 @@ Scope {
             }
         }
 
+        var tlByAddr = ({});
+        for (var ti = 0; ti < tls.length; ti++) {
+            var tObj = tls[ti];
+            if (!tObj) continue;
+            var tAddr = root._normalizeAddr(tObj.address);
+            if (tAddr) tlByAddr[tAddr] = tObj;
+        }
+
         var seenAddrs = ({});
         var raw = [];
 
         function pushRaw(addr, cls, title, wsId, wsName, monName, fh) {
             if (!addr || seenAddrs[addr]) return;
+            if (wsId <= 0 && wsName === "") return;
             seenAddrs[addr] = true;
             raw.push({
                 address: addr,
@@ -227,6 +238,30 @@ Scope {
             });
         }
 
+        if (clientsLoaded) {
+            for (var cAddr in clientsMap) {
+                var c = clientsMap[cAddr];
+                if (!c || c.mapped === false) continue;
+                var normC = root._normalizeAddr(c.address || cAddr);
+                if (!normC) continue;
+                var liveTl = tlByAddr[normC] || null;
+                var cCls = (c["class"] !== undefined && String(c["class"]) !== "")
+                    ? String(c["class"])
+                    : (c.initialClass ? String(c.initialClass) : "");
+                var cTitle = (c.title && String(c.title).trim() !== "")
+                    ? String(c.title)
+                    : ((liveTl && liveTl.title) ? String(liveTl.title) : "");
+                var cWsId = (c.workspace && c.workspace.id !== undefined) ? c.workspace.id : -1;
+                var cWsName = (c.workspace && c.workspace.name) ? String(c.workspace.name) : "";
+                var cMon = (liveTl && liveTl.monitor && liveTl.monitor.name)
+                    ? String(liveTl.monitor.name)
+                    : ((c.monitor !== undefined && monById[c.monitor]) ? monById[c.monitor] : "");
+                var cFh = (typeof c.focusHistoryID === "number") ? c.focusHistoryID : Number.MAX_SAFE_INTEGER;
+                pushRaw(normC, cCls, cTitle, cWsId, cWsName, cMon, cFh);
+            }
+            return raw;
+        }
+
         for (var i = 0; i < tls.length; i++) {
             var tl = tls[i];
             if (!tl) continue;
@@ -234,6 +269,8 @@ Scope {
             if (!addr) continue;
             var client = clientsMap[addr] || null;
             var ipc = tl.lastIpcObject || null;
+            if (!client && (!ipc || ipc.mapped === false)) continue;
+            if (client && client.mapped === false) continue;
             var cls = (client && client["class"] !== undefined)
                 ? String(client["class"])
                 : ((ipc && ipc["class"] !== undefined)
@@ -256,21 +293,6 @@ Scope {
             var fh = (client && typeof client.focusHistoryID === "number")
                 ? client.focusHistoryID : Number.MAX_SAFE_INTEGER;
             pushRaw(addr, cls, title, wsId, wsName, monName, fh);
-        }
-
-        if (tls.length === 0) {
-            for (var cAddr in clientsMap) {
-                var c = clientsMap[cAddr];
-                if (!c) continue;
-                var normC = root._normalizeAddr(c.address || cAddr);
-                var cCls = c["class"] ? String(c["class"]) : (c.initialClass ? String(c.initialClass) : "");
-                var cTitle = c.title ? String(c.title) : "";
-                var cWsId = (c.workspace && c.workspace.id !== undefined) ? c.workspace.id : -1;
-                var cWsName = (c.workspace && c.workspace.name) ? String(c.workspace.name) : "";
-                var cMon = (c.monitor !== undefined && monById[c.monitor]) ? monById[c.monitor] : "";
-                var cFh = (typeof c.focusHistoryID === "number") ? c.focusHistoryID : Number.MAX_SAFE_INTEGER;
-                pushRaw(normC, cCls, cTitle, cWsId, cWsName, cMon, cFh);
-            }
         }
 
         return raw;
@@ -1848,9 +1870,11 @@ Scope {
         target: HyprlandEvents
         enabled: root._windowVisible
         function onWindowStructureChanged() {
+            if (typeof OverviewState !== "undefined" && (AppService.focus_or_launch || root.activeMode === "windows")) {
+                OverviewState.refreshClients()
+            }
             if (AppService.focus_or_launch) root._rebuildRunningAppWindows()
             if (root.activeMode === "windows" && shell) {
-                if (typeof OverviewState !== "undefined") OverviewState.refreshClients()
                 root.winRebuildItems()
                 root.winFilterItems(root._windowQueryFromText(shell.searchInput.text), true)
             }
