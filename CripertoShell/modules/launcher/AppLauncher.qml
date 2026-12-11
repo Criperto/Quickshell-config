@@ -1199,6 +1199,7 @@ Scope {
     }
 
     onActiveModeChanged: {
+        if (activeMode !== "emoji") emptyStateSticky = false;
         if (activeMode === "clipboard") {
             clipSelectedIndex = 0;
             clipHoveredIndex = -1;
@@ -2611,14 +2612,39 @@ Scope {
         ? root._twoLineH
         : (root.clipMode ? root.clipRowH : root._itemH)
     readonly property string _searchTrimmed: (root.shell && root.shell.searchInput) ? root.shell.searchInput.text.trim() : ""
-    readonly property bool _showEmptyState: {
-        if (!root.shell || root.shell.loading) return false;
+    readonly property bool settledEmptyState: {
+        if (!root.shell || !root._sessionOpen) return false;
         if (root._activeLen > 0) return false;
         if (root.emojiMode) return true;
-        if (root.activeMode === "clipboard") return root._searchTrimmed !== "" && !clipListProc.running;
-        if (root.activeMode === "windows") return root._searchTrimmed !== "";
-        if (root.activeMode === "files") return root._searchTrimmed !== "" && !fileListProc.running && !fileSearchProc.running && !fileRecursiveDebounce.running;
+        if (root.activeMode === "clipboard") return root._searchTrimmed !== "" && !clipListProc.running && !searchDebounceTimer.running;
+        if (root.activeMode === "windows") return root._searchTrimmed !== "" && !searchDebounceTimer.running;
+        if (root.activeMode === "files") return root._searchTrimmed !== "" && !root.shell.loading && !fileListProc.running && !fileSearchProc.running && !fileRecursiveDebounce.running && !searchDebounceTimer.running;
         return root._searchTrimmed !== "" && !searchDebounceTimer.running && !calcDebounce.running && !qalcProc.running;
+    }
+    property bool emptyStateSticky: false
+    readonly property int activeResultCount: root._activeLen
+    readonly property string searchTrimmedLive: root._searchTrimmed
+    readonly property bool sessionOpenState: root._sessionOpen
+
+    onSettledEmptyStateChanged: {
+        if (settledEmptyState) emptyStateSticky = true;
+    }
+    onActiveResultCountChanged: {
+        if (activeResultCount > 0) emptyStateSticky = false;
+    }
+    onSearchTrimmedLiveChanged: {
+        if (searchTrimmedLive === "" && !emojiMode) emptyStateSticky = false;
+    }
+    onSessionOpenStateChanged: {
+        if (!sessionOpenState) emptyStateSticky = false;
+    }
+
+    readonly property bool _showEmptyState: {
+        if (!root.shell || !root._sessionOpen) return false;
+        if (root._activeLen > 0) return false;
+        if (root.emojiMode) return true;
+        if (root._searchTrimmed === "") return false;
+        return root.settledEmptyState || root.emptyStateSticky;
     }
     readonly property int _resultsH: {
         if (emojiMode) {
@@ -3220,6 +3246,7 @@ Scope {
                 visible: root._showEmptyState
 
                 Image {
+                    id: emptyStateIcon
                     visible: !root.emojiMode
                     anchors.verticalCenter: parent.verticalCenter
                     width: 16; height: 16
@@ -3241,6 +3268,8 @@ Scope {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, Math.max(40, resultsContainer.width - (emptyStateIcon.visible ? 40 : 16)))
+                    elide: Text.ElideRight
                     text: {
                         if (root.emojiMode) {
                             return (root.emojiActiveCategory === 0 && shell && shell.searchInput.text.trim() === ";")
@@ -3248,16 +3277,18 @@ Scope {
                                 : I18n.t("emoji.empty.no_results", "Sin resultados").replace("%1", shell ? shell.searchInput.text.slice(1).trim() : "");
                         }
                         if (root.activeMode === "windows") {
-                            return root._activeWindowQuery === ""
+                            var winQ = root._windowQueryFromText(root._searchTrimmed).trim();
+                            return winQ === ""
                                 ? I18n.t("launcher.windows.empty", "No hay ventanas abiertas")
-                                : I18n.t("launcher.common.no_results", "Sin resultados para «%1»").replace("%1", root._activeWindowQuery);
+                                : I18n.t("launcher.common.no_results", "Sin resultados para «%1»").replace("%1", winQ);
                         }
                         if (root.activeMode === "files") {
                             return I18n.t("launcher.files.empty", "No se encontraron archivos");
                         }
                         if (root.activeMode === "clipboard") {
-                            return root._activeClipQuery !== ""
-                                ? I18n.t("launcher.common.no_results", "Sin resultados para «%1»").replace("%1", root._activeClipQuery)
+                            var clipQ = root._searchTrimmed.slice(1).trim();
+                            return clipQ !== ""
+                                ? I18n.t("launcher.common.no_results", "Sin resultados para «%1»").replace("%1", clipQ)
                                 : I18n.t("launcher.common.no_results", "Sin resultados para «%1»").replace("%1", I18n.t("launcher.clip_placeholder", "Portapapeles"));
                         }
                         if (root._searchTrimmed === "=" && AppService.enable_calculator) {

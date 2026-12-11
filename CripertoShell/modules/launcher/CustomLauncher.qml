@@ -1673,7 +1673,6 @@ Scope {
         && root.customFormat !== "f"
         && !root.isFadingOut
         && !listProc.running
-        && !searchProc.running
         && !stdinProc.running
 
     function calculateResultsHeight() {
