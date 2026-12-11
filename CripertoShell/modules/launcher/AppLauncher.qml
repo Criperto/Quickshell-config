@@ -3617,6 +3617,25 @@ Scope {
                         }
                     }
                 }
+                // Focus-or-launch running indicator bar (flush left outside RowLayout so all icons stay aligned)
+                Rectangle {
+                    visible: root.activeMode === "apps"
+                        && Boolean(modelData && !modelData.isCalc && !modelData.isBang && !modelData.isEmoji && !modelData.isWindow && !modelData.isFile)
+                        && AppService.focus_or_launch
+                        && Boolean(rowDelegate.runningWin)
+                        && !(isSel && AppService.show_highlight_indicator)
+                    z: 2
+                    anchors {
+                        left: parent.left
+                        leftMargin: 4
+                        verticalCenter: parent.verticalCenter
+                    }
+                    width: 3
+                    height: 18
+                    radius: 1.5
+                    color: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent
+                }
+
                 RowLayout {
                     visible: !root.clipMode
                     spacing: 12
@@ -3625,16 +3644,6 @@ Scope {
                         fill: parent
                         leftMargin: 14
                         rightMargin: 14
-                    }
-
-                    // Focus-or-launch running indicator bar (LEFT of app icon)
-                    Rectangle {
-                        visible: root.activeMode === "apps" && Boolean(modelData && !modelData.isCalc && !modelData.isBang && !modelData.isEmoji && !modelData.isWindow && !modelData.isFile) && AppService.focus_or_launch && Boolean(rowDelegate.runningWin)
-                        Layout.preferredWidth: 3
-                        Layout.preferredHeight: 18
-                        Layout.alignment: Qt.AlignVCenter
-                        radius: 1.5
-                        color: isSel ? root.selectionFgColor(Theme.accent) : Theme.accent
                     }
 
                     // App or Window icon
