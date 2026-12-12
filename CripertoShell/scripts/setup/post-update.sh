@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # post-update.sh — Hook unificado post-instalación y post-actualización de CripertoShell.
-# Uso: post-update.sh [--refresh-themes] [QS_DIR] [CFG_DIR]
+# Uso: post-update.sh [--refresh-themes] [--skip-helper-build] [QS_DIR] [CFG_DIR]
 
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -10,10 +10,12 @@ XDG_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
 XDG_STATE="${XDG_STATE_HOME:-$HOME/.local/state}"
 
 REFRESH_THEMES=0
+SKIP_HELPER_BUILD=0
 POSITIONAL=()
 for arg in "$@"; do
     case "$arg" in
         --refresh-themes) REFRESH_THEMES=1 ;;
+        --skip-helper-build) SKIP_HELPER_BUILD=1 ;;
         *) POSITIONAL+=("$arg") ;;
     esac
 done
@@ -159,7 +161,7 @@ elif [[ -d "$QS_DIR/tools/qs-helper/src" ]]; then
     fi
 fi
 
-if [[ "$NEED_HELPER_REBUILD" -eq 1 ]] && command -v cargo >/dev/null 2>&1 && [[ -x "$QS_DIR/scripts/setup/build-helper.sh" ]]; then
+if [[ "$SKIP_HELPER_BUILD" -eq 0 && "$NEED_HELPER_REBUILD" -eq 1 ]] && command -v cargo >/dev/null 2>&1 && [[ -x "$QS_DIR/scripts/setup/build-helper.sh" ]]; then
     "$QS_DIR/scripts/setup/build-helper.sh"
     helper_bin="$(_resolve_valid_helper || true)"
 fi
