@@ -114,10 +114,50 @@ _patch_svg_pill_alpha() {
 _patch_svg_pill_alpha "$ACTIVE_SVG" "$PILL_ALPHA"
 _patch_svg_pill_alpha "$TEMPLATE_SVG" "$PILL_ALPHA"
 
+# Activa tema Kvantum de forma headless/segura sin abrir GUI si falta caché aún
+_activate_kvantum_theme() {
+    local theme="${1:-pywal}"
+    local kv_dir="${XDG_CONFIG_HOME:-$HOME/.config}/Kvantum"
+    local kv_conf="$kv_dir/kvantum.kvconfig"
+    local kv_theme_cfg="$kv_dir/$theme/$theme.kvconfig"
+    local kv_theme_svg="$kv_dir/$theme/$theme.svg"
+
+    # Solo invocar kvantummanager (headless) si el tema resuelto existe y es legible;
+    # en caso de archivo faltante o symlink roto, kvantummanager abre su GUI y bloquea.
+    if [[ -s "$kv_theme_cfg" && -s "$kv_theme_svg" ]] && command -v kvantummanager >/dev/null 2>&1; then
+        QT_QPA_PLATFORM=offscreen timeout 3 kvantummanager --set "$theme" </dev/null >/dev/null 2>&1 && return 0 || true
+    fi
+
+    mkdir -p "$kv_dir"
+    local tmp
+    tmp=$(mktemp)
+    if [[ -f "$kv_conf" ]]; then
+        awk -v th="$theme" '
+            /^\[/ {
+                if (in_gen && !done_th) { print "theme=" th; done_th = 1 }
+                sec = $0
+                gsub(/[[:space:]]/, "", sec)
+                in_gen = (sec == "[General]")
+                if (in_gen) seen_gen = 1
+            }
+            in_gen && /^[[:space:]]*theme[[:space:]]*=/ {
+                print "theme=" th
+                done_th = 1
+                next
+            }
+            { print }
+            END {
+                if (in_gen && !done_th) print "theme=" th
+                else if (!seen_gen) { print "[General]\ntheme=" th }
+            }
+        ' "$kv_conf" > "$tmp" && mv -f "$tmp" "$kv_conf" || rm -f "$tmp"
+    else
+        printf '[General]\ntheme=%s\n' "$theme" > "$tmp" && mv -f "$tmp" "$kv_conf" || rm -f "$tmp"
+    fi
+}
+
 # Notificar a Kvantum
-if command -v kvantummanager >/dev/null 2>&1; then
-    kvantummanager --set pywal >/dev/null 2>&1 || true
-fi
+_activate_kvantum_theme "pywal"
 
 # 3. Actualizar GTK (CripertoGTK - GTK3 y GTK4)
 GTK_PYWAL_SCRIPT="$SCRIPT_DIR/gtk/gtk-pywal.sh"
