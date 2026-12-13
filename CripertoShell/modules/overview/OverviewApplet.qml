@@ -17,26 +17,39 @@ Scope {
 
     IpcHandler {
         target: "overview"
-        function toggle() { OverviewState.toggle() }
-        function open()   { OverviewState.open() }
-        function close()  { OverviewState.close() }
+        function toggle() {
+            if (SharePickerState.active) SharePickerState.cancel()
+            else OverviewState.toggle()
+        }
+        function open() {
+            if (SharePickerState.active) SharePickerState.cancel()
+            else OverviewState.open()
+        }
+        function close() {
+            if (SharePickerState.active) SharePickerState.cancel()
+            else OverviewState.close()
+        }
     }
 
     IpcHandler {
         target: "tabcycle"
-        function next()    { TabCycle.advance(true) }
-        function prev()    { TabCycle.advance(false) }
-        function release() { TabCycle.confirm() }
-        function cancel()  { TabCycle.cancel() }
+        function next()    { if (!SharePickerState.active) TabCycle.advance(true) }
+        function prev()    { if (!SharePickerState.active) TabCycle.advance(false) }
+        function release() { if (!SharePickerState.active) TabCycle.confirm() }
+        function cancel()  {
+            if (SharePickerState.active) SharePickerState.cancel()
+            else TabCycle.cancel()
+        }
     }
 
-    // keepActive = activo del loader, controlado solo desde el Connections
-    // handler. Evita race: si LazyLoader.active dependiera directo de
-    // OverviewState.visible, el binding se re-evalúa antes que el handler
-    // ejecute lingerTimer.restart() → destruye el stage antes de animar.
+    // keepActive = activo del loader, controlado solo desde los Connections
+    // handlers. _displayShareMode mantiene visible la vista SharePicker durante
+    // el fade-out de lingerTimer para no flashear el WorkspaceGrid al cerrar.
     property bool keepActive: false
     property bool preloadActive: false
+    property bool _displayShareMode: false
     property ShellScreen targetScreen: null
+    readonly property bool _anyModeActive: OverviewState.visible || SharePickerState.active
 
     Component.onCompleted: {
         targetScreen = resolveFocusedScreen()
@@ -49,7 +62,7 @@ Scope {
     Timer {
         id: unloadTimer
         interval: 60000 // 60s inactivity timeout to release memory and GPU FBOs
-        running: !OverviewState.visible && root.preloadActive
+        running: !root._anyModeActive && root.preloadActive
         repeat: false
         onTriggered: root.preloadActive = false
     }
@@ -58,19 +71,49 @@ Scope {
         id: lingerTimer
         interval: 320
         repeat: false
-        onTriggered: root.keepActive = false
+        onTriggered: {
+            root.keepActive = false
+            if (!SharePickerState.active) {
+                root._displayShareMode = false
+            }
+        }
     }
 
     Connections {
         target: OverviewState
         function onVisibleChanged() {
             if (OverviewState.visible) {
+                if (SharePickerState.active) SharePickerState.cancel()
+                root._displayShareMode = false
                 root.targetScreen = root.resolveFocusedScreen()
                 lingerTimer.stop()
                 root.keepActive = true
                 root.preloadActive = true
-            } else {
+            } else if (!SharePickerState.active && !root._displayShareMode) {
                 lingerTimer.restart()
+            }
+        }
+    }
+
+    Connections {
+        target: SharePickerState
+        function onActiveChanged() {
+            if (SharePickerState.active) {
+                root.targetScreen = root.resolveFocusedScreen()
+                lingerTimer.stop()
+                root._displayShareMode = true
+                root.keepActive = true
+                root.preloadActive = true
+            } else if (!OverviewState.visible) {
+                if (SharePickerState.immediateHide) {
+                    lingerTimer.stop()
+                    root.keepActive = false
+                    root._displayShareMode = false
+                } else {
+                    lingerTimer.restart()
+                }
+            } else {
+                root._displayShareMode = false
             }
         }
     }
@@ -139,7 +182,9 @@ Scope {
                 anchors.fill: parent
                 propagateComposedEvents: true
                 onClicked: {
-                    if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
+                    if (SharePickerState.active) {
+                        SharePickerState.cancel()
+                    } else if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
                         searchBar.sharedContextMenu.close()
                     } else {
                         OverviewState.close()
@@ -165,15 +210,26 @@ Scope {
                     }
                 }
 
+                readonly property bool shareMode: root._displayShareMode
                 readonly property int stagePadding: 12
+                readonly property real _screenW: (parent && parent.width > 0)
+                    ? parent.width
+                    : ((overviewWindow.screen && overviewWindow.screen.width > 0) ? overviewWindow.screen.width : 1280)
+                readonly property real _screenH: (parent && parent.height > 0)
+                    ? parent.height
+                    : ((overviewWindow.screen && overviewWindow.screen.height > 0) ? overviewWindow.screen.height : 720)
                 readonly property real horizontalEdgeMargin: Math.max(12, overviewWindow.effectiveGapsOut)
-                readonly property real maxAvailContentHeight: Math.max(120, parent.height - overviewWindow.topEdgeGap - overviewWindow.bottomEdgeGap - (stagePadding * 2))
-                readonly property real maxStageWidth: Math.floor(Math.max(Math.min(parent.width - (horizontalEdgeMargin * 2), 420 + (stagePadding * 2)), Math.min(parent.width * 0.78, 1500)))
+                readonly property real maxAvailContentHeight: Math.max(120, _screenH - overviewWindow.topEdgeGap - overviewWindow.bottomEdgeGap - (stagePadding * 2))
+                readonly property real maxStageWidth: Math.floor(Math.max(Math.min(_screenW - (horizontalEdgeMargin * 2), 420 + (stagePadding * 2)), Math.min(_screenW * 0.78, 1500)))
                 readonly property real maxContentWidth: Math.max(120, maxStageWidth - (stagePadding * 2))
                 readonly property real searchBarWidth: Math.min(420, maxContentWidth)
                 readonly property real desiredContentHeight: searchBar.height + mainLayout.spacing + grid.implicitHeight
-                readonly property real targetContentWidth: Math.min(maxContentWidth, Math.max(searchBarWidth, grid.implicitWidth) + vbar.reservedSpace)
-                readonly property real targetContentHeight: Math.min(desiredContentHeight, maxAvailContentHeight)
+                readonly property real targetContentWidth: shareMode
+                    ? Math.min(maxContentWidth, sharePickerLoader.item ? sharePickerLoader.item.implicitWidth : Math.min(maxContentWidth, 640))
+                    : Math.min(maxContentWidth, Math.max(searchBarWidth, grid.implicitWidth) + vbar.reservedSpace)
+                readonly property real targetContentHeight: shareMode
+                    ? Math.min(maxAvailContentHeight, sharePickerLoader.item ? sharePickerLoader.item.implicitHeight : Math.min(maxAvailContentHeight, 360))
+                    : Math.min(desiredContentHeight, maxAvailContentHeight)
                 readonly property real targetWidth: Math.ceil(targetContentWidth + (stagePadding * 2))
                 readonly property real targetHeight: Math.ceil(targetContentHeight + (stagePadding * 2))
 
@@ -201,16 +257,72 @@ Scope {
                 // a OverviewState.visible en el siguiente tick → dispara Behavior
                 // (sin esto, el stage nace con scale=1 y no anima la apertura).
                 property bool animOpen: false
+                property bool _sizeAnimReady: false
+                property bool _spFadeVisible: false
+
+                Behavior on width {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && stage.animOpen && stage._sizeAnimReady
+                    SpringAnimation {
+                        spring: 10.00
+                        damping: 0.65
+                        mass: 1.00
+                        epsilon: 1.00
+                    }
+                }
+                Behavior on height {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && stage.animOpen && stage._sizeAnimReady
+                    SpringAnimation {
+                        spring: 10.00
+                        damping: 0.65
+                        mass: 1.00
+                        epsilon: 1.00
+                    }
+                }
+
                 Component.onCompleted: Qt.callLater(() => {
-                    if (stage && stage.animOpen !== OverviewState.visible) {
-                        stage.animOpen = OverviewState.visible
+                    if (stage) {
+                        if (stage.animOpen !== root._anyModeActive) {
+                            stage.animOpen = root._anyModeActive
+                        }
+                        stage._spFadeVisible = root._displayShareMode
+                        Qt.callLater(() => { if (stage) stage._sizeAnimReady = true })
+                    }
+                    if (SharePickerState.active && sharePickerLoader.item) {
+                        sharePickerLoader.item.forceActiveFocus()
                     }
                 })
                 Connections {
-                    target: OverviewState
-                    function onVisibleChanged() {
-                        if (stage.animOpen !== OverviewState.visible) {
-                            stage.animOpen = OverviewState.visible
+                    target: root
+                    function on_AnyModeActiveChanged() {
+                        if (stage.animOpen !== root._anyModeActive) {
+                            stage.animOpen = root._anyModeActive
+                        }
+                    }
+                    function on_DisplayShareModeChanged() {
+                        if (root._displayShareMode) {
+                            if (stage.animOpen) {
+                                // Transición desde Overview abierto → fade-in suave
+                                stage._spFadeVisible = false
+                                Qt.callLater(() => {
+                                    if (stage && root._displayShareMode) stage._spFadeVisible = true
+                                })
+                            } else {
+                                stage._spFadeVisible = true
+                            }
+                        } else {
+                            stage._spFadeVisible = false
+                        }
+                    }
+                }
+                Connections {
+                    target: SharePickerState
+                    function onActiveChanged() {
+                        if (SharePickerState.active) {
+                            Qt.callLater(() => {
+                                if (sharePickerLoader.item) {
+                                    sharePickerLoader.item.forceActiveFocus()
+                                }
+                            })
                         }
                     }
                 }
@@ -218,8 +330,8 @@ Scope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: BarStyleConfig.barAtBottom
                     ? (animOpen
-                        ? (parent.height - targetHeight - overviewWindow.bottomEdgeGap)
-                        : (parent.height - targetHeight - overviewWindow.bottomEdgeGap + 10))
+                        ? (parent.height - height - overviewWindow.bottomEdgeGap)
+                        : (parent.height - height - overviewWindow.bottomEdgeGap + 10))
                     : (animOpen
                         ? overviewWindow.topEdgeGap
                         : (overviewWindow.topEdgeGap - 10))
@@ -265,6 +377,14 @@ Scope {
                     anchors.fill: parent
                     anchors.margins: stage.stagePadding
                     spacing: 12
+                    opacity: root._displayShareMode ? 0.0 : 1.0
+                    visible: opacity > 0.01
+                    enabled: !root._displayShareMode
+
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                    }
 
                     WindowSearch {
                         id: searchBar
@@ -288,7 +408,7 @@ Scope {
                         WorkspaceGrid {
                             id: grid
                             targetScreen: overviewWindow.screen
-                            windowVisible: root.keepActive
+                            windowVisible: root.keepActive && !root._displayShareMode
                             tileRadius: stage.tileRadius
                             maxWidth: Math.max(80, stage.maxContentWidth - (vbar.thickness + vbar.gap))
                             x: Math.max(0, Math.round((gridScroll.width - vbar.reservedSpace - width) / 2))
@@ -300,6 +420,29 @@ Scope {
                             id: vbar
                             thickness: 6
                         }
+                    }
+                }
+
+                Loader {
+                    id: sharePickerLoader
+                    anchors.fill: parent
+                    anchors.margins: stage.stagePadding
+                    active: root._displayShareMode && root.keepActive
+                    opacity: (root._displayShareMode && stage._spFadeVisible) ? 1.0 : 0.0
+                    visible: active && opacity > 0.01
+                    enabled: SharePickerState.active
+
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                    }
+
+                    sourceComponent: SharePickerView {
+                        targetScreen: overviewWindow.screen
+                        maxWidth: stage.maxContentWidth
+                        maxHeight: stage.maxAvailContentHeight
+                        tileRadius: stage.tileRadius
+                        windowVisible: root.keepActive && root._displayShareMode
                     }
                 }
 
@@ -324,7 +467,9 @@ Scope {
             Shortcut {
                 sequence: "Escape"
                 onActivated: {
-                    if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
+                    if (SharePickerState.active) {
+                        SharePickerState.cancel()
+                    } else if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
                         searchBar.sharedContextMenu.close()
                     } else {
                         OverviewState.close()
@@ -336,7 +481,7 @@ Scope {
             // PanelWindow cubre la pantalla completa → coords locales = coords del contentItem.
             Rectangle {
                 id: globalTooltip
-                visible: OverviewState.tooltipText !== "" && OverviewState.visible
+                visible: OverviewState.tooltipText !== "" && root._anyModeActive
 
                 readonly property real _maxW: 400
                 width:  Math.min(tipLabel.implicitWidth + 16, _maxW)

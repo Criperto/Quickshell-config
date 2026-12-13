@@ -18,5 +18,21 @@
   "config_header": "Arbeitsbereichsübersicht — dauerhafte Konfiguration",
   "search_placeholder": "Fenster suchen...",
   "header_appearance": "Erscheinungsbild",
-  "bg_opacity": "Hintergrundtransparenz"
+  "bg_opacity": "Hintergrundtransparenz",
+  "share_picker_title": "Bildschirm teilen",
+  "share_picker_tab_screens": "Bildschirme",
+  "share_picker_tab_windows": "Fenster",
+  "share_picker_tab_workspaces": "Arbeitsflächen",
+  "share_picker_tab_region": "Bereich",
+  "share_picker_search_windows": "Fenster filtern...",
+  "share_picker_remember": "Auswahl merken",
+  "share_picker_cancel": "Abbrechen",
+  "share_picker_empty_screens": "Keine Monitore erkannt",
+  "share_picker_empty_windows": "Keine teilbaren Fenster",
+  "share_picker_empty_workspaces": "Keine Arbeitsflächen verfügbar",
+  "share_picker_region_title": "Bildschirmbereich auswählen",
+  "share_picker_region_desc": "Dieser Dialog wird ausgeblendet, während Sie ein Rechteck ziehen oder ein Fenster anklicken.",
+  "share_picker_region_cta": "Bereich wählen",
+  "share_picker_windows_count": "%1 Fenster",
+  "share_picker_window_singular": "1 Fenster"
 }

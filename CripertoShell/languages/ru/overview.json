@@ -18,5 +18,21 @@
   "config_header": "Обзор рабочих пространств — постоянная конфигурация",
   "search_placeholder": "Поиск окна...",
   "header_appearance": "Внешний вид",
-  "bg_opacity": "Прозрачность фона"
+  "bg_opacity": "Прозрачность фона",
+  "share_picker_title": "Поделиться экраном",
+  "share_picker_tab_screens": "Экраны",
+  "share_picker_tab_windows": "Окна",
+  "share_picker_tab_workspaces": "Рабочие столы",
+  "share_picker_tab_region": "Область",
+  "share_picker_search_windows": "Фильтр окон...",
+  "share_picker_remember": "Запомнить выбор",
+  "share_picker_cancel": "Отмена",
+  "share_picker_empty_screens": "Мониторы не найдены",
+  "share_picker_empty_windows": "Нет доступных окон",
+  "share_picker_empty_workspaces": "Нет доступных рабочих столов",
+  "share_picker_region_title": "Выбрать область экрана",
+  "share_picker_region_desc": "Диалог скроется, пока вы выделяете прямоугольник или нажимаете на окно.",
+  "share_picker_region_cta": "Выбрать область",
+  "share_picker_windows_count": "Окон: %1",
+  "share_picker_window_singular": "1 окно"
 }

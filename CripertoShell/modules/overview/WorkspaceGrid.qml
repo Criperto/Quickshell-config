@@ -14,8 +14,10 @@ Item {
 
     property ShellScreen targetScreen: null
     property bool windowVisible: OverviewState.visible
+    property bool pickerMode: false
     property real maxWidth: 1500
     property int tileRadius: 8
+    signal workspaceSelected(int wsId)
     readonly property string currentMonitorName: (targetScreen && targetScreen.name)
         ? targetScreen.name
         : ((Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : "")
@@ -153,7 +155,7 @@ Item {
         ScreencopyScheduler {
             id: captureScheduler
             repeater: thumbsRepeater
-            active: OverviewState.visible && thumbsRepeater.count > 0
+            active: (root.pickerMode ? (root.windowVisible && root.visible) : OverviewState.visible) && thumbsRepeater.count > 0
             perWindowIntervalMs: 200
             minTickIntervalMs: 50
         }

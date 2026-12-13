@@ -18,5 +18,21 @@
   "config_header": "工作区概览 — 持久化配置",
   "search_placeholder": "搜索窗口...",
   "header_appearance": "外观",
-  "bg_opacity": "背景透明度"
+  "bg_opacity": "背景透明度",
+  "share_picker_title": "共享屏幕",
+  "share_picker_tab_screens": "屏幕",
+  "share_picker_tab_windows": "窗口",
+  "share_picker_tab_workspaces": "工作区",
+  "share_picker_tab_region": "区域",
+  "share_picker_search_windows": "筛选窗口...",
+  "share_picker_remember": "记住此选择",
+  "share_picker_cancel": "取消",
+  "share_picker_empty_screens": "未检测到显示器",
+  "share_picker_empty_windows": "没有可共享的窗口",
+  "share_picker_empty_workspaces": "没有可用的工作区",
+  "share_picker_region_title": "选择屏幕区域",
+  "share_picker_region_desc": "在框选区域或点击窗口期间，此对话框将暂时隐藏。",
+  "share_picker_region_cta": "选择区域",
+  "share_picker_windows_count": "%1 个窗口",
+  "share_picker_window_singular": "1 个窗口"
 }

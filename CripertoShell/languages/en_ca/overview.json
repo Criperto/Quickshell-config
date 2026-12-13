@@ -18,5 +18,21 @@
   "config_header": "Workspaces overview — Persistent configuration",
   "search_placeholder": "Search window...",
   "header_appearance": "Appearance",
-  "bg_opacity": "Background opacity"
+  "bg_opacity": "Background opacity",
+  "share_picker_title": "Share screen",
+  "share_picker_tab_screens": "Screens",
+  "share_picker_tab_windows": "Windows",
+  "share_picker_tab_workspaces": "Workspaces",
+  "share_picker_tab_region": "Area",
+  "share_picker_search_windows": "Filter windows...",
+  "share_picker_remember": "Remember this choice",
+  "share_picker_cancel": "Cancel",
+  "share_picker_empty_screens": "No monitors detected",
+  "share_picker_empty_windows": "No shareable windows",
+  "share_picker_empty_workspaces": "No workspaces available",
+  "share_picker_region_title": "Select screen area",
+  "share_picker_region_desc": "This dialogue will hide while you draw a rectangle or click a window.",
+  "share_picker_region_cta": "Choose area",
+  "share_picker_windows_count": "%1 windows",
+  "share_picker_window_singular": "1 window"
 }

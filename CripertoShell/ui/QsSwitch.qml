@@ -61,32 +61,35 @@ Rectangle {
 
         readonly property int margin: 3
         readonly property int baseSize: Math.max(8, root.height - margin * 2)
+        readonly property real minX: margin
+        readonly property real maxX: Math.max(minX, root.width - baseSize - margin)
+        readonly property real maxStretch: Math.min(Math.round(baseSize * 0.25), Math.max(0, maxX - minX - 2))
 
-        width: (root.enabled && ma.pressed) ? baseSize + 5 : baseSize
+        // Decouple slide progress from press stretch so x never stalls or expands past the track margin
+        property real thumbPos: root.checked ? 1.0 : 0.0
+        property real stretchAmt: (root.enabled && ma.containsPress) ? maxStretch : 0.0
+
         height: baseSize
         radius: baseSize / 2
-        color: root.checked ? Theme.textOn(root.activeColor) : Theme.text
+        width: baseSize + stretchAmt
+        x: minX + thumbPos * (maxX - minX - stretchAmt)
         anchors.verticalCenter: parent.verticalCenter
-        x: root.checked ? (parent.width - width - margin) : margin
-        scale: (root.enabled && root.hovered && !ma.pressed) ? 1.06 : 1.0
+        color: root.checked ? Theme.textOn(root.activeColor) : Theme.text
+        scale: (root.enabled && root.hovered && !ma.containsPress) ? 1.06 : 1.0
 
-        Behavior on x {
+        Behavior on thumbPos {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation {
-                spring: Theme.springStiffness
-                damping: Theme.springDamping
-                mass: Theme.springMass
-                epsilon: 0.25
+            NumberAnimation {
+                duration: Theme.animNormal
+                easing.type: Easing.OutCubic
             }
         }
 
-        Behavior on width {
+        Behavior on stretchAmt {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation {
-                spring: Theme.springStiffness
-                damping: Theme.springDamping
-                mass: Theme.springMass
-                epsilon: 0.25
+            NumberAnimation {
+                duration: Theme.animFast
+                easing.type: Easing.OutCubic
             }
         }
 

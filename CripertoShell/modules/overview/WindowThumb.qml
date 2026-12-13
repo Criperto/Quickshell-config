@@ -24,9 +24,10 @@ Item {
     property bool inThisTile: true
 
     property double lastCaptureMs: 0
+    readonly property bool _pickerMode: !!(gridRef && gridRef.pickerMode)
     readonly property bool _overviewShown: gridRef ? gridRef.windowVisible : OverviewState.visible
     readonly property bool canCapture: _overviewShown && root.visible && root.inThisTile && thumbBg._validForCapture && root.toplevel !== null
-    readonly property bool canRefresh: OverviewState.visible && canCapture && capture.captureSource !== null && capture.hasContent && capture.visible && matchesQuery && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive)
+    readonly property bool canRefresh: (_pickerMode ? _overviewShown : OverviewState.visible) && canCapture && capture.captureSource !== null && capture.hasContent && capture.visible && matchesQuery && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive)
     readonly property bool isPriorityThumb: dragArea.containsMouse || root.isFocused
 
     function refreshThumb() {
@@ -52,6 +53,7 @@ Item {
     }
 
     readonly property bool resizeAllowed: {
+        if (root._pickerMode) return false
         if (!OverviewState.resizeEnabled) return false
         var wsId = (freshInfo && freshInfo.workspace) ? freshInfo.workspace.id : ((toplevel && toplevel.workspace) ? toplevel.workspace.id : -1)
         if (wsId < 0) return false
@@ -92,6 +94,7 @@ Item {
     }
 
     readonly property bool matchesQuery: {
+        if (root._pickerMode) return true
         var title = (toplevel && toplevel.title) ? toplevel.title : ""
         var base = OverviewState.windowSearchText(root.windowClass, title)
         return OverviewState.matchTokens(base, OverviewState.searchQuery)
@@ -625,9 +628,9 @@ Item {
         id: dragArea
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-        drag.target: parent
+        cursorShape: root._pickerMode ? Qt.PointingHandCursor : (drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
+        acceptedButtons: root._pickerMode ? Qt.LeftButton : (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton)
+        drag.target: root._pickerMode ? null : parent
         drag.threshold: 4
 
         onPositionChanged: (mouse) => {
@@ -757,6 +760,14 @@ Item {
         }
 
         onClicked: (event) => {
+            if (root._pickerMode) {
+                if (gridRef) {
+                    var ws = (freshInfo && freshInfo.workspace) ? freshInfo.workspace.id : ((toplevel && toplevel.workspace) ? toplevel.workspace.id : -1)
+                    if (ws >= 0) gridRef.workspaceSelected(ws)
+                }
+                event.accepted = true
+                return
+            }
             if (drag.active) return
             var addr = root.normAddress
             if (!addr) return

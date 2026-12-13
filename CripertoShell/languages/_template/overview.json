@@ -18,5 +18,21 @@
   "config_header": "",
   "search_placeholder": "",
   "header_appearance": "",
-  "bg_opacity": ""
+  "bg_opacity": "",
+  "share_picker_title": "",
+  "share_picker_tab_screens": "",
+  "share_picker_tab_windows": "",
+  "share_picker_tab_workspaces": "",
+  "share_picker_tab_region": "",
+  "share_picker_search_windows": "",
+  "share_picker_remember": "",
+  "share_picker_cancel": "",
+  "share_picker_empty_screens": "",
+  "share_picker_empty_windows": "",
+  "share_picker_empty_workspaces": "",
+  "share_picker_region_title": "",
+  "share_picker_region_desc": "",
+  "share_picker_region_cta": "",
+  "share_picker_windows_count": "",
+  "share_picker_window_singular": ""
 }

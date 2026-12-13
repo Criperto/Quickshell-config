@@ -18,5 +18,21 @@
   "config_header": "Aperçu des espaces de travail — configuration persistante",
   "search_placeholder": "Rechercher une fenêtre...",
   "header_appearance": "Apparence",
-  "bg_opacity": "Transparence du fond"
+  "bg_opacity": "Transparence du fond",
+  "share_picker_title": "Partager l'écran",
+  "share_picker_tab_screens": "Écrans",
+  "share_picker_tab_windows": "Fenêtres",
+  "share_picker_tab_workspaces": "Espaces",
+  "share_picker_tab_region": "Zone",
+  "share_picker_search_windows": "Filtrer les fenêtres...",
+  "share_picker_remember": "Mémoriser ce choix",
+  "share_picker_cancel": "Annuler",
+  "share_picker_empty_screens": "Aucun écran détecté",
+  "share_picker_empty_windows": "Aucune fenêtre partageable",
+  "share_picker_empty_workspaces": "Aucun espace disponible",
+  "share_picker_region_title": "Sélectionner une zone de l'écran",
+  "share_picker_region_desc": "Cette fenêtre sera masquée pendant que vous tracez un rectangle ou cliquez sur une fenêtre.",
+  "share_picker_region_cta": "Choisir une zone",
+  "share_picker_windows_count": "%1 fenêtres",
+  "share_picker_window_singular": "1 fenêtre"
 }

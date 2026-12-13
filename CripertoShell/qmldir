@@ -28,6 +28,7 @@ singleton TabCycle               1.0 Singletons/TabCycle.qml
 singleton SidePanelConfig          1.0 Singletons/SidePanelConfig.qml
 singleton CustomQuickButtonService 1.0 Singletons/CustomQuickButtonService.qml
 singleton OverviewState          1.0 Singletons/OverviewState.qml
+singleton SharePickerState       1.0 Singletons/SharePickerState.qml
 singleton ConfigAppState         1.0 Singletons/ConfigAppState.qml
 singleton ConfigIO               1.0 Singletons/ConfigIO.qml
 singleton ConfigRegistry         1.0 Singletons/ConfigRegistry.qml
@@ -199,5 +200,8 @@ GameOverlayApplet 1.0 modules/game_overlay/GameOverlayApplet.qml
 GameOverlay      1.0 modules/game_overlay/GameOverlay.qml
 SlurpOverlay     1.0 modules/slurp/SlurpOverlay.qml
 SlurpApplet      1.0 modules/slurp/SlurpApplet.qml
+SharePickerApplet 1.0 modules/sharepicker/SharePickerApplet.qml
+SharePickerView   1.0 modules/sharepicker/SharePickerView.qml
+WorkspaceGrid     1.0 modules/overview/WorkspaceGrid.qml
 
 

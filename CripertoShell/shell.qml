@@ -279,6 +279,10 @@ ShellRoot {
     SlurpApplet {
     }
 
+    // Selector de compartición de pantalla residente embebido — socket $XDG_RUNTIME_DIR/qs-share-picker.sock
+    SharePickerApplet {
+    }
+
     // Servicio en segundo plano para gestión de energía, inactividad e inhibidores
     readonly property var _powerManager: PowerManagementService
 

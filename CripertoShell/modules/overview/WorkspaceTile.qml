@@ -14,24 +14,26 @@ Rectangle {
     required property int wsId
     property var gridRef: null
 
+    readonly property bool isPickerMode: !!(root.gridRef && root.gridRef.pickerMode)
     readonly property bool isActive: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === root.wsId)
-    readonly property bool isDragTarget: (root.gridRef && root.gridRef.draggingTargetWs === root.wsId
+    readonly property bool isDragTarget: !isPickerMode && (root.gridRef && root.gridRef.draggingTargetWs === root.wsId
                                        && root.gridRef.draggingFromWs !== root.wsId)
+    readonly property bool isPickerHovered: isPickerMode && tileMa.containsMouse
 
     radius: root.gridRef
         ? root.gridRef.tileRadius
         : (HyprlandConfig.rounding <= 0 ? 0 : Math.min(16, Math.max(6, Math.round(HyprlandConfig.rounding * 0.4))))
-    color: isDragTarget
-        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28)
+    color: (isDragTarget || isPickerHovered)
+        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
         : (isActive
             ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
             : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.55))
-    border.color: isDragTarget
+    border.color: (isDragTarget || isPickerHovered)
         ? Theme.accent
         : (isActive
             ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.7)
             : Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.10))
-    border.width: isDragTarget ? 3 : (isActive ? 2 : 1)
+    border.width: isDragTarget ? 3 : ((isPickerHovered || isActive) ? 2 : 1)
 
     Behavior on color        {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -58,13 +60,19 @@ Rectangle {
         }
     }
 
-    // Click vacío → ir al workspace
+    // Click vacío → ir al workspace (o seleccionar workspace en pickerMode)
     MouseArea {
+        id: tileMa
         anchors.fill: parent
+        hoverEnabled: root.isPickerMode
         cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: root.isPickerMode ? Qt.LeftButton : (Qt.LeftButton | Qt.RightButton)
         z: 0
         onClicked: (mouse) => {
+            if (root.isPickerMode) {
+                if (root.gridRef) root.gridRef.workspaceSelected(root.wsId)
+                return
+            }
             if (root.gridRef && root.gridRef.draggingAddress !== "") return
 
             if (mouse.button === Qt.RightButton) {
@@ -82,6 +90,7 @@ Rectangle {
     DropArea {
         id: dropTarget
         anchors.fill: parent
+        enabled: !root.isPickerMode
         keys: ["overview-window"]
         z: 5
 

@@ -18,5 +18,21 @@
   "config_header": "ภาพรวมพื้นที่ทำงาน — การตั้งค่าถาวร",
   "search_placeholder": "ค้นหาหน้าต่าง...",
   "header_appearance": "รูปลักษณ์",
-  "bg_opacity": "ความทึบพื้นหลัง"
+  "bg_opacity": "ความทึบพื้นหลัง",
+  "share_picker_title": "แชร์หน้าจอ",
+  "share_picker_tab_screens": "หน้าจอ",
+  "share_picker_tab_windows": "หน้าต่าง",
+  "share_picker_tab_workspaces": "พื้นที่ทำงาน",
+  "share_picker_tab_region": "พื้นที่",
+  "share_picker_search_windows": "กรองหน้าต่าง...",
+  "share_picker_remember": "จดจำการเลือกนี้",
+  "share_picker_cancel": "ยกเลิก",
+  "share_picker_empty_screens": "ไม่พบจอภาพ",
+  "share_picker_empty_windows": "ไม่มีหน้าต่างที่แชร์ได้",
+  "share_picker_empty_workspaces": "ไม่มีพื้นที่ทำงานที่ใช้ได้",
+  "share_picker_region_title": "เลือกพื้นที่หน้าจอ",
+  "share_picker_region_desc": "หน้าต่างนี้จะซ่อนชั่วคราวขณะคุณลากกรอบหรือคลิกที่หน้าต่าง",
+  "share_picker_region_cta": "เลือกพื้นที่",
+  "share_picker_windows_count": "%1 หน้าต่าง",
+  "share_picker_window_singular": "1 หน้าต่าง"
 }

@@ -18,5 +18,21 @@
   "config_header": "ワークスペースオーバービュー — 永続構成",
   "search_placeholder": "ウィンドウを検索...",
   "header_appearance": "外観",
-  "bg_opacity": "背景の透明度"
+  "bg_opacity": "背景の透明度",
+  "share_picker_title": "画面を共有",
+  "share_picker_tab_screens": "画面",
+  "share_picker_tab_windows": "ウィンドウ",
+  "share_picker_tab_workspaces": "ワークスペース",
+  "share_picker_tab_region": "範囲",
+  "share_picker_search_windows": "ウィンドウを絞り込む...",
+  "share_picker_remember": "この選択を記憶する",
+  "share_picker_cancel": "キャンセル",
+  "share_picker_empty_screens": "モニターが検出されません",
+  "share_picker_empty_windows": "共有可能なウィンドウがありません",
+  "share_picker_empty_workspaces": "利用可能なワークスペースがありません",
+  "share_picker_region_title": "画面の範囲を選択",
+  "share_picker_region_desc": "範囲をドラッグするかウィンドウをクリックする間、このダイアログは一時的に非表示になります。",
+  "share_picker_region_cta": "範囲を選択",
+  "share_picker_windows_count": "%1 個のウィンドウ",
+  "share_picker_window_singular": "1 個のウィンドウ"
 }

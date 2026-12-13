@@ -18,5 +18,21 @@
   "config_header": "Overview de workspaces — Configuración Persistente",
   "search_placeholder": "Buscar ventana...",
   "header_appearance": "Apariencia",
-  "bg_opacity": "Transparencia del fondo"
+  "bg_opacity": "Transparencia del fondo",
+  "share_picker_title": "Compartir pantalla",
+  "share_picker_tab_screens": "Pantallas",
+  "share_picker_tab_windows": "Ventanas",
+  "share_picker_tab_workspaces": "Workspaces",
+  "share_picker_tab_region": "Área",
+  "share_picker_search_windows": "Filtrar ventanas...",
+  "share_picker_remember": "Recordar esta elección",
+  "share_picker_cancel": "Cancelar",
+  "share_picker_empty_screens": "No se detectaron pantallas",
+  "share_picker_empty_windows": "No hay ventanas disponibles",
+  "share_picker_empty_workspaces": "No hay workspaces disponibles",
+  "share_picker_region_title": "Seleccionar un área de la pantalla",
+  "share_picker_region_desc": "El selector se ocultará mientras dibujás un rectángulo o hacés clic en una ventana.",
+  "share_picker_region_cta": "Elegir área",
+  "share_picker_windows_count": "%1 ventanas",
+  "share_picker_window_singular": "1 ventana"
 }

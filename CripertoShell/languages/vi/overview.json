@@ -18,5 +18,21 @@
   "config_header": "Tổng quan không gian làm việc — Cấu hình cố định",
   "search_placeholder": "Tìm cửa sổ...",
   "header_appearance": "Giao diện",
-  "bg_opacity": "Độ mờ nền"
+  "bg_opacity": "Độ mờ nền",
+  "share_picker_title": "Chia sẻ màn hình",
+  "share_picker_tab_screens": "Màn hình",
+  "share_picker_tab_windows": "Cửa sổ",
+  "share_picker_tab_workspaces": "Không gian làm việc",
+  "share_picker_tab_region": "Vùng chọn",
+  "share_picker_search_windows": "Lọc cửa sổ...",
+  "share_picker_remember": "Ghi nhớ lựa chọn này",
+  "share_picker_cancel": "Hủy",
+  "share_picker_empty_screens": "Không tìm thấy màn hình",
+  "share_picker_empty_windows": "Không có cửa sổ nào để chia sẻ",
+  "share_picker_empty_workspaces": "Không có không gian làm việc nào",
+  "share_picker_region_title": "Chọn vùng màn hình",
+  "share_picker_region_desc": "Hộp thoại này sẽ tạm ẩn trong khi bạn kéo chọn vùng hoặc nhấp vào cửa sổ.",
+  "share_picker_region_cta": "Chọn vùng",
+  "share_picker_windows_count": "%1 cửa sổ",
+  "share_picker_window_singular": "1 cửa sổ"
 }

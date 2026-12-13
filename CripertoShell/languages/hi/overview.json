@@ -18,5 +18,21 @@
   "config_header": "वर्कस्पेस ओवरव्यू — स्थायी कॉन्फ़िगरेशन",
   "search_placeholder": "विंडो खोजें…",
   "header_appearance": "रूप-रंग",
-  "bg_opacity": "पृष्ठभूमि अपारदर्शिता"
+  "bg_opacity": "पृष्ठभूमि अपारदर्शिता",
+  "share_picker_title": "स्क्रीन साझा करें",
+  "share_picker_tab_screens": "स्क्रीन",
+  "share_picker_tab_windows": "विंडोज़",
+  "share_picker_tab_workspaces": "वर्कस्पेस",
+  "share_picker_tab_region": "क्षेत्र",
+  "share_picker_search_windows": "विंडोज़ फ़िल्टर करें...",
+  "share_picker_remember": "यह विकल्प याद रखें",
+  "share_picker_cancel": "रद्द करें",
+  "share_picker_empty_screens": "कोई मॉनिटर नहीं मिला",
+  "share_picker_empty_windows": "साझा करने योग्य कोई विंडो नहीं",
+  "share_picker_empty_workspaces": "कोई वर्कस्पेस उपलब्ध नहीं",
+  "share_picker_region_title": "स्क्रीन क्षेत्र चुनें",
+  "share_picker_region_desc": "जब आप आयत खींचेंगे या किसी विंडो पर क्लिक करेंगे तो यह संवाद छिप जाएगा।",
+  "share_picker_region_cta": "क्षेत्र चुनें",
+  "share_picker_windows_count": "%1 विंडोज़",
+  "share_picker_window_singular": "1 विंडो"
 }

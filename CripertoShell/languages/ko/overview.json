@@ -18,5 +18,21 @@
   "config_header": "작업 공간 오버뷰 — 영구 설정",
   "search_placeholder": "창 검색...",
   "header_appearance": "모양",
-  "bg_opacity": "배경 불투명도"
+  "bg_opacity": "배경 불투명도",
+  "share_picker_title": "화면 공유",
+  "share_picker_tab_screens": "화면",
+  "share_picker_tab_windows": "창",
+  "share_picker_tab_workspaces": "작업 공간",
+  "share_picker_tab_region": "영역",
+  "share_picker_search_windows": "창 필터링...",
+  "share_picker_remember": "이 선택 기억하기",
+  "share_picker_cancel": "취소",
+  "share_picker_empty_screens": "감지된 모니터 없음",
+  "share_picker_empty_windows": "공유 가능한 창 없음",
+  "share_picker_empty_workspaces": "사용 가능한 작업 공간 없음",
+  "share_picker_region_title": "화면 영역 선택",
+  "share_picker_region_desc": "사각형을 그리거나 창을 클릭하는 동안 이 대화상자가 숨겨집니다.",
+  "share_picker_region_cta": "영역 선택",
+  "share_picker_windows_count": "창 %1개",
+  "share_picker_window_singular": "창 1개"
 }

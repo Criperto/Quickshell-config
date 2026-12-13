@@ -6,6 +6,7 @@ mod doctor;
 mod file_picker;
 mod icons;
 mod pkg_catalog;
+mod share_picker;
 mod shortcuts;
 mod slurp_call;
 mod theme;
@@ -16,7 +17,7 @@ use std::env;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Uso: qs-helper <desktop | doctor | file-picker | icons | cursors | custom-launcher | shortcuts | slurp-call | bluetooth | theme | has-alpha | wallpaper-conf | --version> [args...]");
+        eprintln!("Uso: qs-helper <desktop | doctor | file-picker | icons | cursors | custom-launcher | share-picker | shortcuts | slurp-call | bluetooth | theme | has-alpha | wallpaper-conf | --version> [args...]");
         std::process::exit(1);
     }
 
@@ -29,6 +30,7 @@ fn main() {
         "pkg-catalog" => pkg_catalog::run(&args[2..]),
         "cursors" => cursors::run(&args[2..]),
         "custom-launcher" => custom_launcher::run(&args[2..]),
+        "share-picker" => share_picker::run(&args[2..]),
         "shortcuts" => shortcuts::run(&args[2..]),
         "slurp-call" => slurp_call::run(&args[2..]),
         "bluetooth" => bluetooth::run(&args[2..]),
@@ -48,6 +50,7 @@ fn main() {
             println!("  pkg-catalog     Consultar catálogo AppStream/pacman/AUR e iconos");
             println!("  cursors         Extraer vistas previas de cursores X11");
             println!("  custom-launcher Abrir/cerrar CustomLauncher residente (fallback standalone)");
+            println!("  share-picker    Selector de pantalla/ventana/workspace/área para XDPH");
             println!("  shortcuts       Administrador de atajos para Hyprland");
             println!("  slurp-call      Solicitar selección al applet residente vía socket UNIX");
             println!("  bluetooth       Extractor y controlador de estado Bluetooth");

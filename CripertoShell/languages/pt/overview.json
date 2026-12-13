@@ -18,5 +18,21 @@
   "config_header": "Visão geral de espaços de trabalho — configuração persistente",
   "search_placeholder": "Buscar janela...",
   "header_appearance": "Aparência",
-  "bg_opacity": "Transparência do fundo"
+  "bg_opacity": "Transparência do fundo",
+  "share_picker_title": "Compartilhar tela",
+  "share_picker_tab_screens": "Telas",
+  "share_picker_tab_windows": "Janelas",
+  "share_picker_tab_workspaces": "Áreas de trabalho",
+  "share_picker_tab_region": "Área",
+  "share_picker_search_windows": "Filtrar janelas...",
+  "share_picker_remember": "Lembrar esta escolha",
+  "share_picker_cancel": "Cancelar",
+  "share_picker_empty_screens": "Nenhum monitor detectado",
+  "share_picker_empty_windows": "Nenhuma janela disponível",
+  "share_picker_empty_workspaces": "Nenhuma área de trabalho disponível",
+  "share_picker_region_title": "Selecionar área da tela",
+  "share_picker_region_desc": "Esta janela ficará oculta enquanto você desenha um retângulo ou clica em uma janela.",
+  "share_picker_region_cta": "Escolher área",
+  "share_picker_windows_count": "%1 janelas",
+  "share_picker_window_singular": "1 janela"
 }
