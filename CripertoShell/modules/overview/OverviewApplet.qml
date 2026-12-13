@@ -85,6 +85,40 @@ Scope {
 
             screen: root.targetScreen ?? root.resolveFocusedScreen()
 
+            property int _fsTick: 0
+            Connections {
+                target: HyprlandEvents
+                function onFullscreenChanged() { overviewWindow._fsTick++ }
+            }
+
+            readonly property var targetMonitor: {
+                var _t = HyprlandEvents.monitorsVersion + HyprlandEvents.workspacesVersion + overviewWindow._fsTick
+                return overviewWindow.screen ? HyprlandEvents.getMonitor(overviewWindow.screen) : Hyprland.focusedMonitor
+            }
+
+            readonly property bool screenHasFullscreen: {
+                var _t = HyprlandEvents.workspacesVersion + overviewWindow._fsTick
+                if (targetMonitor && targetMonitor.activeWorkspace) {
+                    return !!targetMonitor.activeWorkspace.hasFullscreen
+                }
+                return !!(Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen)
+            }
+
+            readonly property int effectiveGapsOut: GamemodeService.gamemodeActive
+                ? 0
+                : Math.max(0, HyprlandConfig.gapsOut)
+
+            readonly property bool barReservesSpace: !screenHasFullscreen
+                && !BarStyleConfig.forceHidden
+                && !BarStyleConfig.autoHide
+                && !WallpaperConfig.selectorActive
+
+            readonly property int barEdgeGap: (barReservesSpace ? BarStyleConfig.effectiveExclusionZone : 0) + effectiveGapsOut
+            readonly property int oppositeEdgeGap: effectiveGapsOut
+
+            readonly property int topEdgeGap: BarStyleConfig.barAtBottom ? oppositeEdgeGap : barEdgeGap
+            readonly property int bottomEdgeGap: BarStyleConfig.barAtBottom ? barEdgeGap : oppositeEdgeGap
+
 
             WlrLayershell.namespace: OverviewState.effectiveBgOpacity < 0.50 ? "qsf-overview" : "qs-overview"
             WlrLayershell.layer: WlrLayer.Overlay
@@ -97,7 +131,6 @@ Scope {
             anchors.bottom: true
             anchors.left:   true
             anchors.right:  true
-            exclusiveZone: 0
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
@@ -132,12 +165,34 @@ Scope {
                     }
                 }
 
-                readonly property real maxAvailHeight: Math.max(120, parent.height - 100)
-                readonly property real maxStageWidth:  Math.floor(Math.max(Math.min(parent.width - 48, 420), Math.min(parent.width * 0.78, 1500)))
-                readonly property real searchBarWidth: Math.min(420, maxStageWidth)
-                readonly property real desiredHeight:  searchBar.height + mainLayout.spacing + grid.implicitHeight
-                readonly property real targetWidth:    Math.ceil(Math.min(maxStageWidth, Math.max(searchBarWidth, grid.implicitWidth) + vbar.reservedSpace))
-                readonly property real targetHeight:   Math.ceil(Math.min(desiredHeight, maxAvailHeight))
+                readonly property int stagePadding: 12
+                readonly property real horizontalEdgeMargin: Math.max(12, overviewWindow.effectiveGapsOut)
+                readonly property real maxAvailContentHeight: Math.max(120, parent.height - overviewWindow.topEdgeGap - overviewWindow.bottomEdgeGap - (stagePadding * 2))
+                readonly property real maxStageWidth: Math.floor(Math.max(Math.min(parent.width - (horizontalEdgeMargin * 2), 420 + (stagePadding * 2)), Math.min(parent.width * 0.78, 1500)))
+                readonly property real maxContentWidth: Math.max(120, maxStageWidth - (stagePadding * 2))
+                readonly property real searchBarWidth: Math.min(420, maxContentWidth)
+                readonly property real desiredContentHeight: searchBar.height + mainLayout.spacing + grid.implicitHeight
+                readonly property real targetContentWidth: Math.min(maxContentWidth, Math.max(searchBarWidth, grid.implicitWidth) + vbar.reservedSpace)
+                readonly property real targetContentHeight: Math.min(desiredContentHeight, maxAvailContentHeight)
+                readonly property real targetWidth: Math.ceil(targetContentWidth + (stagePadding * 2))
+                readonly property real targetHeight: Math.ceil(targetContentHeight + (stagePadding * 2))
+
+                function concentricRadius(outerR, inset, minWhenRounded, maxR) {
+                    if (outerR <= 0) return 0
+                    var raw = outerR - inset
+                    var adapted = raw >= minWhenRounded
+                        ? raw
+                        : Math.min(Math.max(1, outerR - 2), Math.max(minWhenRounded, Math.round(outerR * 0.5)))
+                    return Math.max(0, Math.min(maxR, Math.min(outerR, adapted)))
+                }
+
+                readonly property int outerRadius: {
+                    var base = Math.min(30, Math.max(0, HyprlandConfig.rounding))
+                    var maxAllowed = Math.max(0, Math.floor(Math.min(width, height) / 2))
+                    return Math.min(base, maxAllowed)
+                }
+                readonly property int searchRadius: concentricRadius(outerRadius, stagePadding, 6, Math.floor(searchBar.height / 2))
+                readonly property int tileRadius: concentricRadius(outerRadius, stagePadding, 6, 16)
 
                 width:  targetWidth
                 height: targetHeight
@@ -163,11 +218,11 @@ Scope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: BarStyleConfig.barAtBottom
                     ? (animOpen
-                        ? (parent.height - targetHeight - overviewWindow.margins.bottom - BarStyleConfig.barBottomOffset - 23)
-                        : (parent.height - targetHeight - overviewWindow.margins.bottom - BarStyleConfig.barBottomOffset - 13))
+                        ? (parent.height - targetHeight - overviewWindow.bottomEdgeGap)
+                        : (parent.height - targetHeight - overviewWindow.bottomEdgeGap + 10))
                     : (animOpen
-                        ? (overviewWindow.margins.top + BarStyleConfig.barTopOffset + 23)
-                        : (overviewWindow.margins.top + BarStyleConfig.barTopOffset + 13))
+                        ? overviewWindow.topEdgeGap
+                        : (overviewWindow.topEdgeGap - 10))
 
                 opacity: animOpen ? 1.0 : 0.0
                 scale:   animOpen ? 1.0 : 0.0
@@ -199,8 +254,7 @@ Scope {
                 // Fondo translúcido del stage (no cubre toda la pantalla)
                 Rectangle {
                     anchors.fill: parent
-                    anchors.margins: -16
-                    radius: 16
+                    radius: stage.outerRadius
                     color: Theme.elevatedSurface(Theme.surface, 0.10, -0.06, OverviewState.effectiveBgOpacity)
                     border.color: Theme.borderDefault
                     border.width: 1
@@ -209,13 +263,15 @@ Scope {
                 ColumnLayout {
                     id: mainLayout
                     anchors.fill: parent
-                    spacing: 14
+                    anchors.margins: stage.stagePadding
+                    spacing: 12
 
                     WindowSearch {
                         id: searchBar
                         Layout.alignment: Qt.AlignHCenter
                         Layout.preferredWidth:  stage.searchBarWidth
                         Layout.preferredHeight: 42
+                        cornerRadius: stage.searchRadius
                     }
 
                     // Flickable para scroll vertical si grid overflow
@@ -233,7 +289,8 @@ Scope {
                             id: grid
                             targetScreen: overviewWindow.screen
                             windowVisible: root.keepActive
-                            maxWidth: Math.max(80, stage.maxStageWidth - (vbar.thickness + vbar.gap))
+                            tileRadius: stage.tileRadius
+                            maxWidth: Math.max(80, stage.maxContentWidth - (vbar.thickness + vbar.gap))
                             x: Math.max(0, Math.round((gridScroll.width - vbar.reservedSpace - width) / 2))
                             width: Math.min(implicitWidth, Math.max(0, gridScroll.width - vbar.reservedSpace))
                             height: implicitHeight
@@ -249,7 +306,6 @@ Scope {
                 // Absorbe clicks dentro del stage para que no cierre
                 MouseArea {
                     anchors.fill: parent
-                    anchors.margins: -16
                     z: -1
                     onClicked: {
                         if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
@@ -287,7 +343,7 @@ Scope {
                 height: tipLabel.implicitHeight + 16
                 x: Math.max(0, Math.min(parent.width  - width,  OverviewState.tooltipX - width  / 2))
                 y: Math.max(0, Math.min(parent.height - height, OverviewState.tooltipY - height - 12))
-                radius: 8
+                radius: stage.outerRadius <= 0 ? 0 : Math.min(10, Math.max(4, Math.round(stage.outerRadius * 0.4)))
                 z: 1000
                 color: Theme.elevatedSurface(Theme.surface, 0.12, -0.08, 0.92)
                 border.color: Theme.borderDefault

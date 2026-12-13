@@ -389,7 +389,9 @@ Item {
     Rectangle {
         id: borderLayer
         anchors.fill: parent
-        radius: 6
+        radius: HyprlandConfig.rounding <= 0
+            ? 0
+            : Math.min(9, Math.max(2, Math.round(HyprlandConfig.rounding * 0.3)))
 
         readonly property bool useActive: root.isFocused || dragArea.drag.active || root.isResizing
         readonly property bool useTabSelected: root.isTabSelected
@@ -418,7 +420,7 @@ Item {
         id: thumbBg
         anchors.fill: parent
         anchors.margins: Math.min(6, Math.max(2, HyprlandConfig.borderSize))
-        radius: 4
+        radius: Math.max(0, borderLayer.radius - anchors.margins)
         color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
         clip: true
 

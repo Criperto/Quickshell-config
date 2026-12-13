@@ -18,7 +18,9 @@ Rectangle {
     readonly property bool isDragTarget: (root.gridRef && root.gridRef.draggingTargetWs === root.wsId
                                        && root.gridRef.draggingFromWs !== root.wsId)
 
-    radius: 10
+    radius: root.gridRef
+        ? root.gridRef.tileRadius
+        : (HyprlandConfig.rounding <= 0 ? 0 : Math.min(16, Math.max(6, Math.round(HyprlandConfig.rounding * 0.4))))
     color: isDragTarget
         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28)
         : (isActive

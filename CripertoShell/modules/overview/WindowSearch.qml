@@ -14,10 +14,24 @@ Rectangle {
     id: root
 
     readonly property alias sharedContextMenu: sharedContextMenu
+    property int cornerRadius: -1
+    readonly property int effectiveRadius: {
+        var maxR = Math.max(0, Math.floor(height / 2))
+        if (cornerRadius >= 0) {
+            return Math.min(maxR, cornerRadius)
+        }
+        var outer = Math.min(30, Math.max(0, HyprlandConfig.rounding))
+        if (outer <= 0) return 0
+        var raw = outer - 12
+        var adapted = raw >= 6
+            ? raw
+            : Math.min(Math.max(1, outer - 2), Math.max(6, Math.round(outer * 0.5)))
+        return Math.max(0, Math.min(maxR, Math.min(outer, adapted)))
+    }
 
     implicitWidth:  420
     implicitHeight: 42
-    radius: 21
+    radius: effectiveRadius
     color: Theme.tint(Theme.surface, 0.85)
     border.color: Theme.borderDefault
     border.width: 1
@@ -135,7 +149,10 @@ Rectangle {
             visible: wsNum !== -1
             implicitWidth: wsHintLabel.implicitWidth + 16
             implicitHeight: 22
-            radius: 11
+            readonly property int _verticalInset: Math.max(0, Math.round((root.height - height) / 2))
+            radius: root.effectiveRadius <= 0
+                ? 0
+                : Math.min(Math.floor(height / 2), Math.max(4, root.effectiveRadius - _verticalInset))
             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
             border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
             border.width: 1

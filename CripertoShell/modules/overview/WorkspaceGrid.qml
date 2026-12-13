@@ -15,6 +15,7 @@ Item {
     property ShellScreen targetScreen: null
     property bool windowVisible: OverviewState.visible
     property real maxWidth: 1500
+    property int tileRadius: 8
     readonly property string currentMonitorName: (targetScreen && targetScreen.name)
         ? targetScreen.name
         : ((Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : "")
@@ -247,7 +248,7 @@ Item {
                 width: tile ? tile.width : 0
                 height: tile ? tile.height : 0
                 color: "transparent"
-                radius: (tile && tile.backplateRef) ? tile.backplateRef.radius : 10
+                radius: (tile && tile.backplateRef) ? tile.backplateRef.radius : root.tileRadius
                 border.color: (tile && tile.backplateRef) ? tile.backplateRef.border.color : "transparent"
                 border.width: (tile && tile.backplateRef) ? tile.backplateRef.border.width : 0
             }
