@@ -427,6 +427,7 @@ Scope {
                     id: sharePickerLoader
                     anchors.fill: parent
                     anchors.margins: stage.stagePadding
+                    clip: true
                     active: root._displayShareMode && root.keepActive
                     opacity: (root._displayShareMode && stage._spFadeVisible) ? 1.0 : 0.0
                     visible: active && opacity > 0.01

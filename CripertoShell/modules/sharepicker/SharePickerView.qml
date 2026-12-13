@@ -18,32 +18,34 @@ Item {
     property int tileRadius: 12
     property bool windowVisible: true
 
-    readonly property real _headerMinWidth: Math.max(540, titleRow.implicitWidth + tabSegmented.implicitWidth + 24)
+    readonly property real _tabsWidth: Math.min(440, Math.max(320, maxWidth - titleRow.implicitWidth - 20))
+    readonly property real _minWidth: Math.max(580, Math.ceil(titleRow.implicitWidth + _tabsWidth + 24))
     readonly property real _desiredWidth: {
         var tab = SharePickerState.activeTab
         if (tab === "screens") {
             var cnt = (SharePickerState.outputs || []).length
-            if (cnt <= 1) return Math.max(_headerMinWidth, 580)
-            if (cnt === 2) return Math.max(_headerMinWidth, 680)
-            return Math.max(_headerMinWidth, 860)
+            if (cnt <= 1) return Math.max(_minWidth, 640)
+            if (cnt === 2) return Math.max(_minWidth, 740)
+            return Math.max(_minWidth, 920)
         }
-        if (tab === "windows") return Math.max(_headerMinWidth, 860)
-        if (tab === "workspaces") return Math.max(_headerMinWidth, wsPickerGrid.implicitWidth + wsVbar.reservedSpace)
-        return Math.max(_headerMinWidth, 580)
+        if (tab === "windows") return Math.max(_minWidth, 920)
+        if (tab === "workspaces") return Math.max(_minWidth, wsPickerGrid.implicitWidth + wsVbar.reservedSpace)
+        return _minWidth
     }
-    readonly property real _targetWidth: Math.min(maxWidth, _desiredWidth)
+    readonly property real _targetWidth: Math.min(maxWidth, Math.max(_minWidth, _desiredWidth))
 
-    // Altura dinámica limitada al viewport disponible
+    // Altura dinámica acotada entre mínimos y máximos del viewport disponible
     readonly property real _headerFooterHeight: headerRow.implicitHeight + (searchRow.visible ? (searchRow.implicitHeight + 10) : 0) + footerRow.implicitHeight + 24
-    readonly property real _maxBodyHeight: Math.max(120, maxHeight - _headerFooterHeight)
+    readonly property real _minBodyHeight: 200
+    readonly property real _maxBodyHeight: Math.max(_minBodyHeight, maxHeight - _headerFooterHeight)
     readonly property real _bodyDesiredHeight: {
         var tab = SharePickerState.activeTab
-        if (tab === "screens") return Math.max(195, Math.min(_maxBodyHeight, Math.min(360, screensFlow.implicitHeight + 8)))
-        if (tab === "windows") return Math.max(220, Math.min(_maxBodyHeight, Math.min(460, windowsFlow.implicitHeight + 8)))
-        if (tab === "workspaces") return Math.max(180, Math.min(_maxBodyHeight, wsPickerGrid.implicitHeight))
-        return Math.min(_maxBodyHeight, 195)
+        if (tab === "screens") return Math.max(_minBodyHeight, Math.min(_maxBodyHeight, Math.min(400, screensFlow.implicitHeight + 8)))
+        if (tab === "windows") return Math.max(240, Math.min(_maxBodyHeight, Math.min(500, windowsFlow.implicitHeight + 8)))
+        if (tab === "workspaces") return Math.max(_minBodyHeight, Math.min(_maxBodyHeight, wsPickerGrid.implicitHeight))
+        return Math.max(_minBodyHeight, Math.min(_maxBodyHeight, 220))
     }
-    readonly property real _targetHeight: Math.min(maxHeight, _headerFooterHeight + _bodyDesiredHeight)
+    readonly property real _targetHeight: Math.min(maxHeight, Math.max(300, _headerFooterHeight + _bodyDesiredHeight))
 
     implicitWidth: _targetWidth
     implicitHeight: _targetHeight
@@ -225,7 +227,8 @@ Item {
             SettingsSegmentedPicker {
                 id: tabSegmented
                 Layout.fillWidth: false
-                Layout.preferredWidth: Math.min(440, Math.max(340, root.maxWidth - titleRow.implicitWidth - 24))
+                Layout.preferredWidth: root._tabsWidth
+                Layout.maximumWidth: root._tabsWidth
                 barHeight: 34
                 barRadius: Math.max(6, Math.min(12, root.tileRadius))
                 indicatorRadius: Math.max(4, barRadius - 2)
@@ -792,7 +795,7 @@ Item {
             }
         }
 
-        // Footer: Cancelar
+        // Footer: Cancelar (mismo estilo pill SettingsActionButton de modules/settings)
         RowLayout {
             id: footerRow
             Layout.fillWidth: true
@@ -800,9 +803,11 @@ Item {
 
             Item { Layout.fillWidth: true }
 
-            QsButton {
-                size: "sm"
-                variant: "ghost"
+            SettingsActionButton {
+                implicitHeight: 32
+                btnColor: Theme.muted
+                textColor: Theme.text
+                fontSize: Theme.fontSizeBody
                 text: I18n.t("overview.share_picker_cancel", "Cancel")
                 onClicked: SharePickerState.cancel()
             }
