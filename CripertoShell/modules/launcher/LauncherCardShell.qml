@@ -13,7 +13,6 @@ Scope {
     property bool _destroyed: false
     Component.onDestruction: {
         root._destroyed = true;
-        idleUnloadTimer.stop();
         handoverTimer.stop();
         scrollbarCooldownTimer.stop();
         _closeAnimTimer.stop();
@@ -57,9 +56,9 @@ Scope {
     property bool highContrastHighlight: AppService.high_contrast_highlight
     property string backdropTriggerKey: ""
 
-    readonly property bool isBrightBackdrop: winLoader.item ? winLoader.item.isBrightBackdrop : false
+    readonly property bool isBrightBackdrop: backdropDetector.isBrightBackdrop
     readonly property bool effectiveHighContrast: root.adaptiveHighlightContrast
-        ? root.isBrightBackdrop
+        ? backdropDetector.isBrightBackdrop
         : root.highContrastHighlight
 
     function selectionFgColor(baseColor) {
@@ -104,29 +103,24 @@ Scope {
     // Referencia al ListView hijo para resetear hover/mouseNav al migrar o reabrir
     property var resultsListItem: null
 
-    QtObject {
-        id: _fallbackSearchInput
-        property string text: ""
-        property int prevLength: 0
-        property int cursorPosition: 0
-        function forceActiveFocus() {}
-    }
-
-    // Alias y métricas expuestas a los hijos (seguras cuando LazyLoader está descargado)
-    readonly property var searchInput: winLoader.item ? winLoader.item.searchInputItem : _fallbackSearchInput
+    // Alias y métricas expuestas a los hijos (persistentes en RAM para apertura instantánea en cualquier modo)
+    readonly property alias searchInput: searchInput
     readonly property alias contextMenu: sharedContextMenu
-    readonly property var windowItem: winLoader.item ? winLoader.item.windowItem : null
-    readonly property var pillItem: winLoader.item ? winLoader.item.pillItem : null
-    readonly property var cardItem: winLoader.item ? winLoader.item.cardItem : null
-    readonly property var bodyParent: winLoader.item ? winLoader.item.bodySlotItem : null
-    readonly property var overlayParent: winLoader.item ? winLoader.item.overlaySlotItem : null
-    readonly property color cardColor: winLoader.item ? winLoader.item.cardColor : Theme.elevatedSurface(Theme.surface, 0.07, -0.07, root.bgOpacity)
-    readonly property bool cardHeightAnimating: winLoader.item ? winLoader.item.cardHeightAnimating : false
-    readonly property real windowWidth: winLoader.item ? winLoader.item.windowWidth : 0
-    readonly property real windowHeight: winLoader.item ? winLoader.item.windowHeight : 0
-    readonly property real pillX: winLoader.item ? winLoader.item.pillX : 0
-    readonly property real pillY: winLoader.item ? winLoader.item.pillY : 0
-    readonly property real cardHeight: winLoader.item ? winLoader.item.cardHeight : 0
+    readonly property alias windowItem: win
+    readonly property alias pillItem: pill
+    readonly property alias cardItem: card
+    readonly property alias bodyParent: bodySlot
+    readonly property alias overlayParent: overlaySlot
+    readonly property color cardColor: card.color
+    readonly property bool cardHeightAnimating: cardHeightAnim.running
+    readonly property real windowWidth: win.width
+    readonly property real windowHeight: win.height
+    readonly property real pillX: pill.x
+    readonly property real pillY: pill.y
+    readonly property real cardHeight: card.height
+
+    default property alias bodyData: bodySlot.data
+    property alias overlayData: overlaySlot.data
 
     // Señales hacia el controlador activo (AppLauncher / CustomLauncher)
     signal closed()
@@ -286,7 +280,6 @@ Scope {
     function openShell(forceReopen) {
         var focused = resolveFocusedScreen();
         if (!focused) return;
-        idleUnloadTimer.stop();
         if (root.active && root._isClosing) {
             root._isClosing = false;
             _closeAnimTimer.stop();
@@ -373,9 +366,6 @@ Scope {
         if (wasActive) {
             root.closed();
         }
-        if (!root.active && !root._windowVisible) {
-            idleUnloadTimer.restart();
-        }
     }
 
     function forceHideImmediate() {
@@ -460,39 +450,8 @@ Scope {
         onTriggered: root.finishClose()
     }
 
-    Timer {
-        id: idleUnloadTimer
-        interval: 45000
-        repeat: false
-    }
-
-    LazyLoader {
-        id: winLoader
-        active: root.active || root._windowVisible || root._isClosing || idleUnloadTimer.running
-
-        PanelWindow {
-            id: win
-
-            readonly property alias searchInputItem: searchInput
-            readonly property alias windowItem: win
-            readonly property alias pillItem: pill
-            readonly property alias cardItem: card
-            readonly property alias bodySlotItem: bodySlot
-            readonly property alias overlaySlotItem: overlaySlot
-            readonly property color cardColor: card.color
-            readonly property bool cardHeightAnimating: cardHeightAnim.running
-            readonly property real windowWidth: win.width
-            readonly property real windowHeight: win.height
-            readonly property real pillX: pill.x
-            readonly property real pillY: pill.y
-            readonly property real cardHeight: card.height
-            readonly property bool isBrightBackdrop: backdropDetector.isBrightBackdrop
-
-            Component.onCompleted: {
-                if (root._windowVisible) {
-                    searchInput.forceActiveFocus();
-                }
-            }
+    PanelWindow {
+        id: win
 
         readonly property real _effectiveWinH: win.height > 0 ? win.height : (win.screen ? win.screen.height : 0)
 
@@ -1184,7 +1143,6 @@ Scope {
             id: overlaySlot
             anchors.fill: parent
         }
-    }
     }
 
     ContextMenu {
