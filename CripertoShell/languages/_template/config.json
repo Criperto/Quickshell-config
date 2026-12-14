@@ -1758,7 +1758,12 @@
     "default_screenshot_folder": "",
     "header_power_menu": "",
     "power_key_double_press_confirm": "",
-    "power_key_double_press_confirm_comment": ""
+    "power_key_double_press_confirm_comment": "",
+    "header_share_picker": "",
+    "clear_share_tokens": "",
+    "clear_share_tokens_comment": "",
+    "clear_share_tokens_btn": "",
+    "clear_share_tokens_done": ""
   },
   "weather": {
     "title": "",

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::thread;
 use std::time::Duration;
+use zbus::blocking::Connection;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct OutputEntry {
@@ -442,7 +443,43 @@ fn query_standalone_picker(payload_json: &str) -> Option<PickerResponse> {
     None
 }
 
+fn clear_screencast_tokens() -> Result<usize, String> {
+    let conn = Connection::session().map_err(|e| format!("dbus session: {}", e))?;
+    let proxy = zbus::blocking::Proxy::new(
+        &conn,
+        "org.freedesktop.impl.portal.PermissionStore",
+        "/org/freedesktop/impl/portal/PermissionStore",
+        "org.freedesktop.impl.portal.PermissionStore",
+    )
+    .map_err(|e| format!("permission store proxy: {}", e))?;
+
+    let ids: Vec<String> = proxy
+        .call("List", &("screencast",))
+        .map_err(|e| format!("PermissionStore.List: {}", e))?;
+
+    let mut cleared = 0usize;
+    for id in ids {
+        if proxy.call::<_, _, ()>("Delete", &("screencast", id.as_str())).is_ok() {
+            cleared += 1;
+        }
+    }
+    Ok(cleared)
+}
+
 pub fn run(args: &[String]) {
+    if args.iter().any(|a| a == "--clear-tokens") {
+        match clear_screencast_tokens() {
+            Ok(n) => {
+                println!("{{\"cleared\":{}}}", n);
+                process::exit(0);
+            }
+            Err(e) => {
+                eprintln!("share-picker --clear-tokens: {}", e);
+                process::exit(1);
+            }
+        }
+    }
+
     let allow_token = args.iter().any(|a| a == "--allow-token");
 
     let outputs = env::var("XDPH_OUTPUT_SHARING_LIST")

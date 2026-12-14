@@ -7,6 +7,8 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
 import CripertoShell 1.0
 
 Item {
@@ -17,6 +19,8 @@ Item {
     property bool showHeader: true
     property bool showFooterButtons: true
     property bool scrollable: true
+    property bool _shareTokensCleared: false
+    property bool _destroyed: false
     readonly property var module: ConfigRegistry.findModule(moduleId)
     readonly property var schema: {
         if (root.customSchema !== null)
@@ -221,6 +225,38 @@ Item {
                 }
             }
 
+            // Sección extra en General para restablecer tokens persistentes de compartición de pantalla
+            ColumnLayout {
+                visible: root.moduleId === "general" && root.showFooterButtons
+                Layout.fillWidth: true
+                spacing: 8
+
+                SettingsHeader {
+                    title: I18n.t("config.general.header_share_picker", "Screen sharing")
+                    icon: "cast.svg"
+                }
+
+                SettingsRow {
+                    title: I18n.t("config.general.clear_share_tokens", "Saved screen sharing choices")
+                    comment: I18n.t("config.general.clear_share_tokens_comment", "Clears screen/window choices remembered by apps (OBS, browsers, etc.) so the picker asks again.")
+
+                    SettingsActionButton {
+                        text: root._shareTokensCleared
+                            ? I18n.t("config.general.clear_share_tokens_done", "Cleared")
+                            : I18n.t("config.general.clear_share_tokens_btn", "Reset saved choice")
+                        iconSource: Theme.iconsPath + (root._shareTokensCleared ? "check.svg" : "refresh.svg")
+                        btnColor: root._shareTokensCleared ? Theme.success : Theme.accent
+                        implicitHeight: 30
+                        fontSize: Theme.fontSizeBodySecondary
+                        active: !clearShareTokensProc.running
+                        onClicked: {
+                            clearShareTokensProc.running = false
+                            clearShareTokensProc.running = true
+                        }
+                    }
+                }
+            }
+
             Item { visible: root.showFooterButtons; Layout.fillWidth: true; height: 8 }
 
             RowLayout {
@@ -365,6 +401,34 @@ Item {
         onClosed: {
             activeModuleId = "";
             activeKey = "";
+        }
+    }
+
+    Component.onDestruction: {
+        root._destroyed = true
+        clearShareTokensProc.running = false
+    }
+
+    Process {
+        id: clearShareTokensProc
+        readonly property string _helperBin: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/bin/qs-helper"
+        command: [_helperBin, "share-picker", "--clear-tokens"]
+        running: false
+        onExited: (exitCode, exitStatus) => {
+            if (root._destroyed) return
+            if (exitCode === 0) {
+                root._shareTokensCleared = true
+                clearTokensFeedbackTimer.restart()
+            }
+        }
+    }
+
+    Timer {
+        id: clearTokensFeedbackTimer
+        interval: 2200
+        repeat: false
+        onTriggered: {
+            if (!root._destroyed) root._shareTokensCleared = false
         }
     }
 

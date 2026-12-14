@@ -52,7 +52,9 @@ Singleton {
 
         root.immediateHide = false
         root.allowToken = Boolean(p.allowToken)
-        root.rememberChoice = false
+        // Emitir r/ siempre para que sesiones transitorias (persist_mode=1 en Chromium/Discord)
+        // reciban su restore_token de sesión y no reabran el picker en el segundo flujo.
+        root.rememberChoice = true
         root.outputs = rawOutputs
         root.windows = normWindows
         root.workspaces = rawWorkspaces
