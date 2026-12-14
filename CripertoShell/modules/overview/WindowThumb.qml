@@ -6,6 +6,7 @@
 // queda libre para mover/click.
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
@@ -260,6 +261,10 @@ Item {
 
     function _resetInteraction() {
         tooltipTimer.stop()
+        tiledReorderTimer.stop()
+        yieldFocusTimer.stop()
+        toggleSplitTimer.stop()
+        crossWsMoveTimer.stop()
         if (isResizing || _resizeEdge !== "") {
             isResizing = false
             _resizeEdge = ""
@@ -282,6 +287,10 @@ Item {
 
     Component.onDestruction: {
         tooltipTimer.stop()
+        tiledReorderTimer.stop()
+        yieldFocusTimer.stop()
+        toggleSplitTimer.stop()
+        crossWsMoveTimer.stop()
         if (OverviewState.interactingAddress === root.address) {
             OverviewState.interactingAddress = ""
         }
@@ -326,7 +335,18 @@ Item {
 
     // Custom payload accesible desde DropArea via drop.source
     property string windowAddress: root.address
-    property int sourceWsId: gridRef ? gridRef.draggingFromWs : -1
+    property int sourceWsId: {
+        if (root.freshInfo && root.freshInfo.workspace && root.freshInfo.workspace.id !== undefined) {
+            return root.freshInfo.workspace.id
+        }
+        if (root.ipc && root.ipc.workspace && root.ipc.workspace.id !== undefined) {
+            return root.ipc.workspace.id
+        }
+        if (root.toplevel && root.toplevel.workspace && root.toplevel.workspace.id !== undefined) {
+            return root.toplevel.workspace.id
+        }
+        return -1
+    }
 
     Timer {
         id: yieldFocusTimer
@@ -427,8 +447,8 @@ Item {
         color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
         clip: true
 
-        readonly property real _dpr: (Window.window && Window.window.Screen && Window.window.Screen.devicePixelRatio > 0)
-            ? Window.window.Screen.devicePixelRatio
+        readonly property real _dpr: (Screen.devicePixelRatio > 0)
+            ? Screen.devicePixelRatio
             : 1.0
 
         // Tamaño válido del surface — gate de captura para no romper buffers SHM
@@ -491,7 +511,7 @@ Item {
                 Math.min(parent.width, parent.height) * 0.45
             width:  Math.max(20, Math.min(96, iconSize))
             height: width
-            renderScale: 2.0
+            renderScale: 1.0
             appClass: root.windowClass
             visible: root.visible && root.inThisTile && width >= 20
         }
@@ -577,11 +597,7 @@ Item {
 
         onCanceled: {
             // Si el grab se pierde (ej. ventana destruida, focus change), resetear.
-            root.isResizing = false
-            root._resizeEdge = ""
-            if (OverviewState.interactingAddress === root.address) {
-                OverviewState.interactingAddress = ""
-            }
+            root._resetInteraction()
         }
     }
 

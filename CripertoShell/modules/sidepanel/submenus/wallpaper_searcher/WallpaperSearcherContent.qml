@@ -118,7 +118,7 @@ Item {
                         height: 16
                         source: Theme.iconsPath + "chevron-left.svg"
                         sourceSize: Qt.size(16, 16)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: Theme.text
@@ -139,7 +139,7 @@ Item {
                     height: 20
                     source: Theme.iconsPath + "image.svg"
                     sourceSize: Qt.size(20, 20)
-                    layer.enabled: true
+                    layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: Theme.accent

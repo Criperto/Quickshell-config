@@ -271,7 +271,7 @@ Item {
                             height: Math.round(44 * Theme.fontSizeScale)
                             sourceSize: Qt.size(width, height)
                             source: WeatherService.iconPath
-                            layer.enabled: !WeatherConfig.useColoredIcons
+                            layer.enabled: visible && !WeatherConfig.useColoredIcons
                             layer.effect: MultiEffect {
                                 colorization: 1.0
                                 colorizationColor: curWeatherHover.hovered ? Theme.accent : Theme.text
@@ -356,7 +356,7 @@ Item {
                             height: 16
                             source: Theme.iconsPath + "chevron-left.svg"
                             sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
+                            layer.enabled: visible
 
                             layer.effect: MultiEffect {
                                 colorization: 1
@@ -403,7 +403,7 @@ Item {
                             height: 16
                             source: Theme.iconsPath + "chevron-right.svg"
                             sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
+                            layer.enabled: visible
 
                             layer.effect: MultiEffect {
                                 colorization: 1
@@ -564,7 +564,7 @@ Item {
                         height: 20
                         sourceSize: Qt.size(20, 20)
                         source: Theme.iconsPath + "weather/" + (WeatherConfig.useColoredIcons ? "colored/" : "") + "partly-cloudy-day.svg"
-                        layer.enabled: !WeatherConfig.useColoredIcons
+                        layer.enabled: visible && !WeatherConfig.useColoredIcons
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: Theme.accent
@@ -611,7 +611,7 @@ Item {
                             height: 36
                             sourceSize: Qt.size(36, 36)
                             source: Theme.iconsPath + "weather/" + (WeatherConfig.useColoredIcons ? "colored/" : "") + "cloud.svg"
-                            layer.enabled: !WeatherConfig.useColoredIcons
+                            layer.enabled: visible && !WeatherConfig.useColoredIcons
                             layer.effect: MultiEffect {
                                 colorization: 1.0
                                 colorizationColor: Theme.muted
@@ -679,7 +679,7 @@ Item {
                                 height: 26
                                 sourceSize: Qt.size(26, 26)
                                 source: Theme.iconsPath + "weather/" + (WeatherConfig.useColoredIcons ? "colored/" : "") + modelData.icon
-                                layer.enabled: !WeatherConfig.useColoredIcons
+                                layer.enabled: visible && !WeatherConfig.useColoredIcons
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
                                     colorizationColor: index === 0 ? root.accentTextColor : Theme.text

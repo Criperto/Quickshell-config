@@ -22,7 +22,7 @@ ShellRoot {
         return "/dev/shm/qs-" + widgetName + "-" + user + ".lock";
     }
 
-    readonly property string shellRootPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell"
+    readonly property string shellRootPath: ConfigIO.shellDir
 
     // Monitor activo y dimensiones lógicas escaladas
     readonly property var  activeMonitor:    Hyprland.focusedMonitor ?? null
@@ -34,24 +34,24 @@ ShellRoot {
     Process {
         id: lockCheck
         command: ["/bin/sh", "-c",
-            "L='" + lockFile + "'; " +
+            "L=\"$1\"; W=\"$2\"; " +
             "if [ -f \"$L\" ] && PID=$(cat \"$L\" 2>/dev/null) && [ -n \"$PID\" ] " +
-            "&& kill -0 \"$PID\" 2>/dev/null && grep -q '" + widgetName + "' \"/proc/$PID/cmdline\" 2>/dev/null; then " +
-            "  WIN=$(hyprctl clients -j 2>/dev/null | jq -r --arg P \"$PID\" " +
-            "    '.[] | select(.pid == ($P|tonumber)) | \"\\(.address) \\(.workspace.id)\"' | head -1); " +
+            "&& kill -0 \"$PID\" 2>/dev/null && grep -q \"$W\" \"/proc/$PID/cmdline\" 2>/dev/null; then " +
+            "  WIN=$(hyprctl clients 2>/dev/null | awk -v p=\"$PID\" '/^Window /{addr=\"0x\" $2} /^[[:space:]]*workspace:/{ws=$2} /^[[:space:]]*pid:/ && $2==p {print addr, ws; exit}'); " +
             "  if [ -z \"$WIN\" ]; then " +
             "    kill -TERM \"$PID\" 2>/dev/null; " +
             "    echo \"$PPID\" > \"$L\"; echo new; " +
             "  else " +
-            "    WA=$(echo \"$WIN\" | awk '{print $1}'); " +
-            "    WW=$(echo \"$WIN\" | awk '{print $2}'); " +
-            "    AW=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id'); " +
+            "    WA=$(printf '%s' \"$WIN\" | awk '{print $1}'); " +
+            "    WW=$(printf '%s' \"$WIN\" | awk '{print $2}'); " +
+            "    AW=$(hyprctl activeworkspace 2>/dev/null | awk '/^workspace /{print $2; exit}'); " +
             "    if [ \"$WW\" = \"$AW\" ]; then kill -TERM \"$PID\"; " +
             "    else hyprctl dispatch \"hl.dsp.window.move({workspace=$AW,window=\\\"address:$WA\\\"})\" >/dev/null; " +
             "      hyprctl dispatch \"hl.dsp.focus({window=\\\"address:$WA\\\"})\" >/dev/null; fi; " +
             "    echo exists; " +
             "  fi; " +
-            "else echo \"$PPID\" > \"$L\"; echo new; fi"]
+            "else echo \"$PPID\" > \"$L\"; echo new; fi",
+            "sh", lockFile, widgetName]
         running: true
         stdout: SplitParser {
             onRead: line => {
@@ -65,25 +65,23 @@ ShellRoot {
         }
     }
 
-    Process {
-        id: lockRemove
-        command: ["/bin/sh", "-c", "rm -f '" + lockFile + "'"]
-        running: false
-        onRunningChanged: if (!running) Qt.quit()
+    function closeAndUnlock() {
+        Quickshell.execDetached(["rm", "-f", "--", lockFile])
+        Qt.quit()
     }
 
     Connections {
         target: Quickshell
         function onLastWindowClosed() {
-            lockRemove.running = true
+            shellRoot.closeAndUnlock()
         }
     }
 
     Component.onDestruction: {
+        centerTimer.stop()
         if (lockCheck.running) lockCheck.running = false
-        if (lockRemove.running) lockRemove.running = false
         if (parserProcess.running) parserProcess.running = false
-        Quickshell.execDetached(["rm", "-f", lockFile])
+        Quickshell.execDetached(["rm", "-f", "--", lockFile])
     }
 
     // Centrado dinámico de la ventana flotante en el monitor activo
@@ -139,16 +137,17 @@ ShellRoot {
                 mainContainer.focus = true;   // Enfocamos el contenedor para recibir atajos de teclado
             } else if (_wasShown) {
                 mainContainer.clearAllPhysicalKeys();
-                lockRemove.running = true;
+                shellRoot.closeAndUnlock();
             }
         }
 
         onClosed: {
-            if (_wasShown) lockRemove.running = true;
+            if (_wasShown) shellRoot.closeAndUnlock();
         }
 
         Component.onDestruction: {
-            if (_wasShown) lockRemove.running = true;
+            centerTimer.stop();
+            if (_wasShown) Quickshell.execDetached(["rm", "-f", "--", shellRoot.lockFile]);
         }
 
         Item {
@@ -156,7 +155,7 @@ ShellRoot {
             anchors.fill: parent
             focus: true
             onActiveFocusChanged: if (!activeFocus) clearAllPhysicalKeys()
-            Keys.onEscapePressed: lockRemove.running = true
+            Keys.onEscapePressed: shellRoot.closeAndUnlock()
 
             // Espías globales de clics de mouse de alto rendimiento (Monitoreo pasivo de HandlerPoint)
             PointHandler {
@@ -176,10 +175,10 @@ ShellRoot {
                                     searchField.focus = false;
                                     mainContainer.forceActiveFocus();
                                 } else {
-                                    lockRemove.running = true;
+                                    shellRoot.closeAndUnlock();
                                 }
                             } else {
-                                lockRemove.running = true;
+                                shellRoot.closeAndUnlock();
                             }
                         } else {
                             if (typeof searchField !== "undefined" && searchField) {
@@ -451,7 +450,7 @@ ShellRoot {
                 border.color: Theme.borderSubtle
                 border.width: 1
 
-                layer.enabled: !GamemodeService.gamemodeActive
+                layer.enabled: visible && !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
                     shadowEnabled: !GamemodeService.gamemodeActive
                     shadowColor: "#E0000000"
@@ -478,7 +477,7 @@ ShellRoot {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         NumberAnimation { duration: 250 }
                     }
-                    layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                    layer.enabled: visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
                         blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                         blurMax: HyprlandConfig.quickshellBlurMax
@@ -502,7 +501,7 @@ ShellRoot {
                         width: 28; height: 28
                         source: Theme.iconsPath + "keyboard.svg"
                         sourceSize: Qt.size(28, 28)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: Theme.accent
@@ -552,7 +551,7 @@ ShellRoot {
                                 width: 14; height: 14
                                 source: Theme.iconsPath + "search.svg"
                                 sourceSize: Qt.size(14, 14)
-                                layer.enabled: true
+                                layer.enabled: visible
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
                                     colorizationColor: searchField.activeFocus ? Theme.accent : Theme.muted
@@ -775,7 +774,7 @@ ShellRoot {
                                     verticalTileMode: BorderImage.Stretch
                                     visible: !kcp.isKeycapPressed
                                     
-                                    layer.enabled: true
+                                    layer.enabled: visible
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
                                         colorizationColor: Qt.darker(Theme.color15, 1.45)
@@ -792,7 +791,7 @@ ShellRoot {
                                     horizontalTileMode: BorderImage.Stretch
                                     verticalTileMode: BorderImage.Stretch
                                     
-                                    layer.enabled: true
+                                    layer.enabled: visible
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
                                         colorizationColor: Theme.color15
@@ -866,7 +865,7 @@ ShellRoot {
                                             if (k === "right") return 270;
                                             return 0; // down, super, win, click l, click r, xf86, etc.
                                         }
-                                        layer.enabled: true
+                                        layer.enabled: visible
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
                                             colorizationColor: Theme.color15

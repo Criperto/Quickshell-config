@@ -169,7 +169,7 @@ PanelWindow {
             : Theme.elevatedSurface(Theme.surface, 0.06, -0.04, Math.max(0.92, Theme.panelOpacity))
 
         width: Math.min(460, Math.round(parent.width * 0.9))
-        height: contentCol.implicitHeight + 40
+        height: Math.min(contentCol.implicitHeight + 40, Math.round(parent.height * 0.9))
         x: Math.round((parent.width - width) / 2)
         y: Math.round((parent.height - height) / 2)
         opacity: shellWin._enterOpacity

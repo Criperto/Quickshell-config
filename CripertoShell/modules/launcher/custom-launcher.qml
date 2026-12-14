@@ -24,6 +24,8 @@ ShellRoot {
     property bool _showHighlightIndicator: true
     property bool _adaptiveHighlightContrast: true
     property bool _highContrastHighlight: false
+    property bool _enableAltShortcuts: true
+    property bool _showAltBadges: true
     property var  _pendingEnvData: null
     property string _capturedStdinFile: ""
 
@@ -102,6 +104,10 @@ ShellRoot {
                     root._adaptiveHighlightContrast = v === "true";
                 } else if (k === "high_contrast_highlight") {
                     root._highContrastHighlight = v === "true";
+                } else if (k === "enable_alt_number_shortcuts") {
+                    root._enableAltShortcuts = v === "true";
+                } else if (k === "show_alt_number_badges") {
+                    root._showAltBadges = v === "true";
                 }
             }
         }
@@ -119,6 +125,8 @@ ShellRoot {
         confShowHighlightIndicator: root._showHighlightIndicator
         confAdaptiveHighlightContrast: root._adaptiveHighlightContrast
         confHighContrastHighlight: root._highContrastHighlight
+        confEnableAltShortcuts: root._enableAltShortcuts
+        confShowAltBadges: root._showAltBadges
 
         onClosedDone: {
             lockWatcher.running = false;
@@ -163,12 +171,15 @@ ShellRoot {
         }
     }
 
+    function _forwardIpc() {
+        var data = root._collectEnvData();
+        delete data.CUSTOM_STDIN_FILE;
+        delete data.CUSTOM_PRINT;
+        ipcForwarder.exec(["qs", "ipc", "-p", root._launcherPath, "call", "custom-launcher", "refresh", JSON.stringify(data)]);
+    }
+
     Process {
         id: ipcForwarder
-        command: ["/bin/sh", "-c",
-            "JSON_DATA=$(jq -nc 'env | with_entries(select(.key | test(\"^CUSTOM_[A-Za-z0-9_]+$\") and . != \"CUSTOM_STDIN_FILE\" and . != \"CUSTOM_PRINT\"))'); " +
-            "qs ipc -p \"$0\" call custom-launcher refresh \"$JSON_DATA\"",
-            root._launcherPath]
         running: false
         onExited: (code, status) => Qt.quit()
     }
@@ -200,7 +211,7 @@ ShellRoot {
             onRead: line => {
                 var t = line.trim();
                 if (t === "exists") {
-                    ipcForwarder.running = true;
+                    root._forwardIpc();
                 } else if (t === "new") {
                     var envData = root._collectEnvData();
                     var isFreeFormat = envData.CUSTOM_FORMAT !== undefined && String(envData.CUSTOM_FORMAT).trim().charAt(0) === "f";

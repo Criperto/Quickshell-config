@@ -96,16 +96,15 @@ Item {
             anchors.fill: parent
 
             Repeater {
-                model: [
-                    { clipX: 0, clipW: splitZone.fillW, fg: splitZone.colorOnFill },
-                    { clipX: splitZone.fillW, clipW: Math.max(0, splitZone.width - splitZone.fillW), fg: splitZone.colorOnEmpty }
-                ]
+                model: 2
                 delegate: Item {
-                    required property var modelData
+                    id: halfClip
+                    required property int index
+                    readonly property color fg: index === 0 ? splitZone.colorOnFill : splitZone.colorOnEmpty
                     clip: true
-                    x: modelData.clipX
+                    x: index === 0 ? 0 : splitZone.fillW
                     y: 0
-                    width: modelData.clipW
+                    width: index === 0 ? splitZone.fillW : Math.max(0, splitZone.width - splitZone.fillW)
                     height: parent.height
 
                     Image {
@@ -126,7 +125,7 @@ Item {
 
                         layer.effect: MultiEffect {
                             colorization: 1
-                            colorizationColor: modelData.fg
+                            colorizationColor: halfClip.fg
                         }
                     }
 
@@ -153,13 +152,13 @@ Item {
                             layer.enabled: visible
                             layer.effect: MultiEffect {
                                 colorization: 1
-                                colorizationColor: modelData.fg
+                                colorizationColor: halfClip.fg
                             }
                         }
 
                         Text {
                             text: Math.round(BatteryState.healthPercentage) + "%"
-                            color: modelData.fg
+                            color: halfClip.fg
                             anchors.verticalCenter: parent.verticalCenter
                             font {
                                 family: Theme.fontFamily
@@ -178,7 +177,7 @@ Item {
                         x: (splitZone.width - implicitWidth) / 2 - parent.x
                         anchors.verticalCenter: parent.verticalCenter
                         text: Math.round(BatteryState.percentage)
-                        color: modelData.fg
+                        color: halfClip.fg
                         font {
                             family: Theme.fontFamily
                             pixelSize: Math.max(Theme.fontSizeBadge, Math.round(pillItem.height * 0.68))

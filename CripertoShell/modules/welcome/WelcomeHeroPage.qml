@@ -28,7 +28,7 @@ Item {
                 fillMode: Image.PreserveAspectFit
                 smooth: true
                 mipmap: true
-                layer.enabled: !GamemodeService.gamemodeActive
+                layer.enabled: visible && !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
                     shadowEnabled: !GamemodeService.gamemodeActive
                     shadowColor: "#A0000000"

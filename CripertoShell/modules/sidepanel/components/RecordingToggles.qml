@@ -30,17 +30,15 @@ RowLayout {
     spacing: 8
 
     Repeater {
-        model: [
-            { keyIdx: 1, icon: "high-quality.svg",       active: root.highQuality, toggle: function() { RecordingConfig.highQuality = !RecordingConfig.highQuality; } },
-            { keyIdx: 2, icon: "audio-volume-muted.svg", active: root.noAudio,     toggle: function() { RecordingConfig.noAudio = !RecordingConfig.noAudio; } },
-            { keyIdx: 3, icon: "microphone.svg",         active: root.useMic,      toggle: function() { RecordingConfig.useMic = !RecordingConfig.useMic; } }
-        ]
+        model: 3
 
         delegate: Rectangle {
             id: toggleBtn
-            required property var modelData
-            readonly property bool isActive: modelData.active
-            readonly property bool isKeyFocused: root.inputFocused && root.focusedKeyIndex === modelData.keyIdx
+            required property int index
+            readonly property int keyIdx: index + 1
+            readonly property string iconName: index === 0 ? "high-quality.svg" : (index === 1 ? "audio-volume-muted.svg" : "microphone.svg")
+            readonly property bool isActive: index === 0 ? root.highQuality : (index === 1 ? root.noAudio : root.useMic)
+            readonly property bool isKeyFocused: root.inputFocused && root.focusedKeyIndex === keyIdx
 
             Layout.fillWidth: true
             Layout.preferredHeight: root.buttonHeight
@@ -75,10 +73,10 @@ RowLayout {
                 anchors.centerIn: parent
                 width: root.iconSize
                 height: root.iconSize
-                source: Theme.iconsPath + toggleBtn.modelData.icon
+                source: Theme.iconsPath + toggleBtn.iconName
                 sourceSize: Qt.size(root.iconSize, root.iconSize)
                 smooth: true
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: {
@@ -98,8 +96,12 @@ RowLayout {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 enabled: !root.recording
-                onEntered: root.keyHovered(toggleBtn.modelData.keyIdx)
-                onClicked: toggleBtn.modelData.toggle()
+                onEntered: root.keyHovered(toggleBtn.keyIdx)
+                onClicked: {
+                    if (toggleBtn.index === 0) RecordingConfig.highQuality = !RecordingConfig.highQuality;
+                    else if (toggleBtn.index === 1) RecordingConfig.noAudio = !RecordingConfig.noAudio;
+                    else RecordingConfig.useMic = !RecordingConfig.useMic;
+                }
             }
 
             Behavior on color {

@@ -477,6 +477,7 @@ Singleton {
             if (root._destroyed) return;
             if (exitCode === 0) {
                 var raw = (root._doctorOut || "").trim();
+                root._doctorOut = "";
                 if (raw !== "") {
                     try {
                         var parsed = JSON.parse(raw);
@@ -491,6 +492,7 @@ Singleton {
                     }
                 }
             }
+            root._doctorOut = "";
             root._advanceDoctorCandidate();
         }
 
@@ -518,7 +520,9 @@ Singleton {
 
         onExited: (exitCode, exitStatus) => {
             if (root._destroyed) return;
-            root._applyFallbackOutput(root._fallbackOut);
+            var out = root._fallbackOut;
+            root._fallbackOut = "";
+            root._applyFallbackOutput(out);
         }
     }
 

@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 
 Variants {
 	id: root
+	property bool _destroyed: false
 
 	default property list<LogoutButton> buttons
 
@@ -207,6 +208,7 @@ Variants {
 	}
 
 	Component.onDestruction: {
+		root._destroyed = true;
 		root._confirmTimer.stop();
 		root.pendingButton = null;
 	}
@@ -305,6 +307,7 @@ Variants {
 			if (w.visible && w.isCurrentScreen && root.open) {
 				keyScope.forceActiveFocus();
 				Qt.callLater(function() {
+					if (root._destroyed) return;
 					if (w.visible && w.isCurrentScreen && root.open) {
 						keyScope.forceActiveFocus();
 					}
@@ -492,6 +495,7 @@ Variants {
 							function onOpenChanged() {
 								if (root.open) {
 									Qt.callLater(function() {
+										if (root._destroyed) return;
 										if (root.open) buttonItem._animateX = true;
 									});
 								} else {

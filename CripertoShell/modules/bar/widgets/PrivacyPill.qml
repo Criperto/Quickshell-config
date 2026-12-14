@@ -41,19 +41,14 @@ ClippingRectangle {
         spacing: 5
 
         Repeater {
-            model: [
-                { active: PrivacyState.cameraActive, icon: "camera.svg" },
-                { active: PrivacyState.micActive,    icon: "microphone.svg" },
-                { active: PrivacyState.castActive,   icon: "cast.svg" },
-                { active: PrivacyState.sshActive,    icon: "terminal.svg" }
-            ]
+            model: 4
 
             delegate: Image {
-                required property var modelData
-                visible: modelData.active
+                required property int index
+                visible: index === 0 ? PrivacyState.cameraActive : (index === 1 ? PrivacyState.micActive : (index === 2 ? PrivacyState.castActive : PrivacyState.sshActive))
                 width: privacyPill.iconSize
                 height: privacyPill.iconSize
-                source: Theme.iconsPath + modelData.icon
+                source: Theme.iconsPath + (index === 0 ? "camera.svg" : (index === 1 ? "microphone.svg" : (index === 2 ? "cast.svg" : "terminal.svg")))
                 sourceSize: Qt.size(width, height)
                 layer.enabled: visible
                 layer.effect: MultiEffect {

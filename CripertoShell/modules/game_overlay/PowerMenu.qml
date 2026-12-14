@@ -302,6 +302,22 @@ Item {
         tdpWriteDebounce.restart()
     }
 
+    property bool _tdpProbeDone: false
+    property bool _tdpAvailable: false
+
+    Process {
+        id: tdpProbeProc
+        running: true
+        command: ["sh", "-c", "[ -f \"$1\" ] || command -v ryzenadj >/dev/null 2>&1", "sh", powerMenu.tdpSimFile]
+        onExited: code => {
+            powerMenu._tdpProbeDone = true
+            powerMenu._tdpAvailable = (code === 0)
+            if (powerMenu._tdpAvailable && !tdpReadProc.running) {
+                tdpReadProc.running = true
+            }
+        }
+    }
+
     // TDP: leer (sim file con prioridad, fallback ryzenadj)
     Process {
         id: tdpReadProc
@@ -372,7 +388,7 @@ Item {
         id: tdpPollTimer
         interval: 5000
         repeat:   true
-        running:  powerMenu.visible && (powerMenu.Window.window ? powerMenu.Window.window.visible : false)
+        running:  powerMenu._tdpAvailable && powerMenu.visible && (powerMenu.Window.window ? powerMenu.Window.window.visible : false)
         onTriggered: {
             if (tdpReadProc.running)       return
             if (tdpWriteProc.running)      return
@@ -1152,6 +1168,8 @@ Item {
 
     Component.onDestruction: {
         tdpPollTimer.stop()
+        tdpWriteDebounce.stop()
+        if (tdpProbeProc.running) tdpProbeProc.running = false
         if (tdpReadProc.running)  tdpReadProc.running  = false
         if (tdpWriteProc.running) tdpWriteProc.running = false
     }

@@ -241,4 +241,8 @@ Singleton {
 
     function getBtDeviceIcon(device) { return DeviceIconResolver.getBtDeviceIcon(device); }
     function getUsbDeviceIcon(props) { return DeviceIconResolver.getUsbDeviceIcon(props); }
+
+    Component.onDestruction: {
+        pywalDebounceTimer.stop()
+    }
 }

@@ -94,6 +94,18 @@ Item {
         return a ? (OverviewState.clientsByAddr[a] || null) : null
     }
 
+    function resolveWorkspaceMonitor(wsId) {
+        if (OverviewState.workspaceMonitors[wsId]) return OverviewState.workspaceMonitors[wsId]
+        var wsVals = (Hyprland.workspaces && Hyprland.workspaces.values) ? Hyprland.workspaces.values : []
+        for (var i = 0; i < wsVals.length; i++) {
+            var w = wsVals[i]
+            if (w && w.id === wsId && w.monitor && w.monitor.name) {
+                return w.monitor.name
+            }
+        }
+        return root.currentMonitorName
+    }
+
     function resetDragging() {
         draggingFromWs = -1
         draggingTargetWs = -1
@@ -133,7 +145,7 @@ Item {
                 }
 
                 // Lookup del monitor específico de este workspace
-                readonly property string monitorName: OverviewState.workspaceMonitors[wsId] || root.currentMonitorName
+                readonly property string monitorName: root.resolveWorkspaceMonitor(wsId)
                 readonly property var monObj: HyprlandEvents.getMonitor(monitorName) || (root.targetScreen ? HyprlandEvents.getMonitor(root.targetScreen) : null) || Hyprland.focusedMonitor
                 
                 readonly property real monScale: (monObj && monObj.scale > 0) ? monObj.scale : 1.0
@@ -148,11 +160,15 @@ Item {
                 readonly property real monX: (monObj && monObj.x !== undefined) ? monObj.x : 0
                 readonly property real monY: (monObj && monObj.y !== undefined) ? monObj.y : 0
                 
-                readonly property real scale: monW > 0 ? (root.tileWidth / monW) : 1.0
+                readonly property real maxTileHeight: 220
+                readonly property real _rawScale: monW > 0 ? (root.tileWidth / monW) : 1.0
+                readonly property real scale: (monH > 0 && monH * _rawScale > maxTileHeight)
+                    ? (maxTileHeight / monH)
+                    : _rawScale
                 readonly property alias backplateRef: backplate
                 
                 width: root.tileWidth
-                height: monH * scale
+                height: Math.min(maxTileHeight, monH * scale)
 
                 // Backplate
                 WorkspaceTile {
@@ -202,7 +218,7 @@ Item {
 
                 readonly property var atArr: (fresh && fresh.at) ? fresh.at : [0, 0]
                 readonly property var szArr: (fresh && fresh.size) ? fresh.size : [0, 0]
-                readonly property bool shouldShowThumb: targetTile !== null && fresh !== null && szArr[0] > 0 && szArr[1] > 0
+                readonly property bool shouldShowThumb: targetTile !== null && fresh !== null && fresh.mapped !== false && fresh.hidden !== true && szArr[0] > 0 && szArr[1] > 0
 
                 readonly property bool canRefresh: tileClipWrapper.visible && thumb.canRefresh
                 readonly property alias isPriorityThumb: thumb.isPriorityThumb

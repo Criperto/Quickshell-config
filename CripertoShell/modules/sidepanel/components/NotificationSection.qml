@@ -186,7 +186,7 @@ ColumnLayout {
                 sourceSize: Qt.size(18, 18)
                 transformOrigin: Item.Top
                 rotation: notifBellSwing.swingAngle
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: (NotificationStore.doNotDisturb || isRecordingMuted) ? Theme.muted : Theme.text
@@ -399,7 +399,7 @@ ColumnLayout {
                 source: Theme.iconsPath + (isRecordingMuted ? "notifications-off.svg" : "notifications.svg")
                 sourceSize: Qt.size(28, 28)
                 opacity: 0.22
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: Theme.text
@@ -937,7 +937,7 @@ ColumnLayout {
                                         source: Theme.iconsPath + "notifications.svg"
                                         sourceSize: Qt.size(13, 13)
                                         opacity: groupFooterHov.containsMouse ? 0.9 : 0.6
-                                        layer.enabled: true
+                                        layer.enabled: visible
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
                                             colorizationColor: notifSection.accentTextColor
@@ -967,7 +967,7 @@ ColumnLayout {
                                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                             NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                                         }
-                                        layer.enabled: true
+                                        layer.enabled: visible
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
                                             colorizationColor: notifSection.accentTextColor
@@ -1236,7 +1236,7 @@ ColumnLayout {
                                             source: Theme.iconsPath + "chevron-down.svg"
                                             sourceSize: Qt.size(12, 12)
                                             rotation: 180
-                                            layer.enabled: true
+                                            layer.enabled: visible
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
                                                 colorizationColor: Theme.muted

@@ -19,8 +19,8 @@ Item {
     property bool windowVisible: true
 
     readonly property real _headerSpacings: headerRow.spacing * 2
-    readonly property real _tabsWidth: Math.min(440, Math.max(300, maxWidth - titleRow.implicitWidth - _headerSpacings - 8))
-    readonly property real _minWidth: Math.max(640, Math.ceil(titleRow.implicitWidth + _tabsWidth + _headerSpacings + 8))
+    readonly property real _tabsWidth: Math.min(maxWidth, Math.min(440, Math.max(160, maxWidth - titleRow.implicitWidth - _headerSpacings - 8)))
+    readonly property real _minWidth: Math.min(maxWidth, Math.max(320, Math.ceil(titleRow.implicitWidth + _tabsWidth + _headerSpacings + 8)))
     readonly property real _desiredWidth: {
         var tab = SharePickerState.activeTab
         if (tab === "screens") {
@@ -575,7 +575,7 @@ Item {
                                         anchors.centerIn: parent
                                         width: Math.max(24, Math.min(48, Math.round(parent.height * 0.48)))
                                         height: width
-                                        renderScale: 2.0
+                                        renderScale: 1.0
                                         appClass: winCard.modelData.windowClass
                                         visible: windowsScroll.visible && !winPreview.hasContent
                                     }
@@ -615,7 +615,7 @@ Item {
                                         Layout.preferredHeight: 16
                                         width: 16
                                         height: 16
-                                        renderScale: 2.0
+                                        renderScale: 1.0
                                         appClass: winCard.modelData.windowClass
                                         visible: windowsScroll.visible
                                     }

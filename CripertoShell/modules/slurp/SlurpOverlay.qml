@@ -61,8 +61,10 @@ Item {
     Process {
         id: activeWinProc
         property string targetMon: ""
+        property bool _emitted: false
         command: ["hyprctl", "activewindow", "-j"]
         running: false
+        onStarted: _emitted = false
         stdout: StdioCollector {
             onStreamFinished: {
                 if (root._destroyed) return;
@@ -76,11 +78,21 @@ Item {
                         var h = data.size[1];
                         if (w > 0 && h > 0) {
                             emitted = true;
+                            activeWinProc._emitted = true;
                             root.selectionFinished("WIN:" + (activeWinProc.targetMon || "") + " " + x + "," + y + " " + w + "x" + h);
                         }
                     }
                 } catch (e) {}
-                if (!emitted) root.cancelled();
+                if (!emitted) {
+                    activeWinProc._emitted = true;
+                    root.cancelled();
+                }
+            }
+        }
+        onExited: {
+            if (!root._destroyed && !activeWinProc._emitted) {
+                activeWinProc._emitted = true;
+                root.cancelled();
             }
         }
     }
@@ -222,6 +234,7 @@ Item {
                     ShaderEffectSource {
                         id: brightScreenshot
                         anchors.fill: parent
+                        live: selectionCutout.visible
                         sourceItem: screenshotBuffer
                         sourceRect: Qt.rect(selectionCutout.x, selectionCutout.y, selectionCutout.width, selectionCutout.height)
                     }
@@ -504,6 +517,7 @@ Item {
                     ShaderEffectSource {
                         id: zoomSource
                         anchors.fill: parent
+                        live: magnifier.visible
                         sourceItem: screenshotBuffer
                         sourceRect: Qt.rect(mouseArea.mouseX - 15, mouseArea.mouseY - 15, 30, 30)
                     }
@@ -585,6 +599,12 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    Component.onCompleted: {
+        if (!Quickshell.screens || Quickshell.screens.length === 0) {
+            root.cancel();
         }
     }
 

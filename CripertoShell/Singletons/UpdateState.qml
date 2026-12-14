@@ -441,6 +441,8 @@ Singleton {
         ]);
     }
 
+    property bool _destroyed: false
+
     Timer {
         id: startupDelayTimer
         property int waitCount: 0
@@ -463,21 +465,24 @@ Singleton {
         id: checkProc
         property string collectedOut: ""
         property string collectedErr: ""
+        property bool _exited: false
+        property bool _outDone: false
+        property bool _errDone: false
+        property int _exitCode: 0
         running: false
-        stdout: StdioCollector {
-            onStreamFinished: checkProc.collectedOut = text || ""
-        }
-        stderr: StdioCollector {
-            onStreamFinished: checkProc.collectedErr = text || ""
-        }
-        onExited: (exitCode, exitStatus) => {
+        function _tryFinish() {
+            if (root._destroyed || !_exited || !_outDone || !_errDone) return;
+            var exitCode = _exitCode;
+            var out = (collectedOut || "").trim();
+            var err = (collectedErr || "").trim();
+            collectedOut = "";
+            collectedErr = "";
             var isStartup = root._pendingStartupNotify;
             root._pendingStartupNotify = false;
             root._assign("checking", false);
-            var out = (checkProc.collectedOut || "").trim();
             if (exitCode !== 0 && out.indexOf("{") === -1) {
                 if (!isStartup) {
-                    var errDetail = (checkProc.collectedErr || "").trim().split("\n")[0] || "";
+                    var errDetail = err.split("\n")[0] || "";
                     var msg = I18n.t("config.updates.error_exec", "Update check failed (code {code}).").replace("{code}", String(exitCode));
                     root._assign("lastError", errDetail ? (msg + " (" + errDetail + ")") : msg);
                 }
@@ -485,27 +490,76 @@ Singleton {
             }
             if (out === "") {
                 if (!isStartup) {
-                    var errEmpty = (checkProc.collectedErr || "").trim().split("\n")[0] || "";
+                    var errEmpty = err.split("\n")[0] || "";
                     root._assign("lastError", errEmpty || I18n.t("config.updates.error_empty", "Empty response while checking updates."));
                 }
                 return;
             }
             root._applyCheckPayload(out, isStartup);
         }
+        onStarted: {
+            collectedOut = "";
+            collectedErr = "";
+            _exited = false;
+            _outDone = false;
+            _errDone = false;
+            _exitCode = 0;
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                checkProc.collectedOut = text || "";
+                checkProc._outDone = true;
+                checkProc._tryFinish();
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                checkProc.collectedErr = text || "";
+                checkProc._errDone = true;
+                checkProc._tryFinish();
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            checkProc._exitCode = exitCode;
+            checkProc._exited = true;
+            checkProc._tryFinish();
+        }
     }
 
     Process {
         id: branchesProc
         property string collectedOut: ""
+        property bool _exited: false
+        property bool _outDone: false
+        property int _exitCode: 0
         running: false
-        stdout: StdioCollector {
-            onStreamFinished: branchesProc.collectedOut = text || ""
-        }
-        onExited: (exitCode, exitStatus) => {
+        function _tryFinish() {
+            if (root._destroyed || !_exited || !_outDone) return;
+            var exitCode = _exitCode;
+            var out = collectedOut;
+            collectedOut = "";
             root._assign("loadingBranches", false);
             if (exitCode === 0) {
-                root._applyBranchesPayload(branchesProc.collectedOut);
+                root._applyBranchesPayload(out);
             }
+        }
+        onStarted: {
+            collectedOut = "";
+            _exited = false;
+            _outDone = false;
+            _exitCode = 0;
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                branchesProc.collectedOut = text || "";
+                branchesProc._outDone = true;
+                branchesProc._tryFinish();
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            branchesProc._exitCode = exitCode;
+            branchesProc._exited = true;
+            branchesProc._tryFinish();
         }
     }
 
@@ -530,6 +584,7 @@ Singleton {
     }
 
     Component.onDestruction: {
+        _destroyed = true;
         startupDelayTimer.stop();
         if (checkProc.running) checkProc.running = false;
         if (branchesProc.running) branchesProc.running = false;

@@ -137,7 +137,7 @@ Item {
                         width: 11; height: 11
                         source: Theme.iconsPath + "check-box.svg"
                         sourceSize: Qt.size(11, 11)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: Theme.color3
@@ -180,7 +180,7 @@ Item {
                         width: 11; height: 11
                         source: Theme.iconsPath + "recent.svg"
                         sourceSize: Qt.size(11, 11)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: Theme.accent
@@ -216,7 +216,7 @@ Item {
                         : thumbImg.status === Image.Error
                           ? Theme.iconsPath + "error.svg"
                           : Theme.iconsPath + "image.svg"
-                    layer.enabled: true
+                    layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: Theme.muted
@@ -224,7 +224,7 @@ Item {
 
                     SequentialAnimation {
                         id: hourglassAnim
-                        running: thumbImg.status === Image.Loading && !cardRoot.isCarouselMoving && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        running: thumbImg.status === Image.Loading && !cardRoot.isCarouselMoving && (Window.window ? Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         loops: Animation.Infinite
 
                         NumberAnimation {
@@ -295,17 +295,17 @@ Item {
                         anchors.fill: parent
                         source: Theme.iconsPath + "refresh.svg"
                         sourceSize: Qt.size(14, 14)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: Theme.color0
+                            colorizationColor: cardRoot.isCurrent ? Theme.textOn(cardRoot.highlightColor) : Theme.text
                         }
                     }
 
                     NumberAnimation on rotation {
                         from: 0; to: 360; duration: 900
                         loops: Animation.Infinite
-                        running: cardRoot.isApplying && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        running: cardRoot.isApplying && (Window.window ? Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         easing.type: Easing.Linear
                     }
                 }
@@ -313,7 +313,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: cardRoot.isApplying ? I18n.t("wallpaper.applying", "Aplicando...") : cardRoot.fileName
-                    color: cardRoot.isCurrent ? Theme.color0 : Theme.text
+                    color: cardRoot.isCurrent ? Theme.textOn(cardRoot.highlightColor) : Theme.text
                     font {
                         pixelSize: 11
                         family: Theme.fontFamily

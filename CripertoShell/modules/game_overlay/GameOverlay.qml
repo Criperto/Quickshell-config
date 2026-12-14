@@ -763,6 +763,7 @@ PanelWindow {
 
     Component.onDestruction: {
         focusHandoffTimer.stop()
+        dropSnap.stop()
         if (saveProc.running) saveProc.running = false
     }
 }

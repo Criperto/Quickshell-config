@@ -263,19 +263,19 @@ Scope {
                 Behavior on width {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && stage.animOpen && stage._sizeAnimReady
                     SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 1.00
+                        spring: 8.5
+                        damping: 0.90
+                        mass: 0.45
+                        epsilon: 0.25
                     }
                 }
                 Behavior on height {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && stage.animOpen && stage._sizeAnimReady
                     SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 1.00
+                        spring: 8.5
+                        damping: 0.90
+                        mass: 0.45
+                        epsilon: 0.25
                     }
                 }
 
@@ -347,19 +347,19 @@ Scope {
                 Behavior on scale {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
+                        spring: 8.5
+                        damping: 0.90
+                        mass: 0.45
                         epsilon: 0.005
                     }
                 }
                 Behavior on y {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 1.00
+                        spring: 8.5
+                        damping: 0.90
+                        mass: 0.45
+                        epsilon: 0.25
                     }
                 }
 
@@ -495,10 +495,6 @@ Scope {
                 border.color: Theme.borderDefault
                 border.width: 1
 
-                Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                }
                 Behavior on width {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic }

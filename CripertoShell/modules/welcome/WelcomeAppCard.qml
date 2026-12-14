@@ -100,7 +100,7 @@ Rectangle {
                 source: Theme.iconsPath + card.fallbackIconName
                 smooth: true
                 visible: !card.installing && !iconImg.visible
-                layer.enabled: visible && !GamemodeService.gamemodeActive
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: card.selected ? Theme.accent : Theme.muted
@@ -116,7 +116,7 @@ Rectangle {
                 source: Theme.iconsPath + "loading.svg"
                 smooth: true
                 visible: card.installing
-                layer.enabled: visible && !GamemodeService.gamemodeActive
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: Theme.accent
@@ -129,7 +129,7 @@ Rectangle {
                     to: 360
                     duration: 900
                     loops: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? Animation.Infinite : 1
-                    running: card.installing && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    running: card.installing && (Window.window ? Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     onStopped: spinImg.rotation = 0
                 }
             }

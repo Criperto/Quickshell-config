@@ -111,40 +111,40 @@ Rectangle {
     Behavior on x {
         enabled: root.visible && root._animEnabled
         SpringAnimation {
-            spring: 10.0
-            damping: 0.65
-            mass: 1.00
-            epsilon: 0.50
+            spring: 8.5
+            damping: 0.90
+            mass: 0.45
+            epsilon: 0.25
         }
     }
 
     Behavior on y {
         enabled: root.visible && root._animEnabled
         SpringAnimation {
-            spring: 10.0
-            damping: 0.65
-            mass: 1.00
-            epsilon: 0.50
+            spring: 8.5
+            damping: 0.90
+            mass: 0.45
+            epsilon: 0.25
         }
     }
 
     Behavior on width {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 10.0
-            damping: 0.65
-            mass: 1.00
-            epsilon: 0.50
+            spring: 8.5
+            damping: 0.90
+            mass: 0.45
+            epsilon: 0.25
         }
     }
 
     Behavior on height {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 10.0
-            damping: 0.65
-            mass: 1.00
-            epsilon: 0.50
+            spring: 8.5
+            damping: 0.90
+            mass: 0.45
+            epsilon: 0.25
         }
     }
 
@@ -203,13 +203,13 @@ Rectangle {
             Image {
                 id: previewImg
                 anchors.fill: parent
-                source: (root.mode === "image" && root.imageSource !== "") ? root.imageSource : ""
+                source: ((root.visible || root._shouldShow) && root.mode === "image" && root.imageSource !== "") ? root.imageSource : ""
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
                 mipmap: true
                 asynchronous: true
                 cache: false
-                sourceSize: Qt.size(Math.max(64, Math.round(root.previewWidth - 20)), Math.max(64, Math.round(root.previewHeight - 20)))
+                sourceSize: Qt.size(Math.max(64, Math.round(root._clampedW - 20)), Math.max(64, Math.round(root._clampedH - 20)))
             }
         }
     }

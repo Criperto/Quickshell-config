@@ -24,7 +24,7 @@ ShellRoot {
     FileView {
         id: payloadReader
         path: root.payloadFile
-        preload: true
+        preload: root.payloadFile !== ""
         watchChanges: false
         printErrors: false
         onLoaded: {
@@ -37,6 +37,14 @@ ShellRoot {
             SharePickerState.openFromPayload(payload)
         }
         onLoadFailed: {
+            OverviewState.refreshClients()
+            SharePickerState.openFromPayload({})
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.payloadFile === "") {
+            OverviewState.refreshClients()
             SharePickerState.openFromPayload({})
         }
     }

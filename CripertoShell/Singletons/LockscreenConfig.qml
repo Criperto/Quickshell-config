@@ -171,34 +171,33 @@ Singleton {
     }
 
     property bool _seedRanOnce: false
+    property bool _destroyed: false
 
     Process {
         id: seedPresetsProc
         command: ["bash", root.seedScriptPath, root.shellRoot, root.configDir]
         running: false
-        onRunningChanged: {
-            if (!running) {
-                root._seedRanOnce = true
-                listPresetsProc.tempPresets = []
-                listPresetsProc.running = false
-                listPresetsProc.running = true
-            }
+        onExited: {
+            if (root._destroyed) return
+            root._seedRanOnce = true
+            listPresetsProc.tempPresets = []
+            listPresetsProc.running = false
+            listPresetsProc.running = true
         }
     }
 
     Process {
         id: listPresetsProc
         property var tempPresets: []
-        command: ["find", root.presetsDir, "-maxdepth", "1", "-name", "*.json", "!", "-name", "active.json", "!", "-name", "default.json", "!", "-name", "default_liquidglass.json", "!", "-name", "default_classic.json", "-printf", "%f\n"]
+        command: ["sh", "-c", "mkdir -p \"$1\" && exec find \"$1\" -maxdepth 1 -name '*.json' ! -name 'active.json' ! -name 'default.json' ! -name 'default_liquidglass.json' ! -name 'default_classic.json' -printf '%f\\n'", "sh", root.presetsDir]
         running: false
-        onRunningChanged: {
-            if (!running) {
-                var list = listPresetsProc.tempPresets.slice().sort()
-                root.availablePresets = list
-                listPresetsProc.tempPresets = []
-                if (list.length > 0 && (!root.activePreset || (!root.isBuiltinPreset(root.activePreset) && list.indexOf(root.activePreset) === -1))) {
-                    root.applyPreset(list[0])
-                }
+        onExited: {
+            if (root._destroyed) return
+            var list = listPresetsProc.tempPresets.slice().sort()
+            root.availablePresets = list
+            listPresetsProc.tempPresets = []
+            if (list.length > 0 && (!root.activePreset || (!root.isBuiltinPreset(root.activePreset) && list.indexOf(root.activePreset) === -1))) {
+                root.applyPreset(list[0])
             }
         }
         stdout: SplitParser {
@@ -219,10 +218,11 @@ Singleton {
         command: ["test", "-f", root.presetsDir + "/" + presetToCheck + ".json"]
         running: false
         onExited: code => {
+            if (root._destroyed) return
             var pName = checkPresetExistsProc.presetToCheck
             if (!PresetSanitizer.isValidPresetName(pName)) return
             var target = (!root.isBuiltinPreset(pName) && code === 0) ? (pName + ".json") : (root.fallbackPresetsDir + "/" + pName + ".json")
-            applyPresetProc.command = ["ln", "-sf", "--", target, root.presetsDir + "/active.json"]
+            applyPresetProc.command = ["sh", "-c", "mkdir -p \"$1\" && exec ln -sf -- \"$2\" \"$1/active.json\"", "sh", root.presetsDir, target]
             applyPresetProc.running = false
             applyPresetProc.running = true
         }
@@ -230,10 +230,11 @@ Singleton {
 
     Process {
         id: applyPresetProc
-        command: ["ln", "-sf", "--", "default.json", root.presetsDir + "/active.json"]
+        command: ["sh", "-c", "mkdir -p \"$1\" && exec ln -sf -- \"$2\" \"$1/active.json\"", "sh", root.presetsDir, "default.json"]
         running: false
-        onRunningChanged: {
-            if (!running) root.refreshPresets()
+        onExited: {
+            if (root._destroyed) return
+            root.refreshPresets()
         }
     }
 
@@ -242,13 +243,25 @@ Singleton {
         property string targetFile: ""
         command: ["rm", "-f", "--", targetFile]
         running: false
-        onRunningChanged: {
-            if (!running) root.refreshPresets()
+        onExited: {
+            if (root._destroyed) return
+            root.refreshPresets()
+        }
+    }
+
+    Process {
+        id: mkdirCloneDirProc
+        property string templatePath: ""
+        command: ["mkdir", "-p", root.presetsDir]
+        running: false
+        onExited: {
+            if (root._destroyed || mkdirCloneDirProc.templatePath === "") return
+            builtinCloneReader.path = mkdirCloneDirProc.templatePath
+            builtinCloneReader.reload()
         }
     }
 
     function refreshPresets() {
-        Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
         if (!root._seedRanOnce) {
             seedPresetsProc.running = false
             seedPresetsProc.running = true
@@ -264,7 +277,6 @@ Singleton {
             console.warn("[LockscreenConfig] Nombre de preset rechazado en applyPreset:", name)
             return
         }
-        Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
         checkPresetExistsProc.presetToCheck = name
         checkPresetExistsProc.running = false
         checkPresetExistsProc.running = true
@@ -358,11 +370,11 @@ Singleton {
     function cloneBuiltinPreset(templateName, applyAfterClone) {
         if (!root.isBuiltinPreset(templateName)) return ""
         var targetName = suggestCloneName(templateName, root.availablePresets)
-        Quickshell.execDetached(["mkdir", "-p", root.presetsDir])
         root._pendingCloneTarget = targetName
         root._pendingCloneApply = (applyAfterClone !== false)
-        builtinCloneReader.path = root.fallbackPresetsDir + "/" + templateName + ".json"
-        builtinCloneReader.reload()
+        mkdirCloneDirProc.templatePath = root.fallbackPresetsDir + "/" + templateName + ".json"
+        mkdirCloneDirProc.running = false
+        mkdirCloneDirProc.running = true
         return targetName
     }
 
@@ -371,10 +383,12 @@ Singleton {
     }
 
     Component.onDestruction: {
+        _destroyed = true
         seedPresetsProc.running = false
         listPresetsProc.running = false
         checkPresetExistsProc.running = false
         applyPresetProc.running = false
         deletePresetProc.running = false
+        mkdirCloneDirProc.running = false
     }
 }

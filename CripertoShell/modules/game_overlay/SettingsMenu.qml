@@ -152,24 +152,16 @@ Item {
     }
 
     // Escribe side.conf con el nuevo lado.
-    // El comando se asigna imperativamente desde _writeSide() para evitar
-    // race conditions del binding declarativo (el valor podía quedar
-    // desfasado al re-evaluarse antes de running=true).
-    Process {
-        id: writeSideProc
-        running: false
-    }
-
     function _writeSide(side) {
-        var cmd = "FILE='" + settingsMenu.sideFilePath + "'; " +
+        var script =
+            "FILE=\"$1\"; SIDE=\"$2\"; " +
             "mkdir -p \"$(dirname \"$FILE\")\"; " +
             "if [ -f \"$FILE\" ]; then " +
-            "  sed -i 's/^side[[:space:]]*=.*/side = " + side + "/' \"$FILE\"; " +
+            "  sed -i \"s/^side[[:space:]]*=.*/side = $SIDE/\" \"$FILE\"; " +
             "else " +
-            "  printf '# Game Overlay config\\nside = " + side + "\\n' > \"$FILE\"; " +
+            "  printf '# Game Overlay config\\nside = %s\\n' \"$SIDE\" > \"$FILE\"; " +
             "fi"
-        writeSideProc.command = ["bash", "-c", cmd]
-        writeSideProc.running = true
+        Quickshell.execDetached(["bash", "-c", script, "bash", settingsMenu.sideFilePath, String(side)])
     }
 
     function _toggleSide() {
@@ -387,6 +379,5 @@ Item {
     Component.onDestruction: {
         if (sunsetApplyProc.running)   sunsetApplyProc.running   = false
         if (sunsetRecoverProc.running) sunsetRecoverProc.running = false
-        if (writeSideProc.running)     writeSideProc.running     = false
     }
 }

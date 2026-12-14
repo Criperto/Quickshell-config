@@ -25,7 +25,7 @@ Scope {
 
     Connections {
         target: HyprlandEvents
-        enabled: BarStyleConfig.autoHide
+        enabled: BarStyleConfig.autoHide && !GamemodeService.gamemodeActive
         function onWindowChanged() {
             if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
         }
@@ -35,7 +35,7 @@ Scope {
     Timer {
         interval: 1000
         repeat: true
-        running: BarStyleConfig.autoHide && root._hasAnyFloatingWindow
+        running: BarStyleConfig.autoHide && root._hasAnyFloatingWindow && !GamemodeService.gamemodeActive
         onTriggered: {
             if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
         }
@@ -164,33 +164,31 @@ Scope {
     }
 
     // Ventana Modular del Punto de Privacidad
-    property bool _privacyActive: PrivacyState.iconCount > 0
+    readonly property bool _shouldShowPrivacyDot: BarStyleConfig.privacyDot && PrivacyState.iconCount > 0 && (!screenScope._barShown || screenScope._hasFullscreenWindow)
+    property bool _privacyActive: _shouldShowPrivacyDot
 
     Timer {
         id: privacyLingerTimer
         interval: 350
         repeat: false
         onTriggered: {
-            if (PrivacyState.iconCount === 0) {
+            if (!screenScope._shouldShowPrivacyDot) {
                 screenScope._privacyActive = false
             }
         }
     }
 
-    Connections {
-        target: PrivacyState
-        function onIconCountChanged() {
-            if (PrivacyState.iconCount > 0) {
-                privacyLingerTimer.stop()
-                screenScope._privacyActive = true
-            } else if (screenScope._privacyActive) {
-                privacyLingerTimer.restart()
-            }
+    on_ShouldShowPrivacyDotChanged: {
+        if (_shouldShowPrivacyDot) {
+            privacyLingerTimer.stop()
+            _privacyActive = true
+        } else if (_privacyActive) {
+            privacyLingerTimer.restart()
         }
     }
 
     LazyLoader {
-        active: BarStyleConfig.privacyDot && screenScope._privacyActive
+        active: screenScope._privacyActive
         PrivacyDotWindow {
             screenScopeData: screenScope.modelData
             barShown: screenScope._barShown
@@ -472,6 +470,7 @@ PanelWindow {
         z: -1
         bgColor: mainBar.computedBgColor
         curveR: mainBar.barCurveR
+        barPosition: mainBar._myPosition
     }
 
     // FONDO FLOTANTE (solo en modo floating)
@@ -481,8 +480,8 @@ PanelWindow {
         anchors.fill: parent
         anchors.leftMargin: BarStyleConfig.effectiveFloatingMargin * 1.5
         anchors.rightMargin: BarStyleConfig.effectiveFloatingMargin * 1.5
-        anchors.topMargin: BarStyleConfig.barPosition === "bottom" ? 0 : BarStyleConfig.effectiveFloatingMargin
-        anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? BarStyleConfig.effectiveFloatingMargin : 0
+        anchors.topMargin: mainBar._myPosition === "bottom" ? 0 : BarStyleConfig.effectiveFloatingMargin
+        anchors.bottomMargin: mainBar._myPosition === "bottom" ? BarStyleConfig.effectiveFloatingMargin : 0
         radius: BarStyleConfig.effectiveFloatingRadius
         color: mainBar.computedBgColor
         border.width: 1
@@ -500,8 +499,8 @@ PanelWindow {
         anchors.left:                 parent.left
         anchors.verticalCenter:       parent.verticalCenter
         anchors.verticalCenterOffset: BarStyleConfig.effectiveBarStyle === "bar-curved"
-            ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : (BarStyleConfig.effectiveBarStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
+            ? (mainBar._myPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
+            : (BarStyleConfig.effectiveBarStyle === "floating" ? (mainBar._myPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
         anchors.leftMargin:           mainBar.barSideMargin
         spacing:                      3
 
@@ -537,7 +536,7 @@ PanelWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape:  Qt.PointingHandCursor
-                onClicked: Quickshell.execDetached(["bash", Theme.homeDir + "/.config/quickshell/CripertoShell/scripts/runtime/general-menu.sh"])
+                onClicked: Quickshell.execDetached(["bash", ConfigIO.shellDir + "/scripts/runtime/general-menu.sh"])
             }
         }
 
@@ -554,8 +553,8 @@ PanelWindow {
         anchors.right:                parent.right
         anchors.verticalCenter:       parent.verticalCenter
         anchors.verticalCenterOffset: BarStyleConfig.effectiveBarStyle === "bar-curved"
-            ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : (BarStyleConfig.effectiveBarStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
+            ? (mainBar._myPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
+            : (BarStyleConfig.effectiveBarStyle === "floating" ? (mainBar._myPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
         anchors.rightMargin:          mainBar.barSideMargin
         spacing:                      3
 
@@ -711,8 +710,8 @@ PanelWindow {
         screenScopeData: screenScope.modelData
         mainBarRef: mainBar
         anchors.verticalCenterOffset: BarStyleConfig.effectiveBarStyle === "bar-curved"
-            ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : (BarStyleConfig.effectiveBarStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
+            ? (mainBar._myPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
+            : (BarStyleConfig.effectiveBarStyle === "floating" ? (mainBar._myPosition === "bottom" ? -(BarStyleConfig.effectiveFloatingMargin / 2) : (BarStyleConfig.effectiveFloatingMargin / 2)) : 0)
     }
     }
 }

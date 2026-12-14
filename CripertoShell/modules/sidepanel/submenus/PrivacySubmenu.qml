@@ -195,7 +195,8 @@ Item {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    var auditPath = (Quickshell.env("HOME") || "") + "/.local/state/quickshell/privacy_audit.txt"
+                    var stateDir = Quickshell.env("XDG_STATE_HOME") || ((Quickshell.env("HOME") || "") + "/.local/state")
+                    var auditPath = stateDir + "/quickshell/privacy_audit.txt"
                     Quickshell.execDetached(["xdg-open", auditPath])
                 }
             }

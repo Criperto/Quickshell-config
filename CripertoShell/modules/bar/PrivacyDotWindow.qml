@@ -38,7 +38,11 @@ PanelWindow {
     WlrLayershell.margins.top:    BarStyleConfig.barPosition !== "bottom" ? 4 : 0
     WlrLayershell.margins.bottom: BarStyleConfig.barPosition === "bottom" ? 4 : 0
 
-    mask: Region {}
+    mask: Region { item: morphingDot }
+
+    Component.onDestruction: {
+        expansionTimer.stop()
+    }
 
     readonly property string activeSensorsKey: [
         PrivacyState.cameraActive,

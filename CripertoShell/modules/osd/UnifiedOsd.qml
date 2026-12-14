@@ -30,6 +30,10 @@ Scope {
         onTriggered: root.keepAlive = false
     }
 
+    Component.onDestruction: {
+        closeTimer.stop()
+    }
+
     readonly property bool isBarVisibleOnFocusedScreen: {
         var scr = root.resolveFocusedScreen();
         var name = (scr && scr.name) ? scr.name : "";
@@ -62,6 +66,7 @@ Scope {
         active: root.shouldShowFloatingOsd && (OsdManager.active !== "" || root.keepAlive)
 
         PanelWindow {
+            id: osdWin
             screen:                  root.resolveFocusedScreen()
             WlrLayershell.namespace: GeneralConfig.osdOpacity < 50 ? "qsf-unified_osd" : "qs-unified_osd"
             WlrLayershell.layer:     WlrLayer.Overlay
@@ -100,7 +105,7 @@ Scope {
                     return 200
                 }
 
-                width: targetContentWidth + 32
+                width: Math.min(targetContentWidth + 32, osdWin.screen ? Math.max(200, osdWin.screen.width - 32) : (targetContentWidth + 32))
 
                 color: Theme.elevatedSurface(Theme.surface, 0.10, -0.06, GeneralConfig.osdOpacity / 100)
 
@@ -119,7 +124,7 @@ Scope {
 
                 Item {
                     anchors.centerIn: parent
-                    width: osdCard.targetContentWidth
+                    width: Math.min(osdCard.targetContentWidth, Math.max(0, osdCard.width - 32))
                     height: parent.height
 
                     // 1. volumen
@@ -153,7 +158,7 @@ Scope {
 
                             Rectangle {
                                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                                implicitWidth: parent.width * OsdManager.volume
+                                implicitWidth: parent.width * Math.max(0.0, Math.min(1.0, OsdManager.volume))
                                 radius: parent.radius
                                 color: Theme.accent
                             }

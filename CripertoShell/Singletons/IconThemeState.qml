@@ -40,6 +40,7 @@ Singleton {
     property string _previewedAppTheme: ""
     property string _previewedCursorTheme: ""
     property bool busyResolving: false
+    property bool _destroyed: false
     property bool busyApplying: false
 
     // Lista de apps a previsualizar (tab 0).
@@ -217,8 +218,13 @@ Singleton {
 
     Process {
         id: resolveProc
+        onExited: {
+            if (root._destroyed) return
+            root.busyResolving = false
+        }
         stdout: StdioCollector {
             onStreamFinished: {
+                if (root._destroyed) return
                 var map = ({})
                 var lines = text.split("\n")
                 for (var i = 0; i < lines.length; i++) {
@@ -248,8 +254,13 @@ Singleton {
 
     Process {
         id: cursorResolveProc
+        onExited: {
+            if (root._destroyed) return
+            root.busyResolving = false
+        }
         stdout: StdioCollector {
             onStreamFinished: {
+                if (root._destroyed) return
                 var map = ({})
                 var lines = text.split("\n")
                 for (var i = 0; i < lines.length; i++) {
@@ -285,7 +296,8 @@ Singleton {
     Process {
         id: applyIconProc
         stdout: StdioCollector { onStreamFinished: {} }
-        onRunningChanged: if (!running) {
+        onExited: {
+            if (root._destroyed) return
             root.busyApplying = false
             readIconProc.running = false
             readIconProc.running = true
@@ -297,10 +309,14 @@ Singleton {
     Process {
         id: applyCursorProc
         stdout: StdioCollector { onStreamFinished: {} }
-        onRunningChanged: if (!running) { root.busyApplying = false }
+        onExited: {
+            if (root._destroyed) return
+            root.busyApplying = false
+        }
     }
 
     Component.onDestruction: {
+        _destroyed = true
         if (scanProc.running)          scanProc.running          = false
         if (readIconProc.running)      readIconProc.running      = false
         if (resolveProc.running)       resolveProc.running       = false

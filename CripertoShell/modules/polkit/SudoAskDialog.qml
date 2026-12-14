@@ -14,6 +14,7 @@ Item {
     property string fifoPath: ""
     property var requestQueue: []
     property bool _authVisible: false
+    property bool _submitting: false
 
     function processNextRequest() {
         if (requestQueue.length > 0) {
@@ -35,6 +36,8 @@ Item {
     }
 
     function closeWith(pass) {
+        if (_submitting) return;
+        _submitting = true;
         if (authShellLoader.item) {
             authShellLoader.item.stopFocusTimer();
         }
@@ -44,6 +47,7 @@ Item {
             fifoWriter.write(pass + "\n");
         } else {
             _authVisible = false;
+            _submitting = false;
         }
     }
 
@@ -58,7 +62,8 @@ Item {
             };
             requestQueue.push(newRequest);
             if (requestQueue.length === 1) {
-                processNextRequest();
+                _submitting = false;
+            processNextRequest();
             }
         }
 
@@ -72,6 +77,7 @@ Item {
         stdinEnabled: true
         onExited: {
             requestQueue.shift();
+            _submitting = false;
             processNextRequest();
         }
     }
@@ -101,7 +107,8 @@ Item {
 
             headerExtra: Rectangle {
                 visible: sudoRoot.currentUser !== ""
-                implicitWidth: userText.implicitWidth + 18
+                Layout.maximumWidth: 140
+                implicitWidth: Math.min(140, userText.implicitWidth + 18)
                 implicitHeight: 28
                 radius: Theme.radiusMd
                 color: Theme.tint(Theme.accent, 0.14)
@@ -109,6 +116,7 @@ Item {
                 Text {
                     id: userText
                     anchors.centerIn: parent
+                    width: Math.min(implicitWidth, 122)
                     text: sudoRoot.currentUser
                     color: Theme.readableOn(Theme.accent, Theme.surfaceCard, 4.5)
                     elide: Text.ElideRight

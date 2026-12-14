@@ -14,6 +14,11 @@ Rectangle {
     id: root
 
     readonly property alias sharedContextMenu: sharedContextMenu
+    property bool _destroyed: false
+    Component.onDestruction: {
+        root._destroyed = true
+        searchDebounceTimer.stop()
+    }
     property int cornerRadius: -1
     readonly property int effectiveRadius: {
         var maxR = Math.max(0, Math.floor(height / 2))
@@ -54,18 +59,9 @@ Rectangle {
 
     function focusInput() { input.forceActiveFocus() }
 
-    function focusFirstMatch() {
-        var q = OverviewState.searchQuery
-        if (q.trim().length === 0) return
-
-        // Si es un número puro, navegar directo al workspace
-        var wsNum = workspaceNumberFor(q)
-        if (wsNum !== -1) {
-            goToWorkspace(wsNum)
-            return
-        }
-
+    readonly property var _windowHaystacks: {
         var ts = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
+        var list = []
         for (var i = 0; i < ts.length; i++) {
             var t = ts[i]
             if (!t) continue
@@ -76,13 +72,45 @@ Rectangle {
                 : ((t.lastIpcObject && t.lastIpcObject["class"] !== undefined)
                     ? t.lastIpcObject["class"].toString()
                     : "")
-            var matchHay = OverviewState.windowSearchText(cls, t.title || "")
-            if (OverviewState.matchTokens(matchHay, q) && a) {
-                Hyprland.dispatch("hl.dsp.focus({window=\"address:" + a + "\"})")
+            list.push({
+                addr: a,
+                hay: OverviewState.windowSearchText(cls, t.title || "").toLowerCase()
+            })
+        }
+        return list
+    }
+
+    function focusFirstMatch() {
+        if (searchDebounceTimer.running) {
+            searchDebounceTimer.stop()
+            OverviewState.searchQuery = input.text
+        }
+        var q = OverviewState.searchQuery
+        if (q.trim().length === 0) return
+
+        // Si es un número puro, navegar directo al workspace
+        var wsNum = workspaceNumberFor(q)
+        if (wsNum !== -1) {
+            goToWorkspace(wsNum)
+            return
+        }
+
+        var hays = root._windowHaystacks
+        for (var i = 0; i < hays.length; i++) {
+            var entry = hays[i]
+            if (OverviewState.matchTokens(entry.hay, q) && entry.addr) {
+                Hyprland.dispatch("hl.dsp.focus({window=\"address:" + entry.addr + "\"})")
                 OverviewState.close()
                 return
             }
         }
+    }
+
+    Timer {
+        id: searchDebounceTimer
+        interval: 60
+        repeat: false
+        onTriggered: OverviewState.searchQuery = input.text
     }
 
     RowLayout {
@@ -129,16 +157,23 @@ Rectangle {
             focus: _canAutoFocus
 
             onTextChanged: {
-                OverviewState.searchQuery = text
-                // Actualizar hint de workspace
+                // Actualizar hint de workspace inmediatamente
                 wsHint.wsNum = root.workspaceNumberFor(text)
+                if (text === "") {
+                    searchDebounceTimer.stop()
+                    OverviewState.searchQuery = ""
+                } else {
+                    searchDebounceTimer.restart()
+                }
             }
             onAccepted: root.focusFirstMatch()
 
             Keys.onEscapePressed: OverviewState.close()
 
             Component.onCompleted: {
-                if (_canAutoFocus) Qt.callLater(forceActiveFocus)
+                if (_canAutoFocus) Qt.callLater(function() {
+                    if (!root._destroyed && input) input.forceActiveFocus()
+                })
             }
         }
 
@@ -186,7 +221,7 @@ Rectangle {
         function onVisibleChanged() {
             if (OverviewState.visible) {
                 input.text = ""
-                if (input._canAutoFocus) Qt.callLater(() => { if (input) input.forceActiveFocus() })
+                if (input._canAutoFocus) Qt.callLater(() => { if (!root._destroyed && input) input.forceActiveFocus() })
             } else if (sharedContextMenu.visible) {
                 sharedContextMenu.forceClose()
             }
@@ -196,7 +231,7 @@ Rectangle {
         target: TabCycle
         function onActiveChanged() {
             if (OverviewState.visible && !TabCycle.active && input._canAutoFocus) {
-                Qt.callLater(() => { if (input) input.forceActiveFocus() })
+                Qt.callLater(() => { if (!root._destroyed && input) input.forceActiveFocus() })
             }
         }
     }

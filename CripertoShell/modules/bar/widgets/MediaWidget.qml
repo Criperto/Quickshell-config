@@ -77,6 +77,11 @@ Item {
             animateDim: true
         }
 
+        readonly property bool _barVisible: root.visible && (Window.window ? Window.window.visible : true)
+        on_BarVisibleChanged: {
+            if (!_barVisible) trackChangeScrollTimer.stop()
+        }
+
         Timer {
             id: trackChangeScrollTimer
             interval: 7000
@@ -102,11 +107,11 @@ Item {
             color: Theme.text
             fontFamily: Theme.fontFamilyRounded
             pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
-            active: (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
+            active: mediaPill._barVisible && (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
             pauseDuration: 1500
             msPerPx: 14
             minDuration: 0
-            onTextChanged: trackChangeScrollTimer.restart()
+            onTextChanged: if (mediaPill._barVisible) trackChangeScrollTimer.restart()
         }
     }
 

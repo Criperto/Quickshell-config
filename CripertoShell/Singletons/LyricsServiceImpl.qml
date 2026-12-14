@@ -30,6 +30,7 @@ Item {
     property int    _retryCount: 0
     property var    _pendingFetch: null
     property string _pendingCacheJson: ""
+    property bool   _destroyed:  false
 
     // _sync(): decide si buscar letras
     function _sync() {
@@ -187,6 +188,7 @@ Item {
         xhr.open("GET", url)
         xhr.setRequestHeader("User-Agent", "quickshell-lyrics-service")
         xhr.onreadystatechange = function() {
+            if (impl._destroyed) return
             if (xhr.readyState !== XMLHttpRequest.DONE) return
             if (key !== impl._currentKey) return
 
@@ -369,6 +371,7 @@ Item {
         }
 
         onExited: (code, status) => {
+            if (impl._destroyed) return
             cacheWriter.stdinEnabled = true
             if (impl._pendingCacheJson !== "") {
                 cacheWriter.running = true
@@ -376,5 +379,16 @@ Item {
         }
 
         Component.onDestruction: running = false
+    }
+
+    Component.onDestruction: {
+        _destroyed = true
+        if (impl._xhr) {
+            try { impl._xhr.abort() } catch(e) {}
+            impl._xhr = null
+        }
+        retryTimer.stop()
+        if (cacheReader.running) cacheReader.running = false
+        if (cacheWriter.running) cacheWriter.running = false
     }
 }

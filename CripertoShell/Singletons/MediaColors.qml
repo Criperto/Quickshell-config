@@ -26,6 +26,7 @@ Singleton {
 
     property var _cache: ({})
     property var _cacheKeys: []
+    property bool _destroyed: false
 
     function _cacheSet(url, colorHex) {
         var next = Object.assign({}, root._cache);
@@ -41,6 +42,11 @@ Singleton {
     }
 
     function _scheduleExtraction() {
+        if (GamemodeService.gamemodeActive || root._destroyed) {
+            extractDebounce.stop();
+            extractProc.running = false;
+            return;
+        }
         var url = root.artUrl;
         if (!url) {
             extractDebounce.stop();
@@ -60,10 +66,18 @@ Singleton {
         extractDebounce.restart();
     }
 
+    Connections {
+        target: GamemodeService
+        function onGamemodeActiveChanged() {
+            root._scheduleExtraction();
+        }
+    }
+
     onArtUrlChanged: _scheduleExtraction()
 
     Component.onCompleted: _scheduleExtraction()
     Component.onDestruction: {
+        _destroyed = true;
         extractDebounce.stop();
         extractProc.running = false;
     }
@@ -90,6 +104,7 @@ Singleton {
 
         stdout: StdioCollector {
             onStreamFinished: {
+                if (root._destroyed || GamemodeService.gamemodeActive) return;
                 var url = extractProc.targetUrl;
                 if (!url || root.artUrl !== url) return;
                 var raw = (text || "").trim();

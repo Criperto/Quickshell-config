@@ -187,14 +187,16 @@ Scope {
                         readonly property real maxX: Math.max(root.sideMargin, parent.width - width - root.sideMargin)
                         readonly property real targetX: Math.max(minX, Math.min(maxX, shiftAsideForPanel ? shiftedX : baseX))
 
+                        readonly property real maxListHeight: Math.max(120, (screenScope.modelData ? screenScope.modelData.height : parent.height) - screenScope.verticalGap * 2)
+
                         width:       targetCardWidth
-                        height:      contentHeight
-                        clip:        false
+                        height:      Math.min(contentHeight, maxListHeight)
+                        clip:        contentHeight > maxListHeight
                         spacing:     0
                         model:       NotificationStore.osdModel
                         x:           targetX
                         y:           root.barAtBottom
-                            ? (parent.height - contentHeight - screenScope.verticalGap)
+                            ? (parent.height - height - screenScope.verticalGap)
                             : screenScope.verticalGap
                         interactive: false
 
@@ -435,8 +437,6 @@ Scope {
                                             badgedBoxSize: 30
                                             badgeSize: 16
                                             badgeRadius: 4
-                                            asynchronous: false
-                                            cache: true
                                             imageFillMode: Image.PreserveAspectFit
                                         }
 

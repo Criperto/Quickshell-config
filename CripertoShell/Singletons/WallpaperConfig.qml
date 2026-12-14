@@ -386,6 +386,8 @@ Singleton {
         }
     }
 
+    property bool _destroyed: false
+
     Process {
         id: validateRecentsProc
         property var targetRecents: []
@@ -398,12 +400,10 @@ Singleton {
                 if (p !== "") validateRecentsProc.validRecents.push(p);
             }
         }
-        onRunningChanged: {
-            if (running) {
-                validRecents = [];
-            } else {
-                root._runFindProc(validRecents);
-            }
+        onStarted: validRecents = []
+        onExited: {
+            if (root._destroyed) return;
+            root._runFindProc(validRecents);
         }
     }
 
@@ -454,11 +454,10 @@ Singleton {
                 if (p !== "") findProc.collectedFiles.push(p);
             }
         }
-        onRunningChanged: {
-            if (running) {
-                collectedFiles = [];
-            } else {
-                var rec = validRecents || [];
+        onStarted: collectedFiles = []
+        onExited: {
+            if (root._destroyed) return;
+            var rec = validRecents || [];
                 var recMap = {};
                 for (var i = 0; i < rec.length; i++) recMap[rec[i]] = true;
 
@@ -486,7 +485,6 @@ Singleton {
                 }
                 root.globalIndex = (foundIdx >= 0) ? foundIdx : 0;
                 root._updatePreview(true);
-            }
         }
     }
 
@@ -506,6 +504,7 @@ Singleton {
         }
         running: false
         onExited: exitCode => {
+            if (root._destroyed) return;
             root.isApplying = false;
             if (exitCode === 0) {
                 root.addToRecents(targetPath);
@@ -555,24 +554,33 @@ Singleton {
 
     Process {
         id: readMonitorCachesProc
+        property var _parsedWallpapers: ({})
         command: ["/bin/sh", "-c",
-            "cd \"${XDG_CACHE_HOME:-$HOME/.cache}/qs-wallpaper\" 2>/dev/null || { echo '{}'; exit 0; }; " +
+            "cd \"${XDG_CACHE_HOME:-$HOME/.cache}/qs-wallpaper\" 2>/dev/null || exit 0; " +
             "for f in current_*; do " +
             "  [ -f \"$f\" ] || continue; " +
             "  case \"$f\" in current_mask*|*alpha*|*lock*) continue;; esac; " +
             "  m=\"${f#current_}\"; " +
             "  p=$(tr -d '\\r' < \"$f\" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr -d '\\n'); " +
             "  [ -n \"$p\" ] && printf '%s\\t%s\\n' \"$m\" \"$p\"; " +
-            "done | jq -Rsc 'split(\"\\n\") | map(select(length>0) | split(\"\\t\")) | map({key: .[0], value: .[1]}) | from_entries'"]
+            "done"]
         running: false
+        onStarted: _parsedWallpapers = ({})
         stdout: SplitParser {
             onRead: line => {
-                try {
-                    var parsed = JSON.parse(line.trim());
-                    var merged = Object.assign({}, root.monitorWallpapers, parsed);
-                    root.monitorWallpapers = merged;
-                } catch (e) {}
+                var tabIdx = line.indexOf("\t");
+                if (tabIdx <= 0) return;
+                var mon = line.slice(0, tabIdx).trim();
+                var p = line.slice(tabIdx + 1).trim();
+                if (mon !== "" && p !== "") {
+                    readMonitorCachesProc._parsedWallpapers[mon] = p;
+                }
             }
+        }
+        onExited: {
+            if (root._destroyed) return;
+            var merged = Object.assign({}, root.monitorWallpapers, readMonitorCachesProc._parsedWallpapers);
+            root.monitorWallpapers = merged;
         }
     }
 
@@ -787,6 +795,7 @@ Singleton {
         command: ["/bin/sh", "-c", "true"]
         running: false
         onExited: function(exitCode) {
+            if (root._destroyed) return;
             if (exitCode !== 0) {
                 console.warn("[wallpaper] themeStyleProc exit=" + exitCode);
                 root._lastAppliedStyle = "";
@@ -808,6 +817,13 @@ Singleton {
     }
 
     Component.onDestruction: {
+        _destroyed = true;
+        deferredScanTimer.stop();
+        exitSequenceTimer.stop();
+        unloadTimer.stop();
+        previewDebounceTimer.stop();
+        fallbackExitTimer.stop();
+        styleDebounce.stop();
         if (validateRecentsProc.running) validateRecentsProc.running = false;
         if (findProc.running) findProc.running = false;
         if (applyWallpaperProc.running) applyWallpaperProc.running = false;

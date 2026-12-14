@@ -40,9 +40,9 @@ Item {
         id: blurEffectComp
         MultiEffect {
             autoPaddingEnabled: false
-            blurEnabled: true
+            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
             blur: root._clampedBlur
-            blurMax: 32
+            blurMax: Math.min(32, HyprlandConfig.quickshellBlurMax)
         }
     }
 

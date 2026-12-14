@@ -465,4 +465,8 @@ Singleton {
     }
 
     ConfigBinder { target: root; configName: "sidepanel" }
+
+    Component.onDestruction: {
+        initialHardwareCheckTimer.stop()
+    }
 }

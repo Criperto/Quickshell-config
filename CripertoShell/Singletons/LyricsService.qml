@@ -15,7 +15,9 @@ Singleton {
     // Configuración
     property bool enabled: false
 
-    readonly property string cachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm") + "/quickshell-lyrics-cache.json"
+    readonly property string cachePath: Quickshell.env("XDG_RUNTIME_DIR")
+        ? (Quickshell.env("XDG_RUNTIME_DIR") + "/quickshell-lyrics-cache.json")
+        : ("/dev/shm/quickshell-lyrics-cache-" + (Quickshell.env("USER") || "user") + ".json")
 
     // Estado público (consumers bindean acá)
     readonly property var impl: loader.item

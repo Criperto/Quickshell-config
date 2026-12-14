@@ -1,7 +1,6 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import Quickshell.Services.Mpris
 import QtQuick
 import CripertoShell 1.0
@@ -109,26 +108,15 @@ Singleton {
     }
 
     // ── Shared MPRIS helpers (position interpolation + DBus fallback) ────────
-    Process {
-        id: _mprisSetProc
-        running: false
-    }
-
-    Component.onDestruction: {
-        _mprisSetProc.running = false
-    }
-
     function _runDbusPlayerSet(player, propName, variantArg) {
         if (!player || !player.dbusName) return
-        _mprisSetProc.running = false
-        _mprisSetProc.command = [
+        Quickshell.execDetached([
             "gdbus", "call", "--session",
             "--dest", player.dbusName,
             "--object-path", "/org/mpris/MediaPlayer2",
             "--method", "org.freedesktop.DBus.Properties.Set",
             "org.mpris.MediaPlayer2.Player", propName, variantArg
-        ]
-        _mprisSetProc.running = true
+        ])
     }
 
     function dbusSetShuffle(player, val) {

@@ -168,29 +168,31 @@ Singleton {
 
     Process {
         id: testProc
+        property bool _exited: false
+        property bool _outDone: false
+        property bool _errDone: false
+        property int _exitCode: 0
         running: false
-        stdout: StdioCollector {
-            onStreamFinished: root._testStdout = text
-        }
-        stderr: StdioCollector {
-            onStreamFinished: root._testStderr = text
-        }
-        onExited: (exitCode, exitStatus) => {
-            if (root._destroyed) return;
+        function _tryFinish() {
+            if (root._destroyed || !_exited || !_outDone || !_errDone) return;
+            var exitCode = _exitCode;
+            var outBuf = root._testStdout;
+            var errOut = root._testStderr;
+            root._testStdout = "";
+            root._testStderr = "";
             var cb = (root._activeTestSeq === root._testSeq) ? root._testCallback : null;
             var mode = root._testEvalMode;
             root._testCallback = null;
             if (cb) {
-                var errOut = root._testStderr;
                 var parsed = (exitCode === 124)
                     ? { active: false, text: "", subtitle: "", icon: "", valid: false, error: I18n.t("config.sidepanel.script_timeout", "Timeout (8s)") }
-                    : QuickLogic.parseStatusOutput(mode, exitCode, root._testStdout);
+                    : QuickLogic.parseStatusOutput(mode, exitCode, outBuf);
                 if (exitCode === 124 && (!errOut || errOut.trim() === "")) {
                     errOut = I18n.t("config.sidepanel.script_timeout_detail", "El script superó el límite de 8 segundos.");
                 }
                 cb({
                     exitCode: exitCode,
-                    stdout: root._testStdout,
+                    stdout: outBuf,
                     stderr: errOut,
                     parsed: parsed
                 });
@@ -202,6 +204,33 @@ Singleton {
                     if (!root._destroyed) root._launchTestReq(nextReq);
                 });
             }
+        }
+        onStarted: {
+            root._testStdout = "";
+            root._testStderr = "";
+            _exited = false;
+            _outDone = false;
+            _errDone = false;
+            _exitCode = 0;
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root._testStdout = text || "";
+                testProc._outDone = true;
+                testProc._tryFinish();
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                root._testStderr = text || "";
+                testProc._errDone = true;
+                testProc._tryFinish();
+            }
+        }
+        onExited: (exitCode, exitStatus) => {
+            testProc._exitCode = exitCode;
+            testProc._exited = true;
+            testProc._tryFinish();
         }
     }
 
@@ -321,19 +350,22 @@ Singleton {
 
             Process {
                 id: statusProc
+                property bool _exited: false
+                property bool _outDone: false
+                property bool _errDone: false
+                property int _exitCode: 0
                 running: false
-                stdout: StdioCollector {
-                    onStreamFinished: runnerItem._stdoutBuf = text
-                }
-                stderr: StdioCollector {
-                    onStreamFinished: runnerItem._stderrBuf = text
-                }
-                onExited: (exitCode, exitStatus) => {
-                    if (root._destroyed) return;
+                function _tryFinish() {
+                    if (root._destroyed || !_exited || !_outDone || !_errDone) return;
+                    var exitCode = _exitCode;
+                    var outBuf = runnerItem._stdoutBuf;
+                    var errBuf = runnerItem._stderrBuf;
+                    runnerItem._stdoutBuf = "";
+                    runnerItem._stderrBuf = "";
                     var parsed = (exitCode === 124)
                         ? { active: false, text: "", subtitle: "", icon: "", valid: false, error: "statusCmd timeout (5s)" }
-                        : QuickLogic.parseStatusOutput(runnerItem.evalMode, exitCode, runnerItem._stdoutBuf);
-                    var errText = parsed.valid ? (runnerItem._stderrBuf || "").trim() : parsed.error;
+                        : QuickLogic.parseStatusOutput(runnerItem.evalMode, exitCode, outBuf);
+                    var errText = parsed.valid ? (errBuf || "").trim() : parsed.error;
                     if (!parsed.valid && errText !== "") {
                         console.warn("[CustomQuickButtonService]", runnerItem.btnId, errText);
                     }
@@ -347,6 +379,33 @@ Singleton {
                         lastError: errText,
                         lastUpdatedMs: Date.now()
                     });
+                }
+                onStarted: {
+                    runnerItem._stdoutBuf = "";
+                    runnerItem._stderrBuf = "";
+                    _exited = false;
+                    _outDone = false;
+                    _errDone = false;
+                    _exitCode = 0;
+                }
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        runnerItem._stdoutBuf = text || "";
+                        statusProc._outDone = true;
+                        statusProc._tryFinish();
+                    }
+                }
+                stderr: StdioCollector {
+                    onStreamFinished: {
+                        runnerItem._stderrBuf = text || "";
+                        statusProc._errDone = true;
+                        statusProc._tryFinish();
+                    }
+                }
+                onExited: (exitCode, exitStatus) => {
+                    statusProc._exitCode = exitCode;
+                    statusProc._exited = true;
+                    statusProc._tryFinish();
                 }
             }
         }

@@ -24,6 +24,12 @@ ListView {
     property real lastGlobalY: -1
     property bool mouseNavActive: false
     property int hoveredIndex: -1
+    property bool _destroyed: false
+
+    Component.onDestruction: {
+        root._destroyed = true
+        rapidScrollTimer.stop()
+    }
 
     onTargetIndexChanged: {
         if (targetIndex >= 0 && currentIndex !== targetIndex) {
@@ -155,7 +161,7 @@ ListView {
         if (count > 2 && Math.abs(currentIndex - _prevIndex) >= count - 1) {
             _isWrapJump = true
             ensureIndexVisible(currentIndex, true)
-            Qt.callLater(function() { _isWrapJump = false })
+            Qt.callLater(function() { if (!root._destroyed) _isWrapJump = false })
         } else {
             ensureIndexVisible(currentIndex, false)
         }
@@ -181,16 +187,16 @@ ListView {
         if (root.targetIndex >= 0 && root.targetIndex < root.count && root.currentIndex !== root.targetIndex) {
             root.currentIndex = root.targetIndex
         }
-        Qt.callLater(function() { _modelResetting = false })
+        Qt.callLater(function() { if (!root._destroyed) _modelResetting = false })
     }
 
     Behavior on contentY {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._modelResetting && !root._isWrapJump
         SpringAnimation {
-            spring: root._rapidScrolling ? 18.0 : 9.5
-            damping: root._rapidScrolling ? 0.85 : 0.70
-            mass: 0.65
-            epsilon: 0.50
+            spring: root._rapidScrolling ? 16.0 : 8.5
+            damping: 0.90
+            mass: 0.45
+            epsilon: 0.25
         }
     }
 

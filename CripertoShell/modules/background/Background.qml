@@ -1189,8 +1189,9 @@ Scope {
                     Item {
                         id: livePreviewLayer
                         anchors.fill: parent
-                        visible: bgScope.isSelectorFocusedScreen && WallpaperConfig.previewPath !== ""
-                        opacity: visible ? 1.0 : 0.0
+                        readonly property bool _shouldShow: bgScope.isSelectorFocusedScreen && WallpaperConfig.previewPath !== ""
+                        opacity: _shouldShow ? 1.0 : 0.0
+                        visible: opacity > 0.01
                         z: 20
 
                         Behavior on opacity {
@@ -1198,18 +1199,22 @@ Scope {
                             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                         }
 
-                        onVisibleChanged: {
-                            if (!visible) {
+                        on_ShouldShowChanged: {
+                            if (!_shouldShow) {
                                 previewResetTimer.restart()
+                            } else {
+                                previewResetTimer.stop()
                             }
                         }
+
+                        Component.onDestruction: previewResetTimer.stop()
 
                         Timer {
                             id: previewResetTimer
                             interval: 220
                             repeat: false
                             onTriggered: {
-                                if (!livePreviewLayer.visible) {
+                                if (!livePreviewLayer._shouldShow) {
                                     previewImgA.opacity = 0.0
                                     previewImgB.opacity = 0.0
                                     previewImgA.source = ""

@@ -8,7 +8,9 @@ Scope {
     id: root
 
     readonly property string sideFilePath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/game_overlay.conf"
-    readonly property string lastMenuCachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-gameoverlay-lastmenu.txt"
+    readonly property string lastMenuCachePath: Quickshell.env("XDG_RUNTIME_DIR")
+        ? (Quickshell.env("XDG_RUNTIME_DIR") + "/qs-gameoverlay-lastmenu.txt")
+        : ("/dev/shm/qs-gameoverlay-lastmenu-" + (Quickshell.env("USER") || "user") + ".txt")
 
     property string side: "left"
     property var savedOrder: []

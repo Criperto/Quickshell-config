@@ -21,6 +21,7 @@ Item {
     property var listBuffer: []
     property var savedConnections: ({
     })
+    property bool _destroyed: false
     readonly property var activeConnectedItem: sidePanelWifiModel.count > 0 && sidePanelWifiModel.get(0).inUse ? sidePanelWifiModel.get(0) : null
     readonly property bool isConnectedToWifi: activeConnectedItem !== null || WifiState.isConnected
     readonly property string activeSsid: activeConnectedItem ? activeConnectedItem.ssid : (WifiState.currentSsid !== "" ? WifiState.currentSsid : "")
@@ -115,6 +116,16 @@ Item {
 
     }
 
+    Component.onDestruction: {
+        _destroyed = true;
+        rescanDelayTimer.stop();
+        sidePanelWifiPollTimer.stop();
+        directConnectProc.running = false;
+        rescanProc.running = false;
+        savedProc.running = false;
+        listProc.running = false;
+    }
+
     ListModel {
         id: sidePanelWifiModel
     }
@@ -124,13 +135,13 @@ Item {
 
         command: ["/bin/sh", "-c", "echo"]
         running: false
-        Component.onDestruction: running = false
-        onRunningChanged: {
-            if (!running)
-                Qt.callLater(() => {
-                root.refreshList();
+        onExited: {
+            if (root._destroyed)
+                return;
+            Qt.callLater(() => {
+                if (!root._destroyed)
+                    root.refreshList();
             });
-
         }
     }
 
@@ -139,12 +150,11 @@ Item {
 
         command: ["env", "LC_ALL=C", "nmcli", "dev", "wifi", "rescan"]
         running: false
-        Component.onDestruction: running = false
-        onRunningChanged: {
-            if (running)
-                root.rescanning = true;
-            else
-                rescanDelayTimer.restart();
+        onStarted: root.rescanning = true
+        onExited: {
+            if (root._destroyed)
+                return;
+            rescanDelayTimer.restart();
         }
     }
 
@@ -154,6 +164,8 @@ Item {
         interval: 2000
         repeat: false
         onTriggered: {
+            if (root._destroyed)
+                return;
             root.rescanning = false;
             savedProc.running = false;
             savedProc.running = true;
@@ -165,11 +177,10 @@ Item {
 
         command: ["env", "LC_ALL=C", "nmcli", "-t", "-f", "NAME", "connection", "show"]
         running: false
-        Component.onDestruction: running = false
-        onRunningChanged: {
-            if (!running)
-                listProc.running = true;
-
+        onExited: {
+            if (root._destroyed)
+                return;
+            listProc.running = true;
         }
 
         stdout: SplitParser {
@@ -190,15 +201,16 @@ Item {
 
         command: ["env", "LC_ALL=C", "nmcli", "-t", "-e", "no", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "no"]
         running: false
-        Component.onDestruction: running = false
-        onRunningChanged: {
-            if (running) {
-                root.listBuffer = [];
-                root.listing = true;
-            } else {
+        onStarted: {
+            root.listBuffer = [];
+            root.listing = true;
+        }
+        onExited: (code) => {
+            root.listing = false;
+            if (root._destroyed)
+                return;
+            if (code === 0)
                 root.parseList();
-                root.listing = false;
-            }
         }
 
         stdout: SplitParser {
@@ -278,7 +290,7 @@ Item {
                         to: 360
                         duration: 700
                         loops: Animation.Infinite
-                        running: root.scanning && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        running: root.scanning && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         onStopped: sidePanelRescanIcon.rotation = 0
                     }
 

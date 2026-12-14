@@ -104,20 +104,19 @@ ShellRoot {
 
     Component.onDestruction: {
         closeAnimTimer.stop()
+        if (lockCheck.running) lockCheck.running = false
         if (!root._isDuplicateExit) {
             root.restoreDesktopState()
             Quickshell.execDetached(["rm", "-f", root.lockFile])
         }
     }
 
-    Variants {
-        model: Quickshell.screens
-        WelcomeOverlay {
-            targetScreenName: root.targetScreenName
-            showWindow: root.showWindow
-            closing: root.closing
-            testMode: root.testMode
-            onCloseRequested: root.requestClose()
-        }
+    WelcomeOverlay {
+        screen: HyprlandEvents.resolveFocusedScreen()
+        targetScreenName: root.targetScreenName
+        showWindow: root.showWindow
+        closing: root.closing
+        testMode: root.testMode
+        onCloseRequested: root.requestClose()
     }
 }

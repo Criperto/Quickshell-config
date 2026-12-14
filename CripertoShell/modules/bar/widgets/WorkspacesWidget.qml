@@ -298,7 +298,7 @@ Item {
                         Layout.preferredHeight: 16
                         source: Theme.iconsPath + "keyboard.svg"
                         sourceSize: Qt.size(16, 16)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: Theme.accent
@@ -329,7 +329,7 @@ Item {
                         Layout.preferredHeight: 16
                         source: Theme.iconsPath + "keyboard.svg"
                         sourceSize: Qt.size(16, 16)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: OsdManager.capsOn ? Theme.accent : Theme.text
@@ -361,7 +361,7 @@ Item {
                         Layout.preferredHeight: 16
                         source: OsdManager.btDeviceIcon
                         sourceSize: Qt.size(16, 16)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: OsdManager.btConnected ? Theme.accent : Theme.muted
@@ -380,7 +380,7 @@ Item {
                         Layout.preferredHeight: 16
                         source: Theme.iconsPath + (OsdManager.btConnected ? "bluetooth.svg" : "bluetooth-off.svg")
                         sourceSize: Qt.size(16, 16)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: OsdManager.btConnected ? Theme.accent : Theme.muted
@@ -405,7 +405,7 @@ Item {
                         Layout.preferredHeight: 16
                         source: OsdManager.usbDeviceIcon
                         sourceSize: Qt.size(16, 16)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: OsdManager.usbConnected ? Theme.accent : Theme.muted
@@ -424,7 +424,7 @@ Item {
                         Layout.preferredHeight: 16
                         source: Theme.iconsPath + (OsdManager.usbConnected ? "usb.svg" : "usb-off.svg")
                         sourceSize: Qt.size(16, 16)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1.0
                             colorizationColor: OsdManager.usbConnected ? Theme.accent : Theme.muted
@@ -616,7 +616,7 @@ Item {
                     ? OsdManager.volumeIconSource()
                     : (root.effectiveOsdType === "brightness" ? OsdManager.brightnessIconSource() : "")
                 sourceSize: Qt.size(18, 18)
-                layer.enabled: true
+                layer.enabled: visible
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: Theme.color9

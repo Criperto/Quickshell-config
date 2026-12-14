@@ -197,9 +197,9 @@ Item {
                     anchors.fill: parent
                     visible: false
                     source: sharedWallCropSource
-                    blurEnabled: true
+                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     blur: layerRoot.sharedBlurAmount
-                    blurMax: layerRoot.sharedBlurMax
+                    blurMax: Math.min(layerRoot.sharedBlurMax, HyprlandConfig.quickshellBlurMax)
                 }
 
                 ShaderEffectSource {
@@ -612,7 +612,7 @@ Item {
                 anchors.fill: parent
                 visible: false
                 fillMode: Image.PreserveAspectCrop
-                sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
+                sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? Math.min(3840, layerRoot.wallpaperItem.sourceSize.width) : Math.min(3840, Math.round(layerRoot.sWidth * 1.5))
                 smooth: true
                 asynchronous: layerRoot.isEditMode
                 cache: false
@@ -835,7 +835,7 @@ Item {
                 anchors.fill: parent
                 visible: stencilItem.isWpMask && stencilItem.effMaskFeather <= 0.5
                 fillMode: Image.PreserveAspectCrop
-                sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
+                sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? Math.min(3840, layerRoot.wallpaperItem.sourceSize.width) : Math.min(3840, Math.round(layerRoot.sWidth * 1.5))
                 smooth: true
                 asynchronous: layerRoot.isEditMode
                 cache: false
@@ -846,9 +846,12 @@ Item {
                 id: sharedFeatherProxy
                 anchors.fill: parent
                 visible: stencilItem.useSharedFeather
-                live: true
+                live: false
                 smooth: true
                 sourceItem: stencilItem.useSharedFeather ? stencilItem.sharedFeatherTexSrc : null
+                onSourceItemChanged: if (visible && sourceItem) scheduleUpdate()
+                onVisibleChanged: if (visible && sourceItem) scheduleUpdate()
+                Component.onCompleted: if (visible && sourceItem) scheduleUpdate()
             }
 
             Loader {
@@ -1560,7 +1563,7 @@ Item {
                         y: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.y : 0)
                         width: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.width : parent.width)
                         height: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.height : parent.height)
-                        sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? layerRoot.wallpaperItem.sourceSize.width : Math.round(layerRoot.sWidth * 1.5)
+                        sourceSize.width: (layerRoot.wallpaperItem && layerRoot.wallpaperItem.sourceSize.width > 0) ? Math.min(3840, layerRoot.wallpaperItem.sourceSize.width) : Math.min(3840, Math.round(layerRoot.sWidth * 1.5))
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
                         asynchronous: layerRoot.isEditMode

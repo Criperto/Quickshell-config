@@ -258,7 +258,7 @@ Item {
                 from: 0; to: 360
                 duration: 900
                 loops: Animation.Infinite
-                running: cardSpinner.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                running: cardSpinner.visible && (cardSpinner.Window.window ? cardSpinner.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 onStopped: cardSpinner.rotation = 0
             }
         }

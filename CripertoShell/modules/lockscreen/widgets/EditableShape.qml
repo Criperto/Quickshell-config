@@ -482,7 +482,7 @@ WidgetWrapper {
                         width: root.screenWidth
                         height: root.screenHeight
                         visible: false
-                        layer.enabled: root.visible && root.objBlurEnabled
+                        layer.enabled: root.visible && root.objBlurEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                         layer.smooth: true
                         clip: true
 
@@ -509,9 +509,9 @@ WidgetWrapper {
                         height: root.screenHeight
                         visible: false
                         source: wallpaperSourceItem
-                        blurEnabled: true
+                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                         blur: root.objBlurAmount
-                        blurMax: root.objBlurMax
+                        blurMax: Math.min(root.objBlurMax, HyprlandConfig.quickshellBlurMax)
                     }
                 }
             }
@@ -522,7 +522,7 @@ WidgetWrapper {
                 width: root.screenWidth
                 height: root.screenHeight
                 visible: false
-                layer.enabled: root.visible && root.objBlurEnabled
+                layer.enabled: root.visible && root.objBlurEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 layer.smooth: true
                 layer.textureSize: Qt.size(
                     Math.min(2048, Math.max(1, Math.round(root.screenWidth))),

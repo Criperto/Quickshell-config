@@ -201,19 +201,20 @@ Item {
         id: listProc
         command: [
             "bash", "-c",
-            "TD='" + recordMenu.thumbDir + "'; OD='" + recordMenu.outputDir + "'; " +
+            "TD=\"$1\"; OD=\"$2\"; " +
             "mkdir -p \"$TD\"; " +
-            "find \"$OD\" -maxdepth 1 \\( -name '*.mp4' -o -name '*.mkv' -o -name '*.webm' -o -name '*.mov' -o -name '*.avi' \\) -printf '%T@ %p\\n' 2>/dev/null " +
-            "| sort -rn | head -10 " +
-            "| while IFS=' ' read -r ts path; do " +
+            "while IFS=' ' read -r ts path; do " +
+            "  [ -n \"$path\" ] || continue; " +
             "  name=$(basename \"$path\"); " +
             "  size=$(stat -c%s \"$path\" 2>/dev/null || echo 0); " +
             "  dur=$(ffprobe -v quiet -show_entries format=duration -of csv=p=0 \"$path\" 2>/dev/null || echo 0); " +
             "  dur=${dur%.*}; ts=${ts%.*}; " +
             "  thumb=\"$TD/${name}.jpg\"; " +
             "  [ ! -f \"$thumb\" ] && ffmpeg -y -ss 1 -i \"$path\" -vframes 1 -vf 'scale=120:-1' \"$thumb\" 2>/dev/null; " +
-            "  printf '{\"name\":\"%s\",\"ts\":%s,\"dur\":%s,\"size\":%s}\\n' \"$name\" \"$ts\" \"$dur\" \"$size\"; " +
-            "done"
+            "  esc_name=${name//\\\\/\\\\\\\\}; esc_name=${esc_name//\\\"/\\\\\\\"}; " +
+            "  printf '{\"name\":\"%s\",\"ts\":%s,\"dur\":%s,\"size\":%s}\\n' \"$esc_name\" \"${ts:-0}\" \"${dur:-0}\" \"${size:-0}\"; " +
+            "done < <(find \"$OD\" -maxdepth 1 \\( -name '*.mp4' -o -name '*.mkv' -o -name '*.webm' -o -name '*.mov' -o -name '*.avi' \\) -printf '%T@ %p\\n' 2>/dev/null | sort -rn | head -10)",
+            "bash", recordMenu.thumbDir, recordMenu.outputDir
         ]
         running: false
         stdout: SplitParser {

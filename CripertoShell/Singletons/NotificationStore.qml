@@ -347,11 +347,11 @@ Singleton {
     //     disparar dndNotifyProcess con el resumen.
     onDoNotDisturbChanged: {
         if (root.isSecondaryProcess) return
-        dndWriteProcess.command = [
+        Quickshell.execDetached([
             "sh", "-c",
-            "echo " + (doNotDisturb ? "on" : "off") + " > " + dndFilePath
-        ]
-        dndWriteProcess.running = true
+            "mkdir -p \"$(dirname \"$1\")\" && printf '%s\\n' \"$2\" > \"$1\"",
+            "sh", dndFilePath, (doNotDisturb ? "on" : "off")
+        ])
 
         if (doNotDisturb) {
             _dndMissedCount = 0
@@ -364,50 +364,19 @@ Singleton {
                     ? I18n.t("applets.notifications.dnd_disabled_body_singular")
                     : I18n.t("applets.notifications.dnd_disabled_body_plural").replace("%1", pending)
 
-                dndNotifyProcess.command = [
+                Quickshell.execDetached([
                     "notify-send",
                     "--urgency=normal",
                     "--app-name=" + I18n.t("common.system"),
                     I18n.t("applets.notifications.dnd_disabled_title"),
                     msg
-                ]
-                dndNotifyProcess.running = true
+                ])
             }
         }
     }
 
-    // PROCESO: notify-send al desactivar DND
-    //
-    // El array `command` se inyecta dinámicamente en onDoNotDisturbChanged
-    // antes de poner running=true. onExited resetea running=false para
-    // permitir reutilización en el próximo ciclo de DND.
-    //
-    // Nota: la notif que esto genera llega al store con DND ya desactivado,
-    // y _dndBaseCount ya reseteado a 0, por lo que no produce ningún loop.
-    Process {
-        id: dndNotifyProcess
-        onExited: running = false   // Limpiar para reutilización
-    }
-
-    // PROCESO: watcher de ${HOME}/.local/state/quickshell-dnd para control externo de DND
-    //
-    // Por qué inotifywait y no FileView:
-    //   FileView usa QFileSystemWatcher de Qt, que en algunos entornos no
-    //   detecta cambios hechos con redirección de shell ("echo > archivo")
-    //   porque esa operación trunca y recrea el archivo en vez de modificarlo.
-    //   inotifywait escucha el evento close_write del kernel directamente,
-    //   que sí se dispara con cualquier escritura, incluyendo redirecciones.
-    //
-    // Flujo del script:
-    //   1. `touch` crea el archivo si no existe (para que inotifywait no falle)
-    //   2. El `while` llama inotifywait en loop; -qq suprime toda su salida
-    //      propia (solo pasa el stdout del `cat` al proceso QML)
-    //   3. Cuando el archivo cambia, `cat` imprime el contenido nuevo
-    //   4. SplitParser recibe cada línea y actualiza doNotDisturb
-    //
-    // El proceso vive toda la sesión (running: true). Si muere (ej: inotifywait
-    // no instalado), dndWatcherRestartTimer lo reinicia tras 5 segundos para
-    // no generar un loop de CPU.
+    // PROCESO: watcher de ${XDG_STATE_HOME}/quickshell-dnd para control externo de DND
+    property bool _destroyed: false
     property int _watcherFailures: 0
 
     Timer {
@@ -419,10 +388,15 @@ Singleton {
 
     Process {
         id: dndFileWatcher
-        command: ["sh", "-c", "touch " + dndFilePath + " && exec inotifywait -m -q -e close_write --format '%e' " + dndFilePath]
+        command: [
+            "sh", "-c",
+            "dir=\"$(dirname \"$1\")\"; base=\"$(basename \"$1\")\"; mkdir -p \"$dir\" && touch \"$1\" && exec inotifywait -m -q -e close_write,moved_to --include \"^${base}$\" --format '%e' \"$dir\"",
+            "sh", dndFilePath
+        ]
         running: !root.isSecondaryProcess
         stdout: SplitParser {
             onRead: function(line) {
+                if (root._destroyed) return
                 dndReadProcess.running = false
                 dndReadProcess.running = true
             }
@@ -435,7 +409,7 @@ Singleton {
             }
         }
         onExited: {
-            if (root.isSecondaryProcess) return
+            if (root.isSecondaryProcess || root._destroyed) return
             root._watcherFailures++
             if (root._watcherFailures <= 3) {
                 dndWatcherRestartTimer.start()
@@ -452,6 +426,7 @@ Singleton {
         onExited: running = false
         stdout: SplitParser {
             onRead: function(line) {
+                if (root._destroyed) return
                 var cmd = line.trim().toLowerCase()
                 if (cmd === "on")
                     root.doNotDisturb = true
@@ -459,11 +434,11 @@ Singleton {
                     root.doNotDisturb = false
                 else if (cmd === "toggle") {
                     root.doNotDisturb = !root.doNotDisturb
-                    dndWriteProcess.command = [
+                    Quickshell.execDetached([
                         "sh", "-c",
-                        "echo " + (root.doNotDisturb ? "on" : "off") + " > " + dndFilePath
-                    ]
-                    dndWriteProcess.running = true
+                        "mkdir -p \"$(dirname \"$1\")\" && printf '%s\\n' \"$2\" > \"$1\"",
+                        "sh", dndFilePath, (root.doNotDisturb ? "on" : "off")
+                    ])
                 }
             }
         }
@@ -475,14 +450,8 @@ Singleton {
         interval: 5000
         repeat:   false
         onTriggered: {
-            if (!root.isSecondaryProcess) dndFileWatcher.running = true
+            if (!root.isSecondaryProcess && !root._destroyed) dndFileWatcher.running = true
         }
-    }
-
-    // Proceso para sobreescribir el archivo DND con "on"/"off" tras un toggle
-    Process {
-        id: dndWriteProcess
-        onExited: running = false
     }
 
     // addToStore — añadir notificación al store persistente
@@ -1454,12 +1423,12 @@ Singleton {
 
     // Limpieza al destruir el singleton (evita orfanatos en soft-reload)
     Component.onDestruction: {
+        _destroyed = true
         try { tsFile.waitForJob() } catch(e) {}
         if (dndFileWatcher.running)         dndFileWatcher.running         = false
         if (pidCheckProc.running)           pidCheckProc.running           = false
         if (dndReadProcess.running)         dndReadProcess.running         = false
-        if (dndWriteProcess.running)        dndWriteProcess.running        = false
-        if (dndNotifyProcess.running)       dndNotifyProcess.running       = false
+        if (resetFailuresTimer.running)     resetFailuresTimer.stop()
         if (dndWatcherRestartTimer.running) dndWatcherRestartTimer.stop()
         if (_updateFlushTimer.running)      _updateFlushTimer.stop()
     }

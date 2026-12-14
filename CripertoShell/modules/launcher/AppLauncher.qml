@@ -96,9 +96,19 @@ Scope {
     }
 
     // ── Lockfiles para exclusión mutua con fallback standalone ────────────────
-    readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
+    readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || ("/tmp/qs-runtime-" + (Quickshell.env("USER") || "user"))
+    readonly property string _clipPreviewDir: _xdgDir + "/qs-cliphist-preview"
     readonly property string lockFile: _xdgDir + "/qs-app-launcher.lock"
     readonly property string otherLockFile: _xdgDir + "/qs-custom-launcher.lock"
+
+    function _extractClipId(rawValue) {
+        if (!rawValue) return "";
+        var s = String(rawValue);
+        var tabIdx = s.indexOf("\t");
+        if (tabIdx > 0) return s.substring(0, tabIdx);
+        var spaceIdx = s.search(/\s/);
+        return spaceIdx > 0 ? s.substring(0, spaceIdx) : s;
+    }
 
     readonly property bool effectiveHighContrast: Boolean(shell && shell.effectiveHighContrast)
 
@@ -842,6 +852,9 @@ Scope {
             }
             return;
         }
+        if (typeof DependencyService !== "undefined" && !DependencyService.require("xdg-open", "Launcher")) {
+            return;
+        }
         Quickshell.execDetached(["xdg-open", item.fullPath]);
         root.hide();
     }
@@ -1452,8 +1465,9 @@ Scope {
         if (item.isPinned) {
             Quickshell.execDetached(["wl-copy", "--", item.rawText || item.value || ""])
         } else {
+            var cid = item.clipId || root._extractClipId(item.value)
             Quickshell.execDetached(["/bin/sh", "-c",
-                "printf '%s\\n' \"$0\" | cliphist decode | wl-copy", item.value])
+                'cliphist decode "$0" | wl-copy', cid])
         }
         root.hide()
         if (shouldPaste && typeof DependencyService !== "undefined") {
@@ -1522,7 +1536,7 @@ Scope {
     function clipWipeAll() {
         if (typeof DependencyService !== "undefined" && !DependencyService.require("cliphist", "Clipboard"))
             return
-        Quickshell.execDetached(["rm", "-rf", "/tmp/qs-cliphist-preview"])
+        Quickshell.execDetached(["rm", "-rf", root._clipPreviewDir])
         Quickshell.execDetached(["cliphist", "wipe"])
         root.clipRawHistItems = []
         root._clipTextCache = ({})
@@ -2153,7 +2167,9 @@ Scope {
         _clearPreviewState();
         if (root._clipPreviewDirty) {
             root._clipPreviewDirty = false;
-            Quickshell.execDetached(["/bin/sh", "-c", "cd /tmp/qs-cliphist-preview 2>/dev/null && set -- $(ls -1t 2>/dev/null) && [ $# -gt 15 ] && shift 15 && rm -f -- \"$@\""]);
+            Quickshell.execDetached(["/bin/sh", "-c",
+                'find "$0" -maxdepth 1 -type f -printf "%T@ %p\\0" 2>/dev/null | sort -rz -n | tail -z -n +16 | cut -z -d" " -f2- | xargs -0 -r rm -f --',
+                root._clipPreviewDir]);
         }
         // Preservar clipRawHistItems y clipAllItems en memoria para apertura caliente e instantánea
         Quickshell.execDetached(["rm", "-f", lockFile]);
@@ -2522,7 +2538,7 @@ Scope {
         id: lockCheck
 
         property int epoch: 0
-        command: ["/bin/sh", "-c", "touch " + lockFile + "; rm -f " + otherLockFile + "; echo new"]
+        command: ["/bin/sh", "-c", 'mkdir -p -m 0700 "$(dirname "$0")" && touch "$0" && rm -f "$1" && echo new', lockFile, otherLockFile]
         running: false
 
         stdout: SplitParser {
@@ -2539,7 +2555,7 @@ Scope {
     Process {
         id: lockWatcher
         property int epoch: 0
-        command: ["/bin/sh", "-c", "exec inotifywait -e delete_self " + lockFile + " 2>/dev/null"]
+        command: ["/bin/sh", "-c", 'exec inotifywait -e delete_self "$0" 2>/dev/null', lockFile]
         running: false
         onExited: (code, status) => {
             if (code === 127 || code === 126) {
@@ -2557,7 +2573,7 @@ Scope {
     // Procesos Clipboard
     Process {
         id: clipListProc
-        command: ["/bin/sh", "-c", "exec cliphist list"]
+        command: ["cliphist", "list"]
         running: false
 
         property var _incomingBuffer: []
@@ -2592,7 +2608,7 @@ Scope {
                     isImage: isImage,
                     clipId: id,
                     clipExt: ext,
-                    imgPath: isImage ? ("/tmp/qs-cliphist-preview/" + id + "." + ext) : "",
+                    imgPath: isImage ? (root._clipPreviewDir + "/" + id + "." + ext) : "",
                     display: displayStr,
                     meta: displayStr,
                     rawText: content,
@@ -2644,9 +2660,10 @@ Scope {
         function decode(clipId, path) {
             if (!clipId || !path) return
             root._clipPreviewDirty = true
+            var cid = root._extractClipId(clipId)
             exec(["/bin/sh", "-c",
-                'mkdir -p /tmp/qs-cliphist-preview || exit 1; if [ -s "$1" ]; then printf "%s\\n" "$1"; exit 0; fi; case "$0" in *[[:space:]]*) id="${0%%[[:space:]]*}";; *) id="$0";; esac; cliphist decode "$id" > "$1"; if [ -s "$1" ]; then printf "%s\\n" "$1"; else rm -f "$1"; exit 1; fi',
-                clipId, path])
+                'mkdir -p -m 0700 "$2" || exit 1; if [ -s "$1" ]; then printf "%s\\n" "$1"; exit 0; fi; cliphist decode "$0" > "$1"; if [ -s "$1" ]; then printf "%s\\n" "$1"; else rm -f "$1"; exit 1; fi',
+                cid, path, root._clipPreviewDir])
         }
 
         stdout: SplitParser {
@@ -2676,9 +2693,8 @@ Scope {
             running = false
             targetClipId = clipId
             reqSeq = ++root._clipDecodeSeq
-            exec(["/bin/sh", "-c",
-                "printf '%s\\n' \"$0\" | cliphist decode | head -c 16388",
-                rawValue])
+            var cid = root._extractClipId(clipId) || root._extractClipId(rawValue)
+            exec(["cliphist", "decode", cid])
         }
 
         stdout: StdioCollector {
@@ -2723,9 +2739,8 @@ Scope {
 
         function decodeAndPin(rawValue) {
             if (!rawValue) return
-            exec(["/bin/sh", "-c",
-                "printf '%s\\n' \"$0\" | cliphist decode",
-                rawValue])
+            var cid = root._extractClipId(rawValue)
+            exec(["cliphist", "decode", cid])
         }
 
         stdout: StdioCollector {

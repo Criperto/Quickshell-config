@@ -44,8 +44,8 @@ Item {
     function volumeIconSource(): string {
         var sink = Pipewire.defaultAudioSink
         if (!sink || !sink.audio) return Theme.iconsPath + "audio-volume-high.svg"
+        if (sink.audio.muted || sink.audio.volume <= 0.0) return Theme.iconsPath + "audio-volume-muted.svg"
         var v = sink.audio.volume
-        if (v <= 0.0)  return Theme.iconsPath + "audio-volume-low.svg"
         if (v <= 0.33) return Theme.iconsPath + "audio-volume-low.svg"
         if (v <= 0.66) return Theme.iconsPath + "audio-volume-medium.svg"
         return Theme.iconsPath + "audio-volume-high.svg"
@@ -138,12 +138,13 @@ Item {
 
             MouseArea {
                 anchors.fill: parent
-                propagateComposedEvents: true
+                acceptedButtons: Qt.NoButton
                 onWheel: (wheel) => {
                     var sink = Pipewire.defaultAudioSink
                     if (sink && sink.audio && wheel.angleDelta.y !== 0) {
                         var delta = wheel.angleDelta.y / 120
-                        sink.audio.volume = AudioConfig.clampVolume(sink.audio.volume + delta * 0.01)
+                        sink.audio.volume = AudioConfig.clampVolume(sink.audio.volume + delta * (AudioConfig.scrollStep / 100.0))
+                        OsdManager.show("volume")
                     } else {
                         wheel.accepted = false
                     }
@@ -202,6 +203,7 @@ Item {
     }
 
     MouseArea {
+        z: -1
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: SidePanelConfig.toggle()

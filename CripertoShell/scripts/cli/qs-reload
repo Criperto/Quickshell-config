@@ -20,7 +20,8 @@
 set -euo pipefail
 
 export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
-export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+_CFG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+export QML_IMPORT_PATH="${_CFG_HOME}/quickshell:${_CFG_HOME}${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
 _mark_reload_skip_update_check() {
     local rdir="${XDG_RUNTIME_DIR:-/tmp}"
@@ -55,9 +56,11 @@ if [[ "$LOCK_STATE" == *"true"* ]]; then
 fi
 
 cleanup_orphans() {
+    local current_user="${USER:-$(id -un)}"
     local qs_pids
-    qs_pids=$(pgrep -f "quickshell" || true)
-    ps -u "$USER" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|rec-|video|qt6ct|dnd)|gdbus monitor.*login1|pactl subscribe|udevadm monitor.*bluetooth|nmcli monitor" | grep -v grep | while read -r p_pid p_ppid rest; do
+    qs_pids=$(pgrep -u "$current_user" -x quickshell || true)
+    while read -r p_pid p_ppid rest; do
+        [[ -z "${p_pid:-}" ]] && continue
         local is_child=false
         for qpid in $qs_pids; do
             if [[ "$p_ppid" == "$qpid" ]]; then
@@ -68,25 +71,29 @@ cleanup_orphans() {
         if ! $is_child; then
             kill -9 "$p_pid" 2>/dev/null || true
         fi
-    done
+    done < <(ps -u "$current_user" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|cripertoshell|rec-|video|qt6ct|dnd)|gdbus monitor|pactl subscribe|udevadm monitor.*bluetooth|nmcli monitor|cava|rembg_runner|pw-mon" | grep -v grep || true)
 }
 
 # ── Argumentos ────────────────────────────────────────────────────────────────
 if [[ "${1:-}" == "--restart" || "${1:-}" == "-r" ]]; then
-    echo -e "\033[0;36m\033[1m⟳ Reiniciando proceso completo de Quickshell (quickshell -c CripertoShell -d)...\033[0m"
+    local_user="${USER:-$(id -un)}"
+    echo -e "\033[0;36m\033[1m⟳ Reiniciando proceso completo de Quickshell (quickshell -c ${QS_CONFIG_NAME} -d)...\033[0m"
     _mark_reload_skip_update_check
-    cleanup_orphans
     if command -v systemctl >/dev/null 2>&1 && systemctl --user is-active --quiet cripertoshell.service 2>/dev/null; then
         systemctl --user stop cripertoshell.service 2>/dev/null || true
     fi
-    killall quickshell 2>/dev/null || true
-    sleep 0.6
-    export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+    pkill -u "$local_user" -x quickshell 2>/dev/null || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        pgrep -u "$local_user" -x quickshell >/dev/null 2>&1 || break
+        sleep 0.1
+    done
+    cleanup_orphans
+    export QML_IMPORT_PATH="${_CFG_HOME}/quickshell:${_CFG_HOME}${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
     if command -v uwsm >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1; then
         systemctl --user import-environment QML_IMPORT_PATH 2>/dev/null || true
-        uwsm app -s s -t service -u cripertoshell.service -p PartOf=graphical-session.target -p After=graphical-session.target -- env QML_IMPORT_PATH="$QML_IMPORT_PATH" quickshell -c CripertoShell -d >/dev/null 2>&1 &
+        uwsm app -s s -t service -u cripertoshell.service -p PartOf=graphical-session.target -p After=graphical-session.target -- env QML_IMPORT_PATH="$QML_IMPORT_PATH" quickshell -c "$QS_CONFIG_NAME" -d >/dev/null 2>&1 &
     else
-        nohup quickshell -c CripertoShell -d >/dev/null 2>&1 &
+        nohup quickshell -c "$QS_CONFIG_NAME" -d >/dev/null 2>&1 &
     fi
     sleep 0.8
     echo -e "\033[0;32m\033[1m✓ Daemon de Quickshell reiniciado con éxito.\033[0m"
@@ -100,7 +107,7 @@ if [[ "${1:-}" == "--hard" ]]; then
 fi
 
 # ── Verificar que hay una instancia corriendo ─────────────────────────────────
-if ! qs list 2>/dev/null | grep -qi "instance" && ! pgrep -f "quickshell" >/dev/null; then
+if ! qs -c "$QS_CONFIG_NAME" list 2>/dev/null | grep -qi "instance" && ! pgrep -x quickshell >/dev/null; then
     # Intentar de otra forma: si qs ipc show falla, no hay instancia
     if ! qs -c "$QS_CONFIG_NAME" ipc show 2>/dev/null | grep -qi "shell"; then
         echo -e "${RED}${BOLD}✗ No hay ninguna instancia de Quickshell corriendo.${RESET}"
@@ -116,7 +123,11 @@ cleanup_orphans
 # qs log -n muestra los logs de la instancia más reciente.
 # Capturamos las líneas antes del reload para saber cuántas saltar después.
 PRE_LOG=$(qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null || true)
-PRE_LINES=$(echo "$PRE_LOG" | wc -l)
+if [[ -z "$PRE_LOG" ]]; then
+    PRE_LINES=0
+else
+    PRE_LINES=$(printf '%s\n' "$PRE_LOG" | wc -l)
+fi
 
 # ── Enviar el IPC reload ─────────────────────────────────────────────────────
 echo -e "${CYAN}${BOLD}⟳ Enviando ${RELOAD_FN}...${RESET}"
@@ -152,7 +163,11 @@ while (( WAITED < MAX_WAIT )); do
 
     # Leer logs actuales
     CURRENT_LOG=$(qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null || true)
-    CURRENT_COUNT=$(echo "$CURRENT_LOG" | wc -l)
+    if [[ -z "$CURRENT_LOG" ]]; then
+        CURRENT_COUNT=0
+    else
+        CURRENT_COUNT=$(printf '%s\n' "$CURRENT_LOG" | wc -l)
+    fi
 
     # Si hay líneas nuevas Y (se cargó o falló), ya podemos mostrar
     if (( CURRENT_COUNT > PRE_LINES )); then
@@ -185,7 +200,7 @@ if [[ -z "$NEW_LINES" ]]; then
     echo -e "${DIM}  Puede que la instancia haya muerto. Verificá con: qs list${RESET}"
     echo ""
     echo -e "${DIM}  Últimos logs conocidos:${RESET}"
-    qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null | tail -10
+    qs -c "$QS_CONFIG_NAME" log -n --no-color 2>/dev/null | tail -10 || true
     exit 1
 fi
 

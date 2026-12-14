@@ -69,12 +69,6 @@ Item {
 
         PwObjectTracker { objects: [ mixerRoot.node ] }
 
-        PwNodePeakMonitor {
-            id: peakMonitor
-            node: mixerRoot.node
-            enabled: root._effectivelyVisible
-        }
-
         Layout.fillWidth: true
         implicitHeight: mixerRow.implicitHeight + 28
 
@@ -101,9 +95,10 @@ Item {
                     Layout.fillWidth: true
                     text: {
                         if (!mixerRoot.node) return ""
-                        const app = mixerRoot.node.properties["application.name"]
+                        const props = mixerRoot.node.properties || ({})
+                        const app = props["application.name"]
                             ?? (mixerRoot.node.description !== "" ? mixerRoot.node.description : mixerRoot.node.name)
-                        const media = mixerRoot.node.properties["media.name"]
+                        const media = props["media.name"]
                         return (media !== undefined && media !== null) ? `${app} — ${media}` : (app ?? "")
                     }
                     color: root.contentTextColor
@@ -124,8 +119,9 @@ Item {
                     visible: text !== ""
                     text: {
                         if (!mixerRoot.node) return ""
-                        const nick = mixerRoot.node.properties["node.nick"]
-                        const app  = mixerRoot.node.properties["application.name"] ?? mixerRoot.node.name
+                        const props = mixerRoot.node.properties || ({})
+                        const nick = props["node.nick"]
+                        const app  = props["application.name"] ?? mixerRoot.node.name
                         return (nick && nick !== "" && nick !== app) ? `— ${nick}` : ""
                     }
                     color: root.contentMutedColor

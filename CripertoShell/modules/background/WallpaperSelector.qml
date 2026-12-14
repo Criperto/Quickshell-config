@@ -189,7 +189,7 @@ PanelWindow {
                     sourceSize: Qt.size(18, 18)
                     source: Theme.iconsPath + "loading.svg"
                     transformOrigin: Item.Center
-                    layer.enabled: true
+                    layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: Theme.accent
@@ -285,6 +285,10 @@ PanelWindow {
             onWheel: wheel => {
                 var dx = wheel.angleDelta.x
                 var dy = wheel.angleDelta.y
+                if (dx === 0 && dy === 0) {
+                    wheel.accepted = false
+                    return
+                }
                 var goNext = Math.abs(dx) > Math.abs(dy) ? dx < 0 : dy < 0
                 if (goNext) {
                     WallpaperConfig.nextItem()

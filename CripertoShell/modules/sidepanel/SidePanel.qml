@@ -398,8 +398,9 @@ Scope {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                 SpringAnimation {
-                    spring: 3.8
-                    damping: 0.35
+                    spring: 8.5
+                    damping: 0.90
+                    mass: 0.45
                     epsilon: 0.25
                 }
 
@@ -409,8 +410,9 @@ Scope {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                 SpringAnimation {
-                    spring: 3.8
-                    damping: 0.35
+                    spring: 8.5
+                    damping: 0.90
+                    mass: 0.45
                     epsilon: 0.25
                 }
 
@@ -423,7 +425,7 @@ Scope {
             id: panelCard
 
             readonly property bool isLeftPosition: SidePanelConfig.position === "izquierda"
-            width: SidePanelConfig.panelWidth
+            width: Math.min(SidePanelConfig.panelWidth, Math.max(260, targetWidth - root.sideMarginGap * 2))
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.topMargin: root.topMarginVal
@@ -477,8 +479,9 @@ Scope {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                 SpringAnimation {
-                    spring: 3.8
-                    damping: 0.35
+                    spring: 8.5
+                    damping: 0.90
+                    mass: 0.45
                     epsilon: 0.25
                 }
 
@@ -488,8 +491,9 @@ Scope {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                 SpringAnimation {
-                    spring: 3.8
-                    damping: 0.35
+                    spring: 8.5
+                    damping: 0.90
+                    mass: 0.45
                     epsilon: 0.25
                 }
 

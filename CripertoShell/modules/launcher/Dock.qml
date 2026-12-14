@@ -46,8 +46,21 @@ Scope {
         repeat: false
         onTriggered: {
             if (!DockConfig.enabled) return
+            if (OverviewState.visible && OverviewState.clientsLoaded) {
+                root._applyClientsMap(OverviewState.clientsByAddr)
+                return
+            }
             _clientsProc.running = false
             _clientsProc.running = true
+        }
+    }
+    Connections {
+        target: OverviewState
+        enabled: DockConfig.enabled && OverviewState.visible
+        function onClientsByAddrChanged() {
+            if (OverviewState.clientsLoaded) {
+                root._applyClientsMap(OverviewState.clientsByAddr)
+            }
         }
     }
     Component.onCompleted: {
@@ -55,6 +68,68 @@ Scope {
         if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
         _clientsProc.running = true
         _pinnedReadProc.running = true
+    }
+
+    function _applyClientsMap(map) {
+        if (!map) return
+        var oldGeom = root._clientsMap || ({})
+        var oldStruct = root._dockClientsMap || ({})
+        var newKeys = Object.keys(map)
+        var geomChanged = !root._clientsMapLoaded || (Object.keys(oldGeom).length !== newKeys.length)
+        var structChanged = !root._clientsMapLoaded || (Object.keys(oldStruct).length !== newKeys.length)
+
+        for (var k = 0; k < newKeys.length && (!geomChanged || !structChanged); k++) {
+            var addrKey = newKeys[k]
+            var nc = map[addrKey]
+            if (!geomChanged) {
+                var oc = oldGeom[addrKey]
+                if (!oc) {
+                    geomChanged = true
+                } else {
+                    var oAt = oc.at || []
+                    var nAt = nc.at || []
+                    var oSz = oc.size || []
+                    var nSz = nc.size || []
+                    var oWs = (oc.workspace && oc.workspace.id !== undefined) ? oc.workspace.id : -1
+                    var nWs = (nc.workspace && nc.workspace.id !== undefined) ? nc.workspace.id : -1
+                    if ((oc["class"] || "") !== (nc["class"] || "")
+                        || (oc.initialClass || "") !== (nc.initialClass || "")
+                        || !!oc.floating !== !!nc.floating
+                        || oWs !== nWs
+                        || oAt[0] !== nAt[0] || oAt[1] !== nAt[1]
+                        || oSz[0] !== nSz[0] || oSz[1] !== nSz[1]) {
+                        geomChanged = true
+                    }
+                }
+            }
+            if (!structChanged) {
+                var sc = oldStruct[addrKey]
+                if (!sc) {
+                    structChanged = true
+                } else {
+                    var oSws = (sc.workspace && sc.workspace.id !== undefined) ? sc.workspace.id : -1
+                    var nSws = (nc.workspace && nc.workspace.id !== undefined) ? nc.workspace.id : -1
+                    var oldVirtual = (sc.title === "qs-config" || sc.title === "qs-shortcuts-viewer") ? sc.title : ""
+                    var newVirtual = (nc.title === "qs-config" || nc.title === "qs-shortcuts-viewer") ? nc.title : ""
+                    if ((sc["class"] || "") !== (nc["class"] || "")
+                        || (sc.initialClass || "") !== (nc.initialClass || "")
+                        || oSws !== nSws
+                        || oldVirtual !== newVirtual) {
+                        structChanged = true
+                    }
+                }
+            }
+        }
+
+        if (geomChanged) {
+            root._clientsMap = map
+        }
+        if (structChanged) {
+            root._dockClientsMap = map
+        }
+        if (!root._clientsMapLoaded) {
+            root._clientsMapLoaded = true
+        }
     }
 
     Process {
@@ -74,64 +149,7 @@ Scope {
                         if (a && !a.startsWith("0x")) a = "0x" + a
                         if (a) map[a] = c
                     }
-                    var oldGeom = root._clientsMap || ({})
-                    var oldStruct = root._dockClientsMap || ({})
-                    var newKeys = Object.keys(map)
-                    var geomChanged = !root._clientsMapLoaded || (Object.keys(oldGeom).length !== newKeys.length)
-                    var structChanged = !root._clientsMapLoaded || (Object.keys(oldStruct).length !== newKeys.length)
-
-                    for (var k = 0; k < newKeys.length && (!geomChanged || !structChanged); k++) {
-                        var addrKey = newKeys[k]
-                        var nc = map[addrKey]
-                        if (!geomChanged) {
-                            var oc = oldGeom[addrKey]
-                            if (!oc) {
-                                geomChanged = true
-                            } else {
-                                var oAt = oc.at || []
-                                var nAt = nc.at || []
-                                var oSz = oc.size || []
-                                var nSz = nc.size || []
-                                var oWs = (oc.workspace && oc.workspace.id !== undefined) ? oc.workspace.id : -1
-                                var nWs = (nc.workspace && nc.workspace.id !== undefined) ? nc.workspace.id : -1
-                                if ((oc["class"] || "") !== (nc["class"] || "")
-                                    || (oc.initialClass || "") !== (nc.initialClass || "")
-                                    || !!oc.floating !== !!nc.floating
-                                    || oWs !== nWs
-                                    || oAt[0] !== nAt[0] || oAt[1] !== nAt[1]
-                                    || oSz[0] !== nSz[0] || oSz[1] !== nSz[1]) {
-                                    geomChanged = true
-                                }
-                            }
-                        }
-                        if (!structChanged) {
-                            var sc = oldStruct[addrKey]
-                            if (!sc) {
-                                structChanged = true
-                            } else {
-                                var oSws = (sc.workspace && sc.workspace.id !== undefined) ? sc.workspace.id : -1
-                                var nSws = (nc.workspace && nc.workspace.id !== undefined) ? nc.workspace.id : -1
-                                var oldVirtual = (sc.title === "qs-config" || sc.title === "qs-shortcuts-viewer") ? sc.title : ""
-                                var newVirtual = (nc.title === "qs-config" || nc.title === "qs-shortcuts-viewer") ? nc.title : ""
-                                if ((sc["class"] || "") !== (nc["class"] || "")
-                                    || (sc.initialClass || "") !== (nc.initialClass || "")
-                                    || oSws !== nSws
-                                    || oldVirtual !== newVirtual) {
-                                    structChanged = true
-                                }
-                            }
-                        }
-                    }
-
-                    if (geomChanged) {
-                        root._clientsMap = map
-                    }
-                    if (structChanged) {
-                        root._dockClientsMap = map
-                    }
-                    if (!root._clientsMapLoaded) {
-                        root._clientsMapLoaded = true
-                    }
+                    root._applyClientsMap(map)
                 } catch(e) {
                     console.warn("[Dock] Failed to parse hyprctl clients JSON:", e.message)
                 }
@@ -144,12 +162,15 @@ Scope {
     // (además de los defaults/config en dock.conf).
     // _pinnedLoaded evita que la escritura corra antes de que la lectura
     // inicial termine (si dock_pinned.json no existe, preservamos DockConfig.pinnedApps).
+    readonly property string _dataDir: (Quickshell.env("XDG_DATA_HOME") || ((Quickshell.env("HOME") || "") + "/.local/share")) + "/quickshell"
+    readonly property string _pinnedFile: _dataDir + "/dock_pinned.json"
     property bool _pinnedLoaded: false
 
     Process {
         id: _pinnedReadProc
-        command: ["sh", "-c",
-            "if [ -f \"$HOME/.local/share/quickshell/dock_pinned.json\" ]; then cat \"$HOME/.local/share/quickshell/dock_pinned.json\"; else echo '__MISSING__'; fi"]
+        command: ["/bin/sh", "-c",
+            'if [ -f "$0" ]; then cat "$0"; else echo "__MISSING__"; fi',
+            root._pinnedFile]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
@@ -219,9 +240,10 @@ Scope {
             var json = JSON.stringify(apps)
 
             _pinnedWriteProc.command = [
-                "sh", "-c",
-                "mkdir -p \"$HOME/.local/share/quickshell\" && printf '%s' \"$1\" > \"$HOME/.local/share/quickshell/dock_pinned.json.tmp\" && mv \"$HOME/.local/share/quickshell/dock_pinned.json.tmp\" \"$HOME/.local/share/quickshell/dock_pinned.json\"",
-                "_",
+                "/bin/sh", "-c",
+                'mkdir -p "$0" && printf "%s" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
+                root._dataDir,
+                root._pinnedFile,
                 json
             ]
             _pinnedWriteProc.running = false
@@ -265,6 +287,10 @@ Scope {
         repeat: true
         running: DockConfig.autoHide && DockConfig.enabled && root._hasFloatingWindows
         onTriggered: {
+            if (OverviewState.visible && OverviewState.clientsLoaded) {
+                root._applyClientsMap(OverviewState.clientsByAddr)
+                return
+            }
             if (!_clientsProc.running) {
                 _clientsProc.running = true
             }

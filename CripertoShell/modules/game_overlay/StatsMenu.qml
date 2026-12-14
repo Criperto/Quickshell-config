@@ -169,7 +169,7 @@ Item {
             ct=0
             for hwmon in /sys/class/hwmon/hwmon*; do
                 n=$(cat "$hwmon/name" 2>/dev/null)
-                if [ "$n" = "k10temp" ] || [ "$n" = "coretemp" ]; then
+                if [ "$n" = "k10temp" ] || [ "$n" = "coretemp" ] || [ "$n" = "zenpower" ] || [ "$n" = "acpitz" ]; then
                     t=$(cat "$hwmon/temp1_input" 2>/dev/null)
                     if [ -n "$t" ] && [ "$t" -gt 0 ]; then
                         ct=$(awk "BEGIN{printf \\"%.0f\\", $t/1000}")
@@ -192,10 +192,11 @@ Item {
             fi
         }
         read_gpu() {
-            gpu=0; ga=1; gt=0
+            gpu=0; ga=0; gt=0
             if [ "$GPU_TYPE" = "nvidia" ]; then
                 nv=$(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1)
                 if [ -n "$nv" ]; then
+                    ga=1
                     IFS=',' read -r g_util g_temp <<< "$nv"
                     g_util=\${g_util// /}
                     g_temp=\${g_temp// /}
@@ -206,6 +207,7 @@ Item {
                 for f in /sys/class/drm/card*/device/gpu_busy_percent; do
                     [ -r "$f" ] || continue
                     gpu=$(cat "$f" 2>/dev/null)
+                    ga=1
                     break
                 done
             fi
@@ -214,10 +216,16 @@ Item {
 
         # Interfaz de red: primer iface no-loopback con tráfico
         net_init=$(awk 'NR>2{gsub(/:/," "); if($1!="lo" && ($2+$10)>0){print $1,$2,$10; exit}}' /proc/net/dev)
-        net_iface=\${net_init%% *}
-        net_rest=\${net_init#* }
-        prev_rx=\${net_rest% *}
-        prev_tx=\${net_rest#* }
+        if [ -n "$net_init" ]; then
+            net_iface=\${net_init%% *}
+            net_rest=\${net_init#* }
+            prev_rx=\${net_rest% *}
+            prev_tx=\${net_rest#* }
+        else
+            net_iface=""
+            prev_rx=0
+            prev_tx=0
+        fi
 
         # Lectura inmediata: RAM/ZRAM/GPU sin esperar el sleep inicial
         mt=$(awk '/^MemTotal:/{print $2;exit}' /proc/meminfo)
@@ -258,11 +266,19 @@ Item {
             read_gpu
 
             # Red
-            net_cur=$(awk -v iface="$net_iface" 'NR>2{gsub(/:/," "); if($1==iface){print $2,$10; exit}}' /proc/net/dev)
-            cur_rx=\${net_cur% *}; cur_tx=\${net_cur#* }
-            rx_mbps=$(awk "BEGIN{printf \\"%.2f\\", ($cur_rx-$prev_rx)*8/1048576}")
-            tx_mbps=$(awk "BEGIN{printf \\"%.2f\\", ($cur_tx-$prev_tx)*8/1048576}")
-            prev_rx=$cur_rx; prev_tx=$cur_tx
+            if [ -n "$net_iface" ]; then
+                net_cur=$(awk -v iface="$net_iface" 'NR>2{gsub(/:/," "); if($1==iface){print $2,$10; exit}}' /proc/net/dev)
+                if [ -n "$net_cur" ]; then
+                    cur_rx=\${net_cur% *}; cur_tx=\${net_cur#* }
+                    rx_mbps=$(awk "BEGIN{printf \\"%.2f\\", ($cur_rx-$prev_rx)*8/1048576}")
+                    tx_mbps=$(awk "BEGIN{printf \\"%.2f\\", ($cur_tx-$prev_tx)*8/1048576}")
+                    prev_rx=$cur_rx; prev_tx=$cur_tx
+                else
+                    rx_mbps=0; tx_mbps=0
+                fi
+            else
+                rx_mbps=0; tx_mbps=0
+            fi
 
             read_temps
             echo "CPU=$cpu GPU=$gpu RAM=$ram ZRAM=$zram_pct DSK=$dsk_pct GA=$ga ZA=$za DA=$da RU=$ru RT=$rt ZU=$zu_mb ZT=$zt_mb DSU=$dsu_mb DST=$dst_mb RX=$rx_mbps TX=$tx_mbps CPUTEMP=$ct GPUTEMP=$gt"

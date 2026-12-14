@@ -20,22 +20,27 @@ Singleton {
     readonly property string _facePath:            homeDir + "/.face"
 
     property string avatarPath: ""
+    property bool _destroyed: false
 
-    FileView {
-        id: asView
-        path: root._accountsServicePath
-        preload: true
-        printErrors: false
-        onLoaded:     root.avatarPath = "file://" + root._accountsServicePath
-        onLoadFailed: faceView.reload()  // fallback a ~/.face
+    Process {
+        id: checkAvatarProc
+        command: [
+            "/bin/sh", "-c",
+            "if [ -s \"$1\" ]; then printf 'file://%s\\n' \"$1\"; elif [ -s \"$2\" ]; then printf 'file://%s\\n' \"$2\"; fi",
+            "sh", root._accountsServicePath, root._facePath
+        ]
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                if (root._destroyed) return
+                var p = line.trim()
+                if (p !== "") root.avatarPath = p
+            }
+        }
     }
 
-    FileView {
-        id: faceView
-        path: root._facePath
-        preload: false
-        printErrors: false
-        onLoaded:     root.avatarPath = "file://" + root._facePath
-        onLoadFailed: root.avatarPath = ""
+    Component.onDestruction: {
+        _destroyed = true
+        if (checkAvatarProc.running) checkAvatarProc.running = false
     }
 }

@@ -937,9 +937,9 @@ WidgetWrapper {
                         anchors.fill: parent
                         visible: false
                         source: wallpaperSourceItem
-                        blurEnabled: true
+                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                         blur: root.objBlurAmount
-                        blurMax: root.objBlurMax
+                        blurMax: Math.min(root.objBlurMax, HyprlandConfig.quickshellBlurMax)
                     }
                 }
             }

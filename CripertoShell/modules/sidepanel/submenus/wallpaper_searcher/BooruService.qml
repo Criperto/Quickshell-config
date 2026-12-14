@@ -503,15 +503,22 @@ Singleton {
         try { fname = decodeURIComponent(fname) } catch (e) { /* keep raw */ }
         // Saneo ligero: ' y / fuera del nombre
         fname = fname.replace(/'/g, "_").replace(/\//g, "_")
-        const baseCmd = "mkdir -p '" + baseDir + "' && curl -L -sS -A quickshell-wallpaper-searcher '" + post.file_url + "' -o '" + baseDir + "/" + fname + "'"
+        const destPath = baseDir + "/" + fname
         if (WallpaperSearcherConfig.disableNotifications) {
-            Quickshell.execDetached(["bash", "-c", baseCmd])
+            Quickshell.execDetached([
+                "bash", "-c",
+                "mkdir -p \"$1\" && exec curl --fail -L -sS -A quickshell-wallpaper-searcher \"$2\" -o \"$3\"",
+                "bash", baseDir, post.file_url, destPath
+            ])
         } else {
             const titleOk = I18n.t("wallpaper_searcher.notify.downloaded_title", "Imagen descargada")
             const bodyOk = I18n.t("wallpaper_searcher.notify.downloaded_body_prefix", "Guardado") + ": " + fname
             const titleErr = I18n.t("wallpaper_searcher.notify.error_title", "Error al descargar")
-            const cmd = baseCmd + " && notify-send -a 'wallpaper_searcher' '" + titleOk.replace(/'/g, "'\\''") + "' '" + bodyOk.replace(/'/g, "'\\''") + "' || notify-send -a 'wallpaper_searcher' -u critical '" + titleErr.replace(/'/g, "'\\''") + "' '" + fname.replace(/'/g, "'\\''") + "'"
-            Quickshell.execDetached(["bash", "-c", cmd])
+            Quickshell.execDetached([
+                "bash", "-c",
+                "if mkdir -p \"$1\" && curl --fail -L -sS -A quickshell-wallpaper-searcher \"$2\" -o \"$3\"; then notify-send -a 'wallpaper_searcher' \"$4\" \"$5\"; else notify-send -a 'wallpaper_searcher' -u critical \"$6\" \"$7\"; fi",
+                "bash", baseDir, post.file_url, destPath, titleOk, bodyOk, titleErr, fname
+            ])
         }
     }
 
@@ -539,8 +546,11 @@ Singleton {
         property string titleSuccess: ""
         property string bodySuccessPrefix: ""
         property string titleError: ""
+        property int _lastNotifPct: -1
+        property double _lastNotifMs: 0
         running: false
         stdout: SplitParser {
+            splitMarker: "\r"
             onRead: line => {
                 const m = line.match(/([0-9]+(?:\.[0-9]+)?)%/)
                 if (m) {
@@ -571,28 +581,35 @@ Singleton {
     }
 
     function _startDownload() {
-        const escapedDest = curlProc.dest.replace(/'/g, "'\\''")
-        const escapedUrl = curlProc.url.replace(/'/g, "'\\''")
-        const dirPath = escapedDest.substring(0, escapedDest.lastIndexOf("/"))
-        
+        const lastSlash = curlProc.dest.lastIndexOf("/")
+        const dirPath = lastSlash > 0 ? curlProc.dest.substring(0, lastSlash) : "."
+        curlProc._lastNotifPct = -1
+        curlProc._lastNotifMs = 0
+
         curlProc.command = [
             "bash", "-c",
-            "mkdir -p '" + dirPath + "' && curl -L -A quickshell-wallpaper-searcher --progress-bar -o '" + escapedDest + "' '" + escapedUrl + "' 2>&1 | tr '\\r' '\\n'"
+            "mkdir -p \"$1\" && exec curl --fail -L -A quickshell-wallpaper-searcher --progress-bar -o \"$2\" \"$3\" 2>&1",
+            "bash", dirPath, curlProc.dest, curlProc.url
         ]
         curlProc.running = true
     }
 
     function _updateProgress(pct) {
         if (WallpaperSearcherConfig.disableNotifications) return
-        if (notifInitProc.notifId !== "") {
-            Quickshell.execDetached([
-                "notify-send", "-a", "wallpaper_searcher",
-                "--replace-id=" + notifInitProc.notifId,
-                "--urgency=normal",
-                "-h", "int:value:" + pct,
-                curlProc.titleProgress, pct + "%"
-            ])
+        if (notifInitProc.notifId === "") return
+        const now = Date.now()
+        if (pct < 100 && (pct - curlProc._lastNotifPct < 5 || (now - curlProc._lastNotifMs) < 250)) {
+            return
         }
+        curlProc._lastNotifPct = pct
+        curlProc._lastNotifMs = now
+        Quickshell.execDetached([
+            "notify-send", "-a", "wallpaper_searcher",
+            "--replace-id=" + notifInitProc.notifId,
+            "--urgency=normal",
+            "-h", "int:value:" + pct,
+            curlProc.titleProgress, pct + "%"
+        ])
     }
 
     function _applyWallpaper() {

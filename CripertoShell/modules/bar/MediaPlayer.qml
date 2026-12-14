@@ -63,8 +63,9 @@ Scope {
             id: win
 
             property bool _morphOpen: false
+            property bool _destroyed: false
 
-            screen: MediaPlayerState.targetScreen ?? (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+            screen: MediaPlayerState.targetScreen ?? HyprlandEvents.resolveFocusedScreen()
             visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
 
             WlrLayershell.namespace:     "mediaplayer_applet"
@@ -116,8 +117,14 @@ Scope {
                     win._gTimeSnapshot = Date.now() / 1000.0
                 }
                 Qt.callLater(function() {
-                    if (win) win._morphOpen = MediaPlayerState.isExpanded
+                    if (!win || win._destroyed) return
+                    win._morphOpen = MediaPlayerState.isExpanded
                 })
+            }
+
+            Component.onDestruction: {
+                _destroyed = true
+                mprisOverridesRewatchTimer.stop()
             }
 
     // Lógica de medios
@@ -178,7 +185,11 @@ Scope {
 
     property string stableArtUrl: ""
     onPlayerChanged: {
-        Qt.callLater(function() { var u = player !== null ? (player.trackArtUrl||"") : ""; if (u && u !== stableArtUrl) stableArtUrl = u })
+        Qt.callLater(function() {
+            if (!win || win._destroyed) return
+            var u = player !== null ? (player.trackArtUrl||"") : ""
+            if (u && u !== stableArtUrl) stableArtUrl = u
+        })
         _gPosSnapshot  = player !== null ? (player.position || 0) : 0
         _gTimeSnapshot = Date.now() / 1000.0
         _gBlockUntil   = 0
@@ -631,6 +642,7 @@ Scope {
                                 repeat:   true
                                 onTriggered: popupProgressBar.tick()
                                 onRunningChanged: if (running) Qt.callLater(function() {
+                                    if (!win || win._destroyed || !popupProgressBar) return
                                     popupProgressBar.takeSnapshot()
                                     popupProgressBar.tick()
                                 })
@@ -652,19 +664,36 @@ Scope {
                                 function onStableArtUrlChanged() { popupProgressBar.hardReset() }
                                 function onPlayerChanged() {
                                     Qt.callLater(function() {
+                                        if (!win || win._destroyed || !popupProgressBar) return
                                         popupProgressBar.takeSnapshot()
                                         popupProgressBar.tick()
                                     })
                                 }
                             }
 
-                            Component.onCompleted: { Qt.callLater(function() { takeSnapshot(); tick() }) }
-                            onVisibleChanged: if (visible) { Qt.callLater(function() { takeSnapshot(); tick() }) }
+                            Component.onCompleted: {
+                                Qt.callLater(function() {
+                                    if (!win || win._destroyed || !popupProgressBar) return
+                                    takeSnapshot()
+                                    tick()
+                                })
+                            }
+                            onVisibleChanged: if (visible) {
+                                Qt.callLater(function() {
+                                    if (!win || win._destroyed || !popupProgressBar) return
+                                    takeSnapshot()
+                                    tick()
+                                })
+                            }
                             Connections {
                                 target:  MediaPlayerState
                                 function onIsExpandedChanged() {
                                     if (MediaPlayerState.isExpanded)
-                                        Qt.callLater(function() { popupProgressBar.takeSnapshot(); popupProgressBar.tick() })
+                                        Qt.callLater(function() {
+                                            if (!win || win._destroyed || !popupProgressBar) return
+                                            popupProgressBar.takeSnapshot()
+                                            popupProgressBar.tick()
+                                        })
                                 }
                             }
 
@@ -736,13 +765,13 @@ Scope {
                                     onActiveChanged: {
                                         if (active) {
                                             popupProgressBar.dragProgress = popupProgressBar.progress
-                                        } else if (win.player && win.player.lengthSupported) {
+                                        } else if (win.player && win.player.canSeek && win.player.lengthSupported && win.player.length > 0) {
                                             win.player.position =
                                                 popupProgressBar.dragProgress * win.player.length
                                         }
                                     }
                                     onCentroidChanged: {
-                                        if (active) {
+                                        if (active && popupProgressBar.width > 0) {
                                             var nx = Math.max(0, Math.min(popupProgressBar.width,
                                                 centroid.position.x + popupScrubDot.x + 2))
                                             popupProgressBar.dragProgress = nx / popupProgressBar.width
@@ -759,7 +788,7 @@ Scope {
                             MouseArea {
                                 anchors.fill: parent
                                 onClicked: (mouse) => {
-                                    if (win.player && win.player.lengthSupported) {
+                                    if (win.player && win.player.canSeek && win.player.lengthSupported && win.player.length > 0 && popupProgressBar.width > 0) {
                                         win.player.position =
                                             (mouse.x / popupProgressBar.width) * win.player.length
                                     }
@@ -864,6 +893,7 @@ Scope {
         id: chipOverlay
         z: 10
         opacity: (win._morphOpen && win.hasPlayer) ? 1.0 : 0.0
+        visible: opacity > 0.01
 
         readonly property var validPlayers: MediaPrefs.validPlayers(Mpris.players.values)
         readonly property bool showChevron: validPlayers.length > 1
@@ -946,7 +976,7 @@ Scope {
                     opacity: 0.85
                     font { pixelSize: 11; family: Theme.fontFamilyRounded }
                     elide: Text.ElideRight
-                    width: implicitWidth
+                    width: Math.min(implicitWidth, Math.max(0, chipOverlay.width - 20 - (chipOverlay.showChevron ? 16 : 0)))
                     Behavior on color {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 200 }

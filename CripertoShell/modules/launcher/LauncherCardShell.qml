@@ -10,6 +10,15 @@ import Quickshell.Wayland
 Scope {
     id: root
 
+    property bool _destroyed: false
+    Component.onDestruction: {
+        root._destroyed = true;
+        idleUnloadTimer.stop();
+        handoverTimer.stop();
+        scrollbarCooldownTimer.stop();
+        _closeAnimTimer.stop();
+    }
+
     // Estado público del ciclo de vida
     property bool active: false
     property bool sharedHost: false
@@ -48,9 +57,9 @@ Scope {
     property bool highContrastHighlight: AppService.high_contrast_highlight
     property string backdropTriggerKey: ""
 
-    readonly property bool isBrightBackdrop: backdropDetector.isBrightBackdrop
+    readonly property bool isBrightBackdrop: winLoader.item ? winLoader.item.isBrightBackdrop : false
     readonly property bool effectiveHighContrast: root.adaptiveHighlightContrast
-        ? backdropDetector.isBrightBackdrop
+        ? root.isBrightBackdrop
         : root.highContrastHighlight
 
     function selectionFgColor(baseColor) {
@@ -65,7 +74,7 @@ Scope {
     property bool iconMipmap: false
     property string placeholderText: ""
     property string prevPlaceholderText: ""
-    property bool showPlaceholder: searchInput.text.length === 0
+    property bool showPlaceholder: root.searchInput ? (root.searchInput.text.length === 0) : true
     property real activeOpacity: 1.0
     property real prevOpacity: 0.0
     property bool passwordMode: false
@@ -95,24 +104,29 @@ Scope {
     // Referencia al ListView hijo para resetear hover/mouseNav al migrar o reabrir
     property var resultsListItem: null
 
-    // Alias y métricas expuestas a los hijos
-    readonly property alias searchInput: searchInput
-    readonly property alias contextMenu: sharedContextMenu
-    readonly property alias windowItem: win
-    readonly property alias pillItem: pill
-    readonly property alias cardItem: card
-    readonly property alias bodyParent: bodySlot
-    readonly property alias overlayParent: overlaySlot
-    readonly property color cardColor: card.color
-    readonly property bool cardHeightAnimating: cardHeightAnim.running
-    readonly property real windowWidth: win.width
-    readonly property real windowHeight: win.height
-    readonly property real pillX: pill.x
-    readonly property real pillY: pill.y
-    readonly property real cardHeight: card.height
+    QtObject {
+        id: _fallbackSearchInput
+        property string text: ""
+        property int prevLength: 0
+        property int cursorPosition: 0
+        function forceActiveFocus() {}
+    }
 
-    default property alias bodyData: bodySlot.data
-    property alias overlayData: overlaySlot.data
+    // Alias y métricas expuestas a los hijos (seguras cuando LazyLoader está descargado)
+    readonly property var searchInput: winLoader.item ? winLoader.item.searchInputItem : _fallbackSearchInput
+    readonly property alias contextMenu: sharedContextMenu
+    readonly property var windowItem: winLoader.item ? winLoader.item.windowItem : null
+    readonly property var pillItem: winLoader.item ? winLoader.item.pillItem : null
+    readonly property var cardItem: winLoader.item ? winLoader.item.cardItem : null
+    readonly property var bodyParent: winLoader.item ? winLoader.item.bodySlotItem : null
+    readonly property var overlayParent: winLoader.item ? winLoader.item.overlaySlotItem : null
+    readonly property color cardColor: winLoader.item ? winLoader.item.cardColor : Theme.elevatedSurface(Theme.surface, 0.07, -0.07, root.bgOpacity)
+    readonly property bool cardHeightAnimating: winLoader.item ? winLoader.item.cardHeightAnimating : false
+    readonly property real windowWidth: winLoader.item ? winLoader.item.windowWidth : 0
+    readonly property real windowHeight: winLoader.item ? winLoader.item.windowHeight : 0
+    readonly property real pillX: winLoader.item ? winLoader.item.pillX : 0
+    readonly property real pillY: winLoader.item ? winLoader.item.pillY : 0
+    readonly property real cardHeight: winLoader.item ? winLoader.item.cardHeight : 0
 
     // Señales hacia el controlador activo (AppLauncher / CustomLauncher)
     signal closed()
@@ -139,8 +153,8 @@ Scope {
     signal backPressed(bool fromEmptyBackspace)
 
     onHasFullscreenWindowChanged: {
-        if (root._windowVisible && searchInput) {
-            searchInput.forceActiveFocus();
+        if (root._windowVisible && root.searchInput) {
+            root.searchInput.forceActiveFocus();
         }
     }
 
@@ -163,14 +177,16 @@ Scope {
 
     function resetSearchInput() {
         root._suppressSearchText = true;
-        searchInput.text = "";
-        searchInput.prevLength = 0;
+        if (root.searchInput) {
+            root.searchInput.text = "";
+            root.searchInput.prevLength = 0;
+        }
         root._suppressSearchText = false;
     }
 
     function focusInput() {
-        if (searchInput) {
-            searchInput.forceActiveFocus();
+        if (root.searchInput) {
+            root.searchInput.forceActiveFocus();
         }
     }
 
@@ -270,6 +286,7 @@ Scope {
     function openShell(forceReopen) {
         var focused = resolveFocusedScreen();
         if (!focused) return;
+        idleUnloadTimer.stop();
         if (root.active && root._isClosing) {
             root._isClosing = false;
             _closeAnimTimer.stop();
@@ -290,9 +307,10 @@ Scope {
         root.active = true;
         root._windowVisible = true;
         Qt.callLater(function() {
+            if (root._destroyed) return;
             root._popScale = 1.0;
             root._popOpacity = 1.0;
-            if (searchInput) searchInput.forceActiveFocus();
+            if (root.searchInput) root.searchInput.forceActiveFocus();
         });
         if (root.resultsListItem && typeof root.resultsListItem.resetMouseNav === "function") {
             root.resultsListItem.resetMouseNav();
@@ -355,6 +373,9 @@ Scope {
         if (wasActive) {
             root.closed();
         }
+        if (!root.active && !root._windowVisible) {
+            idleUnloadTimer.restart();
+        }
     }
 
     function forceHideImmediate() {
@@ -401,7 +422,8 @@ Scope {
             }
             root.activeOpacity = 1.0;
             Qt.callLater(function() {
-                if (searchInput) searchInput.forceActiveFocus();
+                if (root._destroyed) return;
+                if (root.searchInput) root.searchInput.forceActiveFocus();
             });
             if (root.resultsListItem && typeof root.resultsListItem.resetMouseNav === "function") {
                 root.resultsListItem.resetMouseNav();
@@ -412,7 +434,7 @@ Scope {
     LauncherMonitorTracker {
         id: monitorTracker
         active: root.active
-        searchInputItem: searchInput
+        searchInputItem: root.searchInput
         resultsListItem: root.resultsListItem
         onHideForMigrate: root._windowVisible = false
         onShowAfterMigrate: {
@@ -425,7 +447,7 @@ Scope {
         interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 350 : 0
         repeat: false
         onTriggered: {
-            if (!cardHeightAnim.running) {
+            if (!root.cardHeightAnimating) {
                 root._scrollbarReady = true;
             }
         }
@@ -438,8 +460,39 @@ Scope {
         onTriggered: root.finishClose()
     }
 
-    PanelWindow {
-        id: win
+    Timer {
+        id: idleUnloadTimer
+        interval: 45000
+        repeat: false
+    }
+
+    LazyLoader {
+        id: winLoader
+        active: root.active || root._windowVisible || root._isClosing || idleUnloadTimer.running
+
+        PanelWindow {
+            id: win
+
+            readonly property alias searchInputItem: searchInput
+            readonly property alias windowItem: win
+            readonly property alias pillItem: pill
+            readonly property alias cardItem: card
+            readonly property alias bodySlotItem: bodySlot
+            readonly property alias overlaySlotItem: overlaySlot
+            readonly property color cardColor: card.color
+            readonly property bool cardHeightAnimating: cardHeightAnim.running
+            readonly property real windowWidth: win.width
+            readonly property real windowHeight: win.height
+            readonly property real pillX: pill.x
+            readonly property real pillY: pill.y
+            readonly property real cardHeight: card.height
+            readonly property bool isBrightBackdrop: backdropDetector.isBrightBackdrop
+
+            Component.onCompleted: {
+                if (root._windowVisible) {
+                    searchInput.forceActiveFocus();
+                }
+            }
 
         readonly property real _effectiveWinH: win.height > 0 ? win.height : (win.screen ? win.screen.height : 0)
 
@@ -480,7 +533,7 @@ Scope {
             if (visible) {
                 searchInput.forceActiveFocus();
                 Qt.callLater(function() {
-                    if (searchInput) searchInput.forceActiveFocus();
+                    if (!root._destroyed && searchInput) searchInput.forceActiveFocus();
                 });
             } else if (win.activeFocusItem) {
                 win.activeFocusItem.focus = false;
@@ -519,10 +572,10 @@ Scope {
             Behavior on width {
                 enabled: root._windowVisible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 SpringAnimation {
-                    spring: 10.0
-                    damping: 0.65
-                    mass: 1.00
-                    epsilon: 0.50
+                    spring: 8.5
+                    damping: 0.90
+                    mass: 0.45
+                    epsilon: 0.25
                 }
             }
 
@@ -581,10 +634,10 @@ Scope {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         id: cardHeightAnim
-                        spring:  10.00
-                        damping: 0.65
-                        mass:    1.00
-                        epsilon: 2.00
+                        spring:  8.5
+                        damping: 0.90
+                        mass:    0.45
+                        epsilon: 0.25
                         onRunningChanged: {
                             if (!running && !scrollbarCooldownTimer.running) {
                                 root._scrollbarReady = true;
@@ -596,10 +649,10 @@ Scope {
                 Behavior on radius {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring:  10.00
-                        damping: 0.65
-                        mass:    1.00
-                        epsilon: 2.00
+                        spring:  8.5
+                        damping: 0.90
+                        mass:    0.45
+                        epsilon: 0.25
                     }
                 }
 
@@ -852,6 +905,7 @@ Scope {
                                 root.searchTextChanged(text);
                             }
                             Qt.callLater(function() {
+                                if (root._destroyed || !searchInput) return;
                                 searchInput.prevLength = searchInput.text.length;
                             });
                         }
@@ -1129,6 +1183,7 @@ Scope {
             id: overlaySlot
             anchors.fill: parent
         }
+    }
     }
 
     ContextMenu {

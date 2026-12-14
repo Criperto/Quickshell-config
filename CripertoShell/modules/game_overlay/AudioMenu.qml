@@ -366,7 +366,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         source:     Theme.iconsPath + "audio-volume-high.svg"
                         sourceSize: Qt.size(13, 13)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization:      1.0
                             colorizationColor: Theme.muted
@@ -471,7 +471,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         source:     Theme.iconsPath + "microphone.svg"
                         sourceSize: Qt.size(13, 13)
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization:      1.0
                             colorizationColor: Theme.muted

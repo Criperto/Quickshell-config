@@ -38,7 +38,14 @@ Item {
     visible: monitoringEnabled
     z: -100
 
+    readonly property string _runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || ("/tmp/qs-runtime-" + (Quickshell.env("USER") || "user"))
     readonly property string _instanceId: Date.now().toString(36) + "-" + Math.floor(Math.random() * 1000000)
+
+    Component.onCompleted: {
+        if (!Quickshell.env("XDG_RUNTIME_DIR")) {
+            Quickshell.execDetached(["mkdir", "-p", "-m", "0700", root._runtimeDir])
+        }
+    }
     property double _lastSampleMs: 0
     property bool _captureBusy: false
     property int _fileSeq: 0
@@ -257,7 +264,7 @@ Item {
         if (monitoringEnabled) {
             _lastSampleMs = 0
             _syncRetries = 0
-            Qt.callLater(function() { requestSample(true) })
+            Qt.callLater(function() { if (!root._destroyed) requestSample(true) })
         } else {
             throttleTimer.stop()
             reactiveDebounceTimer.stop()
@@ -386,7 +393,7 @@ Item {
                     capture.captureSource = null
                     if (!res || !root.monitoringEnabled) return
                     root._fileSeq = (root._fileSeq + 1) % 2
-                    var p = "/dev/shm/qs-backdrop-" + root._instanceId + "-" + root._fileSeq + ".png"
+                    var p = root._runtimeDir + "/qs-backdrop-" + root._instanceId + "-" + root._fileSeq + ".png"
                     if (res.saveToFile(p)) {
                         quant.source = ""
                         if (ov) {
@@ -414,7 +421,7 @@ Item {
         captureTimeout.stop()
         capture.captureSource = null
         Quickshell.execDetached(["rm", "-f",
-            "/dev/shm/qs-backdrop-" + _instanceId + "-0.png",
-            "/dev/shm/qs-backdrop-" + _instanceId + "-1.png"])
+            root._runtimeDir + "/qs-backdrop-" + _instanceId + "-0.png",
+            root._runtimeDir + "/qs-backdrop-" + _instanceId + "-1.png"])
     }
 }

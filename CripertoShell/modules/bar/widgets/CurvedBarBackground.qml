@@ -8,9 +8,11 @@ Canvas {
 
     required property color bgColor
     required property int curveR
+    property string barPosition: BarStyleConfig.barPosition
 
     onBgColorChanged: requestPaint()
     onCurveRChanged:  requestPaint()
+    onBarPositionChanged: requestPaint()
     onVisibleChanged: if (visible) requestPaint()
     onWidthChanged:   requestPaint()
     onHeightChanged:  requestPaint()
@@ -25,7 +27,7 @@ Canvas {
         var ctx = getContext("2d")
         var bH  = BarStyleConfig.barHeight
         var r   = curvedBgCanvas.curveR
-        var atBottom = BarStyleConfig.barPosition === "bottom"
+        var atBottom = curvedBgCanvas.barPosition === "bottom"
 
         ctx.clearRect(0, 0, width, height)
         ctx.fillStyle = Qt.rgba(bgColor.r, bgColor.g, bgColor.b, bgColor.a)

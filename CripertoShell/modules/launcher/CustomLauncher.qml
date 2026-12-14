@@ -49,14 +49,16 @@ Scope {
     property bool _socketArmed: false
 
     // Overrides opcionales de apariencia (ej. modo standalone antes de que AppService cargue .conf)
-    property real confBgOpacity: AppService.effectiveBgOpacity
-    property int  confCompactRadius: AppService.effectiveCompactRadius
-    property int  confExpandedRadius: AppService.effectiveExpandedRadius
-    property int  confHighlightRadius: AppService.effectiveHighlightRadius
-    property bool confShowSeparator: AppService.show_separator
-    property bool confShowHighlightIndicator: AppService.show_highlight_indicator
-    property bool confAdaptiveHighlightContrast: AppService.adaptive_highlight_contrast
-    property bool confHighContrastHighlight: AppService.high_contrast_highlight
+    property real confBgOpacity: standaloneMode ? 0.75 : AppService.effectiveBgOpacity
+    property int  confCompactRadius: standaloneMode ? -1 : AppService.effectiveCompactRadius
+    property int  confExpandedRadius: standaloneMode ? -1 : AppService.effectiveExpandedRadius
+    property int  confHighlightRadius: standaloneMode ? 10 : AppService.effectiveHighlightRadius
+    property bool confShowSeparator: standaloneMode ? true : AppService.show_separator
+    property bool confShowHighlightIndicator: standaloneMode ? true : AppService.show_highlight_indicator
+    property bool confAdaptiveHighlightContrast: standaloneMode ? true : AppService.adaptive_highlight_contrast
+    property bool confHighContrastHighlight: standaloneMode ? false : AppService.high_contrast_highlight
+    property bool confEnableAltShortcuts: standaloneMode ? true : AppService.enable_alt_number_shortcuts
+    property bool confShowAltBadges: standaloneMode ? true : AppService.show_alt_number_badges
 
     signal aboutToOpen()
     signal closedDone()
@@ -328,7 +330,17 @@ Scope {
         if (!rawPath) return "";
         var s = String(rawPath).trim();
         if (s === "") return "";
-        if (s.indexOf("file://") === 0 || s.indexOf("image://") === 0) return s;
+        if (s.indexOf("file://") === 0) return s;
+        if (s.indexOf("image://icon/") === 0) {
+            var iconName = s.substring("image://icon/".length);
+            var qIdx = iconName.indexOf("?");
+            if (qIdx >= 0) iconName = iconName.substring(0, qIdx);
+            if (IconResolver.ready && !IconResolver.hasIcon(iconName)) {
+                return "";
+            }
+            return s;
+        }
+        if (s.indexOf("image://") === 0) return s;
         if (s.indexOf("~/") === 0) {
             var home = Quickshell.env("HOME") || "";
             if (home !== "") s = home + s.substring(1);
@@ -342,7 +354,17 @@ Scope {
         if (!rawIcon) return "";
         var s = String(rawIcon).trim();
         if (s === "") return "";
-        if (s.indexOf("file://") === 0 || s.indexOf("image://") === 0) return s;
+        if (s.indexOf("file://") === 0) return s;
+        if (s.indexOf("image://icon/") === 0) {
+            var iconName = s.substring("image://icon/".length);
+            var qIdx = iconName.indexOf("?");
+            if (qIdx >= 0) iconName = iconName.substring(0, qIdx);
+            if (IconResolver.ready && !IconResolver.hasIcon(iconName)) {
+                return "";
+            }
+            return s;
+        }
+        if (s.indexOf("image://") === 0) return s;
         if (s.indexOf("~/") === 0) {
             var home = Quickshell.env("HOME") || "";
             if (home !== "") s = home + s.substring(1);
@@ -2792,7 +2814,7 @@ Scope {
         }
 
         function onAltNumberPressed(slot) {
-            if (!AppService.enable_alt_number_shortcuts) return;
+            if (!root.confEnableAltShortcuts) return;
             var v = root._activeView();
             var baseIdx = (v && typeof v.firstVisibleIndex === "function") ? v.firstVisibleIndex() : 0;
             var targetIdx = baseIdx + slot;
@@ -3405,8 +3427,8 @@ Scope {
                     readonly property bool isNonSelectable: rowItem.nonselectable === true
                     readonly property bool hasSubtitle: !isImage && (rowItem.subtitle || "") !== ""
                     readonly property bool hasBadge: !isImage && (rowItem.badge || "") !== ""
-                    readonly property int quickSlot: (AppService.enable_alt_number_shortcuts && AppService.show_alt_number_badges && root.shell && root.shell.altHeld) ? (index - resultsList.firstVisibleIndex()) : -1
-                    readonly property bool showQuickSlot: Boolean(AppService.enable_alt_number_shortcuts && AppService.show_alt_number_badges && root.shell && root.shell.altHeld && !isNonSelectable && quickSlot >= 0 && quickSlot <= 9)
+                    readonly property int quickSlot: (root.confEnableAltShortcuts && root.confShowAltBadges && root.shell && root.shell.altHeld) ? (index - resultsList.firstVisibleIndex()) : -1
+                    readonly property bool showQuickSlot: Boolean(root.confEnableAltShortcuts && root.confShowAltBadges && root.shell && root.shell.altHeld && !isNonSelectable && quickSlot >= 0 && quickSlot <= 9)
 
                     readonly property color highlightColor: rowItem.iconColor
                         ? rowItem.iconColor

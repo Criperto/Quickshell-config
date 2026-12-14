@@ -32,7 +32,7 @@ Image {
         to: 360
         duration: root.spinDuration
         loops: Animation.Infinite
-        running: root.spinning && root.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        running: root.spinning && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
         onStopped: root.rotation = 0
     }
 }
