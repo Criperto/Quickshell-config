@@ -93,3 +93,57 @@ pub fn percent_decode(s: &str) -> String {
     }
     String::from_utf8_lossy(&out).to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_test_dir(name: &str) -> PathBuf {
+        let dir = env::temp_dir().join(format!("qs_helper_utils_{}_{}", name, std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn test_atomic_write_creates_overwrites_and_cleans_tmp() {
+        let dir = temp_test_dir("atomic");
+        let target = dir.join("nested").join("config.json");
+
+        atomic_write(&target, "first").unwrap();
+        assert_eq!(fs::read_to_string(&target).unwrap(), "first");
+
+        atomic_write(&target, "second").unwrap();
+        assert_eq!(fs::read_to_string(&target).unwrap(), "second");
+
+        // Verify no .tmp.<pid> leftover exists
+        let leftovers: Vec<_> = fs::read_dir(target.parent().unwrap())
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().contains(".tmp."))
+            .collect();
+        assert!(leftovers.is_empty(), "leftover tmp files: {:?}", leftovers);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_atomic_write_cleans_tmp_on_rename_error() {
+        let dir = temp_test_dir("atomic_err");
+        // Target is an existing directory, so rename(&tmp, &target) must fail
+        let target = dir.join("is_a_dir");
+        fs::create_dir_all(&target).unwrap();
+
+        let res = atomic_write(&target, "payload");
+        assert!(res.is_err());
+
+        let leftovers: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().contains(".tmp."))
+            .collect();
+        assert!(leftovers.is_empty(), "tmp file not cleaned up on error");
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

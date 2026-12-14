@@ -2306,4 +2306,12 @@ mod tests {
         let patched = patch_env_file(compacted, &def_json, &patch);
         assert!(patched.trim().is_empty());
     }
+
+    #[test]
+    fn test_lua_string_escaping_roundtrip() {
+        let val = serde_json::json!("quote\"back\\line\n");
+        let updated = set_config_path("", &["input".to_string(), "kb_variant".to_string()], &val);
+        let parsed = extract_config_json(&updated, "input");
+        assert_eq!(parsed["input"]["kb_variant"], "quote\"back\\line\n");
+    }
 }

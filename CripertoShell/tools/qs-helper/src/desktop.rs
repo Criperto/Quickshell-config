@@ -35,23 +35,16 @@ struct DesktopEntryOutput {
     path: String,
 }
 
-pub fn run(args: &[String]) {
-    let desktop_arg = args.first().cloned().unwrap_or_default();
-    let desktops: Vec<&str> = desktop_arg
-        .split(':')
-        .map(|s| s.trim())
+fn resolve_langs_from_env(
+    lc_all: Option<&str>,
+    lc_messages: Option<&str>,
+    lang: Option<&str>,
+) -> Vec<String> {
+    let lang_env = lc_all
+        .map(str::trim)
         .filter(|s| !s.is_empty())
-        .collect();
-
-    if desktops.is_empty() {
-        return;
-    }
-
-    let lang_env = env::var("LC_ALL")
-        .ok()
-        .filter(|s| !s.trim().is_empty())
-        .or_else(|| env::var("LC_MESSAGES").ok().filter(|s| !s.trim().is_empty()))
-        .or_else(|| env::var("LANG").ok().filter(|s| !s.trim().is_empty()))
+        .or_else(|| lc_messages.map(str::trim).filter(|s| !s.is_empty()))
+        .or_else(|| lang.map(str::trim).filter(|s| !s.is_empty()))
         .unwrap_or_default();
     let mut langs_to_check = Vec::new();
     if !lang_env.is_empty() {
@@ -64,6 +57,29 @@ pub fn run(args: &[String]) {
             langs_to_check.push(lang_base.to_string());
         }
     }
+    langs_to_check
+}
+
+pub fn run(args: &[String]) {
+    let desktop_arg = args.first().cloned().unwrap_or_default();
+    let desktops: Vec<&str> = desktop_arg
+        .split(':')
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    if desktops.is_empty() {
+        return;
+    }
+
+    let lc_all = env::var("LC_ALL").ok();
+    let lc_messages = env::var("LC_MESSAGES").ok();
+    let lang = env::var("LANG").ok();
+    let langs_to_check = resolve_langs_from_env(
+        lc_all.as_deref(),
+        lc_messages.as_deref(),
+        lang.as_deref(),
+    );
 
     let home = crate::utils::home_dir();
     let home_str = home.as_ref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
@@ -101,6 +117,22 @@ pub fn run(args: &[String]) {
         }
     }
 
+    let results = collect_desktop_entries(&app_dirs, &desktops, &langs_to_check, &xdg_data_home_str, &home_str);
+    for out in results {
+        if let Ok(json_line) = serde_json::to_string(&out) {
+            println!("{}", json_line);
+        }
+    }
+}
+
+fn collect_desktop_entries(
+    app_dirs: &[PathBuf],
+    desktops: &[&str],
+    langs_to_check: &[String],
+    xdg_data_home_str: &str,
+    home_str: &str,
+) -> Vec<DesktopEntryOutput> {
+    let mut results = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
 
     for base_dir in app_dirs {
@@ -307,7 +339,7 @@ pub fn run(args: &[String]) {
             let icon = entry_extra.get("Icon").filter(|s| !s.is_empty()).cloned();
             let startup_class = entry_extra.get("StartupWMClass").filter(|s| !s.is_empty()).cloned();
 
-            let out = DesktopEntryOutput {
+            results.push(DesktopEntryOutput {
                 id: app_id,
                 hide,
                 actions: final_actions,
@@ -319,11 +351,65 @@ pub fn run(args: &[String]) {
                 kw,
                 is_local: if is_local { Some(true) } else { None },
                 path: path_str,
-            };
-
-            if let Ok(json_line) = serde_json::to_string(&out) {
-                println!("{}", json_line);
-            }
+            });
         }
+    }
+    results
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::os::unix::fs::symlink;
+
+    #[test]
+    fn test_posix_locale_precedence() {
+        assert_eq!(
+            resolve_langs_from_env(Some("es_AR.UTF-8"), Some("fr_FR.UTF-8"), Some("en_US.UTF-8")),
+            vec!["es_AR", "es"]
+        );
+        assert_eq!(
+            resolve_langs_from_env(Some(""), Some("pt_BR.UTF-8"), Some("en_US.UTF-8")),
+            vec!["pt_BR", "pt"]
+        );
+        assert_eq!(
+            resolve_langs_from_env(None, None, Some("ja_JP.UTF-8")),
+            vec!["ja_JP", "ja"]
+        );
+        assert!(resolve_langs_from_env(None, None, None).is_empty());
+    }
+
+    #[test]
+    fn test_dangling_symlink_does_not_shadow_system_desktop() {
+        let base = env::temp_dir().join(format!("qs_helper_desktop_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let local_apps = base.join("local/applications");
+        let sys_apps = base.join("system/applications");
+        fs::create_dir_all(&local_apps).unwrap();
+        fs::create_dir_all(&sys_apps).unwrap();
+
+        // Create a dangling symlink in local_apps
+        symlink(base.join("nonexistent_target.desktop"), local_apps.join("app.desktop")).unwrap();
+        // Create valid system .desktop
+        fs::write(
+            sys_apps.join("app.desktop"),
+            "[Desktop Entry]\nName=System App\nName[es_AR]=App Sistema\nExec=sysapp\n",
+        )
+        .unwrap();
+
+        let entries = collect_desktop_entries(
+            &[local_apps, sys_apps.clone()],
+            &["Hyprland"],
+            &["es_AR".to_string(), "es".to_string()],
+            "",
+            "",
+        );
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].id, "app");
+        assert_eq!(entries[0].name.as_deref(), Some("App Sistema"));
+        assert_eq!(entries[0].path, sys_apps.join("app.desktop").to_string_lossy());
+
+        let _ = fs::remove_dir_all(&base);
     }
 }

@@ -656,21 +656,7 @@ fn add_custom_app(app_name: &str, cmd_str: &str, keys_list: &[String]) -> serde_
     })
 }
 
-fn delete_custom_app(shortcut_id: &str) -> bool {
-    let clean_id = sanitize_comment_field(shortcut_id);
-    if clean_id.is_empty() {
-        return false;
-    }
-    let user_file = match resolve_user_shortcut_file(&clean_id) {
-        Some(f) if f.exists() => f,
-        _ => return false,
-    };
-
-    let content = match fs::read_to_string(&user_file) {
-        Ok(c) => c,
-        Err(_) => return false,
-    };
-
+fn delete_custom_app_from_content(content: &str, clean_id: &str) -> Option<String> {
     let lines: Vec<&str> = content.lines().collect();
     let mut new_lines: Vec<&str> = Vec::with_capacity(lines.len());
     let mut deleting_entry = false;
@@ -701,9 +687,32 @@ fn delete_custom_app(shortcut_id: &str) -> bool {
     }
 
     if !removed {
+        return None;
+    }
+    let mut out = new_lines.join("\n");
+    out.push('\n');
+    Some(out)
+}
+
+fn delete_custom_app(shortcut_id: &str) -> bool {
+    let clean_id = sanitize_comment_field(shortcut_id);
+    if clean_id.is_empty() {
         return false;
     }
-    write_lines_atomic(&user_file, &new_lines)
+    let user_file = match resolve_user_shortcut_file(&clean_id) {
+        Some(f) if f.exists() => f,
+        _ => return false,
+    };
+
+    let content = match fs::read_to_string(&user_file) {
+        Ok(c) => c,
+        Err(_) => return false,
+    };
+
+    let Some(updated) = delete_custom_app_from_content(&content, &clean_id) else {
+        return false;
+    };
+    crate::utils::atomic_write(&user_file, &updated).is_ok()
 }
 
 fn edit_app_shortcut(shortcut_id: &str, new_name: &str, new_cmd: &str, new_keys: &[String]) -> bool {
@@ -819,5 +828,49 @@ pub fn run(args: &[String]) {
         _ => {
             eprintln!("Unknown shortcuts command: {}", cmd);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_lua_escaping_sanitize_cmd_and_comment() {
+        assert_eq!(
+            sanitize_cmd_field("sh -c \"echo \\hi\"\nnext\r"),
+            "sh -c \\\"echo \\\\hi\\\" next "
+        );
+        assert_eq!(sanitize_comment_field("  My \"App\"\n "), "My  App");
+    }
+
+    #[test]
+    fn test_contains_sys_prog_var_word_boundaries() {
+        assert!(contains_sys_prog_var("hl.dsp.exec_cmd(sys_prog.term)", "term"));
+        assert!(contains_sys_prog_var("sys_prog.term", "term"));
+        assert!(!contains_sys_prog_var("hl.dsp.exec_cmd(sys_prog.terminal)", "term"));
+        assert!(!contains_sys_prog_var("my_sys_prog.term", "term"));
+        assert!(!contains_sys_prog_var("sys_prog.term_alt", "term"));
+    }
+
+    #[test]
+    fn test_delete_custom_app_removes_only_target_entry() {
+        let src = r#"--@Title: "Custom"
+
+--Name: "custom_1"
+--@Name: "App One"
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("app1"))
+
+--Name: "custom_2"
+--@Name: "App Two"
+hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("app2"))
+"#;
+        let updated = delete_custom_app_from_content(src, "custom_1").expect("should delete");
+        assert!(!updated.contains("custom_1"));
+        assert!(!updated.contains("app1"));
+        assert!(updated.contains("custom_2"));
+        assert!(updated.contains("app2"));
+
+        assert!(delete_custom_app_from_content(src, "nonexistent").is_none());
     }
 }

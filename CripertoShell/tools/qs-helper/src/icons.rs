@@ -445,3 +445,71 @@ pub fn run(args: &[String]) {
         println!("{}", out_json);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_get_theme_inherits_handles_cycles() {
+        let base = std::env::temp_dir().join(format!("qs_helper_icons_cycle_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("ThemeA")).unwrap();
+        fs::create_dir_all(base.join("ThemeB")).unwrap();
+
+        fs::write(base.join("ThemeA/index.theme"), "[Icon Theme]\nInherits=ThemeB\n").unwrap();
+        fs::write(base.join("ThemeB/index.theme"), "[Icon Theme]\nInherits=ThemeA\n").unwrap();
+
+        let mut visited = HashSet::new();
+        let chain = get_theme_inherits("ThemeA", &[base.clone()], &mut visited);
+        assert_eq!(chain, vec!["ThemeA", "ThemeB"]);
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_scan_subdir_respects_max_depth_6() {
+        let base = std::env::temp_dir().join(format!("qs_helper_icons_depth_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        // depth 1..6 vs depth 7
+        let within = base.join("a/b/c/d/e"); // file at depth 6
+        let too_deep = base.join("a/b/c/d/e/f"); // file at depth 7
+        fs::create_dir_all(&too_deep).unwrap();
+        fs::write(within.join("ok-icon.svg"), "<svg/>").unwrap();
+        fs::write(too_deep.join("deep-icon.svg"), "<svg/>").unwrap();
+
+        let mut best_urls = HashMap::new();
+        let mut names = HashSet::new();
+        scan_subdir(&base, 0, 0, true, &mut best_urls, &mut names);
+
+        assert!(names.contains("ok-icon"));
+        assert!(!names.contains("deep-icon"));
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_atomic_cache_write_and_roundtrip() {
+        let base = std::env::temp_dir().join(format!("qs_helper_icons_cache_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        let cache_file = base.join("icon-index.json");
+
+        let payload = CacheData {
+            version: CACHE_VERSION,
+            theme: "Papirus".to_string(),
+            timestamp: 123456,
+            urls: vec!["file:///usr/share/icons/test.svg".to_string()],
+            names: vec!["test".to_string()],
+        };
+        let json = serde_json::to_string(&payload).unwrap();
+        crate::utils::atomic_write(&cache_file, &json).unwrap();
+
+        let loaded: CacheData = serde_json::from_str(&fs::read_to_string(&cache_file).unwrap()).unwrap();
+        assert_eq!(loaded.version, CACHE_VERSION);
+        assert_eq!(loaded.theme, "Papirus");
+        assert_eq!(loaded.names, vec!["test"]);
+
+        let _ = fs::remove_dir_all(&base);
+    }
+}

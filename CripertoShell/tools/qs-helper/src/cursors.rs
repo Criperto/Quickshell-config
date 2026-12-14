@@ -274,3 +274,108 @@ pub fn run(args: &[String]) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_cursor_file(name: &str, bytes: &[u8]) -> PathBuf {
+        let dir = env::temp_dir().join(format!("qs_helper_cursors_{}_{}", name, std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("cursor");
+        fs::write(&p, bytes).unwrap();
+        p
+    }
+
+    #[test]
+    fn test_parse_xcursor_rejects_bad_magic_and_truncated() {
+        let p1 = temp_cursor_file("bad_magic", b"NOTX\x10\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00");
+        assert!(parse_xcursor(&p1).is_none());
+        let _ = fs::remove_dir_all(p1.parent().unwrap());
+
+        let p2 = temp_cursor_file("short", b"Xcur\x10\x00");
+        assert!(parse_xcursor(&p2).is_none());
+        let _ = fs::remove_dir_all(p2.parent().unwrap());
+    }
+
+    #[test]
+    fn test_parse_xcursor_rejects_excessive_ntoc_and_overflow_offsets() {
+        // ntoc = 10_001 -> rejected
+        let mut data = Vec::new();
+        data.extend_from_slice(b"Xcur");
+        data.extend_from_slice(&16u32.to_le_bytes()); // header_size
+        data.extend_from_slice(&0x0001_0000u32.to_le_bytes()); // version
+        data.extend_from_slice(&10_001u32.to_le_bytes()); // ntoc
+        let p1 = temp_cursor_file("ntoc_huge", &data);
+        assert!(parse_xcursor(&p1).is_none());
+        let _ = fs::remove_dir_all(p1.parent().unwrap());
+
+        // header_size = u32::MAX -> checked_add overflow in toc_start
+        let mut data2 = Vec::new();
+        data2.extend_from_slice(b"Xcur");
+        data2.extend_from_slice(&u32::MAX.to_le_bytes());
+        data2.extend_from_slice(&0x0001_0000u32.to_le_bytes());
+        data2.extend_from_slice(&1u32.to_le_bytes());
+        let p2 = temp_cursor_file("hdr_overflow", &data2);
+        assert!(parse_xcursor(&p2).is_none());
+        let _ = fs::remove_dir_all(p2.parent().unwrap());
+    }
+
+    #[test]
+    fn test_parse_xcursor_rejects_invalid_dimensions_and_pixel_overflow() {
+        let mut data = Vec::new();
+        data.extend_from_slice(b"Xcur");
+        data.extend_from_slice(&16u32.to_le_bytes());
+        data.extend_from_slice(&0x0001_0000u32.to_le_bytes());
+        data.extend_from_slice(&1u32.to_le_bytes()); // ntoc = 1
+        // TOC entry at offset 16: type, subtype, pos = 28
+        data.extend_from_slice(&IMAGE_TYPE.to_le_bytes());
+        data.extend_from_slice(&24u32.to_le_bytes());
+        data.extend_from_slice(&28u32.to_le_bytes());
+        // Image chunk header at offset 28 (36 bytes):
+        data.extend_from_slice(&36u32.to_le_bytes()); // chunk_hdr_size
+        data.extend_from_slice(&IMAGE_TYPE.to_le_bytes());
+        data.extend_from_slice(&24u32.to_le_bytes());
+        data.extend_from_slice(&1u32.to_le_bytes()); // version
+        data.extend_from_slice(&5000u32.to_le_bytes()); // width > 4096 -> invalid
+        data.extend_from_slice(&1u32.to_le_bytes()); // height
+        data.extend_from_slice(&0u32.to_le_bytes()); // xhot
+        data.extend_from_slice(&0u32.to_le_bytes()); // yhot
+        data.extend_from_slice(&0u32.to_le_bytes()); // delay
+        let p = temp_cursor_file("bad_dim", &data);
+        assert!(parse_xcursor(&p).is_none());
+        let _ = fs::remove_dir_all(p.parent().unwrap());
+    }
+
+    #[test]
+    fn test_parse_xcursor_valid_1x1_bgra_to_rgba() {
+        let mut data = Vec::new();
+        data.extend_from_slice(b"Xcur");
+        data.extend_from_slice(&16u32.to_le_bytes());
+        data.extend_from_slice(&0x0001_0000u32.to_le_bytes());
+        data.extend_from_slice(&1u32.to_le_bytes());
+        // TOC
+        data.extend_from_slice(&IMAGE_TYPE.to_le_bytes());
+        data.extend_from_slice(&1u32.to_le_bytes());
+        data.extend_from_slice(&28u32.to_le_bytes());
+        // Chunk header (36 bytes)
+        data.extend_from_slice(&36u32.to_le_bytes());
+        data.extend_from_slice(&IMAGE_TYPE.to_le_bytes());
+        data.extend_from_slice(&1u32.to_le_bytes());
+        data.extend_from_slice(&1u32.to_le_bytes());
+        data.extend_from_slice(&1u32.to_le_bytes()); // width = 1
+        data.extend_from_slice(&1u32.to_le_bytes()); // height = 1
+        data.extend_from_slice(&0u32.to_le_bytes());
+        data.extend_from_slice(&0u32.to_le_bytes());
+        data.extend_from_slice(&0u32.to_le_bytes());
+        // Pixel: B=0x11, G=0x22, R=0x33, A=0x44
+        data.extend_from_slice(&[0x11, 0x22, 0x33, 0x44]);
+
+        let p = temp_cursor_file("valid_1x1", &data);
+        let (w, h, rgba) = parse_xcursor(&p).expect("valid 1x1 cursor");
+        assert_eq!((w, h), (1, 1));
+        assert_eq!(rgba, vec![0x33, 0x22, 0x11, 0x44]);
+        let _ = fs::remove_dir_all(p.parent().unwrap());
+    }
+}

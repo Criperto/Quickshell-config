@@ -89,14 +89,10 @@ fn has_sysfs_hci() -> bool {
     false
 }
 
-fn get_state() -> BluetoothStatus {
-    let show_out = run_cmd(&["bluetoothctl", "show"]);
+fn parse_controller_show(show_out: &str) -> (bool, bool, String, bool, bool) {
     let has_controller = show_out
         .lines()
         .any(|l| l.trim_start().starts_with("Controller "));
-    let has_sysfs = has_sysfs_hci();
-
-    let mut available = has_controller;
     let mut powered = false;
     let mut name = String::new();
     let mut discovering = false;
@@ -115,60 +111,89 @@ fn get_state() -> BluetoothStatus {
                 pairable = rest.trim() == "yes";
             }
         }
-    } else if has_sysfs {
-        available = true;
-        let rfkill_out = run_cmd(&["rfkill", "list", "bluetooth"]);
-        if !rfkill_out.is_empty() {
-            powered =
-                rfkill_out.contains("Soft blocked: no") && rfkill_out.contains("Hard blocked: no");
+    }
+    (has_controller, powered, name, discovering, pairable)
+}
+
+fn parse_rfkill_powered(rfkill_out: &str) -> bool {
+    !rfkill_out.is_empty()
+        && rfkill_out.contains("Soft blocked: no")
+        && rfkill_out.contains("Hard blocked: no")
+}
+
+fn parse_paired_devices(paired_out: &str) -> Vec<(String, String)> {
+    let mut paired_list = Vec::new();
+    for line in paired_out.lines() {
+        let parts: Vec<&str> = line.trim().splitn(3, ' ').collect();
+        if parts.len() >= 3 && parts[0] == "Device" {
+            paired_list.push((parts[1].to_uppercase(), parts[2].to_string()));
         }
     }
+    paired_list
+}
 
-    let mut paired_list: Vec<(String, String)> = Vec::new();
-    if powered {
-        let paired_out = run_cmd(&["bluetoothctl", "devices", "Paired"]);
-        for line in paired_out.lines() {
-            let parts: Vec<&str> = line.trim().splitn(3, ' ').collect();
-            if parts.len() >= 3 && parts[0] == "Device" {
-                paired_list.push((parts[1].to_uppercase(), parts[2].to_string()));
-            }
-        }
-    }
-
+fn parse_connected_macs(conn_out: &str) -> HashSet<String> {
     let mut connected_macs = HashSet::new();
-    if powered {
-        let conn_out = run_cmd(&["bluetoothctl", "devices", "Connected"]);
-        for line in conn_out.lines() {
-            let parts: Vec<&str> = line.trim().splitn(3, ' ').collect();
-            if parts.len() >= 2 && parts[0] == "Device" {
-                connected_macs.insert(parts[1].to_uppercase());
-            }
+    for line in conn_out.lines() {
+        let parts: Vec<&str> = line.trim().splitn(3, ' ').collect();
+        if parts.len() >= 2 && parts[0] == "Device" {
+            connected_macs.insert(parts[1].to_uppercase());
         }
     }
+    connected_macs
+}
 
+fn parse_device_info(info_out: &str) -> (String, i32) {
     let batt_re = battery_regex();
-    let mut devices = Vec::new();
-
-    for (mac, dev_name) in paired_list {
-        let is_conn = connected_macs.contains(&mac);
-        let mut icon = String::new();
-        let mut battery = -1;
-
-        if is_conn {
-            let info_out = run_cmd(&["bluetoothctl", "info", &mac]);
-            for iline in info_out.lines() {
-                let s = iline.trim();
-                if let Some(rest) = s.strip_prefix("Icon:") {
-                    icon = rest.trim().to_string();
-                } else if let Some(rest) = s.strip_prefix("Battery Percentage:") {
-                    if let Some(caps) = batt_re.captures(rest) {
-                        if let Some(m) = caps.get(1) {
-                            battery = m.as_str().parse::<i32>().unwrap_or(-1);
-                        }
-                    }
+    let mut icon = String::new();
+    let mut battery = -1;
+    for iline in info_out.lines() {
+        let s = iline.trim();
+        if let Some(rest) = s.strip_prefix("Icon:") {
+            icon = rest.trim().to_string();
+        } else if let Some(rest) = s.strip_prefix("Battery Percentage:") {
+            if let Some(caps) = batt_re.captures(rest) {
+                if let Some(m) = caps.get(1) {
+                    battery = m.as_str().parse::<i32>().unwrap_or(-1);
                 }
             }
         }
+    }
+    (icon, battery)
+}
+
+fn get_state() -> BluetoothStatus {
+    let show_out = run_cmd(&["bluetoothctl", "show"]);
+    let (has_controller, mut powered, name, discovering, pairable) = parse_controller_show(&show_out);
+    let has_sysfs = has_sysfs_hci();
+
+    let mut available = has_controller;
+    if !has_controller && has_sysfs {
+        available = true;
+        let rfkill_out = run_cmd(&["rfkill", "list", "bluetooth"]);
+        powered = parse_rfkill_powered(&rfkill_out);
+    }
+
+    let paired_list = if powered {
+        parse_paired_devices(&run_cmd(&["bluetoothctl", "devices", "Paired"]))
+    } else {
+        Vec::new()
+    };
+
+    let connected_macs = if powered {
+        parse_connected_macs(&run_cmd(&["bluetoothctl", "devices", "Connected"]))
+    } else {
+        HashSet::new()
+    };
+
+    let mut devices = Vec::new();
+    for (mac, dev_name) in paired_list {
+        let is_conn = connected_macs.contains(&mac);
+        let (icon, battery) = if is_conn {
+            parse_device_info(&run_cmd(&["bluetoothctl", "info", &mac]))
+        } else {
+            (String::new(), -1)
+        };
 
         devices.push(BluetoothDevice {
             address: mac,
@@ -251,5 +276,43 @@ pub fn run(args: &[String]) {
                 println!("{}", json_str);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_controller_show_and_rfkill() {
+        let show = "Controller AA:BB:CC:DD:EE:FF (public)\n\tAlias: MyHost\n\tPowered: yes\n\tDiscovering: no\n\tPairable: yes\n";
+        let (has, powered, alias, disc, pair) = parse_controller_show(show);
+        assert!(has);
+        assert!(powered);
+        assert_eq!(alias, "MyHost");
+        assert!(!disc);
+        assert!(pair);
+
+        assert!(parse_rfkill_powered("0: hci0: Bluetooth\n\tSoft blocked: no\n\tHard blocked: no\n"));
+        assert!(!parse_rfkill_powered("0: hci0: Bluetooth\n\tSoft blocked: yes\n\tHard blocked: no\n"));
+        assert!(!parse_rfkill_powered(""));
+    }
+
+    #[test]
+    fn test_parse_bluetoothctl_devices_and_info() {
+        let paired = "Device aa:bb:cc:11:22:33 Sony WH-1000XM5\nDevice 11:22:33:44:55:66 Mouse\n";
+        let list = parse_paired_devices(paired);
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0], ("AA:BB:CC:11:22:33".to_string(), "Sony WH-1000XM5".to_string()));
+
+        let conn = "Device aa:bb:cc:11:22:33 Sony WH-1000XM5\n";
+        let macs = parse_connected_macs(conn);
+        assert!(macs.contains("AA:BB:CC:11:22:33"));
+        assert!(!macs.contains("11:22:33:44:55:66"));
+
+        let info = "\tName: Sony WH-1000XM5\n\tIcon: audio-headphones\n\tBattery Percentage: 0x55 (85)\n";
+        let (icon, batt) = parse_device_info(info);
+        assert_eq!(icon, "audio-headphones");
+        assert_eq!(batt, 85);
     }
 }
