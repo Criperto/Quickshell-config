@@ -514,6 +514,7 @@ WidgetWrapper {
     property real depthCutoutThreshold: 0.5
     property string charPassMode: "all" // "all" | "under" | "over"
     property var charSplitOverride: null
+    property bool surfaceElementsReady: true
     readonly property bool isCharPassFiltered: root.charPassMode === "under" || root.charPassMode === "over"
 
     TextMetrics {
@@ -1044,16 +1045,41 @@ WidgetWrapper {
                     Math.min(2048, Math.max(1, Math.round(root.screenWidth))),
                     Math.min(2048, Math.max(1, Math.round(root.screenHeight)))
                 )
-                function _refreshBlurMask() { if (!live) Qt.callLater(scheduleUpdate) }
+                Timer {
+                    id: blurMaskSettledTimer
+                    interval: 48
+                    repeat: false
+                    onTriggered: if (!timeTextMask.live && root.visible) timeTextMask.scheduleUpdate()
+                }
+                function _refreshBlurMask() {
+                    if (!live) {
+                        Qt.callLater(scheduleUpdate)
+                        blurMaskSettledTimer.restart()
+                    }
+                }
                 Component.onCompleted: _refreshBlurMask()
                 Connections {
                     target: root
+                    enabled: !timeTextMask.live
                     function onDisplayStringChanged() { timeTextMask._refreshBlurMask() }
                     function onRenderedFontSizeChanged() { timeTextMask._refreshBlurMask() }
                     function onObjPosXChanged() { timeTextMask._refreshBlurMask() }
                     function onObjPosYChanged() { timeTextMask._refreshBlurMask() }
                     function onObjRotationChanged() { timeTextMask._refreshBlurMask() }
+                    function onObjLetterSpacingChanged() { timeTextMask._refreshBlurMask() }
+                    function onObjPerspXChanged() { timeTextMask._refreshBlurMask() }
+                    function onObjPerspYChanged() { timeTextMask._refreshBlurMask() }
+                    function onObjPerspDistChanged() { timeTextMask._refreshBlurMask() }
+                    function onEffScaleXChanged() { timeTextMask._refreshBlurMask() }
+                    function onEffScaleYChanged() { timeTextMask._refreshBlurMask() }
+                    function onObjTextAlignChanged() { timeTextMask._refreshBlurMask() }
                     function onCharPassModeChanged() { timeTextMask._refreshBlurMask() }
+                    function onIsCharPassFilteredChanged() { timeTextMask._refreshBlurMask() }
+                    function onCharDepthEvaluationChanged() { timeTextMask._refreshBlurMask() }
+                    function onCharSplitOverrideChanged() { timeTextMask._refreshBlurMask() }
+                    function onVisibleChanged() { if (root.visible) timeTextMask._refreshBlurMask() }
+                    function onObjOpacityChanged() { if (root.objOpacity > 0.001) timeTextMask._refreshBlurMask() }
+                    function onSurfaceElementsReadyChanged() { if (root.surfaceElementsReady) timeTextMask._refreshBlurMask() }
                 }
             }
 
@@ -1183,8 +1209,17 @@ WidgetWrapper {
                 sourceRect: Qt.rect(0, 0, root._lqMaskW, root.contentH)
                 sourceItem: lqMaskWrap
 
+                Timer {
+                    id: lqMaskSettledTimer
+                    interval: 48
+                    repeat: false
+                    onTriggered: if (!clockLiquidMask.live && root.visible) clockLiquidMask.scheduleUpdate()
+                }
                 function _scheduleMaskRefresh() {
-                    if (!live) Qt.callLater(scheduleUpdate)
+                    if (!live) {
+                        Qt.callLater(scheduleUpdate)
+                        lqMaskSettledTimer.restart()
+                    }
                 }
                 Component.onCompleted: _scheduleMaskRefresh()
                 onWidthChanged: _scheduleMaskRefresh()
@@ -1203,6 +1238,17 @@ WidgetWrapper {
                 function onObjLetterSpacingChanged() { clockLiquidMask._scheduleMaskRefresh() }
                 function onObjPerspXChanged() { clockLiquidMask._scheduleMaskRefresh() }
                 function onObjPerspYChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onObjPerspDistChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onEffScaleXChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onEffScaleYChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onObjTextAlignChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onCharPassModeChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onIsCharPassFilteredChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onCharDepthEvaluationChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onCharSplitOverrideChanged() { clockLiquidMask._scheduleMaskRefresh() }
+                function onVisibleChanged() { if (root.visible) clockLiquidMask._scheduleMaskRefresh() }
+                function onObjOpacityChanged() { if (root.objOpacity > 0.001) clockLiquidMask._scheduleMaskRefresh() }
+                function onSurfaceElementsReadyChanged() { if (root.surfaceElementsReady) clockLiquidMask._scheduleMaskRefresh() }
             }
 
             LockLiquidGlass {

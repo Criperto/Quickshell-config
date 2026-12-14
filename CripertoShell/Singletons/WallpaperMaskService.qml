@@ -319,9 +319,9 @@ Singleton {
         var maxV = Math.max(v0, v1)
 
         var col0 = Math.max(0, Math.min(127, Math.floor(minU * 128)))
-        var col1 = Math.max(0, Math.min(127, Math.ceil(maxU * 128)))
+        var col1 = Math.max(col0, Math.min(127, Math.ceil(maxU * 128) - 1))
         var row0 = Math.max(0, Math.min(71, Math.floor(minV * 72)))
-        var row1 = Math.max(0, Math.min(71, Math.ceil(maxV * 72)))
+        var row1 = Math.max(row0, Math.min(71, Math.ceil(maxV * 72) - 1))
 
         var total = (col1 - col0 + 1) * (row1 - row0 + 1)
         if (total <= 0) return 0.0

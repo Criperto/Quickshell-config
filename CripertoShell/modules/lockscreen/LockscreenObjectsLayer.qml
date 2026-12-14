@@ -54,12 +54,29 @@ Item {
         sharedWallpaperGlassSourceItem.scheduleUpdate()
     }
 
+    Timer {
+        id: surfaceRevealGlassTimer
+        interval: 48
+        repeat: false
+        onTriggered: {
+            layerRoot._refreshStaticGlassSource()
+            if (sharedBlurredWallpaperLoader.item) {
+                sharedBlurredWallpaperLoader.item.refresh()
+            }
+        }
+    }
+
     onHasActiveLiquidGlassChanged: if (layerRoot.hasActiveLiquidGlass) Qt.callLater(layerRoot._refreshStaticGlassSource)
     onWallpaperItemChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
     onSWidthChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
     onSHeightChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
     onScreenDprChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
-    onElementsReadyChanged: if (layerRoot.elementsReady) Qt.callLater(layerRoot._refreshStaticGlassSource)
+    onElementsReadyChanged: {
+        if (layerRoot.elementsReady) {
+            Qt.callLater(layerRoot._refreshStaticGlassSource)
+            surfaceRevealGlassTimer.restart()
+        }
+    }
 
     Connections {
         target: layerRoot.wallpaperItem
@@ -1527,6 +1544,7 @@ Item {
                         Binding { target: itemLoader.item; property: "depthCutoutMode"; value: itemContainer.depthCutoutMode; when: itemLoader.item !== null && Boolean(itemContainer._widgetSpec && itemContainer._widgetSpec.isClock) }
                         Binding { target: itemLoader.item; property: "depthCutoutThreshold"; value: itemContainer.depthCutoutThreshold; when: itemLoader.item !== null && Boolean(itemContainer._widgetSpec && itemContainer._widgetSpec.isClock) }
                         Binding { target: itemLoader.item; property: "charPassMode"; value: itemContainer.isMixedCharSplit ? "under" : "all"; when: itemLoader.item !== null && Boolean(itemContainer._widgetSpec && itemContainer._widgetSpec.isClock) }
+                        Binding { target: itemLoader.item; property: "surfaceElementsReady"; value: layerRoot.elementsReady; when: itemLoader.item !== null && Boolean(itemContainer._widgetSpec && itemContainer._widgetSpec.isClock) }
 
                         Connections {
                             target: itemLoader.item
@@ -1685,6 +1703,7 @@ Item {
             isEditMode: layerRoot.isEditMode
             charPassMode: "over"
             charSplitOverride: null
+            surfaceElementsReady: layerRoot.elementsReady
         }
     }
 
