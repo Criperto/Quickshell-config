@@ -10,7 +10,6 @@ Item {
 
     required property ShellScreen screenScopeData
     required property var mediaRef
-    required property var modelData
 
     anchors.verticalCenter: parent.verticalCenter
 
@@ -42,10 +41,6 @@ Item {
         color:                  "transparent"
 
         opacity: (root.isTargetMonitor && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)) ? 0.0 : 1.0
-
-        readonly property color adaptiveText: mediaRef.hasCover
-            ? MediaColors.adaptiveOnAccent
-            : MediaColors.textOn(Theme.surface)
 
         Image {
             id: pillCoverImg

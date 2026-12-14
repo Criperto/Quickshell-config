@@ -18,18 +18,6 @@ Item {
         return HyprlandEvents.getActiveWorkspaceId(screen, -1)
     }
 
-    readonly property rect barRect: {
-        var monX = (monitor && monitor.x !== undefined) ? monitor.x : 0
-        var monY = (monitor && monitor.y !== undefined) ? monitor.y : 0
-        var barH = BarStyleConfig.barHeight
-        var sW = (screen && screen.width !== undefined) ? screen.width : 1920
-        var sH = (screen && screen.height !== undefined) ? screen.height : 1080
-        if (BarStyleConfig.barPosition === "bottom")
-            return Qt.rect(monX, monY + sH - barH, sW, barH)
-        return Qt.rect(monX, monY, sW, barH)
-    }
-
-    property var currentWsToplevels: []
     readonly property bool hasFullscreenWindow: (monitor && monitor.activeWorkspace && monitor.activeWorkspace.hasFullscreen) ? true : false
     property bool anyOverlap: false
 
@@ -51,7 +39,6 @@ Item {
 
     function recalculate() {
         var activeWs = activeWsId
-        var out = []
         var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
         var overlap = false
 
@@ -68,7 +55,6 @@ Item {
             var t = tls[i]
             var wsId = (t.workspace && t.workspace.id !== undefined) ? t.workspace.id : -2
             if (wsId === activeWs) {
-                out.push(t)
                 var c = t.lastIpcObject
                 if (c) {
                     if (!c.floating) {
@@ -86,7 +72,6 @@ Item {
             }
         }
 
-        currentWsToplevels = out
         anyOverlap = overlap
     }
 

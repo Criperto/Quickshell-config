@@ -6,7 +6,7 @@ test/
 clima_iconos_guia.txt
 .agents/
 battery_sim.txt
-quickshell
+/quickshell
 Designs/
 
 # Archivos dinámicos y temporales de CripertoShell
@@ -25,6 +25,8 @@ CripertoShell/languages/spellcheck/.dicts_stamp
 CripertoShell/tools/qs-helper/target/
 CripertoShell/bin/
 bin/
-CripertoShell/scripts/setup/quickshell-deps/pkg/
-CripertoShell/scripts/setup/quickshell-deps/src/
+CripertoShell/scripts/setup/quickshell
+Designs/-deps/pkg/
+CripertoShell/scripts/setup/quickshell
+Designs/-deps/src/
 *.pkg.tar.*

@@ -544,7 +544,6 @@ PanelWindow {
         MediaWidget {
             screenScopeData: screenScope.modelData
             mediaRef: mediaRef
-            modelData: modelData
         }
     }
 
@@ -677,9 +676,7 @@ PanelWindow {
         }
 
         // Reloj modular
-        ClockWidget {
-            modelData: modelData
-        }
+        ClockWidget {}
 
         // Píldora de privacidad
         Item {

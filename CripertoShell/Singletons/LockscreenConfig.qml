@@ -210,8 +210,6 @@ Singleton {
         }
     }
 
-    property string _pendingApplyPreset: ""
-
     Process {
         id: checkPresetExistsProc
         property string presetToCheck: ""

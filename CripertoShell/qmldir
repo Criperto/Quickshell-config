@@ -162,11 +162,8 @@ CheckerboardCanvas   1.0 ui/CheckerboardCanvas.qml
 QsIcon               1.0 ui/QsIcon.qml
 QsTooltip            1.0 ui/QsTooltip.qml
 QsButton             1.0 ui/QsButton.qml
-QsSwitch             1.0 ui/QsSwitch.qml
-QsSlider             1.0 ui/QsSlider.qml
 QsTextField          1.0 ui/QsTextField.qml
 QsSearchField        1.0 ui/QsSearchField.qml
-QsPanelSurface       1.0 ui/QsPanelSurface.qml
 QsPasswordDots       1.0 ui/QsPasswordDots.qml
 BarOverlapController 1.0 modules/bar/BarOverlapController.qml
 PrivacyDotWindow     1.0 modules/bar/PrivacyDotWindow.qml

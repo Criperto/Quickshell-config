@@ -164,24 +164,10 @@ Singleton {
         }
     }
 
-    // Reload cuando cambie el archivo de config (local/*.local.lua, lua o conf), o al iniciar.
+    // Reload cuando cambie el archivo de config local, o al iniciar.
     FileView {
         id: hyprWorkspacesLocalLuaFile
         path: root._xdgConfigHome + "/hypr/local/workspaces.local.lua"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: { reload(); wsRulesDebounce.restart() }
-    }
-    FileView {
-        id: hyprWorkspacesLuaFile
-        path: root._xdgConfigHome + "/hypr/defaults/workspaces.lua"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: { reload(); wsRulesDebounce.restart() }
-    }
-    FileView {
-        id: hyprWorkspacesConfFile
-        path: root._xdgConfigHome + "/hypr/workspaces.conf"
         watchChanges: true
         printErrors: false
         onFileChanged: { reload(); wsRulesDebounce.restart() }

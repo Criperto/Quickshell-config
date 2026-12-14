@@ -64,8 +64,6 @@ PanelWindow {
         }
     }
 
-    function triggerAcceptFlash() {}
-
     function handleEscape() {
         if (shellWin.interceptEscape) {
             shellWin.escapeIntercepted();

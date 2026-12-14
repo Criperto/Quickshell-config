@@ -6,8 +6,6 @@ import CripertoShell 1.0
 Text {
     id: clockBtn
 
-    required property var modelData
-
     anchors.verticalCenter: parent.verticalCenter
     leftPadding: 7
     text: Qt.formatDateTime(clock.date, "hh:mm")

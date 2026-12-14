@@ -452,10 +452,6 @@ Scope {
                 NumberAnimation { duration: win._morphOpen ? 180 : 100 }
             }
 
-            readonly property color adaptiveText: win.hasCover
-                ? MediaColors.adaptiveOnAccent
-                : MediaColors.textOn(Theme.surface)
-
             ColumnLayout {
                 anchors.fill:    parent
                 anchors.margins: 10
