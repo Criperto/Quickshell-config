@@ -419,13 +419,23 @@ ColumnLayout {
             onReleased: () => { canvasRoot.isPanning = false; }
             onWheel: (wheel) => {
                 var delta = wheel.angleDelta.y;
+                if (delta === 0) {
+                    wheel.accepted = false;
+                    return;
+                }
                 var zoomStep = delta > 0 ? 0.01 : -0.01;
                 var newScale = Math.max(0.04, Math.min(0.3, canvasRoot.canvasViewScale + zoomStep));
+                var roundedScale = Math.round(newScale * 1000) / 1000;
+                if (roundedScale === canvasRoot.canvasViewScale) {
+                    wheel.accepted = false;
+                    return;
+                }
                 var mouseWorldX = (wheel.x - canvasRoot.panOffsetX) / canvasRoot.canvasViewScale;
                 var mouseWorldY = (wheel.y - canvasRoot.panOffsetY) / canvasRoot.canvasViewScale;
-                canvasRoot.canvasViewScale = Math.round(newScale * 1000) / 1000;
+                canvasRoot.canvasViewScale = roundedScale;
                 canvasRoot.panOffsetX = Math.round(wheel.x - mouseWorldX * canvasRoot.canvasViewScale);
                 canvasRoot.panOffsetY = Math.round(wheel.y - mouseWorldY * canvasRoot.canvasViewScale);
+                wheel.accepted = true;
             }
         }
 
@@ -501,7 +511,7 @@ ColumnLayout {
 
                             RowLayout {
                                 anchors.centerIn: parent; spacing: 3
-                                Text { text: "⬉"; color: Theme.accent; font.pixelSize: 8; font.bold: true }
+                                Text { text: "⬉"; color: Theme.accent; font.pixelSize: 8; font.bold: true; font.family: Theme.fontFamily }
                                 Text {
                                     id: cornerTxt
                                     text: "(" + monRect._logicalX + ", " + monRect._logicalY + ")"

@@ -9,6 +9,11 @@ SettingsSegmentedPicker {
     property string labelText: ""
 
     readonly property bool isAutoLocked: ef.moduleId === "wallpaper" && ef.entry && ef.entry.key === "direction" && WallpaperConfig.autoVertical
+    readonly property bool isDisabled: {
+        if (!ef.entry || !ef.entry.disabledWhen) return false;
+        var dw = ef.entry.disabledWhen;
+        return ConfigRegistry.getValue(ef.moduleId, dw.key) === dw.equals;
+    }
     readonly property var val: {
         if (!ef.entry) return "";
         if (isAutoLocked) return WallpaperConfig.effectiveAxis;
@@ -23,8 +28,9 @@ SettingsSegmentedPicker {
     labels: ef.entry ? (ef.entry.labels || []) : []
     disabledValues: ef.entry ? (ef.entry.disabledValues || []) : []
     currentValue: ef.val
+    active: !ef.isDisabled
     locked: ef.isAutoLocked
     onSelectedValue: raw => {
-        if (ef.entry) ConfigRegistry.setValue(ef.moduleId, ef.entry.key, raw);
+        if (ef.entry && !ef.isDisabled) ConfigRegistry.setValue(ef.moduleId, ef.entry.key, raw);
     }
 }

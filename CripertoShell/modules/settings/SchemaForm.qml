@@ -372,7 +372,7 @@ Item {
         Text {
             property var entry
             property string moduleId
-            text: "Tipo no soportado: " + (entry ? entry.type : "?")
+            text: I18n.t("config.schema.unsupported_type", "Tipo no soportado: %1").replace("%1", entry ? entry.type : "?")
             color: Theme.warning
             font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamilyMonospace }
         }

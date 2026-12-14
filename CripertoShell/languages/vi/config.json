@@ -138,7 +138,8 @@
     "clear_workspaces": "Bỏ chọn hết",
     "clear_workspaces_tip": "Xóa toàn bộ gán cố định",
     "saved_profiles": "CẤU HÌNH ĐÃ LƯU",
-    "forget_profile": "Quên"
+    "forget_profile": "Quên",
+    "gaps_in_out": "Khoảng cách (Trong/Ngoài):"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -539,7 +540,9 @@
     "system_monospace_size": "Cỡ chữ đơn cách",
     "shell_size": "Cỡ chữ shell",
     "shell_font_scale": "Tỷ lệ phông chữ Quickshell",
-    "config_header": "Phông chữ — Cấu hình"
+    "config_header": "Phông chữ — Cấu hình",
+    "preview_spanish": "TIẾNG TÂY BAN NHA (Ñ, DẤU)",
+    "preview_code": "SỐ VÀ KÝ HIỆU MÃ"
   },
   "system": {
     "language": {
@@ -587,7 +590,9 @@
     "error_generic": "Lỗi: {msg}",
     "created_success": "Tạo người dùng thành công",
     "crop_missing_magick": "Thiếu ImageMagick (magick / convert) để cắt ảnh.",
-    "crop_error": "Không thể cắt ảnh."
+    "crop_error": "Không thể cắt ảnh.",
+    "select_image": "Chọn hình ảnh",
+    "image_filter_label": "Hình ảnh"
   },
   "categories": {
     "connectivity": "Kết nối",
@@ -627,7 +632,8 @@
     "lockscreen": "Màn hình khóa",
     "ethernet": "Ethernet",
     "sidepanel": "Bảng điều khiển bên",
-    "updates": "Cập nhật Shell"
+    "updates": "Cập nhật Shell",
+    "test": "Kiểm tra SchemaForm"
   },
   "app": {
     "select_module": "Chọn một mô-đun từ thanh bên"
@@ -694,7 +700,18 @@
     "sync_auto": "Đồng bộ ngày và giờ tự động",
     "region": "Khu vực",
     "timezone": "Múi giờ",
-    "no_coords": "Không có tọa độ cho múi giờ này"
+    "no_coords": "Không có tọa độ cho múi giờ này",
+    "region_africa": "Châu Phi",
+    "region_america": "Châu Mỹ",
+    "region_antarctica": "Châu Nam Cực",
+    "region_arctic": "Bắc Cực",
+    "region_asia": "Châu Á",
+    "region_atlantic": "Đại Tây Dương",
+    "region_australia": "Châu Úc",
+    "region_europe": "Châu Âu",
+    "region_indian": "Ấn Độ Dương",
+    "region_pacific": "Thái Bình Dương",
+    "region_etc": "Khác"
   },
   "energy": {
     "title": "Quản lý nguồn",
@@ -747,7 +764,15 @@
     "low_battery_notify_body": "Hãy cắm bộ sạc để tránh tự động tạm ngưng.",
     "critical_battery_notify_body": "Đã đạt mức nguy kịch. Hành động khẩn cấp sẽ kích hoạt.",
     "inhibit_media_comment": "Ngăn ngủ hoặc làm tối màn hình khi đang phát nhạc hoặc video",
-    "inhibit_fullscreen_comment": "Ngăn tắt màn hình khi ứng dụng hoặc trò chơi ở chế độ toàn màn hình"
+    "inhibit_fullscreen_comment": "Ngăn tắt màn hình khi ứng dụng hoặc trò chơi ở chế độ toàn màn hình",
+    "charging_watts": "Đang sạc ở mức %1 W",
+    "charging": "Đang sạc",
+    "full_charge": "Đã sạc đầy",
+    "discharging_watts": "Đang xả ở mức %1 W",
+    "discharging": "Đang xả pin",
+    "direct_suspend_comment": "Chuyển thẳng sang chế độ ngủ mà không tắt màn hình riêng trước",
+    "time_to_full": "%1 · %2 nữa đầy",
+    "time_remaining": "%1 · còn %2"
   },
   "language": {
     "title": "Ngôn ngữ & Khu vực",
@@ -879,7 +904,8 @@
     "header_general": "Chung",
     "enter_list_item": "Nhập mục và nhấn +...",
     "title": "Cài đặt",
-    "subtitle": "Cài đặt hệ thống"
+    "subtitle": "Cài đặt hệ thống",
+    "unsupported_type": "Loại không được hỗ trợ: %1"
   },
   "sidepanel": {
     "header_position": "Vị trí",

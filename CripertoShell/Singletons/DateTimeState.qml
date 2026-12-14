@@ -24,17 +24,17 @@ Singleton {
     property var tzCoords: ({})                 // { "America/...": { lat: -31.4, lng: -64.18 } }
 
     readonly property var regionLabels: ({
-        "Africa":     "África",
-        "America":    "América",
-        "Antarctica": "Antártida",
-        "Arctic":     "Ártico",
-        "Asia":       "Asia",
-        "Atlantic":   "Atlántico",
-        "Australia":  "Australia",
-        "Europe":     "Europa",
-        "Indian":     "Índico",
-        "Pacific":    "Pacífico",
-        "Etc":        "Otras"
+        "Africa":     I18n.t("config.datetime.region_africa", "África"),
+        "America":    I18n.t("config.datetime.region_america", "América"),
+        "Antarctica": I18n.t("config.datetime.region_antarctica", "Antártida"),
+        "Arctic":     I18n.t("config.datetime.region_arctic", "Ártico"),
+        "Asia":       I18n.t("config.datetime.region_asia", "Asia"),
+        "Atlantic":   I18n.t("config.datetime.region_atlantic", "Atlántico"),
+        "Australia":  I18n.t("config.datetime.region_australia", "Australia"),
+        "Europe":     I18n.t("config.datetime.region_europe", "Europa"),
+        "Indian":     I18n.t("config.datetime.region_indian", "Índico"),
+        "Pacific":    I18n.t("config.datetime.region_pacific", "Pacífico"),
+        "Etc":        I18n.t("config.datetime.region_etc", "Otras")
     })
 
     property bool applyInFlight: false

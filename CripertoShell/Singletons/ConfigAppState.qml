@@ -45,6 +45,7 @@ Singleton {
         path: Quickshell.dataPath("hotspot.json")
         preload: true
         watchChanges: false
+        atomicWrites: true
         printErrors: false
         onLoaded: {
             try {
@@ -76,7 +77,18 @@ Singleton {
     onHotspotEditSsidChanged: { if (_hsReady) _hsSave() }
     onHotspotEditPassChanged: { if (_hsReady && !_hsLoadingKeyring) _hsSave() }
 
+    Timer {
+        id: _hsSaveTimer
+        interval: 400
+        repeat: false
+        onTriggered: root._performHsSave()
+    }
+
     function _hsSave() {
+        _hsSaveTimer.restart()
+    }
+
+    function _performHsSave() {
         var valToSave = ""
         if (root.hotspotEditPass !== "") {
             if (ConfigIO.secretToolAvailable) {
@@ -97,6 +109,15 @@ Singleton {
         _hsFile.setText(JSON.stringify({ ssid: root.hotspotEditSsid, pass: valToSave }))
     }
 
+    Component.onDestruction: {
+        if (_hsSaveTimer.running) {
+            _hsSaveTimer.stop()
+            _performHsSave()
+        }
+        _hsFile.waitForJob()
+        _recentFile.waitForJob()
+    }
+
     // Historial de los últimos 8 módulos abiertos (MRU)
     readonly property var defaultModuleIds: ["audio", "wifi", "bluetooth", "displays", "theme", "wallpaper", "shortcuts", "thispc"]
     property var recentModuleIds: ["audio", "wifi", "bluetooth", "displays", "theme", "wallpaper", "shortcuts", "thispc"]
@@ -107,6 +128,7 @@ Singleton {
         path: Quickshell.dataPath("config_recent_modules.json")
         preload: true
         watchChanges: false
+        atomicWrites: true
         printErrors: false
         onLoaded: {
             try {

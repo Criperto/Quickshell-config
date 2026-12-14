@@ -13,6 +13,9 @@ import Quickshell.Widgets
 Item {
     id: root
 
+    property bool _destroyed: false
+    Component.onDestruction: _destroyed = true
+
     // Estado Local para Búsqueda
     property var searchResults: []
     property bool isSearching: false
@@ -25,6 +28,7 @@ Item {
         }
         root.isSearching = true;
         WeatherService.searchCity(text, function(results) {
+            if (root._destroyed) return;
             root.searchResults = results || [];
             root.isSearching = false;
         });

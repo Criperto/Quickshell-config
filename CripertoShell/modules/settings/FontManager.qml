@@ -532,7 +532,7 @@ Item {
                                 ColumnLayout {
                                     spacing: 4
                                     Text {
-                                        text: "ESPAÑOL (Ñ, ACENTOS)"
+                                        text: I18n.t("config.font.preview_spanish", "ESPAÑOL (Ñ, ACENTOS)")
                                         color: Theme.muted
                                         font.pixelSize: Theme.fontSizeCaption
                                         font.bold: true
@@ -570,7 +570,7 @@ Item {
                                 ColumnLayout {
                                     spacing: 4
                                     Text {
-                                        text: "NÚMEROS Y SÍMBOLOS DE CÓDIGO"
+                                        text: I18n.t("config.font.preview_code", "NÚMEROS Y SÍMBOLOS DE CÓDIGO")
                                         color: Theme.muted
                                         font.pixelSize: Theme.fontSizeCaption
                                         font.bold: true

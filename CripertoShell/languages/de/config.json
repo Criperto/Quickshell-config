@@ -138,7 +138,8 @@
     "clear_workspaces": "Alle auf Keine",
     "clear_workspaces_tip": "Alle festen Zuweisungen entfernen",
     "saved_profiles": "GESPEICHERTE PROFILE",
-    "forget_profile": "Vergessen"
+    "forget_profile": "Vergessen",
+    "gaps_in_out": "Abstände (Innen/Außen):"
   },
   "wifi": {
     "title": "WLAN",
@@ -539,7 +540,9 @@
     "system_monospace_size": "Mono-Schriftgröße",
     "shell_size": "Schriftgröße der Shell",
     "shell_font_scale": "Quickshell Schriftart-Skalierung",
-    "config_header": "Schriftarten — Konfiguration"
+    "config_header": "Schriftarten — Konfiguration",
+    "preview_spanish": "SPANISCH (Ñ, AKZENTE)",
+    "preview_code": "ZAHLEN UND CODESYMBOLE"
   },
   "system": {
     "language": {
@@ -587,7 +590,9 @@
     "error_generic": "Fehler: {msg}",
     "created_success": "Benutzer wurde erfolgreich erstellt",
     "crop_missing_magick": "ImageMagick (magick / convert) fehlt zum Zuschneiden des Bildes.",
-    "crop_error": "Bild konnte nicht zugeschnitten werden."
+    "crop_error": "Bild konnte nicht zugeschnitten werden.",
+    "select_image": "Bild auswählen",
+    "image_filter_label": "Bilder"
   },
   "categories": {
     "connectivity": "Konnektivität",
@@ -627,7 +632,8 @@
     "lockscreen": "Sperrbildschirm",
     "ethernet": "Ethernet",
     "sidepanel": "Seitenleiste",
-    "updates": "Shell aktualisieren"
+    "updates": "Shell aktualisieren",
+    "test": "SchemaForm-Test"
   },
   "app": {
     "select_module": "Wählen Sie ein Modul aus der Seitenleiste"
@@ -694,7 +700,18 @@
     "sync_auto": "Datum und Uhrzeit automatisch synchronisieren",
     "region": "Region",
     "timezone": "Zeitzone",
-    "no_coords": "Keine Koordinaten für diese Zone"
+    "no_coords": "Keine Koordinaten für diese Zone",
+    "region_africa": "Afrika",
+    "region_america": "Amerika",
+    "region_antarctica": "Antarktis",
+    "region_arctic": "Arktis",
+    "region_asia": "Asien",
+    "region_atlantic": "Atlantik",
+    "region_australia": "Australien",
+    "region_europe": "Europa",
+    "region_indian": "Indischer Ozean",
+    "region_pacific": "Pazifik",
+    "region_etc": "Andere"
   },
   "energy": {
     "title": "Energieverwaltung",
@@ -747,7 +764,15 @@
     "low_battery_notify_body": "Schließen Sie das Ladegerät an, um den Ruhezustand zu vermeiden.",
     "critical_battery_notify_body": "Kritischer Stand erreicht. Notfallmaßnahme wird ausgeführt.",
     "inhibit_media_comment": "Ruhezustand oder Abdunkeln während Musik-/Videowiedergabe verhindern",
-    "inhibit_fullscreen_comment": "Ausschalten des Bildschirms im Vollbildmodus verhindern"
+    "inhibit_fullscreen_comment": "Ausschalten des Bildschirms im Vollbildmodus verhindern",
+    "charging_watts": "Lädt mit %1 W",
+    "charging": "Lädt",
+    "full_charge": "Vollständig geladen",
+    "discharging_watts": "Entlädt mit %1 W",
+    "discharging": "Entlädt",
+    "direct_suspend_comment": "Wechselt direkt in den Ruhezustand, ohne den Bildschirm zuvor separat auszuschalten",
+    "time_to_full": "%1 · %2 bis voll",
+    "time_remaining": "%1 · %2 verbleibend"
   },
   "language": {
     "title": "Sprache & Region",
@@ -879,7 +904,8 @@
     "header_general": "Allgemein",
     "enter_list_item": "Eintrag eingeben und + drücken...",
     "title": "Einstellungen",
-    "subtitle": "Systemeinstellungen"
+    "subtitle": "Systemeinstellungen",
+    "unsupported_type": "Nicht unterstützter Typ: %1"
   },
   "sidepanel": {
     "header_position": "Positionierung",

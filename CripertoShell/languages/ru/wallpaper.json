@@ -25,6 +25,15 @@
     "cancelled_title": "Обрезка отменена",
     "cancelled_body": "Создание маски обрезки было отменено",
     "failed_title": "Ошибка маски обрезки",
-    "failed_body": "Произошла ошибка при создании маски обрезки"
+    "failed_body": "Произошла ошибка при создании маски обрезки",
+    "model_birefnet_recommended": "BiRefNet Ultra HD (Рекомендуется)",
+    "model_isnet_anime": "Аниме / Иллюстрация (ISNet HD)",
+    "model_isnet_general": "Общее / Люди HD (ISNet)",
+    "model_u2net": "Классический U2Net (Сглаженный)",
+    "model_birefnet_default": "BiRefNet Ultra HD (По умолчанию)",
+    "error_unknown": "Неизвестная ошибка вырезания",
+    "error_json_parse": "Ошибка разбора JSON-ответа: %1",
+    "error_cancelled": "Операция отменена пользователем",
+    "error_exit_code": "Процесс вырезания завершился с кодом %1"
   }
 }

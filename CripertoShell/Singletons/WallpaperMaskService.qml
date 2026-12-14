@@ -607,11 +607,11 @@ Singleton {
     signal maskFailed(string imagePath, string model, string error)
 
     function getModelLabel(model) {
-        if (model === "birefnet-general") return "BiRefNet Ultra HD (Recomendado)"
-        if (model === "isnet-anime") return "Anime / Ilustración (ISNet HD)"
-        if (model === "isnet-general-use") return "General / Personas HD (ISNet)"
-        if (model === "u2net") return "U2Net Clásico (Suavizado)"
-        return "BiRefNet Ultra HD"
+        if (model === "birefnet-general") return I18n.t("wallpaper.mask.model_birefnet_recommended", "BiRefNet Ultra HD (Recomendado)")
+        if (model === "isnet-anime") return I18n.t("wallpaper.mask.model_isnet_anime", "Anime / Ilustración (ISNet HD)")
+        if (model === "isnet-general-use") return I18n.t("wallpaper.mask.model_isnet_general", "General / Personas HD (ISNet)")
+        if (model === "u2net") return I18n.t("wallpaper.mask.model_u2net", "U2Net Clásico (Suavizado)")
+        return I18n.t("wallpaper.mask.model_birefnet_default", "BiRefNet Ultra HD")
     }
 
     function cleanPath(rawPath) {
@@ -982,21 +982,21 @@ Singleton {
                             root.lastError = ""
                             root._commitMaskResult(task, data.mask_path, data.grid_ints)
                         } else {
-                            root.lastError = data.message || "Error desconocido en recorte"
+                            root.lastError = data.message || I18n.t("wallpaper.mask.error_unknown", "Error desconocido en recorte")
                             console.error("[WallpaperMaskService] Error en respuesta:", root.lastError)
                             root.maskFailed(task.imagePath, task.model, root.lastError)
                         }
                     } catch (e) {
-                        root.lastError = "Error parseando respuesta JSON: " + e
+                        root.lastError = I18n.t("wallpaper.mask.error_json_parse", "Error parseando respuesta JSON: %1").replace("%1", e)
                         console.error("[WallpaperMaskService] JSON parse error:", e, "txt:", txt)
                         root.maskFailed(task.imagePath, task.model, root.lastError)
                     }
                 } else if (code === 130 || code === 15) {
-                    root.lastError = "Operación cancelada por el usuario"
+                    root.lastError = I18n.t("wallpaper.mask.error_cancelled", "Operación cancelada por el usuario")
                     console.log("[WallpaperMaskService] Inferencia cancelada para:", task.imagePath)
                     root.maskFailed(task.imagePath, task.model, "cancelled")
                 } else {
-                    root.lastError = "Proceso de recorte falló con código " + code
+                    root.lastError = I18n.t("wallpaper.mask.error_exit_code", "Proceso de recorte falló con código %1").replace("%1", code)
                     console.error("[WallpaperMaskService]", root.lastError)
                     root.maskFailed(task.imagePath, task.model, root.lastError)
                 }

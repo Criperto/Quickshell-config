@@ -111,7 +111,9 @@ Item {
 
         property string presetToDelete: ""
 
-        command: ["rm", "-f", (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/theme/" + presetToDelete + ".json"]
+        command: /^[A-Za-z0-9 _-]+$/.test(presetToDelete.trim())
+            ? ["rm", "-f", (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/theme/" + presetToDelete.trim() + ".json"]
+            : ["true"]
         running: false
         onRunningChanged: {
             if (!running) {
@@ -616,7 +618,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 40
                 radius: 8
-                color: hovAdv.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.03) : "transparent"
+                color: hovAdv.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.03) : "transparent"
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 border.width: 1
 

@@ -1102,7 +1102,11 @@ Item {
 
             Image {
                 id: wallpaper
-                source: root.monitorWallpaperPath
+                property int _fallbackStage: 0
+                readonly property string _genericVideoFrame: "file://" + (Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm") + "/qs_video_frame.png"
+                source: _fallbackStage === 0
+                    ? root.monitorWallpaperPath
+                    : (_fallbackStage === 1 ? _genericVideoFrame : Qt.resolvedUrl("../../assets/default-wallpaper.jpg"))
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
                 asynchronous: root.isEditMode
@@ -1166,11 +1170,22 @@ Item {
                 onStatusChanged: {
                     var stName = status === Image.Ready ? "Ready" : (status === Image.Loading ? "Loading" : (status === Image.Error ? "Error" : "Null"))
                     LockBenchmark.log("Wallpaper:" + (root.screenName || "default"), "Status changed: " + stName + (status === Image.Ready ? (" (" + implicitWidth + "x" + implicitHeight + ") - Pos: (x=" + Math.round(x) + ", y=" + Math.round(y) + ")") : ""))
+                    if (status === Image.Error) {
+                        var curSrc = String(source)
+                        if (_fallbackStage === 0 && curSrc.indexOf("qs_video_frame") !== -1) {
+                            _fallbackStage = (curSrc !== _genericVideoFrame) ? 1 : 2
+                        } else if (_fallbackStage === 1) {
+                            _fallbackStage = 2
+                        }
+                    }
                     _checkReadyForAnim()
                 }
                 Component.onCompleted: _checkReadyForAnim()
                 Connections {
                     target: root
+                    function onMonitorWallpaperPathChanged() {
+                        wallpaper._fallbackStage = 0
+                    }
                     function onHyprlandReadyChanged() {
                         wallpaper._checkReadyForAnim()
                     }

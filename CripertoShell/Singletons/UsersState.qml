@@ -465,7 +465,7 @@ Singleton {
         }
         var binPath = ConfigIO.qsHelperBin
         console.log("[UsersState] openFilePicker invoking:", binPath)
-        pickerProc.command = [binPath, "file-picker", "--title", "Seleccionar imagen", "--filter", "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.svg:*.tiff:*.avif"]
+        pickerProc.command = [binPath, "file-picker", "--title", I18n.t("config.users.select_image", "Seleccionar imagen"), "--filter", I18n.t("config.users.image_filter_label", "Imágenes") + ":*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.svg:*.tiff:*.avif"]
         pickerProc.running = true
     }
 

@@ -17,9 +17,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    // Ruta absoluta — no usar Quickshell.shellDir (devuelve dir del entrypoint
-    // en cada `qs -p`).
-    readonly property string shellRoot: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell"
+    readonly property string shellRoot: ConfigIO.shellDir
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell"
     readonly property string langDir: shellRoot + "/languages"
 
@@ -163,10 +161,35 @@ Singleton {
 
     property var availableLanguages: []
     property bool _emojiLoaded: false
+    property bool _configLoaded: false
+    property bool _welcomeLoaded: false
+    property bool _designsLoaded: false
+    property bool _lockscreenLoaded: false
+    property bool _gameoverlayLoaded: false
+    property bool _wallpaperSearcherLoaded: false
 
     function ensureEmojiLoaded() {
         if (!root._emojiLoaded) {
             root._emojiLoaded = true
+        }
+    }
+
+    function _ensureDomainForPath(path) {
+        if (!path) return
+        if (path.indexOf("emoji.") === 0) {
+            if (!root._emojiLoaded) Qt.callLater(root.ensureEmojiLoaded)
+        } else if (path.indexOf("config.") === 0) {
+            if (!root._configLoaded) Qt.callLater(function() { root._configLoaded = true })
+        } else if (path.indexOf("welcome.") === 0) {
+            if (!root._welcomeLoaded) Qt.callLater(function() { root._welcomeLoaded = true })
+        } else if (path.indexOf("designs.") === 0) {
+            if (!root._designsLoaded) Qt.callLater(function() { root._designsLoaded = true })
+        } else if (path.indexOf("lockscreen.") === 0) {
+            if (!root._lockscreenLoaded) Qt.callLater(function() { root._lockscreenLoaded = true })
+        } else if (path.indexOf("gameoverlay.") === 0) {
+            if (!root._gameoverlayLoaded) Qt.callLater(function() { root._gameoverlayLoaded = true })
+        } else if (path.indexOf("wallpaper_searcher.") === 0) {
+            if (!root._wallpaperSearcherLoaded) Qt.callLater(function() { root._wallpaperSearcherLoaded = true })
         }
     }
 
@@ -197,7 +220,6 @@ Singleton {
         designs:            _aDesigns,
         wlogout:            _aWlogout,
         wallpaper_searcher: _aWallpaperSearcher,
-        anime:              _aWallpaperSearcher,
         welcome:            _aWelcome,
         weather:            _aWeather
     })
@@ -217,7 +239,6 @@ Singleton {
         designs:            _fDesigns,
         wlogout:            _fWlogout,
         wallpaper_searcher: _fWallpaperSearcher,
-        anime:              _fWallpaperSearcher,
         welcome:            _fWelcome,
         weather:            _fWeather
     }) : strings
@@ -233,9 +254,7 @@ Singleton {
 
     // Traducción con cascada lang → en → fallback → key. Devuelve siempre string.
     function t(path, fallback) {
-        if (path && path.indexOf("emoji.") === 0 && !root._emojiLoaded) {
-            Qt.callLater(root.ensureEmojiLoaded)
-        }
+        root._ensureDomainForPath(path)
         const parts = path.split(".")
         const v1 = _lookupAny(strings, parts)
         if (typeof v1 === "string") return v1
@@ -248,9 +267,7 @@ Singleton {
 
     // Variante para arrays (días, meses, etc). Devuelve array o fallback.
     function tArr(path, fallback) {
-        if (path && path.indexOf("emoji.") === 0 && !root._emojiLoaded) {
-            Qt.callLater(root.ensureEmojiLoaded)
-        }
+        root._ensureDomainForPath(path)
         const parts = path.split(".")
         const v1 = _lookupAny(strings, parts)
         if (Array.isArray(v1)) return v1
@@ -294,6 +311,7 @@ Singleton {
         path: root.configDir + "/i18n.conf"
         preload: true
         watchChanges: true
+        atomicWrites: true
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
@@ -327,38 +345,38 @@ Singleton {
     }
 
     // Idioma activo
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/common.json";             watchChanges: false; onLoaded: root._aCommon             = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/bar.json";                watchChanges: false; onLoaded: root._aBar                = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/applets.json";            watchChanges: false; onLoaded: root._aApplets            = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/config.json";             watchChanges: false; onLoaded: root._aConfig             = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/lockscreen.json";         watchChanges: false; onLoaded: root._aLockscreen         = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/osd.json";                watchChanges: false; onLoaded: root._aOsd                = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/overview.json";           watchChanges: false; onLoaded: root._aOverview           = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/launcher.json";           watchChanges: false; onLoaded: root._aLauncher           = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/gameoverlay.json";        watchChanges: false; onLoaded: root._aGameoverlay        = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/wallpaper.json";          watchChanges: false; onLoaded: root._aWallpaper          = root._parse(text()) }
-    FileView { path: root._emojiLoaded ? (root.langDir + "/" + root.currentLanguage + "/emoji.json") : ""; preload: root._emojiLoaded; watchChanges: false; printErrors: false; onLoaded: if (root._emojiLoaded) root._aEmoji = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/designs.json";            watchChanges: false; onLoaded: root._aDesigns            = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/wlogout.json";            watchChanges: false; onLoaded: root._aWlogout            = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/wallpaper_searcher.json"; watchChanges: false; onLoaded: root._aWallpaperSearcher  = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/welcome.json";            watchChanges: false; onLoaded: root._aWelcome            = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/weather.json";            watchChanges: false; onLoaded: root._aWeather            = root._parse(text()) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/common.json";             watchChanges: false; onLoaded: root._aCommon             = root._parse(text()); onLoadFailed: root._aCommon = ({}) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/bar.json";                watchChanges: false; onLoaded: root._aBar                = root._parse(text()); onLoadFailed: root._aBar = ({}) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/applets.json";            watchChanges: false; onLoaded: root._aApplets            = root._parse(text()); onLoadFailed: root._aApplets = ({}) }
+    FileView { path: root._configLoaded ? (root.langDir + "/" + root.currentLanguage + "/config.json") : ""; preload: root._configLoaded; watchChanges: false; printErrors: false; onLoaded: if (root._configLoaded) root._aConfig = root._parse(text()); onLoadFailed: root._aConfig = ({}) }
+    FileView { path: root._lockscreenLoaded ? (root.langDir + "/" + root.currentLanguage + "/lockscreen.json") : ""; preload: root._lockscreenLoaded; watchChanges: false; printErrors: false; onLoaded: if (root._lockscreenLoaded) root._aLockscreen = root._parse(text()); onLoadFailed: root._aLockscreen = ({}) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/osd.json";                watchChanges: false; onLoaded: root._aOsd                = root._parse(text()); onLoadFailed: root._aOsd = ({}) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/overview.json";           watchChanges: false; onLoaded: root._aOverview           = root._parse(text()); onLoadFailed: root._aOverview = ({}) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/launcher.json";           watchChanges: false; onLoaded: root._aLauncher           = root._parse(text()); onLoadFailed: root._aLauncher = ({}) }
+    FileView { path: root._gameoverlayLoaded ? (root.langDir + "/" + root.currentLanguage + "/gameoverlay.json") : ""; preload: root._gameoverlayLoaded; watchChanges: false; printErrors: false; onLoaded: if (root._gameoverlayLoaded) root._aGameoverlay = root._parse(text()); onLoadFailed: root._aGameoverlay = ({}) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/wallpaper.json";          watchChanges: false; onLoaded: root._aWallpaper          = root._parse(text()); onLoadFailed: root._aWallpaper = ({}) }
+    FileView { path: root._emojiLoaded ? (root.langDir + "/" + root.currentLanguage + "/emoji.json") : ""; preload: root._emojiLoaded; watchChanges: false; printErrors: false; onLoaded: if (root._emojiLoaded) root._aEmoji = root._parse(text()); onLoadFailed: root._aEmoji = ({}) }
+    FileView { path: root._designsLoaded ? (root.langDir + "/" + root.currentLanguage + "/designs.json") : ""; preload: root._designsLoaded; watchChanges: false; printErrors: false; onLoaded: if (root._designsLoaded) root._aDesigns = root._parse(text()); onLoadFailed: root._aDesigns = ({}) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/wlogout.json";            watchChanges: false; onLoaded: root._aWlogout            = root._parse(text()); onLoadFailed: root._aWlogout = ({}) }
+    FileView { path: root._wallpaperSearcherLoaded ? (root.langDir + "/" + root.currentLanguage + "/wallpaper_searcher.json") : ""; preload: root._wallpaperSearcherLoaded; watchChanges: false; printErrors: false; onLoaded: if (root._wallpaperSearcherLoaded) root._aWallpaperSearcher = root._parse(text()); onLoadFailed: root._aWallpaperSearcher = ({}) }
+    FileView { path: root._welcomeLoaded ? (root.langDir + "/" + root.currentLanguage + "/welcome.json") : ""; preload: root._welcomeLoaded; watchChanges: false; printErrors: false; onLoaded: if (root._welcomeLoaded) root._aWelcome = root._parse(text()); onLoadFailed: root._aWelcome = ({}) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/weather.json";            watchChanges: false; onLoaded: root._aWeather            = root._parse(text()); onLoadFailed: root._aWeather = ({}) }
 
     // Fallback fijo (en) — omitido cuando currentLanguage === "en"
     FileView { path: root._needFallback ? (root.langDir + "/en/common.json") : "";             preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fCommon             = root._parse(text()) }
     FileView { path: root._needFallback ? (root.langDir + "/en/bar.json") : "";                preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fBar                = root._parse(text()) }
     FileView { path: root._needFallback ? (root.langDir + "/en/applets.json") : "";            preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fApplets            = root._parse(text()) }
-    FileView { path: root._needFallback ? (root.langDir + "/en/config.json") : "";             preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fConfig             = root._parse(text()) }
-    FileView { path: root._needFallback ? (root.langDir + "/en/lockscreen.json") : "";         preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fLockscreen         = root._parse(text()) }
+    FileView { path: (root._configLoaded && root._needFallback) ? (root.langDir + "/en/config.json") : ""; preload: root._configLoaded && root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._configLoaded && root._needFallback) root._fConfig = root._parse(text()) }
+    FileView { path: (root._lockscreenLoaded && root._needFallback) ? (root.langDir + "/en/lockscreen.json") : ""; preload: root._lockscreenLoaded && root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._lockscreenLoaded && root._needFallback) root._fLockscreen = root._parse(text()) }
     FileView { path: root._needFallback ? (root.langDir + "/en/osd.json") : "";                preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fOsd                = root._parse(text()) }
     FileView { path: root._needFallback ? (root.langDir + "/en/overview.json") : "";           preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fOverview           = root._parse(text()) }
     FileView { path: root._needFallback ? (root.langDir + "/en/launcher.json") : "";           preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fLauncher           = root._parse(text()) }
-    FileView { path: root._needFallback ? (root.langDir + "/en/gameoverlay.json") : "";        preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fGameoverlay        = root._parse(text()) }
+    FileView { path: (root._gameoverlayLoaded && root._needFallback) ? (root.langDir + "/en/gameoverlay.json") : ""; preload: root._gameoverlayLoaded && root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._gameoverlayLoaded && root._needFallback) root._fGameoverlay = root._parse(text()) }
     FileView { path: root._needFallback ? (root.langDir + "/en/wallpaper.json") : "";          preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fWallpaper          = root._parse(text()) }
     FileView { path: (root._emojiLoaded && root._needFallback) ? (root.langDir + "/en/emoji.json") : ""; preload: root._emojiLoaded && root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._emojiLoaded && root._needFallback) root._fEmoji = root._parse(text()) }
-    FileView { path: root._needFallback ? (root.langDir + "/en/designs.json") : "";            preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fDesigns            = root._parse(text()) }
+    FileView { path: (root._designsLoaded && root._needFallback) ? (root.langDir + "/en/designs.json") : ""; preload: root._designsLoaded && root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._designsLoaded && root._needFallback) root._fDesigns = root._parse(text()) }
     FileView { path: root._needFallback ? (root.langDir + "/en/wlogout.json") : "";            preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fWlogout            = root._parse(text()) }
-    FileView { path: root._needFallback ? (root.langDir + "/en/wallpaper_searcher.json") : ""; preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fWallpaperSearcher  = root._parse(text()) }
-    FileView { path: root._needFallback ? (root.langDir + "/en/welcome.json") : "";            preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fWelcome            = root._parse(text()) }
+    FileView { path: (root._wallpaperSearcherLoaded && root._needFallback) ? (root.langDir + "/en/wallpaper_searcher.json") : ""; preload: root._wallpaperSearcherLoaded && root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._wallpaperSearcherLoaded && root._needFallback) root._fWallpaperSearcher = root._parse(text()) }
+    FileView { path: (root._welcomeLoaded && root._needFallback) ? (root.langDir + "/en/welcome.json") : ""; preload: root._welcomeLoaded && root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._welcomeLoaded && root._needFallback) root._fWelcome = root._parse(text()) }
     FileView { path: root._needFallback ? (root.langDir + "/en/weather.json") : "";            preload: root._needFallback; watchChanges: false; printErrors: false; onLoaded: if (root._needFallback) root._fWeather            = root._parse(text()) }
 }

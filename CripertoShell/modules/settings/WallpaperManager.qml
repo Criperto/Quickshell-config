@@ -204,13 +204,13 @@ Item {
                             z: isCurrent ? 10 : 0
                             color: isCurrent
                                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                : cardHov.containsMouse
+                                : cardHov.hovered
                                   ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                                   : "transparent"
                             border.color: isCurrent ? Theme.accent : "transparent"
                             border.width: 2
 
-                            scale: isCurrent ? 1.05 : cardHov.containsMouse ? 1.02 : 1.0
+                            scale: isCurrent ? 1.05 : cardHov.hovered ? 1.02 : 1.0
                             Behavior on scale { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
                             Behavior on color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 130 } }
                             Behavior on border.color { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive; ColorAnimation { duration: 130 } }
@@ -284,7 +284,7 @@ Item {
                     radius: 8
                     color: customImageMA.pressed
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.60)
-                        : customImageHov.containsMouse
+                        : customImageHov.hovered
                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                             : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
                     scale: customImageMA.pressed ? 0.94 : 1.0
@@ -541,7 +541,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 32
                     radius: 8
-                    color: setSrcHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                    color: setSrcHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
                     border.color: Theme.accent
                     border.width: 1
 

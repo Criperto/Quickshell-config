@@ -72,7 +72,7 @@ Scope {
     property var    allItems:        []
     property var    filteredItems:   []
     property int    selectedIndex:   0
-    property string placeholder:     "Selecciona una opción..."
+    property string placeholder:     I18n.t("launcher.custom.placeholder", "Selecciona una opción...")
     property string customIcon:      ""
     property string customFormat:    "s"
     property int    argPosition:     1
@@ -1946,7 +1946,7 @@ Scope {
 
     function _resetAllConfigDefaults() {
         customCwd = "";
-        placeholder = "Selecciona una opción...";
+        placeholder = I18n.t("launcher.custom.placeholder", "Selecciona una opción...");
         customIcon = "";
         customListCmd = "";
         customExecCmd = "";

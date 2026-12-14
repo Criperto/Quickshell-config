@@ -117,5 +117,8 @@
     "no_results": "Keine Ergebnisse für «%1»",
     "selected_count": "%1 ausgewählt",
     "back": "Zurück"
+  },
+  "custom": {
+    "placeholder": "Option auswählen..."
   }
 }

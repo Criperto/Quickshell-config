@@ -138,7 +138,8 @@
     "clear_workspaces": "すべて解除",
     "clear_workspaces_tip": "すべての固定割り当てを削除",
     "saved_profiles": "保存されたプロファイル",
-    "forget_profile": "削除"
+    "forget_profile": "削除",
+    "gaps_in_out": "ギャップ (内/外):"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -539,7 +540,9 @@
     "system_monospace_size": "等幅フォントサイズ",
     "shell_size": "シェルフォントサイズ",
     "shell_font_scale": "Quickshell フォントスケール",
-    "config_header": "フォント — 設定"
+    "config_header": "フォント — 設定",
+    "preview_spanish": "スペイン語 (Ñ, アクセント)",
+    "preview_code": "数字とコード記号"
   },
   "system": {
     "language": {
@@ -587,7 +590,9 @@
     "error_generic": "エラー: {msg}",
     "created_success": "ユーザーが正常に作成されました",
     "crop_missing_magick": "画像を切り抜くには ImageMagick (magick / convert) が必要です。",
-    "crop_error": "画像を切り抜けませんでした。"
+    "crop_error": "画像を切り抜けませんでした。",
+    "select_image": "画像を選択",
+    "image_filter_label": "画像"
   },
   "categories": {
     "connectivity": "接続設定",
@@ -627,7 +632,8 @@
     "lockscreen": "ロック画面",
     "ethernet": "イーサネット",
     "sidepanel": "サイドパネル",
-    "updates": "シェルを更新"
+    "updates": "シェルを更新",
+    "test": "SchemaForm テスト"
   },
   "app": {
     "select_module": "サイドバーからモジュールを選択してください"
@@ -694,7 +700,18 @@
     "sync_auto": "日付と時刻を自動的に同期する",
     "region": "地域",
     "timezone": "タイムゾーン",
-    "no_coords": "この地域の座標情報はありません"
+    "no_coords": "この地域の座標情報はありません",
+    "region_africa": "アフリカ",
+    "region_america": "アメリカ",
+    "region_antarctica": "南極",
+    "region_arctic": "北極",
+    "region_asia": "アジア",
+    "region_atlantic": "大西洋",
+    "region_australia": "オーストラリア",
+    "region_europe": "ヨーロッパ",
+    "region_indian": "インド洋",
+    "region_pacific": "太平洋",
+    "region_etc": "その他"
   },
   "energy": {
     "title": "電源管理",
@@ -747,7 +764,15 @@
     "low_battery_notify_body": "自動サスペンドを防ぐため、充電器を接続してください。",
     "critical_battery_notify_body": "クリティカルレベルに達しました。緊急アクションを実行します。",
     "inhibit_media_comment": "音楽や動画の再生中はスリープや減光を防止する",
-    "inhibit_fullscreen_comment": "全画面表示のアプリやゲーム中は画面オフを防止する"
+    "inhibit_fullscreen_comment": "全画面表示のアプリやゲーム中は画面オフを防止する",
+    "charging_watts": "%1 W で充電中",
+    "charging": "充電中",
+    "full_charge": "充電完了",
+    "discharging_watts": "%1 W で放電中",
+    "discharging": "放電中",
+    "direct_suspend_comment": "画面を個別にオフにせず直接スリープに移行します",
+    "time_to_full": "%1 · 満充電まで %2",
+    "time_remaining": "%1 · 残り %2"
   },
   "language": {
     "title": "言語と地域",
@@ -879,7 +904,8 @@
     "header_general": "一般",
     "enter_list_item": "項目を入力して + を押す...",
     "title": "設定",
-    "subtitle": "システム設定"
+    "subtitle": "システム設定",
+    "unsupported_type": "未対応のタイプ: %1"
   },
   "sidepanel": {
     "header_position": "位置",

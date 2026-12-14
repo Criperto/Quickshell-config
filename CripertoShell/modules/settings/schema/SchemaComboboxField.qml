@@ -13,6 +13,11 @@ SettingsComboBox {
         var v = ConfigRegistry.getValue(cbf.moduleId, cbf.entry.key);
         return v === undefined ? (cbf.entry.default ?? "") : v;
     }
+    readonly property bool isDisabled: {
+        if (!cbf.entry || !cbf.entry.disabledWhen) return false;
+        var dw = cbf.entry.disabledWhen;
+        return ConfigRegistry.getValue(cbf.moduleId, dw.key) === dw.equals;
+    }
 
     width: parent ? parent.width : implicitWidth
     title: cbf.labelText
@@ -20,7 +25,8 @@ SettingsComboBox {
     values: cbf.entry ? (cbf.entry.values || []) : []
     labels: cbf.entry ? (cbf.entry.labels || []) : []
     currentValue: cbf.val
+    active: !cbf.isDisabled
     onSelected: val => {
-        if (cbf.entry) ConfigRegistry.setValue(cbf.moduleId, cbf.entry.key, val);
+        if (cbf.entry && !cbf.isDisabled) ConfigRegistry.setValue(cbf.moduleId, cbf.entry.key, val);
     }
 }

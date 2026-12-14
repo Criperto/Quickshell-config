@@ -25,6 +25,15 @@
     "cancelled_title": "裁剪已取消",
     "cancelled_body": "已取消裁剪遮罩的生成",
     "failed_title": "裁剪遮罩失败",
-    "failed_body": "生成裁剪遮罩时出错"
+    "failed_body": "生成裁剪遮罩时出错",
+    "model_birefnet_recommended": "BiRefNet Ultra HD (推荐)",
+    "model_isnet_anime": "动漫 / 插画 (ISNet HD)",
+    "model_isnet_general": "通用 / 人物 HD (ISNet)",
+    "model_u2net": "经典 U2Net (平滑)",
+    "model_birefnet_default": "BiRefNet Ultra HD (默认)",
+    "error_unknown": "未知抠图错误",
+    "error_json_parse": "解析 JSON 响应出错：%1",
+    "error_cancelled": "用户已取消操作",
+    "error_exit_code": "抠图进程失败，退出码 %1"
   }
 }

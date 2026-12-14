@@ -1,6 +1,6 @@
 // GeneralConfig.qml — singleton de configuración general de la interfaz de Quickshell.
 //
-// Lee ~/.config/quickshell/config/general.conf vía ConfigBinder.
+// Lee $XDG_CONFIG_HOME/cripertoshell/general.conf vía ConfigBinder.
 // Si el archivo no existe se crea con defaults. watchChanges → reload live.
 
 pragma Singleton
@@ -74,7 +74,7 @@ Singleton {
     property bool gameOverlayRight: false
     property bool powerKeyDoublePressConfirm: false
     property bool privacyAuditEnabled: true
-    property string screenshotDir: "$XDG_PICTURES_DIR/screenshots"
+    property string screenshotDir: "$XDG_PICTURES_DIR/Screenshots"
 
     readonly property bool effectiveClassicThisPc: classicThisPc || GamemodeService.gamemodeActive
     readonly property real effectiveAppletOpacity: GamemodeService.gamemodeActive ? 1.0 : (appletOpacity / 100.0)
@@ -96,14 +96,19 @@ Singleton {
     // Sincronización bidireccional con game_overlay.conf del Game Overlay
     readonly property string sideConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/game_overlay.conf"
     property bool _syncingSideConf: false
+    property string _sideConfRaw: ""
 
     FileView {
         id: sideConfFile
         path: root.sideConfPath
         watchChanges: true
+        atomicWrites: true
         preload: true
         printErrors: false
-        onLoaded: root._applySideConf(text())
+        onLoaded: {
+            root._sideConfRaw = text() || ""
+            root._applySideConf(root._sideConfRaw)
+        }
         onFileChanged: reload()
         onLoadFailed: function(error) {
             if (!root._syncingSideConf) {
@@ -134,23 +139,31 @@ Singleton {
         }
     }
 
-    Process {
-        id: writeSideConfProc
-        running: false
+    Timer {
+        id: reenableSideWatcherTimer
+        interval: 250
+        repeat: false
+        onTriggered: sideConfFile.watchChanges = true
     }
 
     function _writeSideConf(isRight) {
         if (root._syncingSideConf) return
         var sideStr = isRight ? "right" : "left"
-        var cmd = "FILE='" + root.sideConfPath + "'; " +
-            "mkdir -p \"$(dirname \"$FILE\")\"; " +
-            "if [ -f \"$FILE\" ]; then " +
-            "  sed -i 's/^side[[:space:]]*=.*/side = " + sideStr + "/' \"$FILE\"; " +
-            "else " +
-            "  printf '# Game Overlay config\\nside = " + sideStr + "\\n' > \"$FILE\"; " +
-            "fi"
-        writeSideConfProc.command = ["bash", "-c", cmd]
-        writeSideConfProc.running = true
+        var raw = root._sideConfRaw || (sideConfFile.text ? (sideConfFile.text() || "") : "")
+        var nextText = ""
+        if (raw.trim() !== "") {
+            if (/^side\s*=/m.test(raw)) {
+                nextText = raw.replace(/^side\s*=.*$/m, "side = " + sideStr)
+            } else {
+                nextText = raw.replace(/\s*$/, "\nside = " + sideStr + "\n")
+            }
+        } else {
+            nextText = "# Game Overlay config\nside = " + sideStr + "\n"
+        }
+        root._sideConfRaw = nextText
+        sideConfFile.watchChanges = false
+        sideConfFile.setText(nextText)
+        reenableSideWatcherTimer.restart()
     }
 
     onGameOverlayRightChanged: {
@@ -180,7 +193,10 @@ Singleton {
         }
     }
 
+    property int _lastSyncedOpacity: 80
+
     function syncWindowOpacity() {
+        root._lastSyncedOpacity = root.panelOpacity
         opacitySyncProc.command = [
             "/bin/bash",
             root.applyWindowOpacityScript,
@@ -191,7 +207,9 @@ Singleton {
     }
 
     function postApply(raw) {
-        opacitySyncDebounce.restart()
+        if (root._lastSyncedOpacity !== root.panelOpacity) {
+            opacitySyncDebounce.restart()
+        }
     }
 
     onPanelOpacityChanged: {
@@ -231,7 +249,9 @@ Singleton {
     ConfigBinder { target: root; configName: "general" }
 
     Component.onDestruction: {
-        if (writeSideConfProc.running) writeSideConfProc.running = false
-        if (opacitySyncProc.running)   opacitySyncProc.running   = false
+        opacitySyncDebounce.stop()
+        reenableSideWatcherTimer.stop()
+        sideConfFile.waitForJob()
+        if (opacitySyncProc.running) opacitySyncProc.running = false
     }
 }

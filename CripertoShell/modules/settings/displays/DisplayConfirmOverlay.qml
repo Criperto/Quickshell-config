@@ -5,8 +5,8 @@ import Quickshell
 import Quickshell.Wayland
 import CripertoShell 1.0
 
-PanelWindow {
-    id: confirmOverlayWindow
+Variants {
+    id: overlayRoot
 
     property bool confirmVisible: false
     property int confirmSeconds: 15
@@ -14,29 +14,37 @@ PanelWindow {
     signal keepRequested()
     signal revertRequested()
 
-    screen: HyprlandEvents.resolveFocusedScreen()
-    visible: confirmVisible
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: confirmVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    WlrLayershell.namespace: "qs-confirm-displays"
-    exclusionMode: ExclusionMode.Ignore
-    color: "#60000000"
+    model: Quickshell.screens
 
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
+    PanelWindow {
+        id: confirmOverlayWindow
 
-    Item {
-        anchors.fill: parent
-        focus: confirmOverlayWindow.confirmVisible
-        Keys.onEscapePressed: confirmOverlayWindow.revertRequested()
-        Keys.onReturnPressed: confirmOverlayWindow.keepRequested()
-        Keys.onEnterPressed: confirmOverlayWindow.keepRequested()
-        Keys.onSpacePressed: confirmOverlayWindow.keepRequested()
-    }
+        required property var modelData
+        readonly property bool isFocusedScreen: modelData === HyprlandEvents.resolveFocusedScreen()
+
+        screen: modelData
+        visible: overlayRoot.confirmVisible
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: overlayRoot.confirmVisible && isFocusedScreen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.namespace: "qs-confirm-displays"
+        exclusionMode: ExclusionMode.Ignore
+        color: "#60000000"
+
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+
+        Item {
+            anchors.fill: parent
+            focus: overlayRoot.confirmVisible && confirmOverlayWindow.isFocusedScreen
+            Keys.onEscapePressed: overlayRoot.revertRequested()
+            Keys.onReturnPressed: overlayRoot.keepRequested()
+            Keys.onEnterPressed: overlayRoot.keepRequested()
+            Keys.onSpacePressed: overlayRoot.keepRequested()
+        }
 
     MouseArea {
         anchors.fill: parent
@@ -154,17 +162,17 @@ PanelWindow {
                     implicitWidth: countdownBadgeTxt.implicitWidth + 14
                     implicitHeight: 24
                     radius: 8
-                    color: confirmOverlayWindow.confirmSeconds <= 5
+                    color: overlayRoot.confirmSeconds <= 5
                         ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.2)
                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
-                    border.color: confirmOverlayWindow.confirmSeconds <= 5 ? Theme.danger : Theme.accent
+                    border.color: overlayRoot.confirmSeconds <= 5 ? Theme.danger : Theme.accent
                     border.width: 1
 
                     Text {
                         id: countdownBadgeTxt
                         anchors.centerIn: parent
-                        text: confirmOverlayWindow.confirmSeconds + " s"
-                        color: confirmOverlayWindow.confirmSeconds <= 5 ? Theme.danger : Theme.accent
+                        text: overlayRoot.confirmSeconds + " s"
+                        color: overlayRoot.confirmSeconds <= 5 ? Theme.danger : Theme.accent
                         font.pixelSize: 11
                         font.bold: true
                         font.family: Theme.fontFamily
@@ -181,8 +189,8 @@ PanelWindow {
                 Rectangle {
                     height: parent.height
                     radius: 1.5
-                    width: Math.max(0, Math.min(parent.width, parent.width * (confirmOverlayWindow.confirmSeconds / 15.0)))
-                    color: confirmOverlayWindow.confirmSeconds <= 5 ? Theme.danger : Theme.accent
+                    width: Math.max(0, Math.min(parent.width, parent.width * (overlayRoot.confirmSeconds / 15.0)))
+                    color: overlayRoot.confirmSeconds <= 5 ? Theme.danger : Theme.accent
 
                     Behavior on width {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -205,7 +213,7 @@ PanelWindow {
                     fontSize: 13
                     text: I18n.t("config.displays.revert", "Revertir") + " (Esc)"
                     btnColor: Theme.color2
-                    onClicked: confirmOverlayWindow.revertRequested()
+                    onClicked: overlayRoot.revertRequested()
                 }
 
                 SettingsActionButton {
@@ -214,9 +222,10 @@ PanelWindow {
                     fontSize: 13
                     text: I18n.t("config.displays.keep", "Mantener") + " (Enter)"
                     btnColor: Theme.accent
-                    onClicked: confirmOverlayWindow.keepRequested()
+                    onClicked: overlayRoot.keepRequested()
                 }
             }
         }
+    }
     }
 }

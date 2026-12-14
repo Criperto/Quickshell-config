@@ -137,7 +137,7 @@ Scope {
 
         WlSessionLockSurface {
             id: lockSurfaceWindow
-            color: "transparent"
+            color: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.sessionLockXray) ? "transparent" : "black"
 
             Loader {
                 anchors.fill: parent

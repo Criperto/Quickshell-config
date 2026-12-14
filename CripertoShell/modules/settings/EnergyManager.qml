@@ -53,13 +53,13 @@ Item {
         var s = BatteryState.state
         if (s === 1) {
             var w = Math.round(BatteryState.changeRate * 10) / 10
-            if (w > 0) return "Cargando a " + w + " W"
-            return "Cargando"
+            if (w > 0) return I18n.t("config.energy.charging_watts", "Cargando a %1 W").replace("%1", w)
+            return I18n.t("config.energy.charging", "Cargando")
         }
-        if (s === 4) return "Carga completa"
+        if (s === 4) return I18n.t("config.energy.full_charge", "Carga completa")
         var wd = Math.abs(Math.round(BatteryState.changeRate * 10) / 10)
-        if (wd > 0) return "Descargando a " + wd + " W"
-        return "Descargando"
+        if (wd > 0) return I18n.t("config.energy.discharging_watts", "Descargando a %1 W").replace("%1", wd)
+        return I18n.t("config.energy.discharging", "Descargando")
     }
 
     function timeLabel() {
@@ -266,7 +266,7 @@ Item {
                 visible: EnergyConfig.sleepEnabled
                 Layout.leftMargin: 12
                 title: I18n.t("config.energy.direct_suspend")
-                comment: "Pasa a reposo directamente sin apagar antes la pantalla por separado"
+                comment: I18n.t("config.energy.direct_suspend_comment", "Pasa a reposo directamente sin apagar antes la pantalla por separado")
                 SettingsSwitch {
                     checked: EnergyConfig.directSuspend
                     onToggled: EnergyConfig.directSuspend = !EnergyConfig.directSuspend
@@ -414,8 +414,8 @@ Item {
                     var lbl = root.stateLabel()
                     var t   = root.timeLabel()
                     if (t === "") return lbl
-                    if (BatteryState.state === 1) return lbl + " · " + t + " para completar"
-                    return lbl + " · " + t + " restantes"
+                    if (BatteryState.state === 1) return I18n.t("config.energy.time_to_full", "%1 · %2 para completar").replace("%1", lbl).replace("%2", t)
+                    return I18n.t("config.energy.time_remaining", "%1 · %2 restantes").replace("%1", lbl).replace("%2", t)
                 }
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 12 }

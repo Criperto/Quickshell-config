@@ -24,6 +24,11 @@ ColumnLayout {
     }
     readonly property real maxV: nf.entry && nf.entry.max !== undefined ? nf.entry.max : 100
     readonly property bool isInt: !!(nf.entry && nf.entry.type === "int")
+    readonly property bool isDisabled: {
+        if (!nf.entry || !nf.entry.disabledWhen) return false;
+        var dw = nf.entry.disabledWhen;
+        return ConfigRegistry.getValue(nf.moduleId, dw.key) === dw.equals;
+    }
 
     readonly property string syncDisplayText: {
         if (!nf.entry) return "";
@@ -66,8 +71,9 @@ ColumnLayout {
         snapThreshold: (nf.entry && nf.entry.snapThreshold !== undefined) ? nf.entry.snapThreshold : 5
         decimals: (nf.entry && nf.entry.decimals !== undefined) ? nf.entry.decimals : 2
         customValueText: nf.syncDisplayText
+        active: !nf.isDisabled
         onMoved: newValue => {
-            if (nf.entry)
+            if (nf.entry && !nf.isDisabled)
                 ConfigRegistry.setValue(nf.moduleId, nf.entry.key, newValue);
         }
     }

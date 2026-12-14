@@ -138,7 +138,8 @@
     "clear_workspaces": "Снять все",
     "clear_workspaces_tip": "Удалить все фиксированные привязки",
     "saved_profiles": "СОХРАНЁННЫЕ ПРОФИЛИ",
-    "forget_profile": "Забыть"
+    "forget_profile": "Забыть",
+    "gaps_in_out": "Отступы (внутр./внешн.):"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -539,7 +540,9 @@
     "system_monospace_size": "Размер моноширинного шрифта",
     "shell_size": "Размер шрифта оболочки",
     "shell_font_scale": "Масштаб шрифта Quickshell",
-    "config_header": "Шрифты — Настройка"
+    "config_header": "Шрифты — Настройка",
+    "preview_spanish": "ИСПАНСКИЙ (Ñ, АКЦЕНТЫ)",
+    "preview_code": "ЦИФРЫ И СИМВОЛЫ КОДА"
   },
   "system": {
     "language": {
@@ -587,7 +590,9 @@
     "error_generic": "Ошибка: {msg}",
     "created_success": "Пользователь успешно создан",
     "crop_missing_magick": "Для обрезки изображения требуется ImageMagick (magick / convert).",
-    "crop_error": "Не удалось обрезать изображение."
+    "crop_error": "Не удалось обрезать изображение.",
+    "select_image": "Выбрать изображение",
+    "image_filter_label": "Изображения"
   },
   "categories": {
     "connectivity": "Подключения",
@@ -627,7 +632,8 @@
     "lockscreen": "Экран блокировки",
     "ethernet": "Сеть Ethernet",
     "sidepanel": "Боковая панель",
-    "updates": "Обновить оболочку"
+    "updates": "Обновить оболочку",
+    "test": "Тест SchemaForm"
   },
   "app": {
     "select_module": "Выберите модуль на боковой панели"
@@ -694,7 +700,18 @@
     "sync_auto": "Синхронизировать дату и время автоматически",
     "region": "Регион",
     "timezone": "Часовой пояс",
-    "no_coords": "Нет координат для этой зоны"
+    "no_coords": "Нет координат для этой зоны",
+    "region_africa": "Африка",
+    "region_america": "Америка",
+    "region_antarctica": "Антарктида",
+    "region_arctic": "Арктика",
+    "region_asia": "Азия",
+    "region_atlantic": "Атлантика",
+    "region_australia": "Австралия",
+    "region_europe": "Европа",
+    "region_indian": "Индийский океан",
+    "region_pacific": "Тихий океан",
+    "region_etc": "Другие"
   },
   "energy": {
     "title": "Управление питанием",
@@ -747,7 +764,15 @@
     "low_battery_notify_body": "Подключите зарядное устройство, чтобы избежать автосна.",
     "critical_battery_notify_body": "Достигнут критический уровень. Будет выполнено экстренное действие.",
     "inhibit_media_comment": "Не переходить в сон и не затемнять экран при воспроизведении медиа",
-    "inhibit_fullscreen_comment": "Не выключать экран в полноэкранных приложениях и играх"
+    "inhibit_fullscreen_comment": "Не выключать экран в полноэкранных приложениях и играх",
+    "charging_watts": "Зарядка %1 Вт",
+    "charging": "Зарядка",
+    "full_charge": "Полностью заряжен",
+    "discharging_watts": "Разрядка %1 Вт",
+    "discharging": "Разрядка",
+    "direct_suspend_comment": "Переходит в спящий режим напрямую, без предварительного отключения экрана",
+    "time_to_full": "%1 · %2 до полного заряда",
+    "time_remaining": "%1 · осталось %2"
   },
   "language": {
     "title": "Язык и регион",
@@ -879,7 +904,8 @@
     "header_general": "Общие",
     "enter_list_item": "Введите элемент и нажмите +...",
     "title": "Настройки",
-    "subtitle": "Системные параметры"
+    "subtitle": "Системные параметры",
+    "unsupported_type": "Неподдерживаемый тип: %1"
   },
   "sidepanel": {
     "header_position": "Положение",

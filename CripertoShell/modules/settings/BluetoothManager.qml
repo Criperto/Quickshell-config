@@ -112,12 +112,7 @@ Item {
     }
 
     function setAlias(value) {
-        if (setAliasProc.running)
-            return ;
-
-        var esc = value.replace(/'/g, "'\\''");
-        setAliasProc.command = ["/bin/sh", "-c", "bluetoothctl system-alias '" + esc + "' 2>&1"];
-        setAliasProc.running = true;
+        Quickshell.execDetached(["bluetoothctl", "system-alias", String(value || "")]);
         root.aliasEditing = false;
     }
 
@@ -181,8 +176,6 @@ Item {
         root.connectTarget = "";
     }
 
-    Component.onCompleted: console.log("[BT] Manager: adapter=", root.adapter, "avail=", root.btAvailable, "powered=", root.btPowered)
-    onAdapterChanged: console.log("[BT] Manager: defaultAdapter changed:", Bluetooth.defaultAdapter)
     onBtPoweredChanged: {
         if (!root.btPowered && root.adapter)
             root.adapter.discovering = false;
@@ -217,14 +210,6 @@ Item {
             }
         }
 
-    }
-
-    // Alias del adaptador (CONSERVADO — read-only en API nativa v0.2.1)
-    Process {
-        id: setAliasProc
-
-        command: ["/bin/sh", "-c", "echo"]
-        running: false
     }
 
     // Escaneo nativo
@@ -1245,7 +1230,11 @@ Item {
     }
 
     Component.onDestruction: {
-        if (agentProc.running)    agentProc.running    = false;
-        if (setAliasProc.running) setAliasProc.running = false;
+        scanStopTimer.stop();
+        statusTimer.stop();
+        if (root.adapter && root.adapter.discovering)
+            root.adapter.discovering = false;
+        if (agentProc.running)
+            agentProc.running = false;
     }
 }

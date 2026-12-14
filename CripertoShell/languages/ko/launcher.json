@@ -117,5 +117,8 @@
     "no_results": "«%1»에 대한 결과 없음",
     "selected_count": "%1개 선택됨",
     "back": "뒤로"
+  },
+  "custom": {
+    "placeholder": "옵션을 선택하세요..."
   }
 }

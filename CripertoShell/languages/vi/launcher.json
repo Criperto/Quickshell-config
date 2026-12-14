@@ -117,5 +117,8 @@
     "no_results": "Không có kết quả cho «%1»",
     "selected_count": "Đã chọn %1",
     "back": "Quay lại"
+  },
+  "custom": {
+    "placeholder": "Chọn một tùy chọn..."
   }
 }

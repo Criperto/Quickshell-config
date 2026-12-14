@@ -138,7 +138,8 @@
     "clear_workspaces": "모두 해제",
     "clear_workspaces_tip": "모든 고정 할당 제거",
     "saved_profiles": "저장된 프로필",
-    "forget_profile": "잊기"
+    "forget_profile": "잊기",
+    "gaps_in_out": "간격 (내부/외부):"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -539,7 +540,9 @@
     "system_monospace_size": "고정폭 글꼴 크기",
     "shell_size": "셸 글꼴 크기",
     "shell_font_scale": "Quickshell 글꼴 배율",
-    "config_header": "글꼴 — 설정"
+    "config_header": "글꼴 — 설정",
+    "preview_spanish": "스페인어 (Ñ, 악센트)",
+    "preview_code": "숫자 및 코드 기호"
   },
   "system": {
     "language": {
@@ -587,7 +590,9 @@
     "error_generic": "오류: {msg}",
     "created_success": "사용자가 성공적으로 생성되었습니다",
     "crop_missing_magick": "이미지를 자르려면 ImageMagick(magick / convert)이 필요합니다.",
-    "crop_error": "이미지를 자를 수 없습니다."
+    "crop_error": "이미지를 자를 수 없습니다.",
+    "select_image": "이미지 선택",
+    "image_filter_label": "이미지"
   },
   "categories": {
     "connectivity": "연결",
@@ -627,7 +632,8 @@
     "lockscreen": "잠금 화면",
     "ethernet": "이더넷",
     "sidepanel": "사이드 패널",
-    "updates": "셸 업데이트"
+    "updates": "셸 업데이트",
+    "test": "SchemaForm 테스트"
   },
   "app": {
     "select_module": "사이드바에서 모듈을 선택하세요"
@@ -694,7 +700,18 @@
     "sync_auto": "날짜 및 시간 자동 동기화",
     "region": "지역",
     "timezone": "시간대",
-    "no_coords": "이 지역의 좌표 정보 없음"
+    "no_coords": "이 지역의 좌표 정보 없음",
+    "region_africa": "아프리카",
+    "region_america": "아메리카",
+    "region_antarctica": "남극",
+    "region_arctic": "북극",
+    "region_asia": "아시아",
+    "region_atlantic": "대서양",
+    "region_australia": "호주",
+    "region_europe": "유럽",
+    "region_indian": "인도양",
+    "region_pacific": "태평양",
+    "region_etc": "기타"
   },
   "energy": {
     "title": "전원 관리",
@@ -747,7 +764,15 @@
     "low_battery_notify_body": "자동 절전을 방지하려면 충전기를 연결하세요.",
     "critical_battery_notify_body": "위험 수준에 도달했습니다. 비상 동작이 실행됩니다.",
     "inhibit_media_comment": "음악이나 동영상 재생 중 절전 및 화면 어두워짐 방지",
-    "inhibit_fullscreen_comment": "앱이나 게임이 전체 화면일 때 화면 꺼짐 방지"
+    "inhibit_fullscreen_comment": "앱이나 게임이 전체 화면일 때 화면 꺼짐 방지",
+    "charging_watts": "%1 W로 충전 중",
+    "charging": "충전 중",
+    "full_charge": "충전 완료",
+    "discharging_watts": "%1 W로 방전 중",
+    "discharging": "방전 중",
+    "direct_suspend_comment": "화면을 먼저 끄지 않고 바로 절전 모드로 전환합니다",
+    "time_to_full": "%1 · 완충까지 %2",
+    "time_remaining": "%1 · %2 남음"
   },
   "language": {
     "title": "언어 및 지역",
@@ -879,7 +904,8 @@
     "header_general": "일반",
     "enter_list_item": "항목을 입력하고 + 를 누르세요...",
     "title": "설정",
-    "subtitle": "시스템 설정"
+    "subtitle": "시스템 설정",
+    "unsupported_type": "지원되지 않는 유형: %1"
   },
   "sidepanel": {
     "header_position": "위치",

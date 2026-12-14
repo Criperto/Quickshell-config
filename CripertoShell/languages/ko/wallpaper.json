@@ -25,6 +25,15 @@
     "cancelled_title": "컷아웃 취소됨",
     "cancelled_body": "컷아웃 마스크 생성이 취소되었습니다",
     "failed_title": "컷아웃 마스크 실패",
-    "failed_body": "컷아웃 마스크를 생성하는 동안 오류가 발생했습니다"
+    "failed_body": "컷아웃 마스크를 생성하는 동안 오류가 발생했습니다",
+    "model_birefnet_recommended": "BiRefNet Ultra HD (권장)",
+    "model_isnet_anime": "애니메이션 / 일러스트 (ISNet HD)",
+    "model_isnet_general": "일반 / 인물 HD (ISNet)",
+    "model_u2net": "클래식 U2Net (부드러움)",
+    "model_birefnet_default": "BiRefNet Ultra HD (기본값)",
+    "error_unknown": "알 수 없는 배경제거 오류",
+    "error_json_parse": "JSON 응답 파싱 오류: %1",
+    "error_cancelled": "사용자가 작업을 취소했습니다",
+    "error_exit_code": "배경제거 프로세스가 코드 %1(으)로 실패했습니다"
   }
 }

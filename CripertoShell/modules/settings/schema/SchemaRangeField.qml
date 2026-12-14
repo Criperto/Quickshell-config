@@ -22,7 +22,7 @@ ColumnLayout {
     }
     readonly property real minV: rf.entry && rf.entry.min !== undefined ? rf.entry.min : 0
     readonly property real maxV: rf.entry && rf.entry.max !== undefined ? rf.entry.max : 100
-    readonly property bool isInt: !!(rf.entry && rf.entry.type === "int")
+    readonly property bool isInt: !!(rf.entry && (rf.entry.integer === true || (rf.entry.step !== undefined && rf.entry.step >= 1 && Math.floor(rf.entry.step) === rf.entry.step)))
     readonly property real stepV: rf.entry && rf.entry.step !== undefined ? rf.entry.step : 1
 
     function snap(v) {

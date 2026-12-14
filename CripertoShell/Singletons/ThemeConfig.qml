@@ -130,7 +130,7 @@ Singleton {
     // FileView to track current wallpaper path
     FileView {
         id: currentWallpaperFile
-        path: Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
+        path: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper/current"
         preload: true
         watchChanges: true
         printErrors: false
@@ -259,9 +259,10 @@ Singleton {
     // FileView to write ~/.cache/wal/custom_colors.json
     FileView {
         id: customColorsWriter
-        path: Quickshell.env("HOME") + "/.cache/wal/custom_colors.json"
+        path: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/wal/custom_colors.json"
         preload: false
         watchChanges: false
+        atomicWrites: true
     }
 
     // FileView to write custom presets
@@ -269,12 +270,35 @@ Singleton {
         id: customPresetWriter
         preload: false
         watchChanges: false
+        atomicWrites: true
+    }
+
+    Process {
+        id: presetMkdirProc
+        property string pendingPath: ""
+        property string pendingJson: ""
+        property string pendingName: ""
+        running: false
+        onExited: (code) => {
+            if (code === 0 && pendingPath !== "") {
+                customPresetWriter.path = pendingPath;
+                customPresetWriter.setText(pendingJson);
+                activePreset = pendingName;
+            }
+            pendingPath = "";
+            pendingJson = "";
+            pendingName = "";
+        }
     }
 
     function saveCustomPreset(presetName) {
+        var cleanName = String(presetName || "").trim();
+        if (!/^[A-Za-z0-9 _-]+$/.test(cleanName)) {
+            console.warn("[ThemeConfig] Invalid preset name:", presetName);
+            return;
+        }
         var dir = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/theme";
-        Quickshell.execDetached(["mkdir", "-p", dir]);
-        var jsonPath = dir + "/" + presetName + ".json";
+        var jsonPath = dir + "/" + cleanName + ".json";
         var obj = {
             "checksum": "user-custom-preset",
             "wallpaper": "",
@@ -303,16 +327,21 @@ Singleton {
                 "color15": Theme.color15.toString()
             }
         };
-        customPresetWriter.path = jsonPath;
-        customPresetWriter.setText(JSON.stringify(obj, null, 4));
-        activePreset = presetName;
+        presetMkdirProc.running = false;
+        presetMkdirProc.pendingPath = jsonPath;
+        presetMkdirProc.pendingJson = JSON.stringify(obj, null, 4);
+        presetMkdirProc.pendingName = cleanName;
+        presetMkdirProc.command = ["mkdir", "-p", dir];
+        presetMkdirProc.running = true;
     }
 
     function loadCustomPreset(presetName) {
-        var jsonPath = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/theme/" + presetName + ".json";
+        var cleanName = String(presetName || "").trim();
+        if (!/^[A-Za-z0-9 _-]+$/.test(cleanName)) return;
+        var jsonPath = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/theme/" + cleanName + ".json";
         themeFileReader.path = "";
         themeFileReader.path = jsonPath;
-        activePreset = presetName;
+        activePreset = cleanName;
     }
 
     readonly property var predefinedThemeSeeds: ({
@@ -544,8 +573,11 @@ Singleton {
     }
 
     Component.onDestruction: {
+        applyCustomColorsDebounce.stop();
         if (wallpaperProcess.running) wallpaperProcess.running = false;
         if (matugenProcess.running) matugenProcess.running = false;
         if (postrunProcess.running) postrunProcess.running = false;
+        if (presetMkdirProc.running) presetMkdirProc.running = false;
+        customPresetWriter.waitForJob();
     }
 }

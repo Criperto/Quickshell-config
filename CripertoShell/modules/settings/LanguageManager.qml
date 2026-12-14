@@ -313,7 +313,7 @@ Item {
 
         var modVal = HyprlandConfig._readLuaField(baseTxt, ["hl.config", "input"], "kb_model", undefined)
         var localMod = HyprlandConfig._readLuaField(localTxt, ["hl.config", "input"], "kb_model", undefined)
-        if (localMod !== undefined) modVal = modVal
+        if (localMod !== undefined) modVal = localMod
 
         // 1. Layouts
         var layoutsList = []
@@ -352,12 +352,19 @@ Item {
     }
 
     function applySystemLocale(locale, charset) {
-        var cmd = "env SUDO_ASKPASS=\"" + (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/modules/polkit/asksudo\" sudo -A sh -c '"
-                + "sed -i \"/^#\\s*" + locale + "\\s*" + charset + "/s/^#\\s*//\" /etc/locale.gen && "
-                + "locale-gen && "
-                + "echo \"LANG=" + locale + "\" > /etc/locale.conf"
-                + "'"
-        sysLocaleApplyProcess.command = ["sh", "-c", cmd]
+        var cleanLoc = String(locale || "").trim()
+        var cleanCharset = String(charset || "UTF-8").trim()
+        if (!/^[A-Za-z0-9_.@-]+$/.test(cleanLoc) || !/^[A-Za-z0-9_.-]+$/.test(cleanCharset)) {
+            statusIsError = true
+            statusKey = "config.language.system_error"
+            return
+        }
+        var askpass = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/modules/polkit/asksudo"
+        var innerScript = "loc=\"$1\"; cs=\"$2\"; "
+                + "(awk -v loc=\"$loc\" -v cs=\"$cs\" '{ if (index($0, \"#\") == 1 && index($0, loc) > 0 && index($0, cs) > 0) sub(/^#[[:space:]]*/, \"\"); print }' /etc/locale.gen > /etc/locale.gen.tmp "
+                + "&& mv -f /etc/locale.gen.tmp /etc/locale.gen && locale-gen && printf 'LANG=%s\\n' \"$loc\" > /etc/locale.conf) "
+                + "|| (command -v localectl >/dev/null 2>&1 && localectl set-locale \"LANG=$loc\")"
+        sysLocaleApplyProcess.command = ["env", "SUDO_ASKPASS=" + askpass, "sudo", "-A", "sh", "-c", innerScript, "_", cleanLoc, cleanCharset]
         sysLocaleApplyProcess.running = true
     }
 
@@ -1352,5 +1359,14 @@ Item {
 
     ContextMenu {
         id: sharedContextMenu
+    }
+
+    Component.onDestruction: {
+        if (localeGenLoader.running) localeGenLoader.running = false
+        if (activeLocaleLoader.running) activeLocaleLoader.running = false
+        if (sysLocaleApplyProcess.running) sysLocaleApplyProcess.running = false
+        if (kbdLayoutApplyProcess.running) kbdLayoutApplyProcess.running = false
+        if (kbdModelsLoader.running) kbdModelsLoader.running = false
+        if (kbdVariantsLoader.running) kbdVariantsLoader.running = false
     }
 }

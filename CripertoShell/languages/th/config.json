@@ -138,7 +138,8 @@
     "clear_workspaces": "ล้างทั้งหมด",
     "clear_workspaces_tip": "ลบการกำหนดแบบคงที่ทั้งหมด",
     "saved_profiles": "โปรไฟล์ที่บันทึกไว้",
-    "forget_profile": "ลืม"
+    "forget_profile": "ลืม",
+    "gaps_in_out": "ช่องว่าง (ใน/นอก):"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -539,7 +540,9 @@
     "system_monospace_size": "ขนาดอักษรความกว้างคงที่",
     "shell_size": "ขนาดแบบอักษรเชลล์",
     "shell_font_scale": "มาตราส่วนแบบอักษร Quickshell",
-    "config_header": "แบบอักษร — การกำหนดค่า"
+    "config_header": "แบบอักษร — การกำหนดค่า",
+    "preview_spanish": "ภาษาสเปน (Ñ, เครื่องหมายกำกับเสียง)",
+    "preview_code": "ตัวเลขและสัญลักษณ์โค้ด"
   },
   "system": {
     "language": {
@@ -587,7 +590,9 @@
     "error_generic": "ข้อผิดพลาด: {msg}",
     "created_success": "สร้างผู้ใช้สำเร็จแล้ว",
     "crop_missing_magick": "ไม่พบ ImageMagick (magick / convert) สำหรับครอบตัดภาพ",
-    "crop_error": "ไม่สามารถครอบตัดภาพได้"
+    "crop_error": "ไม่สามารถครอบตัดภาพได้",
+    "select_image": "เลือกรูปภาพ",
+    "image_filter_label": "รูปภาพ"
   },
   "categories": {
     "connectivity": "การเชื่อมต่อ",
@@ -627,7 +632,8 @@
     "lockscreen": "หน้าจอล็อก",
     "ethernet": "อีเทอร์เน็ต",
     "sidepanel": "แผงด้านข้าง",
-    "updates": "อัปเดตเชลล์"
+    "updates": "อัปเดตเชลล์",
+    "test": "ทดสอบ SchemaForm"
   },
   "app": {
     "select_module": "เลือกโมดูลจากแถบด้านข้าง"
@@ -694,7 +700,18 @@
     "sync_auto": "ซิงโครไนซ์วันที่และเวลาอัตโนมัติ",
     "region": "ภูมิภาค",
     "timezone": "เขตเวลา",
-    "no_coords": "ไม่มีพิกัดสำหรับเขตนี้"
+    "no_coords": "ไม่มีพิกัดสำหรับเขตนี้",
+    "region_africa": "แอฟริกา",
+    "region_america": "อเมริกา",
+    "region_antarctica": "แอนตาร์กติกา",
+    "region_arctic": "อาร์กติก",
+    "region_asia": "เอเชีย",
+    "region_atlantic": "แอตแลนติก",
+    "region_australia": "ออสเตรเลีย",
+    "region_europe": "ยุโรป",
+    "region_indian": "มหาสมุทรอินเดีย",
+    "region_pacific": "แปซิฟิก",
+    "region_etc": "อื่นๆ"
   },
   "energy": {
     "title": "การจัดการพลังงาน",
@@ -747,7 +764,15 @@
     "low_battery_notify_body": "เสียบสายชาร์จเพื่อหลีกเลี่ยงการพักระบบอัตโนมัติ",
     "critical_battery_notify_body": "ถึงระดับวิกฤตแล้ว การดำเนินการฉุกเฉินจะเริ่มขึ้น",
     "inhibit_media_comment": "ป้องกันโหมดพักเครื่องหรือลดแสงขณะเล่นเพลงหรือวิดีโอ",
-    "inhibit_fullscreen_comment": "ป้องกันหน้าจอดับเมื่อใช้งานแอปหรือเกมแบบเต็มหน้าจอ"
+    "inhibit_fullscreen_comment": "ป้องกันหน้าจอดับเมื่อใช้งานแอปหรือเกมแบบเต็มหน้าจอ",
+    "charging_watts": "กำลังชาร์จที่ %1 W",
+    "charging": "กำลังชาร์จ",
+    "full_charge": "ชาร์จเต็มแล้ว",
+    "discharging_watts": "กำลังคายประจุที่ %1 W",
+    "discharging": "กำลังใช้แบตเตอรี่",
+    "direct_suspend_comment": "เข้าสู่โหมดพักเครื่องโดยตรงโดยไม่ปิดหน้าจอแยกก่อน",
+    "time_to_full": "%1 · อีก %2 จะเต็ม",
+    "time_remaining": "%1 · เหลือ %2"
   },
   "language": {
     "title": "ภาษาและภูมิภาค",
@@ -879,7 +904,8 @@
     "header_general": "ทั่วไป",
     "enter_list_item": "พิมพ์รายการแล้วกด +...",
     "title": "การตั้งค่า",
-    "subtitle": "การตั้งค่าระบบ"
+    "subtitle": "การตั้งค่าระบบ",
+    "unsupported_type": "ประเภทที่ไม่รองรับ: %1"
   },
   "sidepanel": {
     "header_position": "ตำแหน่ง",

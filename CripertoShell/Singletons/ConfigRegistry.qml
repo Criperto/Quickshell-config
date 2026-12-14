@@ -46,6 +46,7 @@ QtObject {
             "modules": [{
                 "id": "audio",
                 "title": I18n.t("config.modules.audio"),
+                "singleton": AudioConfig,
                 "view": "AudioManager",
                 "icon": "audio-volume-high.svg"
             }, {
@@ -191,6 +192,7 @@ QtObject {
             }, {
                 "id": "icontheme",
                 "title": I18n.t("config.modules.icontheme"),
+                "singleton": IconThemeState,
                 "view": "IconThemeManager",
                 "icon": "image.svg"
             }, {
@@ -283,20 +285,33 @@ QtObject {
             }]
         }];
         // Solo mostrar el módulo Usuarios si el usuario actual es sudoer
-        if (UsersState.currentUserIsSudoer)
-            base[1].modules.push({
-                "id": "users",
-                "title": I18n.t("config.modules.users"),
-                "view": "UsersManager",
-                "icon": "settings.svg"
-            });
+        if (UsersState.currentUserIsSudoer) {
+            for (var si = 0; si < base.length; si++) {
+                if (base[si].id === "system") {
+                    base[si].modules.push({
+                        "id": "users",
+                        "title": I18n.t("config.modules.users"),
+                        "view": "UsersManager",
+                        "icon": "settings.svg"
+                    });
+                    break;
+                }
+            }
+        }
 
-        if (TestConfig.devModeActive)
-            base[4].modules.push({
-                "id": "test",
-                "title": "Test de SchemaForm",
-                "singleton": TestConfig
-            });
+        if (typeof TestConfig !== "undefined" && TestConfig && TestConfig.devModeActive) {
+            for (var ai = 0; ai < base.length; ai++) {
+                if (base[ai].id === "about") {
+                    base[ai].modules.push({
+                        "id": "test",
+                        "title": I18n.t("config.modules.test", "Test de SchemaForm"),
+                        "singleton": TestConfig,
+                        "icon": "settings.svg"
+                    });
+                    break;
+                }
+            }
+        }
 
         return base;
     }

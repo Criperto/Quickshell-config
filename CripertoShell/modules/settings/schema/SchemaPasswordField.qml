@@ -65,7 +65,7 @@ ColumnLayout {
 
             Rectangle {
                 implicitWidth: tglLbl.implicitWidth + 14; implicitHeight: 22; radius: 6
-                color: tglHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                color: tglHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
                 HoverHandler { id: tglHov }
                 Text {
                     id: tglLbl; anchors.centerIn: parent

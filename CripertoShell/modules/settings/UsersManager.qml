@@ -1013,8 +1013,8 @@ Item {
                                             Layout.fillWidth: true
                                             implicitHeight: 28
                                             radius: 6
-                                            color: typeItem.active ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : typeItemHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
-                                            border.color: typeItemHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                                            color: typeItem.active ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28) : typeItemHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                            border.color: typeItemHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
                                             border.width: 1
 
                                             HoverHandler {
@@ -1023,7 +1023,7 @@ Item {
 
                                             Text {
                                                 text: typeItem.modelData.label
-                                                color: typeItem.active || typeItemHov.containsMouse ? Theme.accent : Theme.text
+                                                color: typeItem.active || typeItemHov.hovered ? Theme.accent : Theme.text
                                                 font.pixelSize: 11
                                                 font.bold: typeItem.active
                                                 font.family: Theme.fontFamily
@@ -1104,7 +1104,7 @@ Item {
                             visible: !UsersState.createMode && !root._isRoot
                             implicitHeight: 36
                             radius: 8
-                            color: pwToggleMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.2) : pwToggleHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                            color: pwToggleMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.2) : pwToggleHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
                             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2)
                             border.width: 1
 

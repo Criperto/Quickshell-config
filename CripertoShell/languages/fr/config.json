@@ -138,7 +138,8 @@
     "clear_workspaces": "Tout effacer",
     "clear_workspaces_tip": "Supprimer toutes les attributions fixes",
     "saved_profiles": "PROFILS ENREGISTRÉS",
-    "forget_profile": "Oublier"
+    "forget_profile": "Oublier",
+    "gaps_in_out": "Espacements (Int/Ext) :"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -539,7 +540,9 @@
     "system_monospace_size": "Taille de police mono",
     "shell_size": "Taille de police du shell",
     "shell_font_scale": "Échelle de police Quickshell",
-    "config_header": "Polices — Configuration"
+    "config_header": "Polices — Configuration",
+    "preview_spanish": "ESPAGNOL (Ñ, ACCENTS)",
+    "preview_code": "CHIFFRES ET SYMBOLES DE CODE"
   },
   "system": {
     "language": {
@@ -587,7 +590,9 @@
     "error_generic": "Erreur : {msg}",
     "created_success": "L’utilisateur a été créé avec succès",
     "crop_missing_magick": "ImageMagick (magick / convert) est manquant pour recadrer l'image.",
-    "crop_error": "Impossible de recadrer l'image."
+    "crop_error": "Impossible de recadrer l'image.",
+    "select_image": "Sélectionner une image",
+    "image_filter_label": "Images"
   },
   "categories": {
     "connectivity": "Connectivité",
@@ -627,7 +632,8 @@
     "lockscreen": "Écran de verrouillage",
     "ethernet": "Ethernet",
     "sidepanel": "Panneau latéral",
-    "updates": "Mettre à jour le shell"
+    "updates": "Mettre à jour le shell",
+    "test": "Test SchemaForm"
   },
   "app": {
     "select_module": "Sélectionnez un module dans la barre latérale"
@@ -694,7 +700,18 @@
     "sync_auto": "Synchroniser la date et l'heure automatiquement",
     "region": "Région",
     "timezone": "Fuseau horaire",
-    "no_coords": "Aucune coordonnée pour cette zone"
+    "no_coords": "Aucune coordonnée pour cette zone",
+    "region_africa": "Afrique",
+    "region_america": "Amérique",
+    "region_antarctica": "Antarctique",
+    "region_arctic": "Arctique",
+    "region_asia": "Asie",
+    "region_atlantic": "Atlantique",
+    "region_australia": "Australie",
+    "region_europe": "Europe",
+    "region_indian": "Indien",
+    "region_pacific": "Pacifique",
+    "region_etc": "Autres"
   },
   "energy": {
     "title": "Gestion de l'énergie",
@@ -747,7 +764,15 @@
     "low_battery_notify_body": "Branchez le chargeur pour éviter la mise en veille automatique.",
     "critical_battery_notify_body": "Niveau critique atteint. L'action d'urgence va se déclencher.",
     "inhibit_media_comment": "Empêche la mise en veille ou l'assombrissement pendant la lecture audio/vidéo",
-    "inhibit_fullscreen_comment": "Empêche l'écran de s'éteindre en mode plein écran"
+    "inhibit_fullscreen_comment": "Empêche l'écran de s'éteindre en mode plein écran",
+    "charging_watts": "En charge à %1 W",
+    "charging": "En charge",
+    "full_charge": "Charge complète",
+    "discharging_watts": "Décharge à %1 W",
+    "discharging": "En décharge",
+    "direct_suspend_comment": "Passe directement en veille sans éteindre l'écran séparément au préalable",
+    "time_to_full": "%1 · %2 restant avant charge complète",
+    "time_remaining": "%1 · %2 restant"
   },
   "language": {
     "title": "Langue & Région",
@@ -879,7 +904,8 @@
     "header_general": "Général",
     "enter_list_item": "Saisissez un élément et appuyez sur +...",
     "title": "Paramètres",
-    "subtitle": "Paramètres système"
+    "subtitle": "Paramètres système",
+    "unsupported_type": "Type non pris en charge : %1"
   },
   "sidepanel": {
     "header_position": "Position",

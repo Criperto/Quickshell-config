@@ -138,7 +138,8 @@
     "clear_workspaces": "全部清除",
     "clear_workspaces_tip": "清除所有固定分配",
     "saved_profiles": "已保存的配置文件",
-    "forget_profile": "忘记"
+    "forget_profile": "忘记",
+    "gaps_in_out": "间距 (内/外)："
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -539,7 +540,9 @@
     "system_monospace_size": "等宽字体大小",
     "shell_size": "Shell 字体大小",
     "shell_font_scale": "Quickshell 字体缩放",
-    "config_header": "字体 — 配置"
+    "config_header": "字体 — 配置",
+    "preview_spanish": "西班牙语 (Ñ, 重音)",
+    "preview_code": "数字和代码符号"
   },
   "system": {
     "language": {
@@ -587,7 +590,9 @@
     "error_generic": "错误：{msg}",
     "created_success": "用户已成功创建",
     "crop_missing_magick": "缺少 ImageMagick (magick / convert) 以裁剪图像。",
-    "crop_error": "无法裁剪图像。"
+    "crop_error": "无法裁剪图像。",
+    "select_image": "选择图片",
+    "image_filter_label": "图片"
   },
   "categories": {
     "connectivity": "网络与连接",
@@ -627,7 +632,8 @@
     "lockscreen": "锁屏",
     "ethernet": "以太网",
     "sidepanel": "侧边栏",
-    "updates": "更新外壳"
+    "updates": "更新外壳",
+    "test": "SchemaForm 测试"
   },
   "app": {
     "select_module": "请从左侧栏选择设置模块"
@@ -694,7 +700,18 @@
     "sync_auto": "自动从网络同步时间",
     "region": "大区",
     "timezone": "时区",
-    "no_coords": "此区域无地理坐标数据"
+    "no_coords": "此区域无地理坐标数据",
+    "region_africa": "非洲",
+    "region_america": "美洲",
+    "region_antarctica": "南极洲",
+    "region_arctic": "北极",
+    "region_asia": "亚洲",
+    "region_atlantic": "大西洋",
+    "region_australia": "澳大利亚",
+    "region_europe": "欧洲",
+    "region_indian": "印度洋",
+    "region_pacific": "太平洋",
+    "region_etc": "其他"
   },
   "energy": {
     "title": "电源管理",
@@ -747,7 +764,15 @@
     "low_battery_notify_body": "请连接充电器以避免自动挂起。",
     "critical_battery_notify_body": "已达到临界电量。即将执行紧急操作。",
     "inhibit_media_comment": "播放音乐或视频时防止休眠或变暗",
-    "inhibit_fullscreen_comment": "应用或游戏全屏时防止关闭屏幕"
+    "inhibit_fullscreen_comment": "应用或游戏全屏时防止关闭屏幕",
+    "charging_watts": "正在充电 (%1 W)",
+    "charging": "正在充电",
+    "full_charge": "已充满",
+    "discharging_watts": "正在放电 (%1 W)",
+    "discharging": "正在放电",
+    "direct_suspend_comment": "直接进入睡眠模式，无需先单独关闭屏幕",
+    "time_to_full": "%1 · 还需 %2 充满",
+    "time_remaining": "%1 · 剩余 %2"
   },
   "language": {
     "title": "语言与区域",
@@ -879,7 +904,8 @@
     "header_general": "常规",
     "enter_list_item": "输入项目并按 +...",
     "title": "设置",
-    "subtitle": "系统设置"
+    "subtitle": "系统设置",
+    "unsupported_type": "不支持的类型：%1"
   },
   "sidepanel": {
     "header_position": "位置",

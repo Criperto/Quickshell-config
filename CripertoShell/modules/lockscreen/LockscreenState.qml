@@ -45,6 +45,9 @@ Item {
     property string previewFocusFilter: "all"
     property string layersFilterScreen: "all"
     property var clipboardObjects: []
+    property bool isSimulatedViewport: false
+    property real previewScale: 1.0
+    function notifyThumbnailSaved(presetName) {}
     signal requestEditorFocus()
 
     // Presets y Configuración

@@ -394,7 +394,7 @@ ColumnLayout {
 
                                     RowLayout {
                                         spacing: 4
-                                        Text { text: "Gaps (In/Out):"; color: Theme.muted; font.pixelSize: 11; font.family: Theme.fontFamily }
+                                        Text { text: I18n.t("config.displays.gaps_in_out", "Gaps (In/Out):"); color: Theme.muted; font.pixelSize: 11; font.family: Theme.fontFamily }
 
                                         Repeater {
                                             model: [

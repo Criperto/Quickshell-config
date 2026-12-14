@@ -260,7 +260,8 @@ Item {
         if (WidgetRegistry.isNotifList(type)) return _widgetSpecs.notif_list
         if (WidgetRegistry.isNotifIcon(type)) return _widgetSpecs.notif_icon
         if (WidgetRegistry.isStatusPill(type)) return _widgetSpecs.status_pill
-        return _widgetSpecs.clock
+        if (WidgetRegistry.isTextBased(type)) return _widgetSpecs.clock
+        return null
     }
 
     Connections {

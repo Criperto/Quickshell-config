@@ -15,6 +15,9 @@ import CripertoShell 1.0
 Item {
     id: root
 
+    property bool _destroyed: false
+    Component.onDestruction: _destroyed = true
+
     // Mantener nodos PipeWire vivos
     PwObjectTracker {
         objects: Pipewire.nodes.values
@@ -45,7 +48,12 @@ Item {
         property string profileName: ""
         command: ["pactl", "set-card-profile", cardName, profileName]
         running: false
-        onRunningChanged: if (!running) { listCardsProc._buf = ""; listCardsProc.running = true }
+        onExited: (code) => {
+            if (!root._destroyed && code === 0) {
+                listCardsProc._buf = ""
+                listCardsProc.running = true
+            }
+        }
         Component.onDestruction: running = false
     }
 

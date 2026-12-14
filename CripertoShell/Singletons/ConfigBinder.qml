@@ -42,8 +42,10 @@ QtObject {
         path: binder.configPath
         preload: true
         watchChanges: true
+        atomicWrites: true
         printErrors: false
         onLoaded: {
+            safetyTimer.stop();
             binder._loading = true;
             var hasMissingKeys = binder.applyConfig(ConfigIO.parseIni(text()));
             binder._loading = false;
@@ -51,6 +53,7 @@ QtObject {
                 binder.saveConfig();
         }
         onLoadFailed: function(error) {
+            safetyTimer.stop();
             binder._loading = false;
             if (typeof target.onInitialConfigCreated === "function")
                 target.onInitialConfigCreated();
@@ -59,18 +62,17 @@ QtObject {
         onFileChanged: reload()
     }
 
-    // Timer de seguridad: si después de 1 segundo sigue en estado de carga (ej: archivos vacíos),
-    // forzar la desactivación de _loading y persistir los defaults.
+    // Timer de seguridad: si después de 1 segundo sigue en estado de carga,
+    // avisar y reintentar lectura sin sobrescribir un .conf existente con defaults.
     property Timer safetyTimer: Timer {
         interval: 1000
         running: true
         repeat: false
         onTriggered: {
             if (binder._loading) {
+                console.warn("[ConfigBinder] Load timeout for", binder.configName, "- retrying reload");
                 binder._loading = false;
-                if (typeof target.onInitialConfigCreated === "function")
-                    target.onInitialConfigCreated();
-                binder._performSave();
+                configFile.reload();
             }
         }
     }
@@ -103,7 +105,7 @@ QtObject {
 
     // Detecta campos password con valor "keyring:" y dispara lookups async
     function _resolveKeyringPasswords(raw) {
-        if (!ConfigIO.secretToolAvailable)
+        if (ConfigIO._secretToolChecked && !ConfigIO.secretToolAvailable)
             return ;
 
         var schema = target.schema;
@@ -118,7 +120,7 @@ QtObject {
             var rawVal = raw[s.key];
             if (rawVal && rawVal.toString().startsWith("keyring:")) {
                 ConfigIO.lookupPassword(configName, s.key);
-            } else if (rawVal && rawVal.toString().startsWith("enc:") && ConfigIO.secretToolAvailable) {
+            } else if (rawVal && rawVal.toString().startsWith("enc:")) {
                 var decrypted = target[s.key]; // ya fue descifrado por convert()
                 if (decrypted && decrypted !== s.default)
                     ConfigIO.storePassword(configName, s.key, decrypted);
@@ -145,11 +147,12 @@ QtObject {
         if (_loading)
             return ;
 
-        // Desactivar temporalmente el watcher para evitar re-lectura redundante de nuestro propio cambio
-        configFile.watchChanges = false;
         var schema = target.schema;
         if (!schema)
             return ;
+
+        // Desactivar temporalmente el watcher para evitar re-lectura redundante de nuestro propio cambio
+        configFile.watchChanges = false;
         var values = {
         };
         for (var i = 0; i < schema.length; i++) {
@@ -173,7 +176,10 @@ QtObject {
     }
 
     Component.onDestruction: {
+        safetyTimer.stop();
+        reenableWatcherTimer.stop();
         binder.flushSave();
+        configFile.waitForJob();
     }
 
     // Inicialización y conexiones dinámicas a propiedades del schema

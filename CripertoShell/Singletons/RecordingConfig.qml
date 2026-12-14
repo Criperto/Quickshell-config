@@ -1,6 +1,6 @@
 // RecordingConfig.qml — Configuración persistente para la grabación de pantalla.
 //
-// Lee ~/.config/quickshell/config/recording.conf vía ConfigIO.parseIni.
+// Lee $XDG_CONFIG_HOME/cripertoshell/recording.conf vía ConfigBinder.
 // Si el archivo no existe se crea con defaults. watchChanges → reload live.
 
 pragma Singleton
@@ -72,7 +72,7 @@ Singleton {
     property bool useMic:      false
     property bool showNotification: false
     property bool copyPath:     false
-    property string outputDir: ""
+    property string outputDir: "$XDG_VIDEOS_DIR/Screen recordings"
     property string codecNormal: "aac"
     property string codecHd: "libopus"
     property string videoCodecNormal: "auto"

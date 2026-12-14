@@ -138,7 +138,8 @@
     "clear_workspaces": "सभी हटाएँ",
     "clear_workspaces_tip": "सभी निश्चित असाइनमेंट हटाएँ",
     "saved_profiles": "सहेजी गई प्रोफ़ाइलें",
-    "forget_profile": "भूल जाएँ"
+    "forget_profile": "भूल जाएँ",
+    "gaps_in_out": "गैप (इन/आउट):"
   },
   "wifi": {
     "title": "WiFi",
@@ -539,7 +540,9 @@
     "system_monospace_size": "मोनो फ़ॉन्ट आकार",
     "shell_size": "शेल फ़ॉन्ट आकार",
     "shell_font_scale": "Quickshell फ़ॉन्ट स्केल",
-    "config_header": "फ़ॉन्ट — कॉन्फ़िगरेशन"
+    "config_header": "फ़ॉन्ट — कॉन्फ़िगरेशन",
+    "preview_spanish": "स्पेनिश (Ñ, एक्सेंट)",
+    "preview_code": "संख्याएँ और कोड प्रतीक"
   },
   "system": {
     "language": {
@@ -587,7 +590,9 @@
     "error_generic": "त्रुटि: {msg}",
     "created_success": "उपयोगकर्ता सफलतापूर्वक बनाया गया",
     "crop_missing_magick": "छवि क्रॉप करने के लिए ImageMagick (magick / convert) नहीं मिला।",
-    "crop_error": "छवि क्रॉप नहीं हो सकी।"
+    "crop_error": "छवि क्रॉप नहीं हो सकी।",
+    "select_image": "छवि चुनें",
+    "image_filter_label": "छवियाँ"
   },
   "categories": {
     "connectivity": "कनेक्टिविटी",
@@ -627,7 +632,8 @@
     "lockscreen": "लॉक स्क्रीन",
     "ethernet": "इथरनेट",
     "sidepanel": "साइड पैनल",
-    "updates": "शेल अपडेट करें"
+    "updates": "शेल अपडेट करें",
+    "test": "SchemaForm परीक्षण"
   },
   "app": {
     "select_module": "साइडबार से एक मॉड्यूल चुनें"
@@ -694,7 +700,18 @@
     "sync_auto": "तारीख़ और समय स्वतः सिंक्रनाइज़ करें",
     "region": "क्षेत्र",
     "timezone": "टाइमज़ोन",
-    "no_coords": "इस ज़ोन के लिए निर्देशांक नहीं"
+    "no_coords": "इस ज़ोन के लिए निर्देशांक नहीं",
+    "region_africa": "अफ्रीका",
+    "region_america": "अमेरिका",
+    "region_antarctica": "अंटार्कटिका",
+    "region_arctic": "आर्कटिक",
+    "region_asia": "एशिया",
+    "region_atlantic": "अटलांटिक",
+    "region_australia": "ऑस्ट्रेलिया",
+    "region_europe": "यूरोप",
+    "region_indian": "हिंद महासागर",
+    "region_pacific": "प्रशांत",
+    "region_etc": "अन्य"
   },
   "energy": {
     "title": "पावर प्रबंधन",
@@ -747,7 +764,15 @@
     "low_battery_notify_body": "स्वतः सस्पेंशन से बचने के लिए चार्जर लगाएँ।",
     "critical_battery_notify_body": "गंभीर स्तर प्राप्त। आपातकालीन क्रिया ट्रिगर होगी।",
     "inhibit_media_comment": "संगीत या वीडियो चलते समय स्लीप या डिमिंग रोकें",
-    "inhibit_fullscreen_comment": "फ़ुलस्क्रीन ऐप या गेम होने पर स्क्रीन बंद न होने दें"
+    "inhibit_fullscreen_comment": "फ़ुलस्क्रीन ऐप या गेम होने पर स्क्रीन बंद न होने दें",
+    "charging_watts": "%1 W पर चार्ज हो रहा है",
+    "charging": "चार्ज हो रहा है",
+    "full_charge": "पूरी तरह चार्ज",
+    "discharging_watts": "%1 W पर डिस्चार्ज हो रहा है",
+    "discharging": "डिस्चार्ज हो रहा है",
+    "direct_suspend_comment": "पहले अलग से स्क्रीन बंद किए बिना सीधे स्लीप मोड में जाता है",
+    "time_to_full": "%1 · पूर्ण होने में %2",
+    "time_remaining": "%1 · %2 शेष"
   },
   "language": {
     "title": "भाषा और क्षेत्र",
@@ -879,7 +904,8 @@
     "header_general": "सामान्य",
     "enter_list_item": "आइटम टाइप करें और + दबाएं...",
     "title": "सेटिंग्स",
-    "subtitle": "सिस्टम सेटिंग्स"
+    "subtitle": "सिस्टम सेटिंग्स",
+    "unsupported_type": "असमर्थित प्रकार: %1"
   },
   "sidepanel": {
     "header_position": "स्थिति",

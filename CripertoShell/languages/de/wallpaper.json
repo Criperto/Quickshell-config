@@ -25,6 +25,15 @@
     "cancelled_title": "Ausschnitt abgebrochen",
     "cancelled_body": "Erstellung der Ausschnittmaske wurde abgebrochen",
     "failed_title": "Ausschnittmaske fehlgeschlagen",
-    "failed_body": "Fehler beim Erstellen der Ausschnittmaske"
+    "failed_body": "Fehler beim Erstellen der Ausschnittmaske",
+    "model_birefnet_recommended": "BiRefNet Ultra HD (Empfohlen)",
+    "model_isnet_anime": "Anime / Illustration (ISNet HD)",
+    "model_isnet_general": "Allgemein / Personen HD (ISNet)",
+    "model_u2net": "Klassisches U2Net (Geglättet)",
+    "model_birefnet_default": "BiRefNet Ultra HD (Standard)",
+    "error_unknown": "Unbekannter Freistellungsfehler",
+    "error_json_parse": "Fehler beim Parsen der JSON-Antwort: %1",
+    "error_cancelled": "Vorgang vom Benutzer abgebrochen",
+    "error_exit_code": "Freistellungsprozess mit Code %1 fehlgeschlagen"
   }
 }

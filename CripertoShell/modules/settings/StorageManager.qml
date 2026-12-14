@@ -24,11 +24,12 @@ Item {
 
     Component.onCompleted: {
         StorageInfo.refresh()
-        // El start/stop del polling se maneja desde ConfigApp.qml
-        // (basado en activeModuleId) porque el Loader de ConfigApp no
-        // destruye esta vista al cambiar entre módulos dentro de la app
-        // — solo la "esconde" con opacity — entonces Component.onDestruction
-        // no se dispara y el polling quedaba corriendo siempre.
+        StorageInfo.startRemovablePolling()
+    }
+
+    Component.onDestruction: {
+        StorageInfo.stopRemovablePolling()
+        if (xdgPicker.running) xdgPicker.running = false
     }
 
     property bool xdgExpanded: false
@@ -97,7 +98,7 @@ Item {
                 Rectangle {
                     id: refreshBtn
                     width: 34; height: 34; radius: 10
-                    color: refreshHover.containsMouse
+                    color: refreshHover.hovered
                         ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                         : "transparent"
                     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
@@ -118,7 +119,7 @@ Item {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: refreshHover.containsMouse ? Theme.accent : Theme.muted
+                            colorizationColor: refreshHover.hovered ? Theme.accent : Theme.muted
                         }
                         Behavior on rotation {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -511,14 +512,14 @@ Item {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 28
                             radius: 6
-                            color: ejectHover.containsMouse
+                            color: ejectHover.hovered
                                 ? Qt.hsva(
                                     Theme.warning.hsvHue,
                                     Theme.warning.hsvSaturation,
                                     Theme.warning.hsvValue,
                                     0.12)
                                 : "transparent"
-                            border.color: ejectHover.containsMouse
+                            border.color: ejectHover.hovered
                                 ? Qt.hsva(
                                     Theme.warning.hsvHue,
                                     Theme.warning.hsvSaturation,
@@ -545,7 +546,7 @@ Item {
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
-                                    colorizationColor: ejectHover.containsMouse
+                                    colorizationColor: ejectHover.hovered
                                         ? Theme.warning
                                         : Theme.muted
                                 }
@@ -634,7 +635,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 38
                 radius: 10
-                color: xdgHover.containsMouse
+                color: xdgHover.hovered
                     ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
                     : "transparent"
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)

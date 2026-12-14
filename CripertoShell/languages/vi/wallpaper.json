@@ -25,6 +25,15 @@
     "cancelled_title": "Đã hủy tách nền",
     "cancelled_body": "Đã hủy quá trình tạo mặt nạ tách nền",
     "failed_title": "Tạo mặt nạ tách nền thất bại",
-    "failed_body": "Đã xảy ra lỗi khi tạo mặt nạ tách nền"
+    "failed_body": "Đã xảy ra lỗi khi tạo mặt nạ tách nền",
+    "model_birefnet_recommended": "BiRefNet Ultra HD (Khuyên dùng)",
+    "model_isnet_anime": "Anime / Minh họa (ISNet HD)",
+    "model_isnet_general": "Chung / Con người HD (ISNet)",
+    "model_u2net": "U2Net Cổ điển (Làm mịn)",
+    "model_birefnet_default": "BiRefNet Ultra HD (Mặc định)",
+    "error_unknown": "Lỗi tách nền không xác định",
+    "error_json_parse": "Lỗi phân tích phản hồi JSON: %1",
+    "error_cancelled": "Người dùng đã hủy thao tác",
+    "error_exit_code": "Tiến trình tách nền thất bại với mã %1"
   }
 }

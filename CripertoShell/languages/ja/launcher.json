@@ -117,5 +117,8 @@
     "no_results": "「%1」の結果はありません",
     "selected_count": "%1 件選択",
     "back": "戻る"
+  },
+  "custom": {
+    "placeholder": "オプションを選択..."
   }
 }

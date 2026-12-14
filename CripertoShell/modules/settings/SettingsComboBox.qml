@@ -72,10 +72,20 @@ ColumnLayout {
 
     onMenuOpenChanged: {
         if (!menuOpen && searchable) {
+            searchDebounce.stop();
             searchInput.text = "";
             root.searchText = "";
         }
     }
+
+    Timer {
+        id: searchDebounce
+        interval: 60
+        repeat: false
+        onTriggered: root.searchText = searchInput.text
+    }
+
+    Component.onDestruction: searchDebounce.stop()
 
     Layout.fillWidth: true
     width: parent ? parent.width : implicitWidth
@@ -119,7 +129,7 @@ ColumnLayout {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.subtitle !== "" ? root.getActiveLabel() : root.getActiveLabel()
+                    text: root.getActiveLabel()
                     color: Theme.text
                     elide: Text.ElideRight
                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading }
@@ -192,7 +202,7 @@ ColumnLayout {
             clip: true
             selectByMouse: true
             CustomTextCursor {}
-            onTextChanged: root.searchText = text
+            onTextChanged: searchDebounce.restart()
 
             MouseArea {
                 anchors.fill: parent
@@ -243,7 +253,7 @@ ColumnLayout {
                 spacing: 0
 
                 Repeater {
-                    model: root.filteredOptions
+                    model: root.menuOpen ? root.filteredOptions : []
 
                     delegate: Item {
                         required property var modelData

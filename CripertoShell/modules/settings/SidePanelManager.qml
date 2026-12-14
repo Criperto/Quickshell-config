@@ -66,7 +66,7 @@ Item {
             autoPaddingEnabled: false
             blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
             blur: 0.78 * root._bgBlurAmount
-            blurMax: Math.min(36, Math.max(16, HyprlandConfig.quickshellBlurMax))
+            blurMax: HyprlandConfig.quickshellBlurMax
         }
 
         // Cabecera unificada
@@ -133,11 +133,14 @@ Item {
                 showFooterButtons: true
             }
 
-            // ── TAB 1: Editor interactivo real de SidePanel expandido (scroll global) ──
-            Flickable {
+            // ── TAB 1: Editor interactivo real de SidePanel expandido (lazy) ──
+            Loader {
+                anchors.fill: parent
+                active: root.activeTab === 1
+                visible: active
+                sourceComponent: Flickable {
                 id: gridTabFlick
                 anchors.fill: parent
-                visible: root.activeTab === 1
                 contentWidth: width
                 contentHeight: gridTabCol.implicitHeight + 24
                 clip: true
@@ -225,13 +228,17 @@ Item {
                         }
                     }
                 }
+                }
             }
 
-            // ── TAB 2: Creador de Botones Personalizados ──
-            Flickable {
+            // ── TAB 2: Creador de Botones Personalizados (lazy) ──
+            Loader {
+                anchors.fill: parent
+                active: root.activeTab === 2
+                visible: active
+                sourceComponent: Flickable {
                 id: customTabFlick
                 anchors.fill: parent
-                visible: root.activeTab === 2
                 contentWidth: width
                 contentHeight: customTabCol.implicitHeight + 24
                 clip: true
@@ -390,6 +397,7 @@ Item {
                             }
                         }
                     }
+                }
                 }
             }
         }

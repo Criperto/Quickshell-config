@@ -140,7 +140,6 @@ Scope {
 
     // Linger 250ms para permitir animación de cierre (espejo OverviewApplet).
     property bool keepActive: false
-    property bool _storagePollingStarted: false
     property string _pendingModuleId: ""
     property string _pendingWifiSsid: ""
     property bool   _pendingWifiRequiresPassword: false
@@ -184,16 +183,8 @@ Scope {
                     }
                     loader.item._rebuildFilterCache()
                 }
-                if (ConfigAppState.activeModuleId === "storage") {
-                    root._storagePollingStarted = true;
-                    StorageInfo.startRemovablePolling();
-                }
             } else {
                 lingerTimer.restart()
-                if (root._storagePollingStarted) {
-                    root._storagePollingStarted = false;
-                    StorageInfo.stopRemovablePolling();
-                }
             }
         }
     }
@@ -556,7 +547,6 @@ Scope {
 
                             function autoScrollAndHighlight(rootItem) {
                                 clearHighlights();
-                                if (GamemodeService.gamemodeActive) return;
                                 var query = ConfigAppState.searchQuery;
                                 if (!query || query.trim() === "") return;
                                 var q = query.toLowerCase().trim();
@@ -818,10 +808,13 @@ Scope {
                                         onActiveChanged: {
                                             if (active) {
                                                 _applySource()
-                                            } else if (contentPanel.getModuleSource(modView) !== "") {
-                                                source = ""
                                             } else {
-                                                sourceComponent = undefined
+                                                contentPanel.clearHighlights()
+                                                if (contentPanel.getModuleSource(modView) !== "") {
+                                                    source = ""
+                                                } else {
+                                                    sourceComponent = undefined
+                                                }
                                             }
                                         }
 

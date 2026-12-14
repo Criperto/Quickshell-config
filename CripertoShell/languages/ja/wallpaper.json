@@ -25,6 +25,15 @@
     "cancelled_title": "切り抜きがキャンセルされました",
     "cancelled_body": "切り抜きマスクの生成がキャンセルされました",
     "failed_title": "切り抜きマスク失敗",
-    "failed_body": "切り抜きマスクの生成中にエラーが発生しました"
+    "failed_body": "切り抜きマスクの生成中にエラーが発生しました",
+    "model_birefnet_recommended": "BiRefNet Ultra HD (推奨)",
+    "model_isnet_anime": "アニメ / イラスト (ISNet HD)",
+    "model_isnet_general": "一般 / 人物 HD (ISNet)",
+    "model_u2net": "クラシック U2Net (スムージング)",
+    "model_birefnet_default": "BiRefNet Ultra HD (デフォルト)",
+    "error_unknown": "不明な切り抜きエラー",
+    "error_json_parse": "JSON 応答の解析エラー: %1",
+    "error_cancelled": "ユーザーにより操作がキャンセルされました",
+    "error_exit_code": "切り抜き処理がコード %1 で失敗しました"
   }
 }

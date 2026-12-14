@@ -10,7 +10,7 @@ Item {
     id: env
 
     // CICLO DE VIDA (modo embebido vs standalone)
-    property bool lockActive: true
+    property bool lockActive: false
 
     // SIMULATION OVERRIDES (Lockscreen Editor)
     property var simOverrides: ({})
@@ -214,8 +214,8 @@ Item {
         running: env._wantCava && env._probeRan && env._cavaAvailable && !env.audioSimPulse
         command: [
             "sh", "-c",
-            'cfg="${XDG_RUNTIME_DIR:-/tmp}/qs-lock-cava.ini"; '
-            + 'printf "[general]\\nbars = 16\\nframerate = 60\\nautosens = 1\\nsensitivity = 280\\nsleep_timer = 0\\nlower_cutoff_freq = 45\\nhigher_cutoff_freq = 12000\\n'
+            'cfg=$(if [ -n "$XDG_RUNTIME_DIR" ] && [ -d "$XDG_RUNTIME_DIR" ]; then echo "$XDG_RUNTIME_DIR/qs-lock-cava.ini"; else mktemp -t qs-lock-cava.XXXXXX.ini; fi); '
+            + 'printf "[general]\\nbars = 16\\nframerate = 30\\nautosens = 1\\nsensitivity = 280\\nsleep_timer = 0\\nlower_cutoff_freq = 45\\nhigher_cutoff_freq = 12000\\n'
             + (env._cavaPipewire ? '[input]\\nmethod = pipewire\\nsource = auto\\n' : '')
             + '[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 1000\\nchannels = mono\\nmono_option = average\\n[smoothing]\\nmonstercat = 0\\nnoise_reduction = 22\\n" > "$cfg" && exec cava -p "$cfg"'
         ]

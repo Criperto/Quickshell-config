@@ -25,6 +25,15 @@
     "cancelled_title": "कटआउट रद्द",
     "cancelled_body": "कटआउट मास्क निर्माण रद्द किया गया",
     "failed_title": "कटआउट मास्क विफल",
-    "failed_body": "कटआउट मास्क बनाते समय एक त्रुटि हुई"
+    "failed_body": "कटआउट मास्क बनाते समय एक त्रुटि हुई",
+    "model_birefnet_recommended": "BiRefNet Ultra HD (अनुशंसित)",
+    "model_isnet_anime": "एनीमे / चित्रण (ISNet HD)",
+    "model_isnet_general": "सामान्य / लोग HD (ISNet)",
+    "model_u2net": "क्लासिक U2Net (स्मूथ)",
+    "model_birefnet_default": "BiRefNet Ultra HD (डिफ़ॉल्ट)",
+    "error_unknown": "अज्ञात कटआउट त्रुटि",
+    "error_json_parse": "JSON प्रतिक्रिया पार्स करने में त्रुटि: %1",
+    "error_cancelled": "उपयोगकर्ता द्वारा ऑपरेशन रद्द किया गया",
+    "error_exit_code": "कटआउट प्रक्रिया कोड %1 के साथ विफल रही"
   }
 }

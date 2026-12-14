@@ -17,6 +17,12 @@ ShellRoot {
 		LockBenchmark.log("ShellRoot", "Launched - Mode: " + (root.isEdit ? ("Editor (" + (root.editPreset || "active") + ")") : (root.isTest ? "Test" : "Normal (WlSessionLock)")) + " - Screens available: " + (Quickshell.screens ? Quickshell.screens.length : 0))
 	}
 
+	Binding {
+		target: LockEnv
+		property: "lockActive"
+		value: true
+	}
+
 	LockContext {
 		id: lockContext
 		testMode: root.isTest
@@ -79,7 +85,7 @@ ShellRoot {
 		// por cada monitor conectado y asigna `screen` como propiedad read-only.
 		WlSessionLockSurface {
 			id: lockSurfaceWindow
-			color: "transparent"
+			color: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.sessionLockXray) ? "transparent" : "black"
 
 			Loader {
 				anchors.fill: parent

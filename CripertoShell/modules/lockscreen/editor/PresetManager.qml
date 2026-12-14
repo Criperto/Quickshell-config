@@ -848,6 +848,20 @@ Item {
         exportPickerProc.running = true
     }
 
+    Process {
+        id: autosaveMkdirProc
+        property string pendingJson: ""
+        running: false
+        onExited: (code) => {
+            if (code === 0 && pendingJson !== "") {
+                autosaveWriter.path = root.autosavePath
+                autosaveWriter.setText(pendingJson)
+            }
+            pendingJson = ""
+        }
+        Component.onDestruction: running = false
+    }
+
     // Autoguardado cada 30s en $XDG_CACHE_HOME/cripertoshell/lockscreen_autosave.json
     Timer {
         id: autosaveTimer
@@ -857,14 +871,15 @@ Item {
         onTriggered: {
             if (!root.editorState || !root.editorState.hasUnsavedChanges) return
             var cacheDir = root.autosavePath.slice(0, root.autosavePath.lastIndexOf("/"))
-            Quickshell.execDetached(["mkdir", "-p", cacheDir])
             var payload = {
                 presetName: root.editorState.activePresetName || "",
                 savedAtMs: Date.now(),
                 data: root.serializeState(root.editorState.activePresetName)
             }
-            autosaveWriter.path = root.autosavePath
-            autosaveWriter.setText(JSON.stringify(payload))
+            autosaveMkdirProc.running = false
+            autosaveMkdirProc.pendingJson = JSON.stringify(payload)
+            autosaveMkdirProc.command = ["mkdir", "-p", cacheDir]
+            autosaveMkdirProc.running = true
         }
     }
 

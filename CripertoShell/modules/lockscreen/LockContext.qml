@@ -151,6 +151,7 @@ Scope {
 
 	function resetForNewLock() {
 		unlockFallbackTimer.stop()
+		unlockSafetyTimer.stop()
 		pendingPowerTimeoutTimer.stop()
 		fpRetryTimer.stop()
 		lockoutTimer.stop()
@@ -186,6 +187,7 @@ Scope {
 	onActiveChanged: {
 		if (!root.active) {
 			unlockFallbackTimer.stop()
+			unlockSafetyTimer.stop()
 			pendingPowerTimeoutTimer.stop()
 			fpRetryTimer.stop()
 			lockoutTimer.stop()
@@ -209,6 +211,7 @@ Scope {
 
 	Component.onDestruction: {
 		unlockFallbackTimer.stop()
+		unlockSafetyTimer.stop()
 		pendingPowerTimeoutTimer.stop()
 		fpRetryTimer.stop()
 		lockoutTimer.stop()
@@ -301,7 +304,31 @@ Scope {
 		root.pamError = false
 		root.unlockSuccess = false
 		root.unlockInProgress = true
-		pam.start()
+		if (!pam.start()) {
+			root.unlockInProgress = false
+			root.pamError = true
+			root.showFailure = true
+			root.currentText = ""
+			return
+		}
+		unlockSafetyTimer.restart()
+	}
+
+	Timer {
+		id: unlockSafetyTimer
+		interval: 15000
+		repeat: false
+		onTriggered: {
+			if (root.unlockInProgress) {
+				console.warn("[LockContext] PAM unlock timed out after 15s")
+				if (pam.active) pam.abort()
+				root.unlockInProgress = false
+				root.pamError = true
+				root.showFailure = true
+				root.currentText = ""
+				root.failed()
+			}
+		}
 	}
 
 	Timer {
@@ -494,6 +521,8 @@ Scope {
 		if (root.pendingPowerAction !== "") {
 			var act = root.pendingPowerAction
 			root.pendingPowerAction = ""
+			if (act === "suspend")
+				root._fpAutoStartedThisLock = false
 			root.currentText = ""
 			root.executePowerAction(act)
 			root.unlockInProgress = false
@@ -520,12 +549,17 @@ Scope {
 		}
 
 		onError: error => {
+			unlockSafetyTimer.stop();
 			root.unlockInProgress = false;
 			root.pamError = true;
+			root.showFailure = true;
+			root.currentText = "";
 			console.warn("[LockContext] Error PAM contraseña:", PamError.toString(error));
+			root.failed();
 		}
 
 		onCompleted: result => {
+			unlockSafetyTimer.stop();
 			if (result == PamResult.Success) {
 				root._completeAuthSuccess(false);
 			} else {

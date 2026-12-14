@@ -61,9 +61,11 @@ QtObject {
 
     // Keyring (secret-tool)
     property bool secretToolAvailable: false
+    property bool _secretToolChecked: false
     // Cola de operaciones pendientes de keyring
     property var _keyringStoreQueue: []
     property var _keyringLookupQueue: []
+    property var _keyringClearQueue: []
     property bool _storeRunning: false
     property bool _lookupRunning: false
     // Detectar si secret-tool está instalado
@@ -74,6 +76,21 @@ QtObject {
         Component.onCompleted: running = true
         onExited: (code, status) => {
             secretToolAvailable = (code === 0);
+            _secretToolChecked = true;
+            if (secretToolAvailable) {
+                if (!_storeRunning && _keyringStoreQueue.length > 0)
+                    _processNextStore();
+                if (!_lookupRunning && _keyringLookupQueue.length > 0)
+                    _processNextLookup();
+                while (_keyringClearQueue.length > 0) {
+                    var c = _keyringClearQueue.shift();
+                    Quickshell.execDetached(["secret-tool", "clear", "app", "quickshell", "module", c.moduleId, "key", c.key]);
+                }
+            } else {
+                _keyringStoreQueue = [];
+                _keyringLookupQueue = [];
+                _keyringClearQueue = [];
+            }
         }
     }
 
@@ -107,43 +124,37 @@ QtObject {
     _keyringLookupProc: Process {
         property string pendingModuleId: ""
         property string pendingKey: ""
+        property string _stdoutCache: ""
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0) {
                 console.warn("[ConfigIO] secret-tool lookup failed for", pendingModuleId + "/" + pendingKey);
-                _lookupRunning = false;
-                _processNextLookup();
+            } else {
+                var pw = _stdoutCache;
+                if (pw !== "")
+                    keyringPasswordResolved(pendingModuleId, pendingKey, pw);
             }
+            _stdoutCache = "";
+            _lookupRunning = false;
+            _processNextLookup();
         }
 
         stdout: StdioCollector {
             onStreamFinished: {
-                var pw = text.trim();
-                if (pw !== "")
-                    keyringPasswordResolved(_keyringLookupProc.pendingModuleId, _keyringLookupProc.pendingKey, pw);
-
-                _lookupRunning = false;
-                _processNextLookup();
+                _keyringLookupProc._stdoutCache = (text || "").trim();
             }
         }
 
     }
 
-    // Proceso para borrar del keyring
-    property Process _keyringClearProc
-
-    _keyringClearProc: Process {
-        onExited: (exitCode, exitStatus) => {
-            if (exitCode !== 0)
-                console.warn("[ConfigIO] secret-tool clear failed, code:", exitCode);
-
-        }
-    }
+    property string _machineIdRaw: ""
+    property string _dbusMachineIdRaw: ""
+    property string _userDirsRaw: ""
 
     readonly property string encryptionKey: {
-        var machineId = (machineIdFile.text() || "").trim();
+        var machineId = _machineIdRaw.trim();
         if (machineId === "")
-            machineId = (dbusMachineIdFile.text() || "").trim();
+            machineId = _dbusMachineIdRaw.trim();
 
         if (machineId === "")
             machineId = "fallback-key-" + (Quickshell.env("USER") || "user");
@@ -171,6 +182,7 @@ QtObject {
         path: "/etc/machine-id"
         preload: true
         printErrors: false
+        onLoaded: _machineIdRaw = text() || ""
         onLoadFailed: function(error) {}
     }
 
@@ -180,23 +192,25 @@ QtObject {
         path: "/var/lib/dbus/machine-id"
         preload: true
         printErrors: false
+        onLoaded: _dbusMachineIdRaw = text() || ""
         onLoadFailed: function(error) {}
     }
 
     property FileView userDirsFile
 
     userDirsFile: FileView {
-        path: (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
+        path: (Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") || "") + "/.config")) + "/user-dirs.dirs"
         preload: true
         watchChanges: true
         printErrors: false
+        onLoaded: _userDirsRaw = text() || ""
         onFileChanged: reload()
     }
 
     readonly property var xdgDirs: {
         var dirs = {};
         var home = Quickshell.env("HOME") || "";
-        var content = userDirsFile.text() || "";
+        var content = _userDirsRaw;
         if (content !== "") {
             var lines = content.split("\n");
             for (var i = 0; i < lines.length; i++) {
@@ -330,7 +344,7 @@ QtObject {
     signal keyringPasswordResolved(string moduleId, string key, string password)
 
     function storePassword(moduleId, key, password) {
-        if (!secretToolAvailable)
+        if (_secretToolChecked && !secretToolAvailable)
             return ;
 
         _keyringStoreQueue.push({
@@ -338,7 +352,7 @@ QtObject {
             "key": key,
             "password": password
         });
-        if (!_storeRunning)
+        if (_secretToolChecked && secretToolAvailable && !_storeRunning)
             _processNextStore();
 
     }
@@ -355,14 +369,14 @@ QtObject {
     }
 
     function lookupPassword(moduleId, key) {
-        if (!secretToolAvailable)
+        if (_secretToolChecked && !secretToolAvailable)
             return ;
 
         _keyringLookupQueue.push({
             "moduleId": moduleId,
             "key": key
         });
-        if (!_lookupRunning)
+        if (_secretToolChecked && secretToolAvailable && !_lookupRunning)
             _processNextLookup();
 
     }
@@ -373,6 +387,7 @@ QtObject {
 
         var item = _keyringLookupQueue.shift();
         _lookupRunning = true;
+        _keyringLookupProc._stdoutCache = "";
         _keyringLookupProc.pendingModuleId = item.moduleId;
         _keyringLookupProc.pendingKey = item.key;
         _keyringLookupProc.command = ["secret-tool", "lookup", "app", "quickshell", "module", item.moduleId, "key", item.key];
@@ -380,11 +395,17 @@ QtObject {
     }
 
     function clearPassword(moduleId, key) {
+        if (!_secretToolChecked) {
+            _keyringClearQueue.push({
+                "moduleId": moduleId,
+                "key": key
+            });
+            return ;
+        }
         if (!secretToolAvailable)
             return ;
 
-        _keyringClearProc.command = ["secret-tool", "clear", "app", "quickshell", "module", moduleId, "key", key];
-        _keyringClearProc.running = true;
+        Quickshell.execDetached(["secret-tool", "clear", "app", "quickshell", "module", moduleId, "key", key]);
     }
 
     function sha256(m) {
@@ -466,6 +487,64 @@ QtObject {
         return hex;
     }
 
+    function _utf8Encode(str) {
+        var bytes = [];
+        for (var i = 0; i < str.length; i++) {
+            var c = str.charCodeAt(i);
+            if (c < 0x80) {
+                bytes.push(c);
+            } else if (c < 0x800) {
+                bytes.push((c >> 6) | 0xC0);
+                bytes.push((c & 0x3F) | 0x80);
+            } else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < str.length) {
+                var c2 = str.charCodeAt(i + 1);
+                if (c2 >= 0xDC00 && c2 <= 0xDFFF) {
+                    var cp = ((c - 0xD800) << 10) + (c2 - 0xDC00) + 0x10000;
+                    bytes.push((cp >> 18) | 0xF0);
+                    bytes.push(((cp >> 12) & 0x3F) | 0x80);
+                    bytes.push(((cp >> 6) & 0x3F) | 0x80);
+                    bytes.push((cp & 0x3F) | 0x80);
+                    i++;
+                } else {
+                    bytes.push(0xEF, 0xBF, 0xBD);
+                }
+            } else {
+                bytes.push((c >> 12) | 0xE0);
+                bytes.push(((c >> 6) & 0x3F) | 0x80);
+                bytes.push((c & 0x3F) | 0x80);
+            }
+        }
+        return bytes;
+    }
+
+    function _utf8Decode(bytes) {
+        var out = "";
+        var i = 0;
+        while (i < bytes.length) {
+            var b0 = bytes[i++];
+            if (b0 < 0x80) {
+                out += String.fromCharCode(b0);
+            } else if ((b0 & 0xE0) === 0xC0 && i < bytes.length) {
+                var b1 = bytes[i++];
+                out += String.fromCharCode(((b0 & 0x1F) << 6) | (b1 & 0x3F));
+            } else if ((b0 & 0xF0) === 0xE0 && i + 1 < bytes.length) {
+                var b1 = bytes[i++];
+                var b2 = bytes[i++];
+                out += String.fromCharCode(((b0 & 0x0F) << 12) | ((b1 & 0x3F) << 6) | (b2 & 0x3F));
+            } else if ((b0 & 0xF8) === 0xF0 && i + 2 < bytes.length) {
+                var b1 = bytes[i++];
+                var b2 = bytes[i++];
+                var b3 = bytes[i++];
+                var cp = ((b0 & 0x07) << 18) | ((b1 & 0x3F) << 12) | ((b2 & 0x3F) << 6) | (b3 & 0x3F);
+                cp -= 0x10000;
+                out += String.fromCharCode((cp >> 10) + 0xD800, (cp & 0x3FF) + 0xDC00);
+            } else {
+                out += String.fromCharCode(0xFFFD);
+            }
+        }
+        return out;
+    }
+
     // SHA-256 CTR Mode stream cipher
     function encryptSha256Ctr(key, plaintext) {
         if (plaintext === "")
@@ -475,11 +554,12 @@ QtObject {
         for (var i = 0; i < 16; i++) {
             iv += Math.floor(Math.random() * 16).toString(16);
         }
+        var plainBytes = _utf8Encode(plaintext);
         var ciphertextBytes = [];
         var blockIdx = 0;
         var keystreamHex = "";
         var keystreamIdx = 0;
-        for (var i = 0; i < plaintext.length; i++) {
+        for (var i = 0; i < plainBytes.length; i++) {
             if (keystreamIdx >= 32) {
                 blockIdx++;
                 keystreamHex = "";
@@ -490,7 +570,7 @@ QtObject {
 
             var kByte = parseInt(keystreamHex.substr(keystreamIdx * 2, 2), 16);
             keystreamIdx++;
-            var pByte = plaintext.charCodeAt(i);
+            var pByte = plainBytes[i];
             var cByte = pByte ^ kByte;
             ciphertextBytes.push(cByte);
         }
@@ -508,7 +588,7 @@ QtObject {
 
         var iv = encryptedHex.substring(0, 16);
         var hexCiphertext = encryptedHex.substring(16);
-        var plaintext = "";
+        var plainBytes = [];
         var blockIdx = 0;
         var keystreamHex = "";
         var keystreamIdx = 0;
@@ -525,9 +605,9 @@ QtObject {
             keystreamIdx++;
             var cByte = parseInt(hexCiphertext.substr(i, 2), 16);
             var pByte = cByte ^ kByte;
-            plaintext += String.fromCharCode(pByte);
+            plainBytes.push(pByte);
         }
-        return plaintext;
+        return _utf8Decode(plainBytes);
     }
 
     function toRange(v, def) {
@@ -665,7 +745,7 @@ QtObject {
 
     // Serialización
     // Formatea un valor según su tipo para escribirlo al .conf.
-    function formatValue(entry, value) {
+    function formatValue(entry, value, moduleId) {
         if (value === undefined || value === null)
             return "";
 
@@ -688,8 +768,8 @@ QtObject {
 
             // Si hay keyring disponible, la contraseña se almacena ahí
             // y en el .conf solo va la referencia
-            if (secretToolAvailable && entry._moduleId)
-                return "keyring:" + entry._moduleId + "/" + entry.key;
+            if (secretToolAvailable && moduleId)
+                return "keyring:" + moduleId + "/" + entry.key;
 
             // Fallback: cifrado local
             try {
@@ -706,7 +786,7 @@ QtObject {
     // schema: lista de { key, type, label?, comment?, header?, ... }
     // values: dict { key: value }
     // headerText: string opcional con el título del archivo (decorativo).
-    // moduleId: string opcional, se inyecta en cada entry como _moduleId para keyring.
+    // moduleId: string opcional para la ruta del keyring.
     function serializeIni(schema, values, headerText, moduleId) {
         var out = [];
         if (headerText) {
@@ -725,20 +805,14 @@ QtObject {
             if (!s.key)
                 continue;
 
-            // Inyectar moduleId para que formatValue sepa la ruta del keyring
-            if (moduleId)
-                s._moduleId = moduleId;
-
             if (s.comment) {
                 var clines = s.comment.split("\n");
                 for (var j = 0; j < clines.length; j++) out.push("# " + clines[j])
             } else if (s.label && !s.header) {
                 out.push("# " + s.label);
             }
-            out.push(s.key + " = " + formatValue(s, values[s.key]));
+            out.push(s.key + " = " + formatValue(s, values[s.key], moduleId));
             out.push("");
-            // Limpiar _moduleId temporal
-            delete s._moduleId;
         }
         return out.join("\n");
     }
@@ -748,7 +822,6 @@ QtObject {
         if (_secretToolCheck.running) _secretToolCheck.running = false;
         if (_keyringStoreProc.running) _keyringStoreProc.running = false;
         if (_keyringLookupProc.running) _keyringLookupProc.running = false;
-        if (_keyringClearProc.running) _keyringClearProc.running = false;
     }
 
 }

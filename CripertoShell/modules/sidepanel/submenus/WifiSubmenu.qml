@@ -241,7 +241,7 @@ Item {
                 return Theme.iconsPath + "wifi-3.svg";
             }
             iconSize: 20
-            title: "WI-FI"
+            title: I18n.t("applets.wifi.title", "Wi-Fi").toUpperCase()
             titlePixelSize: Theme.fontSizeTitle
             subtitle: root.scanning ? I18n.t("applets.wifi.scanning", "Buscando redes…") : ""
             subtitleFade: true

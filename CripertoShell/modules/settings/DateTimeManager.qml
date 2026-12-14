@@ -200,8 +200,12 @@ Item {
             Layout.fillHeight: true
             currentIndex: root.activeTab
 
-            // Tab 0 — Fecha y hora
-            RowLayout {
+            // Tab 0 — Fecha y hora (lazy)
+            Loader {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                active: root.activeTab === 0
+                sourceComponent: RowLayout {
                 spacing: 20
 
                 // Calendario (suelto)
@@ -625,10 +629,15 @@ Item {
                         }
                     }
                 }
+                }
             }
 
-            // Tab 1 — Zona horaria
-            ColumnLayout {
+            // Tab 1 — Zona horaria (lazy)
+            Loader {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                active: root.activeTab === 1
+                sourceComponent: ColumnLayout {
                 spacing: 12
 
                 // Mapa
@@ -954,8 +963,10 @@ Item {
                                 mapBox.mapOffY = wheel.y - (wheel.y - mapBox.mapOffY) * (newZoom / mapBox.mapZoom)
                                 mapBox.mapZoom = newZoom
                                 mapBox.clampOffset()
+                                wheel.accepted = true
+                            } else {
+                                wheel.accepted = false
                             }
-                            wheel.accepted = true
                         }
                     }
                 }
@@ -1019,6 +1030,7 @@ Item {
                 }
 
                 Item { Layout.fillHeight: true }
+                }
             }
         }
 
@@ -1047,7 +1059,7 @@ Item {
                 radius: 8
                 color: cancelMA.pressed
                     ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                    : cancelHov.containsMouse
+                    : cancelHov.hovered
                         ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
@@ -1082,7 +1094,7 @@ Item {
                 opacity: enabledNow ? 1.0 : 0.5
                 color: applyMA.pressed
                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
-                    : applyHov.containsMouse && enabledNow
+                    : applyHov.hovered && enabledNow
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
                 scale: applyMA.pressed ? 0.94 : 1.0
@@ -1207,7 +1219,7 @@ Item {
                             radius: 6
                             color: active
                                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                                : itemHov.containsMouse
+                                : itemHov.hovered
                                     ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                     : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 1)
                             Behavior on color {

@@ -117,5 +117,8 @@
     "no_results": "没有找到 «%1» 的结果",
     "selected_count": "已选择 %1 项",
     "back": "返回"
+  },
+  "custom": {
+    "placeholder": "请选择一个选项..."
   }
 }

@@ -96,7 +96,7 @@ Item {
     Component.onDestruction: {
         confirmTimer.stop();
         if (DisplaysState.confirmPending)
-            DisplaysState.confirmPending = false;
+            root.confirmRevert();
     }
 
     onVisibleChanged: {

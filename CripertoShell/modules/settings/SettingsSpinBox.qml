@@ -221,4 +221,9 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
     }
+
+    Component.onDestruction: {
+        delayTimer.stop();
+        repeatTimer.stop();
+    }
 }

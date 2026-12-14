@@ -37,6 +37,7 @@ var KNOWN_TYPES = {
     "media": true, "media_art": true, "media_title": true, "media_artist": true,
     "media_position": true, "media_duration": true, "media_lyrics": true,
     "media_prev": true, "media_play_pause": true, "media_next": true, "media_shuffle": true, "media_loop": true,
+    "media_button": true,
     "progress_widget": true, "status_pill": true, "user_avatar": true, "battery": true,
     "notif_badge": true, "notif_list": true, "notif_icon": true
 };

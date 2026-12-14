@@ -138,7 +138,8 @@
     "clear_workspaces": "Clear all",
     "clear_workspaces_tip": "Remove all fixed workspace assignments",
     "saved_profiles": "SAVED PROFILES",
-    "forget_profile": "Forget"
+    "forget_profile": "Forget",
+    "gaps_in_out": "Gaps (In/Out):"
   },
   "wifi": {
     "title": "WiFi",
@@ -539,7 +540,9 @@
     "system_monospace_size": "Mono font size",
     "shell_size": "Shell font size",
     "shell_font_scale": "Quickshell font scale",
-    "config_header": "Fonts — Configuration"
+    "config_header": "Fonts — Configuration",
+    "preview_spanish": "SPANISH (Ñ, ACCENTS)",
+    "preview_code": "NUMBERS AND CODE SYMBOLS"
   },
   "system": {
     "language": {
@@ -587,7 +590,9 @@
     "error_generic": "Error: {msg}",
     "created_success": "User created successfully",
     "crop_missing_magick": "ImageMagick (magick / convert) is missing to crop the image.",
-    "crop_error": "Could not crop image."
+    "crop_error": "Could not crop image.",
+    "select_image": "Select image",
+    "image_filter_label": "Images"
   },
   "categories": {
     "connectivity": "Connectivity",
@@ -627,7 +632,8 @@
     "lockscreen": "Lock screen",
     "ethernet": "Ethernet",
     "sidepanel": "Side panel",
-    "updates": "Update Shell"
+    "updates": "Update Shell",
+    "test": "SchemaForm Test"
   },
   "app": {
     "select_module": "Select a module from the sidebar"
@@ -694,7 +700,18 @@
     "sync_auto": "Synchronize date and time automatically",
     "region": "Region",
     "timezone": "Timezone",
-    "no_coords": "No coordinates for this zone"
+    "no_coords": "No coordinates for this zone",
+    "region_africa": "Africa",
+    "region_america": "America",
+    "region_antarctica": "Antarctica",
+    "region_arctic": "Arctic",
+    "region_asia": "Asia",
+    "region_atlantic": "Atlantic",
+    "region_australia": "Australia",
+    "region_europe": "Europe",
+    "region_indian": "Indian",
+    "region_pacific": "Pacific",
+    "region_etc": "Other"
   },
   "energy": {
     "title": "Power management",
@@ -747,7 +764,15 @@
     "low_battery_notify_body": "Plug in the charger to avoid automatic suspension.",
     "critical_battery_notify_body": "Critical level reached. Emergency action will trigger.",
     "inhibit_media_comment": "Prevent sleep or dimming while music or videos are playing",
-    "inhibit_fullscreen_comment": "Prevent the screen from turning off when an app or game is fullscreen"
+    "inhibit_fullscreen_comment": "Prevent the screen from turning off when an app or game is fullscreen",
+    "charging_watts": "Charging at %1 W",
+    "charging": "Charging",
+    "full_charge": "Fully charged",
+    "discharging_watts": "Discharging at %1 W",
+    "discharging": "Discharging",
+    "direct_suspend_comment": "Goes directly to sleep without turning off the screen separately first",
+    "time_to_full": "%1 · %2 to full",
+    "time_remaining": "%1 · %2 remaining"
   },
   "language": {
     "title": "Language & Region",
@@ -879,7 +904,8 @@
     "header_general": "General",
     "enter_list_item": "Type an item and press +...",
     "title": "Settings",
-    "subtitle": "System settings"
+    "subtitle": "System settings",
+    "unsupported_type": "Unsupported type: %1"
   },
   "sidepanel": {
     "header_position": "Position",
