@@ -12,6 +12,10 @@ XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
 THEME_DIR="$XDG_DATA/themes/CripertoGTK"
 
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus" ]; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus"
+fi
+
 if [ ! -d "$THEME_DIR" ] && [ -d "$SCRIPT_DIR/CripertoGTK" ]; then
     mkdir -p "$XDG_DATA/themes"
     cp -a "$SCRIPT_DIR/CripertoGTK" "$THEME_DIR"
@@ -25,25 +29,35 @@ if [ -d "$THEME_DIR/gtk-4.0/assets/scalable" ] && [ -d "$SCRIPT_DIR/CripertoGTK/
     cp -f "$SCRIPT_DIR/CripertoGTK/gtk-4.0/assets/scalable"/window-*-symbolic.svg "$THEME_DIR/gtk-4.0/assets/scalable/" 2>/dev/null || true
 fi
 
-# Sincronizar iconos personalizados de buscar y menú (...) al tema de iconos activo (GTK3/GTK4/Qt)
-_resolve_active_icon_dir() {
+# Resolver tema de iconos activo respetando configuración persistida antes que fallbacks
+_resolve_active_icon_theme_name() {
     local theme=""
-    local qs_theme_cache="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/qs-icon-theme.txt"
-    if [ -r "$qs_theme_cache" ]; then
+    local icon_conf="$XDG_CFG/cripertoshell/icontheme.conf"
+    if [ -r "$icon_conf" ]; then
+        theme=$(awk -F'=' '/^[[:space:]]*appTheme[[:space:]]*=/{print substr($0,index($0,"=")+1);exit}' "$icon_conf" 2>/dev/null | xargs || true)
+    fi
+    local qs_theme_cache="$XDG_CACHE/quickshell/qs-icon-theme.txt"
+    if [ -z "$theme" ] && [ -s "$qs_theme_cache" ]; then
         theme=$(head -n1 "$qs_theme_cache" 2>/dev/null | tr -d '[:space:]')
-    elif [ -r "$HOME/.cache/qs-icon-theme.txt" ]; then
+    elif [ -z "$theme" ] && [ -s "$HOME/.cache/qs-icon-theme.txt" ]; then
         theme=$(head -n1 "$HOME/.cache/qs-icon-theme.txt" 2>/dev/null | tr -d '[:space:]')
     fi
-    if [ -z "$theme" ] && command -v gsettings >/dev/null 2>&1; then
+    if [ -z "$theme" ] && [ -r "$XDG_CFG/gtk-3.0/settings.ini" ]; then
+        theme=$(sed -n 's/^[[:space:]]*gtk-icon-theme-name[[:space:]]*=[[:space:]]*//p' "$XDG_CFG/gtk-3.0/settings.ini" | head -n1 | tr -d '[:space:]')
+    fi
+    if [ -z "$theme" ] && command -v gsettings >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
         theme=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'[:space:]" || true)
     fi
-    if [ -z "$theme" ] && [ -r "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" ]; then
-        theme=$(sed -n 's/^[[:space:]]*gtk-icon-theme-name[[:space:]]*=[[:space:]]*//p' "${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini" | head -n1 | tr -d '[:space:]')
-    fi
+    printf '%s' "$theme"
+}
+
+_resolve_active_icon_dir() {
+    local theme
+    theme=$(_resolve_active_icon_theme_name)
     [ -z "$theme" ] && return 0
 
     local base
-    for base in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" "$HOME/.icons"; do
+    for base in "$XDG_DATA/icons" "$HOME/.icons"; do
         if [ -d "$base/$theme/actions" ] && [ -w "$base/$theme/actions" ]; then
             printf '%s' "$base/$theme"
             return 0
@@ -209,6 +223,7 @@ sed \
     -e "s/#464b57/$C8/g" \
     -e "s/#438FFF/$C4/g" \
     -e "s/#438fff/$C4/g" \
+    -e "s/#CF9DA6/$C1/g" \
     -e "s/#dbdee5/$C1/g" \
     -e "s/#bdc3d0/$C1/g" \
     -e "s/#FDD633/$C3/g" \
@@ -1874,6 +1889,167 @@ window.background > box.vertical > statusbar frame > border {
     border: none;
     box-shadow: none;
 }
+
+/* FileChooser, Dialogs y MessageDialog (xdg-desktop-portal-gtk): transparencia y acentos alineados con Nautilus/GTK4 */
+.csd filechooser,
+filechooser,
+filechooser > box,
+filechooser paned,
+filechooser #pathbarbox,
+filechooser stack.view,
+filechooser stack.view scrolledwindow,
+filechooser stack.view scrolledwindow > viewport.frame,
+filechooser stack.view scrolledwindow list,
+filechooser stack.view > placesview,
+filechooser stack.view > placesview > actionbar,
+filechooser stack.view > placesview > actionbar > revealer > box,
+filechooser actionbar,
+filechooser actionbar > revealer > box,
+filechooser .dialog-action-box,
+dialog.background.csd > box.vertical.dialog-vbox,
+dialog.background.csd > box.vertical.dialog-vbox > stack,
+dialog.background.csd > box.vertical.dialog-vbox > stack > scrolledwindow,
+dialog.background.csd > box.vertical.dialog-vbox > stack > stack > scrolledwindow,
+dialog.background > box.dialog-vbox.vertical > grid.horizontal > scrolledwindow.frame,
+messagedialog.background,
+messagedialog.csd.background,
+messagedialog .titlebar,
+messagedialog .titlebar:backdrop {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+filechooser #pathbarbox {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+filechooser .dialog-action-box {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+filechooser stack.view treeview.view:not(:selected):not(:hover),
+filechooser stack.view scrolledwindow treeview.view:not(:selected):not(:hover),
+filechooser stack.view > placesview list row:not(:selected):not(:hover) {
+    background-color: transparent;
+    background-image: none;
+}
+
+filechooser stack.view treeview.view:hover,
+filechooser stack.view > placesview list row:hover {
+    background-color: alpha(@theme_fg_color, 0.06);
+    background-image: none;
+}
+
+filechooser stack.view treeview.view:selected,
+filechooser stack.view treeview.view:selected:focus,
+filechooser stack.view treeview.view:selected:backdrop,
+filechooser stack.view > placesview list row:selected,
+filechooser stack.view > placesview list row:selected:focus {
+    background-color: alpha(@accent_color, 0.22);
+    background-image: none;
+    color: @theme_fg_color;
+}
+
+/* PlacesSidebar en FileChooser (GTK3) igualado al panel lateral de Nautilus */
+placessidebar,
+placessidebar.sidebar,
+.csd filechooser placessidebar,
+placessidebar.sidebar > viewport.frame,
+placessidebar.sidebar list,
+placessidebar.sidebar row:not(:selected):not(:hover) {
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+
+placessidebar.sidebar,
+.csd filechooser placessidebar {
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+placessidebar.sidebar row:hover {
+    background-color: alpha(@theme_fg_color, 0.06);
+    background-image: none;
+}
+
+placessidebar.sidebar row:selected,
+placessidebar.sidebar row:selected:hover,
+placessidebar.sidebar row:selected:focus,
+placessidebar.sidebar row:selected:backdrop {
+    background-color: alpha(@accent_color, 0.16);
+    background-image: none;
+    color: @accent_color;
+    font-weight: 600;
+}
+
+placessidebar.sidebar row:selected image.sidebar-icon,
+placessidebar.sidebar row:selected label.sidebar-label,
+placessidebar.sidebar row:selected button.sidebar-button {
+    color: @accent_color;
+}
+
+/* ComboBox (*.jpeg / filtro en FileChooser) con estética translúcida sin bloque sólido en :checked */
+combobox button.combo,
+combobox > box > button.combo,
+combobox > .linked > button.combo,
+filechooser combobox button.combo {
+    background-color: rgba(255, 255, 255, 0.05);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 8px;
+    color: @theme_fg_color;
+    box-shadow: none;
+}
+
+combobox button.combo:hover,
+combobox > box > button.combo:hover,
+combobox > .linked > button.combo:hover,
+filechooser combobox button.combo:hover {
+    background-color: rgba(255, 255, 255, 0.10);
+    color: @theme_fg_color;
+}
+
+combobox button.combo:checked,
+combobox button.combo:active,
+combobox button.combo:checked:hover,
+combobox > box > button.combo:checked,
+combobox > box > button.combo:active,
+combobox > .linked > button.combo:checked,
+combobox > .linked > button.combo:active,
+filechooser combobox button.combo:checked,
+filechooser combobox button.combo:active {
+    background-color: alpha(@accent_color, 0.16);
+    background-image: none;
+    border: 1px solid alpha(@accent_color, 0.42);
+    color: @accent_color;
+    box-shadow: none;
+}
+
+/* Botón suggested-action (Guardar / Abrir) alineado en GTK3 */
+button.suggested-action,
+headerbar button.suggested-action {
+    background-color: alpha(@accent_color, 0.24);
+    background-image: none;
+    border: 1px solid alpha(@accent_color, 0.45);
+    color: @theme_fg_color;
+    box-shadow: none;
+}
+
+button.suggested-action:hover,
+headerbar button.suggested-action:hover {
+    background-color: alpha(@accent_color, 0.34);
+    border-color: alpha(@accent_color, 0.60);
+    color: @theme_fg_color;
+}
+
+button.suggested-action:active,
+button.suggested-action:checked,
+headerbar button.suggested-action:active,
+headerbar button.suggested-action:checked {
+    background-color: alpha(@accent_color, 0.42);
+    color: @theme_fg_color;
+}
 EOF
 
 # Sincronizar gtk.css dentro de ~/.local/share/themes/CripertoGTK/gtk-3.0/
@@ -1923,6 +2099,32 @@ cat <<EOF >> "$OUT_GTK4"
 @define-color headerbar_bg_color alpha(@theme_bg_color, $ALPHA_HEADER);
 @define-color card_bg_color alpha(@theme_bg_color, $ALPHA_CARD);
 @define-color popover_bg_color alpha(@theme_bg_color, $ALPHA_POPOVER);
+
+/* Variables CSS modernas de Libadwaita 1.6+ (Nautilus 51+) sincronizadas con Matugen */
+:root {
+    --accent-bg-color: @accent_color;
+    --accent-fg-color: @theme_fg_color;
+    --accent-color: @accent_color;
+    --window-bg-color: @window_bg_color;
+    --window-fg-color: @theme_fg_color;
+    --view-bg-color: @view_bg_color;
+    --view-fg-color: @theme_fg_color;
+    --headerbar-bg-color: @headerbar_bg_color;
+    --headerbar-fg-color: @theme_fg_color;
+    --headerbar-backdrop-color: @headerbar_bg_color;
+    --sidebar-bg-color: transparent;
+    --sidebar-fg-color: @theme_fg_color;
+    --sidebar-backdrop-color: transparent;
+    --secondary-sidebar-bg-color: transparent;
+    --secondary-sidebar-fg-color: @theme_fg_color;
+    --secondary-sidebar-backdrop-color: transparent;
+    --card-bg-color: @card_bg_color;
+    --card-fg-color: @theme_fg_color;
+    --dialog-bg-color: @window_bg_color;
+    --dialog-fg-color: @theme_fg_color;
+    --popover-bg-color: @popover_bg_color;
+    --popover-fg-color: @theme_fg_color;
+}
 
 window,
 window.background,
@@ -2614,6 +2816,50 @@ spinbutton > button {
     border-radius: 8px;
 }
 
+/* Paridad de selección en barra lateral (Nautilus / Libadwaita AdwSidebar & navigation-sidebar) */
+placessidebar .navigation-sidebar > row:selected,
+placessidebar .navigation-sidebar > row:selected:focus-visible:focus-within,
+.sidebar-pane .navigation-sidebar > row:selected,
+.sidebar-pane .navigation-sidebar > row:selected:focus-visible:focus-within,
+.navigation-sidebar > row:selected,
+.navigation-sidebar > row:selected:focus-visible:focus-within {
+    background-color: alpha(@accent_color, 0.16);
+    color: @accent_color;
+}
+
+placessidebar .navigation-sidebar > row:selected:hover,
+placessidebar .navigation-sidebar > row:selected:focus-visible:focus-within:hover,
+.sidebar-pane .navigation-sidebar > row:selected:hover,
+.sidebar-pane .navigation-sidebar > row:selected:focus-visible:focus-within:hover,
+.navigation-sidebar > row:selected:hover,
+.navigation-sidebar > row:selected:focus-visible:focus-within:hover {
+    background-color: alpha(@accent_color, 0.24);
+    color: @accent_color;
+}
+
+button.suggested-action,
+headerbar button.suggested-action {
+    background-color: alpha(@accent_color, 0.24);
+    border: 1px solid alpha(@accent_color, 0.45);
+    color: @theme_fg_color;
+    box-shadow: none;
+}
+
+button.suggested-action:hover,
+headerbar button.suggested-action:hover {
+    background-color: alpha(@accent_color, 0.34);
+    border-color: alpha(@accent_color, 0.60);
+    color: @theme_fg_color;
+}
+
+button.suggested-action:active,
+button.suggested-action:checked,
+headerbar button.suggested-action:active,
+headerbar button.suggested-action:checked {
+    background-color: alpha(@accent_color, 0.42);
+    color: @theme_fg_color;
+}
+
 EOF
 
 if [ -f "$SCRIPT_DIR/gtk4-widgets-checks.css" ]; then
@@ -2650,10 +2896,58 @@ GtkTheme=CripertoBridge
 EOFB
     fi
 
-    # GTK3: alternar momentáneamente a CripertoBridge y fijar siempre CripertoGTK como tema final
+    # Sincronizar color-scheme, accent-color, icon-theme y hot-reload GTK3/portal en sesión D-Bus
     if command -v gsettings >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        THEME_CONF="$XDG_CFG/cripertoshell/theme.conf"
+        LIGHT_MODE="false"
+        if [ -r "$THEME_CONF" ]; then
+            LIGHT_MODE=$(awk -F'=' '/^[[:space:]]*lightMode[[:space:]]*=/{print substr($0,index($0,"=")+1);exit}' "$THEME_CONF" 2>/dev/null | xargs || true)
+        fi
+        if [ "$LIGHT_MODE" = "true" ]; then
+            gsettings set org.gnome.desktop.interface color-scheme "prefer-light" 2>/dev/null || true
+        else
+            gsettings set org.gnome.desktop.interface color-scheme "prefer-dark" 2>/dev/null || true
+        fi
+
+        # Mapear C1 (Matugen accent) al enum estándar de GNOME (blue/teal/green/yellow/orange/red/pink/purple/slate)
+        GNOME_ACCENT=$(LC_ALL=C awk -v hex="$C1" 'BEGIN {
+            gsub(/[#[:space:]]/, "", hex)
+            if (length(hex) != 6) { print "blue"; exit }
+            r = strtonum("0x" substr(hex, 1, 2)) / 255.0
+            g = strtonum("0x" substr(hex, 3, 2)) / 255.0
+            b = strtonum("0x" substr(hex, 5, 2)) / 255.0
+            maxc = r; if (g > maxc) maxc = g; if (b > maxc) maxc = b
+            minc = r; if (g < minc) minc = g; if (b < minc) minc = b
+            d = maxc - minc
+            l = (maxc + minc) / 2.0
+            s = (d == 0) ? 0 : d / (1 - ((2*l - 1) >= 0 ? (2*l - 1) : -(2*l - 1)))
+            if (s < 0.14) { print "slate"; exit }
+            if (maxc == r) h = ((g - b) / d) + (g < b ? 6 : 0)
+            else if (maxc == g) h = ((b - r) / d) + 2
+            else h = ((r - g) / d) + 4
+            deg = h * 60.0
+            if (deg < 15 || deg >= 340) print "red"
+            else if (deg < 42) print "orange"
+            else if (deg < 70) print "yellow"
+            else if (deg < 155) print "green"
+            else if (deg < 192) print "teal"
+            else if (deg < 252) print "blue"
+            else if (deg < 298) print "purple"
+            else print "pink"
+        }' 2>/dev/null || echo "blue")
+        gsettings set org.gnome.desktop.interface accent-color "$GNOME_ACCENT" 2>/dev/null || true
+
+        RESOLVED_ICON_THEME=$(_resolve_active_icon_theme_name)
+        if [ -n "$RESOLVED_ICON_THEME" ]; then
+            CUR_GS_ICON=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'[:space:]" || true)
+            if [ "$CUR_GS_ICON" != "$RESOLVED_ICON_THEME" ]; then
+                gsettings set org.gnome.desktop.interface icon-theme "$RESOLVED_ICON_THEME" 2>/dev/null || true
+            fi
+        fi
+
+        # GTK3: alternar momentáneamente a CripertoBridge con margen suficiente para xdg-desktop-portal-gtk
         gsettings set org.gnome.desktop.interface gtk-theme "CripertoBridge" 2>/dev/null || true
-        sleep 0.12
+        sleep 0.25
         gsettings set org.gnome.desktop.interface gtk-theme "$TARGET_GTK_THEME" 2>/dev/null || true
     fi
 

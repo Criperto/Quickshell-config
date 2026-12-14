@@ -262,6 +262,16 @@ if [[ ( "$NEED_GTK_APPLY" -eq 1 || "$NEED_QT_APPLY" -eq 1 ) && -f "$QS_DIR/scrip
     bash "$QS_DIR/scripts/theme/apply-window-opacity.sh" >/dev/null 2>&1 || true
 fi
 
+# Re-sincronizar tema de iconos persistido si GSettings o la caché se desalinearon
+if [[ -f "$CFG_DIR/icontheme.conf" && -f "$QS_DIR/scripts/settings/apply-icon-theme.sh" ]]; then
+    _pu_icon="$(awk -F'=' '/^[[:space:]]*appTheme[[:space:]]*=/{print substr($0,index($0,"=")+1);exit}' "$CFG_DIR/icontheme.conf" 2>/dev/null | xargs || true)"
+    _pu_cache="$(head -n1 "$XDG_CACHE/quickshell/qs-icon-theme.txt" 2>/dev/null | tr -d '[:space:]' || true)"
+    _pu_gs="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'[:space:]" || true)"
+    if [[ -n "$_pu_icon" && ( "$_pu_cache" != "$_pu_icon" || ( -n "$_pu_gs" && "$_pu_gs" != "$_pu_icon" ) ) ]]; then
+        bash "$QS_DIR/scripts/settings/apply-icon-theme.sh" "$_pu_icon" >/dev/null 2>&1 || true
+    fi
+fi
+
 [[ -n "$CUR_GTK_HASH" ]] && printf '%s\n' "$CUR_GTK_HASH" > "$CARGO_CACHE_DIR/.theme-gtk.sha256"
 [[ -n "$CUR_QT_HASH"  ]] && printf '%s\n' "$CUR_QT_HASH"  > "$CARGO_CACHE_DIR/.theme-qt.sha256"
 

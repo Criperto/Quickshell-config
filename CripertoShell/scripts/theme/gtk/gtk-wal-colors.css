@@ -36,22 +36,22 @@
 @define-color accent_fg_color     {{colors.color7.default.hex}};
 @define-color accent_label_color  {{colors.color1.default.hex}};
 
-/* Hover de botones → color2 */
+/* Hover de botones → color2 (tint sutil compatible GTK3/GTK4) */
 button:hover {
-    background-color: alpha({{colors.color2.default.hex}}, 1.0);
-    box-shadow: inset 0 0 0 9999px alpha({{colors.color2.default.hex}}, 0.12);
+    background-color: alpha({{colors.color2.default.hex}}, 0.14);
+    box-shadow: inset 0 0 0 9999px alpha({{colors.color2.default.hex}}, 0.10);
     color: {{colors.color15.default.hex}};
 }
 
 button:hover:not(.suggested-action):not(.destructive-action) {
-    box-shadow: inset 0 0 0 9999px alpha({{colors.color2.default.hex}}, 0.12);
+    box-shadow: inset 0 0 0 9999px alpha({{colors.color2.default.hex}}, 0.10);
     color: {{colors.color15.default.hex}};
 }
 
 button:active,
 button:checked {
-    background-color: alpha({{colors.color1.default.hex}}, 1.0);
-    box-shadow: inset 0 0 0 9999px alpha({{colors.color2.default.hex}}, 0.2);
+    background-color: alpha({{colors.color1.default.hex}}, 0.22);
+    box-shadow: inset 0 0 0 9999px alpha({{colors.color2.default.hex}}, 0.12);
     color: {{colors.color15.default.hex}};
 }
 
@@ -116,15 +116,9 @@ popover modelbutton:hover {
     color: {{colors.color7.default.hex}};
 }
 
-/* ── Transparencia Unificada 0.90 para Ventanas GTK ── */
+/* ── Fallback de opacidad base para ventanas GTK (anulado dinámicamente por gtk-pywal.sh) ── */
 window,
 window.background,
-.background,
-window.csd > box.vertical,
-window.background.csd > box.vertical,
-window.background > box.vertical,
-window.csd > box.vertical,
-window.background.csd > grid,
-window.background > grid {
+.background {
     background-color: alpha({{colors.color0.default.hex}}, 0.90);
 }

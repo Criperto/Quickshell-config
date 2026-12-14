@@ -9151,7 +9151,7 @@ menu, .menu, .popup, popover {
 }
 
 combobox {
-    -GtkComboBox-appears-as-list: true;
+    -GtkComboBox-appears-as-list: false;
 }
 
 /* Custom combobox dropdown chevron, transition, and hover menu styles */
