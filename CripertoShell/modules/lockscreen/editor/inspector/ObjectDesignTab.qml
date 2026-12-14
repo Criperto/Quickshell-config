@@ -604,6 +604,7 @@ ColumnLayout {
                                 var curY = (root.stateRef && root.stateRef.anchorY !== undefined) ? root.stateRef.anchorY : 0.5
                                 return Math.abs(curX - aX) < 0.05 && Math.abs(curY - aY) < 0.05
                             }
+                            implicitWidth: 22; implicitHeight: 22
                             width: 22; height: 22; radius: 5
                             color: isSel ? Theme.accent : (saHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
                             border.color: isSel ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
@@ -617,7 +618,7 @@ ColumnLayout {
                             }
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: saBtn.isSel ? 7 : 4; height: saBtn.isSel ? 7 : 4; radius: 3.5
+                                width: saBtn.isSel ? 8 : 4; height: saBtn.isSel ? 8 : 4; radius: width * 0.5
                                 color: saBtn.isSel ? Theme.surface : (saHov.hovered ? Theme.accent : Theme.muted)
                             }
                             MouseArea {
@@ -795,6 +796,7 @@ ColumnLayout {
                         var curY = (root.stateRef && root.stateRef.pivotY !== undefined) ? root.stateRef.pivotY : 0.5
                         return Math.abs(curX - pX) < 0.05 && Math.abs(curY - pY) < 0.05
                     }
+                    implicitWidth: 24; implicitHeight: 24
                     width: 24; height: 24; radius: 5
                     color: isSel ? Theme.accent : (paHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
                     border.color: isSel ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
@@ -803,7 +805,7 @@ ColumnLayout {
 
                     Rectangle {
                         anchors.centerIn: parent
-                        width: paBtn.isSel ? 7 : 4; height: paBtn.isSel ? 7 : 4; radius: 3.5
+                        width: paBtn.isSel ? 8 : 4; height: paBtn.isSel ? 8 : 4; radius: width * 0.5
                         color: paBtn.isSel ? Theme.surface : (paHov.hovered ? Theme.accent : Theme.muted)
                     }
                     MouseArea {
