@@ -25,6 +25,27 @@ Item {
         var _trigger = OverviewState.workspaceMonitors
         var _wsVer = HyprlandEvents.workspacesVersion
         var _wsVals = (Hyprland.workspaces && Hyprland.workspaces.values) ? Hyprland.workspaces.values : []
+        if (root.pickerMode) {
+            var seen = ({})
+            var all = []
+            for (var wsIdStr in OverviewState.workspaceMonitors) {
+                var wid = parseInt(wsIdStr, 10)
+                if (!isNaN(wid) && wid > 0 && !seen[wid]) {
+                    seen[wid] = true
+                    all.push(wid)
+                }
+            }
+            for (var i = 0; i < _wsVals.length; i++) {
+                var w = _wsVals[i]
+                if (w && w.id > 0 && !seen[w.id]) {
+                    seen[w.id] = true
+                    all.push(w.id)
+                }
+            }
+            if (all.length > 0) {
+                return all.sort(function(a, b) { return a - b })
+            }
+        }
         var list = OverviewState.getWorkspacesForMonitor(currentMonitorName)
         return list.length > 0 ? list : [1] // Fallback a 1 si no hay monitor asignado
     }

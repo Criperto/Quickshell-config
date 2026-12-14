@@ -18,17 +18,18 @@ Item {
     property int tileRadius: 12
     property bool windowVisible: true
 
-    readonly property real _tabsWidth: Math.min(440, Math.max(320, maxWidth - titleRow.implicitWidth - 20))
-    readonly property real _minWidth: Math.max(580, Math.ceil(titleRow.implicitWidth + _tabsWidth + 24))
+    readonly property real _headerSpacings: headerRow.spacing * 2
+    readonly property real _tabsWidth: Math.min(440, Math.max(300, maxWidth - titleRow.implicitWidth - _headerSpacings - 8))
+    readonly property real _minWidth: Math.max(640, Math.ceil(titleRow.implicitWidth + _tabsWidth + _headerSpacings + 8))
     readonly property real _desiredWidth: {
         var tab = SharePickerState.activeTab
         if (tab === "screens") {
             var cnt = (SharePickerState.outputs || []).length
-            if (cnt <= 1) return Math.max(_minWidth, 640)
-            if (cnt === 2) return Math.max(_minWidth, 740)
-            return Math.max(_minWidth, 920)
+            if (cnt <= 1) return Math.max(_minWidth, 660)
+            if (cnt === 2) return Math.max(_minWidth, 760)
+            return Math.max(_minWidth, 940)
         }
-        if (tab === "windows") return Math.max(_minWidth, 920)
+        if (tab === "windows") return Math.max(_minWidth, 940)
         if (tab === "workspaces") return Math.max(_minWidth, wsPickerGrid.implicitWidth + wsVbar.reservedSpace)
         return _minWidth
     }
@@ -342,8 +343,12 @@ Item {
                                 }
                             }
 
+                            readonly property real cardAspect: (modelData.width > 0 && modelData.height > 0)
+                                ? Math.max(0.42, Math.min(0.85, modelData.height / modelData.width))
+                                : 0.56
+
                             width: screensFlow.cardWidth
-                            height: Math.round(width * 0.56) + 46
+                            height: Math.round(width * cardAspect) + 46
                             radius: root.tileRadius
                             color: hovered ? Theme.tint(Theme.accent, 0.14) : Theme.tint(Theme.surface, 0.55)
                             border.width: hovered ? 2 : 1

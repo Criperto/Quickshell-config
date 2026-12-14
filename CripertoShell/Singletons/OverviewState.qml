@@ -307,7 +307,7 @@ Singleton {
         interval: 60
         repeat: false
         onTriggered: {
-            if (root.visible) clientsRefresh.running = true
+            if (root.visible || SharePickerState.active) clientsRefresh.running = true
         }
     }
 
@@ -327,16 +327,16 @@ Singleton {
     Connections {
         target: HyprlandEvents
         function onWindowChanged() {
-            if (root.visible) debounceClientsTimer.restart()
+            if (root.visible || SharePickerState.active) debounceClientsTimer.restart()
         }
         function onMonitorChanged() {
             _rebuildWorkspaceMonitors()
             wsRulesDebounce.restart()
-            if (root.visible) debounceClientsTimer.restart()
+            if (root.visible || SharePickerState.active) debounceClientsTimer.restart()
         }
         function onConfigReloaded() {
             wsRulesDebounce.restart()
-            if (root.visible) debounceClientsTimer.restart()
+            if (root.visible || SharePickerState.active) debounceClientsTimer.restart()
         }
     }
 
@@ -344,7 +344,7 @@ Singleton {
         target: Quickshell
         function onScreensChanged() {
             wsRulesDebounce.restart()
-            if (root.visible) debounceClientsTimer.restart()
+            if (root.visible || SharePickerState.active) debounceClientsTimer.restart()
         }
     }
 
