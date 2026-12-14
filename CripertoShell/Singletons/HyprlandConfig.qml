@@ -57,8 +57,8 @@ Singleton {
                 key: f.key,
                 type: f.type,
                 default: f.default,
-                label: f.labelFallback !== undefined ? I18n.t(f.labelKey, f.labelFallback) : I18n.t(f.labelKey),
-                comment: f.commentFallback !== undefined ? I18n.t(f.commentKey, f.commentFallback) : I18n.t(f.commentKey)
+                label: f.labelKey ? (f.labelFallback !== undefined ? I18n.t(f.labelKey, f.labelFallback) : I18n.t(f.labelKey)) : (f.labelFallback ?? ""),
+                comment: f.commentKey ? (f.commentFallback !== undefined ? I18n.t(f.commentKey, f.commentFallback) : I18n.t(f.commentKey)) : (f.commentFallback ?? "")
             }
             if (f.min !== undefined) item.min = f.min
             if (f.max !== undefined) item.max = f.max
@@ -67,7 +67,7 @@ Singleton {
             if (f.alpha !== undefined) item.alpha = f.alpha
             if (f.filter !== undefined) item.filter = f.filter
             if (f.values !== undefined) item.values = f.values
-            if (f.subheaderKey !== undefined) {
+            if (f.subheaderKey) {
                 item.subheader = f.subheaderFallback !== undefined
                     ? I18n.t(f.subheaderKey, f.subheaderFallback)
                     : I18n.t(f.subheaderKey)
@@ -76,7 +76,7 @@ Singleton {
                 var lbls = []
                 for (var l = 0; l < f.labelItems.length; l++) {
                     var li = f.labelItems[l]
-                    lbls.push(li.fallback !== undefined ? I18n.t(li.key, li.fallback) : I18n.t(li.key))
+                    lbls.push(li.key ? (li.fallback !== undefined ? I18n.t(li.key, li.fallback) : I18n.t(li.key)) : (li.fallback ?? ""))
                 }
                 item.labels = lbls
             }
@@ -87,11 +87,13 @@ Singleton {
 
     // Schema unificado para compatibilidad con lectores globales y reset completo
     readonly property var schema: {
+        var schemas = root.sectionSchemas
+        if (!schemas) return []
         var order = HyprlandSchema.SECTION_ORDER
         var combined = []
         for (var i = 0; i < order.length; i++) {
             var secKey = order[i]
-            var items = root.sectionSchemas[secKey] || []
+            var items = schemas[secKey] || []
             for (var j = 0; j < items.length; j++) {
                 if (j === 0) {
                     var copy = Object.assign({}, items[0])

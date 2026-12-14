@@ -175,7 +175,7 @@ Singleton {
     }
 
     function _ensureDomainForPath(path) {
-        if (!path) return
+        if (typeof path !== "string" || path === "") return
         if (path.indexOf("emoji.") === 0) {
             if (!root._emojiLoaded) Qt.callLater(root.ensureEmojiLoaded)
         } else if (path.indexOf("config.") === 0) {
@@ -254,6 +254,9 @@ Singleton {
 
     // Traducción con cascada lang → en → fallback → key. Devuelve siempre string.
     function t(path, fallback) {
+        if (typeof path !== "string" || path.length === 0) {
+            return (fallback !== undefined && fallback !== null) ? String(fallback) : ""
+        }
         root._ensureDomainForPath(path)
         const parts = path.split(".")
         const v1 = _lookupAny(strings, parts)
@@ -262,11 +265,14 @@ Singleton {
             const v2 = _lookupAny(stringsFallback, parts)
             if (typeof v2 === "string") return v2
         }
-        return (fallback !== undefined) ? fallback : path
+        return (fallback !== undefined && fallback !== null) ? String(fallback) : path
     }
 
     // Variante para arrays (días, meses, etc). Devuelve array o fallback.
     function tArr(path, fallback) {
+        if (typeof path !== "string" || path.length === 0) {
+            return (fallback !== undefined && fallback !== null) ? fallback : []
+        }
         root._ensureDomainForPath(path)
         const parts = path.split(".")
         const v1 = _lookupAny(strings, parts)
@@ -275,7 +281,7 @@ Singleton {
             const v2 = _lookupAny(stringsFallback, parts)
             if (Array.isArray(v2)) return v2
         }
-        return (fallback !== undefined) ? fallback : []
+        return (fallback !== undefined && fallback !== null) ? fallback : []
     }
 
     function setLanguage(lang) {

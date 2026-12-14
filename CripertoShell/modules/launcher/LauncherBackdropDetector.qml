@@ -224,11 +224,12 @@ Item {
         captureTimeout.restart()
         capture.captureSource = null
         Qt.callLater(function() {
-            if (!_destroyed && monitoringEnabled && match.tl && match.tl.wayland) {
+            if (typeof root === "undefined" || !root || root._destroyed) return
+            if (root.monitoringEnabled && match.tl && match.tl.wayland && typeof capture !== "undefined" && capture) {
                 capture.captureSource = match.tl.wayland
             } else {
-                captureTimeout.stop()
-                _resetCaptureState()
+                if (typeof captureTimeout !== "undefined" && captureTimeout) captureTimeout.stop()
+                root._resetCaptureState()
             }
         })
     }
@@ -264,7 +265,10 @@ Item {
         if (monitoringEnabled) {
             _lastSampleMs = 0
             _syncRetries = 0
-            Qt.callLater(function() { if (!root._destroyed) requestSample(true) })
+            Qt.callLater(function() {
+                if (typeof root === "undefined" || !root || root._destroyed) return
+                root.requestSample(true)
+            })
         } else {
             throttleTimer.stop()
             reactiveDebounceTimer.stop()
@@ -380,12 +384,13 @@ Item {
         onHasContentChanged: {
             if (!hasContent || root._destroyed || !root.monitoringEnabled) return
             Qt.callLater(function() {
-                if (root._destroyed || !root.monitoringEnabled) {
-                    root._resetCaptureState()
+                if (typeof root === "undefined" || !root || root._destroyed || !root.monitoringEnabled) {
+                    if (typeof root !== "undefined" && root) root._resetCaptureState()
                     return
                 }
+                if (typeof capture === "undefined" || !capture) return
                 capture.grabToImage(function(res) {
-                    if (root._destroyed) return
+                    if (typeof root === "undefined" || !root || root._destroyed) return
                     captureTimeout.stop()
                     root._captureBusy = false
                     var ov = root._pendingOverlap

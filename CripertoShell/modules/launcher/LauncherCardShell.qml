@@ -533,7 +533,8 @@ Scope {
             if (visible) {
                 searchInput.forceActiveFocus();
                 Qt.callLater(function() {
-                    if (!root._destroyed && searchInput) searchInput.forceActiveFocus();
+                    if (typeof root === "undefined" || !root || root._destroyed || typeof searchInput === "undefined" || !searchInput) return;
+                    searchInput.forceActiveFocus();
                 });
             } else if (win.activeFocusItem) {
                 win.activeFocusItem.focus = false;
@@ -905,7 +906,7 @@ Scope {
                                 root.searchTextChanged(text);
                             }
                             Qt.callLater(function() {
-                                if (root._destroyed || !searchInput) return;
+                                if (typeof root === "undefined" || !root || root._destroyed || typeof searchInput === "undefined" || !searchInput) return;
                                 searchInput.prevLength = searchInput.text.length;
                             });
                         }
