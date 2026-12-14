@@ -299,13 +299,24 @@ Singleton {
     // Brightness Sysfs & Gamma Tracker
     Process {
         id: brightnessPathFinder
-        command: ["sh", "-c", "ls /sys/class/backlight/*/brightness 2>/dev/null | head -1"]
+        command: ["sh", "-c",
+            "best=\"\"; fallback=\"\"; " +
+            "for f in /sys/class/backlight/*/brightness; do " +
+            "  [ -r \"$f\" ] || continue; " +
+            "  case \"$f\" in " +
+            "    */intel_backlight/*|*/amdgpu_bl*/*|*/nvidia_*/*) best=\"$f\"; break ;; " +
+            "    *) [ -z \"$fallback\" ] && fallback=\"$f\" ;; " +
+            "  esac; " +
+            "done; " +
+            "out=\"${best:-$fallback}\"; " +
+            "[ -n \"$out\" ] && printf '%s\\n' \"$out\""]
         running: true
         stdout: SplitParser {
             onRead: data => {
                 var path = data.trim()
                 if (path === "") return
                 root.hasPhysicalBacklight = true
+                brightnessFile._loadedOnce = false
                 brightnessFile.path = path
                 maxFile.path = path.replace("/brightness", "/max_brightness")
                 maxFile.reload()
@@ -327,13 +338,18 @@ Singleton {
 
     FileView {
         id: brightnessFile
+        property bool _loadedOnce: false
         path: ""
         watchChanges: true
-        onFileChanged: {
-            reload()
+        onFileChanged: reload()
+        onLoaded: {
             var val = parseInt(text().trim())
             if (isNaN(val)) return
             root.brightness = Math.max(0.05, val / root.maxBrightness)
+            if (!_loadedOnce) {
+                _loadedOnce = true
+                return
+            }
             root.show("brightness")
         }
     }
@@ -417,22 +433,28 @@ Singleton {
     // Keyboard Layout Tracker
     Process {
         id: initLayout
-        property string _pendingLayout: ""
-        command: ["sh", "-c", "out=$(hyprctl devices -j 2>/dev/null) && printf '%s' \"$out\" | jq -r '(.keyboards[] | select(.main == true) | .active_keymap) // (.keyboards[0] | .active_keymap)'"]
+        command: ["hyprctl", "devices", "-j"]
         running: true
-        onStarted: _pendingLayout = ""
-        stdout: SplitParser {
-            onRead: data => {
-                var layout = data.trim()
-                if (layout !== "" && layout !== "null") {
-                    initLayout._pendingLayout = layout
-                }
-            }
-        }
-        onExited: (code, status) => {
-            if (code === 0 && initLayout._pendingLayout !== "") {
-                root.currentLayout = initLayout._pendingLayout
-                root.layoutInitialized = true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var data = JSON.parse(text)
+                    var kbs = (data && Array.isArray(data.keyboards)) ? data.keyboards : []
+                    var layout = ""
+                    for (var i = 0; i < kbs.length; i++) {
+                        if (kbs[i] && kbs[i].main === true && kbs[i].active_keymap) {
+                            layout = String(kbs[i].active_keymap).trim()
+                            break
+                        }
+                    }
+                    if (!layout && kbs.length > 0 && kbs[0] && kbs[0].active_keymap) {
+                        layout = String(kbs[0].active_keymap).trim()
+                    }
+                    if (layout !== "" && layout !== "null") {
+                        root.currentLayout = layout
+                        root.layoutInitialized = true
+                    }
+                } catch (e) {}
             }
         }
     }
@@ -510,7 +532,10 @@ Singleton {
     }
 
     Component.onDestruction: {
+        hideTimer.stop()
+        startupTimer.stop()
         capsProbeTimer.stop()
+        btStartupTimer.stop()
         if (capsReadProc.running)         capsReadProc.running         = false
         if (brightnessPathFinder.running) brightnessPathFinder.running = false
         if (initLayout.running)           initLayout.running           = false

@@ -9,7 +9,9 @@ Scope {
 
     readonly property string qsHelperBin: ConfigIO.qsHelperBin
 
-    property string rawOutputBuffer: ""
+    property string queryBuffer: ""
+    property string actionBuffer: ""
+    property bool _destroyed: false
 
     function scheduleSync(delayMs) {
         if (delayMs === undefined || delayMs <= 0) {
@@ -52,17 +54,16 @@ Scope {
         stdout: SplitParser {
             splitMarker: ""
             onRead: chunk => {
-                monitor.rawOutputBuffer += chunk
+                monitor.queryBuffer += chunk
             }
         }
 
-        onRunningChanged: {
-            if (running) {
-                monitor.rawOutputBuffer = ""
-            } else {
-                monitor.applyStatusResult(monitor.rawOutputBuffer)
-                monitor.rawOutputBuffer = ""
+        onStarted: monitor.queryBuffer = ""
+        onExited: (code, status) => {
+            if (!monitor._destroyed && code === 0) {
+                monitor.applyStatusResult(monitor.queryBuffer)
             }
+            monitor.queryBuffer = ""
         }
     }
 
@@ -76,21 +77,20 @@ Scope {
         stdout: SplitParser {
             splitMarker: ""
             onRead: chunk => {
-                monitor.rawOutputBuffer += chunk
+                monitor.actionBuffer += chunk
             }
         }
 
-        onRunningChanged: {
-            if (running) {
-                monitor.rawOutputBuffer = ""
-            } else {
-                if (monitor.rawOutputBuffer.trim() !== "") {
-                    monitor.applyStatusResult(monitor.rawOutputBuffer)
+        onStarted: monitor.actionBuffer = ""
+        onExited: (code, status) => {
+            if (!monitor._destroyed) {
+                if (code === 0 && monitor.actionBuffer.trim() !== "") {
+                    monitor.applyStatusResult(monitor.actionBuffer)
                 } else {
                     monitor.scheduleSync(100)
                 }
-                monitor.rawOutputBuffer = ""
             }
+            monitor.actionBuffer = ""
         }
     }
 
@@ -175,6 +175,7 @@ Scope {
 
     // Polling defensivo cada 120s mientras esté encendido
     Timer {
+        id: btPollTimer
         interval: 120000
         running: BluetoothState.enabled
         repeat: true
@@ -228,8 +229,10 @@ Scope {
     }
 
     Component.onDestruction: {
+        monitor._destroyed = true
         wakeDebounceTimer.stop()
         debounceTimer.stop()
+        btPollTimer.stop()
         if (udevBtMonitor.running) udevBtMonitor.running = false
         if (queryProc.running)     queryProc.running     = false
         if (actionProc.running)    actionProc.running    = false

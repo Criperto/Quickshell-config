@@ -88,6 +88,7 @@ Singleton {
     }
 
     Timer {
+        id: refreshTimer
         interval: 5000; running: root.isNeeded; repeat: true
         onTriggered: root.refreshNow()
     }
@@ -95,7 +96,7 @@ Singleton {
     // Listado de zonas
     Process {
         id: listProc
-        running: root.isNeeded
+        running: root.isNeeded && root.timezones.length === 0
         command: ["timedatectl", "list-timezones"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -142,7 +143,7 @@ Singleton {
 
     Process {
         id: zoneTabProc
-        running: root.isNeeded
+        running: root.isNeeded && Object.keys(root.tzCoords).length === 0
         command: ["cat", "/usr/share/zoneinfo/zone.tab"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -210,8 +211,13 @@ Singleton {
             return
         }
         if (_queueResync) {
-            // Restart timesyncd para que sincronice ya mismo desde la red.
-            applyProc.command = ["env", _askpassEnv(), "sudo", "-A", "systemctl", "restart", "systemd-timesyncd.service"]
+            // Restart demonio NTP activo (systemd-timesyncd / chronyd / ntpd) para sync inmediato.
+            applyProc.command = [
+                "env", _askpassEnv(), "sudo", "-A", "sh", "-c",
+                "for svc in systemd-timesyncd.service chronyd.service ntpd.service; do " +
+                "  if systemctl is-active --quiet \"$svc\" 2>/dev/null; then exec systemctl restart \"$svc\"; fi; " +
+                "done; exit 0"
+            ]
             _queueResync = false
             applyProc.running = false
             applyProc.running = true
@@ -243,6 +249,7 @@ Singleton {
     Component.onCompleted: refreshNow()
 
     Component.onDestruction: {
+        refreshTimer.stop()
         if (showProc.running)    showProc.running    = false
         if (listProc.running)    listProc.running    = false
         if (zoneTabProc.running) zoneTabProc.running = false

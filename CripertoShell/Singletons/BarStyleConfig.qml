@@ -196,13 +196,13 @@ Singleton {
             var sp = root._superStatePath.replace(/'/g, "'\\''");
             // Usa echo (builtin) → $XDG_RUNTIME_DIR/qs_super_state en vez de qs ipc call (fork+exec pesado).
             Quickshell.execDetached([
-                "bash", "-c",
-                "exec hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('echo 1 > " + sp + "'), { non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('SUPER + Super_L', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('echo 1 > " + sp + "'), { non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('SUPER + Super_R', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true })\""
+                "hyprctl", "eval",
+                "hl.bind('Super_L', hl.dsp.exec_cmd('echo 1 > " + sp + "'), { non_consuming = true }); " +
+                "hl.bind('Super_L', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true }); " +
+                "hl.bind('SUPER + Super_L', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true }); " +
+                "hl.bind('Super_R', hl.dsp.exec_cmd('echo 1 > " + sp + "'), { non_consuming = true }); " +
+                "hl.bind('Super_R', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true }); " +
+                "hl.bind('SUPER + Super_R', hl.dsp.exec_cmd('echo 0 > " + sp + "'), { release = true, non_consuming = true })"
             ])
         }
     }
@@ -255,6 +255,10 @@ Singleton {
         Qt.callLater(() => {
             root.loaded = true
         })
+    }
+
+    Component.onDestruction: {
+        comboReleaseTimer.stop()
     }
 
     ConfigBinder { target: root; configName: "bar" }

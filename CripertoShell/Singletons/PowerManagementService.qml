@@ -184,7 +184,7 @@ Singleton {
             if (root._lowBatteryDimmed) {
                 root.restoreDim();
             }
-            if (EnergyConfig.autoSwitchProfiles && EnergyConfig.acProfile) {
+            if (CpuPowerService.available && EnergyConfig.autoSwitchProfiles && EnergyConfig.acProfile) {
                 if (CpuPowerService.currentGovernor !== EnergyConfig.acProfile) {
                     CpuPowerService.setGovernor(EnergyConfig.acProfile);
                 }
@@ -195,11 +195,11 @@ Singleton {
         // En batería (discharging)
         if (s === 2) {
             // 1. Umbral forzado de Power-Saver
-            if (pct <= EnergyConfig.lowBatteryProfileThreshold) {
+            if (CpuPowerService.available && pct <= EnergyConfig.lowBatteryProfileThreshold) {
                 if (CpuPowerService.currentGovernor !== "power-saver") {
                     CpuPowerService.setGovernor("power-saver");
                 }
-            } else if (EnergyConfig.autoSwitchProfiles && EnergyConfig.batteryProfile) {
+            } else if (CpuPowerService.available && EnergyConfig.autoSwitchProfiles && EnergyConfig.batteryProfile) {
                 if (CpuPowerService.currentGovernor !== EnergyConfig.batteryProfile) {
                     CpuPowerService.setGovernor(EnergyConfig.batteryProfile);
                 }
@@ -280,20 +280,37 @@ Singleton {
     }
 
     // Soporte de Umbral de Carga en Sysfs (Laptops)
+    property bool _chargeLimitReady: false
+
     Process {
         id: checkChargeLimitProc
-        command: ["sh", "-c", "test -f /sys/class/power_supply/BAT*/charge_control_end_threshold"]
+        command: ["sh", "-c", "for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -f \"$f\" ] && exit 0; done; exit 1"]
         running: false
         onExited: (code, status) => {
             root.hasChargeLimitSupport = (code === 0);
+            root._chargeLimitReady = true;
         }
     }
 
-    function applyChargeLimit() {
-        if (!root.hasChargeLimitSupport || !EnergyConfig.chargeLimitEnabled) return;
-        var limit = Math.max(60, Math.min(100, EnergyConfig.chargeLimitValue));
+    Timer {
+        id: chargeLimitDebounceTimer
+        interval: 600
+        repeat: false
+        onTriggered: root._execApplyChargeLimit()
+    }
+
+    function _execApplyChargeLimit() {
+        if (!root.hasChargeLimitSupport) return;
+        var limit = EnergyConfig.chargeLimitEnabled
+            ? Math.max(60, Math.min(100, EnergyConfig.chargeLimitValue))
+            : 100;
         var script = "for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -f \"$f\" ] && echo " + limit + " > \"$f\"; done";
         Quickshell.execDetached(["pkexec", "sh", "-c", script]);
+    }
+
+    function applyChargeLimit() {
+        if (!root._chargeLimitReady || !root.hasChargeLimitSupport) return;
+        chargeLimitDebounceTimer.restart();
     }
 
     Connections {
@@ -308,6 +325,8 @@ Singleton {
     }
 
     Component.onDestruction: {
+        caffeineExpiryTimer.stop();
+        chargeLimitDebounceTimer.stop();
         if (checkChargeLimitProc.running) checkChargeLimitProc.running = false;
         if (hardwareKeyInhibitorProc.running) hardwareKeyInhibitorProc.running = false;
     }

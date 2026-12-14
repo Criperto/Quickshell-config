@@ -17,7 +17,7 @@ use std::env;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Uso: qs-helper <desktop | doctor | file-picker | icons | cursors | custom-launcher | share-picker | shortcuts | slurp-call | bluetooth | theme | has-alpha | wallpaper-conf | --version> [args...]");
+        eprintln!("Uso: qs-helper <desktop | doctor | file-picker | icons | pkg-catalog | cursors | custom-launcher | share-picker | shortcuts | slurp-call | bluetooth | theme | has-alpha | wallpaper-conf | --version> [args...]");
         std::process::exit(1);
     }
 

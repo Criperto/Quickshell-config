@@ -10,7 +10,20 @@ set -euo pipefail
     # Aplicaciones directas vía V4L2 (/dev/video*)
     for dev in /dev/video*; do
         [ -e "$dev" ] || continue
-        pids=$(fuser "$dev" 2>/dev/null) || true
+        if command -v fuser >/dev/null 2>&1; then
+            pids=$(fuser "$dev" 2>/dev/null) || true
+        else
+            pids=""
+            for fd in /proc/[0-9]*/fd/*; do
+                [ -L "$fd" ] || continue
+                target=$(readlink "$fd" 2>/dev/null) || continue
+                if [ "$target" = "$dev" ]; then
+                    p="${fd#/proc/}"
+                    p="${p%%/*}"
+                    pids="$pids $p"
+                fi
+            done
+        fi
         for p in $pids; do
             [ -d "/proc/$p" ] || continue
             comm=$(cat "/proc/$p/comm" 2>/dev/null) || continue

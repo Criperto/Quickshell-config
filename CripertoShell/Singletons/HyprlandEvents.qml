@@ -29,6 +29,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import CripertoShell 1.0
 
 Singleton {
     id: root
@@ -51,7 +52,7 @@ Singleton {
     property string activeWindowAddress: ""
 
     // Persistencia ultra-rápida de estado en tmpfs (0ms startup sync)
-    readonly property string _cachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-hyprland-workspaces.json"
+    readonly property string _cachePath: (Quickshell.env("XDG_RUNTIME_DIR") || ("/tmp/qs-runtime-" + (Quickshell.env("USER") || "user"))) + "/qs-hyprland-workspaces.json"
     property var _cachedState: null
     readonly property bool hasCachedState: _cachedState !== null
 

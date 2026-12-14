@@ -9,6 +9,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import CripertoShell 1.0
 
 QtObject {
     id: binder

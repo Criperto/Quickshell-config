@@ -133,10 +133,17 @@ Singleton {
         _simCheckProc.running = true
     }
 
+    // Ruta portable de battery_sim.txt respetando XDG_CONFIG_HOME
+    readonly property string _simFilePath: {
+        var cfg = Quickshell.env("XDG_CONFIG_HOME")
+        if (cfg && cfg.length > 0) return cfg + "/quickshell/battery_sim.txt"
+        return Theme.homeDir + "/.config/quickshell/battery_sim.txt"
+    }
+
     // 1. Detección de sim file
     Process {
         id: _simCheckProc
-        command: ["test", "-f", Theme.homeDir + "/.config/quickshell/battery_sim.txt"]
+        command: ["test", "-f", root._simFilePath]
         running: false
         onExited: (code, status) => {
             if (code === 0) {
@@ -182,7 +189,7 @@ Singleton {
     }
     Process {
         id: _simRecheckProc
-        command: ["test", "-f", Theme.homeDir + "/.config/quickshell/battery_sim.txt"]
+        command: ["test", "-f", root._simFilePath]
         running: false
         onExited: (code, status) => {
             if (code === 0 && root._mode !== "sim") {
@@ -224,14 +231,16 @@ Singleton {
         if (!dev || !dev.ready) return
 
         root.hasBattery       = true
-        root.percentage       = dev.percentage
+        var pct = dev.percentage
+        var normPct = (pct >= 0 && pct <= 1.0) ? (pct * 100.0) : pct
+        root.percentage       = Math.max(0.0, Math.min(100.0, normPct))
         root.state            = _mapUPowerState(dev.state)
         root.changeRate       = dev.changeRate
         root.energy           = dev.energy
         root.energyCapacity   = dev.energyCapacity
         root.iconName         = dev.iconName
         root.isPresent        = dev.isPresent
-        root.healthPercentage = dev.healthPercentage
+        root.healthPercentage = dev.healthSupported ? dev.healthPercentage : -1
 
         // Tiempo estimado: UPower da timeToFull/timeToEmpty en segundos
         if (root.state === 4) {
@@ -302,7 +311,7 @@ Singleton {
 
     Process {
         id: _simProc
-        command: ["cat", Theme.homeDir + "/.config/quickshell/battery_sim.txt"]
+        command: ["cat", root._simFilePath]
         running: false
         stdout: SplitParser {
             onRead: (line) => root._parseSimLine(line)
@@ -472,6 +481,10 @@ Singleton {
     }
 
     Component.onDestruction: {
+        _historyTimer.stop()
+        _simRecheck.stop()
+        _simTimer.stop()
+        _sysfsTimer.stop()
         if (_simCheckProc.running)   _simCheckProc.running   = false
         if (_simRecheckProc.running) _simRecheckProc.running = false
         if (_simProc.running)        _simProc.running        = false

@@ -2,7 +2,6 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::io::Write;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -315,7 +314,9 @@ fn resolve_user_shortcut_file(shortcut_id: &str) -> Option<PathBuf> {
                         updated.push('\n');
                         updated.push_str(bind_line);
                         updated.push('\n');
-                        let _ = crate::utils::atomic_write(&local_file, &updated);
+                        if crate::utils::atomic_write(&local_file, &updated).is_err() {
+                            return None;
+                        }
                     }
                     break;
                 }
@@ -323,6 +324,47 @@ fn resolve_user_shortcut_file(shortcut_id: &str) -> Option<PathBuf> {
         }
     }
     Some(local_file)
+}
+
+fn sanitize_comment_field(s: &str) -> String {
+    s.replace(['\r', '\n', '"'], " ").trim().to_string()
+}
+
+fn sanitize_cmd_field(s: &str) -> String {
+    s.replace(['\r', '\n'], " ")
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+}
+
+fn sanitize_lang(s: &str) -> String {
+    let clean: String = s
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
+        .collect();
+    if clean.is_empty() {
+        "en".to_string()
+    } else {
+        clean.to_lowercase()
+    }
+}
+
+fn contains_sys_prog_var(action_expr: &str, varname: &str) -> bool {
+    let needle = format!("sys_prog.{}", varname);
+    let bytes = action_expr.as_bytes();
+    let mut start = 0;
+    while let Some(pos) = action_expr[start..].find(&needle) {
+        let abs_start = start + pos;
+        let abs_end = abs_start + needle.len();
+        let prev_ok = abs_start == 0
+            || !(bytes[abs_start - 1].is_ascii_alphanumeric() || bytes[abs_start - 1] == b'_');
+        let next_ok = abs_end == bytes.len()
+            || !(bytes[abs_end].is_ascii_alphanumeric() || bytes[abs_end] == b'_');
+        if prev_ok && next_ok {
+            return true;
+        }
+        start = abs_start + 1;
+    }
+    false
 }
 
 fn write_lines_atomic(path: &PathBuf, lines: &[&str]) -> bool {
@@ -406,7 +448,7 @@ fn load_all_shortcuts() -> Vec<ShortcutItem> {
 
                 if is_system {
                     for (varname, cmd) in &system_programs {
-                        if action_expr.contains(&format!("sys_prog.{}", varname)) {
+                        if contains_sys_prog_var(&action_expr, varname) {
                             app_cmd = Some(cmd.clone());
                             app_var = Some(varname.clone());
                             break;
@@ -576,12 +618,14 @@ fn unassign_shortcut(shortcut_id: &str) -> bool {
 }
 
 fn add_custom_app(app_name: &str, cmd_str: &str, keys_list: &[String]) -> serde_json::Value {
-    let mut varname = nonword_re().replace_all(app_name, "").to_lowercase();
+    let clean_name = sanitize_comment_field(app_name);
+    let mut varname = nonword_re().replace_all(&clean_name, "").to_lowercase();
     if varname.is_empty() {
         varname = format!("customapp{}", std::process::id());
     }
 
     let shortcut_id = format!("config.shortcuts.{}", varname);
+    let mut ok = false;
     if let Some(hypr_dir) = get_hypr_dir() {
         if let Some(user_file) = ensure_local_user_shortcut_file(&hypr_dir) {
             let keys_lua = if !keys_list.is_empty() {
@@ -590,23 +634,34 @@ fn add_custom_app(app_name: &str, cmd_str: &str, keys_list: &[String]) -> serde_
                 "\"\"".to_string()
             };
             let comment_prefix = if keys_list.is_empty() { "-- " } else { "" };
-            let cmd_escaped = cmd_str.replace('\\', "\\\\").replace('"', "\\\"");
+            let cmd_escaped = sanitize_cmd_field(cmd_str);
 
-            if let Ok(mut f) = fs::OpenOptions::new().append(true).open(&user_file) {
-                let _ = writeln!(f, "\n--Name: \"{}\" --CustomName: \"{}\"", shortcut_id, app_name);
-                let _ = writeln!(f, "{}hl.bind({}, hl.dsp.exec_cmd(\"{}\"))", comment_prefix, keys_lua, cmd_escaped);
+            if let Ok(mut content) = fs::read_to_string(&user_file) {
+                if !content.is_empty() && !content.ends_with('\n') {
+                    content.push('\n');
+                }
+                content.push_str(&format!(
+                    "\n--Name: \"{}\" --CustomName: \"{}\"\n{}hl.bind({}, hl.dsp.exec_cmd(\"{}\"))\n",
+                    shortcut_id, clean_name, comment_prefix, keys_lua, cmd_escaped
+                ));
+                ok = crate::utils::atomic_write(&user_file, &content).is_ok();
             }
         }
     }
 
     serde_json::json!({
+        "success": ok,
         "id": shortcut_id,
         "variable": null
     })
 }
 
 fn delete_custom_app(shortcut_id: &str) -> bool {
-    let user_file = match resolve_user_shortcut_file(shortcut_id) {
+    let clean_id = sanitize_comment_field(shortcut_id);
+    if clean_id.is_empty() {
+        return false;
+    }
+    let user_file = match resolve_user_shortcut_file(&clean_id) {
         Some(f) if f.exists() => f,
         _ => return false,
     };
@@ -617,27 +672,44 @@ fn delete_custom_app(shortcut_id: &str) -> bool {
     };
 
     let lines: Vec<&str> = content.lines().collect();
-    let mut new_lines = Vec::new();
-    let mut skip = 0;
-    let target_needle = format!("--Name: \"{}\"", shortcut_id);
+    let mut new_lines: Vec<&str> = Vec::with_capacity(lines.len());
+    let mut deleting_entry = false;
+    let mut removed = false;
+    let target_needle = format!("--Name: \"{}\"", clean_id);
 
     for line in lines {
-        if skip > 0 {
-            skip -= 1;
-            continue;
+        if deleting_entry {
+            if line.contains("hl.bind(") {
+                deleting_entry = false;
+                removed = true;
+                continue;
+            }
+            if line.trim().is_empty() || line.trim_start().starts_with("--") {
+                continue;
+            }
+            deleting_entry = false;
         }
         if line.contains(&target_needle) {
-            skip = 1;
+            while new_lines.last().map_or(false, |l| l.trim().is_empty()) {
+                new_lines.pop();
+            }
+            deleting_entry = true;
+            removed = true;
             continue;
         }
         new_lines.push(line);
     }
 
+    if !removed {
+        return false;
+    }
     write_lines_atomic(&user_file, &new_lines)
 }
 
 fn edit_app_shortcut(shortcut_id: &str, new_name: &str, new_cmd: &str, new_keys: &[String]) -> bool {
-    let user_file = match resolve_user_shortcut_file(shortcut_id) {
+    let clean_id = sanitize_comment_field(shortcut_id);
+    let clean_name = sanitize_comment_field(new_name);
+    let user_file = match resolve_user_shortcut_file(&clean_id) {
         Some(f) if f.exists() => f,
         _ => return false,
     };
@@ -650,7 +722,7 @@ fn edit_app_shortcut(shortcut_id: &str, new_name: &str, new_cmd: &str, new_keys:
     let mut lines: Vec<String> = content.lines().map(|s| s.to_string()).collect();
     let mut target_idx = None;
     let mut bind_idx = None;
-    let target_needle = format!("--Name: \"{}\"", shortcut_id);
+    let target_needle = format!("--Name: \"{}\"", clean_id);
 
     for (idx, line) in lines.iter().enumerate() {
         if line.contains(&target_needle) {
@@ -668,7 +740,7 @@ fn edit_app_shortcut(shortcut_id: &str, new_name: &str, new_cmd: &str, new_keys:
         _ => return false,
     };
 
-    lines[t_idx] = format!("--Name: \"{}\" --CustomName: \"{}\"", shortcut_id, new_name);
+    lines[t_idx] = format!("--Name: \"{}\" --CustomName: \"{}\"", clean_id, clean_name);
 
     let new_keys_lua = if !new_keys.is_empty() {
         keys_to_lua_expr(new_keys)
@@ -676,7 +748,7 @@ fn edit_app_shortcut(shortcut_id: &str, new_name: &str, new_cmd: &str, new_keys:
         "\"\"".to_string()
     };
     let comment_prefix = if new_keys.is_empty() { "-- " } else { "" };
-    let cmd_escaped = new_cmd.replace('\\', "\\\\").replace('"', "\\\"");
+    let cmd_escaped = sanitize_cmd_field(new_cmd);
     lines[b_idx] = format!("{}hl.bind({}, hl.dsp.exec_cmd(\"{}\"))", comment_prefix, new_keys_lua, cmd_escaped);
 
     let refs: Vec<&str> = lines.iter().map(|s| s.as_str()).collect();
@@ -690,9 +762,9 @@ pub fn run(args: &[String]) {
         "list" => {
             let list = load_all_shortcuts();
             if let Ok(json_str) = serde_json::to_string_pretty(&list) {
-                let lang = args.get(1).map(|s| s.as_str()).unwrap_or("es_ar");
+                let lang = sanitize_lang(args.get(1).map(|s| s.as_str()).unwrap_or("es_ar"));
                 if let Some(cache_dir) = crate::utils::xdg_cache_home() {
-                    let cache_file = cache_dir.join(format!("qs_shortcuts_{}.json", lang.to_lowercase()));
+                    let cache_file = cache_dir.join(format!("qs_shortcuts_{}.json", lang));
                     let _ = crate::utils::atomic_write(&cache_file, &json_str);
                 }
                 println!("{}", json_str);

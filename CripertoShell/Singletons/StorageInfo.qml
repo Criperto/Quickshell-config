@@ -23,6 +23,7 @@ Singleton {
     property var secondaryDisks: []
 
     property bool _refreshing: false
+    property bool _destroyed: false
 
     function refresh() {
         if (root._refreshing) return
@@ -92,7 +93,7 @@ Singleton {
         id: dfProc
         running: false
         command: ["sh", "-c",
-            "df -B1 --output=source,used 2>/dev/null"]
+            "LC_ALL=C df -B1 --output=source,used 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var map = ({})
@@ -124,17 +125,32 @@ Singleton {
     // (disk→part→lvm→mount) funcione sin cambios.
     // Si includeWhole es true, también incluye el nodo raíz si tiene
     // mountpoint (caso raro: disco entero con filesystem).
+    function _extractMountpoints(node) {
+        var out = []
+        if (Array.isArray(node.mountpoints)) {
+            for (var i = 0; i < node.mountpoints.length; i++) {
+                var m = node.mountpoints[i]
+                if (m && typeof m === "string" && m !== "" && m.indexOf("[SWAP]") !== 0) {
+                    if (out.indexOf(m) === -1) out.push(m)
+                }
+            }
+        }
+        var mp = node.mountpoint || ""
+        if (mp !== "" && mp.indexOf("[SWAP]") !== 0 && out.indexOf(mp) === -1) {
+            out.push(mp)
+        }
+        return out
+    }
+
     function _flattenLeaves(node, includeWhole) {
         var leaves = []
-        var mp = node.mountpoint || ""
-        if (includeWhole && mp !== "" && mp.indexOf("[SWAP]") !== 0) {
+        if (includeWhole && _extractMountpoints(node).length > 0) {
             leaves.push(node)
         }
         var children = node.children || []
         for (var i = 0; i < children.length; i++) {
             var child = children[i]
-            var cmp = child.mountpoint || ""
-            if (cmp !== "" && cmp.indexOf("[SWAP]") !== 0) {
+            if (_extractMountpoints(child).length > 0) {
                 leaves.push(child)
             }
             // seguir bajando para encontrar más mountpoints profundos
@@ -148,7 +164,7 @@ Singleton {
         id: lsblkProc
         running: false
         command: ["sh", "-c",
-            "lsblk -J -b -o NAME,SIZE,TYPE,RM,LABEL,MODEL,MOUNTPOINT,TRAN,ROTA,PARTLABEL 2>/dev/null"]
+            "LC_ALL=C lsblk -J -b -o NAME,SIZE,TYPE,RM,LABEL,MODEL,MOUNTPOINT,MOUNTPOINTS,TRAN,ROTA,PARTLABEL 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -173,9 +189,11 @@ Singleton {
                         var leaves = _flattenLeaves(blk, true)
                         for (var j = 0; j < leaves.length; j++) {
                             var leaf = leaves[j]
+                            var mps = _extractMountpoints(leaf)
                             partitions.push({
                                 partName: leaf.name || "",
-                                mountpoint: leaf.mountpoint || "",
+                                mountpoint: mps[0] || "",
+                                mountpoints: mps,
                                 label: leaf.label || leaf.partlabel || ""
                             })
                         }
@@ -219,8 +237,11 @@ Singleton {
                 if (root._usedMap[p.partName] !== undefined) {
                     usedBytes += root._usedMap[p.partName]
                 }
-                if (p.mountpoint !== "") {
-                    mountpoints.push(p.mountpoint)
+                var pMps = p.mountpoints || (p.mountpoint !== "" ? [p.mountpoint] : [])
+                for (var k = 0; k < pMps.length; k++) {
+                    if (mountpoints.indexOf(pMps[k]) === -1) {
+                        mountpoints.push(pMps[k])
+                    }
                 }
             }
 
@@ -725,6 +746,10 @@ Singleton {
     }
 
     function ejectDevice(diskName) {
+        if (!diskName || !/^[a-zA-Z0-9_-]+$/.test(diskName)) {
+            root.ejectError = "Invalid device name"
+            return
+        }
         ejectDiskName = diskName
         root.ejectError = ""  // limpiar error previo
         ejectProc.running = false
@@ -740,13 +765,14 @@ Singleton {
         id: ejectProc
         running: false
         command: ["sh", "-c",
-            "for p in /dev/" + root.ejectDiskName + "?*; do " +
-            "[ -e \"$p\" ] && udisksctl unmount -b \"$p\" --no-user-interaction; " +
+            "for p in $(lsblk -lnpo NAME \"/dev/$1\" 2>/dev/null | tail -n +2); do " +
+            "  [ -b \"$p\" ] && udisksctl unmount -b \"$p\" --no-user-interaction; " +
             "done; " +
-            "udisksctl power-off -b /dev/" + root.ejectDiskName +
-            " --no-user-interaction"]
+            "udisksctl power-off -b \"/dev/$1\" --no-user-interaction",
+            "_", root.ejectDiskName]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (root._destroyed) return
                 var out = (text || "").trim()
                 if (out.length > 0) {
                     // Si udisksctl escribió algo en stdout, generalmente es
@@ -757,6 +783,7 @@ Singleton {
         }
         stderr: StdioCollector {
             onStreamFinished: {
+                if (root._destroyed) return
                 var err = (text || "").trim()
                 if (err.length > 0) {
                     root.ejectError = err
@@ -764,14 +791,20 @@ Singleton {
                 }
             }
         }
-        onRunningChanged: {
-            if (!running) removableProc.running = true
+        onExited: (code, status) => {
+            if (!root._destroyed) removableProc.running = true
         }
     }
 
     Component.onCompleted: root._syncXdgDirs()
 
     Component.onDestruction: {
+        root._destroyed = true
+        refreshTimeout.stop()
+        dfRestartTimer.stop()
+        lsblkRestartTimer.stop()
+        removableRestartTimer.stop()
+        removableTimer.stop()
         if (dfProc.running)          dfProc.running          = false
         if (lsblkProc.running)       lsblkProc.running       = false
         if (removableProc.running)   removableProc.running   = false

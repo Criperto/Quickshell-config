@@ -29,10 +29,10 @@ Singleton {
         { key: "countryCode", type: "string", default: "AR",
           label: I18n.t("config.weather.country_code", "Código de país"),
           comment: I18n.t("config.weather.country_code_comment", "Código de país (ej: AR, ES, US, MX)") },
-        { key: "latitude", type: "float", min: -90.0, max: 90.0, default: -34.6037,
+        { key: "latitude", type: "real", min: -90.0, max: 90.0, default: -34.6037,
           label: I18n.t("config.weather.latitude", "Latitud"),
           comment: I18n.t("config.weather.latitude_comment", "Coordenada de latitud decimal") },
-        { key: "longitude", type: "float", min: -180.0, max: 180.0, default: -58.3816,
+        { key: "longitude", type: "real", min: -180.0, max: 180.0, default: -58.3816,
           label: I18n.t("config.weather.longitude", "Longitud"),
           comment: I18n.t("config.weather.longitude_comment", "Coordenada de longitud decimal") },
 

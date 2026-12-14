@@ -11,13 +11,14 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import CripertoShell 1.0
 Singleton {
     id: root
 
     // Rutas
     readonly property string homeDir:    Quickshell.env("HOME")
-    readonly property string scriptPath: homeDir + "/.config/hypr/scripts/record-screen.sh"
+    readonly property string scriptPath: (Quickshell.env("XDG_CONFIG_HOME") || (homeDir + "/.config")) + "/hypr/scripts/record-screen.sh"
     readonly property string statusFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm") + "/rec-status"
     readonly property string pidFile:    (Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm") + "/rec-pid"
 
@@ -111,17 +112,24 @@ Singleton {
         id: resolveDirProc
         command: [
             "bash", "-c",
-            "[ -f \"$HOME/.config/user-dirs.dirs\" ] && source \"$HOME/.config/user-dirs.dirs\"; " +
+            "cfg=\"${XDG_CONFIG_HOME:-$HOME/.config}\"; " +
+            "[ -f \"$cfg/user-dirs.dirs\" ] && source \"$cfg/user-dirs.dirs\"; " +
             "dir=\"$1\"; " +
             "if [ -z \"$dir\" ]; then " +
             "  d=\"$(xdg-user-dir VIDEOS 2>/dev/null)\"; " +
             "  [ -z \"$d\" ] && d=\"$HOME/Videos\"; " +
             "  dir=\"$d/$2\"; " +
             "fi; " +
-            "if [[ \"$dir\" == \"~\"* ]]; then " +
+            "if [[ \"$dir\" == \"~\" || \"$dir\" == \"~/\"* ]]; then " +
             "  dir=\"${dir/#\\~/$HOME}\"; " +
             "fi; " +
-            "dir=$(eval \"echo \\\"$dir\\\"\"); " +
+            "dir=\"${dir//\\$HOME/$HOME}\"; dir=\"${dir//\\$\\{HOME\\}/$HOME}\"; " +
+            "for var in XDG_VIDEOS_DIR XDG_DESKTOP_DIR XDG_DOCUMENTS_DIR XDG_DOWNLOAD_DIR XDG_MUSIC_DIR XDG_PICTURES_DIR XDG_PUBLICSHARE_DIR XDG_TEMPLATES_DIR; do " +
+            "  val=\"${!var:-}\"; " +
+            "  if [ -n \"$val\" ]; then " +
+            "    dir=\"${dir//\\$$var/$val}\"; dir=\"${dir//\\$\\{$var\\}/$val}\"; " +
+            "  fi; " +
+            "done; " +
             "mkdir -p \"$dir\"; " +
             "printf '%s' \"$dir\"",
             "bash",
@@ -158,7 +166,7 @@ Singleton {
     // Perfil autodetectado (GPU/VM/recorders/códecs) — mismo script que usa record-screen.sh.
     // El script cachea su resultado e invalida la cache si cambia el hardware o los binarios.
     property var detectedProfile: ({})
-    readonly property string profileScript: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/runtime/detect-recording-profile.sh"
+    readonly property string profileScript: ConfigIO.shellDir + "/scripts/runtime/detect-recording-profile.sh"
     property bool _profileForce: false
 
     function autoDetect(force) {
@@ -210,14 +218,10 @@ Singleton {
 
     // Detectar FPS del monitor enfocado (Reactivo y Nativo - Cero Subprocesos)
     readonly property int monitorFps: {
-        var displays = DisplaysState.monitors || [];
-        for (var i = 0; i < displays.length; i++) {
-            if (displays[i].focused && displays[i].refresh > 0)
-                return Math.round(displays[i].refresh);
-        }
-        if (displays.length > 0 && displays[0].refresh > 0)
-            return Math.round(displays[0].refresh);
-        return 60;
+        var mon = Hyprland.focusedMonitor
+        if (mon && mon.lastIpcObject && mon.lastIpcObject.refreshRate > 0)
+            return Math.round(mon.lastIpcObject.refreshRate)
+        return 60
     }
 
     // Vigilancia reactiva con inotifywait (sin polling)
@@ -313,6 +317,7 @@ Singleton {
     // solo reemplaza la instancia. Detenemos explicitamente los watchers
     // persistentes para que no queden colgados como hijos del PID padre.
     Component.onDestruction: {
+        elapsedTimer.stop()
         if (statusWatcherProc.running)  statusWatcherProc.running  = false
         if (detectScriptProc.running)   detectScriptProc.running   = false
         if (resolveDirProc.running)     resolveDirProc.running     = false
@@ -322,6 +327,7 @@ Singleton {
     }
 
     Timer {
+        id: elapsedTimer
         interval: 1000
         repeat:   true
         running:  root.recording && !root.paused

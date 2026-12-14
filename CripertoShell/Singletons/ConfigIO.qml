@@ -627,6 +627,7 @@ QtObject {
             return toInt(raw, def);
         case "real":
         case "double":
+        case "float":
             return toReal(raw, def);
         case "bool":
             return toBool(raw, def);

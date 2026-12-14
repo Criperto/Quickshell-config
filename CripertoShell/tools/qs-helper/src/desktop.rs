@@ -47,7 +47,12 @@ pub fn run(args: &[String]) {
         return;
     }
 
-    let lang_env = env::var("LANG").unwrap_or_default();
+    let lang_env = env::var("LC_ALL")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| env::var("LC_MESSAGES").ok().filter(|s| !s.trim().is_empty()))
+        .or_else(|| env::var("LANG").ok().filter(|s| !s.trim().is_empty()))
+        .unwrap_or_default();
     let mut langs_to_check = Vec::new();
     if !lang_env.is_empty() {
         let lang_full = lang_env.split('.').next().unwrap_or("");
@@ -124,12 +129,12 @@ pub fn run(args: &[String]) {
             if seen.contains(&fname) {
                 continue;
             }
-            seen.insert(fname.clone());
 
             let file = match File::open(&fpath) {
                 Ok(f) => f,
                 Err(_) => continue,
             };
+            seen.insert(fname.clone());
             let reader = BufReader::new(file);
 
             let mut only_in: Option<Vec<String>> = None;

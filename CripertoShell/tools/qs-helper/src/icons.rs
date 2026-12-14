@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -48,14 +48,25 @@ struct BestUrl {
 
 fn get_bases() -> Vec<PathBuf> {
     let mut bases = Vec::new();
+    if let Some(data_home) = crate::utils::xdg_data_home() {
+        bases.push(data_home.join("icons"));
+        bases.push(data_home.join("flatpak/exports/share/icons"));
+    }
     if let Some(home) = crate::utils::home_dir() {
-        bases.push(home.join(".local/share/icons"));
         bases.push(home.join(".icons"));
-        bases.push(home.join(".local/share/flatpak/exports/share/icons"));
     }
     bases.push(PathBuf::from("/var/lib/flatpak/exports/share/icons"));
-    bases.push(PathBuf::from("/usr/local/share/icons"));
-    bases.push(PathBuf::from("/usr/share/icons"));
+    let xdg_data_dirs = std::env::var("XDG_DATA_DIRS")
+        .unwrap_or_else(|_| "/usr/local/share:/usr/share".to_string());
+    for d in xdg_data_dirs.split(':') {
+        let trimmed = d.trim();
+        if !trimmed.is_empty() {
+            let p = Path::new(trimmed).join("icons");
+            if !bases.contains(&p) {
+                bases.push(p);
+            }
+        }
+    }
     bases
 }
 
@@ -189,7 +200,12 @@ fn scan_subdir(
     best_urls: &mut HashMap<(usize, String), BestUrl>,
     names: &mut HashSet<String>,
 ) {
-    for entry in walkdir::WalkDir::new(subdir_path).follow_links(true).into_iter().flatten() {
+    for entry in walkdir::WalkDir::new(subdir_path)
+        .follow_links(true)
+        .max_depth(6)
+        .into_iter()
+        .flatten()
+    {
         if !entry.file_type().is_file() {
             continue;
         }
@@ -418,14 +434,7 @@ pub fn run(args: &[String]) {
         };
 
         if let Ok(cache_json) = serde_json::to_string(&payload) {
-            let tmp_path = format!("{}.tmp", cache_path);
-            if let Ok(mut f) = File::create(&tmp_path) {
-                if f.write_all(cache_json.as_bytes()).is_ok() {
-                    let _ = fs::rename(&tmp_path, &cache_path);
-                } else {
-                    let _ = fs::remove_file(&tmp_path);
-                }
-            }
+            let _ = crate::utils::atomic_write(Path::new(&cache_path), &cache_json);
         }
     }
 

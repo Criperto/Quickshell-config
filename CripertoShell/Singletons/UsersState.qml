@@ -95,9 +95,17 @@ Singleton {
         }
     }
 
+    property string _adminGroup: "wheel"
+
     Process {
         id: wheelProc
-        command: ["sh", "-c", "getent group wheel | cut -d: -f4"]
+        command: ["sh", "-c",
+            "w=$(getent group wheel 2>/dev/null | cut -d: -f4); " +
+            "s=$(getent group sudo 2>/dev/null | cut -d: -f4); " +
+            "admin_grp=\"wheel\"; " +
+            "if getent group wheel >/dev/null 2>&1; then admin_grp=\"wheel\"; elif getent group sudo >/dev/null 2>&1; then admin_grp=\"sudo\"; fi; " +
+            "cur=$(id -Gn 2>/dev/null); " +
+            "printf 'ADMIN_GRP=%s\\nCUR_GROUPS=%s\\nMEMBERS=%s,%s\\n' \"$admin_grp\" \"$cur\" \"$w\" \"$s\""]
         stdout: StdioCollector {
             onStreamFinished: {
                 root._wheelBuf = text
@@ -110,17 +118,32 @@ Singleton {
     function _tryAssemble() {
         if (!_passwdDone || !_wheelDone) return
 
-        // Parse miembros del grupo wheel (CSV).
+        // Parse miembros de wheel/sudo y grupos del usuario actual (id -Gn).
         var wheelMembers = {}
-        var members = _wheelBuf.replace(/\s+$/, "").split(",")
-        for (var k = 0; k < members.length; k++) {
-            var m = members[k].trim()
-            if (m !== "") wheelMembers[m] = true
+        var curUserGroups = {}
+        var bufLines = _wheelBuf.split("\n")
+        for (var b = 0; b < bufLines.length; b++) {
+            var line = bufLines[b].trim()
+            if (line.indexOf("ADMIN_GRP=") === 0) {
+                var grp = line.substring(10).trim()
+                if (grp === "wheel" || grp === "sudo") root._adminGroup = grp
+            } else if (line.indexOf("CUR_GROUPS=") === 0) {
+                var cg = line.substring(11).trim().split(/\s+/)
+                for (var g = 0; g < cg.length; g++) {
+                    if (cg[g] !== "") curUserGroups[cg[g]] = true
+                }
+            } else if (line.indexOf("MEMBERS=") === 0) {
+                var members = line.substring(8).split(",")
+                for (var k = 0; k < members.length; k++) {
+                    var m = members[k].trim()
+                    if (m !== "") wheelMembers[m] = true
+                }
+            }
         }
 
         // ¿El usuario que corre Quickshell puede escalar privilegios?
         var _currentUser = Quickshell.env("USER") ?? ""
-        root.currentUserIsSudoer = !!wheelMembers[_currentUser] || _currentUser === "root"
+        root.currentUserIsSudoer = !!curUserGroups["wheel"] || !!curUserGroups["sudo"] || !!wheelMembers[_currentUser] || _currentUser === "root"
 
         var list = []
         var lines = _passwdBuf.split("\n")
@@ -170,7 +193,7 @@ Singleton {
 
     // Helpers de quoting / askpass
     function _askpass() {
-        return (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/modules/polkit/asksudo"
+        return ConfigIO.shellDir + "/modules/polkit/asksudo"
     }
 
     function _safeUser(username) {
@@ -259,13 +282,13 @@ Singleton {
         _enqueue(function() {
             if (makeAdmin) {
                 var cmd = "env SUDO_ASKPASS=" + askpass
-                        + " sudo -A gpasswd -a " + safeUser + " wheel"
+                        + " sudo -A gpasswd -a " + safeUser + " " + root._adminGroup
                 setAdminAddProc.command = ["sh", "-c", cmd]
                 setAdminAddProc.running = false
                 setAdminAddProc.running = true
             } else {
                 var cmd2 = "env SUDO_ASKPASS=" + askpass
-                         + " sudo -A gpasswd -d " + safeUser + " wheel"
+                         + " sudo -A gpasswd -d " + safeUser + " " + root._adminGroup
                 setAdminDelProc.command = ["sh", "-c", cmd2]
                 setAdminDelProc.running = false
                 setAdminDelProc.running = true
@@ -391,7 +414,7 @@ Singleton {
         var safeUser  = _shSingleQuote(uname)
         var safeGecos = _shSingleQuote(gecos)
         var askpass   = _shSingleQuote(_askpass())
-        var groupFlag = asAdmin === true ? " -G wheel" : ""
+        var groupFlag = asAdmin === true ? (" -G " + root._adminGroup) : ""
         _enqueue(function() {
             var cmd = "env SUDO_ASKPASS=" + askpass
                     + " sudo -A useradd -m -c " + safeGecos

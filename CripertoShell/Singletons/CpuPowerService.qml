@@ -7,6 +7,9 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
+    // Disponibilidad real de powerprofilesctl en el sistema
+    property bool available: false
+
     // Perfil de energía actual ("power-saver", "balanced", "performance" o personalizado)
     property string currentProfile: "balanced"
 
@@ -14,7 +17,7 @@ Singleton {
     readonly property alias currentGovernor: root.currentProfile
 
     // Perfiles disponibles detectados dinámicamente en el hardware actual
-    property var availableProfiles: ["power-saver", "balanced"]
+    property var availableProfiles: []
 
     // Definición de los 3 perfiles estándar reconocidos por el entorno
     readonly property var standardModes: [
@@ -77,6 +80,7 @@ Singleton {
             }
         }
         if (list.length > 0) return list
+        if (!root.available) return []
         return [
             { key: "power-saver", legacyKey: "powersave", labelKey: "common.states.powersave", label: "", icon: "power-saver.svg", isCustom: false },
             { key: "balanced",    legacyKey: "schedutil", labelKey: "common.states.standard",  label: "", icon: "balance.svg",     isCustom: false }
@@ -116,8 +120,11 @@ Singleton {
         }
         onExited: (code, status) => {
             if (code === 0 && getProfileProc._pendingProfile !== "") {
+                root.available = true
                 root.currentProfile = root.normalizeKey(getProfileProc._pendingProfile)
-            } else if (code !== 0 && code !== 127 && code !== 126) {
+            } else if (code === 127 || code === 126) {
+                root.available = false
+            } else if (code !== 0) {
                 console.warn("[CpuPowerService] powerprofilesctl get falló, code:", code)
             }
         }
@@ -146,16 +153,26 @@ Singleton {
         onExited: (code, status) => {
             if (code !== 0) {
                 root._detectedProfiles = []
-                if (code !== 127 && code !== 126)
+                root.available = false
+                if (code === 127 || code === 126) {
+                    root.availableProfiles = []
+                } else {
                     console.warn("[CpuPowerService] powerprofilesctl list falló, code:", code)
+                }
                 return
             }
             if (root._detectedProfiles.length > 0) {
                 var sorted = root._detectedProfiles.slice().sort((a, b) => root._priority(a) - root._priority(b))
+                root.available = true
                 root.availableProfiles = sorted
+            } else {
+                root.available = false
+                root.availableProfiles = []
             }
         }
     }
+
+    property string _queuedProfile: ""
 
     // Aplicar perfil (vía powerprofilesctl set — Polkit nativo, sin sudo)
     Process {
@@ -165,6 +182,8 @@ Singleton {
         running: false
         onExited: (code, status) => {
             if (code === 127 || code === 126) {
+                root._queuedProfile = ""
+                root.available = false
                 if (typeof DependencyService !== "undefined")
                     DependencyService.reportMissing("powerprofilesctl", "Power Profiles")
                 return
@@ -172,18 +191,31 @@ Singleton {
             if (code !== 0) {
                 console.warn("[CpuPowerService] powerprofilesctl set falló, code:", code)
             }
+            if (root._queuedProfile !== "" && root._queuedProfile !== setProfileProc.profileArg) {
+                var next = root._queuedProfile
+                root._queuedProfile = ""
+                setProfileProc.profileArg = next
+                setProfileProc.running = true
+                return
+            }
+            root._queuedProfile = ""
             getProfileProc.running = true
         }
     }
 
     function setProfile(prof) {
         var norm = normalizeKey(prof)
-        if (norm !== currentProfile) {
-            if (typeof DependencyService !== "undefined" && !DependencyService.require("powerprofilesctl", "Power Profiles"))
-                return
-            setProfileProc.profileArg = norm
-            setProfileProc.running = true
+        if (!root.available) return
+        if (norm === currentProfile && !setProfileProc.running) return
+        if (typeof DependencyService !== "undefined" && !DependencyService.require("powerprofilesctl", "Power Profiles"))
+            return
+        if (setProfileProc.running) {
+            root._queuedProfile = norm
+            return
         }
+        root._queuedProfile = ""
+        setProfileProc.profileArg = norm
+        setProfileProc.running = true
     }
 
     function setGovernor(gov) {

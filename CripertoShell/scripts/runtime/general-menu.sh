@@ -3,7 +3,7 @@
 # Basado en custom-launcher.qml y i18n.sh
 
 unset QS_CONFIG_NAME
-export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+export QML_IMPORT_PATH="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell:${XDG_CONFIG_HOME:-$HOME/.config}${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SHELL_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -1214,11 +1214,11 @@ exec_qs_control() {
             ;;
         soft)
             close_launcher
-            launch_in_terminal bash "$SHELL_ROOT/scripts/cli/qs-reload"
+            launch_in_terminal bash -c 'bash "$1"; echo ""; read -r -p "Press Enter to close..." _' _ "$SHELL_ROOT/scripts/cli/qs-reload"
             ;;
         hard)
             close_launcher
-            launch_in_terminal bash "$SHELL_ROOT/scripts/cli/qs-reload" --hard
+            launch_in_terminal bash -c 'bash "$1" --hard; echo ""; read -r -p "Press Enter to close..." _' _ "$SHELL_ROOT/scripts/cli/qs-reload"
             ;;
         update)
             close_launcher
@@ -1226,7 +1226,7 @@ exec_qs_control() {
             ;;
         logs)
             close_launcher
-            launch_in_terminal qs log
+            launch_in_terminal qs log -c CripertoShell
             ;;
     esac
 }

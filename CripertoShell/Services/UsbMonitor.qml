@@ -176,6 +176,16 @@ Scope {
         if (monitor._sleeping || wakeSuppressTimer.running) return true
 
         var now = Date.now()
+        var keys = Object.keys(monitor._recentEvents)
+        if (keys.length > 50) {
+            for (var i = 0; i < keys.length; i++) {
+                var k = keys[i]
+                if ((now - monitor._recentEvents[k].ts) >= 5000) {
+                    delete monitor._recentEvents[k]
+                }
+            }
+        }
+
         var last = monitor._recentEvents[devpath]
         if (last && last.action === action && (now - last.ts) < 800) {
             return true

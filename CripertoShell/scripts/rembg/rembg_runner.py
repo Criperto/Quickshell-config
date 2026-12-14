@@ -486,7 +486,7 @@ def ensure_venv_and_reexec():
 
     # Re-ejecutar con el python del venv
     if VENV_PYTHON.exists() and sys.executable != str(VENV_PYTHON):
-        os.execv(str(VENV_PYTHON), [str(VENV_PYTHON)] + sys.argv)
+        os.execv(str(VENV_PYTHON), [str(VENV_PYTHON), "-B"] + sys.argv)
 
 
 def clean_image_path(raw_path: str) -> str:

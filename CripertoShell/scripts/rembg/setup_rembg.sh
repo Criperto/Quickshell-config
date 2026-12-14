@@ -53,8 +53,13 @@ case "${1:-}" in
         setup_venv
         ;;
     --update)
-        echo "[rembg-setup] Actualizando paquetes..."
-        "$VENV_PIP" install --upgrade rembg onnxruntime
+        if [ -x "$VENV_PIP" ]; then
+            echo "[rembg-setup] Actualizando paquetes..."
+            "$VENV_PIP" install --upgrade rembg onnxruntime
+        else
+            echo "[rembg-setup] Entorno no encontrado; instalando..."
+            setup_venv
+        fi
         ;;
     *)
         rm -f "$XDG_CACHE_HOME/qs-wallpaper/rembg.disabled"

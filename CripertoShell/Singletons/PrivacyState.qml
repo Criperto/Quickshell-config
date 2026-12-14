@@ -13,6 +13,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import CripertoShell 1.0
 
 Singleton {
     id: root
@@ -45,6 +46,7 @@ Singleton {
 
     // Historial / Auditoría de sesiones activas
     property var _activeSessions: ({})
+    property bool _destroyed: false
 
     function _trackSessionStart(deviceType, appName) {
         if (!GeneralConfig.privacyAuditEnabled) return
@@ -67,7 +69,7 @@ Singleton {
             var duration = endEpoch - startEpoch
             // Descartar micro-sesiones < 1 segundo (sondas del sistema / udev)
             if (duration >= 1) {
-                var loggerPath = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/runtime/privacy_audit_logger.sh"
+                var loggerPath = ConfigIO.shellDir + "/scripts/runtime/privacy_audit_logger.sh"
                 Quickshell.execDetached([
                     loggerPath,
                     "--app", appName,
@@ -312,16 +314,34 @@ Singleton {
         }
     }
 
+    property int _camHotplugRetries: 0
+    Timer {
+        id: camHotplugRetryTimer
+        repeat: false
+        onTriggered: { if (!root._destroyed) camHotplugProc.running = true }
+    }
+
     Process {
         id: camHotplugProc
         command: ["sh", "-c",
+            "command -v inotifywait >/dev/null 2>&1 || exit 127; " +
             "exec inotifywait -m -e create -e delete --format '%e:%f' --include 'video[0-9]' /dev/ 2>/dev/null"]
         running: true
         stdout: SplitParser {
             onRead: line => {
+                root._camHotplugRetries = 0
                 camHotplugRestartTimer.restart()
                 root._scheduleCamQuery()
                 root._schedulePwQuery()
+            }
+        }
+        onExited: (code, status) => {
+            if (root._destroyed || code === 127 || code === 126) return
+            if (root._camHotplugRetries < 5) {
+                var delay = 1000 * Math.pow(2, root._camHotplugRetries)
+                root._camHotplugRetries++
+                camHotplugRetryTimer.interval = delay
+                camHotplugRetryTimer.restart()
             }
         }
     }
@@ -329,7 +349,7 @@ Singleton {
     Process {
         id: camQueryProc
         property var tempCamBuf: []
-        command: [((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/runtime/privacy_camera_query.sh")]
+        command: [ConfigIO.shellDir + "/scripts/runtime/privacy_camera_query.sh"]
         running: false
         onStarted: tempCamBuf = []
         stdout: SplitParser {
@@ -359,18 +379,35 @@ Singleton {
     }
 
     // 2. MICROFONO + CAST — pactl subscribe + pw-dump con debounce
+    property int _pwSubRetries: 0
+    Timer {
+        id: pwSubRetryTimer
+        repeat: false
+        onTriggered: { if (!root._destroyed) pwSubscribeProc.running = true }
+    }
+
     Process {
         id: pwSubscribeProc
-        command: ["sh", "-c", "LC_ALL=C exec pactl subscribe 2>/dev/null"]
+        command: ["sh", "-c", "command -v pactl >/dev/null 2>&1 || exit 127; LC_ALL=C exec pactl subscribe 2>/dev/null"]
         running: true
         stdout: SplitParser {
             onRead: line => {
+                root._pwSubRetries = 0
                 var isChange = line.indexOf("change") !== -1
                 if (!isChange && (line.indexOf("source-output") !== -1 || line.indexOf("sink-input") !== -1 ||
                     line.indexOf("client") !== -1 || line.indexOf("source") !== -1 ||
                     line.indexOf("card") !== -1 || line.indexOf("server") !== -1)) {
                     root._schedulePwQuery()
                 }
+            }
+        }
+        onExited: (code, status) => {
+            if (root._destroyed || code === 127 || code === 126) return
+            if (root._pwSubRetries < 5) {
+                var delay = 1000 * Math.pow(2, root._pwSubRetries)
+                root._pwSubRetries++
+                pwSubRetryTimer.interval = delay
+                pwSubRetryTimer.restart()
             }
         }
     }
@@ -460,13 +497,22 @@ Singleton {
     }
 
     // 3. SSH — gdbus monitor sobre login1 + loginctl con debounce
+    property int _sshSubRetries: 0
+    Timer {
+        id: sshSubRetryTimer
+        repeat: false
+        onTriggered: { if (!root._destroyed) sshSubscribeProc.running = true }
+    }
+
     Process {
         id: sshSubscribeProc
         command: ["sh", "-c",
+            "command -v gdbus >/dev/null 2>&1 || exit 127; " +
             "exec gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null"]
         running: true
         stdout: SplitParser {
             onRead: line => {
+                root._sshSubRetries = 0
                 if (line.indexOf("PrepareForSleep") !== -1) {
                     if (line.indexOf("true") !== -1) {
                         root.prepareForSleep(true)
@@ -479,15 +525,29 @@ Singleton {
                 }
             }
         }
+        onExited: (code, status) => {
+            if (root._destroyed || code === 127 || code === 126) return
+            if (root._sshSubRetries < 5) {
+                var delay = 1000 * Math.pow(2, root._sshSubRetries)
+                root._sshSubRetries++
+                sshSubRetryTimer.interval = delay
+                sshSubRetryTimer.restart()
+            }
+        }
     }
 
     Process {
         id: sshQueryProc
         property var tempSshBuf: []
         command: ["sh", "-c",
-            "loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}' | while read id; do " +
-            "  eval \"$(loginctl show-session \"$id\" -p Remote -p Name -p RemoteHost 2>/dev/null)\"; " +
-            "  [ \"$Remote\" = \"yes\" ] && echo \"${Name} @ ${RemoteHost:-?}\"; " +
+            "loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}' | while read -r id; do " +
+            "  loginctl show-session \"$id\" -p Remote -p Name -p RemoteHost 2>/dev/null | { " +
+            "    remote=\"\"; name=\"\"; rhost=\"\"; " +
+            "    while IFS='=' read -r k v; do " +
+            "      case \"$k\" in Remote) remote=\"$v\";; Name) name=\"$v\";; RemoteHost) rhost=\"$v\";; esac; " +
+            "    done; " +
+            "    [ \"$remote\" = \"yes\" ] && echo \"${name} @ ${rhost:-?}\"; " +
+            "  }; " +
             "done; " +
             "ps -eo args= 2>/dev/null | awk '/^sshd: [^ ]+@notty/ {sub(/^sshd: /,\"\"); sub(/@notty/,\"\"); print $0\" (sftp)\"}'"]
         running: false
@@ -520,11 +580,12 @@ Singleton {
     }
 
     Component.onDestruction: {
+        root._destroyed = true
         // Registrar cualquier sesión que siga activa al cerrar/recargar si la auditoría está activa
         if (GeneralConfig.privacyAuditEnabled) {
             var nowEpoch = Math.floor(Date.now() / 1000)
             var keys = Object.keys(root._activeSessions)
-            var loggerPath = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/runtime/privacy_audit_logger.sh"
+            var loggerPath = ConfigIO.shellDir + "/scripts/runtime/privacy_audit_logger.sh"
             for (var i = 0; i < keys.length; i++) {
                 var k = keys[i]
                 var parts = k.split("::")
@@ -541,7 +602,14 @@ Singleton {
             }
         }
 
+        hysteresisTimer.stop()
+        camDebounceTimer.stop()
+        pwDebounceTimer.stop()
+        sshDebounceTimer.stop()
         camHotplugRestartTimer.stop()
+        camHotplugRetryTimer.stop()
+        pwSubRetryTimer.stop()
+        sshSubRetryTimer.stop()
         if (camEventProc.running)     camEventProc.running     = false
         if (camHotplugProc.running)   camHotplugProc.running   = false
         if (camQueryProc.running)     camQueryProc.running     = false

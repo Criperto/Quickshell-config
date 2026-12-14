@@ -1026,7 +1026,10 @@ pub fn run_wallpaper_conf(args: &[String]) {
     if !out.ends_with('\n') {
         out.push('\n');
     }
-    let _ = crate::utils::atomic_write(&conf_path, &out);
+    if let Err(e) = crate::utils::atomic_write(&conf_path, &out) {
+        eprintln!("Error escribiendo {}: {}", conf_path.display(), e);
+        std::process::exit(1);
+    }
 }
 
 #[cfg(test)]

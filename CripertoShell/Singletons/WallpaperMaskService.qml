@@ -9,7 +9,7 @@ import CripertoShell 1.0
 Singleton {
     id: root
 
-    readonly property string runnerScript: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell/scripts/rembg/rembg_runner.py"
+    readonly property string runnerScript: ConfigIO.shellDir + "/scripts/rembg/rembg_runner.py"
 
     readonly property var availableModels: ["birefnet-general", "isnet-anime", "isnet-general-use", "u2net"]
     readonly property string defaultModel: "birefnet-general"
@@ -517,7 +517,7 @@ Singleton {
         command: [
             "sh", "-c",
             "d=$(dirname \"$1\"); mkdir -p \"$d\" 2>/dev/null; " +
-            "exec inotifywait -m -q -e close_write,moved_to,create,delete --include 'qs_rembg_progress\\.json$' \"$d\" 2>/dev/null",
+            "exec inotifywait -m -q -e close_write,moved_to,create,delete --include 'qs_rembg_progress.*\\.json$' \"$d\" 2>/dev/null",
             "_",
             root.progressFilePath
         ]
@@ -1111,24 +1111,30 @@ Singleton {
 
     function _syncMonitorMaskCache(imagePath, maskPath) {
         if (!imagePath || !maskPath) return
-        var home = Quickshell.env("HOME")
-        var cmd = "for f in " + home + "/.cache/qs-wallpaper/current_*; do " +
+        var baseCache = (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper"
+        var cmd = "cacheDir=\"$1\"; imagePath=\"$2\"; maskPath=\"$3\"; " +
+                  "for f in \"$cacheDir\"/current_*; do " +
                   "  [[ -f \"$f\" ]] || continue; " +
                   "  [[ \"$f\" == *\"_mask\"* ]] && continue; " +
-                  "  content=$(cat \"$f\" 2>/dev/null | tr -d '\\n'); " +
-                  "  if [[ \"$content\" == \"" + imagePath + "\" ]]; then " +
-                  "    mon=$(basename \"$f\" | sed 's/current_//'); " +
-                  "    echo -n \"" + maskPath + "\" > \"" + home + "/.cache/qs-wallpaper/current_mask_$mon\"; " +
+                  "  content=$(tr -d '\\n' < \"$f\" 2>/dev/null); " +
+                  "  if [[ \"$content\" == \"$imagePath\" ]]; then " +
+                  "    mon=\"${f##*/current_}\"; " +
+                  "    printf '%s' \"$maskPath\" > \"$cacheDir/current_mask_$mon\"; " +
                   "  fi; " +
                   "done; " +
-                  "curr=$(cat " + home + "/.cache/qs-wallpaper/current 2>/dev/null | tr -d '\\n'); " +
-                  "if [[ \"$curr\" == \"" + imagePath + "\" ]]; then " +
-                  "  echo -n \"" + maskPath + "\" > \"" + home + "/.cache/qs-wallpaper/current_mask\"; " +
+                  "curr=$(tr -d '\\n' < \"$cacheDir/current\" 2>/dev/null); " +
+                  "if [[ \"$curr\" == \"$imagePath\" ]]; then " +
+                  "  printf '%s' \"$maskPath\" > \"$cacheDir/current_mask\"; " +
                   "fi"
-        Quickshell.execDetached(["bash", "-c", cmd])
+        Quickshell.execDetached(["bash", "-c", cmd, "_", baseCache, imagePath, maskPath])
     }
 
     Component.onDestruction: {
+        if (saveIndexTimer.running) {
+            saveIndexTimer.stop()
+            root._writeIndexNow()
+        }
+        pruneDiskTimer.stop()
         if (hashProc.running)            hashProc.running            = false
         if (genProc.running)             genProc.running             = false
         if (pruneProc.running)           pruneProc.running           = false

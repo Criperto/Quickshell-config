@@ -10,7 +10,7 @@ APP=""
 DEVICE=""
 START_EPOCH=0
 END_EPOCH=0
-LOG_FILE="${HOME}/.local/state/quickshell/privacy_audit.txt"
+LOG_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/privacy_audit.txt"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -52,13 +52,15 @@ FIRST_RECORD_TS=$(date -d "@$START_EPOCH" "+%Y-%m-%d %H:%M:%S")
 ENTRY_LINE="- App: $APP | Dispositivo: $DEVICE | Inicio: $START_TIME | Fin: $END_TIME | Duración: $DUR_STR"
 
 mkdir -p "$(dirname "$LOG_FILE")"
+exec 200>"${LOG_FILE}.lock"
+flock -x 200
 touch "$LOG_FILE"
 
-awk -v day_key="$DAY_KEY" \
-    -v first_ts="$FIRST_RECORD_TS" \
-    -v new_entry="$ENTRY_LINE" '
+NEW_ENTRY="$ENTRY_LINE" awk -v day_key="$DAY_KEY" \
+    -v first_ts="$FIRST_RECORD_TS" '
 BEGIN {
     block_count = 0
+    new_entry = ENVIRON["NEW_ENTRY"]
 }
 {
     if ($0 ~ /^\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\]/) {
@@ -98,6 +100,6 @@ END {
         first_printed = 1
     }
 }
-' "$LOG_FILE" > "${LOG_FILE}.tmp"
+' "$LOG_FILE" > "${LOG_FILE}.tmp.$$"
 
-mv -f "${LOG_FILE}.tmp" "$LOG_FILE"
+mv -f "${LOG_FILE}.tmp.$$" "$LOG_FILE"

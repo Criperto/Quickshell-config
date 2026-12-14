@@ -31,8 +31,8 @@ _qs_lang() {
         echo "$lang"
         return 0
     fi
-    local lang_list="${LANGUAGE:-}"
-    local loc="${LC_ALL:-${LC_MESSAGES:-${lang_list%%:*}:-${LANG:-}}}"
+    local lang_first="${LANGUAGE%%:*}"
+    local loc="${LC_ALL:-${LC_MESSAGES:-${lang_first:-${LANG:-}}}}"
     loc="${loc%%.*}"
     loc="${loc%%@*}"
     loc="${loc//-/_}"

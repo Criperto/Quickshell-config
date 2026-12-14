@@ -84,7 +84,7 @@ pub fn run(args: &[String]) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("Error conectando a sesión D-Bus: {}", e);
-            return;
+            process::exit(1);
         }
     };
 
@@ -153,6 +153,21 @@ pub fn run(args: &[String]) {
     let parent_window = "";
     let call_args = (parent_window, title.as_str(), options);
 
+    // Register AddMatch on predicted request_path BEFORE calling portal to avoid missing fast responses
+    let predicted_rule = format!(
+        "type='signal',sender='org.freedesktop.portal.Desktop',interface='org.freedesktop.portal.Request',member='Response',path='{}'",
+        request_path
+    );
+    if let Err(e) = conn.call_method(
+        Some("org.freedesktop.DBus"),
+        "/org/freedesktop/DBus",
+        Some("org.freedesktop.DBus"),
+        "AddMatch",
+        &(predicted_rule.as_str(),),
+    ) {
+        eprintln!("Error registrando AddMatch en D-Bus: {}", e);
+    }
+
     // Call portal
     let reply_msg = conn.call_method(
         Some("org.freedesktop.portal.Desktop"),
@@ -165,7 +180,7 @@ pub fn run(args: &[String]) {
     let actual_path = match reply_msg {
         Ok(m) => match m.body().deserialize::<ObjectPath<'_>>() {
             Ok(p) => p.to_string(),
-            Err(_) => request_path,
+            Err(_) => request_path.clone(),
         },
         Err(e) => {
             eprintln!("Error al invocar FileChooser del portal ({}): {}", method, e);
@@ -173,59 +188,60 @@ pub fn run(args: &[String]) {
         }
     };
 
-    // Listen for Response signal on actual_path
-    let rule = format!(
-        "type='signal',sender='org.freedesktop.portal.Desktop',interface='org.freedesktop.portal.Request',member='Response',path='{}'",
-        actual_path
-    );
-
-    if let Err(e) = conn.call_method(
-        Some("org.freedesktop.DBus"),
-        "/org/freedesktop/DBus",
-        Some("org.freedesktop.DBus"),
-        "AddMatch",
-        &(rule.as_str(),),
-    ) {
-        eprintln!("Error registrando AddMatch en D-Bus: {}", e);
+    if actual_path != request_path {
+        let actual_rule = format!(
+            "type='signal',sender='org.freedesktop.portal.Desktop',interface='org.freedesktop.portal.Request',member='Response',path='{}'",
+            actual_path
+        );
+        if let Err(e) = conn.call_method(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            Some("org.freedesktop.DBus"),
+            "AddMatch",
+            &(actual_rule.as_str(),),
+        ) {
+            eprintln!("Error registrando AddMatch en D-Bus: {}", e);
+        }
     }
 
-    // Wait for signal with timeout
-    let timeout = Duration::from_secs(300);
-    let start = std::time::Instant::now();
-
-    for msg in zbus::blocking::MessageIterator::from(&conn) {
-        if start.elapsed() > timeout {
-            break;
-        }
-        if let Ok(m) = msg {
-            let header = m.header();
-            if let Some(member) = header.member() {
-                if member.as_str() == "Response" {
-                    if let Some(path) = header.path() {
-                        if path.as_str() == actual_path {
-                            // Body: (uint32 response, dict results)
-                            if let Ok((resp_code, results)) =
-                                m.body().deserialize::<(u32, HashMap<String, OwnedValue>)>()
-                            {
-                                if resp_code == 0 {
-                                    if let Some(uris_val) = results.get("uris") {
-                                        if let Value::Array(arr) = &**uris_val {
-                                            for v in arr.iter() {
-                                                if let Value::Str(s) = v {
-                                                    let uri = s.as_str();
-                                                    let p = if let Some(rest) = uri.strip_prefix("file://") {
-                                                        crate::utils::percent_decode(rest)
-                                                    } else {
-                                                        uri.to_string()
-                                                    };
-                                                    println!("{}", p);
-                                                }
-                                            }
-                                        }
-                                    }
+    // Wait for signal with non-infinite timeout via background reader thread
+    let (tx, rx) = std::sync::mpsc::channel();
+    let conn_clone = conn.clone();
+    let target_path = actual_path.clone();
+    std::thread::spawn(move || {
+        for msg in zbus::blocking::MessageIterator::from(&conn_clone) {
+            if let Ok(m) = msg {
+                let header = m.header();
+                if let Some(member) = header.member() {
+                    if member.as_str() == "Response" {
+                        if let Some(path) = header.path() {
+                            if path.as_str() == target_path {
+                                if let Ok(parsed) = m.body().deserialize::<(u32, HashMap<String, OwnedValue>)>() {
+                                    let _ = tx.send(parsed);
+                                    break;
                                 }
-                                break;
                             }
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    let timeout = Duration::from_secs(300);
+    if let Ok((resp_code, results)) = rx.recv_timeout(timeout) {
+        if resp_code == 0 {
+            if let Some(uris_val) = results.get("uris") {
+                if let Value::Array(arr) = &**uris_val {
+                    for v in arr.iter() {
+                        if let Value::Str(s) = v {
+                            let uri = s.as_str();
+                            let p = if let Some(rest) = uri.strip_prefix("file://") {
+                                crate::utils::percent_decode(rest)
+                            } else {
+                                uri.to_string()
+                            };
+                            println!("{}", p);
                         }
                     }
                 }

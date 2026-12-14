@@ -40,6 +40,9 @@ fi
 
 ESC_MONO=$(_esc_sed "$MONO_FAMILY")
 ESC_MSIZE=$(_esc_sed "$MONO_SIZE")
+MONO_SIZE_DEC="$MONO_SIZE"
+[[ "$MONO_SIZE_DEC" != *.* ]] && MONO_SIZE_DEC="${MONO_SIZE_DEC}.0"
+ESC_MSIZE_DEC=$(_esc_sed "$MONO_SIZE_DEC")
 QM_MONO="${MONO_FAMILY//\\/\\\\}"
 QM_MONO="${QM_MONO//\"/\\\"}"
 
@@ -52,9 +55,9 @@ if [ -f "$KITTY_CONF" ]; then
         printf '\nfont_family      %s\n' "$MONO_FAMILY" >> "$KITTY_CONF"
     fi
     if grep -q '^font_size' "$KITTY_CONF"; then
-        sed -i "s|^font_size.*|font_size        ${ESC_MSIZE}.0|" "$KITTY_CONF"
+        sed -i "s|^font_size.*|font_size        ${ESC_MSIZE_DEC}|" "$KITTY_CONF"
     else
-        printf 'font_size        %s.0\n' "$MONO_SIZE" >> "$KITTY_CONF"
+        printf 'font_size        %s\n' "$MONO_SIZE_DEC" >> "$KITTY_CONF"
     fi
     sed -i "s|^bold_font.*|bold_font        auto|" "$KITTY_CONF" 2>/dev/null || true
     sed -i "s|^italic_font.*|italic_font        auto|" "$KITTY_CONF" 2>/dev/null || true
@@ -83,10 +86,10 @@ fi
 ALACRITTY_CONF="$XDG_CFG/alacritty/alacritty.toml"
 if [ -f "$ALACRITTY_CONF" ]; then
     tmp_ala=$(mktemp)
-    awk -v fam="$QM_MONO" -v sz="${MONO_SIZE}.0" '
+    LC_ALL=C awk -v fam="$QM_MONO" -v sz="$MONO_SIZE_DEC" '
         /^\[/ {
-            if (sec == "[font]" && !done_sz) print "size = " sz
-            if (sec == "[font.normal]" && !done_fam) print "family = \"" fam "\""
+            if (sec == "[font]" && !done_sz) { print "size = " sz; done_sz = 1 }
+            if (sec == "[font.normal]" && !done_fam) { print "family = \"" fam "\""; done_fam = 1 }
             sec = $0
             sub(/[[:space:]]*#.*/, "", sec)
             gsub(/[[:space:]]+/, "", sec)
@@ -121,7 +124,7 @@ fi
 WEZTERM_CONF="$XDG_CFG/wezterm/wezterm.lua"
 if [ -f "$WEZTERM_CONF" ]; then
     tmp_wez=$(mktemp)
-    awk -v fam="$QM_MONO" -v sz="${MONO_SIZE}.0" '
+    LC_ALL=C awk -v fam="$QM_MONO" -v sz="$MONO_SIZE_DEC" '
         /^[[:space:]]*config\.font[[:space:]]*=/ {
             print "config.font = wezterm.font(\"" fam "\")"
             next

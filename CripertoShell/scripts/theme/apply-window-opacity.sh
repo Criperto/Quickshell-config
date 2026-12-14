@@ -11,7 +11,7 @@ OPACITY="${1:-}"
 if [[ -z "$OPACITY" ]]; then
     CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/general.conf"
     if [[ -f "$CONF" ]]; then
-        OPACITY=$(grep -E '^[[:space:]]*panelOpacity[[:space:]]*=' "$CONF" 2>/dev/null | cut -d= -f2 | tr -d '[:space:]')
+        OPACITY=$(grep -E '^[[:space:]]*panelOpacity[[:space:]]*=' "$CONF" 2>/dev/null | cut -d= -f2 | tr -d '[:space:]' || true)
     fi
 fi
 
@@ -79,7 +79,7 @@ if [[ -f "$TEMPLATE_KVCONFIG" ]]; then
 fi
 
 # C) Actualizar opacidad dinámica de subfondos de botones (píldoras de toolbar en Dolphin) y lineedits
-PILL_ALPHA=$(awk -v op="$OPACITY" 'BEGIN { a = (op / 100) * 0.40 + 0.05; printf "%.2f", (a > 0.60 ? 0.60 : (a < 0.12 ? 0.12 : a)) }')
+PILL_ALPHA=$(LC_ALL=C awk -v op="$OPACITY" 'BEGIN { a = (op / 100) * 0.40 + 0.05; printf "%.2f", (a > 0.60 ? 0.60 : (a < 0.12 ? 0.12 : a)) }')
 ACTIVE_SVG="${XDG_CACHE_HOME:-$HOME/.cache}/wal/pywal.svg"
 REPO_SVG="$SCRIPT_DIR/qt/pywal.svg"
 TEMPLATE_SVG="$MATUGEN_TMPL_DIR/pywal.svg"
@@ -99,7 +99,7 @@ _patch_svg_pill_alpha() {
     [[ -f "$svg_path" ]] || return 0
     local tmp
     tmp=$(mktemp)
-    awk -v alpha="$alpha_val" '
+    LC_ALL=C awk -v alpha="$alpha_val" '
         /id="(rect1629|rect1626|rect1595|path1592|rect1607|path1604|rect43255|rect43257|rect43253|rect43263)"/ {
             if ($0 ~ /fill-opacity:[[:space:]]*[0-9.]+/) {
                 gsub(/fill-opacity:[[:space:]]*[0-9.]+/, "fill-opacity:" alpha)
@@ -132,7 +132,7 @@ _activate_kvantum_theme() {
     local tmp
     tmp=$(mktemp)
     if [[ -f "$kv_conf" ]]; then
-        awk -v th="$theme" '
+        LC_ALL=C awk -v th="$theme" '
             /^\[/ {
                 if (in_gen && !done_th) { print "theme=" th; done_th = 1 }
                 sec = $0
@@ -169,7 +169,7 @@ fi
 # 4. Actualizar Terminales (Kitty, Ghostty, Alacritty, Foot, WezTerm)
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 USR_NAME="${USER:-$(id -un)}"
-TERM_OPACITY=$(awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
+TERM_OPACITY=$(LC_ALL=C awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
 
 KITTY_CONF="$XDG_CFG/kitty/kitty.conf"
 if [[ -f "$KITTY_CONF" ]]; then
@@ -179,7 +179,6 @@ if [[ -f "$KITTY_CONF" ]]; then
         printf '\nbackground_opacity %s\n' "$TERM_OPACITY" >> "$KITTY_CONF"
     fi
     # Notificar a todas las instancias en ejecución para que recarguen en caliente
-    killall -USR1 kitty 2>/dev/null || true
     pkill -x -USR1 -u "$USR_NAME" kitty 2>/dev/null || true
 fi
 
@@ -196,9 +195,9 @@ fi
 ALACRITTY_CONF="$XDG_CFG/alacritty/alacritty.toml"
 if [[ -f "$ALACRITTY_CONF" ]]; then
     tmp_ala=$(mktemp)
-    awk -v op="$TERM_OPACITY" '
+    LC_ALL=C awk -v op="$TERM_OPACITY" '
         /^\[/ {
-            if (sec == "[window]" && !done_op) print "opacity = " op
+            if (sec == "[window]" && !done_op) { print "opacity = " op; done_op = 1 }
             sec = $0
             sub(/[[:space:]]*#.*/, "", sec)
             gsub(/[[:space:]]+/, "", sec)
@@ -219,7 +218,7 @@ fi
 FOOT_CONF="$XDG_CFG/foot/foot.ini"
 if [[ -f "$FOOT_CONF" ]]; then
     tmp_foot=$(mktemp)
-    awk -v op="$TERM_OPACITY" '
+    LC_ALL=C awk -v op="$TERM_OPACITY" '
         function flush_pending() {
             if (sec == "[colors-dark]" && !done_dark) { print "alpha=" op; done_dark = 1 }
             if (sec == "[colors-light]" && !done_light) { print "alpha=" op; done_light = 1 }

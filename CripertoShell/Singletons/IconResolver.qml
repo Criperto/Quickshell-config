@@ -27,7 +27,7 @@ Singleton {
     // (.tmp + rename) y lo invalida si el theme no coincide o pasaron
     // más de 24h. Forzamos --no-cache en install/uninstall de apps.
     readonly property string cachePath:
-        (Quickshell.env("HOME") ?? "") + "/.cache/quickshell/icon-index.json"
+        (Quickshell.env("XDG_CACHE_HOME") || ((Quickshell.env("HOME") ?? "") + "/.cache")) + "/quickshell/icon-index.json"
 
     property var existingIcons: ({})
     property var existingNames: ({})
@@ -108,7 +108,6 @@ Singleton {
     function startSearch(isInitial, forceRefresh) {
         if (isInitial === true) {
             ready = false
-            forceRefresh = true // Forzar escaneo real del disco en inicio/reload
         }
         // cache-path siempre: el script escribe el caché después de
         // re-escanear. --no-cache cuando se instaló/desinstaló una app
@@ -293,54 +292,35 @@ echo hicolor
     })
     Process {
         id: themeConfigWatcher
-        command: ["/bin/sh", "-c", `
+        command: ["bash", "-c", `
 CACHE_QS="\${XDG_CACHE_HOME:-$HOME/.cache}/quickshell"
+CFG_DIR="\${XDG_CONFIG_HOME:-$HOME/.config}"
+DATA_DIR="\${XDG_DATA_HOME:-$HOME/.local/share}"
 mkdir -p "$CACHE_QS"
-# touch los archivos a vigilar si no existen (para que inotifywait los
-# pueda ver; inotifywait no vigila inodes que no existen)
-[ -f "$HOME/.config/qt6ct/qt6ct.conf" ]      || touch "$HOME/.config/qt6ct/qt6ct.conf"
-[ -f "$HOME/.config/qt5ct/qt5ct.conf" ]      || touch "$HOME/.config/qt5ct/qt5ct.conf"
-[ -f "$HOME/.config/kdeglobals" ]            || touch "$HOME/.config/kdeglobals"
-mkdir -p "$HOME/.config/gtk-3.0"
-[ -f "$HOME/.config/gtk-3.0/settings.ini" ]  || touch "$HOME/.config/gtk-3.0/settings.ini"
-[ -f "$CACHE_QS/qs-icon-theme.txt" ]         || touch "$CACHE_QS/qs-icon-theme.txt"
-mkdir -p "$HOME/.local/share/icons/hicolor/scalable/apps"
-PACMAN_WATCH=""
-[ -f "/var/log/pacman.log" ] && PACMAN_WATCH="/var/log/pacman.log"
+TARGETS=()
+for d in "$CFG_DIR/qt6ct" "$CFG_DIR/qt5ct" "$CFG_DIR" "$CFG_DIR/gtk-3.0" "$CACHE_QS" "$DATA_DIR/icons/hicolor/scalable/apps"; do
+    [ -d "$d" ] && TARGETS+=("$d/")
+done
+[ -f "/var/log/pacman.log" ] && TARGETS+=("/var/log/pacman.log")
+[ \${#TARGETS[@]} -eq 0 ] && exit 0
 
-# Vigilar los DIRECTORIOS. --format "%w%f %e" da el path completo del
-# archivo afectado + eventos, separados por TAB.
-exec inotifywait -m -q -e close_write,create,moved_to,delete \
-    --include '(\.(svg|png)|qt6ct\.conf|qt5ct\.conf|kdeglobals|settings\.ini|qs-icon-theme\.txt|pacman\.log)$' \
-    "$HOME/.config/qt6ct/" \
-    "$HOME/.config/qt5ct/" \
-    "$HOME/.config/" \
-    "$HOME/.config/gtk-3.0/" \
-    "$CACHE_QS/" \
-    "$HOME/.local/share/icons/hicolor/scalable/apps/" \
-    $PACMAN_WATCH 2>/dev/null
+exec inotifywait -m -q -e close_write,create,moved_to,delete \\
+    --format '%w%f' \\
+    --include '(\\.(svg|png)|qt6ct\\.conf|qt5ct\\.conf|kdeglobals|settings\\.ini|qs-icon-theme\\.txt|pacman\\.log)$' \\
+    "\${TARGETS[@]}" 2>/dev/null
         `]
         running: true
-        // StdioCollector (no SplitParser) para recibir lineas completas con TABs
-        // o espacios — SplitParser parte por newline, lo que está bien.
         stdout: SplitParser {
             onRead: function(line) {
-                if (!line) return
-                // Formato: "DIR EVENT filename" o "DIR EVENT,OTHER filename"
-                // Filtramos por basename. Como varios archivos en el
-                // directorio pueden dispararse, el debounce los colapsa.
-                var parts = line.split(/\s+/)
-                if (parts.length < 3) return
-                var fname = parts[parts.length - 1]
+                var fullPath = (line || "").trim()
+                if (!fullPath) return
+                var slashIdx = fullPath.lastIndexOf("/")
+                var fname = slashIdx >= 0 ? fullPath.substring(slashIdx + 1) : fullPath
                 if (fname === "pacman.log" || fname.endsWith(".svg") || fname.endsWith(".png")) {
                     searchDebounceTimer.restart()
                     return
                 }
                 if (root._watchedBasenames[fname]) {
-                    // Trackear qué archivo disparó el evento más reciente
-                    // para que el onTriggered del debounce sepa si fue
-                    // el sync cache (no invalidar) o un config real
-                    // (invalidar el sync cache para que no enmascare).
                     root._lastWatchedBase = fname
                     themeWatchDebounce.restart()
                 }
@@ -365,6 +345,9 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
 
     Component.onDestruction: {
         root._searchGen++
+        themeWatchRestartTimer.stop()
+        themeWatchDebounce.stop()
+        searchDebounceTimer.stop()
         if (themeConfigWatcher.running) themeConfigWatcher.running = false
         if (findIconsLoader.active)     findIconsLoader.active     = false
         if (themeDetectProc.running)    themeDetectProc.running    = false

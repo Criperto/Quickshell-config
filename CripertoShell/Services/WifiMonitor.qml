@@ -9,6 +9,8 @@ Scope {
 
     property var pollBuffer: []
     property var ethBuffer:  []
+    property bool _destroyed: false
+    property int _nmMonitorRetries: 0
 
     Process {
         id: pollProc
@@ -22,12 +24,12 @@ Scope {
             }
         }
 
-        onRunningChanged: {
-            if (running) {
-                monitor.pollBuffer = []
-            } else {
+        onStarted: monitor.pollBuffer = []
+        onExited: (code, status) => {
+            if (!monitor._destroyed && code === 0) {
                 monitor.applyWifiResult()
             }
+            monitor.pollBuffer = []
         }
     }
 
@@ -43,16 +45,17 @@ Scope {
             }
         }
 
-        onRunningChanged: {
-            if (running) {
-                monitor.ethBuffer = []
-            } else {
+        onStarted: monitor.ethBuffer = []
+        onExited: (code, status) => {
+            if (!monitor._destroyed && code === 0) {
                 monitor.applyEthResult()
             }
+            monitor.ethBuffer = []
         }
     }
 
     function scheduleSync() {
+        if (!DependencyService.has("nmcli")) return
         if (!ethProc.running && !pollProc.running) {
             ethProc.running = true
         }
@@ -65,15 +68,34 @@ Scope {
         onTriggered: monitor.scheduleSync()
     }
 
+    Timer {
+        id: nmMonitorRetryTimer
+        repeat: false
+        onTriggered: {
+            if (!monitor._destroyed && DependencyService.has("nmcli"))
+                nmMonitor.running = true
+        }
+    }
+
     // Proceso persistente y reactivo que escucha eventos de NetworkManager
     Process {
         id: nmMonitor
         command: ["env", "LC_ALL=C.UTF-8", "nmcli", "monitor"]
-        running: true
+        running: DependencyService.has("nmcli")
         stdout: SplitParser {
             onRead: line => {
+                monitor._nmMonitorRetries = 0
                 // Evento en NetworkManager: coalescer mediante timer debounce
                 nmDebounceTimer.restart()
+            }
+        }
+        onExited: (code, status) => {
+            if (monitor._destroyed || code === 127 || code === 126 || !DependencyService.has("nmcli")) return
+            if (monitor._nmMonitorRetries < 5) {
+                var delay = 1000 * Math.pow(2, monitor._nmMonitorRetries)
+                monitor._nmMonitorRetries++
+                nmMonitorRetryTimer.interval = delay
+                nmMonitorRetryTimer.restart()
             }
         }
     }
@@ -87,8 +109,9 @@ Scope {
 
     // Timer principal (solo corre cuando hay Wi-Fi disponible y conectado para actualizar señal)
     Timer {
+        id: signalPollTimer
         interval:         120000
-        running:          WifiState.wifiAvailable && WifiState.wifiEnabled && WifiState.isConnected
+        running:          DependencyService.has("nmcli") && WifiState.wifiAvailable && WifiState.wifiEnabled && WifiState.isConnected
         repeat:           true
         onTriggered: {
             if (!pollProc.running && !ethProc.running)
@@ -111,7 +134,9 @@ Scope {
 
     Component.onCompleted: {
         // Detectar dispositivos primero para evitar escanear Wi-Fi si no hay dongle
-        ethProc.running = true
+        if (DependencyService.has("nmcli")) {
+            ethProc.running = true
+        }
     }
 
     function applyWifiResult() {
@@ -221,7 +246,10 @@ Scope {
     }
 
     Component.onDestruction: {
+        monitor._destroyed = true
         nmDebounceTimer.stop()
+        nmMonitorRetryTimer.stop()
+        signalPollTimer.stop()
         if (nmMonitor.running) nmMonitor.running = false
         if (pollProc.running)  pollProc.running  = false
         if (ethProc.running)   ethProc.running   = false

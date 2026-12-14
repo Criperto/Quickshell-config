@@ -2,9 +2,8 @@
 # qs-share-picker — Wrapper CLI para custom_picker_binary de xdg-desktop-portal-hyprland
 
 unset QS_CONFIG_NAME
-export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+export QML_IMPORT_PATH="${XDG_CFG}/quickshell:${XDG_CFG}${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 SHELL_DIR="$XDG_CFG/quickshell/CripertoShell"
 QS_HELPER="$SHELL_DIR/bin/qs-helper"
 

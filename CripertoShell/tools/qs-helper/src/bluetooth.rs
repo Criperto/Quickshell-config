@@ -1,8 +1,10 @@
 use regex::Regex;
 use serde::Serialize;
 use std::collections::HashSet;
-use std::process::Command;
+use std::io::Read;
+use std::process::{Command, Stdio};
 use std::sync::OnceLock;
+use std::time::{Duration, Instant};
 
 fn battery_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
@@ -34,9 +36,40 @@ fn run_cmd(args: &[&str]) -> String {
     if args.is_empty() {
         return String::new();
     }
-    match Command::new(args[0]).args(&args[1..]).output() {
-        Ok(output) => String::from_utf8_lossy(&output.stdout).trim().to_string(),
-        Err(_) => String::new(),
+    let Ok(mut child) = Command::new(args[0])
+        .args(&args[1..])
+        .env("LC_ALL", "C")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    else {
+        return String::new();
+    };
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => {
+                let mut buf = Vec::new();
+                if let Some(mut out) = child.stdout.take() {
+                    let _ = out.read_to_end(&mut buf);
+                }
+                return String::from_utf8_lossy(&buf).trim().to_string();
+            }
+            Ok(None) => {
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return String::new();
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return String::new();
+            }
+        }
     }
 }
 

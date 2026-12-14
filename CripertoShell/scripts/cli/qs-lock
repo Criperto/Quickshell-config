@@ -2,7 +2,8 @@
 set -euo pipefail
 
 export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
-export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+export QML_IMPORT_PATH="${XDG_CFG}/quickshell:${XDG_CFG}${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
 SHOW_LOGS=false
 if [[ -t 1 ]]; then
@@ -54,4 +55,4 @@ if IPC_RES=$(qs -c "$QS_CONFIG_NAME" ipc call lockscreen lock 2>/dev/null); then
     exit 0
 fi
 
-exec env -u QS_CONFIG_NAME QML_IMPORT_PATH="$QML_IMPORT_PATH" qs -n -p "${HOME}/.config/quickshell/CripertoShell/modules/lockscreen/shell.qml"
+exec env -u QS_CONFIG_NAME QML_IMPORT_PATH="$QML_IMPORT_PATH" qs -n -p "${XDG_CFG}/quickshell/CripertoShell/modules/lockscreen/shell.qml"

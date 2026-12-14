@@ -235,7 +235,10 @@ fn load_appstream_entries(
             Some(s) => s,
             None => continue,
         };
-        let decompressed = match miniz_oxide::inflate::decompress_to_vec(deflate_slice) {
+        let decompressed = match miniz_oxide::inflate::decompress_to_vec_with_limit(
+            deflate_slice,
+            32 * 1024 * 1024,
+        ) {
             Ok(d) => d,
             Err(_) => continue,
         };
@@ -479,43 +482,57 @@ fn query_installed_desktops(
     lang_prefs: &[String],
 ) -> HashMap<String, DesktopMeta> {
     let mut result = HashMap::new();
-    for pkg in installed {
-        let output = match Command::new("pacman")
-            .arg("-Ql")
-            .arg(pkg)
-            .env("LC_ALL", "C")
-            .output()
-        {
-            Ok(o) => o,
-            Err(_) => continue,
+    if installed.is_empty() {
+        return result;
+    }
+
+    let mut pkg_args: Vec<&str> = installed.iter().map(|s| s.as_str()).collect();
+    pkg_args.sort_unstable();
+
+    let output = match Command::new("pacman")
+        .arg("-Ql")
+        .args(&pkg_args)
+        .env("LC_ALL", "C")
+        .output()
+    {
+        Ok(o) => o,
+        Err(_) => return result,
+    };
+
+    let mut best_by_pkg: HashMap<String, DesktopMeta> = HashMap::new();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for line in stdout.lines() {
+        let Some((pkg_name, file_path)) = line.split_once(' ') else {
+            continue;
+        };
+        let pkg_name = pkg_name.trim();
+        let p_str = file_path.trim();
+        if !p_str.ends_with(".desktop") || !p_str.contains("/applications/") {
+            continue;
+        }
+        let p = Path::new(p_str);
+        let Some(meta) = parse_desktop_file(p, lang_prefs) else {
+            continue;
         };
         let preferred_id = appstream
-            .get(pkg)
+            .get(pkg_name)
             .map(|a| a.desktop_id.as_str())
             .unwrap_or("");
-        let mut best: Option<DesktopMeta> = None;
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        for line in stdout.lines() {
-            if let Some((_, file_path)) = line.split_once(' ') {
-                let p_str = file_path.trim();
-                if p_str.starts_with("/usr/share/applications/") && p_str.ends_with(".desktop") {
-                    let p = Path::new(p_str);
-                    if let Some(meta) = parse_desktop_file(p, lang_prefs) {
-                        if !preferred_id.is_empty() && meta.desktop_id == preferred_id {
-                            best = Some(meta);
-                            break;
-                        }
-                        if best.is_none() || (meta.has_dir_mime && !best.as_ref().unwrap().has_dir_mime) {
-                            best = Some(meta);
-                        }
-                    }
-                }
+        if let Some(existing) = best_by_pkg.get(pkg_name) {
+            if !preferred_id.is_empty() && existing.desktop_id == preferred_id {
+                continue;
             }
-        }
-        if let Some(meta) = best {
-            result.insert(pkg.clone(), meta);
+            if (!preferred_id.is_empty() && meta.desktop_id == preferred_id)
+                || (meta.has_dir_mime && !existing.has_dir_mime)
+            {
+                best_by_pkg.insert(pkg_name.to_string(), meta);
+            }
+        } else {
+            best_by_pkg.insert(pkg_name.to_string(), meta);
         }
     }
+
+    result.extend(best_by_pkg);
     result
 }
 
@@ -545,11 +562,25 @@ fn detect_active_icon_theme() -> String {
 fn collect_icon_roots(active_theme: &str) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     let mut bases = Vec::new();
+    if let Some(data_home) = crate::utils::xdg_data_home() {
+        bases.push(data_home.join("icons"));
+        bases.push(data_home.join("flatpak/exports/share/icons"));
+    }
     if let Some(home) = crate::utils::home_dir() {
-        bases.push(home.join(".local/share/icons"));
         bases.push(home.join(".icons"));
     }
-    bases.push(PathBuf::from("/usr/share/icons"));
+    bases.push(PathBuf::from("/var/lib/flatpak/exports/share/icons"));
+    let xdg_data_dirs = env::var("XDG_DATA_DIRS")
+        .unwrap_or_else(|_| "/usr/local/share:/usr/share".to_string());
+    for d in xdg_data_dirs.split(':') {
+        let trimmed = d.trim();
+        if !trimmed.is_empty() {
+            let p = Path::new(trimmed).join("icons");
+            if !bases.contains(&p) {
+                bases.push(p);
+            }
+        }
+    }
 
     let mut themes = Vec::new();
     if !active_theme.is_empty() && active_theme != "hicolor" {
@@ -573,33 +604,36 @@ fn collect_icon_roots(active_theme: &str) -> Vec<PathBuf> {
     dirs
 }
 
-fn find_icon_in_roots(candidates: &[String], roots: &[PathBuf]) -> String {
-    if candidates.is_empty() {
-        return String::new();
+fn register_icon_file(p: &Path, index: &mut HashMap<String, String>) {
+    if !p.is_file() {
+        return;
     }
-    for c in candidates {
-        if c.starts_with('/') && Path::new(c).is_file() {
-            return format!("file://{}", c);
-        }
+    let Some(fname) = p.file_name().and_then(|s| s.to_str()) else {
+        return;
+    };
+    let stem_opt = fname
+        .strip_suffix(".svg")
+        .or_else(|| fname.strip_suffix(".png"))
+        .or_else(|| fname.strip_suffix(".xpm"));
+    if let Some(stem) = stem_opt {
+        let key = stem.to_lowercase();
+        index
+            .entry(key)
+            .or_insert_with(|| format!("file://{}", p.to_string_lossy()));
     }
+}
 
-    let cand_lower: Vec<String> = candidates
-        .iter()
-        .map(|s| {
-            s.trim()
-                .trim_end_matches(".svg")
-                .trim_end_matches(".png")
-                .trim_end_matches(".xpm")
-                .to_lowercase()
-        })
-        .filter(|s| !s.is_empty())
-        .collect();
-
-    if cand_lower.is_empty() {
-        return String::new();
+fn register_icon_dir(dir: &Path, index: &mut HashMap<String, String>) {
+    let Ok(rd) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in rd.flatten() {
+        register_icon_file(&entry.path(), index);
     }
+}
 
-    let exts = [".svg", ".png", ".xpm"];
+fn build_icon_index(roots: &[PathBuf]) -> HashMap<String, String> {
+    let mut index: HashMap<String, String> = HashMap::new();
     let size_prefs = [
         "scalable/apps",
         "apps/scalable",
@@ -614,45 +648,46 @@ fn find_icon_in_roots(candidates: &[String], roots: &[PathBuf]) -> String {
     for root in roots {
         for sub in &size_prefs {
             let sub_dir = root.join(sub);
-            if !sub_dir.is_dir() {
-                continue;
-            }
-            for c in &cand_lower {
-                for ext in &exts {
-                    let p = sub_dir.join(format!("{}{}", c, ext));
-                    if p.is_file() {
-                        return format!("file://{}", p.to_string_lossy());
-                    }
-                }
+            if sub_dir.is_dir() {
+                register_icon_dir(&sub_dir, &mut index);
             }
         }
-    }
-
-    for root in roots {
+        register_icon_dir(root, &mut index);
         for entry in walkdir::WalkDir::new(root)
             .max_depth(4)
             .follow_links(true)
             .into_iter()
             .flatten()
         {
-            if !entry.file_type().is_file() {
-                continue;
-            }
-            let p = entry.path();
-            let fname = match p.file_name().and_then(|n| n.to_str()) {
-                Some(f) => f.to_lowercase(),
-                None => continue,
-            };
-            for c in &cand_lower {
-                for ext in &exts {
-                    if fname == format!("{}{}", c, ext) {
-                        return format!("file://{}", p.to_string_lossy());
-                    }
-                }
-            }
+            register_icon_file(entry.path(), &mut index);
+        }
+    }
+    index
+}
+
+fn find_icon_in_index(candidates: &[String], index: &HashMap<String, String>) -> String {
+    if candidates.is_empty() {
+        return String::new();
+    }
+    for c in candidates {
+        if c.starts_with('/') && Path::new(c).is_file() {
+            return format!("file://{}", c);
         }
     }
 
+    for raw in candidates {
+        let key = raw
+            .trim()
+            .trim_end_matches(".svg")
+            .trim_end_matches(".png")
+            .trim_end_matches(".xpm")
+            .to_lowercase();
+        if !key.is_empty() {
+            if let Some(url) = index.get(&key) {
+                return url.clone();
+            }
+        }
+    }
     String::new()
 }
 
@@ -787,6 +822,7 @@ pub fn run(args: &[String]) {
 
     let active_theme = detect_active_icon_theme();
     let icon_roots = collect_icon_roots(&active_theme);
+    let icon_index = build_icon_index(&icon_roots);
 
     let mut out = Vec::with_capacity(pkgs.len());
     for pkg in &pkgs {
@@ -821,7 +857,7 @@ pub fn run(args: &[String]) {
         let mut icon_url = String::new();
         if let Some(d) = d_meta {
             if !d.icon.is_empty() {
-                icon_url = find_icon_in_roots(&[d.icon.clone()], &icon_roots);
+                icon_url = find_icon_in_index(&[d.icon.clone()], &icon_index);
             }
         }
         if icon_url.is_empty() {
@@ -833,7 +869,7 @@ pub fn run(args: &[String]) {
         }
         if icon_url.is_empty() {
             let cands = icon_candidates_for_pkg(pkg, d_meta, a_meta);
-            icon_url = find_icon_in_roots(&cands, &icon_roots);
+            icon_url = find_icon_in_index(&cands, &icon_index);
         }
 
         out.push(PkgCatalogEntry {

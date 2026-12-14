@@ -122,6 +122,10 @@ done_msg() {
 
 # Setup
 step 5 "Validando entrada"
+if [[ -z "${1:-}" || ! -f "$1" ]]; then
+    echo "ERROR: Archivo no encontrado: ${1:-<vacío>}" >&2
+    exit 1
+fi
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/qs-wallpaper"
 mkdir -p "$CACHE_DIR/thumbs"
 info "archivo: $1"
@@ -132,9 +136,14 @@ info "mime: $MIME"
 
 # Frame extraction
 if [[ "$MIME" == "image/gif" ]]; then
-    step 20 "Extrayendo frame de GIF"
-    ffmpeg -y -i "$1" -vframes 1 "$WAL_FRAME_TMP" -loglevel quiet
-    WAL_SRC="$WAL_FRAME_TMP"
+    if command -v ffmpeg >/dev/null 2>&1; then
+        step 20 "Extrayendo frame de GIF"
+        ffmpeg -y -i "$1" -vframes 1 "$WAL_FRAME_TMP" -loglevel quiet
+        WAL_SRC="$WAL_FRAME_TMP"
+    else
+        echo "WARN: ffmpeg no instalado, usando GIF directamente" >&2
+        WAL_SRC="$1"
+    fi
 else
     WAL_SRC="$1"
 fi
@@ -300,15 +309,15 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
             [[ -z "$m_file" || ! -f "$m_file" ]] && return
             info "Máscara lista: $(basename "$m_file")"
             if [[ -n "$TARGET_MON" ]]; then
-                echo "$m_file" > "$CACHE_DIR/current_mask_$TARGET_MON"
+                _write_cache_atomic "$CACHE_DIR/current_mask_$TARGET_MON" "$m_file"
             fi
             FOCUSED_MON=$(_get_monitors_json | jq -r '.[] | select(.focused) | .name' 2>/dev/null || echo "")
             if [[ "$TARGET_MON" == "$FOCUSED_MON" || ! -f "$CACHE_DIR/current_mask" || -z "$TARGET_MON" ]]; then
-                echo "$m_file" > "$CACHE_DIR/current_mask"
+                _write_cache_atomic "$CACHE_DIR/current_mask" "$m_file"
             fi
             if [[ -z "$TARGET_MON" && -n "$MON_LIST" ]]; then
                 for m in $MON_LIST; do
-                    [[ -n "$m" ]] && echo "$m_file" > "$CACHE_DIR/current_mask_$m"
+                    [[ -n "$m" ]] && _write_cache_atomic "$CACHE_DIR/current_mask_$m" "$m_file"
                 done
             fi
         }
@@ -399,4 +408,4 @@ fi
 
 done_msg "Listo"
 
-hyprctl reload
+hyprctl reload || true

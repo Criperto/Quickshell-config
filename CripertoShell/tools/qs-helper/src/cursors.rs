@@ -86,12 +86,16 @@ fn parse_xcursor(path: &Path) -> Option<(u32, u32, Vec<u8>)> {
 
     let header_size = u32::from_le_bytes(data[4..8].try_into().ok()?) as usize;
     let ntoc = u32::from_le_bytes(data[12..16].try_into().ok()?) as usize;
+    if ntoc > 10_000 {
+        return None;
+    }
     let toc_start = header_size;
 
     let mut images = Vec::new();
     for i in 0..ntoc {
-        let offset = toc_start + i * 12;
-        if offset + 12 > data.len() {
+        let offset = toc_start.checked_add(i.checked_mul(12)?)?;
+        let end = offset.checked_add(12)?;
+        if end > data.len() {
             break;
         }
         let type_ = u32::from_le_bytes(data[offset..offset + 4].try_into().ok()?);
@@ -111,17 +115,22 @@ fn parse_xcursor(path: &Path) -> Option<(u32, u32, Vec<u8>)> {
     images.sort_by(|a, b| b.0.cmp(&a.0));
     let (_, pos) = images[0];
 
-    if pos + 36 > data.len() {
+    if pos.checked_add(36)? > data.len() {
         return None;
     }
 
     let chunk_hdr_size = u32::from_le_bytes(data[pos..pos + 4].try_into().ok()?) as usize;
     let width = u32::from_le_bytes(data[pos + 16..pos + 20].try_into().ok()?);
     let height = u32::from_le_bytes(data[pos + 20..pos + 24].try_into().ok()?);
+    if width == 0 || width > 4096 || height == 0 || height > 4096 {
+        return None;
+    }
 
-    let pixel_offset = pos + chunk_hdr_size;
-    let expected = (width as usize) * (height as usize) * 4;
-    if pixel_offset + expected > data.len() {
+    let pixel_offset = pos.checked_add(chunk_hdr_size)?;
+    let expected = (width as usize)
+        .checked_mul(height as usize)?
+        .checked_mul(4)?;
+    if pixel_offset.checked_add(expected)? > data.len() {
         return None;
     }
 
@@ -186,12 +195,26 @@ fn write_png(path: &Path, width: u32, height: u32, rgba: &[u8]) -> Result<(), st
 
     let compressed = miniz_oxide::deflate::compress_to_vec_zlib(&raw_rows, 6);
 
-    let mut out = File::create(path)?;
-    out.write_all(b"\x89PNG\r\n\x1a\n")?;
-    out.write_all(&make_png_chunk(b"IHDR", &ihdr))?;
-    out.write_all(&make_png_chunk(b"IDAT", &compressed))?;
-    out.write_all(&make_png_chunk(b"IEND", b""))?;
-    out.flush()?;
+    let mut tmp_os = path.as_os_str().to_os_string();
+    tmp_os.push(format!(".tmp.{}", std::process::id()));
+    let tmp_path = PathBuf::from(tmp_os);
+    {
+        let mut out = File::create(&tmp_path)?;
+        if let Err(e) = out
+            .write_all(b"\x89PNG\r\n\x1a\n")
+            .and_then(|_| out.write_all(&make_png_chunk(b"IHDR", &ihdr)))
+            .and_then(|_| out.write_all(&make_png_chunk(b"IDAT", &compressed)))
+            .and_then(|_| out.write_all(&make_png_chunk(b"IEND", b"")))
+            .and_then(|_| out.flush())
+        {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(e);
+        }
+    }
+    if let Err(e) = fs::rename(&tmp_path, path) {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(e);
+    }
     Ok(())
 }
 

@@ -56,7 +56,7 @@ Scope {
                 : ("/dev/shm/qs-welcome-" + (Quickshell.env("USER") || "user") + ".lock");
             Quickshell.execDetached([
                 "/bin/sh", "-c",
-                "L='$1'; P='$2'; if [ -f \"$L\" ] && [ \"$(cat \"$L\" 2>/dev/null)\" = \"$P\" ]; then rm -f \"$L\"; fi",
+                "L=\"$1\"; P=\"$2\"; if [ -f \"$L\" ] && [ \"$(cat \"$L\" 2>/dev/null)\" = \"$P\" ]; then rm -f \"$L\"; fi",
                 "_", lockPath, String(deadPid)
             ]);
         }
@@ -378,6 +378,7 @@ Scope {
         function sidepanelCalendar() { router._openSubmenuAndMarkRead("calendar"); }
         function sidepanelRecording() { router._openSubmenuAndMarkRead("recording"); }
         function sidepanelTray() { router._openSubmenuAndMarkRead("tray"); }
+        function tray() { sidepanelTray(); }
         function sidepanelWallpapers() { router._openSubmenuAndMarkRead("wallpapers"); }
         function sidepanelWallpapersWithProvider(provider: string) { router._openSubmenuAndMarkRead("wallpapers", provider); }
         function setSuperPressed(pressed: bool) { BarStyleConfig.setSuperPressed(pressed); }

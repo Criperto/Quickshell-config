@@ -16,6 +16,12 @@ REPOS_STATE="$STATE_DIR/repos-state.env"
 CACHE_OS_DIR="$XDG_CACHE_HOME/criperto-repos/CripertoShell"
 OS_REPO_DEFAULT="${CRIPERTO_OS_REPO:-https://github.com/Criperto/CripertoShell.git}"
 
+LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/criperto-update.lock"
+if command -v flock >/dev/null 2>&1; then
+    exec 200>"$LOCK_FILE"
+    flock -x 200
+fi
+
 check_only=0
 wants_json=0
 explicit_os_branch=""

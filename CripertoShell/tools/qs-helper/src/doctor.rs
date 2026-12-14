@@ -46,7 +46,7 @@ struct BinSpec {
 }
 
 const CORE_BINS: &[BinSpec] = &[
-    BinSpec { bin: "qs", pkg: "quickshell-git", repo: "aur", feature: "CripertoShell (Quickshell)" },
+    BinSpec { bin: "qs", pkg: "quickshell", repo: "aur", feature: "CripertoShell (Quickshell)" },
     BinSpec { bin: "hyprctl", pkg: "hyprland", repo: "pacman", feature: "Hyprland compositor" },
     BinSpec { bin: "inotifywait", pkg: "inotify-tools", repo: "pacman", feature: "File & state watchers" },
     BinSpec { bin: "jq", pkg: "jq", repo: "pacman", feature: "Wallpaper & Hyprland scripts" },
@@ -161,8 +161,43 @@ fn resolve_bin_token(raw: &str, path_bins: &HashSet<String>) -> Option<String> {
     None
 }
 
+fn extract_lua_terminal(content: &str) -> Option<String> {
+    let mut last: Option<String> = None;
+    for raw_line in content.lines() {
+        let trimmed = raw_line.trim();
+        if trimmed.is_empty() || trimmed.starts_with("--") {
+            continue;
+        }
+        // Match hl.env("TERMINAL", "kitty") or hl.env('TERMINAL', 'kitty')
+        if let Some(pos) = trimmed.find("hl.env(") {
+            let rest = &trimmed[pos + 7..];
+            if let Some((arg1, arg2)) = rest.split_once(',') {
+                let k = arg1.trim().trim_matches(|c| c == '"' || c == '\'');
+                if k == "TERMINAL" {
+                    let v_part = arg2.split(')').next().unwrap_or("").trim();
+                    let v = v_part.trim_matches(|c| c == '"' || c == '\'').trim();
+                    if !v.is_empty() && v != "auto" && v != "default" {
+                        last = Some(v.to_string());
+                    }
+                }
+            }
+        }
+    }
+    last
+}
+
 fn read_hyprland_conf_terminal() -> Option<String> {
-    let conf = xdg_config_home()?.join("cripertoshell").join("hyprland.conf");
+    let cfg = xdg_config_home()?;
+    for rel in ["hypr/local/env.local.lua", "hypr/defaults/env.lua"] {
+        let lua_path = cfg.join(rel);
+        if let Ok(content) = fs::read_to_string(&lua_path) {
+            if let Some(term) = extract_lua_terminal(&content) {
+                return Some(term);
+            }
+        }
+    }
+
+    let conf = cfg.join("cripertoshell").join("hyprland.conf");
     let content = fs::read_to_string(conf).ok()?;
     let mut last: Option<String> = None;
 
@@ -256,8 +291,11 @@ fn detect_xdg_portal() -> bool {
 
 fn detect_google_sans_font() -> bool {
     let mut dirs = vec![PathBuf::from("/usr/share/fonts")];
+    if let Some(data_home) = crate::utils::xdg_data_home() {
+        dirs.push(data_home.join("fonts"));
+    }
     if let Some(home) = home_dir() {
-        dirs.push(home.join(".local").join("share").join("fonts"));
+        dirs.push(home.join(".fonts"));
     }
 
     for dir in dirs {

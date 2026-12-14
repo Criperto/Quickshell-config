@@ -218,26 +218,15 @@ Singleton {
     function _resolveLogo() {
         if (logoName === "")
             return;
-        var dirs = [
-            "/usr/share/icons/",
-            "/usr/share/pixmaps/",
-            "/usr/share/icons/hicolor/scalable/apps/",
-            "/usr/share/icons/hicolor/512x512/apps/",
-            "/usr/share/icons/hicolor/256x256/apps/",
-            "/usr/share/icons/hicolor/128x128/apps/"
-        ];
-        var exts = [".svg", ".png", ".webp", ".jpg", ".jpeg", ".xpm", ".ico"];
-        var paths = [];
-        for (var d = 0; d < dirs.length; d++)
-            for (var e = 0; e < exts.length; e++)
-                paths.push(dirs[d] + logoName + exts[e]);
+        var script =
+            "for d in /usr/share/icons/ /usr/share/pixmaps/ /usr/share/icons/hicolor/scalable/apps/ /usr/share/icons/hicolor/512x512/apps/ /usr/share/icons/hicolor/256x256/apps/ /usr/share/icons/hicolor/128x128/apps/; do " +
+            "  for e in .svg .png .webp .jpg .jpeg .xpm .ico; do " +
+            "    p=\"${d}$1${e}\"; " +
+            "    [ -f \"$p\" ] && printf '%s\\n' \"$p\" && exit 0; " +
+            "  done; " +
+            "done; exit 1";
 
-        var script = "";
-        for (var i = 0; i < paths.length; i++)
-            script += '[ -f "' + paths[i] + '" ] && echo "' + paths[i] + '" && exit 0\n';
-        script += "exit 1";
-
-        logoProbe.command = ["sh", "-c", script];
+        logoProbe.command = ["sh", "-c", script, "_", logoName];
         logoProbe.running = true;
     }
 

@@ -2,9 +2,8 @@
 # qs-slurp — Wrapper para ejecutar el selector QML de Quickshell y retornar coordenadas
 
 unset QS_CONFIG_NAME
-export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
-
 XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+export QML_IMPORT_PATH="${XDG_CFG}/quickshell:${XDG_CFG}${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 SHELL_DIR="$XDG_CFG/quickshell/CripertoShell"
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 SOCK_PATH="${QS_SLURP_SOCK:-$RUNTIME_DIR/qs-slurp.sock}"
@@ -43,13 +42,15 @@ else
 fi
 
 MUST_CLEANUP=0
-for mon in $MONITORS; do
-    if [ ! -f "$RUNTIME_DIR/qs_screengrab_${mon}.png" ]; then
-        grim -l 0 -o "$mon" "$RUNTIME_DIR/qs_screengrab_${mon}.png" &
-        MUST_CLEANUP=1
-    fi
-done
-wait
+if command -v grim >/dev/null 2>&1; then
+    for mon in $MONITORS; do
+        if [ ! -f "$RUNTIME_DIR/qs_screengrab_${mon}.png" ]; then
+            grim -l 0 -o "$mon" "$RUNTIME_DIR/qs_screengrab_${mon}.png" &
+            MUST_CLEANUP=1
+        fi
+    done
+    wait
+fi
 
 cleanup() {
     if [ "$MUST_CLEANUP" -eq 1 ]; then
@@ -114,4 +115,4 @@ if [ -S "$SOCK_PATH" ]; then
     fi
 fi
 
-NO_COLOR=1 qs -p "$SHELL_DIR/modules/slurp/shell.qml" 2>/dev/null | grep -oP '(?<=SELECTION:).*' | head -n 1
+NO_COLOR=1 qs -p "$SHELL_DIR/modules/slurp/shell.qml" 2>/dev/null | sed -n 's/^SELECTION://p' | head -n 1

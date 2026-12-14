@@ -178,10 +178,10 @@ if [ "$OPACITY" -gt 100 ]; then OPACITY=100; fi
 if [ "$OPACITY" -lt 10 ]; then OPACITY=10; fi
 
 # Calcular canales alfa para capas
-ALPHA=$(awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
-ALPHA_HEADER=$(awk -v a="$ALPHA" 'BEGIN { h = a + 0.10; printf "%.2f", (h > 1.0 ? 1.0 : h) }')
-ALPHA_CARD=$(awk -v a="$ALPHA" 'BEGIN { c = a + 0.08; printf "%.2f", (c > 1.0 ? 1.0 : c) }')
-ALPHA_POPOVER=$(awk -v a="$ALPHA" 'BEGIN { p = a + 0.08; if (p > 0.90) p = 0.90; if (p < 0.20) p = 0.20; printf "%.2f", p }')
+ALPHA=$(LC_ALL=C awk -v op="$OPACITY" 'BEGIN { printf "%.2f", op / 100 }')
+ALPHA_HEADER=$(LC_ALL=C awk -v a="$ALPHA" 'BEGIN { h = a + 0.10; printf "%.2f", (h > 1.0 ? 1.0 : h) }')
+ALPHA_CARD=$(LC_ALL=C awk -v a="$ALPHA" 'BEGIN { c = a + 0.08; printf "%.2f", (c > 1.0 ? 1.0 : c) }')
+ALPHA_POPOVER=$(LC_ALL=C awk -v a="$ALPHA" 'BEGIN { p = a + 0.08; if (p > 0.90) p = 0.90; if (p < 0.20) p = 0.20; printf "%.2f", p }')
 
 # Leer colores de pywal
 WAL_COLORS="$XDG_CACHE/wal/colors"

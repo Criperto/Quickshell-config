@@ -6,7 +6,8 @@ set -euo pipefail
 # fallback automático al proceso standalone si CripertoShell no está activo.
 
 export QS_CONFIG_NAME="${QS_CONFIG_NAME:-CripertoShell}"
-export QML_IMPORT_PATH="${HOME}/.config/quickshell:${HOME}/.config${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+export QML_IMPORT_PATH="${XDG_CFG}/quickshell:${XDG_CFG}${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 
 IF_RUNNING=false
 while [[ $# -gt 0 ]]; do
@@ -56,4 +57,4 @@ if [[ "$ACTION" == "action" && -n "$TARGET_ACTION" ]]; then
     export QS_WLOGOUT_ACTION="$TARGET_ACTION"
 fi
 
-exec env -u QS_CONFIG_NAME QML_IMPORT_PATH="$QML_IMPORT_PATH" qs --no-duplicate -p "${HOME}/.config/quickshell/CripertoShell/modules/wlogout/shell.qml"
+exec env -u QS_CONFIG_NAME QML_IMPORT_PATH="$QML_IMPORT_PATH" qs --no-duplicate -p "${XDG_CFG}/quickshell/CripertoShell/modules/wlogout/shell.qml"

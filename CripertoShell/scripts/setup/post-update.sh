@@ -49,9 +49,9 @@ _hash_paths() {
         [[ -e "$p" ]] && existing+=("$p")
     done
     [[ "${#existing[@]}" -gt 0 ]] || return 0
-    find "${existing[@]}" -type f 2>/dev/null \
-        | LC_ALL=C sort \
-        | xargs -r sha256sum 2>/dev/null \
+    find "${existing[@]}" -type f -print0 2>/dev/null \
+        | LC_ALL=C sort -z \
+        | xargs -0 -r sha256sum 2>/dev/null \
         | sha256sum \
         | awk '{print $1}'
 }
@@ -154,7 +154,7 @@ NEED_HELPER_REBUILD=0
 if [[ -z "$helper_bin" ]]; then
     NEED_HELPER_REBUILD=1
 elif [[ -d "$QS_DIR/tools/qs-helper/src" ]]; then
-    CUR_HELPER_HASH="$(find "$QS_DIR/tools/qs-helper/src" "$QS_DIR/tools/qs-helper/Cargo.toml" "$QS_DIR/tools/qs-helper/Cargo.lock" -type f 2>/dev/null | LC_ALL=C sort | xargs -r sha256sum | sha256sum | awk '{print $1}')"
+    CUR_HELPER_HASH="$(find "$QS_DIR/tools/qs-helper/src" "$QS_DIR/tools/qs-helper/Cargo.toml" "$QS_DIR/tools/qs-helper/Cargo.lock" -type f -print0 2>/dev/null | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | awk '{print $1}')"
     SAVED_HELPER_HASH="$(cat "$CARGO_CACHE_DIR/.qs-helper-src.sha256" 2>/dev/null || true)"
     if [[ -n "$CUR_HELPER_HASH" && "$CUR_HELPER_HASH" != "$SAVED_HELPER_HASH" ]]; then
         NEED_HELPER_REBUILD=1
@@ -213,7 +213,7 @@ for theme_name in CripertoGTK CripertoBridge; do
     need_copy=0
     if [[ "$REFRESH_THEMES" -eq 1 || "$GTK_SRC_CHANGED" -eq 1 || -L "$dst_theme" || ! -d "$dst_theme" ]]; then
         need_copy=1
-    elif [[ -n "$CUR_USER" ]] && find "$dst_theme" -maxdepth 4 ! -user "$CUR_USER" -print -quit 2>/dev/null | grep -q .; then
+    elif [[ -n "$CUR_USER" && -n "$(find "$dst_theme" -maxdepth 4 ! -user "$CUR_USER" -print -quit 2>/dev/null)" ]]; then
         # Auto-repara subdirectorios heredados con permisos/dueño incorrectos (ej. invitado/root)
         need_copy=1
     fi

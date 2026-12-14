@@ -311,15 +311,6 @@ fn parse_xy_wh(s: &str) -> Option<(i32, i32, u32, u32)> {
     Some((x, y, w, h))
 }
 
-fn runtime_dir() -> PathBuf {
-    if let Ok(v) = env::var("XDG_RUNTIME_DIR") {
-        if !v.trim().is_empty() {
-            return PathBuf::from(v);
-        }
-    }
-    PathBuf::from("/tmp")
-}
-
 fn shell_dir() -> PathBuf {
     if let Ok(cfg) = env::var("XDG_CONFIG_HOME") {
         if !cfg.trim().is_empty() {
@@ -394,13 +385,17 @@ fn query_resident_picker(sock_path: &Path, payload_json: &str) -> Result<PickerR
 }
 
 fn query_standalone_picker(payload_json: &str) -> Option<PickerResponse> {
-    let rt = runtime_dir();
-    let tmp_path = rt.join(format!("qs-sp-payload-{}.json", process::id()));
+    let rt = crate::utils::runtime_dir();
+    let _ = fs::create_dir_all(&rt);
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_path = rt.join(format!("qs-sp-payload-{}-{}.json", process::id(), nonce));
     {
         let mut f = OpenOptions::new()
             .write(true)
-            .create(true)
-            .truncate(true)
+            .create_new(true)
             .mode(0o600)
             .open(&tmp_path)
             .ok()?;
@@ -510,7 +505,7 @@ pub fn run(args: &[String]) {
 
     let sock_path = env::var("QS_SHARE_PICKER_SOCK")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| runtime_dir().join("qs-share-picker.sock"));
+        .unwrap_or_else(|_| crate::utils::runtime_dir().join("qs-share-picker.sock"));
 
     loop {
         let resp = if sock_path.exists() {

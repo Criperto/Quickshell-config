@@ -27,6 +27,18 @@ Singleton {
     property string lastUpdated: "--:--"
     property var    _lastPayload: null
     property bool   _lastFromCache: false
+    property bool   _suppressConfigRefresh: false
+    property bool   _destroyed: false
+    property var    _activeXhrs: []
+
+    function _trackXhr(xhr) {
+        _activeXhrs.push(xhr);
+    }
+
+    function _untrackXhr(xhr) {
+        var idx = _activeXhrs.indexOf(xhr);
+        if (idx >= 0) _activeXhrs.splice(idx, 1);
+    }
 
     // Datos de ubicación
     property string cityName: WeatherConfig.cityName
@@ -197,11 +209,12 @@ Singleton {
     Connections {
         target: WeatherConfig
         function onAutoLocationChanged() {
+            if (root._suppressConfigRefresh) return;
             if (WeatherConfig.autoLocation) root.detectLocation();
             else root.refresh();
         }
-        function onLatitudeChanged() { root.refresh(); }
-        function onLongitudeChanged() { root.refresh(); }
+        function onLatitudeChanged() { if (!root._suppressConfigRefresh) root.refresh(); }
+        function onLongitudeChanged() { if (!root._suppressConfigRefresh) root.refresh(); }
         function onTempUnitChanged() { root.refresh(); }
         function onWindUnitChanged() { root.refresh(); }
     }
@@ -229,7 +242,9 @@ Singleton {
     function refresh() {
         if (!root.enabled) return;
 
-        if (WeatherConfig.autoLocation && (!root.latitude || !root.longitude)) {
+        var hasCoords = (root.latitude !== undefined && root.latitude !== null && !isNaN(root.latitude))
+                     && (root.longitude !== undefined && root.longitude !== null && !isNaN(root.longitude));
+        if (WeatherConfig.autoLocation && !hasCoords) {
             root.detectLocation();
             return;
         }
@@ -239,26 +254,38 @@ Singleton {
 
     // Geolocalización Automática por IP
     function detectLocation(callback) {
+        if (!root.enabled) {
+            if (typeof callback === "function") callback(false, null);
+            return;
+        }
         root.isLoading = true;
         root.statusMsg = I18n.t("weather.status.detecting_ip", "Detecting location via IP...");
 
         var xhr = new XMLHttpRequest();
-        xhr.open("GET", "http://ip-api.com/json/?fields=status,country,countryCode,city,lat,lon,timezone");
+        root._trackXhr(xhr);
+        xhr.open("GET", "https://ipwho.is/");
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            root._untrackXhr(xhr);
+            if (root._destroyed) return;
             if (xhr.status === 200) {
                 try {
                     var data = JSON.parse(xhr.responseText);
-                    if (data.status === "success") {
-                        WeatherConfig.cityName = data.city || I18n.t("weather.status.current_location", "Current location");
-                        WeatherConfig.countryCode = data.countryCode || "";
-                        WeatherConfig.latitude = data.lat;
-                        WeatherConfig.longitude = data.lon;
+                    if (data && data.success === true && typeof data.latitude === "number" && typeof data.longitude === "number") {
+                        root._suppressConfigRefresh = true;
+                        try {
+                            WeatherConfig.cityName = data.city || I18n.t("weather.status.current_location", "Current location");
+                            WeatherConfig.countryCode = data.country_code || "";
+                            WeatherConfig.latitude = data.latitude;
+                            WeatherConfig.longitude = data.longitude;
+                        } finally {
+                            root._suppressConfigRefresh = false;
+                        }
                         root.cityName = WeatherConfig.cityName;
                         root.countryCode = WeatherConfig.countryCode;
-                        root.latitude = data.lat;
-                        root.longitude = data.lon;
-                        root._fetchWeather(data.lat, data.lon);
+                        root.latitude = data.latitude;
+                        root.longitude = data.longitude;
+                        root._fetchWeather(data.latitude, data.longitude);
                         if (typeof callback === "function") callback(true, data);
                         return;
                     }
@@ -285,9 +312,12 @@ Singleton {
                   "&count=6&language=" + (I18n.currentLanguage ? I18n.currentLanguage.split('_')[0] : "en") + "&format=json";
 
         var xhr = new XMLHttpRequest();
+        root._trackXhr(xhr);
         xhr.open("GET", url);
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            root._untrackXhr(xhr);
+            if (root._destroyed) return;
             if (xhr.status === 200) {
                 try {
                     var data = JSON.parse(xhr.responseText);
@@ -304,11 +334,16 @@ Singleton {
 
     // Establecer Ciudad Manualmente
     function setCity(name, country, lat, lon) {
-        WeatherConfig.autoLocation = false;
-        WeatherConfig.cityName = name;
-        WeatherConfig.countryCode = country;
-        WeatherConfig.latitude = lat;
-        WeatherConfig.longitude = lon;
+        root._suppressConfigRefresh = true;
+        try {
+            WeatherConfig.autoLocation = false;
+            WeatherConfig.cityName = name;
+            WeatherConfig.countryCode = country;
+            WeatherConfig.latitude = lat;
+            WeatherConfig.longitude = lon;
+        } finally {
+            root._suppressConfigRefresh = false;
+        }
         root.cityName = name;
         root.countryCode = country;
         root.latitude = lat;
@@ -318,6 +353,7 @@ Singleton {
 
     // Consulta Privada a Open-Meteo
     function _fetchWeather(lat, lon) {
+        if (root._destroyed) return;
         root.isLoading = true;
         root.statusMsg = I18n.t("weather.status.fetching", "Updating forecast...");
 
@@ -337,9 +373,12 @@ Singleton {
                   tempUnitParam + windUnitParam;
 
         var xhr = new XMLHttpRequest();
+        root._trackXhr(xhr);
         xhr.open("GET", url);
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== XMLHttpRequest.DONE) return;
+            root._untrackXhr(xhr);
+            if (root._destroyed) return;
             root.isLoading = false;
 
             if (xhr.status === 200) {
@@ -376,11 +415,11 @@ Singleton {
         root.weatherCode = cur.weather_code;
         root.isDay = cur.is_day === 1;
 
-        if (daily && daily.temperature_2m_min && daily.temperature_2m_min.length > 0) {
+        if (daily && Array.isArray(daily.temperature_2m_min) && daily.temperature_2m_min.length > 0) {
             root.tempMin = daily.temperature_2m_min[0];
-            root.tempMax = daily.temperature_2m_max[0];
-            root.precipProb = daily.precipitation_probability_max[0] || 0;
-            root.uvIndex = daily.uv_index_max[0] || 0;
+            root.tempMax = (Array.isArray(daily.temperature_2m_max) && daily.temperature_2m_max.length > 0) ? daily.temperature_2m_max[0] : daily.temperature_2m_min[0];
+            root.precipProb = (Array.isArray(daily.precipitation_probability_max) && daily.precipitation_probability_max.length > 0) ? (daily.precipitation_probability_max[0] || 0) : 0;
+            root.uvIndex = (Array.isArray(daily.uv_index_max) && daily.uv_index_max.length > 0) ? (daily.uv_index_max[0] || 0) : 0;
         }
 
         var mapped = root.mapWmo(root.weatherCode, root.isDay);
@@ -407,17 +446,19 @@ Singleton {
                 }
             }
             for (var h = startIdx; h < Math.min(startIdx + 16, hourly.time.length); h++) {
-                var tStr = hourly.time[h].substring(11, 16);
-                var hCode = hourly.weather_code[h];
-                var hDay = hourly.is_day ? (hourly.is_day[h] === 1) : true;
+                var tStr = (hourly.time[h] || "").substring(11, 16);
+                var hCode = (Array.isArray(hourly.weather_code) && h < hourly.weather_code.length) ? hourly.weather_code[h] : 0;
+                var hDay = (Array.isArray(hourly.is_day) && h < hourly.is_day.length) ? (hourly.is_day[h] === 1) : true;
+                var hTemp = (Array.isArray(hourly.temperature_2m) && h < hourly.temperature_2m.length) ? hourly.temperature_2m[h] : 0;
+                var hPop = (Array.isArray(hourly.precipitation_probability) && h < hourly.precipitation_probability.length) ? (hourly.precipitation_probability[h] || 0) : 0;
                 var hMap = root.mapWmo(hCode, hDay);
                 hList.push({
                     time: (h === startIdx) ? I18n.t("common.calendar.now", "Now") : tStr,
-                    temp: Math.round(hourly.temperature_2m[h]),
+                    temp: Math.round(hTemp),
                     code: hCode,
                     isDay: hDay,
                     icon: hMap.icon,
-                    pop: hourly.precipitation_probability ? hourly.precipitation_probability[h] : 0
+                    pop: hPop
                 });
             }
         }
@@ -430,17 +471,21 @@ Singleton {
         if (daily && daily.time) {
             for (var j = 0; j < daily.time.length; j++) {
                 var dateObj = new Date(daily.time[j] + "T12:00:00");
-                var dayLabel = (j === 0) ? I18n.t("common.calendar.today", "Today") : dayNames[dateObj.getDay()];
-                var dCode = daily.weather_code[j];
+                var dayIdx = dateObj.getDay();
+                var dayLabel = (j === 0) ? I18n.t("common.calendar.today", "Today") : (dayNames[dayIdx] || "");
+                var dCode = (Array.isArray(daily.weather_code) && j < daily.weather_code.length) ? daily.weather_code[j] : 0;
+                var dMin = (Array.isArray(daily.temperature_2m_min) && j < daily.temperature_2m_min.length) ? daily.temperature_2m_min[j] : 0;
+                var dMax = (Array.isArray(daily.temperature_2m_max) && j < daily.temperature_2m_max.length) ? daily.temperature_2m_max[j] : 0;
+                var dPop = (Array.isArray(daily.precipitation_probability_max) && j < daily.precipitation_probability_max.length) ? (daily.precipitation_probability_max[j] || 0) : 0;
                 var dMap = root.mapWmo(dCode, true);
                 dList.push({
                     day: dayLabel,
-                    min: Math.round(daily.temperature_2m_min[j]),
-                    max: Math.round(daily.temperature_2m_max[j]),
+                    min: Math.round(dMin),
+                    max: Math.round(dMax),
                     code: dCode,
                     icon: dMap.icon,
                     desc: dMap.desc,
-                    pop: daily.precipitation_probability_max[j] || 0
+                    pop: dPop
                 });
             }
         }
@@ -453,5 +498,14 @@ Singleton {
         } else {
             refresh();
         }
+    }
+
+    Component.onDestruction: {
+        root._destroyed = true;
+        refreshTimer.stop();
+        for (var i = 0; i < root._activeXhrs.length; i++) {
+            try { root._activeXhrs[i].abort(); } catch (e) {}
+        }
+        root._activeXhrs = [];
     }
 }
