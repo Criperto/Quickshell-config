@@ -358,15 +358,9 @@ Item {
             "  qs -c CripertoShell ipc call shell pinDockApp \"$B_APP\" >/dev/null 2>&1 || true; " +
             "fi; " +
             "if [ \"$APPLY_TERM\" = \"1\" ]; then " +
-            "  HYPR=\"$CFG/hypr\"; LOCAL=\"$HYPR/local\"; mkdir -p \"$LOCAL\"; " +
-            "  ENV_BASE=\"$HYPR/defaults/env.lua\"; ENV_LOCAL=\"$LOCAL/env.local.lua\"; " +
-            "  if [ -f \"$ENV_LOCAL\" ] || [ -f \"$ENV_BASE\" ]; then " +
-            "    [ -f \"$ENV_LOCAL\" ] || printf '%s\\n' '-- Overrides locales de entorno (CripertoShell)' > \"$ENV_LOCAL\"; " +
-            "    if grep -q '^[[:space:]]*hl\\.env(\"TERMINAL\"' \"$ENV_LOCAL\"; then " +
-            "      awk -v tb=\"$T_BIN\" '{ if ($0 ~ /^[[:space:]]*hl\\.env\\(\"TERMINAL\",/) { sub(/\"[^\"]*\"\\)/, \"\\\"\" tb \"\\\")\") } print }' \"$ENV_LOCAL\" > \"$ENV_LOCAL.tmp.$$\" && mv \"$ENV_LOCAL.tmp.$$\" \"$ENV_LOCAL\"; " +
-            "    else " +
-            "      printf 'hl.env(\"TERMINAL\", \"%s\")\\n' \"$T_BIN\" >> \"$ENV_LOCAL\"; " +
-            "    fi; " +
+            "  QS_HELPER=\"$CFG/quickshell/CripertoShell/bin/qs-helper\"; " +
+            "  if [ -x \"$QS_HELPER\" ]; then " +
+            "    \"$QS_HELPER\" hypr-config patch --file env --json \"{\\\"TERMINAL\\\":\\\"$T_BIN\\\"}\" >/dev/null 2>&1 || true; " +
             "  fi; " +
             "  set_kb_shortcut \"config.shortcuts.terminal\" \"$T_BIN\"; " +
             "  for XTF in \"$CFG/xdg-terminals.list\" \"$CFG/hyprland-xdg-terminals.list\"; do " +

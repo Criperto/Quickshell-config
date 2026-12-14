@@ -22,33 +22,23 @@ HAS_ENV_LUA=0
 T=$(_esc_sed "$THEME")
 S=$(_esc_sed "$SIZE")
 
-_upsert_hypr_env() {
-    local file="$1"
-    local key="$2"
-    local val="$3"
-    local tmp="${file}.tmp.$$"
-    awk -v k="$key" -v v="$val" '
-        BEGIN { done = 0 }
-        !done && $0 ~ "^[[:space:]]*hl\\.env\\(\"" k "\"[[:space:]]*," {
-            printf "hl.env(\"%s\", \"%s\")\n", k, v
-            done = 1
-            next
-        }
-        { print }
-        END {
-            if (!done) printf "hl.env(\"%s\", \"%s\")\n", k, v
-        }
-    ' "$file" > "$tmp" && mv -f "$tmp" "$file"
-}
+QS_HELPER="$SCRIPT_DIR/../../bin/qs-helper"
+if [ ! -x "$QS_HELPER" ] && command -v qs-helper >/dev/null 2>&1; then
+    QS_HELPER="$(command -v qs-helper)"
+fi
 
 if [ -f "$ENVFILE" ] || [ -f "$ENV_BASE" ]; then
     HAS_ENV_LUA=1
-    mkdir -p "$HYPR_DIR/local"
-    [ -f "$ENVFILE" ] || printf '%s\n' '-- Overrides locales de entorno (CripertoShell)' > "$ENVFILE"
-    _upsert_hypr_env "$ENVFILE" "XCURSOR_THEME" "$THEME"
-    _upsert_hypr_env "$ENVFILE" "XCURSOR_SIZE" "$SIZE"
-    _upsert_hypr_env "$ENVFILE" "HYPRCURSOR_THEME" "$THEME"
-    _upsert_hypr_env "$ENVFILE" "HYPRCURSOR_SIZE" "$SIZE"
+    if [ -x "$QS_HELPER" ]; then
+        PATCH_JSON=$(printf '{"XCURSOR_THEME":"%s","XCURSOR_SIZE":"%s","HYPRCURSOR_THEME":"%s","HYPRCURSOR_SIZE":"%s"}' \
+            "$(printf '%s' "$THEME" | sed 's/\\/\\\\/g; s/"/\\"/g')" \
+            "$(printf '%s' "$SIZE" | sed 's/\\/\\\\/g; s/"/\\"/g')" \
+            "$(printf '%s' "$THEME" | sed 's/\\/\\\\/g; s/"/\\"/g')" \
+            "$(printf '%s' "$SIZE" | sed 's/\\/\\\\/g; s/"/\\"/g')")
+        "$QS_HELPER" hypr-config patch --file env --json "$PATCH_JSON" >/dev/null
+    else
+        echo "WARN: qs-helper no encontrado; omitiendo actualización de $ENVFILE" >&2
+    fi
 else
     echo "INFO: $ENVFILE no existe; aplicando cursor_fallback universal XDG/GTK" >&2
 fi
@@ -85,7 +75,7 @@ fi
 # Sesión Hyprland viva (si está corriendo)
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
     hyprctl setcursor "$THEME" "$SIZE" 2>/dev/null || true
-    [ "$HAS_ENV_LUA" -eq 1 ] && hyprctl reload 2>/dev/null || true
+    [ "$HAS_ENV_LUA" -eq 1 ] && hyprctl reload config-only 2>/dev/null || true
 fi
 
 # Propagar variables de cursor a systemd user si UWSM está activo

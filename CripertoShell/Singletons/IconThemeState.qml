@@ -64,8 +64,10 @@ Singleton {
     readonly property string resolveIconScript: shellRoot + "/scripts/runtime/resolve-icons.sh"
     readonly property string applyIconScript:   shellRoot + "/scripts/settings/apply-icon-theme.sh"
     readonly property string applyCursorScript: shellRoot + "/scripts/settings/apply-cursor-theme.sh"
-    readonly property string envLuaPath: (Quickshell.env("HOME") ?? "") + "/.config/hypr/defaults/env.lua"
-    readonly property string envLocalLuaPath: (Quickshell.env("HOME") ?? "") + "/.config/hypr/local/env.local.lua"
+    readonly property string xdgConfigHome:
+        Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") ?? "") + "/.config")
+    readonly property string envLuaPath: xdgConfigHome + "/hypr/defaults/env.lua"
+    readonly property string envLocalLuaPath: xdgConfigHome + "/hypr/local/env.local.lua"
 
     ConfigBinder { target: root; configName: "icontheme" }
 

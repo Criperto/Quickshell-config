@@ -769,21 +769,22 @@ Singleton {
                 return ;
 
             root._lastAppliedStyle = s;
-            themeStyleProc.command = ["/bin/sh", "-c",
-                "s=\"$1\"; " +
-                "hyprctl eval \"hl.animation({ leaf = \\\"workspaces\\\", enabled = true, speed = 7, bezier = \\\"menu_decel\\\", style = \\\"$s\\\" })\" >/dev/null 2>&1 || true; " +
-                "h=\"${XDG_CONFIG_HOME:-$HOME/.config}/hypr\"; " +
-                "p=\"$h/local/theme.local.lua\"; " +
-                "mkdir -p \"$h/local\"; " +
-                "if [ ! -f \"$p\" ]; then " +
-                "  printf '%s\\n' '-- Overrides locales (editado por CripertoShell)' > \"$p\"; " +
-                "fi; " +
-                "if [ -f \"$p\" ]; then " +
-                "  line=\"hl.animation({ leaf = \\\"workspaces\\\", enabled = true, speed = 7, bezier = \\\"menu_decel\\\", style = \\\"$s\\\" })\"; " +
-                "  tmp=\"${p}.tmp.$$\"; " +
-                "  awk -v nl=\"$line\" '/hl\\.animation\\(\\{[ \\t]*leaf[ \\t]*=[ \\t]*\"workspaces\"/ && !done { print nl; done = 1; next } { print } END { if (!done) { print \"\"; print nl } }' \"$p\" > \"$tmp\" && mv -f \"$tmp\" \"$p\"; " +
-                "fi",
-                "sh", s
+            var patchJson = JSON.stringify({
+                __animations: {
+                    workspaces: {
+                        enabled: true,
+                        speed: 7,
+                        bezier: "menu_decel",
+                        style: s
+                    }
+                }
+            });
+            Quickshell.execDetached(["hyprctl", "eval", "hl.animation({ leaf = \"workspaces\", enabled = true, speed = 7, bezier = \"menu_decel\", style = " + JSON.stringify(s) + " })"]);
+            themeStyleProc.command = [
+                Quickshell.shellDir + "/bin/qs-helper",
+                "hypr-config", "patch",
+                "--file", "theme",
+                "--json", patchJson
             ];
             themeStyleProc.running = true;
         }

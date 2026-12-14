@@ -4,6 +4,7 @@ mod custom_launcher;
 mod desktop;
 mod doctor;
 mod file_picker;
+mod hypr_config;
 mod icons;
 mod pkg_catalog;
 mod share_picker;
@@ -26,6 +27,7 @@ fn main() {
         "desktop" => desktop::run(&args[2..]),
         "doctor" => doctor::run(&args[2..]),
         "file-picker" | "portal-filepicker" => file_picker::run(&args[2..]),
+        "hypr-config" => hypr_config::run(&args[2..]),
         "icons" => icons::run(&args[2..]),
         "pkg-catalog" => pkg_catalog::run(&args[2..]),
         "cursors" => cursors::run(&args[2..]),
@@ -46,6 +48,7 @@ fn main() {
             println!("  desktop         Escanear y parsear archivos .desktop (XDG)");
             println!("  doctor          Verificar dependencias, recursos, terminal y gestor de paquetes");
             println!("  file-picker     Abrir selector de archivos vía XDG Desktop Portal");
+            println!("  hypr-config     Leer, parchar y compactar overrides Lua de Hyprland");
             println!("  icons           Indexar temas de iconos del sistema");
             println!("  pkg-catalog     Consultar catálogo AppStream/pacman/AUR e iconos");
             println!("  cursors         Extraer vistas previas de cursores X11");

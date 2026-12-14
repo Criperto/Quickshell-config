@@ -328,13 +328,20 @@ Singleton {
         return "hl.monitor({ " + parts.join(", ") + " })";
     }
 
-    // Aplica un monitor (entry del modelo) via hyprctl eval (compatible con Hyprland Lua).
-    function applyMonitor(m) {
+    property bool _destroyed: false
+
+    function _buildMonitorCmds(m) {
         var cmds = [];
         var luaCall = _monitorToLuaCall(m);
         cmds.push("hyprctl eval " + _q(luaCall));
         var dpmsState = m.dpms ? "on" : "off";
         cmds.push("hyprctl eval " + _q("hl.dispatch(hl.dsp.dpms({ state = '" + dpmsState + "', monitor = '" + m.name + "' }))"));
+        return cmds;
+    }
+
+    // Aplica un monitor (entry del modelo) via hyprctl eval (compatible con Hyprland Lua).
+    function applyMonitor(m) {
+        var cmds = _buildMonitorCmds(m);
         applyKeywordProc.command = ["/bin/sh", "-c", cmds.join(" && ")];
         applyKeywordProc.running = true;
     }
@@ -576,7 +583,14 @@ Singleton {
     }
 
     function applyAll() {
-        for (var i = 0; i < root.monitors.length; i++) applyMonitor(root.monitors[i])
+        var cmds = [];
+        for (var i = 0; i < root.monitors.length; i++) {
+            cmds = cmds.concat(_buildMonitorCmds(root.monitors[i]));
+        }
+        if (cmds.length > 0) {
+            applyKeywordProc.command = ["/bin/sh", "-c", cmds.join(" && ")];
+            applyKeywordProc.running = true;
+        }
         applySunsetLive();
     }
 
@@ -1063,10 +1077,6 @@ Singleton {
         refresh(true);
     }
 
-    property string _pendingMonitorsJson: ""
-    property string _pendingMonitorsLua: ""
-    property string _pendingWorkspacesLua: ""
-
     Process {
         id: listProc
 
@@ -1075,6 +1085,7 @@ Singleton {
         command: ["/bin/sh", "-c", "hyprctl monitors all -j"]
         running: false
         onRunningChanged: {
+            if (root._destroyed) return;
             if (!running && buf !== "") {
                 var rawJson = buf;
                 buf = "";
@@ -1084,137 +1095,16 @@ Singleton {
                     return;
                 }
                 root._forceRefreshPending = false;
-                root._pendingMonitorsJson = rawJson;
-                mirrorReadProc.buf = "";
-                mirrorReadProc.running = false;
-                mirrorReadProc.running = true;
-            }
-        }
+                Quickshell.execDetached(["mkdir", "-p", root.hyprLocalDir, root.profilesDir]);
 
-        stdout: SplitParser {
-            onRead: (line) => {
-                return listProc.buf += line;
-            }
-        }
+                var monsLua = monitorsLuaFile.text() || monitorsDefaultFile.text() || "";
+                var wsLua = workspacesLuaFile.text() || workspacesDefaultFile.text() || "";
+                var pText = profilesFile.text() || "";
+                var sText = sunsetConfFile.text() || "";
 
-    }
-
-    // Lee monitors.local.lua actual para preservar bloques guardados e importar overrides.
-    Process {
-        id: mirrorReadProc
-
-        property string buf: ""
-
-        command: [
-            "/bin/sh",
-            "-c",
-            "cat \"$1\" 2>/dev/null || cat \"$2\" 2>/dev/null || true",
-            "sh",
-            root.monitorsLuaPath,
-            root.hyprDir + "/defaults/monitors.lua"
-        ]
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                root._pendingMonitorsLua = buf;
-                buf = "";
-                wsReadProc.buf = "";
-                wsReadProc.running = false;
-                wsReadProc.running = true;
-            }
-        }
-
-        stdout: SplitParser {
-            onRead: (line) => {
-                return mirrorReadProc.buf += line + "\n";
-            }
-        }
-
-    }
-
-    Process {
-        id: wsReadProc
-
-        property string buf: ""
-
-        command: [
-            "/bin/sh",
-            "-c",
-            "cat \"$1\" 2>/dev/null || cat \"$2\" 2>/dev/null || true",
-            "sh",
-            root.workspacesLuaPath,
-            root.hyprDir + "/defaults/workspaces.lua"
-        ]
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                root._pendingWorkspacesLua = buf;
-                buf = "";
-                profilesReadProc.buf = "";
-                profilesReadProc.running = false;
-                profilesReadProc.running = true;
-            }
-        }
-
-        stdout: SplitParser {
-            onRead: (line) => {
-                return wsReadProc.buf += line + "\n";
-            }
-        }
-
-    }
-
-    Process {
-        id: profilesReadProc
-
-        property string buf: ""
-
-        command: [
-            "/bin/sh",
-            "-c",
-            "mkdir -p \"$2\" \"$3\" 2>/dev/null || true; cat \"$1\" 2>/dev/null || true",
-            "sh",
-            root.profilesJsonPath,
-            root.hyprLocalDir,
-            root.profilesDir
-        ]
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                var pText = buf;
-                buf = "";
                 root._profilesJsonDisk = pText;
-                root._reconcileLoadedData(
-                    root._pendingMonitorsJson,
-                    root._pendingMonitorsLua,
-                    root._pendingWorkspacesLua,
-                    pText
-                );
-                sunsetReadProc.buf = "";
-                sunsetReadProc.running = false;
-                sunsetReadProc.running = true;
-            }
-        }
-
-        stdout: SplitParser {
-            onRead: (line) => {
-                return profilesReadProc.buf += line + "\n";
-            }
-        }
-
-    }
-
-    Process {
-        id: sunsetReadProc
-
-        property string buf: ""
-
-        command: ["/bin/sh", "-c", "cat \"$1\" 2>/dev/null || true", "sh", root.sunsetConfPath]
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                root._parseSunsetConf(buf);
-                buf = "";
+                root._reconcileLoadedData(rawJson, monsLua, wsLua, pText);
+                root._parseSunsetConf(sText);
                 if (root._wasAutogenerated) {
                     root._wasAutogenerated = false;
                     root.reload();
@@ -1225,7 +1115,7 @@ Singleton {
 
         stdout: SplitParser {
             onRead: (line) => {
-                return sunsetReadProc.buf += line + "\n";
+                return listProc.buf += line;
             }
         }
 
@@ -1325,12 +1215,27 @@ Singleton {
 
     // FileViews para leer/escribir los .lua, profiles.json e hyprsunset.conf
     FileView {
+        id: monitorsDefaultFile
+        path: root.hyprDir + "/defaults/monitors.lua"
+        preload: true
+        printErrors: false
+    }
+
+    FileView {
+        id: workspacesDefaultFile
+        path: root.hyprDir + "/defaults/workspaces.lua"
+        preload: true
+        printErrors: false
+    }
+
+    FileView {
         id: monitorsLuaFile
 
         path: root.monitorsLuaPath
         preload: true
         printErrors: false
         watchChanges: true
+        atomicWrites: true
         onFileChanged: {
             monitorsLuaFile.reload();
             if (Date.now() > root._internalWriteUntil)
@@ -1346,6 +1251,7 @@ Singleton {
         preload: true
         printErrors: false
         watchChanges: true
+        atomicWrites: true
         onFileChanged: {
             workspacesLuaFile.reload();
             if (Date.now() > root._internalWriteUntil)
@@ -1361,6 +1267,7 @@ Singleton {
         preload: true
         printErrors: false
         watchChanges: false
+        atomicWrites: true
     }
 
     FileView {
@@ -1369,18 +1276,16 @@ Singleton {
         path: root.sunsetConfPath
         preload: true
         printErrors: false
+        atomicWrites: true
     }
 
     Component.onDestruction: {
+        root._destroyed = true;
         autoRefreshDebounce.stop();
         checkLuaDebounceTimer.stop();
         sunsetLiveThrottleTimer.stop();
         sunsetTransitionTimer.stop();
         if (listProc.running)          listProc.running          = false;
-        if (mirrorReadProc.running)    mirrorReadProc.running    = false;
-        if (wsReadProc.running)        wsReadProc.running        = false;
-        if (profilesReadProc.running)  profilesReadProc.running  = false;
-        if (sunsetReadProc.running)    sunsetReadProc.running    = false;
         if (applyKeywordProc.running)  applyKeywordProc.running  = false;
         if (reloadProc.running)        reloadProc.running        = false;
         if (sunsetIpcProc.running)     sunsetIpcProc.running     = false;

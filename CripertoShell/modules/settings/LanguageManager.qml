@@ -385,23 +385,18 @@ Item {
     }
 
     function applyKbdLayouts(layouts, variants, model) {
-        var newLayoutsStr = layouts.join(",")
-        var newVariantsStr = variants.slice(0, layouts.length).join(",")
-        var newModelStr = model || ""
-        var hyprDir = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hypr"
-        var localDir = hyprDir + "/local"
-        var targetInput = localDir + "/input.local.lua"
-        var origLocal = inputLocalLuaFile.text() || ""
-        var nextContent = origLocal.trim() !== ""
-            ? origLocal
-            : "-- Overrides locales (editado por CripertoShell)\nhl.config({\n    input = {\n    },\n})\n"
-        nextContent = HyprlandConfig._writeLuaField(nextContent, ["hl.config", "input"], "kb_layout", JSON.stringify(newLayoutsStr))
-        nextContent = HyprlandConfig._writeLuaField(nextContent, ["hl.config", "input"], "kb_variant", JSON.stringify(newVariantsStr))
-        nextContent = HyprlandConfig._writeLuaField(nextContent, ["hl.config", "input"], "kb_model", JSON.stringify(newModelStr))
+        var patch = {
+            input: {
+                kb_layout: layouts.join(","),
+                kb_variant: variants.slice(0, layouts.length).join(","),
+                kb_model: model || ""
+            }
+        }
         kbdLayoutApplyProcess.command = [
-            "sh", "-c",
-            "mkdir -p \"$1\" && tmp=\"${2}.tmp.$$\" && printf '%s' \"$3\" > \"$tmp\" && mv -f \"$tmp\" \"$2\"",
-            "_", localDir, targetInput, nextContent
+            Quickshell.shellDir + "/bin/qs-helper",
+            "hypr-config", "patch",
+            "--file", "input",
+            "--json", JSON.stringify(patch)
         ]
         kbdLayoutApplyProcess.running = true
     }
