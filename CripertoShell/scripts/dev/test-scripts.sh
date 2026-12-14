@@ -149,6 +149,39 @@ wait "$p1" "$p2"
 assert_contains "$AUDIT_FILE" 'App: obs\studio | Dispositivo: Mic' "privacy_audit_logger preserves backslash app name"
 assert_contains "$AUDIT_FILE" 'App: firefox | Dispositivo: Cam' "privacy_audit_logger concurrent write intact"
 
+echo "=== 6. SpringAnimation stability check (Qt6 Euler divergence guard) ==="
+if python3 -B - "$SHELL_DIR" << 'PYEOF'
+import os, re, sys
+root = sys.argv[1]
+bad = []
+pat = re.compile(r'SpringAnimation\s*\{([^}]*)\}', re.S)
+for dirpath, _, files in os.walk(root):
+    for fn in files:
+        if not fn.endswith(".qml"):
+            continue
+        p = os.path.join(dirpath, fn)
+        txt = open(p, encoding="utf-8", errors="ignore").read()
+        for m in pat.finditer(txt):
+            body = m.group(1)
+            mm = re.search(r'\bmass\s*:\s*([0-9.]+)', body)
+            dm = re.search(r'\bdamping\s*:\s*([0-9.]+)', body)
+            if mm and dm:
+                mass = float(mm.group(1))
+                damping = float(dm.group(1))
+                if mass <= 0.55 and damping >= 0.75:
+                    bad.append(f"{os.path.relpath(p, root)}: mass={mass}, damping={damping}")
+if bad:
+    print("\n".join(bad), file=sys.stderr)
+    sys.exit(1)
+PYEOF
+then
+    PASS=$((PASS + 1))
+    printf '  ✓ [PASS] No divergent SpringAnimation (mass<=0.55 & damping>=0.75)\n'
+else
+    FAIL=$((FAIL + 1))
+    printf '  ✗ [FAIL] Found divergent SpringAnimation parameters\n' >&2
+fi
+
 echo "------------------------------------------------------------"
 echo "test-scripts.sh: $PASS passed, $FAIL failed"
 echo "------------------------------------------------------------"

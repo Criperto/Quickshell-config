@@ -34,7 +34,7 @@ Para guías detalladas, arquitectura y tablas de parámetros completas, consulta
    ```
 4. **Rutas Portables:** Prohibido hardcodear `/home/user/`. Usar `Quickshell.shellDir` o rutas relativas.
 5. **Animaciones Fluidas y Seguras:**
-   - **Spring vs Number:** Usar `SpringAnimation` para geometrías dinámicas e interactivas (`x`, `y`, `width`, `height`, `radius` en cápsulas, launchers, popups). Usar parámetros críticos (`spring: 8.0-8.5`, `damping: 0.88-0.90`, `mass: 0.45-0.50`, `epsilon: 0.25-0.35`) para asentamiento ultra fluido sin rebote ni oscilaciones.
+   - **Spring vs Number:** Usar `SpringAnimation` para geometrías dinámicas e interactivas (`x`, `y`, `width`, `height`, `radius` en cápsulas, launchers, popups). En Qt Quick `SpringAnimation`, usar parámetros estables con `mass: 1.0` (`spring: 10.0`, `damping: 0.65`, `mass: 1.00`, `epsilon: 0.25-0.50`, o `epsilon: 0.005` en `scale`). **NUNCA** combinar `mass <= 0.5` con `damping >= 0.80` (diverge exponencialmente en el integrador Euler de Qt Quick).
    - Usar `NumberAnimation` determinístico para `opacity`, tiempos fijos y Marquees continuos. **NUNCA** usar `SpringAnimation` sobre `opacity` (evita overshoot fuera de `[0, 1]`).
    - **Prohibidos animadores de render-thread:** Nunca usar `RotationAnimator`, `OpacityAnimator` ni `ScaleAnimator` en bucles; causan 100% de uso de CPU y coil whine en Wayland/layer-shell.
    - **Gatear con Gamemode:** Todo `Behavior` o animación debe estar condicionado a `Theme.animationsEnabled && !GamemodeService.gamemodeActive`.

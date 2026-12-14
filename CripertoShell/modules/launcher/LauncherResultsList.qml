@@ -193,9 +193,9 @@ ListView {
     Behavior on contentY {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root._modelResetting && !root._isWrapJump
         SpringAnimation {
-            spring: root._rapidScrolling ? 16.0 : 8.5
-            damping: 0.90
-            mass: 0.45
+            spring: root._rapidScrolling ? 16.0 : 10.0
+            damping: root._rapidScrolling ? 0.85 : 0.65
+            mass: 1.00
             epsilon: 0.25
         }
     }

@@ -395,11 +395,11 @@ WidgetWrapper {
                     }
                     Behavior on x {
                         enabled: !swipeDrag.active && LockEnv.animationsAllowed
-                        SpringAnimation { spring: 8.2; damping: 0.88; mass: 0.45; epsilon: 0.3 }
+                        SpringAnimation { spring: 8.2; damping: 0.65; mass: 1.00; epsilon: 0.3 }
                     }
                     Behavior on y {
                         enabled: !swipeDrag.active && LockEnv.animationsAllowed
-                        SpringAnimation { spring: 8.2; damping: 0.88; mass: 0.45; epsilon: 0.3 }
+                        SpringAnimation { spring: 8.2; damping: 0.65; mass: 1.00; epsilon: 0.3 }
                     }
 
                     function triggerCardDismiss() {

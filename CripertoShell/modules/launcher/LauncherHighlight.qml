@@ -32,9 +32,9 @@ Rectangle {
     readonly property real maxAnimatedDist: defaultRowHeight * 8
     readonly property bool isInstantJump: !_modeTransitioning && (_lastJumpDist > maxAnimatedDist || Boolean(listView && listView._isWrapJump))
     readonly property real _jumpSpring: _modeTransitioning
-        ? 8.5
-        : (8.5 + Math.min(1.0, (_lastJumpDist || 0) / 320) * 1.5)
-    readonly property real _jumpDamping: 0.90
+        ? 10.0
+        : (10.0 + Math.min(1.0, (_lastJumpDist || 0) / 320) * 1.5)
+    readonly property real _jumpDamping: 0.65
     readonly property bool isAtBottom: Boolean(listView && listView.count > 0 && curIdx >= 0 && (targetY + targetH >= Math.floor(containerHeight - 4)))
     readonly property real targetBottomRadius: (!gridMode && isAtBottom && baseRadius < expandedRadius)
         ? expandedRadius
@@ -118,9 +118,9 @@ Rectangle {
     Behavior on x {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 8.5
-            damping: 0.90
-            mass: 0.45
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
             epsilon: 0.25
         }
     }
@@ -129,43 +129,43 @@ Rectangle {
         SpringAnimation {
             spring: root._jumpSpring
             damping: root._jumpDamping
-            mass: 0.45
+            mass: 1.00
             epsilon: 0.25
         }
     }
     Behavior on height {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 8.5
-            damping: 0.90
-            mass: 0.45
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
             epsilon: 0.25
         }
     }
     Behavior on width {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 8.5
-            damping: 0.90
-            mass: 0.45
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
             epsilon: 0.25
         }
     }
     Behavior on currentBaseRadius {
         enabled: root._radiusAnimEnabled
         SpringAnimation {
-            spring: 8.5
-            damping: 0.90
-            mass: 0.45
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
             epsilon: 0.25
         }
     }
     Behavior on currentBottomRadius {
         enabled: root._radiusAnimEnabled
         SpringAnimation {
-            spring: 8.5
-            damping: 0.90
-            mass: 0.45
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
             epsilon: 0.25
         }
     }

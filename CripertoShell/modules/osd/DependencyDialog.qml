@@ -148,7 +148,7 @@ Scope {
 
                     Behavior on y {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        SpringAnimation { spring: 8.5; damping: 0.90; mass: 0.45; epsilon: 0.30 }
+                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.00; epsilon: 0.30 }
                     }
 
                     layer.enabled: win.visible && !GamemodeService.gamemodeActive

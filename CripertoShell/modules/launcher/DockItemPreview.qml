@@ -857,18 +857,18 @@ Scope {
                 Behavior on contentX {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 6.5
-                        damping: 0.85
-                        mass: 0.45
+                        spring: 10.0
+                        damping: 0.65
+                        mass: 1.00
                         epsilon: 0.25
                     }
                 }
                 Behavior on contentY {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 6.5
-                        damping: 0.85
-                        mass: 0.45
+                        spring: 10.0
+                        damping: 0.65
+                        mass: 1.00
                         epsilon: 0.25
                     }
                 }

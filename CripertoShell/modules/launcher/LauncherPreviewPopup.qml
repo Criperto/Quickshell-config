@@ -111,40 +111,40 @@ Rectangle {
     Behavior on x {
         enabled: root.visible && root._animEnabled
         SpringAnimation {
-            spring: 8.5
-            damping: 0.90
-            mass: 0.45
-            epsilon: 0.25
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
+            epsilon: 0.50
         }
     }
 
     Behavior on y {
         enabled: root.visible && root._animEnabled
         SpringAnimation {
-            spring: 8.5
-            damping: 0.90
-            mass: 0.45
-            epsilon: 0.25
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
+            epsilon: 0.50
         }
     }
 
     Behavior on width {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 8.5
-            damping: 0.90
-            mass: 0.45
-            epsilon: 0.25
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
+            epsilon: 0.50
         }
     }
 
     Behavior on height {
         enabled: root._animEnabled
         SpringAnimation {
-            spring: 8.5
-            damping: 0.90
-            mass: 0.45
-            epsilon: 0.25
+            spring: 10.0
+            damping: 0.65
+            mass: 1.00
+            epsilon: 0.50
         }
     }
 
