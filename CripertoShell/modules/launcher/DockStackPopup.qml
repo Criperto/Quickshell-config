@@ -1,5 +1,7 @@
 import CripertoShell 1.0
 import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -42,10 +44,11 @@ Scope {
 
     function close() {
         root.active = false
+        if (_dirProc.running) _dirProc.running = false
     }
 
     function closeImmediate() {
-        root.active = false
+        root.close()
     }
 
     function _expandHome(p) {
@@ -58,32 +61,30 @@ Scope {
     }
 
     function _loadFolder(rawPath) {
-        var dir = _expandHome(rawPath)
         _loadingFolder = true
-        _lsProc.running = false
-        _lsProc.command = ["ls", "-1Ap", "--group-directories-first", dir]
-        _lsProc.running = true
+        _dirProc.running = false
+        _dirProc.command = ConfigIO.resolveHelperCommand(["dir-list", String(rawPath || "~"), "--limit", "24"])
+        _dirProc.running = true
     }
 
     Process {
-        id: _lsProc
+        id: _dirProc
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
                 root._loadingFolder = false
-                var lines = (text || "").split("\n")
-                var out = []
-                for (var i = 0; i < lines.length && out.length < 40; i++) {
-                    var name = lines[i].trim()
-                    if (!name) continue
-                    var isDir = name.endsWith("/")
-                    out.push({
-                        name: isDir ? name.slice(0, -1) : name,
-                        isDir: isDir,
-                        rawName: name
-                    })
+                var raw = (text || "").trim()
+                if (!raw || !raw.startsWith("{")) {
+                    root._folderEntries = []
+                    return
                 }
-                root._folderEntries = out
+                try {
+                    var parsed = JSON.parse(raw)
+                    root._folderEntries = Array.isArray(parsed.entries) ? parsed.entries : []
+                } catch (e) {
+                    console.warn("[DockStackPopup] dir-list JSON parse error:", e.message)
+                    root._folderEntries = []
+                }
             }
         }
         onExited: (code) => {
@@ -92,7 +93,7 @@ Scope {
     }
 
     Component.onDestruction: {
-        if (_lsProc.running) _lsProc.running = false
+        if (_dirProc.running) _dirProc.running = false
     }
 
     LazyLoader {
@@ -169,11 +170,17 @@ Scope {
                         spacing: 8
 
                         Image {
+                            id: headerIcon
                             source: Theme.iconsPath + ((root.stackData && root.stackData.icon) ? root.stackData.icon : "folder.svg")
-                            width: 16
-                            height: 16
+                            Layout.preferredWidth: 16
+                            Layout.preferredHeight: 16
                             sourceSize: Qt.size(16, 16)
                             smooth: true
+                            layer.enabled: visible
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
                         }
 
                         Text {
@@ -217,19 +224,20 @@ Scope {
                         spacing: 2
                         model: win.isGroup ? win.groupApps : root._folderEntries
 
-                        CustomScrollBar {
+                        ScrollBar.vertical: CustomScrollBar {
                             id: vbar
-                            flickable: listView
                         }
 
                         delegate: Rectangle {
+                            id: entryRow
                             required property var modelData
                             width: listView.width - vbar.reservedSpace
                             height: 32
                             radius: Theme.radiusSm
-                            color: rowMa.containsMouse ? Theme.surfaceHover : "transparent"
+                            color: rowMa.containsMouse ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent"
 
-                            readonly property var _appObj: win.isGroup ? AppService.appById(modelData) : null
+                            readonly property string _appIdStr: win.isGroup ? String(modelData || "") : ""
+                            readonly property var _appObj: win.isGroup ? AppService.appById(_appIdStr) : null
 
                             RowLayout {
                                 anchors.fill: parent
@@ -238,25 +246,31 @@ Scope {
                                 spacing: 8
 
                                 AppIcon {
-                                    visible: win.isGroup && !!_appObj
-                                    app: _appObj
-                                    size: 18
+                                    visible: win.isGroup && entryRow._appIdStr !== ""
+                                    Layout.preferredWidth: 18
+                                    Layout.preferredHeight: 18
+                                    appClass: entryRow._appIdStr
                                 }
 
                                 Image {
                                     visible: !win.isGroup
-                                    source: Theme.iconsPath + (modelData.isDir ? "folder.svg" : "file.svg")
-                                    width: 16
-                                    height: 16
+                                    source: Theme.iconsPath + (entryRow.modelData && entryRow.modelData.isDir ? "folder.svg" : "docs.svg")
+                                    Layout.preferredWidth: 16
+                                    Layout.preferredHeight: 16
                                     sourceSize: Qt.size(16, 16)
                                     smooth: true
+                                    layer.enabled: visible
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: (entryRow.modelData && entryRow.modelData.isDir) ? Theme.accent : Theme.text
+                                    }
                                 }
 
                                 Text {
                                     Layout.fillWidth: true
                                     text: win.isGroup
-                                        ? (_appObj && _appObj.name ? _appObj.name : String(modelData))
-                                        : String(modelData.name || "")
+                                        ? (entryRow._appObj && entryRow._appObj.name ? entryRow._appObj.name : entryRow._appIdStr)
+                                        : String((entryRow.modelData && entryRow.modelData.name) ? entryRow.modelData.name : "")
                                     color: Theme.text
                                     elide: Text.ElideRight
                                     font.family: Theme.fontFamily
@@ -271,12 +285,16 @@ Scope {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     if (win.isGroup) {
-                                        var target = AppService.resolveApp(_appObj, String(modelData))
+                                        var target = AppService.resolveApp(entryRow._appObj, entryRow._appIdStr)
                                         if (target) AppService.launch(target)
                                     } else {
-                                        var base = root._expandHome(root.stackData.path)
-                                        var full = base.endsWith("/") ? (base + modelData.name) : (base + "/" + modelData.name)
-                                        Quickshell.execDetached(["xdg-open", full])
+                                        var entryPath = (entryRow.modelData && entryRow.modelData.path) ? String(entryRow.modelData.path) : ""
+                                        if (!entryPath) {
+                                            var base = root._expandHome(root.stackData.path)
+                                            var fname = (entryRow.modelData && entryRow.modelData.name) ? String(entryRow.modelData.name) : ""
+                                            entryPath = base.endsWith("/") ? (base + fname) : (base + "/" + fname)
+                                        }
+                                        Quickshell.execDetached(["xdg-open", entryPath])
                                     }
                                     root.close()
                                 }
