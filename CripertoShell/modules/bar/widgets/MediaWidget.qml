@@ -32,10 +32,8 @@ Item {
         }
     }
 
-    implicitWidth: activePlayer !== null ? pillTargetWidth : 0
-    implicitHeight: isVertical ? (activePlayer !== null ? pillTargetWidth : 0) : BarStyleConfig.barHeight
-    width: implicitWidth
-    height: implicitHeight
+    width: activePlayer !== null ? pillTargetWidth : 0
+    height: isVertical ? (activePlayer !== null ? pillTargetWidth : 0) : BarStyleConfig.barHeight
     clip: false
 
     Behavior on width {

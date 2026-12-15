@@ -632,7 +632,7 @@ Scope {
 
                     // REPRODUCTOR DE MEDIOS — referencia al player activo
                     Item {
-                        id: mediaRef
+                        id: barMediaRef
                         visible: false
 
                         property MprisPlayer player: MediaPrefs.pick(Mpris.players.values)
@@ -930,7 +930,7 @@ Scope {
                                             isVertical: !mainBar.isHorizontal
                                             screenScopeData: screenScope.modelData
                                             mainBarRef: mainBar
-                                            mediaRef: mediaRef
+                                            mediaRef: barMediaRef
                                             barVisibleToUser: screenScope._isBarVisibleToUser
                                         }
                                     }
@@ -1015,7 +1015,7 @@ Scope {
                                             isVertical: !mainBar.isHorizontal
                                             screenScopeData: screenScope.modelData
                                             mainBarRef: mainBar
-                                            mediaRef: mediaRef
+                                            mediaRef: barMediaRef
                                             barVisibleToUser: screenScope._isBarVisibleToUser
                                         }
                                     }
@@ -1111,7 +1111,7 @@ Scope {
                                             isVertical: !mainBar.isHorizontal
                                             screenScopeData: screenScope.modelData
                                             mainBarRef: mainBar
-                                            mediaRef: mediaRef
+                                            mediaRef: barMediaRef
                                             barVisibleToUser: screenScope._isBarVisibleToUser
                                         }
                                     }
