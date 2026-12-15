@@ -93,7 +93,7 @@
     "title": "Leisten-OSD-Modus",
     "comment": "Wo Lautstärke- und Helligkeitsanzeigen beim Anpassen erscheinen",
     "workspaces_morph": "Morph in Arbeitsflächen",
-    "center_bar": "Leistenmitte",
+    "center_bar": "Leisten-OSD-Widget",
     "unified_osd": "Schwebendes OSD"
   },
   "widget_spacing": {
@@ -145,5 +145,15 @@
   "island_radius": {
     "title": "Insel-Radius",
     "comment": "Eckenradius jeder Insel (-1 synchronisiert mit Hyprland)"
+  },
+  "osd_style": {
+    "title": "Leisten-OSD-Stil",
+    "comment": "Integrierte oder Pill-Darstellung des Leisten-OSD-Indikators",
+    "inline": "Ohne Pill",
+    "pill": "Pill",
+    "tinted": "Akzent-Pill"
+  },
+  "widgets": {
+    "bar_osd": "OSD-Anzeige"
   }
 }

@@ -46,7 +46,7 @@ Scope {
         return (vis !== undefined) ? Boolean(vis) : (typeof BarStyleConfig !== "undefined" ? !BarStyleConfig.autoHide : true);
     }
 
-    readonly property bool shouldShowFloatingOsd: !isBarVisibleOnFocusedScreen
+    readonly property bool shouldShowFloatingOsd: !isBarVisibleOnFocusedScreen || BarStyleConfig.osdMode === "unified_osd"
 
     Connections {
         target: OsdManager

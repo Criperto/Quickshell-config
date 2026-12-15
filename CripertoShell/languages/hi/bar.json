@@ -93,7 +93,7 @@
     "title": "बार OSD मोड",
     "comment": "वॉल्यूम और ब्राइटनेस समायोजन पर संकेतक कहाँ दिखें",
     "workspaces_morph": "वर्कस्पेस में मॉर्फ़",
-    "center_bar": "बार केंद्र",
+    "center_bar": "बार OSD विजेट",
     "unified_osd": "फ्लोटिंग OSD"
   },
   "widget_spacing": {
@@ -145,5 +145,15 @@
   "island_radius": {
     "title": "आइलैंड कोने की त्रिज्या",
     "comment": "प्रत्येक बार आइलैंड के कोनों की गोलाई (-1 Hyprland से सिंक होता है)"
+  },
+  "osd_style": {
+    "title": "बार OSD शैली",
+    "comment": "बार OSD संकेतक के लिए इनलाइन या पिल रूप",
+    "inline": "पिल के बिना",
+    "pill": "पिल",
+    "tinted": "एक्सेंट पिल"
+  },
+  "widgets": {
+    "bar_osd": "OSD संकेतक"
   }
 }

@@ -11,9 +11,15 @@ Item {
     property var widgetConfig: ({})
     property bool isVertical: false
     property bool inBar: false
+    property var mainBarRef: null
     property ShellScreen screenScopeData: null
     property var mediaRef: null
 
+    readonly property bool _suppressedByDynIsland: inBar && (
+        (mainBarRef && mainBarRef.barEffectiveStyle !== undefined)
+            ? mainBarRef.barEffectiveStyle === "dynamic-island"
+            : BarStyleConfig.effectiveBarStyle === "dynamic-island"
+    )
     readonly property int cfgPillWidth: (widgetConfig && widgetConfig.pillWidth !== undefined) ? Number(widgetConfig.pillWidth) : 150
     readonly property bool showCover: !widgetConfig || widgetConfig.showCover !== false
     readonly property bool showArtist: !widgetConfig || widgetConfig.showArtist !== false
@@ -32,8 +38,10 @@ Item {
         }
     }
 
-    width: activePlayer !== null ? pillTargetWidth : 0
-    height: isVertical ? (activePlayer !== null ? pillTargetWidth : 0) : BarStyleConfig.barHeight
+    visible: !_suppressedByDynIsland || BarStyleConfig.editMode
+    opacity: (_suppressedByDynIsland && BarStyleConfig.editMode) ? 0.35 : 1.0
+    width: _suppressedByDynIsland ? (BarStyleConfig.editMode ? 24 : 0) : (activePlayer !== null ? pillTargetWidth : 0)
+    height: isVertical ? (_suppressedByDynIsland ? 0 : (activePlayer !== null ? pillTargetWidth : 0)) : BarStyleConfig.barHeight
     clip: false
 
     Behavior on width {
@@ -144,37 +152,12 @@ Item {
     }
 
     function updatePillCoords() {
+        if (root._suppressedByDynIsland) return
         if (mediaPill && root.width > 0 && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
             if (MediaPlayerState.targetScreen !== null && !root.isTargetMonitor) {
                 return
             }
-            var pos = mediaPill.mapToItem(null, 0, 0)
-            var screenX = pos.x
-            var screenY = pos.y
-            var barWindow = QsWindow.window
-
-            if (barWindow) {
-                var topMargin = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
-                    ? (barWindow.WlrLayershell.margins.top || 0) : 0
-                var botMargin = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
-                    ? (barWindow.WlrLayershell.margins.bottom || 0) : 0
-
-                if (BarStyleConfig.barAtBottom) {
-                    var scr = screenScopeData || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
-                    var scrH = scr ? scr.height : 1080
-                    screenY = scrH - barWindow.height - botMargin + pos.y
-                } else {
-                    screenY = pos.y + topMargin
-                }
-            }
-
-            if (screenX > 0 || screenY > 0) {
-                MediaPlayerState.pillX = screenX
-                MediaPlayerState.pillY = screenY
-                MediaPlayerState.pillW = mediaPill.width
-                MediaPlayerState.pillH = mediaPill.height
-                MediaPlayerState.pillRadius = mediaPill.radius !== undefined ? mediaPill.radius : (mediaPill.height / 2)
-            }
+            MediaPlayerState.updateTrackedPillCoords(mediaPill, screenScopeData, QsWindow.window)
         }
     }
 

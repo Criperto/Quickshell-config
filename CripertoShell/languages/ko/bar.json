@@ -93,7 +93,7 @@
     "title": "바 OSD 모드",
     "comment": "볼륨 및 밝기 조절 시 표시기 위치",
     "workspaces_morph": "워크스페이스 내 모핑",
-    "center_bar": "바 중앙",
+    "center_bar": "바 OSD 위젯",
     "unified_osd": "플로팅 OSD"
   },
   "widget_spacing": {
@@ -145,5 +145,15 @@
   "island_radius": {
     "title": "아일랜드 모서리 반경",
     "comment": "각 바 아일랜드의 모서리 둥글기 (-1은 Hyprland와 동기화)"
+  },
+  "osd_style": {
+    "title": "바 OSD 스타일",
+    "comment": "바 OSD 표시기의 인라인 또는 알약 형태",
+    "inline": "알약 없음",
+    "pill": "알약",
+    "tinted": "강조 알약"
+  },
+  "widgets": {
+    "bar_osd": "OSD 표시기"
   }
 }

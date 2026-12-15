@@ -93,7 +93,7 @@
     "title": "バーOSDモード",
     "comment": "音量や輝度の調整時にインジケーターを表示する場所",
     "workspaces_morph": "ワークスペース内で変形",
-    "center_bar": "バー中央",
+    "center_bar": "バー OSD ウィジェット",
     "unified_osd": "フローティングOSD"
   },
   "widget_spacing": {
@@ -145,5 +145,15 @@
   "island_radius": {
     "title": "アイランドの角丸",
     "comment": "各アイランドの角の丸み (-1 で Hyprland と同期)"
+  },
+  "osd_style": {
+    "title": "バー OSD スタイル",
+    "comment": "バー内の OSD インジケーターの見た目",
+    "inline": "ピルなし",
+    "pill": "ピル",
+    "tinted": "アクセント"
+  },
+  "widgets": {
+    "bar_osd": "OSD インジケーター"
   }
 }

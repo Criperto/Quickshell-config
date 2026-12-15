@@ -132,6 +132,23 @@ Rectangle {
             }
         }
 
+        // Alternador rápido de modo OSD cuando se inspecciona Workspaces o Indicador OSD
+        SettingsSegmentedPicker {
+            visible: root.widgetType === "bar_osd" || root.widgetType === "workspaces"
+            Layout.fillWidth: true
+            title: I18n.t("bar.osd_mode.title", "Modo de OSD en barra")
+            values: ["workspaces_morph", "center_bar", "unified_osd"]
+            labels: [
+                I18n.t("bar.osd_mode.workspaces_morph", "Morph en Workspaces"),
+                I18n.t("bar.osd_mode.center_bar", "Widget OSD en barra"),
+                I18n.t("bar.osd_mode.unified_osd", "OSD flotante")
+            ]
+            currentValue: BarStyleConfig.osdMode
+            onSelected: value => {
+                BarStyleConfig.osdMode = String(value);
+            }
+        }
+
         // Selector rápido de botón personalizado cuando widgetType === "custom_btn"
         SettingsComboBox {
             visible: root.widgetType === "custom_btn"

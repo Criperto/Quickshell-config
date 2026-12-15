@@ -246,6 +246,21 @@ QtObject {
             configSchema: [
                 { key: "buttonId", type: "string", default: "", label: "ID del botón personalizado" }
             ]
+        },
+        {
+            type: "bar_osd",
+            componentUrl: "BarOsdPill.qml",
+            titleKey: "bar.widgets.bar_osd",
+            titleFallback: "Indicador OSD",
+            icon: "audio-volume-high.svg",
+            singletonAllowed: true,
+            defaultConfig: { pillStyle: "inherit", showPercentage: true, maxWidth: 220 },
+            configSchema: [
+                { key: "pillStyle", type: "enum", values: ["inherit", "inline", "pill", "tinted"], default: "inherit",
+                  labels: ["Global", "Sin píldora", "Píldora", "Tinte acento"], label: "Estilo visual" },
+                { key: "showPercentage", type: "bool", default: true, label: "Mostrar porcentaje" },
+                { key: "maxWidth", type: "int", min: 120, max: 340, default: 220, suffix: " px", label: "Ancho máximo" }
+            ]
         }
     ]
 

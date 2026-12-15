@@ -93,7 +93,7 @@
     "title": "Bar OSD mode",
     "comment": "Where volume and brightness indicators appear when adjusted",
     "workspaces_morph": "Morph in Workspaces",
-    "center_bar": "Bar center",
+    "center_bar": "Bar OSD Widget",
     "unified_osd": "Floating OSD"
   },
   "widget_spacing": {
@@ -145,5 +145,15 @@
   "island_radius": {
     "title": "Island corner radius",
     "comment": "Corner rounding of each bar island (-1 syncs with Hyprland)"
+  },
+  "osd_style": {
+    "title": "Bar OSD style",
+    "comment": "Inline or pill appearance for the bar OSD indicator",
+    "inline": "No pill (inline)",
+    "pill": "Pill",
+    "tinted": "Accent pill"
+  },
+  "widgets": {
+    "bar_osd": "OSD Indicator"
   }
 }

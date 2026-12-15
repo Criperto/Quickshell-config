@@ -20,6 +20,7 @@ Scope {
         onTriggered: {
             if (!MediaPlayerState.isExpanded) {
                 MediaPlayerState.isAnimating = false
+                MediaPlayerState.expandedFromDynamicIsland = false
             }
         }
     }
@@ -89,14 +90,16 @@ Scope {
             exclusionMode:  ExclusionMode.Ignore
             color:          "transparent"
 
-            readonly property real targetW: 360
-            readonly property real targetH: 170
+            readonly property real targetW: MediaPlayerState.expandedFromDynamicIsland ? 376 : 360
+            readonly property real targetH: MediaPlayerState.expandedFromDynamicIsland ? 176 : 170
             readonly property bool barAtBottom: BarStyleConfig.barPosition === "bottom"
             readonly property bool barAtLeft: BarStyleConfig.barPosition === "left"
             readonly property bool barAtRight: BarStyleConfig.barPosition === "right"
             readonly property bool barVertical: barAtLeft || barAtRight
+            readonly property bool isDynIslandMorph: MediaPlayerState.expandedFromDynamicIsland
             readonly property real barExclusion: {
-                if (BarStyleConfig.effectiveBarStyle === "floating") {
+                var st = BarStyleConfig.effectiveBarStyle
+                if (st === "floating" || st === "islands" || st === "dynamic-island") {
                     var h = BarStyleConfig.barHeight;
                     var m = BarStyleConfig.effectiveFloatingMargin;
                     var g = HyprlandConfig.gapsOut;
@@ -107,17 +110,46 @@ Scope {
             }
             readonly property real sideMargin: HyprlandConfig.gapsOut
             readonly property real rawTargetY: MediaPlayerState.pillY + (MediaPlayerState.pillH / 2) - (targetH / 2)
-            readonly property real targetY: barVertical
-                ? Math.max(sideMargin, Math.min(win.height - targetH - sideMargin, rawTargetY))
-                : (barAtBottom
-                    ? (win.height - (barExclusion + HyprlandConfig.gapsOut) - targetH)
-                    : (barExclusion + HyprlandConfig.gapsOut))
+            readonly property real targetY: {
+                if (isDynIslandMorph) {
+                    if (barVertical) {
+                        return Math.max(sideMargin, Math.min(win.height - targetH - sideMargin, MediaPlayerState.pillY))
+                    }
+                    if (barAtBottom) {
+                        return Math.max(sideMargin, MediaPlayerState.pillY + MediaPlayerState.pillH - targetH)
+                    }
+                    return Math.max(0, MediaPlayerState.pillY)
+                }
+                return barVertical
+                    ? Math.max(sideMargin, Math.min(win.height - targetH - sideMargin, rawTargetY))
+                    : (barAtBottom
+                        ? (win.height - (barExclusion + HyprlandConfig.gapsOut) - targetH)
+                        : (barExclusion + HyprlandConfig.gapsOut))
+            }
             readonly property real rawTargetX: MediaPlayerState.pillX + (MediaPlayerState.pillW / 2) - (targetW / 2)
-            readonly property real targetX: barAtLeft
-                ? (barExclusion + HyprlandConfig.gapsOut)
-                : (barAtRight
-                    ? (win.width - (barExclusion + HyprlandConfig.gapsOut) - targetW)
-                    : Math.max(sideMargin, Math.min(win.width - targetW - sideMargin, rawTargetX)))
+            readonly property real targetX: {
+                if (isDynIslandMorph) {
+                    if (barAtLeft) return Math.max(0, MediaPlayerState.pillX)
+                    if (barAtRight) return Math.max(sideMargin, MediaPlayerState.pillX + MediaPlayerState.pillW - targetW)
+                    return Math.max(sideMargin, Math.min(win.width - targetW - sideMargin, rawTargetX))
+                }
+                return barAtLeft
+                    ? (barExclusion + HyprlandConfig.gapsOut)
+                    : (barAtRight
+                        ? (win.width - (barExclusion + HyprlandConfig.gapsOut) - targetW)
+                        : Math.max(sideMargin, Math.min(win.width - targetW - sideMargin, rawTargetX)))
+            }
+
+            function triggerOpenFromCurrentPill() {
+                if (!win || win._destroyed) return
+                morphBg._allowMorphAnim = false
+                win._morphOpen = false
+                Qt.callLater(function() {
+                    if (!win || win._destroyed) return
+                    morphBg._allowMorphAnim = true
+                    win._morphOpen = MediaPlayerState.isExpanded
+                })
+            }
 
             Component.onCompleted: {
                 if (win.hasPlayer) {
@@ -126,10 +158,9 @@ Scope {
                     win._gPosSnapshot  = win.player.position || 0
                     win._gTimeSnapshot = Date.now() / 1000.0
                 }
-                Qt.callLater(function() {
-                    if (!win || win._destroyed) return
-                    win._morphOpen = MediaPlayerState.isExpanded
-                })
+                if (MediaPlayerState.isExpanded) {
+                    triggerOpenFromCurrentPill()
+                }
             }
 
             Component.onDestruction: {
@@ -217,15 +248,24 @@ Scope {
 
     Connections {
         target: MediaPlayerState
+        function onOpenSeqChanged() {
+            if (MediaPlayerState.isExpanded) {
+                win.triggerOpenFromCurrentPill()
+            }
+        }
         function onIsExpandedChanged() {
-            win._morphOpen = MediaPlayerState.isExpanded
             if (!MediaPlayerState.isExpanded) {
+                morphBg._allowMorphAnim = true
+                win._morphOpen = false
                 win._overridePlayer = null
                 win.selectorOpen    = false
-            } else if (win.hasPlayer) {
-                win._gPosSnapshot  = win.player.position || 0
-                win._gTimeSnapshot = Date.now() / 1000.0
-                win._gBlockUntil   = 0
+            } else {
+                if (win.hasPlayer) {
+                    win._gPosSnapshot  = win.player.position || 0
+                    win._gTimeSnapshot = Date.now() / 1000.0
+                    win._gBlockUntil   = 0
+                }
+                win.triggerOpenFromCurrentPill()
             }
         }
     }
@@ -323,7 +363,7 @@ Scope {
     Item {
         id: pillHitboxProxy
         z: 2
-        visible: MediaPlayerState.pillW > 0
+        visible: !win.isDynIslandMorph && MediaPlayerState.pillW > 0
         x: MediaPlayerState.pillX - 6
         y: win.barAtBottom ? (MediaPlayerState.pillY - 4) : MediaPlayerState.pillY
         width: MediaPlayerState.pillW + 12
@@ -344,18 +384,28 @@ Scope {
         id: morphBg
         z: 1
         visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
+        property bool _allowMorphAnim: false
 
         x:      win._morphOpen ? win.targetX : MediaPlayerState.pillX
         y:      win._morphOpen ? win.targetY : MediaPlayerState.pillY
         width:  win._morphOpen ? win.targetW : MediaPlayerState.pillW
         height: win._morphOpen ? win.targetH : MediaPlayerState.pillH
-        radius: win._morphOpen ? HyprlandConfig.rounding : MediaPlayerState.pillRadius
+        radius: win._morphOpen
+            ? (win.isDynIslandMorph
+                ? Math.min(win.targetH / 2, Math.max(HyprlandConfig.rounding, BarStyleConfig.effectiveIslandRadius))
+                : HyprlandConfig.rounding)
+            : MediaPlayerState.pillRadius
 
         readonly property real currentBgOpacity: (!win.hasCover && !win._morphOpen)
             ? 1.0
-            : BarStyleConfig.effectiveAppletOpacity
+            : (win.isDynIslandMorph ? Math.max(0.84, BarStyleConfig.effectiveIslandOpacity) : BarStyleConfig.effectiveAppletOpacity)
 
-        color: Theme.elevatedSurface(Theme.surface, 0.2, -0.12, currentBgOpacity)
+        color: win.isDynIslandMorph
+            ? Theme.elevatedSurface(Theme.surface, 0.04, -0.10, currentBgOpacity)
+            : Theme.elevatedSurface(Theme.surface, 0.2, -0.12, currentBgOpacity)
+
+        border.width: win.isDynIslandMorph ? (BarStyleConfig.borderEnabled ? BarStyleConfig.borderWidth : 1) : 0
+        border.color: win.isDynIslandMorph ? Theme.tint(Theme.text, 0.16) : "transparent"
 
         Behavior on color {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -363,23 +413,23 @@ Scope {
         }
 
         Behavior on x {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
         }
         Behavior on y {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
         }
         Behavior on width {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
         }
         Behavior on height {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
         }
         Behavior on radius {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
         }
 

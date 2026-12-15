@@ -585,12 +585,14 @@ Scope {
                         }
                     }
 
+                    readonly property string barEffectiveStyle: screenScope._effStyle
                     readonly property int _barContentThickness: isHorizontal ? barContentArea.height : barContentArea.width
                     readonly property int barSideMargin: mainBar._isFloatingStyle
                         ? ((screenScope._effStyle === "floating")
-                            ? Math.round(Math.max(14, BarStyleConfig.effectiveFloatingRadius + 4))
+                            ? (BarStyleConfig.barSidePadding + Math.max(0, BarStyleConfig.effectiveFloatingRadius - 10))
                             : BarStyleConfig.barSidePadding)
                         : BarStyleConfig.barSidePadding
+                    readonly property int islandSidePadding: BarStyleConfig.barSidePadding + Math.max(0, BarStyleConfig.effectiveIslandRadius - 10)
 
                     readonly property color _elevatedBg: Theme.elevatedSurface(Theme.surface, 0.10, -0.06, 1.0)
                     property color computedBgColor: Theme.tint(_elevatedBg, screenScope._effOpacity)
@@ -883,7 +885,7 @@ Scope {
                                 readonly property bool _isIslands: screenScope._effStyle === "islands"
                                 readonly property bool _isDynIsland: screenScope._effStyle === "dynamic-island"
                                 readonly property bool _hasContent: leftGrid.implicitWidth > 0 && leftGrid.implicitHeight > 0
-                                readonly property int _pad: (_isIslands || _isDynIsland) ? BarStyleConfig.barSidePadding : 0
+                                readonly property int _pad: (_isIslands || _isDynIsland) ? mainBar.islandSidePadding : 0
                                 readonly property bool _showCapsule: (_isIslands || _isDynIsland) && (_hasContent || BarStyleConfig.editMode)
                                 readonly property int _rawW: _hasContent ? (leftGrid.implicitWidth + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
                                 readonly property int _rawH: _hasContent ? (leftGrid.implicitHeight + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
@@ -960,7 +962,12 @@ Scope {
 
                                 Grid {
                                     id: leftGrid
-                                    anchors.centerIn: parent
+                                    anchors.left: mainBar.isHorizontal ? parent.left : undefined
+                                    anchors.leftMargin: mainBar.isHorizontal ? leftZoneBox._pad : 0
+                                    anchors.verticalCenter: mainBar.isHorizontal ? parent.verticalCenter : undefined
+                                    anchors.top: !mainBar.isHorizontal ? parent.top : undefined
+                                    anchors.topMargin: !mainBar.isHorizontal ? leftZoneBox._pad : 0
+                                    anchors.horizontalCenter: !mainBar.isHorizontal ? parent.horizontalCenter : undefined
                                     columns: mainBar.isHorizontal ? Math.max(1, leftRep.count) : 1
                                     rows: mainBar.isHorizontal ? 1 : Math.max(1, leftRep.count)
                                     spacing: 0
@@ -1004,7 +1011,7 @@ Scope {
                                 readonly property bool _hasContent: _autoDynamicIsland
                                     ? (autoDynIslandLoader.item && autoDynIslandLoader.item.width > 0 && autoDynIslandLoader.item.height > 0)
                                     : (centerGrid.implicitWidth > 0 && centerGrid.implicitHeight > 0)
-                                readonly property int _pad: ((_isIslands || _isDynIsland) && !_usesDynIslandCard) ? BarStyleConfig.barSidePadding : 0
+                                readonly property int _pad: ((_isIslands || _isDynIsland) && !_usesDynIslandCard) ? mainBar.islandSidePadding : 0
                                 readonly property bool _showCapsule: (_isIslands || _isDynIsland) && !_usesDynIslandCard && (_hasContent || BarStyleConfig.editMode)
 
                                 visible: true
@@ -1118,8 +1125,9 @@ Scope {
                                     }
 
                                     BarOsdPill {
-                                        visible: BarStyleConfig.osdMode === "center_bar" && screenScope._effStyle !== "dynamic-island" && OsdManager.active !== ""
+                                        visible: !BarStyleConfig.hasWidgetType("bar_osd") && BarStyleConfig.osdMode === "center_bar" && screenScope._effStyle !== "dynamic-island" && OsdManager.active !== ""
                                         screenScopeData: screenScope.modelData
+                                        mainBarRef: mainBar
                                         isVertical: !mainBar.isHorizontal
                                     }
                                 }
@@ -1130,7 +1138,7 @@ Scope {
                                 readonly property bool _isIslands: screenScope._effStyle === "islands"
                                 readonly property bool _isDynIsland: screenScope._effStyle === "dynamic-island"
                                 readonly property bool _hasContent: rightGrid.implicitWidth > 0 && rightGrid.implicitHeight > 0
-                                readonly property int _pad: (_isIslands || _isDynIsland) ? BarStyleConfig.barSidePadding : 0
+                                readonly property int _pad: (_isIslands || _isDynIsland) ? mainBar.islandSidePadding : 0
                                 readonly property bool _showCapsule: (_isIslands || _isDynIsland) && (_hasContent || BarStyleConfig.editMode)
                                 readonly property int _rawW: _hasContent ? (rightGrid.implicitWidth + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
                                 readonly property int _rawH: _hasContent ? (rightGrid.implicitHeight + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
@@ -1206,7 +1214,12 @@ Scope {
 
                                 Grid {
                                     id: rightGrid
-                                    anchors.centerIn: parent
+                                    anchors.right: mainBar.isHorizontal ? parent.right : undefined
+                                    anchors.rightMargin: mainBar.isHorizontal ? rightZoneBox._pad : 0
+                                    anchors.verticalCenter: mainBar.isHorizontal ? parent.verticalCenter : undefined
+                                    anchors.bottom: !mainBar.isHorizontal ? parent.bottom : undefined
+                                    anchors.bottomMargin: !mainBar.isHorizontal ? rightZoneBox._pad : 0
+                                    anchors.horizontalCenter: !mainBar.isHorizontal ? parent.horizontalCenter : undefined
                                     columns: mainBar.isHorizontal ? Math.max(1, rightRep.count) : 1
                                     rows: mainBar.isHorizontal ? 1 : Math.max(1, rightRep.count)
                                     spacing: 0

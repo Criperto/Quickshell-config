@@ -93,7 +93,7 @@
     "title": "Modo de OSD en barra",
     "comment": "Dónde se muestran los indicadores de volumen y brillo al ajustarlos",
     "workspaces_morph": "Morph en Workspaces",
-    "center_bar": "Centro de la barra",
+    "center_bar": "Widget OSD en barra",
     "unified_osd": "OSD flotante"
   },
   "widget_spacing": {
@@ -145,5 +145,15 @@
   "island_radius": {
     "title": "Radio de islas",
     "comment": "Redondeo de las esquinas de las islas (-1 sincroniza con Hyprland)"
+  },
+  "osd_style": {
+    "title": "Estilo del OSD en barra",
+    "comment": "Apariencia integrada o en píldora para el indicador OSD",
+    "inline": "Sin píldora",
+    "pill": "Píldora",
+    "tinted": "Tinte acento"
+  },
+  "widgets": {
+    "bar_osd": "Indicador OSD"
   }
 }

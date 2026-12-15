@@ -78,9 +78,16 @@ Singleton {
         { key: "osdMode", type: "enum",
           default: "workspaces_morph",
           values: ["workspaces_morph", "center_bar", "unified_osd"],
-          labels: [I18n.t("bar.osd_mode.workspaces_morph", "Morph en Workspaces"), I18n.t("bar.osd_mode.center_bar", "Centro de la barra"), I18n.t("bar.osd_mode.unified_osd", "OSD flotante")],
+          labels: [I18n.t("bar.osd_mode.workspaces_morph", "Morph en Workspaces"), I18n.t("bar.osd_mode.center_bar", "Widget OSD en barra"), I18n.t("bar.osd_mode.unified_osd", "OSD flotante")],
           label: I18n.t("bar.osd_mode.title", "Modo de OSD en barra"),
           comment: I18n.t("bar.osd_mode.comment", "Dónde se muestran los indicadores de volumen y brillo al ajustarlos") },
+        { key: "barOsdStyle", type: "enum",
+          default: "inline",
+          showIf: "osdMode:center_bar",
+          values: ["inline", "pill", "tinted"],
+          labels: [I18n.t("bar.osd_style.inline", "Sin píldora"), I18n.t("bar.osd_style.pill", "Píldora"), I18n.t("bar.osd_style.tinted", "Tinte acento")],
+          label: I18n.t("bar.osd_style.title", "Estilo del OSD en barra"),
+          comment: I18n.t("bar.osd_style.comment", "Apariencia integrada o en píldora para el indicador OSD") },
         { key: "autoHide", type: "bool",
           default: false,
           label: I18n.t("bar.autohide.title"),
@@ -172,6 +179,7 @@ Singleton {
     property string workspaceStyle: "pill"
     property bool onlyOccupiedWorkspaces: false
     property string osdMode: "workspaces_morph"
+    property string barOsdStyle: "inline"
     property string monitorMode: "all"
     property var enabledMonitors: []
     property string barLayoutJson: JSON.stringify(BarLogic.defaultLayout())
@@ -451,6 +459,19 @@ Singleton {
         }
     }
 
+    function hasWidgetType(type) {
+        if (!type || !root.barLayout) return false
+        var zones = BarLogic.ZONES
+        for (var z = 0; z < zones.length; z++) {
+            var arr = root.barLayout[zones[z]]
+            if (!Array.isArray(arr)) continue
+            for (var i = 0; i < arr.length; i++) {
+                if (arr[i] && arr[i].type === type) return true
+            }
+        }
+        return false
+    }
+
     function addWidget(zone, type, atIdx) {
         var validMap = (typeof BarWidgetRegistry !== "undefined" && BarWidgetRegistry)
             ? BarWidgetRegistry.validTypeMap()
@@ -459,6 +480,9 @@ Singleton {
         var nextJson = JSON.stringify(res.layout)
         if (root.barLayoutJson !== nextJson) {
             root.barLayoutJson = nextJson
+        }
+        if (type === "bar_osd" && root.osdMode !== "center_bar") {
+            root.osdMode = "center_bar"
         }
         return res.createdId || ""
     }

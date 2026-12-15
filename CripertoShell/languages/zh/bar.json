@@ -93,7 +93,7 @@
     "title": "状态栏 OSD 模式",
     "comment": "调节音量和亮度时指示器的显示位置",
     "workspaces_morph": "在工作区中变形显示",
-    "center_bar": "栏中央",
+    "center_bar": "状态栏 OSD 组件",
     "unified_osd": "悬浮 OSD"
   },
   "widget_spacing": {
@@ -145,5 +145,15 @@
   "island_radius": {
     "title": "灵动岛圆角",
     "comment": "各浮岛边角圆润度（-1 与 Hyprland 同步）"
+  },
+  "osd_style": {
+    "title": "状态栏 OSD 样式",
+    "comment": "状态栏 OSD 指示器的无胶囊或胶囊外观",
+    "inline": "无胶囊",
+    "pill": "胶囊",
+    "tinted": "强调色胶囊"
+  },
+  "widgets": {
+    "bar_osd": "OSD 指示器"
   }
 }

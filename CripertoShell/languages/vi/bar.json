@@ -93,7 +93,7 @@
     "title": "Chế độ OSD trên thanh",
     "comment": "Vị trí hiển thị chỉ báo âm lượng và độ sáng",
     "workspaces_morph": "Biến hình ở Workspaces",
-    "center_bar": "Giữa thanh",
+    "center_bar": "Tiện ích OSD trên thanh",
     "unified_osd": "OSD nổi"
   },
   "widget_spacing": {
@@ -145,5 +145,15 @@
   "island_radius": {
     "title": "Bo góc các đảo",
     "comment": "Độ bo góc của từng đảo trên thanh (-1 đồng bộ với Hyprland)"
+  },
+  "osd_style": {
+    "title": "Kiểu OSD trên thanh",
+    "comment": "Giao diện liền thanh hoặc viên thuốc cho OSD",
+    "inline": "Không nền",
+    "pill": "Viên thuốc",
+    "tinted": "Nhấn màu"
+  },
+  "widgets": {
+    "bar_osd": "Chỉ báo OSD"
   }
 }

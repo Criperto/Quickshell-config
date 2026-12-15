@@ -93,7 +93,7 @@
     "title": "Mode OSD de la barre",
     "comment": "Où s'affichent les indicateurs de volume et luminosité",
     "workspaces_morph": "Morph dans Espaces",
-    "center_bar": "Centre de la barre",
+    "center_bar": "Widget OSD dans la barre",
     "unified_osd": "OSD flottant"
   },
   "widget_spacing": {
@@ -145,5 +145,15 @@
   "island_radius": {
     "title": "Rayon des îlots",
     "comment": "Arrondi des coins de chaque îlot (-1 synchronise avec Hyprland)"
+  },
+  "osd_style": {
+    "title": "Style OSD de barre",
+    "comment": "Apparence intégrée ou en pilule pour l’indicateur OSD",
+    "inline": "Sans pilule",
+    "pill": "Pilule",
+    "tinted": "Pilule accentuée"
+  },
+  "widgets": {
+    "bar_osd": "Indicateur OSD"
   }
 }

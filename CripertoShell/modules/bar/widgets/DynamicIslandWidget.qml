@@ -30,6 +30,14 @@ Item {
     readonly property bool recordingActive: (!widgetConfig || widgetConfig.showRecording !== false) && RecordingState.recording
     readonly property bool privacyActive: (!widgetConfig || widgetConfig.showPrivacy !== false) && PrivacyState.iconCount > 0
     readonly property bool mediaActive: (!widgetConfig || widgetConfig.showMedia !== false) && mediaRef !== null && mediaRef.player !== null
+    readonly property bool isTargetMonitor: {
+        if (!MediaPlayerState.targetScreen || !screenScopeData) return true
+        try {
+            return MediaPlayerState.targetScreen.name === screenScopeData.name
+        } catch (e) {
+            return true
+        }
+    }
 
     readonly property string activeMode: {
         if (osdActive) return "osd"
@@ -108,6 +116,9 @@ Item {
         anchors.centerIn: parent
         width: root.targetPillW
         height: root.targetPillH
+        opacity: (root.isTargetMonitor && root.isBarIslandHost && MediaPlayerState.expandedFromDynamicIsland && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating))
+            ? 0.0
+            : 1.0
         radius: root.isBarIslandHost
             ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveIslandRadius)
             : (Math.min(width, height) / 2)
@@ -403,7 +414,7 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: MediaPlayerState.toggle(islandCapsule, root.screenScopeData, QsWindow.window)
+                onClicked: MediaPlayerState.toggle(islandCapsule, root.screenScopeData, QsWindow.window, root.isBarIslandHost)
             }
 
             RowLayout {
@@ -585,4 +596,15 @@ Item {
             }
         }
     }
+
+    function updateTrackedCoords() {
+        if (root.isBarIslandHost && root.activeMode === "media" && islandCapsule.width > 0) {
+            MediaPlayerState.updateTrackedPillCoords(islandCapsule, root.screenScopeData, QsWindow.window)
+        }
+    }
+
+    onXChanged: Qt.callLater(updateTrackedCoords)
+    onYChanged: Qt.callLater(updateTrackedCoords)
+    onWidthChanged: Qt.callLater(updateTrackedCoords)
+    onHeightChanged: Qt.callLater(updateTrackedCoords)
 }
