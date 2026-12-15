@@ -4,7 +4,9 @@
     "comment": "Visueller Stil der Statusleiste (Leiste | abgerundete Leiste | Schwebende Leiste)",
     "label_bar": "Leiste",
     "label_curved": "Abgerundete Leiste",
-    "label_floating": "Schwebende Leiste"
+    "label_floating": "Schwebende Leiste",
+    "label_islands": "Inseln",
+    "label_dynamic_island": "Dynamische Insel"
   },
   "floating_radius": {
     "title": "Eckenradius der schwebenden Leiste",
@@ -41,7 +43,9 @@
     "title": "Leistenposition",
     "comment": "Vertikale Position der Statusleiste (oben | unten)",
     "label_top": "Oben",
-    "label_bottom": "Unten"
+    "label_bottom": "Unten",
+    "label_left": "Links",
+    "label_right": "Rechts"
   },
   "header_appearance": "Erscheinungsbild",
   "bg_opacity": "Hintergrundtransparenz",
@@ -60,5 +64,82 @@
     "title": "Notch-Abstand",
     "comment": "Abstand in Pixeln (0-500) für einen Notch-Ausschnitt (z. B. wie beim MacBook)"
   },
-  "config_header": "Statusleiste — dauerhafte Konfiguration"
+  "config_header": "Statusleiste — dauerhafte Konfiguration",
+  "island_spacing": {
+    "title": "Inselabstand",
+    "comment": "Mindestabstand zwischen schwebenden Leisteninseln"
+  },
+  "island_use_bar_opacity": {
+    "title": "Allgemeine Leistendeckkraft nutzen",
+    "comment": "Hält die Inseldeckkraft synchron mit der Hauptleiste"
+  },
+  "island_opacity": {
+    "title": "Insel-Deckkraft",
+    "comment": "Individuelle Transparenz für Inselkapseln"
+  },
+  "workspace_style": {
+    "title": "Arbeitsflächen-Form",
+    "comment": "Visueller Stil der Arbeitsflächen-Indikatoren",
+    "pill": "Pille",
+    "dot": "Punkte",
+    "line": "Linie",
+    "square": "Quadrat"
+  },
+  "workspace_only_occupied": {
+    "title": "Nur belegte Arbeitsflächen",
+    "comment": "Leere Arbeitsflächen außer der aktiven ausblenden"
+  },
+  "osd_mode": {
+    "title": "Leisten-OSD-Modus",
+    "comment": "Wo Lautstärke- und Helligkeitsanzeigen beim Anpassen erscheinen",
+    "workspaces_morph": "Morph in Arbeitsflächen",
+    "center_bar": "Leistenmitte",
+    "unified_osd": "Schwebendes OSD"
+  },
+  "widget_spacing": {
+    "title": "Widget-Abstand",
+    "comment": "Horizontaler oder vertikaler Abstand zwischen Leisten-Widgets"
+  },
+  "side_padding": {
+    "title": "Seitenabstand",
+    "comment": "Innenabstand an den äußeren Enden der Leiste"
+  },
+  "border_enabled": {
+    "title": "Dekorativer Rahmen",
+    "comment": "Zeigt einen subtilen oder Akzentrahmen um Leiste oder Inseln"
+  },
+  "border_width": {
+    "title": "Rahmenbreite"
+  },
+  "border_color_mode": {
+    "title": "Rahmenfarbe"
+  },
+  "specular_highlight": {
+    "title": "Oberes Glanzlicht",
+    "comment": "Lichtreflexion am oberen Rand der schwebenden Leiste"
+  },
+  "border_gradient": {
+    "title": "Farbverlaufs-Rahmen"
+  },
+  "border_gradient_angle": {
+    "title": "Verlaufswinkel"
+  },
+  "custom_border_color": {
+    "title": "Rahmenfarbe"
+  },
+  "custom_border_color2": {
+    "title": "Sekundäre Rahmenfarbe"
+  },
+  "edit": {
+    "add_widget": "+ Widget",
+    "configure": "Widget konfigurieren",
+    "done": "Fertig",
+    "enter_mode": "Bearbeitungsmodus starten",
+    "exit_mode": "Bearbeitung beenden",
+    "move_next": "Nach vorne",
+    "move_prev": "Nach hinten",
+    "remove": "Widget entfernen",
+    "reset": "Zurücksetzen",
+    "toolbar_title": "Leisten-Bearbeitung"
+  }
 }

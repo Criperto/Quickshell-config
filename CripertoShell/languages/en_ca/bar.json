@@ -4,7 +4,9 @@
     "comment": "Visual style of the status bar (bar | bar-curved | floating)",
     "label_bar": "Bar",
     "label_curved": "Curved bar",
-    "label_floating": "Floating bar"
+    "label_floating": "Floating bar",
+    "label_islands": "Islands",
+    "label_dynamic_island": "Dynamic Island"
   },
   "floating_radius": {
     "title": "Floating corner radius",
@@ -41,7 +43,9 @@
     "title": "Bar position",
     "comment": "Vertical position of the status bar (top | bottom)",
     "label_top": "Top",
-    "label_bottom": "Bottom"
+    "label_bottom": "Bottom",
+    "label_left": "Left",
+    "label_right": "Right"
   },
   "header_appearance": "Appearance",
   "bg_opacity": "Background transparency",
@@ -60,5 +64,82 @@
     "title": "Notch space",
     "comment": "Separation space in pixels (0-500) to accommodate a notch (e.g. MacBook-like)"
   },
-  "config_header": "Status bar — persistent configuration"
+  "config_header": "Status bar — persistent configuration",
+  "island_spacing": {
+    "title": "Island spacing",
+    "comment": "Minimum gap between floating bar islands"
+  },
+  "island_use_bar_opacity": {
+    "title": "Use general bar opacity",
+    "comment": "Keep island opacity synchronized with main bar opacity"
+  },
+  "island_opacity": {
+    "title": "Island opacity",
+    "comment": "Individual transparency for island capsules"
+  },
+  "workspace_style": {
+    "title": "Workspace shape",
+    "comment": "Visual style of workspace indicators",
+    "pill": "Pill",
+    "dot": "Dots",
+    "line": "Line",
+    "square": "Square"
+  },
+  "workspace_only_occupied": {
+    "title": "Occupied workspaces only",
+    "comment": "Hide empty workspaces except the active one"
+  },
+  "osd_mode": {
+    "title": "Bar OSD mode",
+    "comment": "Where volume and brightness indicators appear when adjusted",
+    "workspaces_morph": "Morph in Workspaces",
+    "center_bar": "Bar center",
+    "unified_osd": "Floating OSD"
+  },
+  "widget_spacing": {
+    "title": "Widget spacing",
+    "comment": "Horizontal or vertical spacing between bar widgets"
+  },
+  "side_padding": {
+    "title": "Side padding",
+    "comment": "Inner padding at the start and end edges of the bar"
+  },
+  "border_enabled": {
+    "title": "Decorative border",
+    "comment": "Show a subtle or accent border around the bar or islands"
+  },
+  "border_width": {
+    "title": "Border width"
+  },
+  "border_color_mode": {
+    "title": "Border color"
+  },
+  "specular_highlight": {
+    "title": "Top specular highlight",
+    "comment": "Light reflection along the top edge of floating bar or islands"
+  },
+  "border_gradient": {
+    "title": "Gradient border"
+  },
+  "border_gradient_angle": {
+    "title": "Gradient angle"
+  },
+  "custom_border_color": {
+    "title": "Border color"
+  },
+  "custom_border_color2": {
+    "title": "Secondary border color"
+  },
+  "edit": {
+    "add_widget": "+ Widget",
+    "configure": "Configure widget",
+    "done": "Done",
+    "enter_mode": "Enter edit mode",
+    "exit_mode": "Exit edit mode",
+    "move_next": "Move forward",
+    "move_prev": "Move back",
+    "remove": "Remove widget",
+    "reset": "Reset",
+    "toolbar_title": "Bar Edit Mode"
+  }
 }

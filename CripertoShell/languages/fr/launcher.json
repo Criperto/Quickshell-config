@@ -8,7 +8,8 @@
     "actions_header": "Actions",
     "force_close": "Forcer la fermeture",
     "pin_limit_title": "Limite d'épinglage du dock atteinte",
-    "pin_limit_body": "Impossible d'épingler plus de %1 applications afin que les apps ouvertes restent visibles."
+    "pin_limit_body": "Impossible d'épingler plus de %1 applications afin que les apps ouvertes restent visibles.",
+    "move_to_current_ws": "Déplacer vers l'espace actuel"
   },
   "file_explorer": {
     "open_folder": " Ouvrir le dossier",
@@ -120,5 +121,6 @@
   },
   "custom": {
     "placeholder": "Sélectionnez une option..."
-  }
+  },
+  "title": "Lanceur d'applications"
 }

@@ -4,7 +4,9 @@
     "comment": "รูปแบบการแสดงผลของแถบสถานะ (bar | bar-curved | floating)",
     "label_bar": "แถบปกติ",
     "label_curved": "แถบโค้ง",
-    "label_floating": "แถบลอย"
+    "label_floating": "แถบลอย",
+    "label_islands": "แบบเกาะ",
+    "label_dynamic_island": "ไดนามิกไอส์แลนด์"
   },
   "floating_radius": {
     "title": "ความโค้งมุมแถบลอย",
@@ -41,7 +43,9 @@
     "title": "ตำแหน่งแถบ",
     "comment": "ตำแหน่งแนวตั้งของแถบสถานะ (top | bottom)",
     "label_top": "ด้านบน",
-    "label_bottom": "ด้านล่าง"
+    "label_bottom": "ด้านล่าง",
+    "label_left": "ซ้าย",
+    "label_right": "ขวา"
   },
   "header_appearance": "รูปลักษณ์",
   "bg_opacity": "ความโปร่งใสพื้นหลัง",
@@ -60,5 +64,82 @@
     "title": "พื้นที่เว้นรอยบาก",
     "comment": "ระยะห่างเป็นพิกเซล (0-500) สำหรับเว้นรอยบาก (เช่น สไตล์ MacBook)"
   },
-  "config_header": "แถบสถานะ — การตั้งค่าถาวร"
+  "config_header": "แถบสถานะ — การตั้งค่าถาวร",
+  "island_spacing": {
+    "title": "ระยะห่างระหว่างเกาะ",
+    "comment": "ระยะห่างขั้นต่ำระหว่างเกาะของแถบ"
+  },
+  "island_use_bar_opacity": {
+    "title": "ใช้ความทึบแสงหลักของแถบ",
+    "comment": "ซิงค์ความทึบของเกาะให้ตรงกับแถบหลัก"
+  },
+  "island_opacity": {
+    "title": "ความทึบของเกาะ",
+    "comment": "ความโปร่งใสเฉพาะของแคปซูลเกาะ"
+  },
+  "workspace_style": {
+    "title": "รูปแบบพื้นที่ทำงาน",
+    "comment": "รูปแบบการแสดงผลของตัวบ่งชี้พื้นที่ทำงาน",
+    "pill": "แคปซูล",
+    "dot": "จุด",
+    "line": "เส้น",
+    "square": "สี่เหลี่ยม"
+  },
+  "workspace_only_occupied": {
+    "title": "เฉพาะพื้นที่ทำงานที่มีหน้าต่าง",
+    "comment": "ซ่อนพื้นที่ทำงานที่ว่างยกเว้นอันที่ใช้งานอยู่"
+  },
+  "osd_mode": {
+    "title": "โหมด OSD บนแถบ",
+    "comment": "ตำแหน่งแสดงตัวบ่งชี้ระดับเสียงและความสว่างเมื่อปรับค่า",
+    "workspaces_morph": "ปรับรูปในพื้นที่ทำงาน",
+    "center_bar": "กึ่งกลางแถบ",
+    "unified_osd": "OSD ลอยตัว"
+  },
+  "widget_spacing": {
+    "title": "ระยะห่างวิดเจ็ต",
+    "comment": "ระยะห่างแนวนอนหรือแนวตั้งระหว่างวิดเจ็ต"
+  },
+  "side_padding": {
+    "title": "ระยะขอบด้านข้าง",
+    "comment": "ระยะห่างด้านในที่ปลายทั้งสองข้างของแถบ"
+  },
+  "border_enabled": {
+    "title": "เส้นขอบตกแต่ง",
+    "comment": "แสดงเส้นขอบรอบแถบหรือเกาะ"
+  },
+  "border_width": {
+    "title": "ความหนาของเส้นขอบ"
+  },
+  "border_color_mode": {
+    "title": "สีเส้นขอบ"
+  },
+  "specular_highlight": {
+    "title": "แสงสะท้อนขอบด้านบน",
+    "comment": "แสงสะท้อนตามขอบด้านบนของแถบลอยหรือเกาะ"
+  },
+  "border_gradient": {
+    "title": "เส้นขอบไล่ระดับสี"
+  },
+  "border_gradient_angle": {
+    "title": "มุมการไล่ระดับสี"
+  },
+  "custom_border_color": {
+    "title": "สีเส้นขอบ"
+  },
+  "custom_border_color2": {
+    "title": "สีเส้นขอบรอง"
+  },
+  "edit": {
+    "add_widget": "+ วิดเจ็ต",
+    "configure": "ตั้งค่าวิดเจ็ต",
+    "done": "เสร็จสิ้น",
+    "enter_mode": "เข้าสู่โหมดแก้ไข",
+    "exit_mode": "ออกจากโหมดแก้ไข",
+    "move_next": "เลื่อนไปข้างหน้า",
+    "move_prev": "เลื่อนย้อนกลับ",
+    "remove": "ลบวิดเจ็ต",
+    "reset": "รีเซ็ต",
+    "toolbar_title": "โหมดแก้ไขแถบ"
+  }
 }

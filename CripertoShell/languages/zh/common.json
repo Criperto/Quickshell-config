@@ -27,7 +27,8 @@
     "delete": "删除",
     "undo": "撤销",
     "redo": "重做",
-    "edit": "编辑"
+    "edit": "编辑",
+    "remove": "移除"
   },
   "auth": {
     "password": "密码",
@@ -188,5 +189,7 @@
   "status": {
     "copied": "已复制到剪贴板。",
     "loading": "正在加载…"
-  }
+  },
+  "global": "全局",
+  "open": "打开"
 }

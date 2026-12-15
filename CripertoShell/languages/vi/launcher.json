@@ -8,7 +8,8 @@
     "actions_header": "Hành động",
     "force_close": "Buộc đóng",
     "pin_limit_title": "Đã đạt giới hạn ghim dock",
-    "pin_limit_body": "Bạn không thể ghim quá %1 ứng dụng để các ứng dụng đang mở vẫn hiển thị."
+    "pin_limit_body": "Bạn không thể ghim quá %1 ứng dụng để các ứng dụng đang mở vẫn hiển thị.",
+    "move_to_current_ws": "Chuyển tới workspace hiện tại"
   },
   "file_explorer": {
     "open_folder": " Mở thư mục",
@@ -120,5 +121,6 @@
   },
   "custom": {
     "placeholder": "Chọn một tùy chọn..."
-  }
+  },
+  "title": "Trình khởi chạy ứng dụng"
 }

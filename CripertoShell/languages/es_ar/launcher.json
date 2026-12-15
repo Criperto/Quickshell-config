@@ -8,7 +8,8 @@
     "actions_header": "Acciones",
     "force_close": "Forzar cierre",
     "pin_limit_title": "Límite del dock alcanzado",
-    "pin_limit_body": "No podés fijar más de %1 aplicaciones para mantener visibles las apps abiertas."
+    "pin_limit_body": "No podés fijar más de %1 aplicaciones para mantener visibles las apps abiertas.",
+    "move_to_current_ws": "Mover al workspace actual"
   },
   "file_explorer": {
     "open_folder": " Abrir Carpeta",
@@ -120,5 +121,6 @@
   },
   "custom": {
     "placeholder": "Selecciona una opción..."
-  }
+  },
+  "title": "Lanzador de aplicaciones"
 }

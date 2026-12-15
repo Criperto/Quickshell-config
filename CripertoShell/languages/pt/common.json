@@ -27,7 +27,8 @@
     "delete": "Excluir",
     "undo": "Desfazer",
     "redo": "Refazer",
-    "edit": "Editar"
+    "edit": "Editar",
+    "remove": "Remover"
   },
   "auth": {
     "password": "Senha",
@@ -188,5 +189,7 @@
   "status": {
     "copied": "Copiado para a área de transferência.",
     "loading": "Carregando…"
-  }
+  },
+  "global": "Global",
+  "open": "Abrir"
 }

@@ -4,7 +4,9 @@
     "comment": "Estilo visual da barra de estado (Barra | Barra curva | Barra flutuante)",
     "label_bar": "Barra",
     "label_curved": "Barra curva",
-    "label_floating": "Barra flutuante"
+    "label_floating": "Barra flutuante",
+    "label_islands": "Ilhas",
+    "label_dynamic_island": "Ilha Dinâmica"
   },
   "floating_radius": {
     "title": "Raio dos cantos flutuantes",
@@ -41,7 +43,9 @@
     "title": "Posição da barra",
     "comment": "Posição vertical da barra de status (top | bottom)",
     "label_top": "Topo",
-    "label_bottom": "Base"
+    "label_bottom": "Base",
+    "label_left": "Esquerda",
+    "label_right": "Direita"
   },
   "header_appearance": "Aparência",
   "bg_opacity": "Transparência do fundo",
@@ -60,5 +64,82 @@
     "title": "Espaço do notch",
     "comment": "Espaço de separação em pixels (0-500) para um notch (ex. tipo MacBook)"
   },
-  "config_header": "Barra de status — configuração persistente"
+  "config_header": "Barra de status — configuração persistente",
+  "island_spacing": {
+    "title": "Espaçamento entre ilhas",
+    "comment": "Espaço mínimo entre as ilhas flutuantes da barra"
+  },
+  "island_use_bar_opacity": {
+    "title": "Usar opacidade geral da barra",
+    "comment": "Mantém a opacidade das ilhas sincronizada com a barra principal"
+  },
+  "island_opacity": {
+    "title": "Opacidade das ilhas",
+    "comment": "Transparência individual das cápsulas de ilhas"
+  },
+  "workspace_style": {
+    "title": "Formato dos workspaces",
+    "comment": "Estilo visual dos indicadores de espaços de trabalho",
+    "pill": "Pílula",
+    "dot": "Pontos",
+    "line": "Linha",
+    "square": "Quadrado"
+  },
+  "workspace_only_occupied": {
+    "title": "Apenas workspaces ocupados",
+    "comment": "Oculta workspaces vazios exceto o ativo"
+  },
+  "osd_mode": {
+    "title": "Modo OSD na barra",
+    "comment": "Onde os indicadores de volume e brilho aparecem ao ajustar",
+    "workspaces_morph": "Morph nos Workspaces",
+    "center_bar": "Centro da barra",
+    "unified_osd": "OSD flutuante"
+  },
+  "widget_spacing": {
+    "title": "Espaçamento de widgets",
+    "comment": "Espaçamento horizontal ou vertical entre os widgets"
+  },
+  "side_padding": {
+    "title": "Preenchimento lateral",
+    "comment": "Espaço nas extremidades esquerda e direita da barra"
+  },
+  "border_enabled": {
+    "title": "Borda decorativa",
+    "comment": "Exibe uma borda sutil ou de destaque ao redor da barra ou ilhas"
+  },
+  "border_width": {
+    "title": "Espessura da borda"
+  },
+  "border_color_mode": {
+    "title": "Cor da borda"
+  },
+  "specular_highlight": {
+    "title": "Brilho especular superior",
+    "comment": "Reflexo de luz na borda superior da barra flutuante"
+  },
+  "border_gradient": {
+    "title": "Borda com gradiente"
+  },
+  "border_gradient_angle": {
+    "title": "Ângulo do gradiente"
+  },
+  "custom_border_color": {
+    "title": "Cor da borda"
+  },
+  "custom_border_color2": {
+    "title": "Cor secundária da borda"
+  },
+  "edit": {
+    "add_widget": "+ Widget",
+    "configure": "Configurar widget",
+    "done": "Concluído",
+    "enter_mode": "Ativar modo de edição",
+    "exit_mode": "Sair da edição",
+    "move_next": "Mover para frente",
+    "move_prev": "Mover para trás",
+    "remove": "Remover widget",
+    "reset": "Restaurar",
+    "toolbar_title": "Edição da Barra"
+  }
 }

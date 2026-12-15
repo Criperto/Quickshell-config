@@ -4,7 +4,9 @@
     "comment": "Style visuel de la barre d'état (Barre | Barre courbée | Barre flottante)",
     "label_bar": "Barre",
     "label_curved": "Barre courbée",
-    "label_floating": "Barre flottante"
+    "label_floating": "Barre flottante",
+    "label_islands": "Îles",
+    "label_dynamic_island": "Île dynamique"
   },
   "floating_radius": {
     "title": "Rayon des coins flottants",
@@ -41,7 +43,9 @@
     "title": "Position de la barre",
     "comment": "Position verticale de la barre d'état (top | bottom)",
     "label_top": "Haut",
-    "label_bottom": "Bas"
+    "label_bottom": "Bas",
+    "label_left": "Gauche",
+    "label_right": "Droite"
   },
   "header_appearance": "Apparence",
   "bg_opacity": "Transparence du fond",
@@ -60,5 +64,82 @@
     "title": "Espace de l'encoche",
     "comment": "Espace de séparation en pixels (0-500) pour une encoche (ex. style MacBook)"
   },
-  "config_header": "Barre d'état — configuration persistante"
+  "config_header": "Barre d'état — configuration persistante",
+  "island_spacing": {
+    "title": "Espacement des îles",
+    "comment": "Espace minimal entre les îles flottantes de la barre"
+  },
+  "island_use_bar_opacity": {
+    "title": "Utiliser l'opacité générale de la barre",
+    "comment": "Synchronise l'opacité des îles avec celle de la barre principale"
+  },
+  "island_opacity": {
+    "title": "Opacité des îles",
+    "comment": "Transparence individuelle des capsules d'îles"
+  },
+  "workspace_style": {
+    "title": "Forme des espaces",
+    "comment": "Style visuel des indicateurs d'espaces de travail",
+    "pill": "Pilule",
+    "dot": "Points",
+    "line": "Ligne",
+    "square": "Carré"
+  },
+  "workspace_only_occupied": {
+    "title": "Espaces occupés uniquement",
+    "comment": "Masquer les espaces vides sauf l'espace actif"
+  },
+  "osd_mode": {
+    "title": "Mode OSD de la barre",
+    "comment": "Où s'affichent les indicateurs de volume et luminosité",
+    "workspaces_morph": "Morph dans Espaces",
+    "center_bar": "Centre de la barre",
+    "unified_osd": "OSD flottant"
+  },
+  "widget_spacing": {
+    "title": "Espacement des widgets",
+    "comment": "Espacement horizontal ou vertical entre les widgets"
+  },
+  "side_padding": {
+    "title": "Marge latérale interne",
+    "comment": "Marge interne aux extrémités de la barre"
+  },
+  "border_enabled": {
+    "title": "Bordure décorative",
+    "comment": "Affiche une bordure subtile ou d'accent autour de la barre ou des îles"
+  },
+  "border_width": {
+    "title": "Épaisseur de bordure"
+  },
+  "border_color_mode": {
+    "title": "Couleur de bordure"
+  },
+  "specular_highlight": {
+    "title": "Reflet spéculaire supérieur",
+    "comment": "Reflet lumineux sur le bord supérieur de la barre flottante"
+  },
+  "border_gradient": {
+    "title": "Bordure dégradée"
+  },
+  "border_gradient_angle": {
+    "title": "Angle du dégradé"
+  },
+  "custom_border_color": {
+    "title": "Couleur de bordure"
+  },
+  "custom_border_color2": {
+    "title": "Couleur de bordure secondaire"
+  },
+  "edit": {
+    "add_widget": "+ Widget",
+    "configure": "Configurer le widget",
+    "done": "Terminé",
+    "enter_mode": "Activer le mode édition",
+    "exit_mode": "Quitter l'édition",
+    "move_next": "Avancer",
+    "move_prev": "Reculer",
+    "remove": "Retirer le widget",
+    "reset": "Réinitialiser",
+    "toolbar_title": "Édition de la barre"
+  }
 }

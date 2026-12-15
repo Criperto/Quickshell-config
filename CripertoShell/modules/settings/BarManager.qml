@@ -1,0 +1,930 @@
+import "."
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
+import QtQuick.Layouts
+import Quickshell
+import CripertoShell 1.0
+
+// BarManager.qml — Vista integral de la Barra en ConfigApp:
+//   Tab 0: Apariencia (SchemaForm reutilizado)
+//   Tab 1: Constructor interactivo de widgets (3 zonas + BarWidgetInspector + piscina)
+//   Tab 2: Botones propios (BarCustomButtonModal + blur de fondo)
+//   Tab 3: Monitores y Presets (monitorMode, enabledMonitors, overrides y LayoutPresetSection)
+Item {
+    id: root
+
+    property int activeTab: 0
+
+    readonly property bool _anyModalShowing: barCustomBtnModal.isShowing
+    readonly property bool _anyModalActive: barCustomBtnModal.modalActive
+    property real _bgBlurAmount: _anyModalShowing ? 1.0 : 0.0
+
+    Behavior on _bgBlurAmount {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+    }
+
+    function resolveIconUrl(iconName) {
+        var raw = iconName ? String(iconName).trim() : ""
+        if (!raw) return Theme.iconsPath + "apps.svg"
+        if (raw.indexOf("file://") === 0 || raw.indexOf("image://") === 0) return raw
+        if (raw.indexOf("/") === 0) return "file://" + raw
+        return Theme.iconsPath + raw
+    }
+
+    function widgetMeta(type) {
+        return (typeof BarWidgetRegistry !== "undefined" && BarWidgetRegistry)
+            ? BarWidgetRegistry.get(type)
+            : null
+    }
+
+    function widgetTitle(type) {
+        var meta = widgetMeta(type)
+        if (!meta) return String(type || "")
+        return I18n.t(meta.titleKey, meta.titleFallback)
+    }
+
+    function widgetIconUrl(item) {
+        if (!item) return Theme.iconsPath + "apps.svg"
+        if (item.type === "custom_btn") {
+            var cfg = BarStyleConfig.getWidgetConfig(item.id, item.type)
+            var btn = (cfg && cfg.buttonId && BarStyleConfig._customButtonByIdMap)
+                ? BarStyleConfig._customButtonByIdMap[cfg.buttonId]
+                : null
+            if (btn && btn.icon) return resolveIconUrl(btn.icon)
+        }
+        var meta = widgetMeta(item.type)
+        return resolveIconUrl(meta ? meta.icon : "apps.svg")
+    }
+
+    function zoneItems(zoneKey) {
+        var layout = BarStyleConfig.barLayout
+        if (!layout || !Array.isArray(layout[zoneKey])) return []
+        return layout[zoneKey]
+    }
+
+    function addWidgetAndSelect(zoneKey, type) {
+        var newId = BarStyleConfig.addWidget(zoneKey, type)
+        if (newId) {
+            BarStyleConfig.selectedEditWidgetId = newId
+        }
+        return newId
+    }
+
+    function nextZoneKey(zoneKey) {
+        if (zoneKey === "left") return "center"
+        if (zoneKey === "center") return "right"
+        return "left"
+    }
+
+    function isMonitorEnabled(screenName) {
+        var list = BarStyleConfig.enabledMonitors
+        return Array.isArray(list) && list.indexOf(screenName) !== -1
+    }
+
+    function toggleMonitorEnabled(screenName) {
+        if (!screenName) return
+        var list = Array.isArray(BarStyleConfig.enabledMonitors) ? BarStyleConfig.enabledMonitors.slice() : []
+        var idx = list.indexOf(screenName)
+        if (idx !== -1) list.splice(idx, 1)
+        else list.push(screenName)
+        BarStyleConfig.enabledMonitors = list
+    }
+
+    function screenOverride(screenName) {
+        var ovs = BarStyleConfig.monitorOverrides
+        return (screenName && ovs && ovs[screenName]) ? ovs[screenName] : ({})
+    }
+
+    function hasScreenOverride(screenName) {
+        var ov = screenOverride(screenName)
+        return Object.keys(ov).length > 0
+    }
+
+    ColumnLayout {
+        id: mainCol
+        anchors.fill: parent
+        spacing: 12
+        enabled: !root._anyModalActive
+        opacity: 1.0 - (0.55 * root._bgBlurAmount)
+        layer.enabled: root._bgBlurAmount > 0.005 && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+
+        layer.effect: MultiEffect {
+            autoPaddingEnabled: false
+            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+            blur: 0.78 * root._bgBlurAmount
+            blurMax: HyprlandConfig.quickshellBlurMax
+        }
+
+        // Cabecera unificada
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            Layout.topMargin: 2
+            spacing: 4
+
+            Text {
+                text: I18n.t("config.modules.bar", "Bar")
+                color: Theme.text
+                font { pixelSize: Theme.fontSizeDisplay; bold: true; family: Theme.fontFamilyDisplay }
+            }
+
+            Text {
+                text: I18n.t("config.bar.manager_subtitle", "Apariencia, constructor de widgets, botones propios y monitores")
+                color: Theme.muted
+                font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
+        }
+
+        // 4 Pestañas
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            spacing: 8
+
+            SettingsTabPill {
+                Layout.fillWidth: true
+                label: I18n.t("config.bar.tab_appearance", "Apariencia")
+                active: root.activeTab === 0
+                onClicked: root.activeTab = 0
+            }
+            SettingsTabPill {
+                Layout.fillWidth: true
+                label: I18n.t("config.bar.tab_builder", "Constructor")
+                active: root.activeTab === 1
+                onClicked: root.activeTab = 1
+            }
+            SettingsTabPill {
+                Layout.fillWidth: true
+                label: I18n.t("config.bar.tab_custom", "Botones propios")
+                active: root.activeTab === 2
+                onClicked: root.activeTab = 2
+            }
+            SettingsTabPill {
+                Layout.fillWidth: true
+                label: I18n.t("config.bar.tab_monitors", "Monitores y Presets")
+                active: root.activeTab === 3
+                onClicked: root.activeTab = 3
+            }
+        }
+
+        // Contenido por pestaña
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            // ── TAB 0: Apariencia (SchemaForm nativo) ──
+            SchemaForm {
+                anchors.fill: parent
+                visible: root.activeTab === 0
+                moduleId: "bar"
+                showHeader: false
+                showFooterButtons: true
+            }
+
+            // ── TAB 1: Constructor interactivo ──
+            Loader {
+                anchors.fill: parent
+                active: root.activeTab === 1
+                visible: active
+                sourceComponent: Flickable {
+                    id: builderFlick
+                    anchors.fill: parent
+                    contentWidth: width
+                    contentHeight: builderCol.implicitHeight + 24
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: CustomScrollBar { id: builderVbar }
+
+                    ColumnLayout {
+                        id: builderCol
+                        x: 10
+                        width: builderFlick.width - 20 - builderVbar.reservedSpace
+                        spacing: 14
+
+                        // Barra de acciones superior
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            SettingsActionButton {
+                                iconSource: Theme.iconsPath + "edit.svg"
+                                text: BarStyleConfig.editMode
+                                    ? I18n.t("config.bar.edit_mode_on", "Modo edición en vivo: Activo")
+                                    : I18n.t("config.bar.edit_mode_off", "Modo edición en vivo")
+                                btnColor: BarStyleConfig.editMode ? Theme.success : Theme.accent
+                                indicatorVisible: BarStyleConfig.editMode
+                                implicitHeight: 32
+                                fontSize: Theme.fontSizeBody
+                                onClicked: BarStyleConfig.editMode = !BarStyleConfig.editMode
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            SettingsActionButton {
+                                iconSource: Theme.iconsPath + "refresh.svg"
+                                text: I18n.t("config.bar.reset_layout", "Restaurar layout")
+                                btnColor: Theme.danger
+                                implicitHeight: 32
+                                fontSize: Theme.fontSizeBody
+                                onClicked: BarStyleConfig.resetLayout()
+                            }
+                        }
+
+                        // Vista previa interactiva de las 3 zonas
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: previewCol.implicitHeight + 24
+                            radius: 14
+                            color: Theme.elevatedSurface
+                            border.width: 1
+                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+
+                            ColumnLayout {
+                                id: previewCol
+                                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
+                                spacing: 10
+
+                                Text {
+                                    text: I18n.t("config.bar.preview_title", "Vista previa de zonas (clic para inspeccionar)")
+                                    color: Theme.muted
+                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                                }
+
+                                Repeater {
+                                    model: [
+                                        { key: "left", title: I18n.t("config.bar.zone_left", "Izquierda") },
+                                        { key: "center", title: I18n.t("config.bar.zone_center", "Centro") },
+                                        { key: "right", title: I18n.t("config.bar.zone_right", "Derecha") }
+                                    ]
+
+                                    delegate: ColumnLayout {
+                                        id: zoneBlock
+                                        required property var modelData
+                                        readonly property string zoneKey: modelData.key
+                                        readonly property var items: root.zoneItems(zoneKey)
+
+                                        Layout.fillWidth: true
+                                        spacing: 6
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 8
+
+                                            Text {
+                                                text: zoneBlock.modelData.title
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                                            }
+
+                                            Text {
+                                                text: "(" + zoneBlock.items.length + ")"
+                                                color: Theme.muted
+                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            implicitHeight: Math.max(44, zoneFlow.implicitHeight + 12)
+                                            radius: 10
+                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.45)
+                                            border.width: 1
+                                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                visible: zoneBlock.items.length === 0
+                                                text: I18n.t("config.bar.zone_empty", "Zona vacía")
+                                                color: Theme.muted
+                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                            }
+
+                                            Flow {
+                                                id: zoneFlow
+                                                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 6 }
+                                                spacing: 6
+
+                                                Repeater {
+                                                    model: zoneBlock.items
+
+                                                    delegate: Rectangle {
+                                                        id: widgetPill
+                                                        required property var modelData
+                                                        required property int index
+                                                        readonly property bool isSelected: BarStyleConfig.selectedEditWidgetId === modelData.id
+
+                                                        height: 32
+                                                        width: pillRow.implicitWidth + 14
+                                                        radius: 9
+                                                        color: isSelected
+                                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                                                            : (pillMa.containsMouse
+                                                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                                                        border.width: 1
+                                                        border.color: isSelected
+                                                            ? Theme.accent
+                                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+
+                                                        MouseArea {
+                                                            id: pillMa
+                                                            anchors.fill: parent
+                                                            hoverEnabled: true
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: BarStyleConfig.selectedEditWidgetId = widgetPill.modelData.id
+                                                        }
+
+                                                        Row {
+                                                            id: pillRow
+                                                            anchors.centerIn: parent
+                                                            spacing: 6
+
+                                                            Image {
+                                                                anchors.verticalCenter: parent.verticalCenter
+                                                                width: 14
+                                                                height: 14
+                                                                source: root.widgetIconUrl(widgetPill.modelData)
+                                                                sourceSize: Qt.size(14, 14)
+                                                                fillMode: Image.PreserveAspectFit
+                                                                layer.enabled: visible
+                                                                layer.effect: MultiEffect {
+                                                                    colorization: 1.0
+                                                                    colorizationColor: widgetPill.isSelected ? Theme.accent : Theme.text
+                                                                }
+                                                            }
+
+                                                            Text {
+                                                                anchors.verticalCenter: parent.verticalCenter
+                                                                text: root.widgetTitle(widgetPill.modelData.type)
+                                                                color: Theme.text
+                                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: widgetPill.isSelected }
+                                                            }
+
+                                                            // Mover izquierda (<)
+                                                            Rectangle {
+                                                                visible: widgetPill.index > 0
+                                                                anchors.verticalCenter: parent.verticalCenter
+                                                                width: 18; height: 18; radius: 5
+                                                                color: leftMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
+                                                                Text {
+                                                                    anchors.centerIn: parent
+                                                                    text: "<"
+                                                                    color: Theme.muted
+                                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                                                                }
+                                                                MouseArea {
+                                                                    id: leftMa
+                                                                    anchors.fill: parent
+                                                                    hoverEnabled: true
+                                                                    cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, zoneBlock.zoneKey, widgetPill.index - 1)
+                                                                }
+                                                            }
+
+                                                            // Mover derecha (>)
+                                                            Rectangle {
+                                                                visible: widgetPill.index < zoneBlock.items.length - 1
+                                                                anchors.verticalCenter: parent.verticalCenter
+                                                                width: 18; height: 18; radius: 5
+                                                                color: rightMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
+                                                                Text {
+                                                                    anchors.centerIn: parent
+                                                                    text: ">"
+                                                                    color: Theme.muted
+                                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                                                                }
+                                                                MouseArea {
+                                                                    id: rightMa
+                                                                    anchors.fill: parent
+                                                                    hoverEnabled: true
+                                                                    cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, zoneBlock.zoneKey, widgetPill.index + 1)
+                                                                }
+                                                            }
+
+                                                            // Mover a otra zona
+                                                            Rectangle {
+                                                                anchors.verticalCenter: parent.verticalCenter
+                                                                width: 20; height: 18; radius: 5
+                                                                color: zoneMoveMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) : "transparent"
+                                                                Text {
+                                                                    anchors.centerIn: parent
+                                                                    text: "⇄"
+                                                                    color: Theme.accent
+                                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                                                                }
+                                                                MouseArea {
+                                                                    id: zoneMoveMa
+                                                                    anchors.fill: parent
+                                                                    hoverEnabled: true
+                                                                    cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: {
+                                                                        var targetZone = root.nextZoneKey(zoneBlock.zoneKey)
+                                                                        var targetLen = root.zoneItems(targetZone).length
+                                                                        BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, targetZone, targetLen)
+                                                                    }
+                                                                }
+                                                            }
+
+                                                            // Quitar (×)
+                                                            Rectangle {
+                                                                anchors.verticalCenter: parent.verticalCenter
+                                                                width: 18; height: 18; radius: 5
+                                                                color: delMa.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.25) : "transparent"
+                                                                Text {
+                                                                    anchors.centerIn: parent
+                                                                    text: "×"
+                                                                    color: Theme.danger
+                                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                                                                }
+                                                                MouseArea {
+                                                                    id: delMa
+                                                                    anchors.fill: parent
+                                                                    hoverEnabled: true
+                                                                    cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: BarStyleConfig.removeWidget(zoneBlock.zoneKey, widgetPill.index)
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Inspector de instancia seleccionada
+                        BarWidgetInspector {
+                            Layout.fillWidth: true
+                            visible: BarStyleConfig.selectedEditWidgetId !== ""
+                        }
+
+                        // Piscina de widgets disponibles
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: I18n.t("config.bar.available_widgets", "Widgets disponibles")
+                                color: Theme.text
+                                font { family: Theme.fontFamilyDisplay; pixelSize: Theme.fontSizeTitle; bold: true }
+                            }
+
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: builderCol.width >= 680 ? 2 : 1
+                                columnSpacing: 10
+                                rowSpacing: 10
+
+                                Repeater {
+                                    model: (typeof BarWidgetRegistry !== "undefined" && BarWidgetRegistry) ? BarWidgetRegistry.catalogList : []
+
+                                    delegate: Rectangle {
+                                        id: poolCard
+                                        required property var modelData
+
+                                        Layout.fillWidth: true
+                                        implicitHeight: poolRow.implicitHeight + 18
+                                        radius: 12
+                                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                        border.width: 1
+                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+
+                                        RowLayout {
+                                            id: poolRow
+                                            anchors { top: parent.top; left: parent.left; right: parent.right; margins: 9 }
+                                            spacing: 10
+
+                                            Rectangle {
+                                                width: 34; height: 34; radius: 10
+                                                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+
+                                                Image {
+                                                    anchors.centerIn: parent
+                                                    width: 18; height: 18
+                                                    source: root.resolveIconUrl(poolCard.modelData.icon)
+                                                    sourceSize: Qt.size(18, 18)
+                                                    fillMode: Image.PreserveAspectFit
+                                                    layer.enabled: visible
+                                                    layer.effect: MultiEffect {
+                                                        colorization: 1.0
+                                                        colorizationColor: Theme.text
+                                                    }
+                                                }
+                                            }
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: I18n.t(poolCard.modelData.titleKey, poolCard.modelData.titleFallback)
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                                                elide: Text.ElideRight
+                                            }
+
+                                            SettingsActionButton {
+                                                text: "+ " + I18n.t("config.bar.short_left", "Izq")
+                                                btnColor: Theme.accent
+                                                implicitHeight: 28
+                                                horizontalPadding: 9
+                                                fontSize: Theme.fontSizeSmall
+                                                onClicked: root.addWidgetAndSelect("left", poolCard.modelData.type)
+                                            }
+
+                                            SettingsActionButton {
+                                                text: "+ " + I18n.t("config.bar.short_center", "Cen")
+                                                btnColor: Theme.accent
+                                                implicitHeight: 28
+                                                horizontalPadding: 9
+                                                fontSize: Theme.fontSizeSmall
+                                                onClicked: root.addWidgetAndSelect("center", poolCard.modelData.type)
+                                            }
+
+                                            SettingsActionButton {
+                                                text: "+ " + I18n.t("config.bar.short_right", "Der")
+                                                btnColor: Theme.accent
+                                                implicitHeight: 28
+                                                horizontalPadding: 9
+                                                fontSize: Theme.fontSizeSmall
+                                                onClicked: root.addWidgetAndSelect("right", poolCard.modelData.type)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── TAB 2: Botones propios ──
+            Loader {
+                anchors.fill: parent
+                active: root.activeTab === 2
+                visible: active
+                sourceComponent: Flickable {
+                    id: customTabFlick
+                    anchors.fill: parent
+                    contentWidth: width
+                    contentHeight: customTabCol.implicitHeight + 24
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: CustomScrollBar { id: customVbar }
+
+                    ColumnLayout {
+                        id: customTabCol
+                        x: 10
+                        width: customTabFlick.width - 20 - customVbar.reservedSpace
+                        spacing: 12
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            Text {
+                                text: I18n.t("config.bar.custom_intro", "Creá botones propios con ícono, texto y scripts de ejecución o estado para agregarlos a tu barra.")
+                                color: Theme.muted
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+
+                            SettingsActionButton {
+                                id: newBarCustomBtn
+                                iconSource: Theme.iconsPath + "add.svg"
+                                text: I18n.t("config.bar.custom_new_btn", "Nuevo botón")
+                                btnColor: Theme.accent
+                                implicitHeight: 32
+                                fontSize: Theme.fontSizeBody
+                                onClicked: barCustomBtnModal.openNew(newBarCustomBtn)
+                            }
+                        }
+
+                        Item {
+                            visible: (BarStyleConfig.customBarButtons || []).length === 0
+                            Layout.fillWidth: true
+                            implicitHeight: Math.max(96, emptyCustomCol.implicitHeight + 36)
+
+                            Column {
+                                id: emptyCustomCol
+                                anchors.centerIn: parent
+                                spacing: 4
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: I18n.t("config.bar.custom_empty", "Todavía no creaste botones propios para la barra")
+                                    color: Theme.text
+                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
+                                }
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: I18n.t("config.bar.custom_empty_hint", "Pulsá \"+ Nuevo botón\" para asociar un comando o script bash.")
+                                    color: Theme.muted
+                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                }
+                            }
+                        }
+
+                        Repeater {
+                            model: BarStyleConfig.customBarButtons || []
+
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property string iconUrl: root.resolveIconUrl(modelData.icon)
+
+                                Layout.fillWidth: true
+                                implicitHeight: cItemRow.implicitHeight + 20
+                                radius: 12
+                                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                border.width: 1
+                                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+
+                                RowLayout {
+                                    id: cItemRow
+                                    anchors { top: parent.top; left: parent.left; right: parent.right; margins: 10 }
+                                    spacing: 12
+
+                                    Rectangle {
+                                        width: 40; height: 40; radius: 12
+                                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+
+                                        Image {
+                                            anchors.centerIn: parent
+                                            width: 20; height: 20
+                                            source: iconUrl
+                                            sourceSize: Qt.size(20, 20)
+                                            fillMode: Image.PreserveAspectFit
+                                            layer.enabled: (modelData.colorizeIcon !== false) && visible
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: Theme.text
+                                            }
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+
+                                        Text {
+                                            text: modelData.label || modelData.id
+                                            color: Theme.text
+                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+
+                                        Text {
+                                            text: modelData.onClickCommand || ""
+                                            color: Theme.muted
+                                            font { family: Theme.fontFamilyMonospace; pixelSize: Theme.fontSizeSmall }
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+
+                                    SettingsActionButton {
+                                        text: I18n.t("config.bar.add_to_bar", "Agregar a la barra")
+                                        btnColor: Theme.success
+                                        implicitHeight: 30
+                                        horizontalPadding: 12
+                                        fontSize: Theme.fontSizeSmall
+                                        onClicked: {
+                                            var newId = BarStyleConfig.addWidget("right", "custom_btn")
+                                            if (newId) {
+                                                BarStyleConfig.setWidgetConfig(newId, { buttonId: modelData.id })
+                                                BarStyleConfig.selectedEditWidgetId = newId
+                                                root.activeTab = 1
+                                            }
+                                        }
+                                    }
+
+                                    SettingsActionButton {
+                                        id: editBarCustomBtn
+                                        text: I18n.t("common.actions.edit", "Editar")
+                                        btnColor: Theme.accent
+                                        implicitHeight: 30
+                                        horizontalPadding: 12
+                                        fontSize: Theme.fontSizeSmall
+                                        onClicked: barCustomBtnModal.openEdit(modelData, editBarCustomBtn)
+                                    }
+
+                                    SettingsActionButton {
+                                        text: I18n.t("common.actions.delete", "Eliminar")
+                                        btnColor: Theme.danger
+                                        implicitHeight: 30
+                                        horizontalPadding: 12
+                                        fontSize: Theme.fontSizeSmall
+                                        onClicked: BarStyleConfig.deleteCustomButton(modelData.id)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── TAB 3: Monitores y Presets ──
+            Loader {
+                anchors.fill: parent
+                active: root.activeTab === 3
+                visible: active
+                sourceComponent: Flickable {
+                    id: monTabFlick
+                    anchors.fill: parent
+                    contentWidth: width
+                    contentHeight: monTabCol.implicitHeight + 24
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: CustomScrollBar { id: monVbar }
+
+                    ColumnLayout {
+                        id: monTabCol
+                        x: 10
+                        width: monTabFlick.width - 20 - monVbar.reservedSpace
+                        spacing: 14
+
+                        SettingsSegmentedPicker {
+                            Layout.fillWidth: true
+                            title: I18n.t("config.bar.monitor_mode", "Modo de monitores")
+                            comment: I18n.t("config.bar.monitor_mode_desc", "Elegí en qué pantallas se muestra la barra")
+                            values: ["all", "primary", "selected"]
+                            labels: [
+                                I18n.t("config.monitors.all", "Todos"),
+                                I18n.t("config.monitors.primary", "Principal"),
+                                I18n.t("config.monitors.selected", "Seleccionados")
+                            ]
+                            currentValue: BarStyleConfig.monitorMode
+                            onSelected: val => BarStyleConfig.monitorMode = val
+                        }
+
+                        // Chips de monitores habilitados
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            visible: BarStyleConfig.monitorMode === "selected"
+                            spacing: 8
+
+                            Text {
+                                text: I18n.t("config.monitors.enabled_chips", "Monitores activos")
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                            }
+
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Repeater {
+                                    model: (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens : []
+
+                                    delegate: SettingsTabPill {
+                                        required property var modelData
+                                        readonly property string screenName: modelData ? modelData.name : ""
+                                        width: Math.max(110, chipTextMetrics + 28)
+                                        readonly property int chipTextMetrics: screenName.length * 8 + 20
+                                        label: screenName
+                                        active: root.isMonitorEnabled(screenName)
+                                        onClicked: root.toggleMonitorEnabled(screenName)
+                                    }
+                                }
+                            }
+                        }
+
+                        // Overrides por monitor
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            Text {
+                                text: I18n.t("config.monitors.overrides_title", "Ajustes por monitor")
+                                color: Theme.text
+                                font { family: Theme.fontFamilyDisplay; pixelSize: Theme.fontSizeTitle; bold: true }
+                            }
+
+                            Repeater {
+                                model: (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens : []
+
+                                delegate: Rectangle {
+                                    id: ovCard
+                                    required property var modelData
+                                    readonly property string screenName: modelData ? modelData.name : ""
+                                    readonly property var ov: root.screenOverride(screenName)
+                                    readonly property bool hasOv: root.hasScreenOverride(screenName)
+
+                                    Layout.fillWidth: true
+                                    implicitHeight: ovCol.implicitHeight + 20
+                                    radius: 12
+                                    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                    border.width: 1
+                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+
+                                    ColumnLayout {
+                                        id: ovCol
+                                        anchors { top: parent.top; left: parent.left; right: parent.right; margins: 10 }
+                                        spacing: 8
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 10
+
+                                            Text {
+                                                text: ovCard.screenName + (ovCard.modelData ? (" (" + ovCard.modelData.width + "×" + ovCard.modelData.height + ")") : "")
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
+                                                Layout.fillWidth: true
+                                            }
+
+                                            SettingsSwitch {
+                                                checked: ovCard.ov.enabled !== false
+                                                onToggled: val => BarStyleConfig.setMonitorOverride(ovCard.screenName, { enabled: val })
+                                            }
+
+                                            SettingsActionButton {
+                                                visible: ovCard.hasOv
+                                                text: I18n.t("common.actions.reset", "Restaurar")
+                                                btnColor: Theme.muted
+                                                implicitHeight: 28
+                                                horizontalPadding: 10
+                                                fontSize: Theme.fontSizeSmall
+                                                onClicked: BarStyleConfig.clearMonitorOverride(ovCard.screenName)
+                                            }
+                                        }
+
+                                        SettingsSegmentedPicker {
+                                            Layout.fillWidth: true
+                                            title: I18n.t("config.bar.override_style", "Estilo")
+                                            values: ["", "floating", "bar", "bar-curved", "islands", "dynamic-island"]
+                                            labels: [
+                                                I18n.t("common.global", "Global"),
+                                                I18n.t("bar.style.label_floating", "Flotante"),
+                                                I18n.t("bar.style.label_bar", "Barra"),
+                                                I18n.t("bar.style.label_curved", "Curva"),
+                                                I18n.t("bar.style.label_islands", "Islas"),
+                                                I18n.t("bar.style.label_dynamic_island", "Island")
+                                            ]
+                                            currentValue: ovCard.ov.barStyle || ""
+                                            onSelected: val => {
+                                                if (val === "") {
+                                                    var copy = Object.assign({}, ovCard.ov)
+                                                    delete copy.barStyle
+                                                    if (Object.keys(copy).length === 0) BarStyleConfig.clearMonitorOverride(ovCard.screenName)
+                                                    else {
+                                                        BarStyleConfig.clearMonitorOverride(ovCard.screenName)
+                                                        BarStyleConfig.setMonitorOverride(ovCard.screenName, copy)
+                                                    }
+                                                } else {
+                                                    BarStyleConfig.setMonitorOverride(ovCard.screenName, { barStyle: val })
+                                                }
+                                            }
+                                        }
+
+                                        SettingsSegmentedPicker {
+                                            Layout.fillWidth: true
+                                            title: I18n.t("config.bar.override_position", "Posición")
+                                            values: ["", "top", "bottom", "left", "right"]
+                                            labels: [
+                                                I18n.t("common.global", "Global"),
+                                                I18n.t("bar.position.label_top", "Arriba"),
+                                                I18n.t("bar.position.label_bottom", "Abajo"),
+                                                I18n.t("bar.position.label_left", "Izq"),
+                                                I18n.t("bar.position.label_right", "Der")
+                                            ]
+                                            currentValue: ovCard.ov.barPosition || ""
+                                            onSelected: val => {
+                                                if (val === "") {
+                                                    var copy = Object.assign({}, ovCard.ov)
+                                                    delete copy.barPosition
+                                                    if (Object.keys(copy).length === 0) BarStyleConfig.clearMonitorOverride(ovCard.screenName)
+                                                    else {
+                                                        BarStyleConfig.clearMonitorOverride(ovCard.screenName)
+                                                        BarStyleConfig.setMonitorOverride(ovCard.screenName, copy)
+                                                    }
+                                                } else {
+                                                    BarStyleConfig.setMonitorOverride(ovCard.screenName, { barPosition: val })
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        LayoutPresetSection {
+                            Layout.fillWidth: true
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    BarCustomButtonModal {
+        id: barCustomBtnModal
+    }
+}

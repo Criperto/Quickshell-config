@@ -4,7 +4,9 @@
     "comment": "状态栏的视觉样式（条型 | 弧形条 | 悬浮条）",
     "label_bar": "条型",
     "label_curved": "弧形条",
-    "label_floating": "悬浮条"
+    "label_floating": "悬浮条",
+    "label_islands": "灵动岛式",
+    "label_dynamic_island": "灵动岛"
   },
   "floating_radius": {
     "title": "悬浮条圆角半径",
@@ -41,7 +43,9 @@
     "title": "状态栏位置",
     "comment": "状态栏的垂直位置 (top | bottom)",
     "label_top": "顶部",
-    "label_bottom": "底部"
+    "label_bottom": "底部",
+    "label_left": "左侧",
+    "label_right": "右侧"
   },
   "header_appearance": "外观",
   "bg_opacity": "背景透明度",
@@ -60,5 +64,82 @@
     "title": "刘海区域间距",
     "comment": "用于避开刘海屏（如 MacBook）的像素间距（0-500 像素）"
   },
-  "config_header": "状态栏 — 持久化配置"
+  "config_header": "状态栏 — 持久化配置",
+  "island_spacing": {
+    "title": "岛屿间距",
+    "comment": "浮动栏岛屿之间的最小间距"
+  },
+  "island_use_bar_opacity": {
+    "title": "使用常规栏不透明度",
+    "comment": "使岛屿不透明度与主栏保持同步"
+  },
+  "island_opacity": {
+    "title": "岛屿不透明度",
+    "comment": "各岛屿胶囊的独立透明度"
+  },
+  "workspace_style": {
+    "title": "工作区形状",
+    "comment": "工作区指示器的视觉样式",
+    "pill": "胶囊",
+    "dot": "圆点",
+    "line": "线条",
+    "square": "方形"
+  },
+  "workspace_only_occupied": {
+    "title": "仅显示已占用工作区",
+    "comment": "除当前活动工作区外隐藏空工作区"
+  },
+  "osd_mode": {
+    "title": "状态栏 OSD 模式",
+    "comment": "调节音量和亮度时指示器的显示位置",
+    "workspaces_morph": "在工作区中变形显示",
+    "center_bar": "栏中央",
+    "unified_osd": "悬浮 OSD"
+  },
+  "widget_spacing": {
+    "title": "小组件间距",
+    "comment": "状态栏小组件之间的水平或垂直间距"
+  },
+  "side_padding": {
+    "title": "两侧内边距",
+    "comment": "状态栏两端的内边距"
+  },
+  "border_enabled": {
+    "title": "装饰边框",
+    "comment": "在状态栏或岛屿周围显示边框"
+  },
+  "border_width": {
+    "title": "边框宽度"
+  },
+  "border_color_mode": {
+    "title": "边框颜色"
+  },
+  "specular_highlight": {
+    "title": "顶部高光",
+    "comment": "悬浮栏或岛屿顶部的光线反射"
+  },
+  "border_gradient": {
+    "title": "渐变边框"
+  },
+  "border_gradient_angle": {
+    "title": "渐变角度"
+  },
+  "custom_border_color": {
+    "title": "边框颜色"
+  },
+  "custom_border_color2": {
+    "title": "次要边框颜色"
+  },
+  "edit": {
+    "add_widget": "+ 小组件",
+    "configure": "配置小组件",
+    "done": "完成",
+    "enter_mode": "进入编辑模式",
+    "exit_mode": "退出编辑模式",
+    "move_next": "向后移动",
+    "move_prev": "向前移动",
+    "remove": "移除小组件",
+    "reset": "重置",
+    "toolbar_title": "状态栏编辑模式"
+  }
 }

@@ -8,7 +8,8 @@
     "actions_header": "Actions",
     "force_close": "Force close",
     "pin_limit_title": "Dock pin limit reached",
-    "pin_limit_body": "You cannot pin more than %1 applications so open apps stay visible."
+    "pin_limit_body": "You cannot pin more than %1 applications so open apps stay visible.",
+    "move_to_current_ws": "Move to current workspace"
   },
   "file_explorer": {
     "open_folder": " Open Folder",
@@ -120,5 +121,6 @@
   },
   "custom": {
     "placeholder": "Select an option..."
-  }
+  },
+  "title": "App Launcher"
 }

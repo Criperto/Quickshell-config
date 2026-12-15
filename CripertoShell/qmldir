@@ -200,6 +200,12 @@ QuickSettingsAnimatedRow 1.0 modules/sidepanel/components/QuickSettingsAnimatedR
 QuickSettingsAvailablePool 1.0 modules/sidepanel/components/QuickSettingsAvailablePool.qml
 PowerProfileSubmenu 1.0 modules/sidepanel/submenus/PowerProfileSubmenu.qml
 SidePanelManager 1.0 modules/settings/SidePanelManager.qml
+BarWidgetInspector 1.0 modules/settings/BarWidgetInspector.qml
+BarCustomButtonModal 1.0 modules/settings/BarCustomButtonModal.qml
+DockStackModal       1.0 modules/settings/DockStackModal.qml
+LayoutPresetSection  1.0 modules/settings/LayoutPresetSection.qml
+BarManager           1.0 modules/settings/BarManager.qml
+DockManager          1.0 modules/settings/DockManager.qml
 SubmenuHeader    1.0 modules/sidepanel/components/SubmenuHeader.qml
 SubmenuManageFooter 1.0 modules/sidepanel/components/SubmenuManageFooter.qml
 BlurPillBackdrop 1.0 modules/sidepanel/submenus/wallpaper_searcher/BlurPillBackdrop.qml

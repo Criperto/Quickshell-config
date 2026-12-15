@@ -27,7 +27,8 @@
     "delete": "Supprimer",
     "undo": "Annuler",
     "redo": "Rétablir",
-    "edit": "Modifier"
+    "edit": "Modifier",
+    "remove": "Retirer"
   },
   "auth": {
     "password": "Mot de passe",
@@ -188,5 +189,7 @@
   "status": {
     "copied": "Copié dans le presse-papiers.",
     "loading": "Chargement…"
-  }
+  },
+  "global": "Global",
+  "open": "Ouvrir"
 }

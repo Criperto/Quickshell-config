@@ -183,11 +183,13 @@ QtObject {
                 "id": "bar",
                 "title": I18n.t("config.modules.bar"),
                 "singleton": BarStyleConfig,
+                "view": "BarManager",
                 "icon": "tab.svg"
             }, {
                 "id": "dock",
                 "title": I18n.t("config.modules.dock"),
                 "singleton": DockConfig,
+                "view": "DockManager",
                 "icon": "dock.svg"
             }, {
                 "id": "icontheme",

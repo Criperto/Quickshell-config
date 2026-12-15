@@ -8,7 +8,8 @@
     "actions_header": "Aktionen",
     "force_close": "Schließen erzwingen",
     "pin_limit_title": "Dock-Limit erreicht",
-    "pin_limit_body": "Es können maximal %1 Apps angeheftet werden, damit offene Apps sichtbar bleiben."
+    "pin_limit_body": "Es können maximal %1 Apps angeheftet werden, damit offene Apps sichtbar bleiben.",
+    "move_to_current_ws": "Auf aktuelle Arbeitsfläche verschieben"
   },
   "file_explorer": {
     "open_folder": " Ordner öffnen",
@@ -120,5 +121,6 @@
   },
   "custom": {
     "placeholder": "Option auswählen..."
-  }
+  },
+  "title": "Anwendungsstarter"
 }

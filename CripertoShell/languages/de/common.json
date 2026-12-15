@@ -27,7 +27,8 @@
     "delete": "Löschen",
     "undo": "Rückgängig",
     "redo": "Wiederherstellen",
-    "edit": "Bearbeiten"
+    "edit": "Bearbeiten",
+    "remove": "Entfernen"
   },
   "auth": {
     "password": "Passwort",
@@ -188,5 +189,7 @@
   "status": {
     "copied": "In die Zwischenablage kopiert.",
     "loading": "Wird geladen…"
-  }
+  },
+  "global": "Global",
+  "open": "Öffnen"
 }

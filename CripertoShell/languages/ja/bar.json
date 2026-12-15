@@ -4,7 +4,9 @@
     "comment": "ステータスバーの表示スタイル（フルバー | カーブバー | フローティングバー）",
     "label_bar": "フルバー",
     "label_curved": "カーブバー",
-    "label_floating": "フローティングバー"
+    "label_floating": "フローティングバー",
+    "label_islands": "アイランド",
+    "label_dynamic_island": "ダイナミックアイランド"
   },
   "floating_radius": {
     "title": "フローティング角丸半径",
@@ -41,7 +43,9 @@
     "title": "バーの位置",
     "comment": "ステータスバーの垂直方向の位置 (top | bottom)",
     "label_top": "上部",
-    "label_bottom": "下部"
+    "label_bottom": "下部",
+    "label_left": "左",
+    "label_right": "右"
   },
   "header_appearance": "外観",
   "bg_opacity": "背景の透明度",
@@ -60,5 +64,82 @@
     "title": "ノッチスペース",
     "comment": "ノッチ（MacBookなど）用のピクセル単位（0〜500）の隙間スペース"
   },
-  "config_header": "ステータスバー — 永続構成"
+  "config_header": "ステータスバー — 永続構成",
+  "island_spacing": {
+    "title": "アイランド間隔",
+    "comment": "フローティングバーのアイランド間の最小間隔"
+  },
+  "island_use_bar_opacity": {
+    "title": "バー全体の不透明度を使用",
+    "comment": "アイランドの不透明度をメインバーと同期します"
+  },
+  "island_opacity": {
+    "title": "アイランドの不透明度",
+    "comment": "アイランドカプセルの個別透明度"
+  },
+  "workspace_style": {
+    "title": "ワークスペースの形状",
+    "comment": "ワークスペースインジケーターの視覚スタイル",
+    "pill": "ピル",
+    "dot": "ドット",
+    "line": "ライン",
+    "square": "スクエア"
+  },
+  "workspace_only_occupied": {
+    "title": "使用中のワークスペースのみ",
+    "comment": "アクティブなものを除く空のワークスペースを非表示"
+  },
+  "osd_mode": {
+    "title": "バーOSDモード",
+    "comment": "音量や輝度の調整時にインジケーターを表示する場所",
+    "workspaces_morph": "ワークスペース内で変形",
+    "center_bar": "バー中央",
+    "unified_osd": "フローティングOSD"
+  },
+  "widget_spacing": {
+    "title": "ウィジェット間隔",
+    "comment": "バーウィジェット間の水平・垂直スペース"
+  },
+  "side_padding": {
+    "title": "左右パディング",
+    "comment": "バー両端の内側余白"
+  },
+  "border_enabled": {
+    "title": "装飾ボーダー",
+    "comment": "バーやアイランドの周囲に枠線を表示"
+  },
+  "border_width": {
+    "title": "ボーダー幅"
+  },
+  "border_color_mode": {
+    "title": "ボーダー色"
+  },
+  "specular_highlight": {
+    "title": "上部スペキュラハイライト",
+    "comment": "フローティングバー上端の光の反射"
+  },
+  "border_gradient": {
+    "title": "グラデーション枠線"
+  },
+  "border_gradient_angle": {
+    "title": "グラデーション角度"
+  },
+  "custom_border_color": {
+    "title": "ボーダー色"
+  },
+  "custom_border_color2": {
+    "title": "第2ボーダー色"
+  },
+  "edit": {
+    "add_widget": "+ ウィジェット",
+    "configure": "ウィジェットを設定",
+    "done": "完了",
+    "enter_mode": "編集モードを開始",
+    "exit_mode": "編集モードを終了",
+    "move_next": "次へ移動",
+    "move_prev": "前へ移動",
+    "remove": "ウィジェットを削除",
+    "reset": "リセット",
+    "toolbar_title": "バー編集モード"
+  }
 }

@@ -4,7 +4,9 @@
     "comment": "Kiểu hiển thị của thanh trạng thái (bar | bar-curved | floating)",
     "label_bar": "Thanh phẳng",
     "label_curved": "Thanh bo cong",
-    "label_floating": "Thanh nổi"
+    "label_floating": "Thanh nổi",
+    "label_islands": "Đảo nổi",
+    "label_dynamic_island": "Đảo động"
   },
   "floating_radius": {
     "title": "Bo góc thanh nổi",
@@ -41,7 +43,9 @@
     "title": "Vị trí thanh",
     "comment": "Vị trí dọc của thanh trạng thái (top | bottom)",
     "label_top": "Trên cùng",
-    "label_bottom": "Dưới cùng"
+    "label_bottom": "Dưới cùng",
+    "label_left": "Trái",
+    "label_right": "Phải"
   },
   "header_appearance": "Giao diện",
   "bg_opacity": "Độ trong suốt nền",
@@ -60,5 +64,82 @@
     "title": "Khoảng trống tai thỏ",
     "comment": "Khoảng tách theo pixel (0-500) để chừa chỗ cho tai thỏ (kiểu MacBook)"
   },
-  "config_header": "Thanh trạng thái — cấu hình cố định"
+  "config_header": "Thanh trạng thái — cấu hình cố định",
+  "island_spacing": {
+    "title": "Khoảng cách đảo",
+    "comment": "Khoảng cách tối thiểu giữa các đảo nổi"
+  },
+  "island_use_bar_opacity": {
+    "title": "Dùng độ mờ chung của thanh",
+    "comment": "Đồng bộ độ mờ đảo với độ mờ thanh chính"
+  },
+  "island_opacity": {
+    "title": "Độ mờ đảo",
+    "comment": "Độ trong suốt riêng cho các đảo"
+  },
+  "workspace_style": {
+    "title": "Hình dạng workspace",
+    "comment": "Kiểu hiển thị của các chỉ báo workspace",
+    "pill": "Viên thuốc",
+    "dot": "Chấm tròn",
+    "line": "Đường kẻ",
+    "square": "Hình vuông"
+  },
+  "workspace_only_occupied": {
+    "title": "Chỉ workspace đang dùng",
+    "comment": "Ẩn workspace trống trừ workspace hiện tại"
+  },
+  "osd_mode": {
+    "title": "Chế độ OSD trên thanh",
+    "comment": "Vị trí hiển thị chỉ báo âm lượng và độ sáng",
+    "workspaces_morph": "Biến hình ở Workspaces",
+    "center_bar": "Giữa thanh",
+    "unified_osd": "OSD nổi"
+  },
+  "widget_spacing": {
+    "title": "Khoảng cách widget",
+    "comment": "Khoảng cách ngang hoặc dọc giữa các widget"
+  },
+  "side_padding": {
+    "title": "Đệm hai bên",
+    "comment": "Khoảng đệm ở hai đầu thanh"
+  },
+  "border_enabled": {
+    "title": "Viền trang trí",
+    "comment": "Hiển thị viền nhẹ hoặc viền nhấn quanh thanh"
+  },
+  "border_width": {
+    "title": "Độ dày viền"
+  },
+  "border_color_mode": {
+    "title": "Màu viền"
+  },
+  "specular_highlight": {
+    "title": "Ánh sáng viền trên",
+    "comment": "Ánh sáng phản chiếu dọc cạnh trên của thanh nổi"
+  },
+  "border_gradient": {
+    "title": "Viền chuyển sắc"
+  },
+  "border_gradient_angle": {
+    "title": "Góc chuyển sắc"
+  },
+  "custom_border_color": {
+    "title": "Màu viền"
+  },
+  "custom_border_color2": {
+    "title": "Màu viền phụ"
+  },
+  "edit": {
+    "add_widget": "+ Widget",
+    "configure": "Cấu hình widget",
+    "done": "Xong",
+    "enter_mode": "Bật chế độ chỉnh sửa",
+    "exit_mode": "Thoát chỉnh sửa",
+    "move_next": "Di chuyển tiến",
+    "move_prev": "Di chuyển lùi",
+    "remove": "Xóa widget",
+    "reset": "Đặt lại",
+    "toolbar_title": "Chỉnh sửa thanh"
+  }
 }

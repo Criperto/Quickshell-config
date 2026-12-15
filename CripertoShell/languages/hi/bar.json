@@ -4,7 +4,9 @@
     "comment": "स्टेटस बार की विज़ुअल शैली (bar | bar-curved | floating)",
     "label_bar": "बार",
     "label_curved": "घुमावदार बार",
-    "label_floating": "फ़्लोटिंग बार"
+    "label_floating": "फ़्लोटिंग बार",
+    "label_islands": "आइलैंड्स",
+    "label_dynamic_island": "डायनामिक आइलैंड"
   },
   "floating_radius": {
     "title": "फ़्लोटिंग कोना त्रिज्या",
@@ -41,7 +43,9 @@
     "title": "बार स्थिति",
     "comment": "स्टेटस बार की लंबवत स्थिति (ऊपर | नीचे)",
     "label_top": "ऊपर",
-    "label_bottom": "नीचे"
+    "label_bottom": "नीचे",
+    "label_left": "बाएं",
+    "label_right": "दाएं"
   },
   "header_appearance": "रूप-रंग",
   "bg_opacity": "पृष्ठभूमि पारदर्शिता",
@@ -60,5 +64,82 @@
     "title": "नॉच स्थान",
     "comment": "नॉच को समायोजित करने के लिए पिक्सेल में अलगाव स्थान (0-500) (जैसे MacBook जैसा)"
   },
-  "config_header": "स्टेटस बार — स्थायी कॉन्फ़िगरेशन"
+  "config_header": "स्टेटस बार — स्थायी कॉन्फ़िगरेशन",
+  "island_spacing": {
+    "title": "आइलैंड अंतराल",
+    "comment": "फ्लोटिंग बार आइलैंड्स के बीच न्यूनतम अंतर"
+  },
+  "island_use_bar_opacity": {
+    "title": "सामान्य बार अपारदर्शिता उपयोग करें",
+    "comment": "आइलैंड की अपारदर्शिता को मुख्य बार के साथ सिंक रखें"
+  },
+  "island_opacity": {
+    "title": "आइलैंड अपारदर्शिता",
+    "comment": "आइलैंड कैप्सूल के लिए अलग पारदर्शिता"
+  },
+  "workspace_style": {
+    "title": "वर्कस्पेस आकार",
+    "comment": "वर्कस्पेस संकेतकों की दृश्य शैली",
+    "pill": "पिल",
+    "dot": "बिंदु",
+    "line": "रेखा",
+    "square": "वर्ग"
+  },
+  "workspace_only_occupied": {
+    "title": "केवल सक्रिय वर्कस्पेस",
+    "comment": "सक्रिय को छोड़कर खाली वर्कस्पेस छिपाएं"
+  },
+  "osd_mode": {
+    "title": "बार OSD मोड",
+    "comment": "वॉल्यूम और ब्राइटनेस समायोजन पर संकेतक कहाँ दिखें",
+    "workspaces_morph": "वर्कस्पेस में मॉर्फ़",
+    "center_bar": "बार केंद्र",
+    "unified_osd": "फ्लोटिंग OSD"
+  },
+  "widget_spacing": {
+    "title": "विजेट अंतराल",
+    "comment": "बार विजेट्स के बीच क्षैतिज या लंबवत दूरी"
+  },
+  "side_padding": {
+    "title": "साइड पैडिंग",
+    "comment": "बार के सिरों पर आंतरिक पैडिंग"
+  },
+  "border_enabled": {
+    "title": "सजावटी बॉर्डर",
+    "comment": "बार या आइलैंड के चारों ओर बॉर्डर दिखाएं"
+  },
+  "border_width": {
+    "title": "बॉर्डर की मोटाई"
+  },
+  "border_color_mode": {
+    "title": "बॉर्डर का रंग"
+  },
+  "specular_highlight": {
+    "title": "शीर्ष स्पेक्युलर हाइलाइट",
+    "comment": "फ्लोटिंग बार के ऊपरी किनारे पर प्रकाश प्रतिबिंब"
+  },
+  "border_gradient": {
+    "title": "ग्रेडिएंट बॉर्डर"
+  },
+  "border_gradient_angle": {
+    "title": "ग्रेडिएंट कोण"
+  },
+  "custom_border_color": {
+    "title": "बॉर्डर रंग"
+  },
+  "custom_border_color2": {
+    "title": "द्वितीयक बॉर्डर रंग"
+  },
+  "edit": {
+    "add_widget": "+ विजेट",
+    "configure": "विजेट कॉन्फ़िगर करें",
+    "done": "पूर्ण",
+    "enter_mode": "संपादन मोड चालू करें",
+    "exit_mode": "संपादन से बाहर निकलें",
+    "move_next": "आगे बढ़ाएं",
+    "move_prev": "पीछे ले जाएं",
+    "remove": "विजेट हटाएं",
+    "reset": "रीसेट",
+    "toolbar_title": "बार संपादन मोड"
+  }
 }

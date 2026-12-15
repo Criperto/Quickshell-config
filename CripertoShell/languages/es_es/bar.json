@@ -4,7 +4,9 @@
     "comment": "Estilo visual de la barra de estado (bar | bar-curved | floating)",
     "label_bar": "Barra",
     "label_curved": "Barra con curvas",
-    "label_floating": "Barra flotante"
+    "label_floating": "Barra flotante",
+    "label_islands": "Islas",
+    "label_dynamic_island": "Isla Dinámica"
   },
   "floating_radius": {
     "title": "Radio de esquinas flotantes",
@@ -41,7 +43,9 @@
     "title": "Posición de la barra",
     "comment": "Posición vertical de la barra de estado (top | bottom)",
     "label_top": "Arriba",
-    "label_bottom": "Abajo"
+    "label_bottom": "Abajo",
+    "label_left": "Izquierda",
+    "label_right": "Derecha"
   },
   "header_appearance": "Apariencia",
   "bg_opacity": "Transparencia del fondo",
@@ -60,5 +64,82 @@
     "title": "Espacio del notch",
     "comment": "Espacio de separación en píxeles (0-500) para un notch (ej. tipo MacBook)"
   },
-  "config_header": "Barra de estado — Configuración Persistente"
+  "config_header": "Barra de estado — Configuración Persistente",
+  "island_spacing": {
+    "title": "Separación entre islas",
+    "comment": "Espacio mínimo entre las islas flotantes de la barra"
+  },
+  "island_use_bar_opacity": {
+    "title": "Usar opacidad general de barra",
+    "comment": "Mantiene la opacidad de las islas sincronizada con la opacidad principal"
+  },
+  "island_opacity": {
+    "title": "Opacidad de islas",
+    "comment": "Transparencia individual de las cápsulas de islas"
+  },
+  "workspace_style": {
+    "title": "Forma de workspaces",
+    "comment": "Estilo visual de los indicadores de espacios de trabajo",
+    "pill": "Píldora",
+    "dot": "Puntos",
+    "line": "Línea",
+    "square": "Cuadrado"
+  },
+  "workspace_only_occupied": {
+    "title": "Solo workspaces ocupados",
+    "comment": "Oculta los workspaces vacíos salvo el activo"
+  },
+  "osd_mode": {
+    "title": "Modo de OSD en barra",
+    "comment": "Dónde se muestran los indicadores de volumen y brillo al ajustarlos",
+    "workspaces_morph": "Morph en Workspaces",
+    "center_bar": "Centro de la barra",
+    "unified_osd": "OSD flotante"
+  },
+  "widget_spacing": {
+    "title": "Espacio entre widgets",
+    "comment": "Separación horizontal o vertical entre widgets de la barra"
+  },
+  "side_padding": {
+    "title": "Margen interno lateral",
+    "comment": "Espacio en los extremos izquierdo y derecho de la barra"
+  },
+  "border_enabled": {
+    "title": "Borde decorativo",
+    "comment": "Muestra un borde sutil o de acento alrededor de la barra o islas"
+  },
+  "border_width": {
+    "title": "Grosor del borde"
+  },
+  "border_color_mode": {
+    "title": "Color del borde"
+  },
+  "specular_highlight": {
+    "title": "Destello especular superior",
+    "comment": "Reflejo de luz en el borde superior de la barra flotante o islas"
+  },
+  "border_gradient": {
+    "title": "Borde con gradiente"
+  },
+  "border_gradient_angle": {
+    "title": "Ángulo del gradiente"
+  },
+  "custom_border_color": {
+    "title": "Color de borde"
+  },
+  "custom_border_color2": {
+    "title": "Color secundario del borde"
+  },
+  "edit": {
+    "add_widget": "+ Widget",
+    "configure": "Configurar widget",
+    "done": "Listo",
+    "enter_mode": "Activar modo edición",
+    "exit_mode": "Salir de edición",
+    "move_next": "Mover adelante",
+    "move_prev": "Mover atrás",
+    "remove": "Quitar widget",
+    "reset": "Restaurar",
+    "toolbar_title": "Edición de Barra"
+  }
 }

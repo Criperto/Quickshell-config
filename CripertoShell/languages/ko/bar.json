@@ -4,7 +4,9 @@
     "comment": "상태 표시줄의 시각적 스타일 (bar | bar-curved | floating)",
     "label_bar": "기본 표시줄",
     "label_curved": "곡선 표시줄",
-    "label_floating": "플로팅 표시줄"
+    "label_floating": "플로팅 표시줄",
+    "label_islands": "아일랜드",
+    "label_dynamic_island": "다이내믹 아일랜드"
   },
   "floating_radius": {
     "title": "플로팅 모서리 반경",
@@ -41,7 +43,9 @@
     "title": "표시줄 위치",
     "comment": "상태 표시줄의 세로 위치 (top | bottom)",
     "label_top": "상단",
-    "label_bottom": "하단"
+    "label_bottom": "하단",
+    "label_left": "왼쪽",
+    "label_right": "오른쪽"
   },
   "header_appearance": "모양",
   "bg_opacity": "배경 투명도",
@@ -60,5 +64,82 @@
     "title": "노치 공간",
     "comment": "노치(예: MacBook 스타일)를 피하기 위한 분리 간격(픽셀, 0-500)"
   },
-  "config_header": "상태 표시줄 — 영구 설정"
+  "config_header": "상태 표시줄 — 영구 설정",
+  "island_spacing": {
+    "title": "아일랜드 간격",
+    "comment": "플로팅 바 아일랜드 간의 최소 간격"
+  },
+  "island_use_bar_opacity": {
+    "title": "전체 바 불투명도 사용",
+    "comment": "아일랜드 불투명도를 메인 바 불투명도와 동기화합니다"
+  },
+  "island_opacity": {
+    "title": "아일랜드 불투명도",
+    "comment": "아일랜드 캡슐의 개별 투명도"
+  },
+  "workspace_style": {
+    "title": "워크스페이스 모양",
+    "comment": "워크스페이스 표시기 시각 스타일",
+    "pill": "알약",
+    "dot": "점",
+    "line": "선",
+    "square": "사각형"
+  },
+  "workspace_only_occupied": {
+    "title": "사용 중인 워크스페이스만",
+    "comment": "활성 워크스페이스를 제외한 빈 워크스페이스 숨기기"
+  },
+  "osd_mode": {
+    "title": "바 OSD 모드",
+    "comment": "볼륨 및 밝기 조절 시 표시기 위치",
+    "workspaces_morph": "워크스페이스 내 모핑",
+    "center_bar": "바 중앙",
+    "unified_osd": "플로팅 OSD"
+  },
+  "widget_spacing": {
+    "title": "위젯 간격",
+    "comment": "바 위젯 간의 가로 또는 세로 간격"
+  },
+  "side_padding": {
+    "title": "측면 여백",
+    "comment": "바 양쪽 끝의 내부 여백"
+  },
+  "border_enabled": {
+    "title": "장식 테두리",
+    "comment": "바 또는 아일랜드 주변에 테두리 표시"
+  },
+  "border_width": {
+    "title": "테두리 두께"
+  },
+  "border_color_mode": {
+    "title": "테두리 색상"
+  },
+  "specular_highlight": {
+    "title": "상단 반사광",
+    "comment": "플로팅 바 상단 가장자리의 빛 반사"
+  },
+  "border_gradient": {
+    "title": "그라데이션 테두리"
+  },
+  "border_gradient_angle": {
+    "title": "그라데이션 각도"
+  },
+  "custom_border_color": {
+    "title": "테두리 색상"
+  },
+  "custom_border_color2": {
+    "title": "보조 테두리 색상"
+  },
+  "edit": {
+    "add_widget": "+ 위젯",
+    "configure": "위젯 설정",
+    "done": "완료",
+    "enter_mode": "편집 모드 켜기",
+    "exit_mode": "편집 모드 종료",
+    "move_next": "뒤로 이동",
+    "move_prev": "앞으로 이동",
+    "remove": "위젯 제거",
+    "reset": "초기화",
+    "toolbar_title": "바 편집 모드"
+  }
 }
