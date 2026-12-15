@@ -3,30 +3,55 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import CripertoShell 1.0
+import "BarLayoutLogic.js" as BarLogic
 Singleton {
     id: root
 
     readonly property var schema: [
         { key: "barStyle", type: "enum",
           default: "floating",
-          values: ["bar", "bar-curved", "floating"],
-          labels: [I18n.t("bar.style.label_bar"), I18n.t("bar.style.label_curved"), I18n.t("bar.style.label_floating")],
+          values: ["bar", "bar-curved", "floating", "islands", "dynamic-island"],
+          labels: [I18n.t("bar.style.label_bar"), I18n.t("bar.style.label_curved"), I18n.t("bar.style.label_floating"), I18n.t("bar.style.label_islands", "Islas"), I18n.t("bar.style.label_dynamic_island", "Dynamic Island")],
           label: I18n.t("bar.style.title"),
           comment: I18n.t("bar.style.comment") },
         { key: "floatingRadius", type: "int", min: -1, max: 30, default: -1,
           syncFrom: "Hyprland", suffix: " px",
-          showIf: "barStyle:floating",
+          showIf: ["barStyle:floating", "!barStyle:bar", "!barStyle:bar-curved"],
           label: I18n.t("bar.floating_radius.title"),
           comment: I18n.t("bar.floating_radius.comment") },
         { key: "floatingMargin", type: "int", min: -1, max: 40, default: -1,
           syncFrom: "Hyprland", suffix: " px",
-          showIf: "barStyle:floating",
+          showIf: ["!barStyle:bar", "!barStyle:bar-curved"],
           label: I18n.t("bar.floating_margin.title"),
           comment: I18n.t("bar.floating_margin.comment") },
+        { key: "islandSpacing", type: "int", min: 4, max: 24, default: 8, suffix: " px",
+          showIf: "barStyle:islands",
+          label: I18n.t("bar.island_spacing.title", "Separación entre islas"),
+          comment: I18n.t("bar.island_spacing.comment", "Espacio mínimo entre las islas flotantes de la barra") },
+        { key: "islandUseBarOpacity", type: "bool", default: true,
+          showIf: "barStyle:islands",
+          label: I18n.t("bar.island_use_bar_opacity.title", "Usar opacidad general de barra"),
+          comment: I18n.t("bar.island_use_bar_opacity.comment", "Mantiene la opacidad de las islas sincronizada con la opacidad principal") },
+        { key: "islandOpacity", type: "real", min: 0.0, max: 1.0, default: 0.65,
+          showIf: ["barStyle:islands", "!islandUseBarOpacity"],
+          label: I18n.t("bar.island_opacity.title", "Opacidad de islas"),
+          comment: I18n.t("bar.island_opacity.comment", "Transparencia individual de las cápsulas de islas") },
         { key: "hideWorkspaces", type: "bool",
           default: false,
           label: I18n.t("bar.workspace_hide.title"),
           comment: I18n.t("bar.workspace_hide.comment") },
+        { key: "workspaceStyle", type: "enum",
+          default: "pill",
+          showIf: "!hideWorkspaces",
+          values: ["pill", "dot", "line", "square"],
+          labels: [I18n.t("bar.workspace_style.pill", "Píldora"), I18n.t("bar.workspace_style.dot", "Puntos"), I18n.t("bar.workspace_style.line", "Línea"), I18n.t("bar.workspace_style.square", "Cuadrado")],
+          label: I18n.t("bar.workspace_style.title", "Forma de workspaces"),
+          comment: I18n.t("bar.workspace_style.comment", "Estilo visual de los indicadores de espacios de trabajo") },
+        { key: "onlyOccupiedWorkspaces", type: "bool",
+          default: false,
+          showIf: "!hideWorkspaces",
+          label: I18n.t("bar.workspace_only_occupied.title", "Solo workspaces ocupados"),
+          comment: I18n.t("bar.workspace_only_occupied.comment", "Oculta los workspaces vacíos salvo el activo") },
         { key: "workspaceLabelStyle", type: "enum",
           default: "numbers",
           showIf: ["!hideWorkspaces", "!hideWorkspaceLabels"],
@@ -44,22 +69,61 @@ Singleton {
           showIf: ["!hideWorkspaces", "hideWorkspaceLabels"],
           label: I18n.t("bar.workspace_show_labels_on_super.title"),
           comment: I18n.t("bar.workspace_show_labels_on_super.comment") },
+        { key: "osdMode", type: "enum",
+          default: "workspaces_morph",
+          values: ["workspaces_morph", "center_bar", "unified_osd"],
+          labels: [I18n.t("bar.osd_mode.workspaces_morph", "Morph en Workspaces"), I18n.t("bar.osd_mode.center_bar", "Centro de la barra"), I18n.t("bar.osd_mode.unified_osd", "OSD flotante")],
+          label: I18n.t("bar.osd_mode.title", "Modo de OSD en barra"),
+          comment: I18n.t("bar.osd_mode.comment", "Dónde se muestran los indicadores de volumen y brillo al ajustarlos") },
         { key: "autoHide", type: "bool",
           default: false,
           label: I18n.t("bar.autohide.title"),
           comment: I18n.t("bar.autohide.comment") },
         { key: "barPosition", type: "enum",
           default: "top",
-          values: ["top", "bottom"],
-          labels: [I18n.t("bar.position.label_top"), I18n.t("bar.position.label_bottom")],
+          values: ["top", "bottom", "left", "right"],
+          labels: [I18n.t("bar.position.label_top"), I18n.t("bar.position.label_bottom"), I18n.t("bar.position.label_left", "Izquierda"), I18n.t("bar.position.label_right", "Derecha")],
           label: I18n.t("bar.position.title"),
           comment: I18n.t("bar.position.comment") },
         { header: I18n.t("bar.header_appearance"),
           key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.50,
           label: I18n.t("bar.bg_opacity") },
-        { key: "barHeight", type: "int", min: 5, max: 50, default: 30,
+        { key: "barHeight", type: "int", min: 18, max: 56, default: 30,
           label: I18n.t("bar.bar_height"),
           comment: I18n.t("bar.bar_height_comment") },
+        { key: "widgetSpacing", type: "int", min: 0, max: 20, default: 4, suffix: " px",
+          label: I18n.t("bar.widget_spacing.title", "Espacio entre widgets"),
+          comment: I18n.t("bar.widget_spacing.comment", "Separación horizontal o vertical entre widgets de la barra") },
+        { key: "barSidePadding", type: "int", min: 0, max: 32, default: 14, suffix: " px",
+          label: I18n.t("bar.side_padding.title", "Margen interno lateral"),
+          comment: I18n.t("bar.side_padding.comment", "Espacio en los extremos izquierdo y derecho de la barra") },
+        { key: "borderEnabled", type: "bool", default: false,
+          label: I18n.t("bar.border_enabled.title", "Borde decorativo"),
+          comment: I18n.t("bar.border_enabled.comment", "Muestra un borde sutil o de acento alrededor de la barra o islas") },
+        { key: "borderWidth", type: "int", min: 1, max: 6, default: 1, suffix: " px",
+          disabledWhen: { key: "borderEnabled", equals: false },
+          label: I18n.t("bar.border_width.title", "Grosor del borde") },
+        { key: "borderColorMode", type: "enum",
+          values: ["ambient", "accent", "custom"], default: "ambient",
+          labels: [I18n.t("config.dock.border_mode_ambient"), I18n.t("config.dock.border_mode_accent"), I18n.t("config.dock.border_mode_custom")],
+          disabledWhen: { key: "borderEnabled", equals: false },
+          label: I18n.t("bar.border_color_mode.title", "Color del borde") },
+        { key: "specularHighlight", type: "bool", default: true,
+          showIf: ["borderEnabled", "borderColorMode:ambient"],
+          label: I18n.t("bar.specular_highlight.title", "Destello especular superior"),
+          comment: I18n.t("bar.specular_highlight.comment", "Reflejo de luz en el borde superior de la barra flotante o islas") },
+        { key: "borderGradientEnabled", type: "bool", default: false,
+          showIf: ["borderEnabled", "!borderColorMode:ambient"],
+          label: I18n.t("bar.border_gradient.title", "Borde con gradiente") },
+        { key: "borderGradientAngle", type: "int", min: 0, max: 360, default: 90, suffix: "°",
+          showIf: ["borderEnabled", "!borderColorMode:ambient", "borderGradientEnabled"],
+          label: I18n.t("bar.border_gradient_angle.title", "Ángulo del gradiente") },
+        { key: "customBorderColor", type: "color", default: "#ffffff",
+          showIf: ["borderEnabled", "borderColorMode:custom"],
+          label: I18n.t("bar.custom_border_color.title", "Color de borde") },
+        { key: "customBorderColor2", type: "color", default: "#5599ff",
+          showIf: ["borderEnabled", "borderColorMode:custom", "borderGradientEnabled"],
+          label: I18n.t("bar.custom_border_color2.title", "Color secundario del borde") },
         { key: "notchSpace", type: "int", min: 0, max: 500, default: 0,
           widget: "spinbox", step: 5, suffix: " px",
           label: I18n.t("bar.notch_space.title"),
@@ -71,13 +135,54 @@ Singleton {
         { key: "privacyDotAnimation", type: "bool",
           default: true,
           label: I18n.t("bar.privacy_dot_animation.title"),
-          comment: I18n.t("bar.privacy_dot_animation.comment") }
+          comment: I18n.t("bar.privacy_dot_animation.comment") },
+        { key: "monitorMode", type: "enum", internal: true, default: "all", values: ["all", "primary", "selected"] },
+        { key: "enabledMonitors", type: "list", separator: ";", internal: true, default: [] },
+        { key: "barLayoutJson", type: "string", internal: true, default: JSON.stringify(BarLogic.defaultLayout()) },
+        { key: "widgetConfigsJson", type: "string", internal: true, default: "{}" },
+        { key: "customBarButtonsJson", type: "string", internal: true, default: "[]" },
+        { key: "monitorOverridesJson", type: "string", internal: true, default: "{}" }
     ]
 
     property string barStyle: "floating"
     readonly property string effectiveBarStyle: GamemodeService.gamemodeActive ? "bar" : barStyle
     property int floatingRadius: -1
     property int floatingMargin: -1
+    property int islandSpacing: 8
+    property bool islandUseBarOpacity: true
+    property real islandOpacity: 0.65
+    readonly property real effectiveIslandOpacity: GamemodeService.gamemodeActive ? 1.0 : (islandUseBarOpacity ? effectiveBgOpacity : islandOpacity)
+    property int widgetSpacing: 4
+    property int barSidePadding: 14
+    property bool borderEnabled: false
+    property int borderWidth: 1
+    property string borderColorMode: "ambient"
+    property bool specularHighlight: true
+    property bool borderGradientEnabled: false
+    property int borderGradientAngle: 90
+    property color customBorderColor: "#ffffff"
+    property color customBorderColor2: "#5599ff"
+    property string workspaceStyle: "pill"
+    property bool onlyOccupiedWorkspaces: false
+    property string osdMode: "workspaces_morph"
+    property string monitorMode: "all"
+    property var enabledMonitors: []
+    property string barLayoutJson: JSON.stringify(BarLogic.defaultLayout())
+    property string widgetConfigsJson: "{}"
+    property string customBarButtonsJson: "[]"
+    property string monitorOverridesJson: "{}"
+
+    // Runtime-only edit mode state
+    property bool editMode: false
+    property string selectedEditWidgetId: ""
+
+    property var barLayout: BarLogic.defaultLayout()
+    property var widgetConfigs: ({})
+    property var customBarButtons: []
+    property var _customButtonByIdMap: ({})
+    property var monitorOverrides: ({})
+
+    readonly property bool isHorizontal: barPosition === "top" || barPosition === "bottom"
     readonly property int effectiveFloatingRadius: floatingRadius === -1
         ? Math.min(30, Math.max(0, HyprlandConfig.rounding))
         : Math.max(0, Math.min(30, floatingRadius))
@@ -171,7 +276,7 @@ Singleton {
 
     readonly property int effectiveExclusionZone: {
         if (autoHide) return 0;
-        if (effectiveBarStyle === "floating") {
+        if (effectiveBarStyle === "floating" || effectiveBarStyle === "islands" || effectiveBarStyle === "dynamic-island") {
             var h = barHeight;
             var m = effectiveFloatingMargin;
             var g = HyprlandConfig.gapsOut;
@@ -245,12 +350,187 @@ Singleton {
 
     property bool loaded: false
 
+    function _syncJsonState() {
+        var validMap = (typeof BarWidgetRegistry !== "undefined" && BarWidgetRegistry)
+            ? BarWidgetRegistry.validTypeMap()
+            : null
+        barLayout = BarLogic.normalizeLayout(barLayoutJson, validMap)
+        widgetConfigs = BarLogic.normalizeWidgetConfigs(widgetConfigsJson)
+        monitorOverrides = BarLogic.normalizeMonitorOverrides(monitorOverridesJson)
+        var btns = BarLogic.normalizeCustomButtons(customBarButtonsJson)
+        var bMap = ({})
+        for (var i = 0; i < btns.length; i++) {
+            bMap[btns[i].id] = btns[i]
+        }
+        _customButtonByIdMap = bMap
+        customBarButtons = btns
+    }
+
+    onBarLayoutJsonChanged: _syncJsonState()
+    onWidgetConfigsJsonChanged: _syncJsonState()
+    onCustomBarButtonsJsonChanged: _syncJsonState()
+    onMonitorOverridesJsonChanged: _syncJsonState()
+
+    function isEnabledOnScreen(screenName, screensList) {
+        if (screenName && monitorOverrides[screenName] && monitorOverrides[screenName].enabled === false) {
+            return false
+        }
+        if (monitorMode === "primary") {
+            var prim = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name)
+                ? Hyprland.focusedMonitor.name
+                : ((screensList && screensList.length > 0 && screensList[0]) ? screensList[0].name : "")
+            if (screensList && screensList.length > 0 && screensList[0] && screensList[0].name) {
+                prim = screensList[0].name
+            }
+            return !screenName || screenName === prim
+        }
+        if (monitorMode === "selected") {
+            var list = enabledMonitors || []
+            if (list.length === 0) return true
+            return list.indexOf(screenName) !== -1
+        }
+        return true
+    }
+
+    function effectiveConfigForScreen(screenName) {
+        var base = {
+            barStyle: root.barStyle,
+            barPosition: root.barPosition,
+            barHeight: root.barHeight,
+            bgOpacity: root.bgOpacity,
+            autoHide: root.autoHide
+        }
+        var res = BarLogic.resolveScreenSettings(base, root.monitorOverrides, screenName)
+        if (GamemodeService.gamemodeActive) {
+            res.barStyle = "bar"
+            res.bgOpacity = 1.0
+        }
+        return res
+    }
+
+    function effectiveLayoutForScreen(screenName) {
+        var ov = (screenName && root.monitorOverrides[screenName]) ? root.monitorOverrides[screenName] : null
+        if (ov && ov.barLayout && typeof ov.barLayout === "object") {
+            var validMap = (typeof BarWidgetRegistry !== "undefined" && BarWidgetRegistry)
+                ? BarWidgetRegistry.validTypeMap()
+                : null
+            return BarLogic.normalizeLayout(ov.barLayout, validMap)
+        }
+        return root.barLayout
+    }
+
+    function getWidgetConfig(instanceId, type) {
+        var def = (typeof BarWidgetRegistry !== "undefined" && BarWidgetRegistry)
+            ? BarWidgetRegistry.defaultConfigFor(type)
+            : ({})
+        var saved = (instanceId && root.widgetConfigs[instanceId]) ? root.widgetConfigs[instanceId] : null
+        if (!saved) return def
+        return Object.assign({}, def, saved)
+    }
+
+    function setWidgetConfig(instanceId, patch) {
+        if (!instanceId || !patch || typeof patch !== "object") return
+        var copy = BarLogic.cloneObj(root.widgetConfigs)
+        copy[instanceId] = Object.assign({}, copy[instanceId] || {}, patch)
+        var nextJson = JSON.stringify(copy)
+        if (root.widgetConfigsJson !== nextJson) {
+            root.widgetConfigsJson = nextJson
+        }
+    }
+
+    function addWidget(zone, type, atIdx) {
+        var validMap = (typeof BarWidgetRegistry !== "undefined" && BarWidgetRegistry)
+            ? BarWidgetRegistry.validTypeMap()
+            : null
+        var res = BarLogic.addWidget(root.barLayout, zone, type, atIdx, validMap)
+        var nextJson = JSON.stringify(res.layout)
+        if (root.barLayoutJson !== nextJson) {
+            root.barLayoutJson = nextJson
+        }
+        return res.createdId || ""
+    }
+
+    function removeWidget(zone, idx) {
+        var validMap = (typeof BarWidgetRegistry !== "undefined" && BarWidgetRegistry)
+            ? BarWidgetRegistry.validTypeMap()
+            : null
+        var removedId = (root.barLayout[zone] && root.barLayout[zone][idx]) ? root.barLayout[zone][idx].id : ""
+        var nextLayout = BarLogic.removeWidget(root.barLayout, zone, idx, validMap)
+        var nextJson = JSON.stringify(nextLayout)
+        if (root.barLayoutJson !== nextJson) {
+            root.barLayoutJson = nextJson
+        }
+        if (removedId && root.selectedEditWidgetId === removedId) {
+            root.selectedEditWidgetId = ""
+        }
+    }
+
+    function moveWidget(fromZone, fromIdx, toZone, toIdx) {
+        var validMap = (typeof BarWidgetRegistry !== "undefined" && BarWidgetRegistry)
+            ? BarWidgetRegistry.validTypeMap()
+            : null
+        var nextLayout = BarLogic.moveWidget(root.barLayout, fromZone, fromIdx, toZone, toIdx, validMap)
+        var nextJson = JSON.stringify(nextLayout)
+        if (root.barLayoutJson !== nextJson) {
+            root.barLayoutJson = nextJson
+        }
+    }
+
+    function resetLayout() {
+        root.selectedEditWidgetId = ""
+        root.barLayoutJson = JSON.stringify(BarLogic.defaultLayout())
+        root.widgetConfigsJson = "{}"
+    }
+
+    function saveCustomButton(btnObj) {
+        var list = (root.customBarButtons || []).slice()
+        var cleanId = (btnObj && btnObj.id) ? String(btnObj.id).trim() : ("bar_btn_" + Date.now())
+        var normalized = BarLogic.normalizeCustomButtons([Object.assign({}, btnObj, { id: cleanId })])
+        if (normalized.length === 0) return ""
+        var entry = normalized[0]
+        var replaced = false
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id === entry.id) {
+                list[i] = entry
+                replaced = true
+                break
+            }
+        }
+        if (!replaced) list.push(entry)
+        root.customBarButtonsJson = JSON.stringify(list)
+        return entry.id
+    }
+
+    function deleteCustomButton(btnId) {
+        if (!btnId) return
+        var list = (root.customBarButtons || []).filter(function(b) { return b.id !== btnId })
+        root.customBarButtonsJson = JSON.stringify(list)
+    }
+
+    function setMonitorOverride(screenName, patch) {
+        if (!screenName || !patch) return
+        var copy = BarLogic.cloneObj(root.monitorOverrides)
+        copy[screenName] = Object.assign({}, copy[screenName] || {}, patch)
+        root.monitorOverridesJson = JSON.stringify(copy)
+    }
+
+    function clearMonitorOverride(screenName) {
+        if (!screenName) return
+        var copy = BarLogic.cloneObj(root.monitorOverrides)
+        if (screenName in copy) {
+            delete copy[screenName]
+            root.monitorOverridesJson = JSON.stringify(copy)
+        }
+    }
+
     function postApply(raw) {
+        _syncJsonState()
         root.loaded = true
     }
 
     onShowWorkspaceLabelsOnSuperChanged: _updateSuperKeybinds()
     Component.onCompleted: {
+        _syncJsonState()
         _updateSuperKeybinds()
         Qt.callLater(() => {
             root.loaded = true

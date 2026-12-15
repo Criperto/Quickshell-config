@@ -49,7 +49,21 @@ Singleton {
           comment: I18n.t("config.dock.scope_comment") },
 
         { header: I18n.t("config.dock.header_appearance"),
-          key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.25,
+          key: "dockStyle", type: "enum",
+          values: ["floating", "attached", "panel"], default: "floating",
+          labels: [I18n.t("config.dock.style_floating", "Flotante"),
+                   I18n.t("config.dock.style_attached", "Pegado al borde"),
+                   I18n.t("config.dock.style_panel", "Panel completo")],
+          label: I18n.t("config.dock.dock_style", "Estilo de superficie"),
+          comment: I18n.t("config.dock.dock_style_comment", "Elige entre dock flotante con margen, pegado al borde o barra de ancho completo") },
+        { key: "alignment", type: "enum",
+          values: ["center", "start", "end"], default: "center",
+          labels: [I18n.t("config.dock.align_center", "Centro"),
+                   I18n.t("config.dock.align_start", "Inicio"),
+                   I18n.t("config.dock.align_end", "Final")],
+          label: I18n.t("config.dock.alignment", "Alineación"),
+          comment: I18n.t("config.dock.alignment_comment", "Alineación del dock a lo largo del borde de la pantalla") },
+        { key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.25,
           label: I18n.t("config.dock.bg_opacity") },
         { key: "radius", type: "int", min: 0, max: 40, default: 20,
           label: I18n.t("config.dock.radius") },
@@ -137,6 +151,41 @@ Singleton {
                    I18n.t("config.dock.ind_single"),
                    I18n.t("config.dock.ind_per_window")],
           label: I18n.t("config.dock.indicators") },
+        { key: "indicatorStyle", type: "enum",
+          values: ["dot", "pill", "underline", "glow", "ring"], default: "dot",
+          disabledWhen: { key: "indicators", equals: "none" },
+          labels: [I18n.t("config.dock.ind_style_dot", "Punto"),
+                   I18n.t("config.dock.ind_style_pill", "Píldora"),
+                   I18n.t("config.dock.ind_style_underline", "Línea"),
+                   I18n.t("config.dock.ind_style_glow", "Resplandor"),
+                   I18n.t("config.dock.ind_style_ring", "Anillo")],
+          label: I18n.t("config.dock.indicator_style", "Estilo del indicador") },
+        { key: "indicatorColorMode", type: "enum",
+          values: ["accent", "custom", "dim_inactive"], default: "accent",
+          disabledWhen: { key: "indicators", equals: "none" },
+          labels: [I18n.t("config.dock.ind_color_accent", "Acento del tema"),
+                   I18n.t("config.dock.ind_color_custom", "Personalizado"),
+                   I18n.t("config.dock.ind_color_dim", "Atenuar sin foco")],
+          label: I18n.t("config.dock.indicator_color_mode", "Color del indicador") },
+        { key: "customIndicatorColor", type: "color", default: "#ffffff",
+          showIf: "indicatorColorMode:custom",
+          disabledWhen: { key: "indicators", equals: "none" },
+          label: I18n.t("config.dock.custom_indicator_color", "Color personalizado") },
+        { key: "iconShape", type: "enum",
+          values: ["default", "squircle", "circle"], default: "default",
+          labels: [I18n.t("config.dock.icon_shape_default", "Original"),
+                   I18n.t("config.dock.icon_shape_squircle", "Squircle"),
+                   I18n.t("config.dock.icon_shape_circle", "Circular")],
+          label: I18n.t("config.dock.icon_shape", "Forma de íconos") },
+        { key: "dimUnlaunchedPinned", type: "bool", default: false,
+          label: I18n.t("config.dock.dim_unlaunched", "Atenuar apps cerradas"),
+          comment: I18n.t("config.dock.dim_unlaunched_comment", "Reduce ligeramente la opacidad de las apps fijadas que no tienen ventanas abiertas") },
+        { key: "showNotificationBadges", type: "bool", default: true,
+          label: I18n.t("config.dock.show_notif_badges", "Badges de notificaciones"),
+          comment: I18n.t("config.dock.show_notif_badges_comment", "Muestra el contador de notificaciones no leídas sobre cada aplicación") },
+        { key: "urgentBounce", type: "bool", default: true,
+          label: I18n.t("config.dock.urgent_bounce", "Rebote en ventanas urgentes"),
+          comment: I18n.t("config.dock.urgent_bounce_comment", "Anima el ícono cuando una ventana solicita atención") },
 
         { header: I18n.t("config.dock.header_animations") },
         { key: "macosAnimation", type: "bool", default: true,
@@ -176,7 +225,38 @@ Singleton {
           comment: I18n.t("config.dock.preview_width_comment") },
 
         { header: I18n.t("config.dock.header_pinned"),
-          key: "lockPinned", type: "bool", default: false,
+          key: "showLauncherButton", type: "bool", default: false,
+          label: I18n.t("config.dock.show_launcher_button", "Botón de App Launcher en el dock"),
+          comment: I18n.t("config.dock.show_launcher_button_comment", "Agrega un acceso directo al lanzador de aplicaciones") },
+        { key: "launcherPosition", type: "enum",
+          values: ["start", "end"], default: "start",
+          showIf: "showLauncherButton",
+          labels: [I18n.t("config.dock.launcher_pos_start", "Inicio"),
+                   I18n.t("config.dock.launcher_pos_end", "Final")],
+          label: I18n.t("config.dock.launcher_position", "Posición del botón Launcher") },
+        { key: "showUnpinnedApps", type: "bool", default: true,
+          label: I18n.t("config.dock.show_unpinned_apps", "Mostrar apps abiertas no fijadas"),
+          comment: I18n.t("config.dock.show_unpinned_apps_comment", "Si se desactiva, el dock funciona solo como lanzador de apps fijadas") },
+        { key: "middleClickAction", type: "enum",
+          values: ["close_window", "new_instance", "close_all", "none"], default: "close_window",
+          labels: [I18n.t("config.dock.mid_close_win", "Cerrar ventana"),
+                   I18n.t("config.dock.mid_new_inst", "Nueva instancia"),
+                   I18n.t("config.dock.mid_close_all", "Cerrar todas"),
+                   I18n.t("config.dock.mid_none", "Nada")],
+          label: I18n.t("config.dock.middle_click_action", "Acción de clic central") },
+        { key: "wheelAction", type: "enum",
+          values: ["cycle_windows", "scroll_dock", "none"], default: "cycle_windows",
+          labels: [I18n.t("config.dock.wheel_cycle", "Alternar ventanas"),
+                   I18n.t("config.dock.wheel_scroll", "Desplazar dock"),
+                   I18n.t("config.dock.wheel_none", "Nada")],
+          label: I18n.t("config.dock.wheel_action", "Acción de rueda sobre ícono") },
+        { key: "showTooltipsWithoutPreview", type: "bool", default: true,
+          label: I18n.t("config.dock.tooltips_no_preview", "Mostrar nombre al pasar el cursor"),
+          comment: I18n.t("config.dock.tooltips_no_preview_comment", "Muestra un tooltip con el nombre de la app si no hay vista previa activa") },
+        { key: "allowDragOffUnpin", type: "bool", default: true,
+          label: I18n.t("config.dock.allow_drag_off_unpin", "Arrastrar fuera para desfijar"),
+          comment: I18n.t("config.dock.allow_drag_off_unpin_comment", "Permite quitar una app fijada arrastrándola lejos del borde del dock") },
+        { key: "lockPinned", type: "bool", default: false,
           label: I18n.t("config.dock.lock_pinned"),
           comment: I18n.t("config.dock.lock_pinned_comment") },
         { key: "invertOrder", type: "bool", default: false,
@@ -185,6 +265,10 @@ Singleton {
         { key: "pinnedApps", type: "list", separator: ";", default: ["qs-config", "org.gnome.Nautilus", "kitty", "io.github.criperto.notes"],
           label: I18n.t("config.dock.pinned_apps"),
           comment: I18n.t("config.dock.pinned_apps_comment") },
+        { key: "monitorMode", type: "enum", internal: true, default: "all", values: ["all", "primary", "selected"] },
+        { key: "enabledMonitors", type: "list", separator: ";", internal: true, default: [] },
+        { key: "dockStacksJson", type: "string", internal: true, default: "[]" },
+        { key: "monitorOverridesJson", type: "string", internal: true, default: "{}" },
     ]
 
     property bool enabled: true
@@ -195,6 +279,8 @@ Singleton {
     property int multiMonitorDebounce: 120
     property bool focusRestoreCursor: false
     property string scope: "all_workspaces"
+    property string dockStyle: "floating"
+    property string alignment: "center"
     property real bgOpacity: 0.25
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
     property int radius: 20
@@ -212,6 +298,7 @@ Singleton {
     property int iconSpacing: 10
     property int edgeGap: -1
     readonly property int effectiveEdgeGap: {
+        if (dockStyle === "attached" || dockStyle === "panel") return 0
         if (edgeGap === -1) {
             return HyprlandConfig.gapsOut
         }
@@ -221,6 +308,26 @@ Singleton {
     // Soporta: "max", "max-gap" / "max-gaps", "<px>-gap" / "<px>-gaps" (ej. "1680-gap"), o entero en px.
     property string fixedSize: "max-gap"
     property string indicators: "single"
+    property string indicatorStyle: "dot"
+    property string indicatorColorMode: "accent"
+    property color customIndicatorColor: "#ffffff"
+    property string iconShape: "default"
+    property bool dimUnlaunchedPinned: false
+    property bool showNotificationBadges: true
+    property bool urgentBounce: true
+    property bool showLauncherButton: false
+    property string launcherPosition: "start"
+    property bool showUnpinnedApps: true
+    property string middleClickAction: "close_window"
+    property string wheelAction: "cycle_windows"
+    property bool showTooltipsWithoutPreview: true
+    property bool allowDragOffUnpin: true
+    property string monitorMode: "all"
+    property var enabledMonitors: []
+    property string dockStacksJson: "[]"
+    property string monitorOverridesJson: "{}"
+    property var dockStacks: []
+    property var monitorOverrides: ({})
     property bool macosAnimation: true
     property real macosScale: 1.75
     property real macosSpread: 2.2
@@ -284,11 +391,135 @@ Singleton {
         return ({ top: "bottom", bottom: "top", left: "right", right: "left" })[p] || "bottom"
     }
 
+    function _syncJsonState() {
+        try {
+            var st = JSON.parse(dockStacksJson || "[]")
+            dockStacks = Array.isArray(st) ? st : []
+        } catch (e) {
+            dockStacks = []
+        }
+        try {
+            var ov = JSON.parse(monitorOverridesJson || "{}")
+            monitorOverrides = (ov && typeof ov === "object" && !Array.isArray(ov)) ? ov : ({})
+        } catch (e2) {
+            monitorOverrides = ({})
+        }
+    }
+
+    onDockStacksJsonChanged: _syncJsonState()
+    onMonitorOverridesJsonChanged: _syncJsonState()
+    Component.onCompleted: _syncJsonState()
+
     function postApply(raw) {
+        _syncJsonState()
         if (root.position === BarStyleConfig.barPosition)
             root.position = root._opposite(BarStyleConfig.barPosition)
         if (root.borderColorMode === "glass")
             root.borderColorMode = "ambient"
+    }
+
+    function isEnabledOnScreen(screenName, screensList) {
+        if (screenName && monitorOverrides[screenName] && monitorOverrides[screenName].enabled === false) {
+            return false
+        }
+        if (monitorMode === "primary") {
+            var prim = (screensList && screensList.length > 0 && screensList[0]) ? screensList[0].name : ""
+            return !screenName || screenName === prim
+        }
+        if (monitorMode === "selected") {
+            var list = enabledMonitors || []
+            if (list.length === 0) return true
+            return list.indexOf(screenName) !== -1
+        }
+        return true
+    }
+
+    function effectiveConfigForScreen(screenName) {
+        var base = {
+            position: root.position,
+            dockStyle: root.dockStyle,
+            alignment: root.alignment,
+            autoHide: root.autoHide,
+            iconSize: root.iconSize,
+            bgOpacity: root.bgOpacity
+        }
+        if (!screenName || !monitorOverrides[screenName]) return base
+        var ov = monitorOverrides[screenName]
+        var keys = Object.keys(ov)
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i]
+            if (ov[k] !== undefined && ov[k] !== null && ov[k] !== "__inherit__") {
+                base[k] = ov[k]
+            }
+        }
+        if (base.position === BarStyleConfig.barPosition) {
+            base.position = _opposite(BarStyleConfig.barPosition)
+        }
+        return base
+    }
+
+    function setMonitorOverride(screenName, patch) {
+        if (!screenName || !patch) return
+        var copy = Object.assign({}, root.monitorOverrides)
+        copy[screenName] = Object.assign({}, copy[screenName] || {}, patch)
+        root.monitorOverridesJson = JSON.stringify(copy)
+    }
+
+    function clearMonitorOverride(screenName) {
+        if (!screenName) return
+        var copy = Object.assign({}, root.monitorOverrides)
+        if (screenName in copy) {
+            delete copy[screenName]
+            root.monitorOverridesJson = JSON.stringify(copy)
+        }
+    }
+
+    function addCustomSeparator() {
+        var arr = (pinnedApps || []).slice()
+        arr.push("__sep__:" + Date.now())
+        pinnedApps = arr
+    }
+
+    function movePinnedIndex(fromIdx, toIdx) {
+        var arr = (pinnedApps || []).slice()
+        if (fromIdx < 0 || fromIdx >= arr.length || toIdx < 0 || toIdx >= arr.length || fromIdx === toIdx) return
+        var item = arr.splice(fromIdx, 1)[0]
+        arr.splice(toIdx, 0, item)
+        pinnedApps = arr
+    }
+
+    function addStack(stackObj) {
+        if (!stackObj) return ""
+        var arr = (dockStacks || []).slice()
+        var id = (stackObj.id && String(stackObj.id).trim() !== "") ? String(stackObj.id).trim() : ("stack_" + Date.now())
+        arr.push({
+            id: id,
+            type: stackObj.type === "group" ? "group" : "folder",
+            label: String(stackObj.label || "Stack"),
+            icon: String(stackObj.icon || (stackObj.type === "group" ? "apps.svg" : "folder.svg")),
+            path: String(stackObj.path || "~"),
+            apps: Array.isArray(stackObj.apps) ? stackObj.apps.slice() : []
+        })
+        dockStacksJson = JSON.stringify(arr)
+        return id
+    }
+
+    function updateStack(stackObj) {
+        if (!stackObj || !stackObj.id) return
+        var arr = (dockStacks || []).slice()
+        for (var i = 0; i < arr.length; i++) {
+            if (arr[i] && arr[i].id === stackObj.id) {
+                arr[i] = Object.assign({}, arr[i], stackObj)
+                dockStacksJson = JSON.stringify(arr)
+                return
+            }
+        }
+    }
+
+    function removeStack(stackId) {
+        if (!stackId) return
+        var arr = (dockStacks || []).filter(function(s) { return s && s.id !== stackId })
+        dockStacksJson = JSON.stringify(arr)
     }
 
     // Helpers para pinned apps y capacidad mínima (piso 20 px)
