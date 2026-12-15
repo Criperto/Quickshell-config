@@ -8,6 +8,7 @@ ColumnLayout {
     id: root
 
     property string title: ""
+    property string displayTitle: ""
     property string subtitle: ""
     property string comment: ""
     property var options: []
@@ -129,7 +130,7 @@ ColumnLayout {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.getActiveLabel()
+                    text: root.displayTitle !== "" ? root.displayTitle : root.getActiveLabel()
                     color: Theme.text
                     elide: Text.ElideRight
                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading }

@@ -722,6 +722,7 @@ Item {
 
                     Layout.bottomMargin: 6
                     currentValue: modelData.activeProfile
+                    displayTitle: (modelData && modelData.description) ? modelData.description : ""
                     placeholder: modelData ? modelData.description : ""
                     subtitle: {
                         if (!modelData || !modelData.profiles) return ""
