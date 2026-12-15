@@ -67,7 +67,7 @@
   "config_header": "Status bar — persistent configuration",
   "island_spacing": {
     "title": "Island spacing",
-    "comment": "Minimum gap between floating bar islands"
+    "comment": "Minimum gap between floating bar islands (-1 syncs with Hyprland)"
   },
   "island_use_bar_opacity": {
     "title": "Use general bar opacity",
@@ -141,5 +141,9 @@
     "remove": "Remove widget",
     "reset": "Reset",
     "toolbar_title": "Bar Edit Mode"
+  },
+  "island_radius": {
+    "title": "Island corner radius",
+    "comment": "Corner rounding of each bar island (-1 syncs with Hyprland)"
   }
 }

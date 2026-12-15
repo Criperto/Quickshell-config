@@ -66,8 +66,8 @@
   },
   "config_header": "Barre d'état — configuration persistante",
   "island_spacing": {
-    "title": "Espacement des îles",
-    "comment": "Espace minimal entre les îles flottantes de la barre"
+    "title": "Espacement des îlots",
+    "comment": "Espace minimal entre les îlots flottants (-1 synchronise avec Hyprland)"
   },
   "island_use_bar_opacity": {
     "title": "Utiliser l'opacité générale de la barre",
@@ -141,5 +141,9 @@
     "remove": "Retirer le widget",
     "reset": "Réinitialiser",
     "toolbar_title": "Édition de la barre"
+  },
+  "island_radius": {
+    "title": "Rayon des îlots",
+    "comment": "Arrondi des coins de chaque îlot (-1 synchronise avec Hyprland)"
   }
 }

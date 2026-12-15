@@ -40,7 +40,7 @@ ColumnLayout {
                 var mainMargin = BarStyleConfig.barStyle === "floating" ? BarStyleConfig.effectiveFloatingMargin : 0;
                 resolvedVal = mainMargin + " px";
             } else if (sourceName === "Hyprland") {
-                var rawHyprVal = (nf.entry.key === "customMargin" || nf.entry.key === "edgeGap" || nf.entry.key === "osdEdgeGap" || nf.entry.key === "floatingMargin")
+                var rawHyprVal = (nf.entry.key === "customMargin" || nf.entry.key === "edgeGap" || nf.entry.key === "osdEdgeGap" || nf.entry.key === "floatingMargin" || nf.entry.key === "islandSpacing")
                     ? HyprlandConfig.gapsOut
                     : HyprlandConfig.rounding;
                 var clampedHyprVal = (nf.entry.max !== undefined)

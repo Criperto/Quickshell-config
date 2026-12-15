@@ -67,7 +67,7 @@
   "config_header": "상태 표시줄 — 영구 설정",
   "island_spacing": {
     "title": "아일랜드 간격",
-    "comment": "플로팅 바 아일랜드 간의 최소 간격"
+    "comment": "플로팅 바 아일랜드 사이의 최소 간격 (-1은 Hyprland와 동기화)"
   },
   "island_use_bar_opacity": {
     "title": "전체 바 불투명도 사용",
@@ -141,5 +141,9 @@
     "remove": "위젯 제거",
     "reset": "초기화",
     "toolbar_title": "바 편집 모드"
+  },
+  "island_radius": {
+    "title": "아일랜드 모서리 반경",
+    "comment": "각 바 아일랜드의 모서리 둥글기 (-1은 Hyprland와 동기화)"
   }
 }

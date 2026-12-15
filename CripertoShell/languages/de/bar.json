@@ -67,7 +67,7 @@
   "config_header": "Statusleiste — dauerhafte Konfiguration",
   "island_spacing": {
     "title": "Inselabstand",
-    "comment": "Mindestabstand zwischen schwebenden Leisteninseln"
+    "comment": "Mindestabstand zwischen schwebenden Inseln (-1 synchronisiert mit Hyprland)"
   },
   "island_use_bar_opacity": {
     "title": "Allgemeine Leistendeckkraft nutzen",
@@ -141,5 +141,9 @@
     "remove": "Widget entfernen",
     "reset": "Zurücksetzen",
     "toolbar_title": "Leisten-Bearbeitung"
+  },
+  "island_radius": {
+    "title": "Insel-Radius",
+    "comment": "Eckenradius jeder Insel (-1 synchronisiert mit Hyprland)"
   }
 }

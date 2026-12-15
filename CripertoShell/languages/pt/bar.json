@@ -67,7 +67,7 @@
   "config_header": "Barra de status — configuração persistente",
   "island_spacing": {
     "title": "Espaçamento entre ilhas",
-    "comment": "Espaço mínimo entre as ilhas flutuantes da barra"
+    "comment": "Espaço mínimo entre as ilhas flutuantes (-1 sincroniza com Hyprland)"
   },
   "island_use_bar_opacity": {
     "title": "Usar opacidade geral da barra",
@@ -141,5 +141,9 @@
     "remove": "Remover widget",
     "reset": "Restaurar",
     "toolbar_title": "Edição da Barra"
+  },
+  "island_radius": {
+    "title": "Raio das ilhas",
+    "comment": "Arredondamento dos cantos de cada ilha (-1 sincroniza com Hyprland)"
   }
 }

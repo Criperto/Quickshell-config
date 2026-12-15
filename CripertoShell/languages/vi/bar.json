@@ -66,8 +66,8 @@
   },
   "config_header": "Thanh trạng thái — cấu hình cố định",
   "island_spacing": {
-    "title": "Khoảng cách đảo",
-    "comment": "Khoảng cách tối thiểu giữa các đảo nổi"
+    "title": "Khoảng cách giữa các đảo",
+    "comment": "Khoảng cách tối thiểu giữa các đảo nổi (-1 đồng bộ với Hyprland)"
   },
   "island_use_bar_opacity": {
     "title": "Dùng độ mờ chung của thanh",
@@ -141,5 +141,9 @@
     "remove": "Xóa widget",
     "reset": "Đặt lại",
     "toolbar_title": "Chỉnh sửa thanh"
+  },
+  "island_radius": {
+    "title": "Bo góc các đảo",
+    "comment": "Độ bo góc của từng đảo trên thanh (-1 đồng bộ với Hyprland)"
   }
 }

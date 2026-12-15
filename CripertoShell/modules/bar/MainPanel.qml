@@ -395,11 +395,11 @@ Scope {
                         ? (screenScope._effHeight + barCurveR)
                         : (_isFloatingStyle ? (screenScope._effHeight + (BarStyleConfig.effectiveFloatingMargin * 2)) : screenScope._effHeight)
 
-                    readonly property int _surfaceExtent: _isFloatingStyle
-                        ? (ConfigAppState.visible
-                            ? (screenScope._effHeight + 80)
-                            : (screenScope._effHeight + BarStyleConfig.effectiveFloatingMargin * 2 + 8))
-                        : _visualBarThickness
+                    readonly property int _surfaceExtent: ConfigAppState.visible
+                        ? Math.max(_visualBarThickness, screenScope._effHeight + 80)
+                        : (_isFloatingStyle
+                            ? (screenScope._effHeight + BarStyleConfig.effectiveFloatingMargin * 2 + 8)
+                            : _visualBarThickness)
 
                     implicitWidth: isHorizontal
                         ? ((modelData && modelData.width) ? modelData.width : 1920)
@@ -562,6 +562,8 @@ Scope {
                         }
                         function onBarHeightChanged()               { Qt.callLater(mainBar._applyExclusiveZone) }
                         function onEffectiveFloatingMarginChanged() { Qt.callLater(mainBar._applyExclusiveZone) }
+                        function onEffectiveIslandRadiusChanged()   { Qt.callLater(mainBar._applyExclusiveZone) }
+                        function onEffectiveIslandSpacingChanged()  { Qt.callLater(mainBar._applyExclusiveZone) }
                         function onBarStyleChanged()                { Qt.callLater(mainBar._applyExclusiveZone) }
                         function onEffectiveBarStyleChanged()       { Qt.callLater(mainBar._applyExclusiveZone) }
                     }
@@ -583,10 +585,11 @@ Scope {
                         }
                     }
 
+                    readonly property int _barContentThickness: isHorizontal ? barContentArea.height : barContentArea.width
                     readonly property int barSideMargin: mainBar._isFloatingStyle
                         ? ((screenScope._effStyle === "floating")
                             ? Math.round(Math.max(14, BarStyleConfig.effectiveFloatingRadius + 4))
-                            : Math.round(BarStyleConfig.effectiveFloatingMargin * 1.5 + Math.max(14, BarStyleConfig.effectiveFloatingRadius + 4)))
+                            : BarStyleConfig.barSidePadding)
                         : BarStyleConfig.barSidePadding
 
                     readonly property color _elevatedBg: Theme.elevatedSurface(Theme.surface, 0.10, -0.06, 1.0)
@@ -751,11 +754,16 @@ Scope {
                         Rectangle {
                             id: standardBarBg
                             anchors.fill: parent
-                            visible: screenScope._effStyle === "bar"
+                            opacity: screenScope._effStyle === "bar" ? 1.0 : 0.0
+                            visible: opacity > 0.005
                             color: mainBar.computedBgColor
                             border.width: BarStyleConfig.borderEnabled ? BarStyleConfig.borderWidth : 0
                             border.color: mainBar._borderColor1
-                            z: -1
+                            z: -2
+                            Behavior on opacity {
+                                enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                            }
                             Behavior on color {
                                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }
@@ -766,17 +774,21 @@ Scope {
                         CurvedBarBackground {
                             id: curvedBgCanvas
                             anchors.fill: parent
-                            visible: screenScope._effStyle === "bar-curved"
-                            z: -1
+                            opacity: screenScope._effStyle === "bar-curved" ? 1.0 : 0.0
+                            visible: opacity > 0.005
+                            z: -2
                             bgColor: mainBar.computedBgColor
                             curveR: mainBar.barCurveR
                             barPosition: mainBar._myPosition
+                            Behavior on opacity {
+                                enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                            }
                         }
 
-                        // Área útil de contenido de la barra (idéntica al diseño original en floating/bar-curved/bar)
+                        // Área útil de contenido de la barra (mismo tamaño para floating, islands y dynamic-island)
                         Item {
                             id: barContentArea
-                            readonly property bool _isPureFloating: screenScope._effStyle === "floating"
                             readonly property int _fm: BarStyleConfig.effectiveFloatingMargin
                             x: {
                                 if (screenScope._effStyle === "bar-curved" && mainBar._myPosition === "right")
@@ -800,21 +812,31 @@ Scope {
                                 if (mainBar.isHorizontal) {
                                     return Math.max(0, barRenderContainer.width - (mainBar._isFloatingStyle ? _fm * 3 : 0))
                                 }
-                                if (_isPureFloating) return screenScope._effHeight + _fm
+                                if (mainBar._isFloatingStyle) return screenScope._effHeight + _fm
                                 return screenScope._effHeight
                             }
                             height: {
                                 if (!mainBar.isHorizontal) {
                                     return Math.max(0, barRenderContainer.height - (mainBar._isFloatingStyle ? _fm * 3 : 0))
                                 }
-                                if (_isPureFloating) return screenScope._effHeight + _fm
+                                if (mainBar._isFloatingStyle) return screenScope._effHeight + _fm
                                 return screenScope._effHeight
+                            }
+
+                            Behavior on x {
+                                enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on y {
+                                enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                             }
 
                             // 3. ESTILO "floating" (tarjeta flotante + borde sólido/gradiente + specularHighlight)
                             Rectangle {
                                 id: floatingBgRect
-                                visible: screenScope._effStyle === "floating"
+                                opacity: screenScope._effStyle === "floating" ? 1.0 : 0.0
+                                visible: opacity > 0.005
                                 anchors.fill: parent
                                 radius: BarStyleConfig.effectiveFloatingRadius
                                 color: mainBar.computedBgColor
@@ -822,9 +844,19 @@ Scope {
                                 border.color: mainBar._borderColor1
                                 z: -1
 
+                                Behavior on opacity {
+                                    enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                }
+
                                 Behavior on color {
                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                }
+
+                                Behavior on radius {
+                                    enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                                 }
 
                                 Loader {
@@ -851,11 +883,20 @@ Scope {
                                 readonly property bool _isIslands: screenScope._effStyle === "islands"
                                 readonly property bool _isDynIsland: screenScope._effStyle === "dynamic-island"
                                 readonly property bool _hasContent: leftGrid.implicitWidth > 0 && leftGrid.implicitHeight > 0
-                                readonly property int _pad: (_isIslands || _isDynIsland) ? Math.max(8, Math.round(BarStyleConfig.barSidePadding * 0.7)) : 0
+                                readonly property int _pad: (_isIslands || _isDynIsland) ? BarStyleConfig.barSidePadding : 0
                                 readonly property bool _showCapsule: (_isIslands || _isDynIsland) && (_hasContent || BarStyleConfig.editMode)
+                                readonly property int _rawW: _hasContent ? (leftGrid.implicitWidth + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
+                                readonly property int _rawH: _hasContent ? (leftGrid.implicitHeight + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
+                                readonly property int _maxSideH: barContentArea.width > 0
+                                    ? Math.max(24, Math.floor((barContentArea.width - centerZoneBox.width) / 2) - BarStyleConfig.effectiveIslandSpacing)
+                                    : _rawW
+                                readonly property int _maxSideV: barContentArea.height > 0
+                                    ? Math.max(24, Math.floor((barContentArea.height - centerZoneBox.height) / 2) - BarStyleConfig.effectiveIslandSpacing)
+                                    : _rawH
 
                                 // Nunca ocultar la zona completa en modos continuos ni antes del layout inicial (evita deadlock de Grid)
                                 visible: true
+                                clip: _isIslands || _isDynIsland
 
                                 anchors.left: mainBar.isHorizontal ? parent.left : undefined
                                 anchors.leftMargin: mainBar.isHorizontal ? ((_isIslands || _isDynIsland) ? 0 : mainBar.barSideMargin) : 0
@@ -866,33 +907,43 @@ Scope {
                                 anchors.horizontalCenter: !mainBar.isHorizontal ? parent.horizontalCenter : undefined
 
                                 width: mainBar.isHorizontal
-                                    ? (_hasContent ? (leftGrid.implicitWidth + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0))
-                                    : screenScope._effHeight
+                                    ? ((_isIslands || _isDynIsland) ? Math.min(_rawW, _maxSideH) : _rawW)
+                                    : barContentArea.width
                                 height: mainBar.isHorizontal
-                                    ? screenScope._effHeight
-                                    : (_hasContent ? (leftGrid.implicitHeight + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0))
+                                    ? barContentArea.height
+                                    : ((_isIslands || _isDynIsland) ? Math.min(_rawH, _maxSideV) : _rawH)
 
-                                radius: _isIslands
-                                    ? BarStyleConfig.effectiveFloatingRadius
-                                    : (_isDynIsland ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveFloatingRadius > 0 ? BarStyleConfig.effectiveFloatingRadius : 999) : 0)
+                                radius: (_isIslands || _isDynIsland)
+                                    ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveIslandRadius)
+                                    : 0
 
                                 color: !_showCapsule
                                     ? "transparent"
-                                    : (_isIslands
-                                        ? mainBar.computedIslandBgColor
-                                        : Theme.tint(mainBar._elevatedBg, BarStyleConfig.effectiveIslandOpacity * 0.65))
+                                    : mainBar.computedIslandBgColor
 
-                                border.width: (_isIslands && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
+                                border.width: ((_isIslands || _isDynIsland) && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
                                 border.color: mainBar._borderColor1
 
+                                Behavior on anchors.leftMargin {
+                                    enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on anchors.topMargin {
+                                    enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on radius {
+                                    enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                }
                                 Behavior on color {
                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                    ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
                                 }
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: leftZoneBox._showCapsule && leftZoneBox._isIslands && (mainBar._barBorderIsGradient || mainBar._showSpecular)
+                                    active: leftZoneBox._showCapsule && (mainBar._barBorderIsGradient || mainBar._showSpecular)
                                     sourceComponent: capsuleBorderDecorComponent
                                     onLoaded: {
                                         if (!item) return
@@ -941,38 +992,53 @@ Scope {
                                 id: centerZoneBox
                                 readonly property bool _isIslands: screenScope._effStyle === "islands"
                                 readonly property bool _isDynIsland: screenScope._effStyle === "dynamic-island"
-                                readonly property bool _hasContent: centerGrid.implicitWidth > 0 && centerGrid.implicitHeight > 0
-                                readonly property int _pad: _isDynIsland
-                                    ? Math.max(10, Math.round(BarStyleConfig.barSidePadding * 0.85))
-                                    : (_isIslands ? Math.max(8, Math.round(BarStyleConfig.barSidePadding * 0.7)) : 0)
-                                readonly property bool _showCapsule: (_isIslands || _isDynIsland) && (_hasContent || BarStyleConfig.editMode)
+                                readonly property bool _layoutHasDynIsland: {
+                                    var list = (screenScope._screenLayout && screenScope._screenLayout.center) ? screenScope._screenLayout.center : []
+                                    for (var i = 0; i < list.length; i++) {
+                                        if (list[i] && list[i].type === "dynamic_island") return true
+                                    }
+                                    return false
+                                }
+                                readonly property bool _autoDynamicIsland: _isDynIsland && !_layoutHasDynIsland && !BarStyleConfig.editMode
+                                readonly property bool _usesDynIslandCard: _autoDynamicIsland || _layoutHasDynIsland
+                                readonly property bool _hasContent: _autoDynamicIsland
+                                    ? (autoDynIslandLoader.item && autoDynIslandLoader.item.width > 0 && autoDynIslandLoader.item.height > 0)
+                                    : (centerGrid.implicitWidth > 0 && centerGrid.implicitHeight > 0)
+                                readonly property int _pad: ((_isIslands || _isDynIsland) && !_usesDynIslandCard) ? BarStyleConfig.barSidePadding : 0
+                                readonly property bool _showCapsule: (_isIslands || _isDynIsland) && !_usesDynIslandCard && (_hasContent || BarStyleConfig.editMode)
 
                                 visible: true
                                 anchors.centerIn: parent
 
                                 width: mainBar.isHorizontal
-                                    ? (_hasContent ? (centerGrid.implicitWidth + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0))
-                                    : screenScope._effHeight
+                                    ? (_autoDynamicIsland
+                                        ? (autoDynIslandLoader.item ? autoDynIslandLoader.item.width : 90)
+                                        : (_hasContent ? (centerGrid.implicitWidth + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)))
+                                    : barContentArea.width
                                 height: mainBar.isHorizontal
-                                    ? screenScope._effHeight
-                                    : (_hasContent ? (centerGrid.implicitHeight + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0))
+                                    ? barContentArea.height
+                                    : (_autoDynamicIsland
+                                        ? (autoDynIslandLoader.item ? autoDynIslandLoader.item.height : 90)
+                                        : (_hasContent ? (centerGrid.implicitHeight + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)))
 
-                                radius: _isIslands
-                                    ? BarStyleConfig.effectiveFloatingRadius
-                                    : (_isDynIsland ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveFloatingRadius > 0 ? BarStyleConfig.effectiveFloatingRadius : 999) : 0)
+                                radius: (_isIslands || _isDynIsland)
+                                    ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveIslandRadius)
+                                    : 0
 
                                 color: !_showCapsule
                                     ? "transparent"
-                                    : (_isIslands
-                                        ? mainBar.computedIslandBgColor
-                                        : Theme.tint(mainBar._elevatedBg, Math.max(0.82, BarStyleConfig.effectiveIslandOpacity)))
+                                    : mainBar.computedIslandBgColor
 
                                 border.width: ((_isIslands || _isDynIsland) && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
                                 border.color: mainBar._borderColor1
 
+                                Behavior on radius {
+                                    enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                }
                                 Behavior on color {
                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                    ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
                                 }
 
                                 Loader {
@@ -992,15 +1058,46 @@ Scope {
                                     }
                                 }
 
+                                Loader {
+                                    id: autoDynIslandLoader
+                                    anchors.centerIn: parent
+                                    opacity: centerZoneBox._autoDynamicIsland ? 1.0 : 0.0
+                                    active: centerZoneBox._autoDynamicIsland || opacity > 0.005
+                                    visible: opacity > 0.005
+                                    source: Qt.resolvedUrl("widgets/DynamicIslandWidget.qml")
+                                    onLoaded: {
+                                        if (!item) return
+                                        item.inBar = true
+                                        item.useBarStyleParams = true
+                                        item.hostCapsuleHeight = Qt.binding(() => mainBar.isHorizontal ? barContentArea.height : barContentArea.width)
+                                        item.isVertical = Qt.binding(() => !mainBar.isHorizontal)
+                                        item.screenScopeData = Qt.binding(() => screenScope.modelData)
+                                        item.mainBarRef = mainBar
+                                        item.mediaRef = barMediaRef
+                                        item.barVisibleToUser = Qt.binding(() => screenScope._isBarVisibleToUser)
+                                    }
+                                    Behavior on opacity {
+                                        enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                    }
+                                }
+
                                 Grid {
                                     id: centerGrid
                                     anchors.centerIn: parent
+                                    opacity: centerZoneBox._autoDynamicIsland ? 0.0 : 1.0
+                                    visible: opacity > 0.005
                                     columns: mainBar.isHorizontal ? Math.max(1, centerRep.count + 1) : 1
                                     rows: mainBar.isHorizontal ? 1 : Math.max(1, centerRep.count + 1)
                                     spacing: 0
                                     flow: mainBar.isHorizontal ? Grid.LeftToRight : Grid.TopToBottom
                                     verticalItemAlignment: Grid.AlignVCenter
                                     horizontalItemAlignment: Grid.AlignHCenter
+
+                                    Behavior on opacity {
+                                        enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                    }
 
                                     Repeater {
                                         id: centerRep
@@ -1021,7 +1118,7 @@ Scope {
                                     }
 
                                     BarOsdPill {
-                                        visible: BarStyleConfig.osdMode === "center_bar" && OsdManager.active !== ""
+                                        visible: BarStyleConfig.osdMode === "center_bar" && screenScope._effStyle !== "dynamic-island" && OsdManager.active !== ""
                                         screenScopeData: screenScope.modelData
                                         isVertical: !mainBar.isHorizontal
                                     }
@@ -1033,10 +1130,19 @@ Scope {
                                 readonly property bool _isIslands: screenScope._effStyle === "islands"
                                 readonly property bool _isDynIsland: screenScope._effStyle === "dynamic-island"
                                 readonly property bool _hasContent: rightGrid.implicitWidth > 0 && rightGrid.implicitHeight > 0
-                                readonly property int _pad: (_isIslands || _isDynIsland) ? Math.max(8, Math.round(BarStyleConfig.barSidePadding * 0.7)) : 0
+                                readonly property int _pad: (_isIslands || _isDynIsland) ? BarStyleConfig.barSidePadding : 0
                                 readonly property bool _showCapsule: (_isIslands || _isDynIsland) && (_hasContent || BarStyleConfig.editMode)
+                                readonly property int _rawW: _hasContent ? (rightGrid.implicitWidth + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
+                                readonly property int _rawH: _hasContent ? (rightGrid.implicitHeight + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
+                                readonly property int _maxSideH: barContentArea.width > 0
+                                    ? Math.max(24, Math.floor((barContentArea.width - centerZoneBox.width) / 2) - BarStyleConfig.effectiveIslandSpacing)
+                                    : _rawW
+                                readonly property int _maxSideV: barContentArea.height > 0
+                                    ? Math.max(24, Math.floor((barContentArea.height - centerZoneBox.height) / 2) - BarStyleConfig.effectiveIslandSpacing)
+                                    : _rawH
 
                                 visible: true
+                                clip: _isIslands || _isDynIsland
 
                                 anchors.right: mainBar.isHorizontal ? parent.right : undefined
                                 anchors.rightMargin: mainBar.isHorizontal ? ((_isIslands || _isDynIsland) ? 0 : mainBar.barSideMargin) : 0
@@ -1047,33 +1153,43 @@ Scope {
                                 anchors.horizontalCenter: !mainBar.isHorizontal ? parent.horizontalCenter : undefined
 
                                 width: mainBar.isHorizontal
-                                    ? (_hasContent ? (rightGrid.implicitWidth + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0))
-                                    : screenScope._effHeight
+                                    ? ((_isIslands || _isDynIsland) ? Math.min(_rawW, _maxSideH) : _rawW)
+                                    : barContentArea.width
                                 height: mainBar.isHorizontal
-                                    ? screenScope._effHeight
-                                    : (_hasContent ? (rightGrid.implicitHeight + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0))
+                                    ? barContentArea.height
+                                    : ((_isIslands || _isDynIsland) ? Math.min(_rawH, _maxSideV) : _rawH)
 
-                                radius: _isIslands
-                                    ? BarStyleConfig.effectiveFloatingRadius
-                                    : (_isDynIsland ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveFloatingRadius > 0 ? BarStyleConfig.effectiveFloatingRadius : 999) : 0)
+                                radius: (_isIslands || _isDynIsland)
+                                    ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveIslandRadius)
+                                    : 0
 
                                 color: !_showCapsule
                                     ? "transparent"
-                                    : (_isIslands
-                                        ? mainBar.computedIslandBgColor
-                                        : Theme.tint(mainBar._elevatedBg, BarStyleConfig.effectiveIslandOpacity * 0.65))
+                                    : mainBar.computedIslandBgColor
 
-                                border.width: (_isIslands && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
+                                border.width: ((_isIslands || _isDynIsland) && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
                                 border.color: mainBar._borderColor1
 
+                                Behavior on anchors.rightMargin {
+                                    enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on anchors.bottomMargin {
+                                    enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on radius {
+                                    enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                }
                                 Behavior on color {
                                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                    ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
                                 }
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: rightZoneBox._showCapsule && rightZoneBox._isIslands && (mainBar._barBorderIsGradient || mainBar._showSpecular)
+                                    active: rightZoneBox._showCapsule && (mainBar._barBorderIsGradient || mainBar._showSpecular)
                                     sourceComponent: capsuleBorderDecorComponent
                                     onLoaded: {
                                         if (!item) return

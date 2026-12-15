@@ -66,8 +66,8 @@
   },
   "config_header": "状态栏 — 持久化配置",
   "island_spacing": {
-    "title": "岛屿间距",
-    "comment": "浮动栏岛屿之间的最小间距"
+    "title": "浮岛间距",
+    "comment": "浮动浮岛之间的最小间距（-1 与 Hyprland 同步）"
   },
   "island_use_bar_opacity": {
     "title": "使用常规栏不透明度",
@@ -141,5 +141,9 @@
     "remove": "移除小组件",
     "reset": "重置",
     "toolbar_title": "状态栏编辑模式"
+  },
+  "island_radius": {
+    "title": "灵动岛圆角",
+    "comment": "各浮岛边角圆润度（-1 与 Hyprland 同步）"
   }
 }

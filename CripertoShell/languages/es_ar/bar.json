@@ -67,7 +67,7 @@
   "config_header": "Barra de estado — Configuración Persistente",
   "island_spacing": {
     "title": "Separación entre islas",
-    "comment": "Espacio mínimo entre las islas flotantes de la barra"
+    "comment": "Espacio mínimo entre las islas flotantes (-1 sincroniza con Hyprland)"
   },
   "island_use_bar_opacity": {
     "title": "Usar opacidad general de barra",
@@ -141,5 +141,9 @@
     "remove": "Quitar widget",
     "reset": "Restaurar",
     "toolbar_title": "Edición de Barra"
+  },
+  "island_radius": {
+    "title": "Radio de islas",
+    "comment": "Redondeo de las esquinas de las islas (-1 sincroniza con Hyprland)"
   }
 }

@@ -67,7 +67,7 @@
   "config_header": "ステータスバー — 永続構成",
   "island_spacing": {
     "title": "アイランド間隔",
-    "comment": "フローティングバーのアイランド間の最小間隔"
+    "comment": "フローティングアイランド間の最小間隔 (-1 で Hyprland と同期)"
   },
   "island_use_bar_opacity": {
     "title": "バー全体の不透明度を使用",
@@ -141,5 +141,9 @@
     "remove": "ウィジェットを削除",
     "reset": "リセット",
     "toolbar_title": "バー編集モード"
+  },
+  "island_radius": {
+    "title": "アイランドの角丸",
+    "comment": "各アイランドの角の丸み (-1 で Hyprland と同期)"
   }
 }

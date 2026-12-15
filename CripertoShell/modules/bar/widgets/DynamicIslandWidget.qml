@@ -12,6 +12,9 @@ Item {
     property string widgetId: ""
     property var widgetConfig: ({ idleMode: "workspaces", showMedia: true, showOsd: true, showRecording: true, showPrivacy: true })
     property bool isVertical: false
+    property bool inBar: false
+    property int hostCapsuleHeight: 0
+    property bool useBarStyleParams: false
     property ShellScreen screenScopeData: null
     property var mainBarRef: null
     property var mediaRef: null
@@ -23,10 +26,10 @@ Item {
             : (!BarStyleConfig.autoHide))
         : true
 
-    readonly property bool osdActive: widgetConfig.showOsd !== false && OsdManager.active !== "" && isBarVisible
-    readonly property bool recordingActive: widgetConfig.showRecording !== false && RecordingState.recording
-    readonly property bool privacyActive: widgetConfig.showPrivacy !== false && PrivacyState.iconCount > 0
-    readonly property bool mediaActive: widgetConfig.showMedia !== false && mediaRef !== null && mediaRef.player !== null
+    readonly property bool osdActive: (!widgetConfig || widgetConfig.showOsd !== false) && OsdManager.active !== "" && isBarVisible
+    readonly property bool recordingActive: (!widgetConfig || widgetConfig.showRecording !== false) && RecordingState.recording
+    readonly property bool privacyActive: (!widgetConfig || widgetConfig.showPrivacy !== false) && PrivacyState.iconCount > 0
+    readonly property bool mediaActive: (!widgetConfig || widgetConfig.showMedia !== false) && mediaRef !== null && mediaRef.player !== null
 
     readonly property string activeMode: {
         if (osdActive) return "osd"
@@ -36,46 +39,64 @@ Item {
         return "idle"
     }
 
-    readonly property string idleMode: (widgetConfig && widgetConfig.idleMode) ? widgetConfig.idleMode : "workspaces"
+    readonly property bool isBarIslandHost: useBarStyleParams || (inBar && BarStyleConfig.effectiveBarStyle === "dynamic-island")
+    readonly property int effectiveHostHeight: hostCapsuleHeight > 0
+        ? hostCapsuleHeight
+        : ((inBar && mainBarRef && mainBarRef._barContentThickness > 0 && (BarStyleConfig.effectiveBarStyle === "dynamic-island" || BarStyleConfig.effectiveBarStyle === "islands"))
+            ? mainBarRef._barContentThickness
+            : 0)
 
-    readonly property int basePillH: Math.max(18, Math.round(BarStyleConfig.barHeight * (22.0 / 30.0)))
-    readonly property int targetPillH: basePillH
+    readonly property string _rawIdleMode: (widgetConfig && widgetConfig.idleMode) ? widgetConfig.idleMode : "workspaces"
+    readonly property string idleMode: (_rawIdleMode === "workspaces" && BarStyleConfig.hideWorkspaces) ? "compact" : _rawIdleMode
 
+    readonly property int basePillH: (inBar && effectiveHostHeight > 0)
+        ? effectiveHostHeight
+        : Math.max(20, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))
+    readonly property int targetPillH: {
+        if (!isVertical) return basePillH
+        if (activeMode === "recording") return Math.max(48, Math.round(basePillH * 1.4))
+        if (activeMode === "privacy") return Math.max(36, privacyRow.implicitHeight + 16)
+        if (activeMode === "media") return Math.max(basePillH, Math.round(basePillH * 1.25))
+        if (idleMode === "workspaces" && wsLoader.item) return Math.max(40, Math.ceil(wsLoader.item.height + 16))
+        return Math.max(basePillH, 48)
+    }
+
+    readonly property int _hPad: Math.max(8, BarStyleConfig.barSidePadding)
     readonly property int targetPillW: {
+        if (isVertical) return basePillH
         if (activeMode === "osd") {
             return (OsdManager.active === "volume" || OsdManager.active === "brightness")
-                ? Math.max(145, Math.round(170 * (BarStyleConfig.barHeight / 30.0)))
-                : Math.min(280, Math.max(110, Math.ceil(osdTextRow.implicitWidth + 24)))
+                ? Math.max(150, Math.round(180 * (BarStyleConfig.barHeight / 30.0)))
+                : Math.min(280, Math.max(115, Math.ceil(osdTextRow.implicitWidth + _hPad * 2)))
         }
         if (activeMode === "recording") {
-            return Math.max(76, Math.ceil(recordingRow.implicitWidth + 20))
+            return Math.max(80, Math.ceil(recordingRow.implicitWidth + _hPad * 1.6))
         }
         if (activeMode === "privacy") {
-            return Math.max(40, Math.ceil(privacyRow.implicitWidth + 20))
+            return Math.max(44, Math.ceil(privacyRow.implicitWidth + _hPad * 1.6))
         }
         if (activeMode === "media") {
-            var baseW = mediaHover.hovered ? 210 : 155
+            var baseW = mediaHover.hovered ? 230 : 165
             return Math.max(baseW, Math.round(baseW * (BarStyleConfig.barHeight / 30.0)))
         }
         if (idleMode === "clock") {
-            return Math.max(58, Math.ceil(idleClockText.implicitWidth + 20))
+            return Math.max(60, Math.ceil(idleClockText.implicitWidth + _hPad * 1.6))
         }
         if (idleMode === "compact") {
-            return Math.max(66, Math.ceil(idleCompactRow.implicitWidth + 20))
+            return Math.max(70, Math.ceil(idleCompactRow.implicitWidth + _hPad * 1.6))
         }
-        // workspaces
-        return wsLoader.item ? Math.max(44, Math.ceil(wsLoader.item.width + 18)) : 90
+        return wsLoader.item ? Math.max(48, Math.ceil(wsLoader.item.width + _hPad * 2)) : 96
     }
 
     implicitWidth: islandCapsule.width
-    implicitHeight: BarStyleConfig.barHeight
+    implicitHeight: isVertical ? islandCapsule.height : (effectiveHostHeight > 0 ? effectiveHostHeight : BarStyleConfig.barHeight)
     width: implicitWidth
     height: implicitHeight
 
     SystemClock {
         id: islandClock
         precision: SystemClock.Minutes
-        running: root.activeMode === "idle" && (root.idleMode === "clock" || root.idleMode === "compact")
+        enabled: root.activeMode === "idle" && (root.idleMode === "clock" || root.idleMode === "compact")
     }
 
     HoverHandler {
@@ -87,7 +108,9 @@ Item {
         anchors.centerIn: parent
         width: root.targetPillW
         height: root.targetPillH
-        radius: height / 2
+        radius: root.isBarIslandHost
+            ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveIslandRadius)
+            : (Math.min(width, height) / 2)
 
         color: {
             if (root.activeMode === "recording") {
@@ -96,13 +119,28 @@ Item {
             if (root.activeMode === "privacy") {
                 return PrivacyState.sshActive ? Theme.privacySsh : Theme.privacyCamMic
             }
+            if (root.isBarIslandHost) {
+                var darkSurface = Theme.elevatedSurface(Theme.surface, 0.04, -0.10, 1.0)
+                return Theme.tint(darkSurface, Math.max(0.78, BarStyleConfig.effectiveIslandOpacity))
+            }
             return Theme.tint(Theme.surface, 0.92)
         }
 
-        border.width: 1
+        border.width: (root.activeMode === "recording" || root.activeMode === "privacy")
+            ? 0
+            : (root.isBarIslandHost
+                ? (BarStyleConfig.borderEnabled ? BarStyleConfig.borderWidth : 1)
+                : 1)
         border.color: (root.activeMode === "recording" || root.activeMode === "privacy")
             ? "transparent"
-            : Theme.tint(Theme.text, 0.14)
+            : ((root.isBarIslandHost && BarStyleConfig.borderEnabled && mainBarRef && mainBarRef._borderColor1 !== undefined)
+                ? mainBarRef._borderColor1
+                : Theme.tint(Theme.text, 0.14))
+
+        Behavior on radius {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+        }
 
         Behavior on width {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -370,19 +408,22 @@ Item {
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 4
-                anchors.rightMargin: 6
+                anchors.leftMargin: root.isVertical ? 4 : 6
+                anchors.rightMargin: root.isVertical ? 4 : 8
                 spacing: 6
 
                 ClippingRectangle {
-                    Layout.preferredWidth: Math.max(14, islandCapsule.height - 6)
-                    Layout.preferredHeight: Math.max(14, islandCapsule.height - 6)
+                    Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+                    Layout.preferredWidth: root.isVertical
+                        ? Math.max(16, islandCapsule.width - 8)
+                        : Math.max(16, islandCapsule.height - 8)
+                    Layout.preferredHeight: Layout.preferredWidth
                     radius: width / 2
                     color: Theme.tint(Theme.text, 0.14)
 
                     Image {
                         anchors.fill: parent
-                        source: mediaLayer.hasCover ? (mediaLayer.player.trackArtUrl || "") : ""
+                        source: (mediaLayer.hasCover && mediaLayer.player) ? (mediaLayer.player.trackArtUrl || "") : ""
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
                         asynchronous: true
@@ -407,6 +448,7 @@ Item {
                 }
 
                 Text {
+                    visible: !root.isVertical
                     Layout.fillWidth: true
                     text: {
                         if (!mediaLayer.player) return ""
@@ -422,7 +464,7 @@ Item {
                 // Botones prev / play-pause / next al hover
                 Row {
                     spacing: 2
-                    visible: mediaHover.hovered && mediaLayer.player !== null
+                    visible: !root.isVertical && mediaHover.hovered && mediaLayer.player !== null
 
                     MediaIconButton {
                         width: 18
@@ -528,6 +570,9 @@ Item {
                 visible: root.idleMode === "workspaces"
                 sourceComponent: Component {
                     WorkspacesWidget {
+                        inBar: true
+                        enableOsdMorph: false
+                        isVertical: root.isVertical
                         screenScopeData: root.screenScopeData
                         mainBarRef: root.mainBarRef
                     }

@@ -16,24 +16,30 @@ Singleton {
           comment: I18n.t("bar.style.comment") },
         { key: "floatingRadius", type: "int", min: -1, max: 30, default: -1,
           syncFrom: "Hyprland", suffix: " px",
-          showIf: ["barStyle:floating", "!barStyle:bar", "!barStyle:bar-curved"],
+          showIf: "barStyle:floating",
           label: I18n.t("bar.floating_radius.title"),
           comment: I18n.t("bar.floating_radius.comment") },
+        { key: "islandRadius", type: "int", min: -1, max: 30, default: -1,
+          syncFrom: "Hyprland", suffix: " px",
+          showIf: "barStyle:islands|dynamic-island",
+          label: I18n.t("bar.island_radius.title", "Radio de islas"),
+          comment: I18n.t("bar.island_radius.comment", "Redondeo de las esquinas de las islas (-1 sincroniza con Hyprland)") },
         { key: "floatingMargin", type: "int", min: -1, max: 40, default: -1,
           syncFrom: "Hyprland", suffix: " px",
           showIf: ["!barStyle:bar", "!barStyle:bar-curved"],
           label: I18n.t("bar.floating_margin.title"),
           comment: I18n.t("bar.floating_margin.comment") },
-        { key: "islandSpacing", type: "int", min: 4, max: 24, default: 8, suffix: " px",
-          showIf: "barStyle:islands",
+        { key: "islandSpacing", type: "int", min: -1, max: 32, default: -1,
+          syncFrom: "Hyprland", suffix: " px",
+          showIf: "barStyle:islands|dynamic-island",
           label: I18n.t("bar.island_spacing.title", "Separación entre islas"),
-          comment: I18n.t("bar.island_spacing.comment", "Espacio mínimo entre las islas flotantes de la barra") },
+          comment: I18n.t("bar.island_spacing.comment", "Espacio mínimo entre las islas flotantes de la barra (-1 sincroniza con Hyprland)") },
         { key: "islandUseBarOpacity", type: "bool", default: true,
-          showIf: "barStyle:islands",
+          showIf: "barStyle:islands|dynamic-island",
           label: I18n.t("bar.island_use_bar_opacity.title", "Usar opacidad general de barra"),
           comment: I18n.t("bar.island_use_bar_opacity.comment", "Mantiene la opacidad de las islas sincronizada con la opacidad principal") },
         { key: "islandOpacity", type: "real", min: 0.0, max: 1.0, default: 0.65,
-          showIf: ["barStyle:islands", "!islandUseBarOpacity"],
+          showIf: ["barStyle:islands|dynamic-island", "!islandUseBarOpacity"],
           label: I18n.t("bar.island_opacity.title", "Opacidad de islas"),
           comment: I18n.t("bar.island_opacity.comment", "Transparencia individual de las cápsulas de islas") },
         { key: "hideWorkspaces", type: "bool",
@@ -147,8 +153,9 @@ Singleton {
     property string barStyle: "floating"
     readonly property string effectiveBarStyle: GamemodeService.gamemodeActive ? "bar" : barStyle
     property int floatingRadius: -1
+    property int islandRadius: -1
     property int floatingMargin: -1
-    property int islandSpacing: 8
+    property int islandSpacing: -1
     property bool islandUseBarOpacity: true
     property real islandOpacity: 0.65
     readonly property real effectiveIslandOpacity: GamemodeService.gamemodeActive ? 1.0 : (islandUseBarOpacity ? effectiveBgOpacity : islandOpacity)
@@ -186,6 +193,12 @@ Singleton {
     readonly property int effectiveFloatingRadius: floatingRadius === -1
         ? Math.min(30, Math.max(0, HyprlandConfig.rounding))
         : Math.max(0, Math.min(30, floatingRadius))
+    readonly property int effectiveIslandRadius: islandRadius === -1
+        ? Math.min(30, Math.max(0, HyprlandConfig.rounding))
+        : Math.max(0, Math.min(30, islandRadius))
+    readonly property int effectiveIslandSpacing: islandSpacing === -1
+        ? Math.min(32, Math.max(4, HyprlandConfig.gapsOut))
+        : Math.max(4, Math.min(32, islandSpacing))
     readonly property int effectiveFloatingMargin: GamemodeService.gamemodeActive
         ? 0
         : (floatingMargin === -1
