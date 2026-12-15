@@ -32,7 +32,7 @@ ColumnLayout {
 
         SettingsActionButton {
             text: I18n.t("config.presets.save_current", "Guardar layout actual")
-            iconSource: Theme.iconsPath + "save.svg"
+            iconSource: Theme.iconsPath + "check.svg"
             btnColor: Theme.accent
             implicitHeight: 36
             horizontalPadding: 16
@@ -74,9 +74,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 implicitHeight: builtinCol.implicitHeight + 24
                 radius: 10
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.03), 0.35)
+                color: "transparent"
                 border.width: 1
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.color: Theme.tint(Theme.text, 0.08)
 
                 ColumnLayout {
                     id: builtinCol
@@ -162,9 +162,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 implicitHeight: 50
                 radius: 10
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.03), 0.35)
+                color: "transparent"
                 border.width: 1
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.color: Theme.tint(Theme.text, 0.08)
 
                 RowLayout {
                     anchors {

@@ -224,12 +224,12 @@ MorphModalShell {
                                 implicitHeight: 24
                                 radius: 6
                                 color: activeChip
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
-                                    : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.45)
+                                    ? Theme.tint(Theme.accent, 0.22)
+                                    : "transparent"
                                 border.width: 1
                                 border.color: activeChip
                                     ? Theme.accent
-                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                    : Theme.tint(Theme.text, 0.12)
 
                                 RowLayout {
                                     id: chipRow
@@ -309,9 +309,9 @@ MorphModalShell {
                         Layout.fillWidth: true
                         height: 210
                         radius: 10
-                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.25)
+                        color: "transparent"
                         border.width: 1
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        border.color: Theme.tint(Theme.text, 0.08)
 
                         ListView {
                             id: appsList

@@ -228,10 +228,10 @@ MorphModalShell {
                             Layout.fillWidth: true
                             height: 32
                             radius: 8
-                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.35)
+                            color: "transparent"
                             border.color: iconFilterInput.activeFocus
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                ? Theme.tint(Theme.accent, 0.55)
+                                : Theme.tint(Theme.text, 0.12)
                             border.width: 1
 
                             RowLayout {
@@ -274,8 +274,8 @@ MorphModalShell {
                             Layout.fillWidth: true
                             height: 112
                             radius: 10
-                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.25)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                            color: "transparent"
+                            border.color: Theme.tint(Theme.text, 0.08)
                             border.width: 1
 
                             GridView {

@@ -235,9 +235,9 @@ Item {
                                     Layout.fillWidth: true
                                     implicitHeight: pinRow.implicitHeight + 16
                                     radius: 10
-                                    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                    color: "transparent"
                                     border.width: 1
-                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                    border.color: Theme.tint(Theme.text, 0.06)
 
                                     RowLayout {
                                         id: pinRow
@@ -251,7 +251,7 @@ Item {
                                                 visible: pinRowCard.isSeparator
                                                 anchors.centerIn: parent
                                                 width: 18; height: 18
-                                                source: Theme.iconsPath + "minus.svg"
+                                                source: Theme.iconsPath + "remove.svg"
                                                 sourceSize: Qt.size(18, 18)
                                                 fillMode: Image.PreserveAspectFit
                                                 layer.enabled: visible
@@ -348,9 +348,9 @@ Item {
                                         Layout.fillWidth: true
                                         implicitHeight: appSearchRow.implicitHeight + 14
                                         radius: 10
-                                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                        color: "transparent"
                                         border.width: 1
-                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                        border.color: Theme.tint(Theme.text, 0.06)
 
                                         RowLayout {
                                             id: appSearchRow
@@ -443,19 +443,18 @@ Item {
 
                                     Layout.fillWidth: true
                                     implicitHeight: stackRow.implicitHeight + 18
-                                    radius: 12
-                                    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                    radius: 10
+                                    color: "transparent"
                                     border.width: 1
-                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                    border.color: Theme.tint(Theme.text, 0.06)
 
                                     RowLayout {
                                         id: stackRow
                                         anchors { top: parent.top; left: parent.left; right: parent.right; margins: 9 }
                                         spacing: 12
 
-                                        Rectangle {
-                                            width: 36; height: 36; radius: 10
-                                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                                        Item {
+                                            width: 28; height: 28
 
                                             Image {
                                                 anchors.centerIn: parent
@@ -608,10 +607,10 @@ Item {
 
                                     Layout.fillWidth: true
                                     implicitHeight: ovCol.implicitHeight + 20
-                                    radius: 12
-                                    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                    radius: 10
+                                    color: "transparent"
                                     border.width: 1
-                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                    border.color: Theme.tint(Theme.text, 0.08)
 
                                     ColumnLayout {
                                         id: ovCol

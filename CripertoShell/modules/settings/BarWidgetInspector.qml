@@ -55,10 +55,10 @@ Rectangle {
     visible: root.widgetId !== "" && root.meta !== null
     Layout.fillWidth: true
     implicitHeight: inspectorCol.implicitHeight + 28
-    radius: 12
-    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.03), 0.45)
+    radius: 10
+    color: "transparent"
     border.width: 1
-    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+    border.color: Theme.tint(Theme.accent, 0.25)
 
     ColumnLayout {
         id: inspectorCol
@@ -75,19 +75,17 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 10
 
-            Rectangle {
+            Item {
                 visible: root.meta && root.meta.icon && root.meta.icon !== ""
-                width: 30
-                height: 30
-                radius: 8
-                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                width: 24
+                height: 24
 
                 Image {
                     anchors.centerIn: parent
-                    width: 16
-                    height: 16
+                    width: 18
+                    height: 18
                     source: (root.meta && root.meta.icon) ? (Theme.iconsPath + root.meta.icon) : ""
-                    sourceSize: Qt.size(16, 16)
+                    sourceSize: Qt.size(18, 18)
                     fillMode: Image.PreserveAspectFit
                     layer.enabled: visible
                     layer.effect: MultiEffect {
@@ -122,7 +120,7 @@ Rectangle {
 
             SettingsActionButton {
                 text: I18n.t("config.bar.restore_widget", "Restaurar widget")
-                iconSource: Theme.iconsPath + "reset.svg"
+                iconSource: Theme.iconsPath + "restore.svg"
                 btnColor: Theme.color3
                 implicitHeight: 30
                 horizontalPadding: 14

@@ -236,220 +236,216 @@ Item {
                             }
                         }
 
-                        // Vista previa interactiva de las 3 zonas
-                        Rectangle {
+                        // Vista previa interactiva de las 3 zonas (sin subfondos anidados)
+                        ColumnLayout {
+                            id: previewCol
                             Layout.fillWidth: true
-                            implicitHeight: previewCol.implicitHeight + 24
-                            radius: 14
-                            color: Theme.elevatedSurface
-                            border.width: 1
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                            spacing: 10
 
-                            ColumnLayout {
-                                id: previewCol
-                                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 12 }
-                                spacing: 10
-
-                                Text {
-                                    text: I18n.t("config.bar.preview_title", "Vista previa de zonas (clic para inspeccionar)")
-                                    color: Theme.muted
-                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                            Text {
+                                text: I18n.t("config.bar.preview_title", "Vista previa de zonas (clic para inspeccionar)")
+                                color: Theme.muted
+                                font {
+                                    family: Theme.fontFamily
+                                    pixelSize: Theme.fontSizeBodySecondary
+                                    capitalization: Font.AllUppercase
+                                    letterSpacing: 0.8
                                 }
+                            }
 
-                                Repeater {
-                                    model: [
-                                        { key: "left", title: I18n.t("config.bar.zone_left", "Izquierda") },
-                                        { key: "center", title: I18n.t("config.bar.zone_center", "Centro") },
-                                        { key: "right", title: I18n.t("config.bar.zone_right", "Derecha") }
-                                    ]
+                            Repeater {
+                                model: [
+                                    { key: "left", title: I18n.t("config.bar.zone_left", "Izquierda") },
+                                    { key: "center", title: I18n.t("config.bar.zone_center", "Centro") },
+                                    { key: "right", title: I18n.t("config.bar.zone_right", "Derecha") }
+                                ]
 
-                                    delegate: ColumnLayout {
-                                        id: zoneBlock
-                                        required property var modelData
-                                        readonly property string zoneKey: modelData.key
-                                        readonly property var items: root.zoneItems(zoneKey)
+                                delegate: ColumnLayout {
+                                    id: zoneBlock
+                                    required property var modelData
+                                    readonly property string zoneKey: modelData.key
+                                    readonly property var items: root.zoneItems(zoneKey)
 
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    RowLayout {
                                         Layout.fillWidth: true
-                                        spacing: 6
+                                        spacing: 8
 
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 8
-
-                                            Text {
-                                                text: zoneBlock.modelData.title
-                                                color: Theme.text
-                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
-                                            }
-
-                                            Text {
-                                                text: "(" + zoneBlock.items.length + ")"
-                                                color: Theme.muted
-                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
-                                            }
+                                        Text {
+                                            text: zoneBlock.modelData.title
+                                            color: Theme.text
+                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
                                         }
 
-                                        Rectangle {
-                                            Layout.fillWidth: true
-                                            implicitHeight: Math.max(44, zoneFlow.implicitHeight + 12)
-                                            radius: 10
-                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.45)
-                                            border.width: 1
-                                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                        Text {
+                                            text: "(" + zoneBlock.items.length + ")"
+                                            color: Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                        }
+                                    }
 
-                                            Text {
-                                                anchors.centerIn: parent
-                                                visible: zoneBlock.items.length === 0
-                                                text: I18n.t("config.bar.zone_empty", "Zona vacía")
-                                                color: Theme.muted
-                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
-                                            }
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        implicitHeight: Math.max(44, zoneFlow.implicitHeight + 12)
+                                        radius: 10
+                                        color: "transparent"
+                                        border.width: 1
+                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
 
-                                            Flow {
-                                                id: zoneFlow
-                                                anchors { top: parent.top; left: parent.left; right: parent.right; margins: 6 }
-                                                spacing: 6
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: zoneBlock.items.length === 0
+                                            text: I18n.t("config.bar.zone_empty", "Zona vacía")
+                                            color: Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                        }
 
-                                                Repeater {
-                                                    model: zoneBlock.items
+                                        Flow {
+                                            id: zoneFlow
+                                            anchors { top: parent.top; left: parent.left; right: parent.right; margins: 6 }
+                                            spacing: 6
 
-                                                    delegate: Rectangle {
-                                                        id: widgetPill
-                                                        required property var modelData
-                                                        required property int index
-                                                        readonly property bool isSelected: BarStyleConfig.selectedEditWidgetId === modelData.id
+                                            Repeater {
+                                                model: zoneBlock.items
 
-                                                        height: 32
-                                                        width: pillRow.implicitWidth + 14
-                                                        radius: 9
-                                                        color: isSelected
-                                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                                                            : (pillMa.containsMouse
-                                                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                                                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
-                                                        border.width: 1
-                                                        border.color: isSelected
-                                                            ? Theme.accent
-                                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                                delegate: Rectangle {
+                                                    id: widgetPill
+                                                    required property var modelData
+                                                    required property int index
+                                                    readonly property bool isSelected: BarStyleConfig.selectedEditWidgetId === modelData.id
 
-                                                        MouseArea {
-                                                            id: pillMa
-                                                            anchors.fill: parent
-                                                            hoverEnabled: true
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: BarStyleConfig.selectedEditWidgetId = widgetPill.modelData.id
+                                                    height: 32
+                                                    width: pillRow.implicitWidth + 14
+                                                    radius: 9
+                                                    color: isSelected
+                                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                                                        : (pillMa.containsMouse
+                                                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                                            : "transparent")
+                                                    border.width: 1
+                                                    border.color: isSelected
+                                                        ? Theme.accent
+                                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
+
+                                                    MouseArea {
+                                                        id: pillMa
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: BarStyleConfig.selectedEditWidgetId = widgetPill.modelData.id
+                                                    }
+
+                                                    Row {
+                                                        id: pillRow
+                                                        anchors.centerIn: parent
+                                                        spacing: 6
+
+                                                        Image {
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            width: 14
+                                                            height: 14
+                                                            source: root.widgetIconUrl(widgetPill.modelData)
+                                                            sourceSize: Qt.size(14, 14)
+                                                            fillMode: Image.PreserveAspectFit
+                                                            layer.enabled: visible
+                                                            layer.effect: MultiEffect {
+                                                                colorization: 1.0
+                                                                colorizationColor: widgetPill.isSelected ? Theme.accent : Theme.text
+                                                            }
                                                         }
 
-                                                        Row {
-                                                            id: pillRow
-                                                            anchors.centerIn: parent
-                                                            spacing: 6
+                                                        Text {
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: root.widgetTitle(widgetPill.modelData.type)
+                                                            color: Theme.text
+                                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: widgetPill.isSelected }
+                                                        }
 
-                                                            Image {
-                                                                anchors.verticalCenter: parent.verticalCenter
-                                                                width: 14
-                                                                height: 14
-                                                                source: root.widgetIconUrl(widgetPill.modelData)
-                                                                sourceSize: Qt.size(14, 14)
-                                                                fillMode: Image.PreserveAspectFit
-                                                                layer.enabled: visible
-                                                                layer.effect: MultiEffect {
-                                                                    colorization: 1.0
-                                                                    colorizationColor: widgetPill.isSelected ? Theme.accent : Theme.text
-                                                                }
-                                                            }
-
+                                                        // Mover izquierda (<)
+                                                        Rectangle {
+                                                            visible: widgetPill.index > 0
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            width: 18; height: 18; radius: 5
+                                                            color: leftMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
                                                             Text {
-                                                                anchors.verticalCenter: parent.verticalCenter
-                                                                text: root.widgetTitle(widgetPill.modelData.type)
-                                                                color: Theme.text
-                                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: widgetPill.isSelected }
+                                                                anchors.centerIn: parent
+                                                                text: "<"
+                                                                color: Theme.muted
+                                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
                                                             }
-
-                                                            // Mover izquierda (<)
-                                                            Rectangle {
-                                                                visible: widgetPill.index > 0
-                                                                anchors.verticalCenter: parent.verticalCenter
-                                                                width: 18; height: 18; radius: 5
-                                                                color: leftMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
-                                                                Text {
-                                                                    anchors.centerIn: parent
-                                                                    text: "<"
-                                                                    color: Theme.muted
-                                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                                                }
-                                                                MouseArea {
-                                                                    id: leftMa
-                                                                    anchors.fill: parent
-                                                                    hoverEnabled: true
-                                                                    cursorShape: Qt.PointingHandCursor
-                                                                    onClicked: BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, zoneBlock.zoneKey, widgetPill.index - 1)
-                                                                }
+                                                            MouseArea {
+                                                                id: leftMa
+                                                                anchors.fill: parent
+                                                                hoverEnabled: true
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, zoneBlock.zoneKey, widgetPill.index - 1)
                                                             }
+                                                        }
 
-                                                            // Mover derecha (>)
-                                                            Rectangle {
-                                                                visible: widgetPill.index < zoneBlock.items.length - 1
-                                                                anchors.verticalCenter: parent.verticalCenter
-                                                                width: 18; height: 18; radius: 5
-                                                                color: rightMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
-                                                                Text {
-                                                                    anchors.centerIn: parent
-                                                                    text: ">"
-                                                                    color: Theme.muted
-                                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                                                }
-                                                                MouseArea {
-                                                                    id: rightMa
-                                                                    anchors.fill: parent
-                                                                    hoverEnabled: true
-                                                                    cursorShape: Qt.PointingHandCursor
-                                                                    onClicked: BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, zoneBlock.zoneKey, widgetPill.index + 1)
-                                                                }
+                                                        // Mover derecha (>)
+                                                        Rectangle {
+                                                            visible: widgetPill.index < zoneBlock.items.length - 1
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            width: 18; height: 18; radius: 5
+                                                            color: rightMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
+                                                            Text {
+                                                                anchors.centerIn: parent
+                                                                text: ">"
+                                                                color: Theme.muted
+                                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
                                                             }
+                                                            MouseArea {
+                                                                id: rightMa
+                                                                anchors.fill: parent
+                                                                hoverEnabled: true
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, zoneBlock.zoneKey, widgetPill.index + 1)
+                                                            }
+                                                        }
 
-                                                            // Mover a otra zona
-                                                            Rectangle {
-                                                                anchors.verticalCenter: parent.verticalCenter
-                                                                width: 20; height: 18; radius: 5
-                                                                color: zoneMoveMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) : "transparent"
-                                                                Text {
-                                                                    anchors.centerIn: parent
-                                                                    text: "⇄"
-                                                                    color: Theme.accent
-                                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                                                }
-                                                                MouseArea {
-                                                                    id: zoneMoveMa
-                                                                    anchors.fill: parent
-                                                                    hoverEnabled: true
-                                                                    cursorShape: Qt.PointingHandCursor
-                                                                    onClicked: {
-                                                                        var targetZone = root.nextZoneKey(zoneBlock.zoneKey)
-                                                                        var targetLen = root.zoneItems(targetZone).length
-                                                                        BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, targetZone, targetLen)
-                                                                    }
+                                                        // Mover a otra zona
+                                                        Rectangle {
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            width: 20; height: 18; radius: 5
+                                                            color: zoneMoveMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) : "transparent"
+                                                            Text {
+                                                                anchors.centerIn: parent
+                                                                text: "⇄"
+                                                                color: Theme.accent
+                                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                                                            }
+                                                            MouseArea {
+                                                                id: zoneMoveMa
+                                                                anchors.fill: parent
+                                                                hoverEnabled: true
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: {
+                                                                    var targetZone = root.nextZoneKey(zoneBlock.zoneKey)
+                                                                    var targetLen = root.zoneItems(targetZone).length
+                                                                    BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, targetZone, targetLen)
                                                                 }
                                                             }
+                                                        }
 
-                                                            // Quitar (×)
-                                                            Rectangle {
-                                                                anchors.verticalCenter: parent.verticalCenter
-                                                                width: 18; height: 18; radius: 5
-                                                                color: delMa.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.25) : "transparent"
-                                                                Text {
-                                                                    anchors.centerIn: parent
-                                                                    text: "×"
-                                                                    color: Theme.danger
-                                                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
-                                                                }
-                                                                MouseArea {
-                                                                    id: delMa
-                                                                    anchors.fill: parent
-                                                                    hoverEnabled: true
-                                                                    cursorShape: Qt.PointingHandCursor
-                                                                    onClicked: BarStyleConfig.removeWidget(zoneBlock.zoneKey, widgetPill.index)
-                                                                }
+                                                        // Quitar (×)
+                                                        Rectangle {
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            width: 18; height: 18; radius: 5
+                                                            color: delMa.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.25) : "transparent"
+                                                            Text {
+                                                                anchors.centerIn: parent
+                                                                text: "×"
+                                                                color: Theme.danger
+                                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                                                            }
+                                                            MouseArea {
+                                                                id: delMa
+                                                                anchors.fill: parent
+                                                                hoverEnabled: true
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: BarStyleConfig.removeWidget(zoneBlock.zoneKey, widgetPill.index)
                                                             }
                                                         }
                                                     }
@@ -493,19 +489,18 @@ Item {
 
                                         Layout.fillWidth: true
                                         implicitHeight: poolRow.implicitHeight + 18
-                                        radius: 12
-                                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                        radius: 10
+                                        color: "transparent"
                                         border.width: 1
-                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                        border.color: Theme.tint(Theme.text, 0.06)
 
                                         RowLayout {
                                             id: poolRow
                                             anchors { top: parent.top; left: parent.left; right: parent.right; margins: 9 }
                                             spacing: 10
 
-                                            Rectangle {
-                                                width: 34; height: 34; radius: 10
-                                                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                                            Item {
+                                                width: 28; height: 28
 
                                                 Image {
                                                     anchors.centerIn: parent
@@ -640,19 +635,18 @@ Item {
 
                                 Layout.fillWidth: true
                                 implicitHeight: cItemRow.implicitHeight + 20
-                                radius: 12
-                                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                radius: 10
+                                color: "transparent"
                                 border.width: 1
-                                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                border.color: Theme.tint(Theme.text, 0.06)
 
                                 RowLayout {
                                     id: cItemRow
                                     anchors { top: parent.top; left: parent.left; right: parent.right; margins: 10 }
                                     spacing: 12
 
-                                    Rectangle {
-                                        width: 40; height: 40; radius: 12
-                                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                                    Item {
+                                        width: 32; height: 32
 
                                         Image {
                                             anchors.centerIn: parent
@@ -819,10 +813,10 @@ Item {
 
                                     Layout.fillWidth: true
                                     implicitHeight: ovCol.implicitHeight + 20
-                                    radius: 12
-                                    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
+                                    radius: 10
+                                    color: "transparent"
                                     border.width: 1
-                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                    border.color: Theme.tint(Theme.text, 0.08)
 
                                     ColumnLayout {
                                         id: ovCol
