@@ -6,15 +6,24 @@ import CripertoShell 1.0
 Item {
     id: pillItem
 
+    property var widgetConfig: ({})
+    property bool isVertical: false
     property bool _isCharging: BatteryState.state === 1
     property bool showHealth: false
     property bool clickOnlyWhenCharging: false
     property real healthFontPixelSize: Theme.fontSizeCaption
-    property string displayMode: "health" // "health" | "percentage"
+    property string displayMode: "health" // "health" | "percentage" | "icon_pct"
+    readonly property string effectiveDisplayMode: (widgetConfig && widgetConfig.displayMode) ? String(widgetConfig.displayMode) : displayMode
     signal clicked()
 
-    implicitWidth: 58
-    implicitHeight: 28
+    implicitWidth: isVertical
+        ? Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))
+        : (effectiveDisplayMode === "icon_pct" ? Math.max(46, Math.round(BarStyleConfig.barHeight * (52.0 / 30.0))) : 58)
+    implicitHeight: isVertical
+        ? (effectiveDisplayMode === "icon_pct"
+            ? Math.max(28, Math.round(BarStyleConfig.barHeight * (40.0 / 30.0)))
+            : Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0))))
+        : 28
 
     Timer {
         id: healthRevertTimer
@@ -25,7 +34,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        readonly property bool isPercentageMode: pillItem.displayMode === "percentage"
+        readonly property bool isPercentageMode: pillItem.effectiveDisplayMode === "percentage" || pillItem.effectiveDisplayMode === "icon_pct"
         readonly property bool canClick: isPercentageMode || (BatteryState.healthPercentage > 0 && (!pillItem.clickOnlyWhenCharging || pillItem._isCharging))
         cursorShape: canClick ? Qt.PointingHandCursor : Qt.ArrowCursor
         enabled: canClick
@@ -114,7 +123,7 @@ Item {
                         height: 14
                         sourceSize: Qt.size(14, 14)
                         source: Theme.iconsPath + "bolt.svg"
-                        opacity: pillItem.displayMode === "health" && pillItem._isCharging && !pillItem.showHealth ? 1 : 0
+                        opacity: pillItem.effectiveDisplayMode === "health" && pillItem._isCharging && !pillItem.showHealth ? 1 : 0
                         visible: opacity > 0
                         layer.enabled: visible
 
@@ -134,7 +143,7 @@ Item {
                         x: (splitZone.width - implicitWidth) / 2 - parent.x
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
-                        opacity: pillItem.displayMode === "health" && (pillItem.showHealth || !pillItem._isCharging) && BatteryState.healthPercentage > 0 ? 1 : 0
+                        opacity: pillItem.effectiveDisplayMode === "health" && (pillItem.showHealth || !pillItem._isCharging) && BatteryState.healthPercentage > 0 ? 1 : 0
                         visible: opacity > 0
 
                         Behavior on opacity {
@@ -173,7 +182,7 @@ Item {
                     }
 
                     Text {
-                        visible: pillItem.displayMode === "percentage"
+                        visible: pillItem.effectiveDisplayMode === "percentage"
                         x: (splitZone.width - implicitWidth) / 2 - parent.x
                         anchors.verticalCenter: parent.verticalCenter
                         text: Math.round(BatteryState.percentage)
@@ -186,6 +195,44 @@ Item {
                         Behavior on color {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             ColorAnimation { duration: 400 }
+                        }
+                    }
+
+                    Grid {
+                        id: iconPctGrid
+                        visible: pillItem.effectiveDisplayMode === "icon_pct"
+                        columns: pillItem.isVertical ? 1 : 2
+                        spacing: pillItem.isVertical ? 1 : 2
+                        horizontalItemAlignment: Grid.AlignHCenter
+                        verticalItemAlignment: Grid.AlignVCenter
+                        x: (splitZone.width - implicitWidth) / 2 - parent.x
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Image {
+                            width: Math.max(9, Math.round((pillItem.isVertical ? pillItem.width : pillItem.height) * 0.52))
+                            height: width
+                            sourceSize: Qt.size(width, height)
+                            source: pillItem._isCharging ? (Theme.iconsPath + "bolt.svg") : (Theme.iconsPath + "battery.svg")
+                            visible: iconPctGrid.visible
+                            layer.enabled: visible
+                            layer.effect: MultiEffect {
+                                colorization: 1
+                                colorizationColor: halfClip.fg
+                            }
+                        }
+
+                        Text {
+                            text: Math.round(BatteryState.percentage) + "%"
+                            color: halfClip.fg
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Math.max(Theme.fontSizeBadge, Math.round((pillItem.isVertical ? pillItem.width : pillItem.height) * 0.48))
+                                bold: true
+                            }
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 400 }
+                            }
                         }
                     }
                 }

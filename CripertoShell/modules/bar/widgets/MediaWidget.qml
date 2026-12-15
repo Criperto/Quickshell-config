@@ -8,12 +8,21 @@ import CripertoShell 1.0
 Item {
     id: root
 
+    property var widgetConfig: ({})
+    property bool isVertical: false
     required property ShellScreen screenScopeData
     required property var mediaRef
 
-    anchors.verticalCenter: parent.verticalCenter
+    readonly property int cfgPillWidth: (widgetConfig && widgetConfig.pillWidth !== undefined) ? Number(widgetConfig.pillWidth) : 150
+    readonly property bool showCover: !widgetConfig || widgetConfig.showCover !== false
+    readonly property bool showArtist: !widgetConfig || widgetConfig.showArtist !== false
 
-    readonly property int pillTargetWidth: Math.max(100, Math.round(150 * (BarStyleConfig.barHeight / 30.0)))
+    anchors.verticalCenter: !isVertical && parent ? parent.verticalCenter : undefined
+    anchors.horizontalCenter: isVertical && parent ? parent.horizontalCenter : undefined
+
+    readonly property int pillTargetWidth: isVertical
+        ? Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))
+        : Math.max(100, Math.round(cfgPillWidth * (BarStyleConfig.barHeight / 30.0)))
     readonly property bool isTargetMonitor: {
         if (!MediaPlayerState.targetScreen || !screenScopeData) return true
         try {
@@ -24,7 +33,7 @@ Item {
     }
 
     width:  mediaRef.player !== null ? pillTargetWidth : 0
-    height: BarStyleConfig.barHeight
+    height: isVertical ? (mediaRef.player !== null ? pillTargetWidth : 0) : BarStyleConfig.barHeight
     clip:   false
 
     Behavior on width {
@@ -35,9 +44,9 @@ Item {
     ClippingRectangle {
         id: mediaPill
         width:                  parent.width
-        height:                 Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
-        anchors.verticalCenter: parent.verticalCenter
-        radius:                 height / 2
+        height:                 root.isVertical ? parent.width : Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+        anchors.centerIn:       parent
+        radius:                 root.isVertical ? Math.min(height / 2, Theme.radiusSm) : (height / 2)
         color:                  "transparent"
 
         opacity: (root.isTargetMonitor && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)) ? 0.0 : 1.0
@@ -45,13 +54,13 @@ Item {
         Image {
             id: pillCoverImg
             anchors.fill:  parent
-            source:        mediaRef.hasCover ? (mediaRef.player.trackArtUrl || "") : ""
+            source:        (root.showCover && mediaRef.hasCover) ? (mediaRef.player.trackArtUrl || "") : ""
             fillMode:      Image.PreserveAspectCrop
             smooth:        true
             asynchronous:  true
             cache:         false
             sourceSize:    Qt.size(200, 200)
-            visible:       mediaRef.hasCover
+            visible:       root.showCover && mediaRef.hasCover
         }
 
         Rectangle {
@@ -62,12 +71,26 @@ Item {
                                 Math.min(1.0, Theme.surface.hsvValue + 0.2),
                                 1.0
                             )
-            visible:      !mediaRef.hasCover
+            visible:      !root.showCover || !mediaRef.hasCover
+        }
+
+        Image {
+            anchors.centerIn: parent
+            width: Math.max(12, Math.round(parent.width * 0.6))
+            height: width
+            source: Theme.iconsPath + "library-music.svg"
+            sourceSize: Qt.size(width, height)
+            visible: root.isVertical && (!root.showCover || !mediaRef.hasCover)
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: Theme.text
+            }
         }
 
         MediaCoverBackdrop {
             anchors.fill: parent
-            visible: mediaRef.hasCover
+            visible: root.showCover && mediaRef.hasCover
             showDim: true
             animateDim: true
         }
@@ -85,6 +108,7 @@ Item {
 
         MenuMarqueeText {
             id: pillTextClip
+            visible: !root.isVertical
             anchors {
                 left:           parent.left
                 right:          parent.right
@@ -95,14 +119,14 @@ Item {
             height: implicitHeight
             text: {
                 var t = mediaRef.player ? (mediaRef.player.trackTitle  || "") : ""
-                var a = mediaRef.player ? (mediaRef.player.trackArtist || "") : ""
+                var a = (root.showArtist && mediaRef.player) ? (mediaRef.player.trackArtist || "") : ""
                 if (t && a) return t + ": " + a
                 return t || a || (mediaRef.player ? (mediaRef.player.identity || "") : "")
             }
             color: Theme.text
             fontFamily: Theme.fontFamilyRounded
             pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
-            active: mediaPill._barVisible && (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
+            active: !root.isVertical && mediaPill._barVisible && (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
             pauseDuration: 1500
             msPerPx: 14
             minDuration: 0
@@ -155,4 +179,7 @@ Item {
 
     Component.onCompleted: Qt.callLater(updatePillCoords)
     onWidthChanged: Qt.callLater(updatePillCoords)
+    onHeightChanged: Qt.callLater(updatePillCoords)
+    onXChanged: Qt.callLater(updatePillCoords)
+    onYChanged: Qt.callLater(updatePillCoords)
 }

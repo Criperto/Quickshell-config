@@ -11,8 +11,19 @@ import CripertoShell 1.0
 Item {
     id: root
 
-    required property ShellScreen screenScopeData
-    required property var mainBarRef
+    property var widgetConfig: ({})
+    property bool isVertical: false
+    property bool enableOsdMorph: BarStyleConfig.osdMode === "workspaces_morph"
+
+    property ShellScreen screenScopeData: null
+    property var mainBarRef: null
+
+    readonly property string effectiveStyle: (widgetConfig && widgetConfig.style && widgetConfig.style !== "inherit")
+        ? String(widgetConfig.style)
+        : BarStyleConfig.workspaceStyle
+    readonly property bool onlyOccupied: (widgetConfig && widgetConfig.onlyOccupied !== undefined)
+        ? !!widgetConfig.onlyOccupied
+        : BarStyleConfig.onlyOccupiedWorkspaces
 
     // Visibilidad real de la barra en esta pantalla (reportada por MainPanel)
     readonly property bool isBarVisible: (screenScopeData && screenScopeData.name)
@@ -21,7 +32,7 @@ Item {
             : (!BarStyleConfig.autoHide))
         : true
 
-    readonly property bool isOsd: (OsdManager.active !== "") && isBarVisible
+    readonly property bool isOsd: enableOsdMorph && (OsdManager.active !== "") && isBarVisible && !isVertical
     readonly property string osdType: OsdManager.active
     property string lastOsdType: "volume"
     onOsdTypeChanged: {
@@ -51,9 +62,15 @@ Item {
     }
 
     anchors.centerIn: parent
-    anchors.verticalCenterOffset: BarStyleConfig.effectiveBarStyle === "bar-curved"
+    anchors.verticalCenterOffset: (!isVertical && BarStyleConfig.effectiveBarStyle === "bar-curved" && mainBarRef)
         ? (BarStyleConfig.barPosition === "bottom" ? (mainBarRef.barCurveR / 2) : -(mainBarRef.barCurveR / 2))
         : 0
+    anchors.horizontalCenterOffset: (isVertical && BarStyleConfig.effectiveBarStyle === "bar-curved" && mainBarRef)
+        ? (BarStyleConfig.barPosition === "right" ? (mainBarRef.barCurveR / 2) : -(mainBarRef.barCurveR / 2))
+        : 0
+
+    implicitWidth: workspacesRoot.width
+    implicitHeight: workspacesRoot.height
 
     Item {
         id: workspacesRoot
@@ -63,7 +80,18 @@ Item {
             var _trigger = OverviewState.workspaceMonitors // force reactivity
             var _wsVer = HyprlandEvents.workspacesVersion // reactivity for dynamic unassigned workspaces
             var _wsVals = (Hyprland.workspaces && Hyprland.workspaces.values) ? Hyprland.workspaces.values : []
-            return (screenScopeData && screenScopeData.name) ? OverviewState.getWorkspacesForMonitor(screenScopeData.name) : []
+            var base = (screenScopeData && screenScopeData.name) ? OverviewState.getWorkspacesForMonitor(screenScopeData.name) : []
+            if (!root.onlyOccupied) return base
+            var occ = occupiedMap
+            var actId = activeWsId
+            var filtered = []
+            for (var i = 0; i < base.length; i++) {
+                var id = base[i]
+                if (id === actId || (occ && occ[id])) {
+                    filtered.push(id)
+                }
+            }
+            return filtered
         }
         readonly property int count: wsList.length
         readonly property bool animationsEnabled: Theme.animationsEnabled && HyprlandConfig.animationsEnabled && !GamemodeService.gamemodeActive
@@ -72,7 +100,10 @@ Item {
 
         readonly property int pillH: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
         readonly property int basePillGap: Math.max(3, Math.round(pillH * 0.25))
-        readonly property real normalPillW: !showWorkspaceNumbers ? pillH : Math.max(pillH, Math.round(BarStyleConfig.barHeight * (30.0 / 30.0)))
+        readonly property real normalPillW: (root.effectiveStyle === "dot")
+            ? (pillH * 0.72)
+            : (!showWorkspaceNumbers ? pillH : Math.max(pillH, Math.round(BarStyleConfig.barHeight * (30.0 / 30.0))))
+        readonly property real normalPillH: (root.effectiveStyle === "dot") ? (pillH * 0.72) : pillH
 
         readonly property real sliderTrackW: 220
         readonly property real textTrackW: {
@@ -95,8 +126,9 @@ Item {
             }
         }
 
-        // Ancho total del contenedor
+        // Ancho/alto total del contenedor
         readonly property real wsTotalW: count * normalPillW + Math.max(0, count - 1) * basePillGap + (count > 5 ? BarStyleConfig.notchSpace : 0)
+        readonly property real wsTotalH: count * normalPillH + Math.max(0, count - 1) * basePillGap
         readonly property real sliderSideW: 32 // espacio simétrico lateral (icon/margin/padding)
         readonly property real sliderTotalW: sliderTrackW + sliderSideW * 2 // 284px
 
@@ -106,11 +138,15 @@ Item {
             ? sliderMorphRootW
             : (isTextOsd ? textTrackW : wsTotalW)
 
-        width: targetRootWidth
-        height: pillH
+        width: root.isVertical ? pillH : targetRootWidth
+        height: root.isVertical ? wsTotalH : pillH
 
         Behavior on width {
-            enabled: workspacesRoot.animationsEnabled && !isSliderOsd && workspacesRoot.osdTransition <= 0.001
+            enabled: !root.isVertical && workspacesRoot.animationsEnabled && !isSliderOsd && workspacesRoot.osdTransition <= 0.001
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+        Behavior on height {
+            enabled: root.isVertical && workspacesRoot.animationsEnabled
             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
         }
 
@@ -137,11 +173,16 @@ Item {
         readonly property real minIndex: Math.min(animIndex, targetIndex)
         readonly property real maxIndex: Math.max(animIndex, targetIndex)
         readonly property real extraStretch: (maxIndex - minIndex) * (normalPillW + basePillGap)
+        readonly property real extraStretchY: (maxIndex - minIndex) * (normalPillH + basePillGap)
 
         readonly property real wsPillX: activeIndex >= 0
             ? (minIndex * (normalPillW + basePillGap) + (minIndex >= 5 ? BarStyleConfig.notchSpace : 0))
             : 0
         readonly property real wsPillW: normalPillW + extraStretch
+        readonly property real wsPillY: activeIndex >= 0
+            ? (minIndex * (normalPillH + basePillGap))
+            : 0
+        readonly property real wsPillH: normalPillH + extraStretchY
 
         // Trigger reactivo
         readonly property int _wsTrigger: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
@@ -158,21 +199,23 @@ Item {
             id: trackContainer
             anchors.centerIn: parent
             readonly property real sliderMorphTrackW: (1.0 - workspacesRoot.osdTransition) * workspacesRoot.wsTotalW + workspacesRoot.osdTransition * workspacesRoot.sliderTrackW
-            width: (isSliderOsd || workspacesRoot.osdTransition > 0.001)
-                ? sliderMorphTrackW
-                : (isTextOsd ? workspacesRoot.textTrackW : workspacesRoot.wsTotalW)
-            height: workspacesRoot.pillH
+            width: root.isVertical
+                ? workspacesRoot.pillH
+                : ((isSliderOsd || workspacesRoot.osdTransition > 0.001)
+                    ? sliderMorphTrackW
+                    : (isTextOsd ? workspacesRoot.textTrackW : workspacesRoot.wsTotalW))
+            height: root.isVertical ? workspacesRoot.wsTotalH : workspacesRoot.pillH
             clip: true
 
             Behavior on width {
-                enabled: workspacesRoot.animationsEnabled && !isSliderOsd && workspacesRoot.osdTransition <= 0.001
+                enabled: !root.isVertical && workspacesRoot.animationsEnabled && !isSliderOsd && workspacesRoot.osdTransition <= 0.001
                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
             }
 
             // Fondo unificado continuo (visible en modo slider OSD con crossfade simétrico)
             Rectangle {
                 anchors.fill: parent
-                radius: workspacesRoot.pillH / 2
+                radius: root.effectiveStyle === "square" ? Theme.radiusSm : (workspacesRoot.pillH / 2)
                 color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.20)
                 opacity: isTextOsd ? 0.0 : workspacesRoot.osdTransition
                 visible: opacity > 0.001
@@ -184,12 +227,21 @@ Item {
                 Rectangle {
                     readonly property real targetPillW: (1.0 - workspacesRoot.osdTransition) * workspacesRoot.normalPillW + workspacesRoot.osdTransition * (workspacesRoot.sliderTrackW / Math.max(1, workspacesRoot.count))
                     readonly property real targetPillGap: (1.0 - workspacesRoot.osdTransition) * workspacesRoot.basePillGap
+                    readonly property real styleThickness: root.effectiveStyle === "dot"
+                        ? (workspacesRoot.pillH * 0.72)
+                        : (root.effectiveStyle === "line" ? Math.max(4, Math.round(workspacesRoot.pillH * 0.28)) : workspacesRoot.pillH)
 
-                    x:      index * (targetPillW + targetPillGap) + ((1.0 - workspacesRoot.osdTransition) * (index >= 5 ? BarStyleConfig.notchSpace : 0))
-                    y:      0
-                    width:  targetPillW
-                    height: workspacesRoot.pillH
-                    radius: workspacesRoot.pillH / 2
+                    width:  root.isVertical ? styleThickness : targetPillW
+                    height: root.isVertical ? workspacesRoot.normalPillH : styleThickness
+                    x:      root.isVertical
+                        ? ((workspacesRoot.pillH - width) / 2)
+                        : (index * (targetPillW + targetPillGap) + ((1.0 - workspacesRoot.osdTransition) * (index >= 5 ? BarStyleConfig.notchSpace : 0)))
+                    y:      root.isVertical
+                        ? (index * (workspacesRoot.normalPillH + workspacesRoot.basePillGap))
+                        : ((workspacesRoot.pillH - height) / 2)
+                    radius: root.effectiveStyle === "square"
+                        ? Theme.radiusSm
+                        : (root.effectiveStyle === "line" ? ((root.isVertical ? width : height) / 2) : (workspacesRoot.pillH / 2))
 
                     readonly property int wsId: modelData
                     readonly property bool isOccupied: !!workspacesRoot.occupiedMap[wsId]
@@ -219,9 +271,9 @@ Item {
             // CAPA 2: Píldora Activa (Dos animaciones separadas y tiempo real)
             Rectangle {
                 id: activePill
-                y: 0
-                height: workspacesRoot.pillH
-                radius: workspacesRoot.pillH / 2
+                readonly property real styleThickness: root.effectiveStyle === "dot"
+                    ? (workspacesRoot.pillH * 0.72)
+                    : (root.effectiveStyle === "line" ? Math.max(4, Math.round(workspacesRoot.pillH * 0.28)) : workspacesRoot.pillH)
                 color: Theme.color9
                 z: 3
 
@@ -229,8 +281,19 @@ Item {
                 readonly property real sliderFillW: Math.max(0, Math.min(trackContainer.width, trackContainer.width * osdPercent))
 
                 // Interpolación durante la transición OSD (100% simétrica en entrada y salida)
-                x: (1.0 - workspacesRoot.osdTransition) * workspacesRoot.wsPillX
-                width: (1.0 - workspacesRoot.osdTransition) * workspacesRoot.wsPillW + workspacesRoot.osdTransition * sliderFillW
+                width: root.isVertical
+                    ? styleThickness
+                    : ((1.0 - workspacesRoot.osdTransition) * workspacesRoot.wsPillW + workspacesRoot.osdTransition * sliderFillW)
+                height: root.isVertical ? workspacesRoot.wsPillH : styleThickness
+                x: root.isVertical
+                    ? ((workspacesRoot.pillH - width) / 2)
+                    : ((1.0 - workspacesRoot.osdTransition) * workspacesRoot.wsPillX)
+                y: root.isVertical
+                    ? workspacesRoot.wsPillY
+                    : ((workspacesRoot.pillH - height) / 2)
+                radius: root.effectiveStyle === "square"
+                    ? Theme.radiusSm
+                    : (root.effectiveStyle === "line" ? ((root.isVertical ? width : height) / 2) : (workspacesRoot.pillH / 2))
 
                 // En modo texto (caps / layout) la píldora se desvanece suavemente
                 opacity: isTextOsd ? 0.0 : ((!isOsd && workspacesRoot.activeIndex < 0) ? 0.0 : 1.0)
@@ -250,14 +313,15 @@ Item {
                     readonly property bool isActive: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === wsId
                     readonly property bool isOccupied: !!workspacesRoot.occupiedMap[wsId]
                     z: 4
-                    opacity: (!isOsd && workspacesRoot.showWorkspaceNumbers && workspacesRoot.osdTransition < 0.2)
+                    opacity: (!isOsd && workspacesRoot.showWorkspaceNumbers && root.effectiveStyle !== "line" && workspacesRoot.osdTransition < 0.2)
                         ? (1.0 - workspacesRoot.osdTransition / 0.2)
                         : 0.0
                     visible: opacity > 0.001
 
-                    x: index * (workspacesRoot.normalPillW + workspacesRoot.basePillGap) + (index >= 5 ? BarStyleConfig.notchSpace : 0)
-                    width:  workspacesRoot.normalPillW
-                    height: workspacesRoot.pillH
+                    x: root.isVertical ? 0 : (index * (workspacesRoot.normalPillW + workspacesRoot.basePillGap) + (index >= 5 ? BarStyleConfig.notchSpace : 0))
+                    y: root.isVertical ? (index * (workspacesRoot.normalPillH + workspacesRoot.basePillGap)) : 0
+                    width:  root.isVertical ? workspacesRoot.pillH : workspacesRoot.normalPillW
+                    height: root.isVertical ? workspacesRoot.normalPillH : workspacesRoot.pillH
 
                     text: BarStyleConfig.formatWorkspaceLabel(wsId)
                     color: isActive

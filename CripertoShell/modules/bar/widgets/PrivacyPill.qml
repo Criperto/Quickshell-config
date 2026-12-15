@@ -8,19 +8,28 @@ import CripertoShell 1.0
 ClippingRectangle {
     id: privacyPill
 
-    visible: PrivacyState.iconCount > 0 || width > 0
-    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-    height: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
-    radius: height / 2
+    property var widgetConfig: ({})
+    property bool isVertical: false
 
-    readonly property int iconSize: Math.max(9, Math.round(height * 0.65))
-    readonly property int iconItemWidth: Math.round(height * 1.2)
+    readonly property int pillSize: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+    readonly property int iconSize: Math.max(9, Math.round(pillSize * 0.65))
+    readonly property int iconItemWidth: Math.round(pillSize * 1.2)
     readonly property color pillColor: PrivacyState.sshActive ? Theme.privacySsh : Theme.privacyCamMic
     readonly property color fgColor: Theme.textOn(pillColor)
 
-    width: PrivacyState.iconCount > 0 ? Math.ceil(height * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0
+    visible: PrivacyState.iconCount > 0 || (isVertical ? height > 0 : width > 0)
+    anchors.verticalCenter: !isVertical && parent ? parent.verticalCenter : undefined
+    anchors.horizontalCenter: isVertical && parent ? parent.horizontalCenter : undefined
+    height: isVertical ? (PrivacyState.iconCount > 0 ? Math.ceil(pillSize * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0) : pillSize
+    radius: pillSize / 2
+
+    width: isVertical ? pillSize : (PrivacyState.iconCount > 0 ? Math.ceil(pillSize * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0)
     Behavior on width {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        enabled: !privacyPill.isVertical && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+    }
+    Behavior on height {
+        enabled: privacyPill.isVertical && Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
     }
 
@@ -36,8 +45,9 @@ ClippingRectangle {
         ColorAnimation { duration: 200 }
     }
 
-    Row {
+    Grid {
         anchors.centerIn: parent
+        columns: privacyPill.isVertical ? 1 : 4
         spacing: 5
 
         Repeater {

@@ -9,9 +9,18 @@ import CripertoShell 1.0
 Item {
     id: statusCluster
 
-    height: BarStyleConfig.barHeight
-    width: statusClusterRow.implicitWidth
-    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+    property var widgetConfig: ({})
+    property bool isVertical: false
+
+    readonly property bool showNotif: !widgetConfig || widgetConfig.showNotif !== false
+    readonly property bool showVolume: !widgetConfig || widgetConfig.showVolume !== false
+    readonly property bool showBluetooth: !widgetConfig || widgetConfig.showBluetooth !== false
+    readonly property bool showNetwork: !widgetConfig || widgetConfig.showNetwork !== false
+
+    height: isVertical ? statusClusterRow.implicitHeight : BarStyleConfig.barHeight
+    width: isVertical ? BarStyleConfig.barHeight : statusClusterRow.implicitWidth
+    anchors.verticalCenter: !isVertical && parent ? parent.verticalCenter : undefined
+    anchors.horizontalCenter: isVertical && parent ? parent.horizontalCenter : undefined
 
     readonly property var _btAdapter: Bluetooth.defaultAdapter
     readonly property bool _btAvailable: BluetoothState.available || (Bluetooth.defaultAdapter != null)
@@ -51,18 +60,20 @@ Item {
         return Theme.iconsPath + "audio-volume-high.svg"
     }
 
-    Row {
+    Grid {
         id: statusClusterRow
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.centerIn: parent
+        columns: statusCluster.isVertical ? 1 : 4
+        rows: statusCluster.isVertical ? 4 : 1
         spacing: 3
 
         // Ícono notificaciones
         Rectangle {
             id: notifBtn
-            width: Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: BarStyleConfig.barHeight
+            visible: statusCluster.showNotif
+            width: statusCluster.isVertical ? BarStyleConfig.barHeight : Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
+            height: statusCluster.isVertical ? Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)) : BarStyleConfig.barHeight
             color: "transparent"
-            anchors.verticalCenter: parent.verticalCenter
 
             property color iconColor: {
                 if (NotificationStore.doNotDisturb) return Theme.muted
@@ -116,10 +127,10 @@ Item {
         // Ícono volumen
         Rectangle {
             id: volumeBtn
-            width: Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: BarStyleConfig.barHeight
+            visible: statusCluster.showVolume
+            width: statusCluster.isVertical ? BarStyleConfig.barHeight : Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
+            height: statusCluster.isVertical ? Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)) : BarStyleConfig.barHeight
             color: "transparent"
-            anchors.verticalCenter: parent.verticalCenter
 
             PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
 
@@ -155,11 +166,10 @@ Item {
         // Ícono bluetooth
         Rectangle {
             id: bluetoothBtn
-            visible: statusCluster._btAvailable
-            width: Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: BarStyleConfig.barHeight
+            visible: statusCluster.showBluetooth && statusCluster._btAvailable
+            width: statusCluster.isVertical ? BarStyleConfig.barHeight : Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
+            height: statusCluster.isVertical ? Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)) : BarStyleConfig.barHeight
             color: "transparent"
-            anchors.verticalCenter: parent.verticalCenter
 
             Image {
                 visible: bluetoothBtn.visible
@@ -180,11 +190,10 @@ Item {
         // Ícono de red
         Rectangle {
             id: networkBtn
-            visible: WifiState.wifiAvailable || WifiState.ethernetConnected
-            width: Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: BarStyleConfig.barHeight
+            visible: statusCluster.showNetwork && (WifiState.wifiAvailable || WifiState.ethernetConnected)
+            width: statusCluster.isVertical ? BarStyleConfig.barHeight : Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
+            height: statusCluster.isVertical ? Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)) : BarStyleConfig.barHeight
             color: "transparent"
-            anchors.verticalCenter: parent.verticalCenter
 
             Image {
                 visible: networkBtn.visible
