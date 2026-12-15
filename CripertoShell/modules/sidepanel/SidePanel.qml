@@ -106,6 +106,28 @@ Scope {
         }
     }
 
+    readonly property int barLeftGap: {
+        if (GamemodeService.gamemodeActive) return 0
+        if (!barVisible) return 0
+        if (BarStyleConfig.barPosition !== "left") return 0
+        if (BarStyleConfig.effectiveBarStyle === "floating") {
+            return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
+        } else {
+            return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
+        }
+    }
+
+    readonly property int barRightGap: {
+        if (GamemodeService.gamemodeActive) return 0
+        if (!barVisible) return 0
+        if (BarStyleConfig.barPosition !== "right") return 0
+        if (BarStyleConfig.effectiveBarStyle === "floating") {
+            return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
+        } else {
+            return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
+        }
+    }
+
     readonly property int topMarginVal: GamemodeService.gamemodeActive
         ? 0
         : ((barVisible && BarStyleConfig.barPosition === "top") ? barTopGap : sideMarginGap)
@@ -113,6 +135,14 @@ Scope {
     readonly property int bottomMarginVal: GamemodeService.gamemodeActive
         ? 0
         : ((barVisible && BarStyleConfig.barPosition === "bottom") ? barBottomGap : Math.max(0, sideMarginGap - 1))
+
+    readonly property int leftMarginVal: GamemodeService.gamemodeActive
+        ? 0
+        : ((barVisible && BarStyleConfig.barPosition === "left") ? barLeftGap : (sideMarginGap > 0 ? sideMarginGap : -1))
+
+    readonly property int rightMarginVal: GamemodeService.gamemodeActive
+        ? 0
+        : ((barVisible && BarStyleConfig.barPosition === "right") ? barRightGap : (sideMarginGap > 0 ? sideMarginGap : -1))
 
     property ShellScreen pendingTargetScreen: null
     property string pendingSubmenu: ""
@@ -389,6 +419,8 @@ Scope {
             anchors.fill: parent
             anchors.topMargin: root.topMarginVal
             anchors.bottomMargin: root.bottomMarginVal
+            anchors.leftMargin: Math.max(0, root.leftMarginVal)
+            anchors.rightMargin: Math.max(0, root.rightMarginVal)
             onClicked: {
                 if (!(panelCard.sidePanelContent && panelCard.sidePanelContent.dragControllerRef && panelCard.sidePanelContent.dragControllerRef.active))
                     root.close()
@@ -418,6 +450,30 @@ Scope {
 
             }
 
+            Behavior on anchors.leftMargin {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                SpringAnimation {
+                    spring: 10.0
+                    damping: 0.65
+                    mass: 1.00
+                    epsilon: 0.25
+                }
+
+            }
+
+            Behavior on anchors.rightMargin {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                SpringAnimation {
+                    spring: 10.0
+                    damping: 0.65
+                    mass: 1.00
+                    epsilon: 0.25
+                }
+
+            }
+
         }
 
         // Tarjeta lateral animada (Izquierda o Derecha según SidePanelConfig)
@@ -425,7 +481,7 @@ Scope {
             id: panelCard
 
             readonly property bool isLeftPosition: SidePanelConfig.position === "izquierda"
-            width: Math.min(SidePanelConfig.panelWidth, Math.max(260, targetWidth - root.sideMarginGap * 2))
+            width: Math.min(SidePanelConfig.panelWidth, Math.max(260, targetWidth - Math.max(0, root.leftMarginVal) - Math.max(0, root.rightMarginVal)))
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.topMargin: root.topMarginVal
@@ -434,10 +490,10 @@ Scope {
             readonly property real targetWidth: (root.targetScreen && root.targetScreen.width > 0)
                 ? root.targetScreen.width
                 : (panelWin.width > 0 ? panelWin.width : (panelWin.screen && panelWin.screen.width > 0 ? panelWin.screen.width : 1920))
-            readonly property real openX: isLeftPosition 
-                ? (root.sideMarginGap > 0 ? root.sideMarginGap : -1) 
-                : (targetWidth - width - (root.sideMarginGap > 0 ? root.sideMarginGap : -1))
-            readonly property real closedX: isLeftPosition ? -(width + root.sideMarginGap) : (targetWidth + root.sideMarginGap)
+            readonly property real openX: isLeftPosition
+                ? root.leftMarginVal
+                : (targetWidth - width - root.rightMarginVal)
+            readonly property real closedX: isLeftPosition ? -(width + Math.max(0, root.leftMarginVal)) : (targetWidth + Math.max(0, root.rightMarginVal))
 
             x: root._panelOpen ? openX : closedX
 

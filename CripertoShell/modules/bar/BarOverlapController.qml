@@ -10,6 +10,11 @@ Item {
 
     readonly property var monitor: HyprlandEvents.getMonitor(screen)
 
+    readonly property string _screenName: (screen && screen.name) ? screen.name : ""
+    readonly property var _screenCfg: BarStyleConfig.effectiveConfigForScreen(_screenName)
+    readonly property string _effPos: (_screenCfg && _screenCfg.barPosition) ? _screenCfg.barPosition : BarStyleConfig.barPosition
+    readonly property int _effHeight: (_screenCfg && _screenCfg.barHeight) ? _screenCfg.barHeight : BarStyleConfig.barHeight
+
     // Reactive trigger: force activeWsId re-evaluation on workspace change
     readonly property int _wsTrigger: (monitor && monitor.activeWorkspace && monitor.activeWorkspace.id !== undefined) ? monitor.activeWorkspace.id : -1
 
@@ -37,6 +42,14 @@ Item {
         updateTimer.restart()
     }
 
+    on_EffPosChanged: {
+        updateTimer.restart()
+    }
+
+    on_EffHeightChanged: {
+        updateTimer.restart()
+    }
+
     function recalculate() {
         var activeWs = activeWsId
         var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
@@ -44,12 +57,20 @@ Item {
 
         var monX = (monitor && monitor.x !== undefined) ? monitor.x : 0
         var monY = (monitor && monitor.y !== undefined) ? monitor.y : 0
-        var barH = BarStyleConfig.barHeight
+        var pos = controller._effPos
+        var barH = controller._effHeight
         var sW = (screen && screen.width !== undefined) ? screen.width : 1920
         var sH = (screen && screen.height !== undefined) ? screen.height : 1080
-        var bRect = (BarStyleConfig.barPosition === "bottom")
-            ? Qt.rect(monX, monY + sH - barH, sW, barH)
-            : Qt.rect(monX, monY, sW, barH)
+        var bRect
+        if (pos === "bottom") {
+            bRect = Qt.rect(monX, monY + sH - barH, sW, barH)
+        } else if (pos === "left") {
+            bRect = Qt.rect(monX, monY, barH, sH)
+        } else if (pos === "right") {
+            bRect = Qt.rect(monX + sW - barH, monY, barH, sH)
+        } else {
+            bRect = Qt.rect(monX, monY, sW, barH)
+        }
 
         for (var i = 0; i < tls.length; i++) {
             var t = tls[i]

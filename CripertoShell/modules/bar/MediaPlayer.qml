@@ -92,6 +92,9 @@ Scope {
             readonly property real targetW: 360
             readonly property real targetH: 170
             readonly property bool barAtBottom: BarStyleConfig.barPosition === "bottom"
+            readonly property bool barAtLeft: BarStyleConfig.barPosition === "left"
+            readonly property bool barAtRight: BarStyleConfig.barPosition === "right"
+            readonly property bool barVertical: barAtLeft || barAtRight
             readonly property real barExclusion: {
                 if (BarStyleConfig.effectiveBarStyle === "floating") {
                     var h = BarStyleConfig.barHeight;
@@ -103,11 +106,18 @@ Scope {
                 return BarStyleConfig.barHeight;
             }
             readonly property real sideMargin: HyprlandConfig.gapsOut
-            readonly property real targetY: barAtBottom
-                ? (win.height - (barExclusion + HyprlandConfig.gapsOut) - targetH)
-                : (barExclusion + HyprlandConfig.gapsOut)
+            readonly property real rawTargetY: MediaPlayerState.pillY + (MediaPlayerState.pillH / 2) - (targetH / 2)
+            readonly property real targetY: barVertical
+                ? Math.max(sideMargin, Math.min(win.height - targetH - sideMargin, rawTargetY))
+                : (barAtBottom
+                    ? (win.height - (barExclusion + HyprlandConfig.gapsOut) - targetH)
+                    : (barExclusion + HyprlandConfig.gapsOut))
             readonly property real rawTargetX: MediaPlayerState.pillX + (MediaPlayerState.pillW / 2) - (targetW / 2)
-            readonly property real targetX: Math.max(sideMargin, Math.min(win.width - targetW - sideMargin, rawTargetX))
+            readonly property real targetX: barAtLeft
+                ? (barExclusion + HyprlandConfig.gapsOut)
+                : (barAtRight
+                    ? (win.width - (barExclusion + HyprlandConfig.gapsOut) - targetW)
+                    : Math.max(sideMargin, Math.min(win.width - targetW - sideMargin, rawTargetX)))
 
             Component.onCompleted: {
                 if (win.hasPlayer) {
