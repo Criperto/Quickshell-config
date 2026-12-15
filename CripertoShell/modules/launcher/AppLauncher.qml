@@ -4414,6 +4414,72 @@ Scope {
                         }
                     }
 
+                    // Discrete Dock Pin/Unpin button
+                    Rectangle {
+                        id: dockPinBtn
+                        readonly property string cleanAppId: (modelData && modelData.id) ? String(modelData.id).trim().replace(/\.desktop$/i, "") : ""
+                        readonly property bool isAppRow: !root.emojiMode && !root.clipMode && root.activeMode === "apps" && cleanAppId !== "" && Boolean(!modelData.isVirtual && !modelData.isCalc && !modelData.isBang && !modelData.isEmoji && !modelData.isWindow && !modelData.isFile)
+                        readonly property bool isDockPinned: isAppRow && DockConfig.isPinned(cleanAppId)
+                        readonly property bool showBtn: isAppRow && (rowHov.hovered || dockPinHov.hovered || isDockPinned)
+
+                        visible: showBtn
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
+                        Layout.alignment: Qt.AlignVCenter
+                        radius: Math.min(12, AppService.effectiveHighlightRadius)
+                        color: (dockPinHov.hovered || isDockPinned)
+                            ? ((rowDelegate.isSel && root.effectiveHighContrast)
+                                ? Qt.rgba(Theme.textOn(Theme.accent).r, Theme.textOn(Theme.accent).g, Theme.textOn(Theme.accent).b, 0.22)
+                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, dockPinHov.hovered ? 0.22 : 0.14))
+                            : "transparent"
+
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 120 }
+                        }
+
+                        HoverHandler { id: dockPinHov }
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14
+                            height: 14
+                            source: Theme.iconsPath + "dock.svg"
+                            sourceSize: Qt.size(14, 14)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            opacity: (dockPinBtn.isDockPinned || dockPinHov.hovered) ? 1.0 : 0.55
+                            Behavior on opacity {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 120 }
+                            }
+                            layer.enabled: visible
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: (rowDelegate.isSel && root.effectiveHighContrast)
+                                    ? Theme.textOn(Theme.accent)
+                                    : (dockPinBtn.isDockPinned || dockPinHov.hovered ? Theme.accent : Theme.muted)
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            preventStealing: true
+                            onClicked: function(mouse) {
+                                mouse.accepted = true
+                                var appId = dockPinBtn.cleanAppId
+                                if (!appId) return
+                                if (DockConfig.isPinned(appId)) {
+                                    DockConfig.unpin(appId)
+                                } else {
+                                    DockConfig.pin(appId)
+                                }
+                                root._actionsVersion++
+                            }
+                        }
+                    }
+
                     // Alt+1..0 number shortcut badge
                     LauncherAltBadge {
                         active: !root.clipMode && root._showAltBadge(rowDelegate.slotOffset)

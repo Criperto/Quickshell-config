@@ -124,6 +124,7 @@ LauncherAltBadge       1.0 modules/launcher/LauncherAltBadge.qml
 Dock                   1.0 modules/launcher/Dock.qml
 DockSlotItem           1.0 modules/launcher/DockSlotItem.qml
 DockItemPreview  1.0 modules/launcher/DockItemPreview.qml
+DockStackPopup         1.0 modules/launcher/DockStackPopup.qml
 MenuMarqueeText  1.0 modules/launcher/MenuMarqueeText.qml
 PolkitDialog     1.0 modules/polkit/PolkitDialog.qml
 SudoAskDialog    1.0 modules/polkit/SudoAskDialog.qml

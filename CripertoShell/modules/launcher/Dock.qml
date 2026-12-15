@@ -23,6 +23,90 @@ Scope {
     property var _dockClientsMap: ({})
     property bool _clientsMapLoaded: false
 
+    readonly property var _unreadByAppId: {
+        if (!DockConfig.showNotificationBadges) return ({})
+        var _uc = NotificationStore.unreadCount
+        var _mc = NotificationStore.model ? NotificationStore.model.count : 0
+        var _ts = NotificationStore._persistedTs || ({})
+        var map = ({})
+        var m = NotificationStore.model
+        if (!m) return map
+        for (var i = 0; i < m.count; i++) {
+            var r = m.get(i)
+            if (!r || !r.appName) continue
+            var nidKey = String(r.notifId)
+            var tsObj = _ts[nidKey]
+            if (tsObj && tsObj.unread) {
+                var k = String(r.appName).trim().toLowerCase()
+                if (k) map[k] = (map[k] || 0) + 1
+            }
+        }
+        return map
+    }
+
+    function unreadCountForItem(item) {
+        if (!DockConfig.showNotificationBadges || !item || item.isSeparator || item.isLauncher || item.isStack) return 0
+        var map = root._unreadByAppId
+        if (!map) return 0
+        var keys = []
+        if (item.app && item.app.name) keys.push(String(item.app.name).trim().toLowerCase())
+        if (item.app && item.app.id) keys.push(String(item.app.id).replace(/\.desktop$/i, "").trim().toLowerCase())
+        if (item.appId) keys.push(String(item.appId).replace(/^__cls:/, "").replace(/\.desktop$/i, "").trim().toLowerCase())
+        if (item.windowClass) keys.push(String(item.windowClass).trim().toLowerCase())
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i]
+            if (k && map[k] > 0) return map[k]
+        }
+        return 0
+    }
+
+    property var urgentAppIds: ({})
+    Connections {
+        target: HyprlandEvents
+        enabled: DockConfig.enabled && DockConfig.urgentBounce
+        function onWindowUrgent(addr) {
+            if (!addr) return
+            var norm = String(addr)
+            if (!norm.startsWith("0x")) norm = "0x" + norm
+            var c = root._clientsMap[norm]
+            var cls = c ? (c["class"] || c.initialClass || "") : ""
+            if (!cls && Hyprland.toplevels && Hyprland.toplevels.values) {
+                var tls = Hyprland.toplevels.values
+                for (var i = 0; i < tls.length; i++) {
+                    var ta = String(tls[i].address || "")
+                    if (ta && !ta.startsWith("0x")) ta = "0x" + ta
+                    if (ta === norm && tls[i].lastIpcObject) {
+                        cls = tls[i].lastIpcObject["class"] || tls[i].lastIpcObject.initialClass || ""
+                        break
+                    }
+                }
+            }
+            if (!cls) return
+            var matched = AppService.appByWindowClass(cls)
+            var appKey = (matched && matched.id) ? matched.id : ("__cls:" + cls.toLowerCase())
+            var copy = Object.assign({}, root.urgentAppIds)
+            copy[appKey] = true
+            copy[cls.toLowerCase()] = true
+            root.urgentAppIds = copy
+            _urgentClearTimer.restart()
+        }
+    }
+    Timer {
+        id: _urgentClearTimer
+        interval: 2200
+        repeat: false
+        onTriggered: root.urgentAppIds = ({})
+    }
+
+    function isItemUrgent(item) {
+        if (!DockConfig.urgentBounce || !item || item.isSeparator || item.isLauncher || item.isStack) return false
+        var map = root.urgentAppIds
+        if (!map) return false
+        if (item.appId && map[item.appId]) return true
+        if (item.windowClass && map[String(item.windowClass).toLowerCase()]) return true
+        return false
+    }
+
     // valuesChanged dispara en cada openwindow/closewindow (count no notifica).
     // Debounce 40ms: openwindow + workspace move fire en ráfaga; un solo hyprctl
     // basta para capturar estado final.
@@ -304,6 +388,20 @@ Scope {
             id: screenScope
             required property ShellScreen modelData
 
+            readonly property string _screenName: (modelData && modelData.name) ? modelData.name : ""
+            readonly property bool _screenEnabled: DockConfig.isEnabledOnScreen(_screenName, Quickshell.screens)
+            readonly property var _screenCfg: DockConfig.effectiveConfigForScreen(_screenName)
+            readonly property string _effPosition: (_screenCfg && _screenCfg.position) ? _screenCfg.position : DockConfig.position
+            readonly property string _effStyle: (_screenCfg && _screenCfg.dockStyle) ? _screenCfg.dockStyle : DockConfig.dockStyle
+            readonly property string _effAlignment: (_screenCfg && _screenCfg.alignment) ? _screenCfg.alignment : DockConfig.alignment
+            readonly property bool _effAutoHide: (_screenCfg && _screenCfg.autoHide !== undefined) ? !!_screenCfg.autoHide : DockConfig.autoHide
+            readonly property int _effIconSize: (_screenCfg && _screenCfg.iconSize !== undefined) ? _screenCfg.iconSize : DockConfig.iconSize
+            readonly property real _effBgOpacity: GamemodeService.gamemodeActive ? 1.0 : ((_screenCfg && _screenCfg.bgOpacity !== undefined) ? _screenCfg.bgOpacity : DockConfig.bgOpacity)
+            readonly property int _effEdgeGap: (_effStyle === "attached" || _effStyle === "panel") ? 0 : DockConfig.effectiveEdgeGap
+
+            function unreadCountForItem(item) { return root.unreadCountForItem(item) }
+            function isItemUrgent(item) { return root.isItemUrgent(item) }
+
             // Popup unificado de vistas previas y menú contextual. Uno por monitor.
             DockItemPreview {
                 id: previewMenu
@@ -311,6 +409,10 @@ Scope {
                 isHoveringIcons: screenScope._isHoveringDock
                 baseOffset: screenScope._previewBaseOffset
                 hoverOffset: screenScope._previewHoverOffset
+            }
+
+            DockStackPopup {
+                id: stackPopup
             }
 
             // Workspace activo de este monitor
@@ -354,8 +456,8 @@ Scope {
                 return out
             }
 
-            // Position efectiva (bar prioridad ya resuelta en DockConfig)
-            readonly property string effectivePosition: DockConfig.position
+            // Position efectiva (bar prioridad ya resuelta en DockConfig + overrides por monitor)
+            readonly property string effectivePosition: _effPosition
             readonly property bool isHorizontal: effectivePosition === "bottom" || effectivePosition === "top"
 
             // Duraciones de animación (desde config)
@@ -565,6 +667,7 @@ Scope {
             property bool _dragMode: false
             property real dragAxisOffset: 0
             property real dragPerpOffset: 0
+            property real dragRawPerpDelta: 0
             property bool dragSnapping: false
             property real dragSnapTarget: 0
 
@@ -587,6 +690,7 @@ Scope {
                 dragTargetIdx = -1
                 dragAxisOffset = 0
                 dragPerpOffset = 0
+                dragRawPerpDelta = 0
                 _dragMode = false
             }
 
@@ -678,6 +782,7 @@ Scope {
                     screenScope.dragTargetIdx = -1
                     screenScope.dragAxisOffset = 0
                     screenScope.dragPerpOffset = 0
+                    screenScope.dragRawPerpDelta = 0
                     screenScope._dragMode = false
                     screenScope._commitReorder(s, t)
                 }
@@ -701,6 +806,17 @@ Scope {
                 for (var i = 0; i < pinned.length; i++) {
                     var id = pinned[i]
                     if (!id || seen[id]) continue
+                    if (id.indexOf("__sep__") === 0) {
+                        seen[id] = true
+                        pinnedItems.push({
+                            appId: id,
+                            isSeparator: true,
+                            isUserSeparator: true,
+                            pinned: true,
+                            toplevels: []
+                        })
+                        continue
+                    }
                     var app = AppService.appById(id)
                     if (!app) {
                         var lookupCls = id.replace(/^__cls:/, "")
@@ -745,53 +861,84 @@ Scope {
                         pinned: true
                     })
                 }
+
+                // Stacks de DockConfig
+                var stacks = DockConfig.dockStacks || []
+                for (var si = 0; si < stacks.length; si++) {
+                    var st = stacks[si]
+                    if (!st || !st.id) continue
+                    var stId = "__stack:" + st.id
+                    if (seen[stId]) continue
+                    seen[stId] = true
+                    pinnedItems.push({
+                        appId: stId,
+                        isStack: true,
+                        stackData: st,
+                        pinned: true,
+                        toplevels: []
+                    })
+                }
                 var pinnedCount = pinnedItems.length
 
-                // 2. Running no fijadas
+                // 2. Running no fijadas (omitido si !DockConfig.showUnpinnedApps)
                 var running = []
-                for (var j = 0; j < _wsToplevels.length; j++) {
-                    var tl = _wsToplevels[j]
-                    var ident = _identFromMap(tl, _map)
-                    if (!ident.cls) {
-                        if (root._clientsMapLoaded) continue
+                if (DockConfig.showUnpinnedApps) {
+                    for (var j = 0; j < _wsToplevels.length; j++) {
+                        var tl = _wsToplevels[j]
+                        var ident = _identFromMap(tl, _map)
+                        if (!ident.cls) {
+                            if (root._clientsMapLoaded) continue
+                        }
+
+                        var matched = localClassCache[ident.cls]
+                        if (typeof matched === "undefined") {
+                            matched = AppService.appByWindowClass(ident.cls, ident.title)
+                            localClassCache[ident.cls] = matched
+                        }
+                        var key = (matched && matched.id) ? matched.id : ("__cls:" + ident.cls.toLowerCase())
+                        var normKey = key.replace(/\.desktop$/i, "").toLowerCase()
+                        var clsKey = ident.cls.toLowerCase()
+
+                        if (seen[key] || seen[normKey] || seen[clsKey] || seen["__cls:" + clsKey]) continue
+                        seen[key] = true
+                        seen[normKey] = true
+                        seen[clsKey] = true
+                        seen["__cls:" + clsKey] = true
+
+                        running.push({
+                            appId: key,
+                            app: matched,
+                            windowClass: ident.cls,
+                            windowTitle: ident.title,
+                            toplevels: _toplevelsForApp(key, matched, _map, localClassCache),
+                            pinned: false
+                        })
                     }
-
-                    var matched = localClassCache[ident.cls]
-                    if (typeof matched === "undefined") {
-                        matched = AppService.appByWindowClass(ident.cls, ident.title)
-                        localClassCache[ident.cls] = matched
-                    }
-                    var key = (matched && matched.id) ? matched.id : ("__cls:" + ident.cls.toLowerCase())
-                    var normKey = key.replace(/\.desktop$/i, "").toLowerCase()
-                    var clsKey = ident.cls.toLowerCase()
-
-                    if (seen[key] || seen[normKey] || seen[clsKey] || seen["__cls:" + clsKey]) continue
-                    seen[key] = true
-                    seen[normKey] = true
-                    seen[clsKey] = true
-                    seen["__cls:" + clsKey] = true
-
-                    running.push({
-                        appId: key,
-                        app: matched,
-                        windowClass: ident.cls,
-                        windowTitle: ident.title,
-                        toplevels: _toplevelsForApp(key, matched, _map, localClassCache),
-                        pinned: false
-                    })
                 }
 
                 // Separador: siempre presente cuando hay pinned items.
                 var sepItem = (pinnedCount > 0) ? { appId: "__sep__", isSeparator: true, pinned: false } : null
 
+                var launcherItem = DockConfig.showLauncherButton
+                    ? { appId: "__launcher__", isLauncher: true, pinned: false, toplevels: [] }
+                    : null
+
+                if (launcherItem && DockConfig.launcherPosition !== "end") {
+                    items.push(launcherItem)
+                }
+
                 if (DockConfig.invertOrder) {
                     for (var k = 0; k < running.length; k++) items.push(running[k])
                     if (sepItem) items.push(sepItem)
-                    for (var i = 0; i < pinnedItems.length; i++) items.push(pinnedItems[i])
+                    for (var i2 = 0; i2 < pinnedItems.length; i2++) items.push(pinnedItems[i2])
                 } else {
-                    for (var i = 0; i < pinnedItems.length; i++) items.push(pinnedItems[i])
+                    for (var i3 = 0; i3 < pinnedItems.length; i3++) items.push(pinnedItems[i3])
                     if (sepItem) items.push(sepItem)
-                    for (var k = 0; k < running.length; k++) items.push(running[k])
+                    for (var k2 = 0; k2 < running.length; k2++) items.push(running[k2])
+                }
+
+                if (launcherItem && DockConfig.launcherPosition === "end") {
+                    items.push(launcherItem)
                 }
                 return items
             }
@@ -836,19 +983,26 @@ Scope {
             readonly property int _pinnedCount: {
                 var n = 0
                 for (var i = 0; i < dockItems.length; i++) {
-                    if (dockItems[i].pinned && !dockItems[i].isSeparator) n++
+                    var it = dockItems[i]
+                    if (it && it.pinned && !it.isSeparator && !it.isStack && !it.isLauncher) n++
                 }
                 return n
             }
 
             readonly property int _pinnedIndexStart: {
-                if (!DockConfig.invertOrder) return 0
-                return dockItems.length - _pinnedCount
+                for (var i = 0; i < dockItems.length; i++) {
+                    var it = dockItems[i]
+                    if (it && it.pinned && !it.isSeparator && !it.isStack && !it.isLauncher) return i
+                }
+                return 0
             }
 
             readonly property int _pinnedIndexEnd: {
-                if (!DockConfig.invertOrder) return _pinnedCount - 1
-                return dockItems.length - 1
+                for (var i = dockItems.length - 1; i >= 0; i--) {
+                    var it = dockItems[i]
+                    if (it && it.pinned && !it.isSeparator && !it.isStack && !it.isLauncher) return i
+                }
+                return -1
             }
 
             readonly property var _virtualWindowIds: ["qs-config", "qs-shortcuts-viewer"]
@@ -920,7 +1074,7 @@ Scope {
                 var hasPinned = false
                 var hasRunning = false
                 for (var i = 0; i < dockItems.length; i++) {
-                    if (dockItems[i].isSeparator) continue
+                    if (dockItems[i].isSeparator || dockItems[i].isLauncher) continue
                     if (dockItems[i].pinned) hasPinned = true
                     else hasRunning = true
                 }
@@ -955,19 +1109,21 @@ Scope {
                 ? Math.round((_topWinGap - _bottomWinGap) / 2)
                 : Math.round((_topBarClearance - _bottomBarClearance) / 2)
 
-            readonly property int _maxAvailLen: DockConfig.widthMode === "fixed"
-                ? (isHorizontal
-                    ? DockConfig.resolveLengthSpec(DockConfig.fixedSize, _maxHorizontalLen, _horizGapTotal, _horizGapTotal)
-                    : DockConfig.resolveLengthSpec(DockConfig.fixedSize, _maxVerticalLen, _vertMaxGapTotal, _horizGapTotal))
-                : (isHorizontal
-                    ? Math.max(200, _maxHorizontalLen - _horizGapTotal)
-                    : Math.max(200, _maxVerticalLen - _vertMaxGapTotal))
+            readonly property int _maxAvailLen: (_effStyle === "panel")
+                ? (isHorizontal ? _maxHorizontalLen : _maxVerticalLen)
+                : (DockConfig.widthMode === "fixed"
+                    ? (isHorizontal
+                        ? DockConfig.resolveLengthSpec(DockConfig.fixedSize, _maxHorizontalLen, _horizGapTotal, _horizGapTotal)
+                        : DockConfig.resolveLengthSpec(DockConfig.fixedSize, _maxVerticalLen, _vertMaxGapTotal, _horizGapTotal))
+                    : (isHorizontal
+                        ? Math.max(200, _maxHorizontalLen - _horizGapTotal)
+                        : Math.max(200, _maxVerticalLen - _vertMaxGapTotal)))
 
             readonly property var _fitMetrics: DockMag.computeFitMetrics(
                 _runningCount,
                 _showSep,
                 _maxAvailLen,
-                DockConfig.iconSize,
+                _effIconSize,
                 DockConfig.iconSpacing,
                 DockConfig.minIconSizeFloor
             )
@@ -981,7 +1137,7 @@ Scope {
             readonly property int _sepSize: Math.max(2, Math.round(_effectiveIconSpacing * 0.5))
             readonly property int _contentLen: DockMag.calcContentLen(_runningCount, _showSep, _effectiveIconSize, _effectiveIconSpacing)
 
-            readonly property int _dynLen: DockConfig.widthMode === "fixed"
+            readonly property int _dynLen: (_effStyle === "panel" || DockConfig.widthMode === "fixed")
                 ? _maxAvailLen
                 : Math.min(_contentLen, _maxAvailLen)
 
@@ -1016,10 +1172,10 @@ Scope {
             readonly property int _maxVisualIconReach: _baselineMargin + Math.round((_effectiveIconSize + 8) * _iconTargetScale)
             readonly property int _maxHitHeadroom: Math.max(0, _maxVisualIconReach - _baseThick)
 
-            readonly property int _previewBaseOffset: DockConfig.effectiveEdgeGap + screenScope._baseThick + 6
+            readonly property int _previewBaseOffset: screenScope._effEdgeGap + screenScope._baseThick + 6
             readonly property int _previewHoverOffset: Math.max(
                 _previewBaseOffset,
-                DockConfig.effectiveEdgeGap + _baselineMargin + Math.round((_effectiveIconSize + 8) * _iconTargetScale) + 6
+                screenScope._effEdgeGap + _baselineMargin + Math.round((_effectiveIconSize + 8) * _iconTargetScale) + 6
             )
             readonly property int _previewOffset: (DockConfig.macosAnimation && screenScope._isHoveringDock && !previewMenu.isMenuMode)
                 ? _previewHoverOffset
@@ -1120,12 +1276,17 @@ Scope {
                 var sh = (modelData && modelData.height) ? modelData.height : 1080
                 var thick = _itemH + 8
                 var len = screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen
-                var gap = DockConfig.effectiveEdgeGap
-                var vertY = monY + (sh - len)/2 + _verticalCenterOffset
+                var gap = screenScope._effEdgeGap
+                var horizX = monX + (sw - len) / 2
+                if (screenScope._effAlignment === "start") horizX = monX + gap
+                else if (screenScope._effAlignment === "end") horizX = monX + sw - len - gap
+                var vertY = monY + (sh - len) / 2 + _verticalCenterOffset
+                if (screenScope._effAlignment === "start") vertY = monY + _topBarClearance + gap
+                else if (screenScope._effAlignment === "end") vertY = monY + sh - _bottomBarClearance - len - gap
                 switch (effectivePosition) {
-                    case "top":    return Qt.rect(monX + (sw - len)/2, monY + gap,                len,   thick)
-                    case "bottom": return Qt.rect(monX + (sw - len)/2, monY + sh - thick - gap,  len,   thick)
-                    case "left":   return Qt.rect(monX + gap,           vertY,                    thick, len)
+                    case "top":    return Qt.rect(horizX,                monY + gap,               len,   thick)
+                    case "bottom": return Qt.rect(horizX,                monY + sh - thick - gap, len,   thick)
+                    case "left":   return Qt.rect(monX + gap,            vertY,                   thick, len)
                     case "right":  return Qt.rect(monX + sw - thick - gap, vertY,                 thick, len)
                 }
                 return Qt.rect(0,0,0,0)
@@ -1281,7 +1442,7 @@ Scope {
             }
 
             // Slide & Visibility
-            readonly property bool _shouldShow: root._isReady && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting && !DockConfig.forceHidden && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
+            readonly property bool _shouldShow: root._isReady && screenScope._screenEnabled && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting && !DockConfig.forceHidden && (!screenScope._effAutoHide || _hovered || !_stableOverlap || previewMenu.active || stackPopup.active)
 
             Connections {
                 target: WallpaperConfig
@@ -1302,7 +1463,7 @@ Scope {
                     }
                 }
             }
-            readonly property real _hideTarget: -(screenScope._baseThick + DockConfig.effectiveEdgeGap + 8)
+            readonly property real _hideTarget: -(screenScope._baseThick + screenScope._effEdgeGap + 8)
             property real _slide: screenScope._shouldShow ? 0 : _hideTarget
             Behavior on _slide {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -1317,7 +1478,7 @@ Scope {
 
             // Retardo de dwell/debounce para multimonitor (evita aperturas accidentales al cruzar entre pantallas)
             readonly property int _effectiveDwellInterval: {
-                if (Quickshell.screens.length > 1 && DockConfig.autoHide) {
+                if (Quickshell.screens.length > 1 && screenScope._effAutoHide) {
                     return Math.max(0, DockConfig.multiMonitorDebounce)
                 }
                 return 0
@@ -1422,31 +1583,28 @@ Scope {
             property bool _aActive: true
             property bool _bActive: false
 
-            Connections {
-                target: DockConfig
-                function onPositionChanged() {
-                    screenScope._hadPositionChange = true
-                    if (screenScope._aActive && !screenScope._bActive) {
-                        screenScope._bActive = true
-                    } else if (!screenScope._aActive && screenScope._bActive) {
+            on_EffPositionChanged: {
+                screenScope._hadPositionChange = true
+                if (screenScope._aActive && !screenScope._bActive) {
+                    screenScope._bActive = true
+                } else if (!screenScope._aActive && screenScope._bActive) {
+                    screenScope._aActive = true
+                } else if (screenScope._aActive && screenScope._bActive) {
+                    if (dockLoaderA.item && dockLoaderA.item._exiting) {
+                        screenScope._aActive = false
                         screenScope._aActive = true
-                    } else if (screenScope._aActive && screenScope._bActive) {
-                        if (dockLoaderA.item && dockLoaderA.item._exiting) {
-                            screenScope._aActive = false
-                            screenScope._aActive = true
-                        } else if (dockLoaderB.item && dockLoaderB.item._exiting) {
-                            screenScope._bActive = false
-                            screenScope._bActive = true
-                        }
+                    } else if (dockLoaderB.item && dockLoaderB.item._exiting) {
+                        screenScope._bActive = false
+                        screenScope._bActive = true
                     }
-
-                    Qt.callLater(() => {
-                        if (dockLoaderA.item && dockLoaderA.item.myPosition !== DockConfig.position)
-                            dockLoaderA.item.startExitAnimation()
-                        if (dockLoaderB.item && dockLoaderB.item.myPosition !== DockConfig.position)
-                            dockLoaderB.item.startExitAnimation()
-                    })
                 }
+
+                Qt.callLater(() => {
+                    if (dockLoaderA.item && dockLoaderA.item.myPosition !== screenScope._effPosition)
+                        dockLoaderA.item.startExitAnimation()
+                    if (dockLoaderB.item && dockLoaderB.item.myPosition !== screenScope._effPosition)
+                        dockLoaderB.item.startExitAnimation()
+                })
             }
 
             // Componente Reutilizable de Superficie de Dock
@@ -1456,10 +1614,10 @@ Scope {
                 Item {
                     id: surfaceRoot
 
-                    property string myPosition: DockConfig.position
+                    property string myPosition: screenScope._effPosition
                     readonly property bool isHorizontal: myPosition === "bottom" || myPosition === "top"
                     property bool _exiting: false
-                    readonly property real _offscreenTarget: -(screenScope._baseThick + DockConfig.effectiveEdgeGap + 30)
+                    readonly property real _offscreenTarget: -(screenScope._baseThick + screenScope._effEdgeGap + 30)
                     property real _hiddenFactor: 0.0
                     readonly property real _posOffset: _offscreenTarget * _hiddenFactor
                     readonly property real _effectiveSlide: screenScope._slide + _posOffset
@@ -1506,7 +1664,7 @@ Scope {
                     }
 
                     Component.onCompleted: {
-                        myPosition = DockConfig.position // Snapshot inmutable al instanciar
+                        myPosition = screenScope._effPosition // Snapshot inmutable al instanciar
                         if (screenScope._hadPositionChange) {
                             if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
                                 _hiddenFactor = 0.0
@@ -1522,7 +1680,7 @@ Scope {
                     // Edge sensor invisible
                     LazyLoader {
                         id: edgeSensorLoader
-                        active: root._isReady && !WallpaperConfig.selectorActive && !DockConfig.forceHidden && DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
+                        active: root._isReady && screenScope._screenEnabled && !WallpaperConfig.selectorActive && !DockConfig.forceHidden && screenScope._effAutoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
 
                         PanelWindow {
                             id: edgeSensor
@@ -1538,8 +1696,8 @@ Scope {
                             anchors.left:   surfaceRoot.myPosition === "left"   || surfaceRoot.isHorizontal
                             anchors.right:  surfaceRoot.myPosition === "right"  || surfaceRoot.isHorizontal
 
-                            implicitWidth:  surfaceRoot.isHorizontal ? 0 : Math.max(4, DockConfig.effectiveEdgeGap + 4)
-                            implicitHeight: surfaceRoot.isHorizontal ? Math.max(4, DockConfig.effectiveEdgeGap + 4) : 0
+                            implicitWidth:  surfaceRoot.isHorizontal ? 0 : Math.max(4, screenScope._effEdgeGap + 4)
+                            implicitHeight: surfaceRoot.isHorizontal ? Math.max(4, screenScope._effEdgeGap + 4) : 0
 
                             onVisibleChanged: {
                                 if (!visible) {
@@ -1556,9 +1714,17 @@ Scope {
                                 id: edgeHoverItem
                                 width:  surfaceRoot.isHorizontal ? Math.max(screenScope._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24) : parent.width
                                 height: surfaceRoot.isHorizontal ? parent.height : Math.max(screenScope._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24)
-                                anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
-                                anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
-                                anchors.verticalCenterOffset: !surfaceRoot.isHorizontal ? screenScope._verticalCenterOffset : 0
+                                anchors.horizontalCenter: (surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? parent.horizontalCenter : undefined
+                                anchors.left: (surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? parent.left : undefined
+                                anchors.leftMargin: (surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? screenScope._effEdgeGap : 0
+                                anchors.right: (surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? parent.right : undefined
+                                anchors.rightMargin: (surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? screenScope._effEdgeGap : 0
+                                anchors.verticalCenter:   (!surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? parent.verticalCenter : undefined
+                                anchors.verticalCenterOffset: (!surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? screenScope._verticalCenterOffset : 0
+                                anchors.top: (!surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? parent.top : undefined
+                                anchors.topMargin: (!surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? (screenScope._topBarClearance + screenScope._effEdgeGap) : 0
+                                anchors.bottom: (!surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? parent.bottom : undefined
+                                anchors.bottomMargin: (!surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? (screenScope._bottomBarClearance + screenScope._effEdgeGap) : 0
 
                                 HoverHandler {
                                     id: edgeHoverHandler
@@ -1590,16 +1756,16 @@ Scope {
                     PanelWindow {
                         id: dockWin
                         screen: screenScope.modelData
-                        visible: root._isReady && screenScope.visibleItems.length > 0
+                        visible: root._isReady && screenScope._screenEnabled && screenScope.visibleItems.length > 0
                         color: "transparent"
                         WlrLayershell.namespace: "qs-dock"
                         WlrLayershell.layer: WlrLayer.Top
-                        exclusionMode: DockConfig.autoHide ? ExclusionMode.Ignore : ExclusionMode.Normal
+                        exclusionMode: screenScope._effAutoHide ? ExclusionMode.Ignore : ExclusionMode.Normal
                         WlrLayershell.exclusiveZone: {
                             if (surfaceRoot._exiting) return 0
-                            if (DockConfig.autoHide) return 0
+                            if (screenScope._effAutoHide) return 0
                             if (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || DockConfig.forceHidden) return 0
-                            return screenScope._baseThick + DockConfig.effectiveEdgeGap
+                            return screenScope._baseThick + screenScope._effEdgeGap
                         }
                         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -1615,10 +1781,10 @@ Scope {
                             item: dockHitArea
                         }
 
-                        WlrLayershell.margins.bottom: surfaceRoot.myPosition === "bottom" ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
-                        WlrLayershell.margins.top:    surfaceRoot.myPosition === "top"    ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
-                        WlrLayershell.margins.left:   surfaceRoot.myPosition === "left"   ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
-                        WlrLayershell.margins.right:  surfaceRoot.myPosition === "right"  ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                        WlrLayershell.margins.bottom: surfaceRoot.myPosition === "bottom" ? Math.round(screenScope._effEdgeGap + surfaceRoot._effectiveSlide) : 0
+                        WlrLayershell.margins.top:    surfaceRoot.myPosition === "top"    ? Math.round(screenScope._effEdgeGap + surfaceRoot._effectiveSlide) : 0
+                        WlrLayershell.margins.left:   surfaceRoot.myPosition === "left"   ? Math.round(screenScope._effEdgeGap + surfaceRoot._effectiveSlide) : 0
+                        WlrLayershell.margins.right:  surfaceRoot.myPosition === "right"  ? Math.round(screenScope._effEdgeGap + surfaceRoot._effectiveSlide) : 0
 
                         onVisibleChanged: {
                             if (!visible) screenScope.isDockHovered = false
@@ -1630,13 +1796,17 @@ Scope {
                         // Contenedor interactivo unificado
                         Item {
                             id: dockHitArea
-                            anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
-                            anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
-                            anchors.verticalCenterOffset: !surfaceRoot.isHorizontal ? screenScope._verticalCenterOffset : 0
-                            anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
-                            anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
-                            anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
-                            anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
+                            anchors.horizontalCenter: (surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? parent.horizontalCenter : undefined
+                            anchors.verticalCenter:   (!surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? parent.verticalCenter : undefined
+                            anchors.verticalCenterOffset: (!surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? screenScope._verticalCenterOffset : 0
+                            anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : ((!surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? parent.bottom : undefined)
+                            anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : ((!surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? parent.top : undefined)
+                            anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : ((surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? parent.left : undefined)
+                            anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : ((surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? parent.right : undefined)
+                            anchors.leftMargin:   (surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? screenScope._effEdgeGap : 0
+                            anchors.rightMargin:  (surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? screenScope._effEdgeGap : 0
+                            anchors.topMargin:    (!surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? (screenScope._topBarClearance + screenScope._effEdgeGap) : 0
+                            anchors.bottomMargin: (!surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? (screenScope._bottomBarClearance + screenScope._effEdgeGap) : 0
 
                             readonly property real _extraHitHeadroom: (DockConfig.macosAnimation && (screenScope._magHoverProgress > 0.01 || screenScope.dragActive))
                                 ? Math.round((screenScope._maxHitHeadroom + (screenScope.dragActive ? 18 : 0)) * Math.max(screenScope._magHoverProgress, screenScope.dragActive ? 1.0 : 0.0))
@@ -1650,8 +1820,8 @@ Scope {
 
                                 function _coordFromScene(pt) {
                                     return surfaceRoot.isHorizontal
-                                        ? (pt.x - dockWin.width / 2)
-                                        : (pt.y - (dockWin.height / 2 + screenScope._verticalCenterOffset))
+                                        ? (pt.x - (dockHitArea.x + dockHitArea.width / 2))
+                                        : (pt.y - (dockHitArea.y + dockHitArea.height / 2))
                                 }
 
                                 function _perpFromScene(pt) {
@@ -1746,12 +1916,12 @@ Scope {
                             // Fondo visual de la barra (tarjeta translúcida con blur)
                             Rectangle {
                                 id: card
-                                radius: DockConfig.radius
+                                radius: screenScope._effStyle === "panel" ? 0 : DockConfig.radius
                                 clip: !DockConfig.macosAnimation
                                 color: Qt.hsva(Theme.surface.hsvHue,
                                                Math.min(1, Theme.surface.hsvSaturation * 1.05),
                                                Math.min(1, Theme.surface.hsvValue + 0.1),
-                                               DockConfig.effectiveBgOpacity)
+                                               screenScope._effBgOpacity)
                                 border.width: (DockConfig.borderEnabled && !screenScope._dockBorderIsGradient) ? DockConfig.borderWidth : 0
                                 border.color: screenScope._dockBorderColor
                                 Behavior on color {
@@ -1768,12 +1938,12 @@ Scope {
                                 width:  surfaceRoot.isHorizontal ? Math.min(_maxAxisCardLen, Math.max(screenScope._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen)) : screenScope._baseThick
                                 height: surfaceRoot.isHorizontal ? screenScope._baseThick : Math.min(_maxAxisCardLen, Math.max(screenScope._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen))
 
-                                anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
-                                anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
-                                anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
-                                anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
-                                anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
-                                anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
+                                anchors.horizontalCenter: (surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? parent.horizontalCenter : undefined
+                                anchors.verticalCenter:   (!surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? parent.verticalCenter : undefined
+                                anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : ((!surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? parent.bottom : undefined)
+                                anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : ((!surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? parent.top : undefined)
+                                anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : ((surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? parent.left : undefined)
+                                anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : ((surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? parent.right : undefined)
 
                                 readonly property real _gradAngleRad: ((DockConfig.borderGradientAngle !== undefined ? DockConfig.borderGradientAngle : 90) % 360) * Math.PI / 180.0
                                 readonly property real _gradUx: Math.cos(_gradAngleRad)
@@ -1945,6 +2115,7 @@ Scope {
                                             dockScreenScope: screenScope
                                             dockSurfaceRoot: surfaceRoot
                                             dockPreviewMenu: previewMenu
+                                            dockStackPopup: stackPopup
                                             dockHitAreaObj: dockHitArea
                                             dockItemsAreaObj: itemsArea
                                             dockCursorPosProc: cursorPosProc
@@ -1959,7 +2130,7 @@ Scope {
                     // Capa Wayland de Render Independiente (qs-dock-icons)
                     LazyLoader {
                         id: dockIconsLoader
-                        active: DockConfig.macosAnimation && root._isReady && DockConfig.enabled
+                        active: DockConfig.macosAnimation && root._isReady && DockConfig.enabled && screenScope._screenEnabled
                                 && screenScope.visibleItems.length > 0 && dockWin.visible && !surfaceRoot._exiting
 
                         PanelWindow {
@@ -1983,20 +2154,24 @@ Scope {
                             implicitWidth:  surfaceRoot.isHorizontal ? (screenScope.modelData ? screenScope.modelData.width : 1920) : screenScope._thick
                             implicitHeight: surfaceRoot.isHorizontal ? screenScope._thick : (screenScope.modelData ? screenScope.modelData.height : 1080)
 
-                            WlrLayershell.margins.bottom: surfaceRoot.myPosition === "bottom" ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
-                            WlrLayershell.margins.top:    surfaceRoot.myPosition === "top"    ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
-                            WlrLayershell.margins.left:   surfaceRoot.myPosition === "left"   ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
-                            WlrLayershell.margins.right:  surfaceRoot.myPosition === "right"  ? Math.round(DockConfig.effectiveEdgeGap + surfaceRoot._effectiveSlide) : 0
+                            WlrLayershell.margins.bottom: surfaceRoot.myPosition === "bottom" ? Math.round(screenScope._effEdgeGap + surfaceRoot._effectiveSlide) : 0
+                            WlrLayershell.margins.top:    surfaceRoot.myPosition === "top"    ? Math.round(screenScope._effEdgeGap + surfaceRoot._effectiveSlide) : 0
+                            WlrLayershell.margins.left:   surfaceRoot.myPosition === "left"   ? Math.round(screenScope._effEdgeGap + surfaceRoot._effectiveSlide) : 0
+                            WlrLayershell.margins.right:  surfaceRoot.myPosition === "right"  ? Math.round(screenScope._effEdgeGap + surfaceRoot._effectiveSlide) : 0
 
                             Item {
                                 id: overlayCard
-                                anchors.horizontalCenter: surfaceRoot.isHorizontal ? parent.horizontalCenter : undefined
-                                anchors.verticalCenter:   !surfaceRoot.isHorizontal ? parent.verticalCenter : undefined
-                                anchors.verticalCenterOffset: !surfaceRoot.isHorizontal ? screenScope._verticalCenterOffset : 0
-                                anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : undefined
-                                anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
-                                anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
-                                anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
+                                anchors.horizontalCenter: (surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? parent.horizontalCenter : undefined
+                                anchors.verticalCenter:   (!surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? parent.verticalCenter : undefined
+                                anchors.verticalCenterOffset: (!surfaceRoot.isHorizontal && screenScope._effAlignment === "center") ? screenScope._verticalCenterOffset : 0
+                                anchors.bottom: surfaceRoot.myPosition === "bottom" ? parent.bottom : ((!surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? parent.bottom : undefined)
+                                anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : ((!surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? parent.top : undefined)
+                                anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : ((surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? parent.left : undefined)
+                                anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : ((surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? parent.right : undefined)
+                                anchors.leftMargin:   (surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? screenScope._effEdgeGap : 0
+                                anchors.rightMargin:  (surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? screenScope._effEdgeGap : 0
+                                anchors.topMargin:    (!surfaceRoot.isHorizontal && screenScope._effAlignment === "start") ? (screenScope._topBarClearance + screenScope._effEdgeGap) : 0
+                                anchors.bottomMargin: (!surfaceRoot.isHorizontal && screenScope._effAlignment === "end") ? (screenScope._bottomBarClearance + screenScope._effEdgeGap) : 0
 
                                 width:  surfaceRoot.isHorizontal ? card.width : screenScope._thick
                                 height: surfaceRoot.isHorizontal ? screenScope._thick : card.height

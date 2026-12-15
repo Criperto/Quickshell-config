@@ -677,7 +677,7 @@ Scope {
             readonly property int menuRowCount: 2
                 + (root.actions.length > 0 ? 1 + root.actions.length : 0)
                 + (root.showWindows ? 1 + root.windowTitles.length : 0)
-                + (root.showForceClose ? 1 : 0)
+                + (root.showForceClose ? 2 : 0)
 
             readonly property real targetWidth_menu: 220
             readonly property real targetHeight_menu: menuRowCount * 32 + 32
@@ -1039,6 +1039,12 @@ Scope {
                                         width: 18
                                         height: 18
                                         radius: 4
+                                        opacity: (tileHov.hovered || closeHov.hovered) ? 1.0 : 0.0
+                                        visible: opacity > 0
+                                        Behavior on opacity {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            NumberAnimation { duration: 100 }
+                                        }
                                         color: closeHov.hovered
                                             ? Theme.danger
                                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
@@ -1225,6 +1231,47 @@ Scope {
                             var id = root.currentItem.appId
                             if (DockConfig.isPinned(id)) DockConfig.unpin(id)
                             else                         DockConfig.pin(id)
+                            root.close()
+                        }
+                    }
+                }
+
+                // Mover al workspace actual
+                Rectangle {
+                    visible: Boolean(root.currentItem && root.currentItem.toplevels && root.currentItem.toplevels.length > 0)
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 32
+                    radius: 8
+                    color: moveWsHov.hovered
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                        : "transparent"
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 100 }
+                    }
+                    HoverHandler { id: moveWsHov }
+                    MenuMarqueeText {
+                        anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
+                        text: I18n.t("launcher.dock.move_to_current_ws", "Mover al workspace actual")
+                        color: Theme.text
+                        isHovered: moveWsHov.hovered
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (!root.currentItem || !root.currentItem.toplevels) { root.close(); return }
+                            var ws = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id !== undefined)
+                                ? Hyprland.focusedWorkspace.id
+                                : -1
+                            if (ws <= 0) { root.close(); return }
+                            var tls = root.currentItem.toplevels
+                            for (var i = 0; i < tls.length; i++) {
+                                var addr = (tls[i] && tls[i].address) ? String(tls[i].address).trim() : ""
+                                if (!addr) continue
+                                if (!addr.startsWith("0x") && !addr.startsWith("0X")) addr = "0x" + addr
+                                Hyprland.dispatch("hl.dsp.window.move({workspace=" + ws + ",window=\"address:" + addr + "\"})")
+                            }
                             root.close()
                         }
                     }
