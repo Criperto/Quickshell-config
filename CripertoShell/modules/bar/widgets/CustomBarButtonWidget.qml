@@ -98,9 +98,6 @@ Rectangle {
         ? root._statusText
         : ((btn && btn.label) ? String(btn.label) : "")
 
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
-
     visible: btn !== null && buttonId !== ""
     implicitWidth: isVertical ? BarStyleConfig.barHeight : (contentRow.implicitWidth + 12)
     implicitHeight: isVertical ? (contentRow.implicitHeight + 8) : Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))

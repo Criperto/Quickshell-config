@@ -91,7 +91,7 @@ Singleton {
         { key: "barHeight", type: "int", min: 18, max: 56, default: 30,
           label: I18n.t("bar.bar_height"),
           comment: I18n.t("bar.bar_height_comment") },
-        { key: "widgetSpacing", type: "int", min: 0, max: 20, default: 4, suffix: " px",
+        { key: "widgetSpacing", type: "int", min: 0, max: 20, default: 3, suffix: " px",
           label: I18n.t("bar.widget_spacing.title", "Espacio entre widgets"),
           comment: I18n.t("bar.widget_spacing.comment", "Separación horizontal o vertical entre widgets de la barra") },
         { key: "barSidePadding", type: "int", min: 0, max: 32, default: 14, suffix: " px",
@@ -152,7 +152,7 @@ Singleton {
     property bool islandUseBarOpacity: true
     property real islandOpacity: 0.65
     readonly property real effectiveIslandOpacity: GamemodeService.gamemodeActive ? 1.0 : (islandUseBarOpacity ? effectiveBgOpacity : islandOpacity)
-    property int widgetSpacing: 4
+    property int widgetSpacing: 3
     property int barSidePadding: 14
     property bool borderEnabled: false
     property int borderWidth: 1

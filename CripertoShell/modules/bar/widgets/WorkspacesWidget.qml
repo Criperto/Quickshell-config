@@ -13,6 +13,7 @@ Item {
 
     property var widgetConfig: ({})
     property bool isVertical: false
+    property bool inBar: false
     property bool enableOsdMorph: BarStyleConfig.osdMode === "workspaces_morph"
 
     property ShellScreen screenScopeData: null
@@ -61,16 +62,18 @@ Item {
         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
     }
 
-    anchors.centerIn: parent
-    anchors.verticalCenterOffset: (!isVertical && BarStyleConfig.effectiveBarStyle === "bar-curved" && mainBarRef)
+    anchors.centerIn: (!inBar && parent) ? parent : undefined
+    anchors.verticalCenterOffset: (!inBar && !isVertical && BarStyleConfig.effectiveBarStyle === "bar-curved" && mainBarRef)
         ? (BarStyleConfig.barPosition === "bottom" ? (mainBarRef.barCurveR / 2) : -(mainBarRef.barCurveR / 2))
         : 0
-    anchors.horizontalCenterOffset: (isVertical && BarStyleConfig.effectiveBarStyle === "bar-curved" && mainBarRef)
+    anchors.horizontalCenterOffset: (!inBar && isVertical && BarStyleConfig.effectiveBarStyle === "bar-curved" && mainBarRef)
         ? (BarStyleConfig.barPosition === "right" ? (mainBarRef.barCurveR / 2) : -(mainBarRef.barCurveR / 2))
         : 0
 
     implicitWidth: workspacesRoot.width
     implicitHeight: workspacesRoot.height
+    width: workspacesRoot.width
+    height: workspacesRoot.height
 
     Item {
         id: workspacesRoot

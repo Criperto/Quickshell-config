@@ -111,37 +111,56 @@ Scope {
             // Dos slots alternos: durante cambio de posición ambos coexisten — viejo sale
             // hacia su borde, nuevo entra desde el suyo, simultáneamente. Evita
             // anchor-swap en surface activo (corrompe input region en Hyprland).
+            property bool _ready: false
+            property string _settledPos: ""
             property bool _hadPositionChange: false
             property bool _aActive: true
             property bool _bActive: false
+            property string _activeSlot: "a"
 
-            on_EffPosChanged: {
-                if (!_screenEnabled) return
-                var activeA = barLoaderA.item && barLoaderA.item._myPosition === screenScope._effPos
-                var activeB = barLoaderB.item && barLoaderB.item._myPosition === screenScope._effPos
-                if (activeA || activeB) return
+            function _triggerPositionTransition(nextPos) {
+                if (!_ready || !_screenEnabled) return
+                if (!nextPos || nextPos === _settledPos) return
+                _settledPos = nextPos
+                _hadPositionChange = true
 
-                screenScope._hadPositionChange = true
-                if (screenScope._aActive && !screenScope._bActive)       screenScope._bActive = true
-                else if (!screenScope._aActive && screenScope._bActive)  screenScope._aActive = true
-                else if (!screenScope._aActive && !screenScope._bActive) screenScope._aActive = true
+                var outgoingSlot = _activeSlot
+                var incomingSlot = (outgoingSlot === "a") ? "b" : "a"
+                _activeSlot = incomingSlot
+
+                if (incomingSlot === "b") {
+                    _bActive = false
+                    _bActive = true
+                } else {
+                    _aActive = false
+                    _aActive = true
+                }
 
                 Qt.callLater(() => {
-                    if (barLoaderA.item && barLoaderA.item._myPosition !== screenScope._effPos)
-                        barLoaderA.item.startExitAnimation()
-                    if (barLoaderB.item && barLoaderB.item._myPosition !== screenScope._effPos)
-                        barLoaderB.item.startExitAnimation()
+                    var outLoader = (outgoingSlot === "a") ? barLoaderA : barLoaderB
+                    if (outLoader.item && !outLoader.item._exiting) {
+                        outLoader.item.startExitAnimation()
+                    } else {
+                        if (outgoingSlot === "a") screenScope._aActive = false
+                        else screenScope._bActive = false
+                    }
                 })
             }
+
+            on_EffPosChanged: _triggerPositionTransition(screenScope._effPos)
 
             on_ScreenEnabledChanged: {
                 if (!_screenEnabled) {
                     autoHideTimer.stop()
                     _hovered = false
+                    _aActive = false
+                    _bActive = false
                     if (_screenName) {
                         BarStyleConfig.setScreenBarVisibility(_screenName, false)
                     }
                 } else {
+                    _settledPos = screenScope._effPos
+                    _activeSlot = "a"
                     _aActive = true
                     _bActive = false
                     if (_screenName) {
@@ -174,6 +193,12 @@ Scope {
             }
 
             Component.onCompleted: {
+                _settledPos = screenScope._effPos
+                _ready = true
+                if (!_screenEnabled) {
+                    _aActive = false
+                    _bActive = false
+                }
                 if (screenScope._screenName) {
                     BarStyleConfig.setScreenBarVisibility(screenScope._screenName, _isBarVisibleToUser)
                 }
@@ -401,9 +426,9 @@ Scope {
 
                     mask: Region {
                         item: (!mainBar._isSplitInputMask && mainBar._barInputVisible) ? barInputRegion : null
-                        Region { item: (mainBar._isSplitInputMask && mainBar._barInputVisible && leftZoneBox.visible) ? leftZoneBox : null }
-                        Region { item: (mainBar._isSplitInputMask && mainBar._barInputVisible && centerZoneBox.visible) ? centerZoneBox : null }
-                        Region { item: (mainBar._isSplitInputMask && mainBar._barInputVisible && rightZoneBox.visible) ? rightZoneBox : null }
+                        Region { item: (mainBar._isSplitInputMask && mainBar._barInputVisible && (leftZoneBox._hasContent || BarStyleConfig.editMode)) ? leftZoneBox : null }
+                        Region { item: (mainBar._isSplitInputMask && mainBar._barInputVisible && (centerZoneBox._hasContent || BarStyleConfig.editMode)) ? centerZoneBox : null }
+                        Region { item: (mainBar._isSplitInputMask && mainBar._barInputVisible && (rightZoneBox._hasContent || BarStyleConfig.editMode)) ? rightZoneBox : null }
                     }
 
                     Item {
@@ -559,7 +584,9 @@ Scope {
                     }
 
                     readonly property int barSideMargin: mainBar._isFloatingStyle
-                        ? Math.round(BarStyleConfig.effectiveFloatingMargin * 1.5 + Math.max(14, BarStyleConfig.effectiveFloatingRadius + 4))
+                        ? ((screenScope._effStyle === "floating")
+                            ? Math.round(Math.max(14, BarStyleConfig.effectiveFloatingRadius + 4))
+                            : Math.round(BarStyleConfig.effectiveFloatingMargin * 1.5 + Math.max(14, BarStyleConfig.effectiveFloatingRadius + 4)))
                         : BarStyleConfig.barSidePadding
 
                     readonly property color _elevatedBg: Theme.elevatedSurface(Theme.surface, 0.10, -0.06, 1.0)
@@ -746,29 +773,43 @@ Scope {
                             barPosition: mainBar._myPosition
                         }
 
-                        // Área útil de contenido de la barra (descuenta márgenes flotantes o curva)
+                        // Área útil de contenido de la barra (idéntica al diseño original en floating/bar-curved/bar)
                         Item {
                             id: barContentArea
+                            readonly property bool _isPureFloating: screenScope._effStyle === "floating"
+                            readonly property int _fm: BarStyleConfig.effectiveFloatingMargin
                             x: {
                                 if (screenScope._effStyle === "bar-curved" && mainBar._myPosition === "right")
                                     return mainBar.barCurveR
-                                if (mainBar._isFloatingStyle)
-                                    return mainBar.isHorizontal ? (BarStyleConfig.effectiveFloatingMargin * 1.5) : BarStyleConfig.effectiveFloatingMargin
+                                if (mainBar._isFloatingStyle) {
+                                    if (mainBar.isHorizontal) return _fm * 1.5
+                                    return mainBar._myPosition === "right" ? 0 : _fm
+                                }
                                 return 0
                             }
                             y: {
                                 if (screenScope._effStyle === "bar-curved" && mainBar._myPosition === "bottom")
                                     return mainBar.barCurveR
-                                if (mainBar._isFloatingStyle)
-                                    return mainBar.isHorizontal ? BarStyleConfig.effectiveFloatingMargin : (BarStyleConfig.effectiveFloatingMargin * 1.5)
+                                if (mainBar._isFloatingStyle) {
+                                    if (!mainBar.isHorizontal) return _fm * 1.5
+                                    return mainBar._myPosition === "bottom" ? 0 : _fm
+                                }
                                 return 0
                             }
-                            width: mainBar.isHorizontal
-                                ? Math.max(0, barRenderContainer.width - (mainBar._isFloatingStyle ? BarStyleConfig.effectiveFloatingMargin * 3 : 0))
-                                : screenScope._effHeight
-                            height: mainBar.isHorizontal
-                                ? screenScope._effHeight
-                                : Math.max(0, barRenderContainer.height - (mainBar._isFloatingStyle ? BarStyleConfig.effectiveFloatingMargin * 3 : 0))
+                            width: {
+                                if (mainBar.isHorizontal) {
+                                    return Math.max(0, barRenderContainer.width - (mainBar._isFloatingStyle ? _fm * 3 : 0))
+                                }
+                                if (_isPureFloating) return screenScope._effHeight + _fm
+                                return screenScope._effHeight
+                            }
+                            height: {
+                                if (!mainBar.isHorizontal) {
+                                    return Math.max(0, barRenderContainer.height - (mainBar._isFloatingStyle ? _fm * 3 : 0))
+                                }
+                                if (_isPureFloating) return screenScope._effHeight + _fm
+                                return screenScope._effHeight
+                            }
 
                             // 3. ESTILO "floating" (tarjeta flotante + borde sólido/gradiente + specularHighlight)
                             Rectangle {
@@ -811,8 +852,10 @@ Scope {
                                 readonly property bool _isDynIsland: screenScope._effStyle === "dynamic-island"
                                 readonly property bool _hasContent: leftGrid.implicitWidth > 0 && leftGrid.implicitHeight > 0
                                 readonly property int _pad: (_isIslands || _isDynIsland) ? Math.max(8, Math.round(BarStyleConfig.barSidePadding * 0.7)) : 0
+                                readonly property bool _showCapsule: (_isIslands || _isDynIsland) && (_hasContent || BarStyleConfig.editMode)
 
-                                visible: _hasContent || BarStyleConfig.editMode
+                                // Nunca ocultar la zona completa en modos continuos ni antes del layout inicial (evita deadlock de Grid)
+                                visible: true
 
                                 anchors.left: mainBar.isHorizontal ? parent.left : undefined
                                 anchors.leftMargin: mainBar.isHorizontal ? ((_isIslands || _isDynIsland) ? 0 : mainBar.barSideMargin) : 0
@@ -833,11 +876,13 @@ Scope {
                                     ? BarStyleConfig.effectiveFloatingRadius
                                     : (_isDynIsland ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveFloatingRadius > 0 ? BarStyleConfig.effectiveFloatingRadius : 999) : 0)
 
-                                color: _isIslands
-                                    ? mainBar.computedIslandBgColor
-                                    : (_isDynIsland ? Theme.tint(mainBar._elevatedBg, BarStyleConfig.effectiveIslandOpacity * 0.65) : "transparent")
+                                color: !_showCapsule
+                                    ? "transparent"
+                                    : (_isIslands
+                                        ? mainBar.computedIslandBgColor
+                                        : Theme.tint(mainBar._elevatedBg, BarStyleConfig.effectiveIslandOpacity * 0.65))
 
-                                border.width: (_isIslands && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
+                                border.width: (_isIslands && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
                                 border.color: mainBar._borderColor1
 
                                 Behavior on color {
@@ -847,7 +892,7 @@ Scope {
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: leftZoneBox.visible && leftZoneBox._isIslands && (mainBar._barBorderIsGradient || mainBar._showSpecular)
+                                    active: leftZoneBox._showCapsule && leftZoneBox._isIslands && (mainBar._barBorderIsGradient || mainBar._showSpecular)
                                     sourceComponent: capsuleBorderDecorComponent
                                     onLoaded: {
                                         if (!item) return
@@ -865,12 +910,15 @@ Scope {
                                 Grid {
                                     id: leftGrid
                                     anchors.centerIn: parent
-                                    columns: mainBar.isHorizontal ? 32 : 1
-                                    rows: mainBar.isHorizontal ? 1 : 32
-                                    spacing: BarStyleConfig.widgetSpacing
+                                    columns: mainBar.isHorizontal ? Math.max(1, leftRep.count) : 1
+                                    rows: mainBar.isHorizontal ? 1 : Math.max(1, leftRep.count)
+                                    spacing: 0
                                     flow: mainBar.isHorizontal ? Grid.LeftToRight : Grid.TopToBottom
+                                    verticalItemAlignment: Grid.AlignVCenter
+                                    horizontalItemAlignment: Grid.AlignHCenter
 
                                     Repeater {
+                                        id: leftRep
                                         model: screenScope._screenLayout ? (screenScope._screenLayout.left || []) : []
                                         delegate: BarWidgetSlot {
                                             required property var modelData
@@ -897,8 +945,9 @@ Scope {
                                 readonly property int _pad: _isDynIsland
                                     ? Math.max(10, Math.round(BarStyleConfig.barSidePadding * 0.85))
                                     : (_isIslands ? Math.max(8, Math.round(BarStyleConfig.barSidePadding * 0.7)) : 0)
+                                readonly property bool _showCapsule: (_isIslands || _isDynIsland) && (_hasContent || BarStyleConfig.editMode)
 
-                                visible: _hasContent || BarStyleConfig.editMode
+                                visible: true
                                 anchors.centerIn: parent
 
                                 width: mainBar.isHorizontal
@@ -912,11 +961,13 @@ Scope {
                                     ? BarStyleConfig.effectiveFloatingRadius
                                     : (_isDynIsland ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveFloatingRadius > 0 ? BarStyleConfig.effectiveFloatingRadius : 999) : 0)
 
-                                color: _isIslands
-                                    ? mainBar.computedIslandBgColor
-                                    : (_isDynIsland ? Theme.tint(mainBar._elevatedBg, Math.max(0.82, BarStyleConfig.effectiveIslandOpacity)) : "transparent")
+                                color: !_showCapsule
+                                    ? "transparent"
+                                    : (_isIslands
+                                        ? mainBar.computedIslandBgColor
+                                        : Theme.tint(mainBar._elevatedBg, Math.max(0.82, BarStyleConfig.effectiveIslandOpacity)))
 
-                                border.width: ((_isIslands || _isDynIsland) && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
+                                border.width: ((_isIslands || _isDynIsland) && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
                                 border.color: mainBar._borderColor1
 
                                 Behavior on color {
@@ -926,7 +977,7 @@ Scope {
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: centerZoneBox.visible && (centerZoneBox._isIslands || centerZoneBox._isDynIsland) && (mainBar._barBorderIsGradient || mainBar._showSpecular)
+                                    active: centerZoneBox._showCapsule && (mainBar._barBorderIsGradient || mainBar._showSpecular)
                                     sourceComponent: capsuleBorderDecorComponent
                                     onLoaded: {
                                         if (!item) return
@@ -944,12 +995,15 @@ Scope {
                                 Grid {
                                     id: centerGrid
                                     anchors.centerIn: parent
-                                    columns: mainBar.isHorizontal ? 32 : 1
-                                    rows: mainBar.isHorizontal ? 1 : 32
-                                    spacing: BarStyleConfig.widgetSpacing
+                                    columns: mainBar.isHorizontal ? Math.max(1, centerRep.count + 1) : 1
+                                    rows: mainBar.isHorizontal ? 1 : Math.max(1, centerRep.count + 1)
+                                    spacing: 0
                                     flow: mainBar.isHorizontal ? Grid.LeftToRight : Grid.TopToBottom
+                                    verticalItemAlignment: Grid.AlignVCenter
+                                    horizontalItemAlignment: Grid.AlignHCenter
 
                                     Repeater {
+                                        id: centerRep
                                         model: screenScope._screenLayout ? (screenScope._screenLayout.center || []) : []
                                         delegate: BarWidgetSlot {
                                             required property var modelData
@@ -980,8 +1034,9 @@ Scope {
                                 readonly property bool _isDynIsland: screenScope._effStyle === "dynamic-island"
                                 readonly property bool _hasContent: rightGrid.implicitWidth > 0 && rightGrid.implicitHeight > 0
                                 readonly property int _pad: (_isIslands || _isDynIsland) ? Math.max(8, Math.round(BarStyleConfig.barSidePadding * 0.7)) : 0
+                                readonly property bool _showCapsule: (_isIslands || _isDynIsland) && (_hasContent || BarStyleConfig.editMode)
 
-                                visible: _hasContent || BarStyleConfig.editMode
+                                visible: true
 
                                 anchors.right: mainBar.isHorizontal ? parent.right : undefined
                                 anchors.rightMargin: mainBar.isHorizontal ? ((_isIslands || _isDynIsland) ? 0 : mainBar.barSideMargin) : 0
@@ -1002,11 +1057,13 @@ Scope {
                                     ? BarStyleConfig.effectiveFloatingRadius
                                     : (_isDynIsland ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveFloatingRadius > 0 ? BarStyleConfig.effectiveFloatingRadius : 999) : 0)
 
-                                color: _isIslands
-                                    ? mainBar.computedIslandBgColor
-                                    : (_isDynIsland ? Theme.tint(mainBar._elevatedBg, BarStyleConfig.effectiveIslandOpacity * 0.65) : "transparent")
+                                color: !_showCapsule
+                                    ? "transparent"
+                                    : (_isIslands
+                                        ? mainBar.computedIslandBgColor
+                                        : Theme.tint(mainBar._elevatedBg, BarStyleConfig.effectiveIslandOpacity * 0.65))
 
-                                border.width: (_isIslands && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
+                                border.width: (_isIslands && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
                                 border.color: mainBar._borderColor1
 
                                 Behavior on color {
@@ -1016,7 +1073,7 @@ Scope {
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: rightZoneBox.visible && rightZoneBox._isIslands && (mainBar._barBorderIsGradient || mainBar._showSpecular)
+                                    active: rightZoneBox._showCapsule && rightZoneBox._isIslands && (mainBar._barBorderIsGradient || mainBar._showSpecular)
                                     sourceComponent: capsuleBorderDecorComponent
                                     onLoaded: {
                                         if (!item) return
@@ -1034,12 +1091,15 @@ Scope {
                                 Grid {
                                     id: rightGrid
                                     anchors.centerIn: parent
-                                    columns: mainBar.isHorizontal ? 32 : 1
-                                    rows: mainBar.isHorizontal ? 1 : 32
-                                    spacing: BarStyleConfig.widgetSpacing
+                                    columns: mainBar.isHorizontal ? Math.max(1, rightRep.count) : 1
+                                    rows: mainBar.isHorizontal ? 1 : Math.max(1, rightRep.count)
+                                    spacing: 0
                                     flow: mainBar.isHorizontal ? Grid.LeftToRight : Grid.TopToBottom
+                                    verticalItemAlignment: Grid.AlignVCenter
+                                    horizontalItemAlignment: Grid.AlignHCenter
 
                                     Repeater {
+                                        id: rightRep
                                         model: screenScope._screenLayout ? (screenScope._screenLayout.right || []) : []
                                         delegate: BarWidgetSlot {
                                             required property var modelData

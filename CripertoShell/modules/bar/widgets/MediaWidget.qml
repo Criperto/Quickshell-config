@@ -10,15 +10,15 @@ Item {
 
     property var widgetConfig: ({})
     property bool isVertical: false
-    required property ShellScreen screenScopeData
-    required property var mediaRef
+    property bool inBar: false
+    property ShellScreen screenScopeData: null
+    property var mediaRef: null
 
     readonly property int cfgPillWidth: (widgetConfig && widgetConfig.pillWidth !== undefined) ? Number(widgetConfig.pillWidth) : 150
     readonly property bool showCover: !widgetConfig || widgetConfig.showCover !== false
     readonly property bool showArtist: !widgetConfig || widgetConfig.showArtist !== false
-
-    anchors.verticalCenter: !isVertical && parent ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: isVertical && parent ? parent.horizontalCenter : undefined
+    readonly property var activePlayer: (mediaRef && mediaRef.player) ? mediaRef.player : null
+    readonly property bool activeHasCover: Boolean(mediaRef && mediaRef.hasCover)
 
     readonly property int pillTargetWidth: isVertical
         ? Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))
@@ -32,9 +32,11 @@ Item {
         }
     }
 
-    width:  mediaRef.player !== null ? pillTargetWidth : 0
-    height: isVertical ? (mediaRef.player !== null ? pillTargetWidth : 0) : BarStyleConfig.barHeight
-    clip:   false
+    implicitWidth: activePlayer !== null ? pillTargetWidth : 0
+    implicitHeight: isVertical ? (activePlayer !== null ? pillTargetWidth : 0) : BarStyleConfig.barHeight
+    width: implicitWidth
+    height: implicitHeight
+    clip: false
 
     Behavior on width {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -54,13 +56,13 @@ Item {
         Image {
             id: pillCoverImg
             anchors.fill:  parent
-            source:        (root.showCover && mediaRef.hasCover) ? (mediaRef.player.trackArtUrl || "") : ""
+            source:        (root.showCover && root.activeHasCover && root.activePlayer) ? (root.activePlayer.trackArtUrl || "") : ""
             fillMode:      Image.PreserveAspectCrop
             smooth:        true
             asynchronous:  true
             cache:         false
             sourceSize:    Qt.size(200, 200)
-            visible:       root.showCover && mediaRef.hasCover
+            visible:       root.showCover && root.activeHasCover
         }
 
         Rectangle {
@@ -71,7 +73,7 @@ Item {
                                 Math.min(1.0, Theme.surface.hsvValue + 0.2),
                                 1.0
                             )
-            visible:      !root.showCover || !mediaRef.hasCover
+            visible:      !root.showCover || !root.activeHasCover
         }
 
         Image {
@@ -80,7 +82,7 @@ Item {
             height: width
             source: Theme.iconsPath + "library-music.svg"
             sourceSize: Qt.size(width, height)
-            visible: root.isVertical && (!root.showCover || !mediaRef.hasCover)
+            visible: root.isVertical && (!root.showCover || !root.activeHasCover)
             layer.enabled: visible
             layer.effect: MultiEffect {
                 colorization: 1.0
@@ -90,7 +92,7 @@ Item {
 
         MediaCoverBackdrop {
             anchors.fill: parent
-            visible: root.showCover && mediaRef.hasCover
+            visible: root.showCover && root.activeHasCover
             showDim: true
             animateDim: true
         }
@@ -118,10 +120,11 @@ Item {
             }
             height: implicitHeight
             text: {
-                var t = mediaRef.player ? (mediaRef.player.trackTitle  || "") : ""
-                var a = (root.showArtist && mediaRef.player) ? (mediaRef.player.trackArtist || "") : ""
+                var p = root.activePlayer
+                var t = p ? (p.trackTitle || "") : ""
+                var a = (root.showArtist && p) ? (p.trackArtist || "") : ""
                 if (t && a) return t + ": " + a
-                return t || a || (mediaRef.player ? (mediaRef.player.identity || "") : "")
+                return t || a || (p ? (p.identity || "") : "")
             }
             color: Theme.text
             fontFamily: Theme.fontFamilyRounded

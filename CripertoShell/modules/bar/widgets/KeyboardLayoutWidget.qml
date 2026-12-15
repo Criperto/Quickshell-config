@@ -44,9 +44,6 @@ Rectangle {
 
     readonly property string layoutCode: formatLayoutCode(HyprlandEvents.currentKbLayout)
 
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
-
     implicitWidth: isVertical ? Math.max(BarStyleConfig.barHeight, layoutGrid.implicitWidth + 6) : (layoutGrid.implicitWidth + 12)
     implicitHeight: isVertical ? (layoutGrid.implicitHeight + 8) : Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))
     width: implicitWidth

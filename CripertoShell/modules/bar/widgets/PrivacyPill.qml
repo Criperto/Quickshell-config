@@ -18,8 +18,6 @@ ClippingRectangle {
     readonly property color fgColor: Theme.textOn(pillColor)
 
     visible: PrivacyState.iconCount > 0 || (isVertical ? height > 0 : width > 0)
-    anchors.verticalCenter: !isVertical && parent ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: isVertical && parent ? parent.horizontalCenter : undefined
     height: isVertical ? (PrivacyState.iconCount > 0 ? Math.ceil(pillSize * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0) : pillSize
     radius: pillSize / 2
 

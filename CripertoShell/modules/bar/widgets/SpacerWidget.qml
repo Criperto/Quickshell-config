@@ -16,9 +16,6 @@ Item {
     readonly property string style: (widgetConfig && widgetConfig.style) ? String(widgetConfig.style) : "space"
     readonly property int spacerSize: Math.max(4, parseInt((widgetConfig && widgetConfig.size !== undefined) ? widgetConfig.size : 10, 10) || 10)
 
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
-
     implicitWidth: isVertical ? BarStyleConfig.barHeight : spacerSize
     implicitHeight: isVertical ? spacerSize : BarStyleConfig.barHeight
     width: implicitWidth

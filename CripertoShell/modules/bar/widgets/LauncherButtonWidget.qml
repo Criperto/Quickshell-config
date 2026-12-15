@@ -19,11 +19,8 @@ Rectangle {
     readonly property string _action: (widgetConfig && widgetConfig.action) ? String(widgetConfig.action) : "general-menu"
     readonly property string _customCmd: (widgetConfig && widgetConfig.customCommand) ? String(widgetConfig.customCommand).trim() : ""
 
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
-
-    width: _barH
-    height: _barH
+    width: isVertical ? _barH : Math.round(_barH * (20.0 / 30.0))
+    height: isVertical ? Math.round(_barH * (20.0 / 30.0)) : _barH
     radius: Theme.radiusSm
     color: mouseArea.containsMouse ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent"
 
@@ -35,7 +32,7 @@ Rectangle {
     Image {
         id: iconImg
         anchors.centerIn: parent
-        width: Math.max(12, Math.round(root._barH * (18.0 / 30.0)))
+        width: Math.max(10, Math.round(root._barH * (15.0 / 30.0)))
         height: width
         source: {
             var ic = root._iconName || "apps.svg"

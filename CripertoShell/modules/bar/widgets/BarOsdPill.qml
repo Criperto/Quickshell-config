@@ -38,13 +38,12 @@ Item {
         ? Math.max(130, Math.round(160 * (BarStyleConfig.barHeight / 30.0)))
         : Math.min(280, Math.max(96, Math.ceil(textRow.implicitWidth + 24)))
 
-    width: shouldShow ? targetWidth : 0
-    height: BarStyleConfig.barHeight
+    implicitWidth: shouldShow ? targetWidth : 0
+    implicitHeight: BarStyleConfig.barHeight
+    width: implicitWidth
+    height: implicitHeight
     opacity: shouldShow ? 1.0 : 0.0
     visible: opacity > 0.005 || width > 1
-
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
 
     Behavior on width {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive

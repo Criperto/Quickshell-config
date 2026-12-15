@@ -59,9 +59,6 @@ Item {
 
     readonly property int iconSz: Math.max(12, Math.round(BarStyleConfig.barHeight * (18.0 / 30.0)))
 
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
-
     visible: activeToplevel !== null || fallbackText !== ""
     implicitWidth: contentRow.implicitWidth + 8
     implicitHeight: isVertical ? contentRow.implicitHeight + 6 : BarStyleConfig.barHeight

@@ -14,9 +14,6 @@ Rectangle {
     property var mediaRef: null
     property bool barVisibleToUser: true
 
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
-
     width: isVertical ? BarStyleConfig.barHeight : Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
     height: isVertical ? Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)) : BarStyleConfig.barHeight
     radius: Theme.radiusSm

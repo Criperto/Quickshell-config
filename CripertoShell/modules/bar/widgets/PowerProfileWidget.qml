@@ -25,9 +25,6 @@ Rectangle {
     }
     readonly property int iconSz: Math.max(12, Math.round(BarStyleConfig.barHeight * (16.0 / 30.0)))
 
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
-
     visible: CpuPowerService.available
     implicitWidth: isVertical ? BarStyleConfig.barHeight : (contentRow.implicitWidth + 10)
     implicitHeight: isVertical ? (contentRow.implicitHeight + 8) : Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))

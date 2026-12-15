@@ -28,8 +28,6 @@ Text {
         return showDate ? (dateFormat + " · " + tFmt) : tFmt
     }
 
-    anchors.verticalCenter: !isVertical && parent ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: isVertical && parent ? parent.horizontalCenter : undefined
     leftPadding: isVertical ? 0 : 7
     horizontalAlignment: isVertical ? Text.AlignHCenter : Text.AlignLeft
     text: Qt.formatDateTime(clock.date, timeFormat)

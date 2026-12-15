@@ -15,8 +15,6 @@ ClippingRectangle {
     readonly property color fgColor: Theme.textOn(pillColor)
     readonly property int pillThickness: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
 
-    anchors.verticalCenter: !isVertical && parent ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: isVertical && parent ? parent.horizontalCenter : undefined
     height: isVertical ? targetH : pillThickness
     radius: pillThickness / 2
 

@@ -41,9 +41,6 @@ Rectangle {
         return Math.round(v) + "K"
     }
 
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
-
     visible: showCpu || showRam || showTemp || showNet
     implicitWidth: isVertical ? Math.max(BarStyleConfig.barHeight, statsGrid.implicitWidth + 6) : (statsGrid.implicitWidth + 14)
     implicitHeight: isVertical ? (statsGrid.implicitHeight + 8) : Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))

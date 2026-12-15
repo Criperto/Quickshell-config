@@ -21,20 +21,35 @@ Item {
     readonly property url _compUrl: BarWidgetRegistry.componentUrlFor(widgetType)
     readonly property bool isSelected: BarStyleConfig.editMode && BarStyleConfig.selectedEditWidgetId === root.widgetId
 
-    readonly property real _itemW: widgetLoader.item ? widgetLoader.item.width : 0
-    readonly property real _itemH: widgetLoader.item ? widgetLoader.item.height : 0
+    readonly property real _itemW: widgetLoader.item ? (widgetLoader.item.width > 0 ? widgetLoader.item.width : widgetLoader.item.implicitWidth) : 0
+    readonly property real _itemH: widgetLoader.item ? (widgetLoader.item.height > 0 ? widgetLoader.item.height : widgetLoader.item.implicitHeight) : 0
     readonly property bool _itemVisible: widgetLoader.item ? widgetLoader.item.visible : false
+    readonly property bool _isSlotShown: BarStyleConfig.editMode || (_itemVisible && _itemW > 0 && _itemH > 0)
+    readonly property bool _hasPrevShownSibling: {
+        if (!_isSlotShown || !parent || !parent.children) return false
+        var ch = parent.children
+        for (var i = 0; i < ch.length; i++) {
+            var c = ch[i]
+            if (c === root) return false
+            if (c && ("_isSlotShown" in c) && c._isSlotShown) return true
+        }
+        return false
+    }
+    readonly property int _leadGap: _hasPrevShownSibling ? BarStyleConfig.widgetSpacing : 0
 
-    width: BarStyleConfig.editMode ? Math.max(20, _itemW) : (_itemVisible ? _itemW : 0)
-    height: BarStyleConfig.editMode ? Math.max(20, _itemH) : (_itemVisible ? _itemH : 0)
-    visible: BarStyleConfig.editMode || _itemVisible
-
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
+    readonly property real _contentW: BarStyleConfig.editMode ? Math.max(20, _itemW) : (_isSlotShown ? _itemW : 0)
+    readonly property real _contentH: BarStyleConfig.editMode ? Math.max(20, _itemH) : (_isSlotShown ? _itemH : 0)
+    implicitWidth: _contentW + (!isVertical ? _leadGap : 0)
+    implicitHeight: _contentH + (isVertical ? _leadGap : 0)
+    width: implicitWidth
+    height: implicitHeight
+    // Nunca bindear root.visible a widgetLoader.item.visible: en Qt Quick child.visible hereda false del padre.
+    visible: true
 
     function syncLoadedProps() {
         var it = widgetLoader.item
         if (!it) return
+        if ("inBar" in it && it.inBar !== true) it.inBar = true
         if ("widgetId" in it && it.widgetId !== root.widgetId) it.widgetId = root.widgetId
         if ("widgetConfig" in it) it.widgetConfig = root.widgetConfig
         if ("isVertical" in it && it.isVertical !== root.isVertical) it.isVertical = root.isVertical
@@ -54,7 +69,8 @@ Item {
 
     Loader {
         id: widgetLoader
-        anchors.centerIn: parent
+        x: (!root.isVertical ? root._leadGap : 0) + Math.round((root._contentW - root._itemW) / 2)
+        y: (root.isVertical ? root._leadGap : 0) + Math.round((root._contentH - root._itemH) / 2)
         source: root._compUrl
         asynchronous: false
         onLoaded: root.syncLoadedProps()
@@ -123,7 +139,10 @@ Item {
     // Overlay de modo edición
     Rectangle {
         id: editOverlay
-        anchors.fill: parent
+        x: !root.isVertical ? root._leadGap : 0
+        y: root.isVertical ? root._leadGap : 0
+        width: root._contentW
+        height: root._contentH
         z: 50
         visible: BarStyleConfig.editMode
         radius: 6

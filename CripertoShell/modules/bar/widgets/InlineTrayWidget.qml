@@ -22,9 +22,6 @@ Item {
     readonly property int overflowCount: Math.max(0, totalCount - maxIcons)
     readonly property int iconSz: Math.max(12, Math.round(BarStyleConfig.barHeight * (16.0 / 30.0)))
 
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
-
     visible: totalCount > 0
     implicitWidth: trayGrid.implicitWidth
     implicitHeight: trayGrid.implicitHeight

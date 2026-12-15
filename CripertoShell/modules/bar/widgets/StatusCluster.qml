@@ -19,8 +19,6 @@ Item {
 
     height: isVertical ? statusClusterRow.implicitHeight : BarStyleConfig.barHeight
     width: isVertical ? BarStyleConfig.barHeight : statusClusterRow.implicitWidth
-    anchors.verticalCenter: !isVertical && parent ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: isVertical && parent ? parent.horizontalCenter : undefined
 
     readonly property var _btAdapter: Bluetooth.defaultAdapter
     readonly property bool _btAvailable: BluetoothState.available || (Bluetooth.defaultAdapter != null)

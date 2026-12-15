@@ -1226,6 +1226,12 @@ Scope {
                 var v = _dynLen
                 _targetAnimLen = v
                 _animLen = v
+                _settledPos = screenScope._effPosition
+                _posReady = true
+                if (!_screenEnabled) {
+                    _aActive = false
+                    _bActive = false
+                }
             }
 
             on_DynLenChanged: {
@@ -1579,32 +1585,54 @@ Scope {
             }
 
             // Dual Loaders para Transición Limpia de Posición
+            property bool _posReady: false
+            property string _settledPos: ""
             property bool _hadPositionChange: false
             property bool _aActive: true
             property bool _bActive: false
+            property string _activeSlot: "a"
 
-            on_EffPositionChanged: {
-                screenScope._hadPositionChange = true
-                if (screenScope._aActive && !screenScope._bActive) {
-                    screenScope._bActive = true
-                } else if (!screenScope._aActive && screenScope._bActive) {
-                    screenScope._aActive = true
-                } else if (screenScope._aActive && screenScope._bActive) {
-                    if (dockLoaderA.item && dockLoaderA.item._exiting) {
-                        screenScope._aActive = false
-                        screenScope._aActive = true
-                    } else if (dockLoaderB.item && dockLoaderB.item._exiting) {
-                        screenScope._bActive = false
-                        screenScope._bActive = true
-                    }
+            function _triggerPositionTransition(nextPos) {
+                if (!_posReady || !_screenEnabled) return
+                if (!nextPos || nextPos === _settledPos) return
+                _settledPos = nextPos
+                _hadPositionChange = true
+
+                var outgoingSlot = _activeSlot
+                var incomingSlot = (outgoingSlot === "a") ? "b" : "a"
+                _activeSlot = incomingSlot
+
+                if (incomingSlot === "b") {
+                    _bActive = false
+                    _bActive = true
+                } else {
+                    _aActive = false
+                    _aActive = true
                 }
 
                 Qt.callLater(() => {
-                    if (dockLoaderA.item && dockLoaderA.item.myPosition !== screenScope._effPosition)
-                        dockLoaderA.item.startExitAnimation()
-                    if (dockLoaderB.item && dockLoaderB.item.myPosition !== screenScope._effPosition)
-                        dockLoaderB.item.startExitAnimation()
+                    var outLoader = (outgoingSlot === "a") ? dockLoaderA : dockLoaderB
+                    if (outLoader.item && !outLoader.item._exiting) {
+                        outLoader.item.startExitAnimation()
+                    } else {
+                        if (outgoingSlot === "a") screenScope._aActive = false
+                        else screenScope._bActive = false
+                    }
                 })
+            }
+
+            on_EffPositionChanged: _triggerPositionTransition(screenScope._effPosition)
+
+            on_ScreenEnabledChanged: {
+                if (!_screenEnabled) {
+                    _aActive = false
+                    _bActive = false
+                } else {
+                    _settledPos = screenScope._effPosition
+                    _activeSlot = "a"
+                    _aActive = true
+                    _bActive = false
+                }
             }
 
             // Componente Reutilizable de Superficie de Dock

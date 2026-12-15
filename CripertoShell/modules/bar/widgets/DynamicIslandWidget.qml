@@ -67,11 +67,10 @@ Item {
         return wsLoader.item ? Math.max(44, Math.ceil(wsLoader.item.width + 18)) : 90
     }
 
-    width: islandCapsule.width
-    height: BarStyleConfig.barHeight
-
-    anchors.verticalCenter: (!isVertical && parent) ? parent.verticalCenter : undefined
-    anchors.horizontalCenter: (isVertical && parent) ? parent.horizontalCenter : undefined
+    implicitWidth: islandCapsule.width
+    implicitHeight: BarStyleConfig.barHeight
+    width: implicitWidth
+    height: implicitHeight
 
     SystemClock {
         id: islandClock
