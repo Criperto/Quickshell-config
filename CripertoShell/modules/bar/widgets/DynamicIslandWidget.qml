@@ -123,12 +123,15 @@ Item {
         readonly property bool _hiddenByExpandedPlayer: root.isTargetMonitor
             && root.isBarIslandHost
             && MediaPlayerState.expandedFromDynamicIsland
-            && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)
+            && (MediaPlayerState.isExpanded || (MediaPlayerState.isAnimating && !MediaPlayerState.closingHandoff))
         opacity: _hiddenByExpandedPlayer ? 0.0 : 1.0
 
         Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !islandCapsule._hiddenByExpandedPlayer
-            NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation {
+                duration: islandCapsule._hiddenByExpandedPlayer ? 85 : 140
+                easing.type: Easing.OutCubic
+            }
         }
 
         radius: root.isBarIslandHost
@@ -584,11 +587,21 @@ Item {
     }
 
     function updateTrackedCoords() {
-        if (root.isBarIslandHost && root.activeMode === "media" && islandCapsule.width > 0 && islandCapsule.height > 0) {
+        if (root.isBarIslandHost && islandCapsule.width > 0 && islandCapsule.height > 0) {
+            MediaPlayerState.registerPillSource(islandCapsule, root.screenScopeData, QsWindow.window || root.mainBarRef, true)
             MediaPlayerState.updateTrackedPillCoords(islandCapsule, root.screenScopeData, QsWindow.window || root.mainBarRef, true)
         }
     }
 
+    onIsBarIslandHostChanged: {
+        if (!isBarIslandHost) {
+            MediaPlayerState.unregisterPillSource(islandCapsule, root.screenScopeData, true)
+        } else {
+            Qt.callLater(updateTrackedCoords)
+        }
+    }
+    Component.onCompleted: Qt.callLater(updateTrackedCoords)
+    Component.onDestruction: MediaPlayerState.unregisterPillSource(islandCapsule, root.screenScopeData, true)
     onActiveModeChanged: Qt.callLater(updateTrackedCoords)
     onXChanged: Qt.callLater(updateTrackedCoords)
     onYChanged: Qt.callLater(updateTrackedCoords)

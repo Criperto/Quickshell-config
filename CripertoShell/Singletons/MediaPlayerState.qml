@@ -11,6 +11,7 @@ Singleton {
     property bool isExpanded: false
     property bool isAnimating: false
     property bool isOpening: false
+    property bool closingHandoff: false
 
     // Coordenadas de la píldora EN PANTALLA (ya convertidas).
     // El overlay las usa directamente.
@@ -53,6 +54,65 @@ Singleton {
     }
 
     property bool activePillIsDynamicIsland: false
+    property var _barPillSources: ({})
+    property var _dynIslandSources: ({})
+
+    function _screenKey(scr) {
+        try {
+            return (scr && scr.name) ? scr.name : "__default__"
+        } catch (e) {
+            return "__default__"
+        }
+    }
+
+    function registerPillSource(pillItem, screen, barWindow, fromDynamicIsland) {
+        if (!pillItem) return
+        var key = _screenKey(screen)
+        var entry = {
+            pillItem: pillItem,
+            screen: screen || null,
+            barWindow: barWindow || null,
+            fromDynamicIsland: Boolean(fromDynamicIsland)
+        }
+        if (fromDynamicIsland) {
+            _dynIslandSources[key] = entry
+        } else {
+            _barPillSources[key] = entry
+        }
+    }
+
+    function unregisterPillSource(pillItem, screen, fromDynamicIsland) {
+        if (!pillItem) return
+        var key = _screenKey(screen)
+        var map = fromDynamicIsland ? _dynIslandSources : _barPillSources
+        if (map[key] && map[key].pillItem === pillItem) {
+            delete map[key]
+        }
+        if (activePillItem === pillItem) {
+            activePillItem = null
+        }
+    }
+
+    function _syncFromRegisteredSource(resolvedScreen, preferDyn) {
+        var key = _screenKey(resolvedScreen)
+        var entry = preferDyn
+            ? (_dynIslandSources[key] || _dynIslandSources["__default__"])
+            : (_barPillSources[key] || _barPillSources["__default__"])
+        if (!entry || !entry.pillItem) return false
+        try {
+            if (!entry.pillItem.visible || entry.pillItem.width <= 0 || entry.pillItem.height <= 0) {
+                return false
+            }
+            var ok = _syncPillCoords(entry.pillItem, resolvedScreen || entry.screen, entry.barWindow, false)
+            if (ok) {
+                activePillItem = entry.pillItem
+                activePillIsDynamicIsland = Boolean(entry.fromDynamicIsland)
+            }
+            return ok
+        } catch (e) {
+            return false
+        }
+    }
 
     function _syncPillCoords(pillItem, resolvedScreen, barWindow, onlyIfOnscreen) {
         if (!pillItem) return false
@@ -143,23 +203,33 @@ Singleton {
             activePillIsDynamicIsland = nextDyn
             _syncPillCoords(pillItem, resolvedScreen, barWindow, false)
         } else {
-            if (fromDynamicIsland !== undefined) {
-                nextDyn = Boolean(fromDynamicIsland)
-            } else if (activePillItem) {
+            var scrName = ""
+            try { scrName = (resolvedScreen && resolvedScreen.name) ? resolvedScreen.name : "" } catch (e) {}
+            var scrCfg = scrName ? BarStyleConfig.effectiveConfigForScreen(scrName) : null
+            var effStyle = (scrCfg && scrCfg.barStyle) ? scrCfg.barStyle : BarStyleConfig.effectiveBarStyle
+            var preferDyn = (fromDynamicIsland !== undefined) ? Boolean(fromDynamicIsland) : (effStyle === "dynamic-island")
+            if (_syncFromRegisteredSource(resolvedScreen, preferDyn)) {
                 nextDyn = activePillIsDynamicIsland
-            }
-            if (pillW <= 0) {
-                var sw = (resolvedScreen && resolvedScreen.width > 0) ? resolvedScreen.width : 1920
-                var sh = (resolvedScreen && resolvedScreen.height > 0) ? resolvedScreen.height : 1080
-                pillW = 150
-                pillH = 30
-                pillX = Math.round((sw - pillW) / 2)
-                pillY = BarStyleConfig.barAtBottom ? Math.round(sh - pillH - 12) : 12
-                pillRadius = 15
+            } else {
+                if (fromDynamicIsland !== undefined) {
+                    nextDyn = Boolean(fromDynamicIsland)
+                } else if (activePillItem) {
+                    nextDyn = activePillIsDynamicIsland
+                }
+                if (pillW <= 0) {
+                    var sw = (resolvedScreen && resolvedScreen.width > 0) ? resolvedScreen.width : 1920
+                    var sh = (resolvedScreen && resolvedScreen.height > 0) ? resolvedScreen.height : 1080
+                    pillW = 150
+                    pillH = 30
+                    pillX = Math.round((sw - pillW) / 2)
+                    pillY = BarStyleConfig.barAtBottom ? Math.round(sh - pillH - 12) : 12
+                    pillRadius = 15
+                }
             }
         }
         expandedFromDynamicIsland = nextDyn
         targetScreen = resolvedScreen
+        closingHandoff = false
         isAnimating = true
         isExpanded = true
         openSeq += 1
@@ -177,6 +247,8 @@ Singleton {
 
     function close() {
         if (!isExpanded && !isAnimating) return
+        _syncFromRegisteredSource(targetScreen || resolveFocusedScreen(), expandedFromDynamicIsland)
+        closingHandoff = false
         isAnimating = true
         isExpanded = false
     }

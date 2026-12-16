@@ -61,7 +61,18 @@ Item {
         radius:                 root.isVertical ? Math.min(height / 2, Theme.radiusSm) : (height / 2)
         color:                  "transparent"
 
-        opacity: (root.isTargetMonitor && !MediaPlayerState.expandedFromDynamicIsland && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)) ? 0.0 : 1.0
+        readonly property bool _hiddenByExpandedPlayer: root.isTargetMonitor
+            && !MediaPlayerState.expandedFromDynamicIsland
+            && (MediaPlayerState.isExpanded || (MediaPlayerState.isAnimating && !MediaPlayerState.closingHandoff))
+        opacity: _hiddenByExpandedPlayer ? 0.0 : 1.0
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation {
+                duration: mediaPill._hiddenByExpandedPlayer ? 85 : 140
+                easing.type: Easing.OutCubic
+            }
+        }
 
         Image {
             id: pillCoverImg
@@ -158,6 +169,7 @@ Item {
 
     function updatePillCoords() {
         if (root._suppressedByDynIsland) return
+        MediaPlayerState.registerPillSource(mediaPill, screenScopeData, QsWindow.window || root.mainBarRef, false)
         if (mediaPill && root.width > 0 && root.height > 0 && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
             if (MediaPlayerState.targetScreen !== null && !root.isTargetMonitor) {
                 return
@@ -166,7 +178,15 @@ Item {
         }
     }
 
+    on_SuppressedByDynIslandChanged: {
+        if (_suppressedByDynIsland) {
+            MediaPlayerState.unregisterPillSource(mediaPill, screenScopeData, false)
+        } else {
+            Qt.callLater(updatePillCoords)
+        }
+    }
     Component.onCompleted: Qt.callLater(updatePillCoords)
+    Component.onDestruction: MediaPlayerState.unregisterPillSource(mediaPill, screenScopeData, false)
     onWidthChanged: Qt.callLater(updatePillCoords)
     onHeightChanged: Qt.callLater(updatePillCoords)
     onXChanged: Qt.callLater(updatePillCoords)

@@ -14,11 +14,23 @@ Scope {
     property bool _lingerActive: false
 
     Timer {
-        id: animFinishTimer
-        interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 300 : 20
+        id: closeHandoffTimer
+        interval: 145
         repeat: false
         onTriggered: {
+            if (MediaPlayerState.isExpanded || !MediaPlayerState.isAnimating) return
+            MediaPlayerState.closingHandoff = true
+        }
+    }
+
+    Timer {
+        id: animFinishTimer
+        interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 350 : 20
+        repeat: false
+        onTriggered: {
+            closeHandoffTimer.stop()
             if (!MediaPlayerState.isExpanded) {
+                MediaPlayerState.closingHandoff = false
                 MediaPlayerState.isAnimating = false
                 MediaPlayerState.expandedFromDynamicIsland = false
             }
@@ -40,18 +52,31 @@ Scope {
         target: MediaPlayerState
         function onIsExpandedChanged() {
             if (!MediaPlayerState.isExpanded) {
-                animFinishTimer.restart()
+                if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                    MediaPlayerState.closingHandoff = false
+                    closeHandoffTimer.restart()
+                    animFinishTimer.restart()
+                } else {
+                    closeHandoffTimer.stop()
+                    animFinishTimer.stop()
+                    MediaPlayerState.closingHandoff = false
+                    MediaPlayerState.isAnimating = false
+                    MediaPlayerState.expandedFromDynamicIsland = false
+                }
                 lingerTimer.restart()
             } else {
+                closeHandoffTimer.stop()
                 animFinishTimer.stop()
                 lingerTimer.stop()
                 mediaRoot._lingerActive = true
+                MediaPlayerState.closingHandoff = false
                 MediaPlayerState.isAnimating = true
             }
         }
     }
 
     Component.onDestruction: {
+        closeHandoffTimer.stop()
         animFinishTimer.stop()
         lingerTimer.stop()
     }
@@ -64,8 +89,12 @@ Scope {
             id: win
 
             property bool _morphOpen: false
+            property bool _morphFadeVisible: false
             property bool _openPending: false
             property bool _destroyed: false
+            property int _handledOpenSeq: -1
+            property var _lastSourceScreen: null
+            property bool _lastSourceDyn: false
 
             screen: MediaPlayerState.targetScreen ?? HyprlandEvents.resolveFocusedScreen()
             visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
@@ -149,8 +178,11 @@ Scope {
 
             function triggerOpenFromCurrentPill() {
                 if (!win || win._destroyed) return
+                win._lastSourceScreen = MediaPlayerState.targetScreen
+                win._lastSourceDyn = MediaPlayerState.expandedFromDynamicIsland
                 morphBg._allowMorphAnim = false
                 win._morphOpen = false
+                win._morphFadeVisible = false
                 if (!MediaPlayerState.isExpanded) {
                     win._openPending = false
                     return
@@ -161,15 +193,44 @@ Scope {
                     if (!win || win._destroyed) return
                     win._openPending = false
                     if (!MediaPlayerState.isExpanded) {
-                        morphBg._allowMorphAnim = true
+                        morphBg._allowMorphAnim = Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         win._morphOpen = false
                         return
                     }
                     if (MediaPlayerState.pillW > 0 && win._scrW > 1 && win._scrH > 1) {
                         morphBg._allowMorphAnim = true
                         win._morphOpen = MediaPlayerState.isExpanded
+                        win._morphFadeVisible = MediaPlayerState.isExpanded
                     }
                 })
+            }
+
+            function resumeMorphOpen() {
+                if (!win || win._destroyed) return
+                win._lastSourceScreen = MediaPlayerState.targetScreen
+                win._lastSourceDyn = MediaPlayerState.expandedFromDynamicIsland
+                win._openPending = false
+                morphBg._allowMorphAnim = true
+                win._morphOpen = true
+                win._morphFadeVisible = true
+            }
+
+            function _handleStateExpand() {
+                if (!MediaPlayerState.isExpanded) return
+                if (win._handledOpenSeq === MediaPlayerState.openSeq && (win._morphOpen || win._openPending)) return
+                win._handledOpenSeq = MediaPlayerState.openSeq
+                if (win.hasPlayer) {
+                    win._gPosSnapshot  = win.player.position || 0
+                    win._gTimeSnapshot = Date.now() / 1000.0
+                    win._gBlockUntil   = 0
+                }
+                var sameSurface = (win._lastSourceScreen === MediaPlayerState.targetScreen)
+                    && (win._lastSourceDyn === MediaPlayerState.expandedFromDynamicIsland)
+                if (sameSurface && win._morphFadeVisible && !win._morphOpen && MediaPlayerState.pillW > 0 && win._scrW > 1 && win._scrH > 1) {
+                    win.resumeMorphOpen()
+                } else {
+                    win.triggerOpenFromCurrentPill()
+                }
             }
 
             on_ScrWChanged: {
@@ -193,7 +254,7 @@ Scope {
                     win._gTimeSnapshot = Date.now() / 1000.0
                 }
                 if (MediaPlayerState.isExpanded) {
-                    triggerOpenFromCurrentPill()
+                    _handleStateExpand()
                 }
             }
 
@@ -284,7 +345,7 @@ Scope {
         target: MediaPlayerState
         function onOpenSeqChanged() {
             if (MediaPlayerState.isExpanded) {
-                win.triggerOpenFromCurrentPill()
+                win._handleStateExpand()
             }
         }
         function onPillWChanged() {
@@ -293,20 +354,27 @@ Scope {
                 win.triggerOpenFromCurrentPill()
             }
         }
+        function onIsAnimatingChanged() {
+            if (!MediaPlayerState.isAnimating && !MediaPlayerState.isExpanded) {
+                win._morphFadeVisible = false
+                morphBg._allowMorphAnim = false
+            }
+        }
         function onIsExpandedChanged() {
             if (!MediaPlayerState.isExpanded) {
                 win._openPending = false
-                morphBg._allowMorphAnim = true
-                win._morphOpen = false
+                if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                    morphBg._allowMorphAnim = true
+                    win._morphOpen = false
+                } else {
+                    morphBg._allowMorphAnim = false
+                    win._morphOpen = false
+                    win._morphFadeVisible = false
+                }
                 win._overridePlayer = null
                 win.selectorOpen    = false
             } else {
-                if (win.hasPlayer) {
-                    win._gPosSnapshot  = win.player.position || 0
-                    win._gTimeSnapshot = Date.now() / 1000.0
-                    win._gBlockUntil   = 0
-                }
-                win.triggerOpenFromCurrentPill()
+                win._handleStateExpand()
             }
         }
     }
@@ -427,6 +495,15 @@ Scope {
         visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
         property bool _allowMorphAnim: false
 
+        opacity: (win._morphFadeVisible && !MediaPlayerState.closingHandoff) ? 1.0 : 0.0
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation {
+                duration: (win._morphFadeVisible && !MediaPlayerState.closingHandoff) ? 110 : 165
+                easing.type: Easing.OutCubic
+            }
+        }
+
         x:      win._morphOpen ? win.targetX : MediaPlayerState.pillX
         y:      win._morphOpen ? win.targetY : MediaPlayerState.pillY
         width:  win._morphOpen ? win.targetW : MediaPlayerState.pillW
@@ -437,13 +514,13 @@ Scope {
                 : HyprlandConfig.rounding)
             : MediaPlayerState.pillRadius
 
-        readonly property real currentBgOpacity: (!win.hasCover && !win._morphOpen)
-            ? 1.0
-            : (win.isDynIslandMorph ? Math.max(0.84, BarStyleConfig.effectiveIslandOpacity) : BarStyleConfig.effectiveAppletOpacity)
+        readonly property real currentBgOpacity: win.isDynIslandMorph
+            ? Math.max(0.84, BarStyleConfig.effectiveIslandOpacity)
+            : BarStyleConfig.effectiveAppletOpacity
 
         color: win.isDynIslandMorph
             ? Theme.elevatedSurface(Theme.surface, 0.04, -0.10, currentBgOpacity)
-            : Theme.elevatedSurface(Theme.surface, 0.2, -0.12, currentBgOpacity)
+            : Theme.elevatedSurface(Theme.surface, 0.14, win.hasCover ? -0.10 : 0.06, currentBgOpacity)
 
         border.width: win.isDynIslandMorph ? (BarStyleConfig.borderEnabled ? BarStyleConfig.borderWidth : 1) : 0
         border.color: win.isDynIslandMorph ? Theme.tint(Theme.text, 0.16) : "transparent"
@@ -455,23 +532,23 @@ Scope {
 
         Behavior on x {
             enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 11.5; damping: 0.78; mass: 1.0; epsilon: 0.5 }
+            SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
         }
         Behavior on y {
             enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 11.5; damping: 0.78; mass: 1.0; epsilon: 0.5 }
+            SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
         }
         Behavior on width {
             enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 11.5; damping: 0.78; mass: 1.0; epsilon: 0.5 }
+            SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
         }
         Behavior on height {
             enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 11.5; damping: 0.78; mass: 1.0; epsilon: 0.5 }
+            SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
         }
         Behavior on radius {
             enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 11.5; damping: 0.78; mass: 1.0; epsilon: 0.5 }
+            SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
         }
 
         // Absorbe clicks sobre el card cuando está expandido, o permite reabrir si se clica mientras contrae
@@ -514,43 +591,6 @@ Scope {
             }
         }
 
-        // TEXTO DE PÍLDORA (visible cuando está contraído fuera de Dynamic Island)
-        // Replica el texto de MediaWidget para continuidad visual durante el morph.
-        Item {
-            id: pillTextOverlay
-            anchors {
-                left:           parent.left
-                right:          parent.right
-                verticalCenter: parent.verticalCenter
-                leftMargin:     9
-                rightMargin:    9
-            }
-            height: pillOverlayTextA.implicitHeight
-            clip:   true
-
-            opacity: win.isDynIslandMorph ? 0.0 : (win._morphOpen ? 0.0 : 1.0)
-            visible: opacity > 0.005
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: win._morphOpen ? 100 : 150 }
-            }
-
-            Text {
-                id: pillOverlayTextA
-                text: {
-                    var t = win.hasPlayer ? (win.player.trackTitle  || "") : ""
-                    var a = win.hasPlayer ? (win.player.trackArtist || "") : ""
-                    if (t && a) return t + ": " + a
-                    return t || a
-                }
-                color: Theme.text
-                font {
-                    pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (win._barHeight / 30.0)))
-                    family: Theme.fontFamilyRounded
-                }
-            }
-        }
-
         // Contenido completo del reproductor
         Item {
             id: mediaCardContent
@@ -558,10 +598,10 @@ Scope {
             height: win.targetH
             anchors.centerIn: parent
 
-            opacity: (win._morphOpen && morphBg.height > Math.max(48, MediaPlayerState.pillH * 1.35)) ? 1.0 : 0.0
+            opacity: (win._morphOpen && !MediaPlayerState.closingHandoff && morphBg.height > Math.max(54, MediaPlayerState.pillH * 1.45)) ? 1.0 : 0.0
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: win._morphOpen ? 150 : 90; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: win._morphOpen ? 110 : 75; easing.type: Easing.OutCubic }
             }
 
             ColumnLayout {
@@ -1007,11 +1047,11 @@ Scope {
     Item {
         id: chipOverlay
         z: 10
-        opacity: (win._morphOpen && win.hasPlayer && morphBg.height > Math.max(48, MediaPlayerState.pillH * 1.35)) ? 1.0 : 0.0
+        opacity: (win._morphOpen && !MediaPlayerState.closingHandoff && win.hasPlayer && morphBg.height > Math.max(54, MediaPlayerState.pillH * 1.45)) ? 1.0 : 0.0
         visible: opacity > 0.01
         Behavior on opacity {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: win._morphOpen ? 150 : 90; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: win._morphOpen ? 110 : 75; easing.type: Easing.OutCubic }
         }
 
         readonly property var validPlayers: MediaPrefs.validPlayers(Mpris.players.values)
