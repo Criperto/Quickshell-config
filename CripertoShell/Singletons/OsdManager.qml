@@ -141,8 +141,15 @@ Singleton {
         }
     }
 
+    property int _fsTick: 0
+    Connections {
+        target: HyprlandEvents
+        function onFullscreenChanged() { root._fsTick++ }
+    }
+
     // Detección de visibilidad de la barra (OSD Nuevo vs Viejo)
     readonly property bool isBarVisibleOnFocusedScreen: {
+        var _t = HyprlandEvents.monitorsVersion + HyprlandEvents.workspacesVersion + root._fsTick
         var scrs = Quickshell.screens
         if (!scrs || scrs.length === 0) return true
         var scr = scrs[0]
@@ -155,7 +162,10 @@ Singleton {
             }
         }
         var name = (scr && scr.name) ? scr.name : ""
-        var isFs = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
+        var mon = scr ? HyprlandEvents.getMonitor(scr) : Hyprland.focusedMonitor
+        var isFs = (mon && mon.activeWorkspace && mon.activeWorkspace.hasFullscreen)
+            || (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen)
+            ? true : false
         if (isFs) return false
         if (!name) return true
         var vis = (typeof BarStyleConfig !== "undefined" && BarStyleConfig.barVisibleByScreen)

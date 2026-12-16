@@ -34,10 +34,20 @@ Scope {
         closeTimer.stop()
     }
 
+    property int _fsTick: 0
+    Connections {
+        target: HyprlandEvents
+        function onFullscreenChanged() { root._fsTick++ }
+    }
+
     readonly property bool isBarVisibleOnFocusedScreen: {
+        var _t = HyprlandEvents.monitorsVersion + HyprlandEvents.workspacesVersion + root._fsTick;
         var scr = root.resolveFocusedScreen();
         var name = (scr && scr.name) ? scr.name : "";
-        var isFs = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false;
+        var mon = scr ? HyprlandEvents.getMonitor(scr) : Hyprland.focusedMonitor;
+        var isFs = (mon && mon.activeWorkspace && mon.activeWorkspace.hasFullscreen)
+            || (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen)
+            ? true : false;
         if (isFs) return false;
         if (!name) return true;
         var vis = (typeof BarStyleConfig !== "undefined" && BarStyleConfig.barVisibleByScreen)

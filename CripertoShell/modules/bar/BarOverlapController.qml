@@ -23,7 +23,28 @@ Item {
         return HyprlandEvents.getActiveWorkspaceId(screen, -1)
     }
 
-    readonly property bool hasFullscreenWindow: (monitor && monitor.activeWorkspace && monitor.activeWorkspace.hasFullscreen) ? true : false
+    property int _fsTick: 0
+    Connections {
+        target: HyprlandEvents
+        function onFullscreenChanged() { controller._fsTick++ }
+    }
+
+    readonly property bool hasFullscreenWindow: {
+        var _t = HyprlandEvents.monitorsVersion + HyprlandEvents.workspacesVersion + controller._fsTick
+        if (monitor && monitor.activeWorkspace && monitor.activeWorkspace.hasFullscreen) return true
+        var ws = controller.activeWsId
+        if (ws > 0 && Hyprland.toplevels && Hyprland.toplevels.values) {
+            var tls = Hyprland.toplevels.values
+            for (var i = 0; i < tls.length; i++) {
+                var t = tls[i]
+                var tWs = (t && t.workspace && t.workspace.id !== undefined) ? t.workspace.id : -2
+                if (tWs === ws && t.lastIpcObject && Number(t.lastIpcObject.fullscreen) >= 1) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
     property bool anyOverlap: false
 
     Timer {

@@ -87,7 +87,7 @@ Scope {
             }
 
             property bool _hovered: false
-            readonly property bool _barShown: !WallpaperConfig.selectorActive && !BarStyleConfig.forceHidden && (!_effAutoHide || _hovered || BarStyleConfig.editMode || MediaPlayerState.isExpanded || !_anyOverlap)
+            readonly property bool _barShown: !WallpaperConfig.selectorActive && !BarStyleConfig.forceHidden && !_hasFullscreenWindow && (!_effAutoHide || _hovered || BarStyleConfig.editMode || MediaPlayerState.isExpanded || !_anyOverlap)
 
             Connections {
                 target: WallpaperConfig
@@ -214,7 +214,7 @@ Scope {
 
             LazyLoader {
                 id: hoverSensorLoader
-                active: screenScope._screenEnabled && screenScope._effAutoHide && !WallpaperConfig.selectorActive && !BarStyleConfig.forceHidden && !screenScope._barShown
+                active: screenScope._screenEnabled && !screenScope._hasFullscreenWindow && screenScope._effAutoHide && !WallpaperConfig.selectorActive && !BarStyleConfig.forceHidden && !screenScope._barShown
 
                 PanelWindow {
                     screen: screenScope.modelData
@@ -399,7 +399,7 @@ Scope {
                     id: mainBar
                     property ShellScreen modelData: screenScope.modelData
                     screen: modelData
-                    visible: screenScope._screenEnabled
+                    visible: screenScope._screenEnabled && !screenScope._hasFullscreenWindow && (mainBar._entered || mainBar._exiting)
 
                     // Snapshot de posición al instanciar — nunca cambia. Permite que vieja y nueva
                     // barra coexistan ancladas a bordes opuestos durante la transición.
@@ -606,7 +606,7 @@ Scope {
                         || screenScope._effStyle === "dynamic-island"
 
                     readonly property int calculatedExclusiveZone: {
-                        if (!screenScope._screenEnabled || _exiting) return 0
+                        if (!screenScope._screenEnabled || screenScope._hasFullscreenWindow || _exiting) return 0
                         if (WallpaperConfig.selectorActive || BarStyleConfig.forceHidden) return 0
                         if (screenScope._effAutoHide) return 0
                         if (_isFloatingStyle) {
@@ -646,6 +646,7 @@ Scope {
                     color: "transparent"
 
                     readonly property bool _barInputVisible: screenScope._screenEnabled
+                        && !screenScope._hasFullscreenWindow
                         && screenScope._barShown
                         && !mainBar._exiting
                         && !WallpaperConfig.selectorActive
@@ -671,7 +672,7 @@ Scope {
                             : 0
                     }
 
-                    property real _slideMargin: (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || BarStyleConfig.forceHidden || (screenScope._effAutoHide && !screenScope._barShown)) ? _offscreenTarget : 0
+                    property real _slideMargin: (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || BarStyleConfig.forceHidden || screenScope._hasFullscreenWindow || (screenScope._effAutoHide && !screenScope._barShown)) ? _offscreenTarget : 0
                     Behavior on _slideMargin {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         SpringAnimation {
@@ -771,6 +772,9 @@ Scope {
                     }
 
                     onCalculatedExclusiveZoneChanged: Qt.callLater(mainBar._applyExclusiveZone)
+                    onVisibleChanged: {
+                        if (visible) Qt.callLater(mainBar._applyExclusiveZone)
+                    }
 
                     Timer {
                         interval: 100

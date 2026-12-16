@@ -123,6 +123,9 @@ Scope {
         function onWindowStructureChanged() {
             _refreshDebounce.restart()
         }
+        function onFullscreenChanged() {
+            _refreshDebounce.restart()
+        }
     }
     Timer {
         id: _refreshDebounce
@@ -179,6 +182,7 @@ Scope {
                     if ((oc["class"] || "") !== (nc["class"] || "")
                         || (oc.initialClass || "") !== (nc.initialClass || "")
                         || !!oc.floating !== !!nc.floating
+                        || Number(oc.fullscreen || 0) !== Number(nc.fullscreen || 0)
                         || oWs !== nWs
                         || oAt[0] !== nAt[0] || oAt[1] !== nAt[1]
                         || oSz[0] !== nSz[0] || oSz[1] !== nSz[1]) {
@@ -431,6 +435,40 @@ Scope {
             // Workspace activo de este monitor
             readonly property var _monitor: HyprlandEvents.getMonitor(modelData)
             readonly property int _activeWsId: HyprlandEvents.getActiveWorkspaceId(modelData, -1)
+            property int _fsTick: 0
+            Connections {
+                target: HyprlandEvents
+                function onFullscreenChanged() { screenScope._fsTick++ }
+            }
+            readonly property bool _hasFullscreenWindow: {
+                var _t = HyprlandEvents.monitorsVersion + HyprlandEvents.workspacesVersion + screenScope._fsTick
+                if (_monitor && _monitor.activeWorkspace && _monitor.activeWorkspace.hasFullscreen) return true
+                if (_activeWsId > 0) {
+                    var map = root._clientsMap
+                    var tls = screenScope._currentWsToplevels
+                    for (var i = 0; i < tls.length; i++) {
+                        var t = tls[i]
+                        var addr = t.address || ""
+                        if (addr && !addr.startsWith("0x")) addr = "0x" + addr
+                        var c = map[addr] || t.lastIpcObject
+                        if (c && Number(c.fullscreen) >= 1) return true
+                    }
+                }
+                return false
+            }
+            on_HasFullscreenWindowChanged: {
+                if (_hasFullscreenWindow) {
+                    edgeDwellTimer.stop()
+                    hideDebounce.stop()
+                    revealGuard.stop()
+                    screenScope._hovered = false
+                    screenScope.isEdgeSensorHovered = false
+                    screenScope.isDockHovered = false
+                    screenScope._isHoveringDock = false
+                    if (previewMenu.active) previewMenu.active = false
+                    if (stackPopup.active) stackPopup.active = false
+                }
+            }
 
             // Toplevels filtrados según DockConfig.scope
             //  current_workspace: solo del workspace activo del monitor.
@@ -1479,7 +1517,7 @@ Scope {
             }
 
             // Slide & Visibility
-            readonly property bool _shouldShow: root._isReady && screenScope._screenEnabled && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting && !DockConfig.forceHidden && (!screenScope._effAutoHide || _hovered || !_stableOverlap || previewMenu.active || stackPopup.active)
+            readonly property bool _shouldShow: root._isReady && screenScope._screenEnabled && !screenScope._hasFullscreenWindow && !WallpaperConfig.selectorActive && !WallpaperConfig.selectorExiting && !DockConfig.forceHidden && (!screenScope._effAutoHide || _hovered || !_stableOverlap || previewMenu.active || stackPopup.active)
 
             Connections {
                 target: WallpaperConfig
@@ -1739,7 +1777,7 @@ Scope {
                     // Edge sensor invisible
                     LazyLoader {
                         id: edgeSensorLoader
-                        active: root._isReady && screenScope._screenEnabled && !WallpaperConfig.selectorActive && !DockConfig.forceHidden && screenScope._effAutoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
+                        active: root._isReady && screenScope._screenEnabled && !screenScope._hasFullscreenWindow && !WallpaperConfig.selectorActive && !DockConfig.forceHidden && screenScope._effAutoHide && DockConfig.enabled && screenScope.visibleItems.length > 0 && !surfaceRoot._exiting
 
                         PanelWindow {
                             id: edgeSensor
@@ -1815,13 +1853,13 @@ Scope {
                     PanelWindow {
                         id: dockWin
                         screen: screenScope.modelData
-                        visible: root._isReady && screenScope._screenEnabled && screenScope.visibleItems.length > 0
+                        visible: root._isReady && screenScope._screenEnabled && !screenScope._hasFullscreenWindow && screenScope.visibleItems.length > 0
                         color: "transparent"
                         WlrLayershell.namespace: "qs-dock"
                         WlrLayershell.layer: WlrLayer.Top
                         exclusionMode: screenScope._effAutoHide ? ExclusionMode.Ignore : ExclusionMode.Normal
                         WlrLayershell.exclusiveZone: {
-                            if (surfaceRoot._exiting) return 0
+                            if (surfaceRoot._exiting || screenScope._hasFullscreenWindow) return 0
                             if (screenScope._effAutoHide) return 0
                             if (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || DockConfig.forceHidden) return 0
                             return screenScope._baseThick + screenScope._effEdgeGap
