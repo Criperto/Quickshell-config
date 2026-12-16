@@ -8,6 +8,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Bluetooth
+import Quickshell.Services.SystemTray
 import CripertoShell 1.0
 
 Scope {
@@ -21,6 +22,42 @@ Scope {
 
     function resolveFocusedScreen(): ShellScreen {
         return HyprlandEvents.resolveFocusedScreen();
+    }
+
+    // Pre-calienta los QsMenuOpener del tray para conocer la altura exacta de cada app antes de animar
+    Instantiator {
+        id: trayPrewarmInstantiator
+        model: SystemTray.items
+        delegate: QtObject {
+            id: prewarmEntry
+            required property var modelData
+            readonly property QsMenuOpener opener: QsMenuOpener {
+                id: prewarmMenuOpener
+                menu: prewarmEntry.modelData ? prewarmEntry.modelData.menu : null
+            }
+            readonly property int estimatedRawHeight: {
+                var m = prewarmMenuOpener.children
+                var vals = (m && m.values) ? m.values : []
+                if (vals.length === 0) return 0
+                var h = 0
+                for (var i = 0; i < vals.length; i++) {
+                    var c = vals[i]
+                    h += (c && c.isSeparator) ? 9 : 36
+                }
+                return h + Math.max(0, vals.length - 1) * 4 + 4
+            }
+        }
+    }
+
+    function estimatedTrayMenuHeight(app): int {
+        if (!app) return 0
+        for (var i = 0; i < trayPrewarmInstantiator.count; i++) {
+            var obj = trayPrewarmInstantiator.objectAt(i)
+            if (obj && obj.modelData === app) {
+                return obj.estimatedRawHeight
+            }
+        }
+        return 0
     }
 
     property bool active: false
@@ -546,6 +583,7 @@ Scope {
                 sourceComponent: Component {
                     SidePanelContent {
                         useExternalDragGhost: true
+                        trayMenuHeightEstimator: root.estimatedTrayMenuHeight
                         onCloseRequested: root.close()
                     }
                 }

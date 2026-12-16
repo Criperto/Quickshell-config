@@ -340,7 +340,11 @@ Rectangle {
         }
 
         ScriptAction {
-            script: cardRoot._restoreExpandedBindings()
+            script: Qt.callLater(function() {
+                // Restaura el binding cuando animating ya es false para evitar saltos bruscos si la altura cambió por carga asíncrona
+                if (cardRoot && cardRoot.menuOpen && !cardRoot.animating)
+                    cardRoot._restoreExpandedBindings()
+            })
         }
     }
 

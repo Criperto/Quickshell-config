@@ -26,6 +26,7 @@ ClippingRectangle {
 
     property int activePage: 0
     property bool useExternalDragGhost: false
+    property var trayMenuHeightEstimator: null
     readonly property alias dragControllerRef: qsDragController
     readonly property alias catalogRef: panelCatalog
     readonly property bool wifiHardwareAvailable: WifiState.wifiAvailable
@@ -114,6 +115,11 @@ ClippingRectangle {
     readonly property bool privacyExpandedToFull: privacyMenuOpen && privacyLoader.item && Boolean(privacyLoader.item.needsFullExpand)
     readonly property bool trayMenuOpen: morphingTrayCard.menuOpen
     readonly property bool trayExpandedToFull: trayMenuOpen && trayLoader.item && Boolean(trayLoader.item.needsFullExpand)
+    onTrayExpandedToFullChanged: {
+        if (trayMenuOpen && !morphingTrayCard.animating) {
+            mainContentLayer.opacity = Qt.binding(function() { return panelRoot.mainContentTargetOpacity })
+        }
+    }
     readonly property bool hasActiveTrayApp: trayMenuOpen && trayLoader.item !== null && trayLoader.item.currentApp !== null
     property string requestedTrayApp: ""
     property var  trayButtonGeom: ({ x: topCenterOriginX, y: 16, width: 45, height: 4 })
@@ -857,6 +863,7 @@ ClippingRectangle {
                     panelRoot: hostPanel
                     morphingCard: morphingTrayCard
                     initialAppKey: hostPanel ? hostPanel.requestedTrayApp : ""
+                    externalMenuHeightEstimator: hostPanel ? hostPanel.trayMenuHeightEstimator : null
                 }
             }
         }

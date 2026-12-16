@@ -17,6 +17,7 @@ Item {
     property var navStack: []
     property bool slideForward: true
     property string initialAppKey: ""
+    property var externalMenuHeightEstimator: null
     property bool _viewAnimEnabled: true
 
     readonly property bool isScrollbarActive: customSb ? customSb.isShowing : false
@@ -174,7 +175,25 @@ Item {
         + (currentApp !== null ? (trayDivider.implicitHeight + mainLayout.spacing * 2) : mainLayout.spacing)
         + 28
     readonly property int emptyMenuH: 52
-    readonly property int menuRawH: menuColumn.implicitHeight > 0 ? Math.ceil(menuColumn.implicitHeight) + 4 : emptyMenuH
+    readonly property int menuChildrenEstimate: {
+        var targetModel = root.navStack.length > 0 ? subMenuOpener.children : menuOpener.children
+        var vals = (targetModel && targetModel.values) ? targetModel.values : []
+        if (vals.length === 0) return 0
+        var h = 0
+        for (var i = 0; i < vals.length; i++) {
+            var c = vals[i]
+            h += (c && c.isSeparator) ? 9 : 36
+        }
+        return h + Math.max(0, vals.length - 1) * 4 + 4
+    }
+    readonly property int prewarmedMenuEstimate: (root.navStack.length === 0 && menuChildrenEstimate === 0 && root.currentApp && externalMenuHeightEstimator)
+        ? externalMenuHeightEstimator(root.currentApp)
+        : 0
+    readonly property int menuRawH: {
+        var measured = menuColumn.implicitHeight > 0 ? Math.ceil(menuColumn.implicitHeight) + 4 : 0
+        var best = Math.max(measured, menuChildrenEstimate, prewarmedMenuEstimate)
+        return best > 0 ? best : emptyMenuH
+    }
     readonly property real maxExpandedCardHeight: Math.max(400, panelHeightBudget - 32)
     readonly property real maxMenuViewportH: Math.max(120, maxExpandedCardHeight - chromeHeight)
     readonly property real neededMenuCardHeight: chromeHeight + menuRawH
