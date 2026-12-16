@@ -156,5 +156,9 @@
   },
   "widgets": {
     "bar_osd": "OSD-Anzeige"
-  }
+  },
+  "header_general": "Position & Stil",
+  "header_borders": "Ränder & Leuchteffekt",
+  "header_workspaces": "Arbeitsflächen",
+  "header_osd_privacy": "OSD & Datenschutzanzeigen"
 }

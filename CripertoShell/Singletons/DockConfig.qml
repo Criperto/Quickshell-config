@@ -16,12 +16,12 @@ Singleton {
     id: root
 
     readonly property var schema: [
-        { key: "enabled", type: "bool", default: true,
+        // 1) Activación y Posición
+        { header: I18n.t("config.dock.header_activation_position", "Activación y Posición"),
+          key: "enabled", type: "bool", default: true,
           label: I18n.t("config.dock.enabled"),
           comment: I18n.t("config.dock.enabled_comment") },
-
-        { header: I18n.t("config.dock.header_position"),
-          key: "position", type: "enum",
+        { key: "position", type: "enum",
           values: ["bottom","top","left","right"],
           default: "bottom",
           labels: [I18n.t("config.dock.pos_bottom"),
@@ -31,25 +31,7 @@ Singleton {
           disabledValues: root.disabledPositions,
           label: I18n.t("config.dock.position"),
           comment: I18n.t("config.dock.position_collision_comment") },
-        { key: "autoHide", type: "bool", default: true,
-          label: I18n.t("config.dock.auto_hide"),
-          comment: I18n.t("config.dock.auto_hide_comment") },
-        { key: "multiMonitorDebounce", type: "int", min: 0, max: 500, default: 120, suffix: " ms",
-          label: I18n.t("config.dock.multi_monitor_debounce"),
-          comment: I18n.t("config.dock.multi_monitor_debounce_comment"),
-          disabledWhen: { key: "autoHide", equals: false } },
-        { key: "focusRestoreCursor", type: "bool", default: false,
-          label: I18n.t("config.dock.focus_restore_cursor"),
-          comment: I18n.t("config.dock.focus_restore_cursor_comment") },
-        { key: "scope", type: "enum",
-          values: ["current_workspace","all_workspaces"], default: "all_workspaces",
-          labels: [I18n.t("config.dock.scope_current"),
-                   I18n.t("config.dock.scope_all")],
-          label: I18n.t("config.dock.scope"),
-          comment: I18n.t("config.dock.scope_comment") },
-
-        { header: I18n.t("config.dock.header_appearance"),
-          key: "dockStyle", type: "enum",
+        { key: "dockStyle", type: "enum",
           values: ["floating", "attached", "panel"], default: "floating",
           labels: [I18n.t("config.dock.style_floating", "Flotante"),
                    I18n.t("config.dock.style_attached", "Pegado al borde"),
@@ -63,7 +45,17 @@ Singleton {
                    I18n.t("config.dock.align_end", "Final")],
           label: I18n.t("config.dock.alignment", "Alineación"),
           comment: I18n.t("config.dock.alignment_comment", "Alineación del dock a lo largo del borde de la pantalla") },
-        { key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.25,
+        { key: "autoHide", type: "bool", default: true,
+          label: I18n.t("config.dock.auto_hide"),
+          comment: I18n.t("config.dock.auto_hide_comment") },
+        { key: "multiMonitorDebounce", type: "int", min: 0, max: 500, default: 120, suffix: " ms",
+          label: I18n.t("config.dock.multi_monitor_debounce"),
+          comment: I18n.t("config.dock.multi_monitor_debounce_comment"),
+          disabledWhen: { key: "autoHide", equals: false } },
+
+        // 2) Superficie y Bordes
+        { header: I18n.t("config.dock.header_surface_borders", "Superficie y Bordes"),
+          key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.25,
           label: I18n.t("config.dock.bg_opacity") },
         { key: "radius", type: "int", min: 0, max: 40, default: 20,
           label: I18n.t("config.dock.radius") },
@@ -125,7 +117,8 @@ Singleton {
           showIf: ["borderEnabled", "borderColorMode:custom", "borderGradientEnabled"],
           disabledWhen: { key: "borderGradientEnabled", equals: false } },
 
-        { header: I18n.t("config.dock.header_layout"),
+        // 3) Tamaño, Íconos y Margen
+        { header: I18n.t("config.dock.header_size_icons", "Tamaño, Íconos y Margen"),
           key: "iconSize", type: "int", min: 24, max: 80, default: 40,
           label: I18n.t("config.dock.icon_size") },
         { key: "iconSpacing", type: "int", min: 0, max: 32, default: 10,
@@ -143,8 +136,18 @@ Singleton {
           label: I18n.t("config.dock.fixed_size"),
           comment: I18n.t("config.dock.fixed_size_comment"),
           disabledWhen: { key: "widthMode", equals: "dynamic" } },
+        { key: "iconShape", type: "enum",
+          values: ["default", "squircle", "circle"], default: "default",
+          labels: [I18n.t("config.dock.icon_shape_default", "Original"),
+                   I18n.t("config.dock.icon_shape_squircle", "Squircle"),
+                   I18n.t("config.dock.icon_shape_circle", "Circular")],
+          label: I18n.t("config.dock.icon_shape", "Forma de íconos") },
+        { key: "dimUnlaunchedPinned", type: "bool", default: false,
+          label: I18n.t("config.dock.dim_unlaunched", "Atenuar apps cerradas"),
+          comment: I18n.t("config.dock.dim_unlaunched_comment", "Reduce ligeramente la opacidad de las apps fijadas que no tienen ventanas abiertas") },
 
-        { header: I18n.t("config.dock.header_indicators"),
+        // 4) Indicadores y Notificaciones
+        { header: I18n.t("config.dock.header_indicators_notifs", "Indicadores y Notificaciones"),
           key: "indicators", type: "enum",
           values: ["none","single","per_window"], default: "single",
           labels: [I18n.t("config.dock.ind_none"),
@@ -171,24 +174,32 @@ Singleton {
           showIf: "indicatorColorMode:custom",
           disabledWhen: { key: "indicators", equals: "none" },
           label: I18n.t("config.dock.custom_indicator_color", "Color personalizado") },
-        { key: "iconShape", type: "enum",
-          values: ["default", "squircle", "circle"], default: "default",
-          labels: [I18n.t("config.dock.icon_shape_default", "Original"),
-                   I18n.t("config.dock.icon_shape_squircle", "Squircle"),
-                   I18n.t("config.dock.icon_shape_circle", "Circular")],
-          label: I18n.t("config.dock.icon_shape", "Forma de íconos") },
-        { key: "dimUnlaunchedPinned", type: "bool", default: false,
-          label: I18n.t("config.dock.dim_unlaunched", "Atenuar apps cerradas"),
-          comment: I18n.t("config.dock.dim_unlaunched_comment", "Reduce ligeramente la opacidad de las apps fijadas que no tienen ventanas abiertas") },
-        { key: "showNotificationBadges", type: "bool", default: true,
-          label: I18n.t("config.dock.show_notif_badges", "Badges de notificaciones"),
-          comment: I18n.t("config.dock.show_notif_badges_comment", "Muestra el contador de notificaciones no leídas sobre cada aplicación") },
         { key: "urgentBounce", type: "bool", default: true,
           label: I18n.t("config.dock.urgent_bounce", "Rebote en ventanas urgentes"),
           comment: I18n.t("config.dock.urgent_bounce_comment", "Anima el ícono cuando una ventana solicita atención") },
+        { key: "showNotificationBadges", type: "bool", default: true,
+          label: I18n.t("config.dock.show_notif_badges", "Badges de notificaciones"),
+          comment: I18n.t("config.dock.show_notif_badges_comment", "Muestra el contador de notificaciones no leídas sobre cada aplicación") },
+        { key: "notificationBadgeStyle", type: "enum",
+          values: ["count", "dot"], default: "count",
+          showIf: "showNotificationBadges",
+          labels: [I18n.t("config.dock.notif_badge_style_count", "Número"),
+                   I18n.t("config.dock.notif_badge_style_dot", "Puntito")],
+          label: I18n.t("config.dock.notif_badge_style", "Estilo del contador") },
+        { key: "notificationBadgeColorMode", type: "enum",
+          values: ["red", "accent"], default: "red",
+          showIf: "showNotificationBadges",
+          labels: [I18n.t("config.dock.notif_badge_color_red", "Rojo"),
+                   I18n.t("config.dock.notif_badge_color_accent", "Acento del tema")],
+          label: I18n.t("config.dock.notif_badge_color_mode", "Color del badge") },
+        { key: "notificationBadgeRadius", type: "int", min: -1, max: 16, default: -1, suffix: " px",
+          showIf: ["showNotificationBadges", "notificationBadgeStyle:count"],
+          label: I18n.t("config.dock.notif_badge_radius", "Radio del badge"),
+          comment: I18n.t("config.dock.notif_badge_radius_comment", "Redondeo de las esquinas (-1 = círculo completo, o 0 a 16 px)") },
 
-        { header: I18n.t("config.dock.header_animations") },
-        { key: "macosAnimation", type: "bool", default: true,
+        // 5) Física y Animaciones
+        { header: I18n.t("config.dock.header_physics_animations", "Física y Animaciones"),
+          key: "macosAnimation", type: "bool", default: true,
           label: I18n.t("config.dock.macos_animation"),
           comment: I18n.t("config.dock.macos_animation_comment") },
         { key: "macosBounce", type: "bool", default: true,
@@ -213,6 +224,7 @@ Singleton {
           label: I18n.t("config.dock.anim_drag_hover"),
           comment: I18n.t("config.dock.anim_drag_hover_comment") },
 
+        // 6) Vistas Previas
         { header: I18n.t("config.dock.header_previews"),
           key: "showWindowPreviews", type: "bool", default: true,
           label: I18n.t("config.dock.show_window_previews"),
@@ -224,19 +236,20 @@ Singleton {
           label: I18n.t("config.dock.preview_width"),
           comment: I18n.t("config.dock.preview_width_comment") },
 
-        { header: I18n.t("config.dock.header_pinned"),
+        // 7) Lanzador e Interacción
+        { header: I18n.t("config.dock.header_launcher_interaction", "Lanzador e Interacción"),
           key: "showLauncherButton", type: "bool", default: false,
           label: I18n.t("config.dock.show_launcher_button", "Botón de App Launcher en el dock"),
           comment: I18n.t("config.dock.show_launcher_button_comment", "Agrega un acceso directo al lanzador de aplicaciones") },
-        { key: "launcherPosition", type: "enum",
-          values: ["start", "end"], default: "start",
-          showIf: "showLauncherButton",
-          labels: [I18n.t("config.dock.launcher_pos_start", "Inicio"),
-                   I18n.t("config.dock.launcher_pos_end", "Final")],
-          label: I18n.t("config.dock.launcher_position", "Posición del botón Launcher") },
         { key: "showUnpinnedApps", type: "bool", default: true,
           label: I18n.t("config.dock.show_unpinned_apps", "Mostrar apps abiertas no fijadas"),
           comment: I18n.t("config.dock.show_unpinned_apps_comment", "Si se desactiva, el dock funciona solo como lanzador de apps fijadas") },
+        { key: "scope", type: "enum",
+          values: ["current_workspace","all_workspaces"], default: "all_workspaces",
+          labels: [I18n.t("config.dock.scope_current"),
+                   I18n.t("config.dock.scope_all")],
+          label: I18n.t("config.dock.scope"),
+          comment: I18n.t("config.dock.scope_comment") },
         { key: "middleClickAction", type: "enum",
           values: ["close_window", "new_instance", "close_all", "none"], default: "close_window",
           labels: [I18n.t("config.dock.mid_close_win", "Cerrar ventana"),
@@ -253,6 +266,9 @@ Singleton {
         { key: "showTooltipsWithoutPreview", type: "bool", default: true,
           label: I18n.t("config.dock.tooltips_no_preview", "Mostrar nombre al pasar el cursor"),
           comment: I18n.t("config.dock.tooltips_no_preview_comment", "Muestra un tooltip con el nombre de la app si no hay vista previa activa") },
+        { key: "focusRestoreCursor", type: "bool", default: false,
+          label: I18n.t("config.dock.focus_restore_cursor"),
+          comment: I18n.t("config.dock.focus_restore_cursor_comment") },
         { key: "allowDragOffUnpin", type: "bool", default: true,
           label: I18n.t("config.dock.allow_drag_off_unpin", "Arrastrar fuera para desfijar"),
           comment: I18n.t("config.dock.allow_drag_off_unpin_comment", "Permite quitar una app fijada arrastrándola lejos del borde del dock") },
@@ -262,7 +278,14 @@ Singleton {
         { key: "invertOrder", type: "bool", default: false,
           label: I18n.t("config.dock.invert_order"),
           comment: I18n.t("config.dock.invert_order_comment") },
-        { key: "pinnedApps", type: "list", separator: ";", default: ["qs-config", "org.gnome.Nautilus", "kitty", "io.github.criperto.notes"],
+
+        // 8) Propiedades internas
+        { key: "launcherPosition", type: "enum", internal: true,
+          values: ["start", "end"], default: "start",
+          labels: [I18n.t("config.dock.launcher_pos_start", "Inicio"),
+                   I18n.t("config.dock.launcher_pos_end", "Final")],
+          label: I18n.t("config.dock.launcher_position", "Posición del botón Launcher") },
+        { key: "pinnedApps", type: "list", separator: ";", internal: true, default: ["qs-config", "org.gnome.Nautilus", "kitty", "io.github.criperto.notes"],
           label: I18n.t("config.dock.pinned_apps"),
           comment: I18n.t("config.dock.pinned_apps_comment") },
         { key: "monitorMode", type: "enum", internal: true, default: "all", values: ["all", "primary", "selected"] },
@@ -314,6 +337,9 @@ Singleton {
     property string iconShape: "default"
     property bool dimUnlaunchedPinned: false
     property bool showNotificationBadges: true
+    property string notificationBadgeStyle: "count"
+    property string notificationBadgeColorMode: "red"
+    property int notificationBadgeRadius: -1
     property bool urgentBounce: true
     property bool showLauncherButton: false
     property string launcherPosition: "start"
@@ -387,8 +413,27 @@ Singleton {
         return Math.max(200, limit - mGap)
     }
 
+    property bool _configLoaded: false
+
     function _opposite(p) {
         return ({ top: "bottom", bottom: "top", left: "right", right: "left" })[p] || "bottom"
+    }
+
+    function _syncLauncherInPinned(show) {
+        var cur = pinnedApps || []
+        var hasLauncher = cur.indexOf("__launcher__") !== -1
+        if (show) {
+            if (!hasLauncher) {
+                var arr = cur.slice()
+                if (launcherPosition === "end") arr.push("__launcher__")
+                else arr.unshift("__launcher__")
+                pinnedApps = arr
+            }
+        } else {
+            if (hasLauncher) {
+                pinnedApps = cur.filter(function(item) { return item !== "__launcher__" })
+            }
+        }
     }
 
     function _syncJsonState() {
@@ -406,12 +451,23 @@ Singleton {
         }
     }
 
+    onShowLauncherButtonChanged: _syncLauncherInPinned(showLauncherButton)
     onDockStacksJsonChanged: _syncJsonState()
     onMonitorOverridesJsonChanged: _syncJsonState()
-    Component.onCompleted: _syncJsonState()
+    Component.onCompleted: {
+        _syncJsonState()
+        _syncLauncherInPinned(root.showLauncherButton)
+    }
+
+    function onInitialConfigCreated() {
+        _configLoaded = true
+        _syncLauncherInPinned(root.showLauncherButton)
+    }
 
     function postApply(raw) {
+        _configLoaded = true
         _syncJsonState()
+        _syncLauncherInPinned(root.showLauncherButton)
         if (root.position === BarStyleConfig.barPosition)
             root.position = root._opposite(BarStyleConfig.barPosition)
         if (root.borderColorMode === "glass")
@@ -594,7 +650,14 @@ Singleton {
     }
 
     function pin(id) {
-        if (!id || isPinned(id)) return false
+        if (!id) return false
+        var cleanId = String(id).trim()
+        if (cleanId === "__launcher__") {
+            if (!root.showLauncherButton) root.showLauncherButton = true
+            else _syncLauncherInPinned(true)
+            return true
+        }
+        if (isPinned(id)) return false
         if (!canPinMoreApps) {
             var maxP = maxPinnedAppsCount
             pinLimitReached(maxP)
@@ -617,6 +680,15 @@ Singleton {
 
     function unpin(id) {
         if (!id) return
+        var cleanId = String(id).trim()
+        if (cleanId === "__launcher__" || cleanId.replace(/\.desktop$/i, "") === "__launcher__") {
+            if (root.showLauncherButton) root.showLauncherButton = false
+            var cur = pinnedApps || []
+            if (cur.indexOf("__launcher__") !== -1) {
+                pinnedApps = cur.filter(function(item) { return item !== "__launcher__" })
+            }
+            return
+        }
         var arr = []
         for (var i = 0; i < pinnedApps.length; i++)
             if (pinnedApps[i] !== id) arr.push(pinnedApps[i])

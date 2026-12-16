@@ -60,5 +60,9 @@
     "title": "",
     "comment": ""
   },
-  "config_header": ""
+  "config_header": "",
+  "header_general": "Position & style",
+  "header_borders": "Borders & glow",
+  "header_workspaces": "Workspaces",
+  "header_osd_privacy": "OSD & privacy indicators"
 }

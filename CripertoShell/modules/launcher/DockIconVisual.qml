@@ -507,12 +507,17 @@ Item {
             visible: DockConfig.showNotificationBadges && root.unreadCount > 0 && !root.isSpecialIcon
             z: 5
             readonly property int _minSz: Math.round(16 * root.renderScale)
-            height: _minSz
-            width: Math.max(_minSz, badgeText.implicitWidth + Math.round(8 * root.renderScale))
-            radius: _minSz / 2
-            color: Theme.danger
-            border.width: Math.max(1, Math.round(1.5 * root.renderScale))
-            border.color: Theme.surfaceCard
+            readonly property bool _isDot: DockConfig.notificationBadgeStyle === "dot"
+            readonly property color _badgeBg: DockConfig.notificationBadgeColorMode === "accent" ? Theme.accent : Theme.danger
+            height: _isDot ? Math.round(9 * root.renderScale) : _minSz
+            width: _isDot ? height : Math.max(_minSz, badgeText.implicitWidth + Math.round(8 * root.renderScale))
+            radius: _isDot
+                ? (height / 2)
+                : (DockConfig.notificationBadgeRadius < 0
+                    ? (height / 2)
+                    : Math.min(height / 2, Math.round(DockConfig.notificationBadgeRadius * root.renderScale)))
+            color: _badgeBg
+            border.width: 0
             anchors.top: parent.top
             anchors.right: parent.right
             anchors.topMargin: Math.round(1 * root.renderScale)
@@ -520,9 +525,10 @@ Item {
 
             Text {
                 id: badgeText
+                visible: !notifBadge._isDot
                 anchors.centerIn: parent
                 text: root.unreadCount > 99 ? "99+" : String(root.unreadCount)
-                color: "#ffffff"
+                color: Theme.textOn(notifBadge._badgeBg)
                 font.family: Theme.fontFamily
                 font.pixelSize: Math.max(8, Math.round(9 * root.renderScale))
                 font.bold: true

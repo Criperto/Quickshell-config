@@ -40,6 +40,7 @@ Singleton {
                 dockStyle: "floating",
                 alignment: "center",
                 indicatorStyle: "dot",
+                showLauncherButton: false,
                 macosAnimation: true
             }
         },
@@ -83,6 +84,7 @@ Singleton {
                 dockStyle: "floating",
                 alignment: "center",
                 indicatorStyle: "pill",
+                showLauncherButton: false,
                 macosAnimation: true
             }
         },
@@ -121,7 +123,7 @@ Singleton {
                 dockStyle: "floating",
                 alignment: "center",
                 indicatorStyle: "dot",
-                showLauncherButton: true,
+                showLauncherButton: false,
                 macosAnimation: true
             }
         },
@@ -159,6 +161,7 @@ Singleton {
                 dockStyle: "floating",
                 alignment: "center",
                 indicatorStyle: "glow",
+                showLauncherButton: false,
                 macosAnimation: true
             }
         },
@@ -199,6 +202,7 @@ Singleton {
                 dockStyle: "attached",
                 alignment: "center",
                 indicatorStyle: "underline",
+                showLauncherButton: false,
                 macosAnimation: true
             }
         }
@@ -239,11 +243,14 @@ Singleton {
                 indicatorStyle: DockConfig.indicatorStyle,
                 indicatorColorMode: DockConfig.indicatorColorMode,
                 iconShape: DockConfig.iconShape,
-                showLauncherButton: DockConfig.showLauncherButton,
+                showLauncherButton: Boolean(DockConfig.showLauncherButton),
                 showUnpinnedApps: DockConfig.showUnpinnedApps,
                 macosAnimation: DockConfig.macosAnimation,
                 bgOpacity: DockConfig.bgOpacity,
-                radius: DockConfig.radius
+                radius: DockConfig.radius,
+                notificationBadgeStyle: DockConfig["notificationBadgeStyle"],
+                notificationBadgeColorMode: DockConfig["notificationBadgeColorMode"],
+                notificationBadgeRadius: DockConfig["notificationBadgeRadius"]
             }
         }
     }
@@ -289,10 +296,11 @@ Singleton {
         if (obj.dock && typeof obj.dock === "object") {
             var d = obj.dock
             var dKeys = ["enabled", "dockStyle", "alignment", "indicatorStyle", "indicatorColorMode",
-                         "iconShape", "showLauncherButton", "showUnpinnedApps", "macosAnimation", "bgOpacity", "radius"]
+                         "iconShape", "showLauncherButton", "showUnpinnedApps", "macosAnimation", "bgOpacity", "radius",
+                         "notificationBadgeStyle", "notificationBadgeColorMode", "notificationBadgeRadius"]
             for (var di = 0; di < dKeys.length; di++) {
                 var dk = dKeys[di]
-                if (d[dk] !== undefined && DockConfig[dk] !== d[dk]) {
+                if (d[dk] !== undefined && DockConfig[dk] !== undefined && DockConfig[dk] !== d[dk]) {
                     DockConfig[dk] = d[dk]
                 }
             }

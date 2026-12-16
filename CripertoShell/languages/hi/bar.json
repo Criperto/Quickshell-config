@@ -156,5 +156,9 @@
   },
   "widgets": {
     "bar_osd": "OSD संकेतक"
-  }
+  },
+  "header_general": "स्थान और शैली",
+  "header_borders": "बॉर्डर और चमक",
+  "header_workspaces": "कार्यक्षेत्र",
+  "header_osd_privacy": "OSD और गोपनीयता संकेतक"
 }

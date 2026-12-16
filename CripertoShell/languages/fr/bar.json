@@ -156,5 +156,9 @@
   },
   "widgets": {
     "bar_osd": "Indicateur OSD"
-  }
+  },
+  "header_general": "Position et style",
+  "header_borders": "Bordures et éclat",
+  "header_workspaces": "Espaces de travail",
+  "header_osd_privacy": "Indicateurs OSD et confidentialité"
 }

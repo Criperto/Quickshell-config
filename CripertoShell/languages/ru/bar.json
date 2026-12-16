@@ -156,5 +156,9 @@
   },
   "widgets": {
     "bar_osd": "Индикатор OSD"
-  }
+  },
+  "header_general": "Расположение и стиль",
+  "header_borders": "Границы и блик",
+  "header_workspaces": "Рабочие столы",
+  "header_osd_privacy": "Индикаторы OSD и приватности"
 }

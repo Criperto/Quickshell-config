@@ -156,5 +156,9 @@
   },
   "widgets": {
     "bar_osd": "OSD Indicator"
-  }
+  },
+  "header_general": "Position & style",
+  "header_borders": "Borders & glow",
+  "header_workspaces": "Workspaces",
+  "header_osd_privacy": "OSD & privacy indicators"
 }

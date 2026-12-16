@@ -262,8 +262,21 @@ Scope {
                 if (raw !== "__MISSING__") {
                     try {
                         var arr = JSON.parse(raw)
-                        if (Array.isArray(arr) && JSON.stringify(DockConfig.pinnedApps) !== JSON.stringify(arr))
-                            DockConfig.pinnedApps = arr
+                        if (Array.isArray(arr)) {
+                            var synced = arr.slice()
+                            if (DockConfig._configLoaded) {
+                                if (DockConfig.showLauncherButton) {
+                                    if (synced.indexOf("__launcher__") === -1) {
+                                        if (DockConfig.launcherPosition === "end") synced.push("__launcher__")
+                                        else synced.unshift("__launcher__")
+                                    }
+                                } else {
+                                    synced = synced.filter(function(it) { return it !== "__launcher__" })
+                                }
+                            }
+                            if (JSON.stringify(DockConfig.pinnedApps) !== JSON.stringify(synced))
+                                DockConfig.pinnedApps = synced
+                        }
                     } catch(e) {
                         console.warn("[Dock] Failed to load pinned apps:", e.message)
                     }
@@ -593,14 +606,14 @@ Scope {
                     var lastRunId = null
                     for (var li = 0; li < _prevItemsList.length; li++) {
                         var pit = _prevItemsList[li]
-                        if (!pit.isSeparator && !pit.pinned) lastRunId = pit.appId
+                        if (pit && !pit.isSeparator && !pit.pinned && !pit.isLauncher && !pit.isStack) lastRunId = pit.appId
                     }
 
                     var newClosing = _closingItems.slice()
                     for (var prevId in _prevItemsByAppId) {
                         if (!present[prevId]) {
                             var prev = _prevItemsByAppId[prevId]
-                            if (prev && !prev.pinned) {
+                            if (prev && !prev.pinned && !prev.isLauncher && !prev.isSeparator && !prev.isStack) {
                                 var ghost = ({
                                     appId: prev.appId,
                                     app: prev.app,
@@ -753,6 +766,10 @@ Scope {
             function _commitReorder(srcId, tgtId) {
                 if (!srcId || !tgtId || srcId === tgtId) return
                 var ids = (DockConfig.pinnedApps || []).slice()
+                if (DockConfig.showLauncherButton && ids.indexOf("__launcher__") < 0 && (srcId === "__launcher__" || tgtId === "__launcher__")) {
+                    if (DockConfig.launcherPosition === "end") ids.push("__launcher__")
+                    else ids.unshift("__launcher__")
+                }
                 var si = ids.indexOf(srcId)
                 var ti = ids.indexOf(tgtId)
                 if (si < 0 || ti < 0) return
@@ -806,6 +823,17 @@ Scope {
                 for (var i = 0; i < pinned.length; i++) {
                     var id = pinned[i]
                     if (!id || seen[id]) continue
+                    if (id === "__launcher__") {
+                        if (!DockConfig.showLauncherButton) continue
+                        seen[id] = true
+                        pinnedItems.push({
+                            appId: "__launcher__",
+                            isLauncher: true,
+                            pinned: true,
+                            toplevels: []
+                        })
+                        continue
+                    }
                     if (id.indexOf("__sep__") === 0) {
                         seen[id] = true
                         pinnedItems.push({
@@ -860,6 +888,21 @@ Scope {
                         toplevels: tls,
                         pinned: true
                     })
+                }
+
+                if (DockConfig.showLauncherButton && !seen["__launcher__"]) {
+                    seen["__launcher__"] = true
+                    var fallbackLauncher = {
+                        appId: "__launcher__",
+                        isLauncher: true,
+                        pinned: true,
+                        toplevels: []
+                    }
+                    if (DockConfig.launcherPosition === "end") {
+                        pinnedItems.push(fallbackLauncher)
+                    } else {
+                        pinnedItems.unshift(fallbackLauncher)
+                    }
                 }
 
                 // Stacks de DockConfig
@@ -919,14 +962,6 @@ Scope {
                 // Separador: siempre presente cuando hay pinned items.
                 var sepItem = (pinnedCount > 0) ? { appId: "__sep__", isSeparator: true, pinned: false } : null
 
-                var launcherItem = DockConfig.showLauncherButton
-                    ? { appId: "__launcher__", isLauncher: true, pinned: false, toplevels: [] }
-                    : null
-
-                if (launcherItem && DockConfig.launcherPosition !== "end") {
-                    items.push(launcherItem)
-                }
-
                 if (DockConfig.invertOrder) {
                     for (var k = 0; k < running.length; k++) items.push(running[k])
                     if (sepItem) items.push(sepItem)
@@ -935,10 +970,6 @@ Scope {
                     for (var i3 = 0; i3 < pinnedItems.length; i3++) items.push(pinnedItems[i3])
                     if (sepItem) items.push(sepItem)
                     for (var k2 = 0; k2 < running.length; k2++) items.push(running[k2])
-                }
-
-                if (launcherItem && DockConfig.launcherPosition === "end") {
-                    items.push(launcherItem)
                 }
                 return items
             }
@@ -984,7 +1015,7 @@ Scope {
                 var n = 0
                 for (var i = 0; i < dockItems.length; i++) {
                     var it = dockItems[i]
-                    if (it && it.pinned && !it.isSeparator && !it.isStack && !it.isLauncher) n++
+                    if (it && it.pinned && !it.isSeparator && !it.isStack) n++
                 }
                 return n
             }
@@ -992,7 +1023,7 @@ Scope {
             readonly property int _pinnedIndexStart: {
                 for (var i = 0; i < dockItems.length; i++) {
                     var it = dockItems[i]
-                    if (it && it.pinned && !it.isSeparator && !it.isStack && !it.isLauncher) return i
+                    if (it && it.pinned && !it.isSeparator && !it.isStack) return i
                 }
                 return 0
             }
@@ -1000,7 +1031,7 @@ Scope {
             readonly property int _pinnedIndexEnd: {
                 for (var i = dockItems.length - 1; i >= 0; i--) {
                     var it = dockItems[i]
-                    if (it && it.pinned && !it.isSeparator && !it.isStack && !it.isLauncher) return i
+                    if (it && it.pinned && !it.isSeparator && !it.isStack) return i
                 }
                 return -1
             }
@@ -1074,7 +1105,7 @@ Scope {
                 var hasPinned = false
                 var hasRunning = false
                 for (var i = 0; i < dockItems.length; i++) {
-                    if (dockItems[i].isSeparator || dockItems[i].isLauncher) continue
+                    if (dockItems[i].isSeparator) continue
                     if (dockItems[i].pinned) hasPinned = true
                     else hasRunning = true
                 }

@@ -156,5 +156,9 @@
   },
   "widgets": {
     "bar_osd": "OSD インジケーター"
-  }
+  },
+  "header_general": "配置とスタイル",
+  "header_borders": "ボーダーと光沢",
+  "header_workspaces": "ワークスペース",
+  "header_osd_privacy": "OSD・プライバシー表示"
 }

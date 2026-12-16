@@ -156,5 +156,9 @@
   },
   "widgets": {
     "bar_osd": "OSD 指示器"
-  }
+  },
+  "header_general": "位置与样式",
+  "header_borders": "边框与高光",
+  "header_workspaces": "工作区",
+  "header_osd_privacy": "OSD 与隐私指示器"
 }

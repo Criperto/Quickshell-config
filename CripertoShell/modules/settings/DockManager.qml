@@ -9,7 +9,7 @@ import CripertoShell 1.0
 // DockManager.qml — Vista integral del Dock en ConfigApp:
 //   Tab 0: Apariencia y Física (SchemaForm reutilizado)
 //   Tab 1: Apps, Separadores y Stacks (ordenar pinnedApps, buscador AppService, DockStackModal)
-//   Tab 2: Monitores y Presets (monitorMode, enabledMonitors, overrides y LayoutPresetSection)
+//   Tab 2: Monitores (monitorMode, enabledMonitors y overrides por monitor)
 Item {
     id: root
 
@@ -55,6 +55,16 @@ Item {
         return String(appId)
     }
 
+    function stackForItemId(itemId) {
+        if (!itemId || itemId.indexOf("__stack:") !== 0) return null
+        var sid = itemId.substring(8)
+        var stacks = DockConfig.dockStacks || []
+        for (var i = 0; i < stacks.length; i++) {
+            if (stacks[i] && stacks[i].id === sid) return stacks[i]
+        }
+        return null
+    }
+
     readonly property var filteredApps: {
         var apps = AppService.apps || []
         var q = root._debouncedQuery
@@ -68,7 +78,6 @@ Item {
                 if (n.indexOf(q) === -1 && idStr.indexOf(q) === -1) continue
             }
             out.push(a)
-            if (out.length >= 24) break
         }
         return out
     }
@@ -127,7 +136,7 @@ Item {
             }
 
             Text {
-                text: I18n.t("config.dock.manager_subtitle", "Apariencia, apps fijadas, separadores, stacks y monitores")
+                text: I18n.t("config.dock.manager_subtitle", "Apariencia, física, apps fijadas, separadores, stacks y monitores")
                 color: Theme.muted
                 font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
                 Layout.fillWidth: true
@@ -156,7 +165,7 @@ Item {
             }
             SettingsTabPill {
                 Layout.fillWidth: true
-                label: I18n.t("config.dock.tab_monitors", "Monitores y Presets")
+                label: I18n.t("config.dock.tab_monitors", "Monitores")
                 active: root.activeTab === 2
                 onClicked: root.activeTab = 2
             }
@@ -231,6 +240,9 @@ Item {
                                     required property int index
                                     readonly property string itemId: String(modelData || "")
                                     readonly property bool isSeparator: itemId.indexOf("__sep__") === 0
+                                    readonly property bool isLauncher: itemId === "__launcher__"
+                                    readonly property bool isStack: itemId.indexOf("__stack:") === 0
+                                    readonly property var stackObj: isStack ? root.stackForItemId(itemId) : null
 
                                     Layout.fillWidth: true
                                     implicitHeight: pinRow.implicitHeight + 16
@@ -245,26 +257,39 @@ Item {
                                         spacing: 10
 
                                         Item {
+                                            Layout.preferredWidth: 26
+                                            Layout.preferredHeight: 26
+                                            Layout.alignment: Qt.AlignVCenter
                                             width: 26; height: 26
 
                                             Image {
-                                                visible: pinRowCard.isSeparator
+                                                visible: pinRowCard.isSeparator || pinRowCard.isLauncher || pinRowCard.isStack
                                                 anchors.centerIn: parent
                                                 width: 18; height: 18
-                                                source: Theme.iconsPath + "remove.svg"
+                                                source: pinRowCard.isSeparator
+                                                    ? (Theme.iconsPath + "remove.svg")
+                                                    : (pinRowCard.isLauncher
+                                                        ? (Theme.iconsPath + "apps.svg")
+                                                        : (pinRowCard.isStack
+                                                            ? root.resolveIconUrl(pinRowCard.stackObj ? pinRowCard.stackObj.icon : "folder.svg")
+                                                            : ""))
                                                 sourceSize: Qt.size(18, 18)
                                                 fillMode: Image.PreserveAspectFit
-                                                layer.enabled: visible
+                                                layer.enabled: pinRowCard.isSeparator || pinRowCard.isLauncher || pinRowCard.isStack
                                                 layer.effect: MultiEffect {
                                                     colorization: 1.0
-                                                    colorizationColor: Theme.muted
+                                                    colorizationColor: pinRowCard.isSeparator
+                                                        ? Theme.muted
+                                                        : (pinRowCard.isStack ? Theme.accent : Theme.text)
                                                 }
                                             }
 
                                             AppIcon {
-                                                visible: !pinRowCard.isSeparator
+                                                visible: !pinRowCard.isSeparator && !pinRowCard.isLauncher && !pinRowCard.isStack
                                                 anchors.fill: parent
-                                                appClass: pinRowCard.isSeparator ? "" : pinRowCard.itemId
+                                                appClass: (!pinRowCard.isSeparator && !pinRowCard.isLauncher && !pinRowCard.isStack)
+                                                    ? pinRowCard.itemId
+                                                    : ""
                                             }
                                         }
 
@@ -272,7 +297,11 @@ Item {
                                             Layout.fillWidth: true
                                             text: pinRowCard.isSeparator
                                                 ? I18n.t("config.dock.separator_label", "Separador")
-                                                : root.appNameForId(pinRowCard.itemId)
+                                                : (pinRowCard.isLauncher
+                                                    ? I18n.t("config.dock.launcher_btn_label", "Lanzador de aplicaciones")
+                                                    : (pinRowCard.isStack
+                                                        ? ((pinRowCard.stackObj && pinRowCard.stackObj.label) ? pinRowCard.stackObj.label : "Stack")
+                                                        : root.appNameForId(pinRowCard.itemId)))
                                             color: pinRowCard.isSeparator ? Theme.muted : Theme.text
                                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: !pinRowCard.isSeparator }
                                             elide: Text.ElideRight
@@ -331,22 +360,34 @@ Item {
                                 }
                             }
 
-                            GridLayout {
+                            Rectangle {
                                 Layout.fillWidth: true
-                                columns: appsTabCol.width >= 680 ? 2 : 1
-                                columnSpacing: 8
-                                rowSpacing: 8
+                                Layout.preferredHeight: 360
+                                clip: true
+                                radius: 10
+                                color: "transparent"
+                                border.width: 1
+                                border.color: Theme.tint(Theme.text, 0.08)
 
-                                Repeater {
+                                ListView {
+                                    id: appSearchList
+                                    anchors.fill: parent
+                                    anchors.margins: 6
+                                    clip: true
+                                    spacing: 4
+                                    boundsBehavior: Flickable.StopAtBounds
                                     model: root.filteredApps
+                                    ScrollBar.vertical: CustomScrollBar { id: searchVbar }
 
                                     delegate: Rectangle {
                                         id: appSearchCard
                                         required property var modelData
-                                        readonly property bool pinned: DockConfig.isPinned(modelData.id)
+                                        readonly property string appId: (modelData && modelData.id) ? String(modelData.id) : ""
+                                        readonly property string appName: (modelData && modelData.name) ? String(modelData.name) : appId
+                                        readonly property bool pinned: DockConfig.isPinned(appId)
 
-                                        Layout.fillWidth: true
-                                        implicitHeight: appSearchRow.implicitHeight + 14
+                                        width: appSearchList.width - searchVbar.reservedSpace
+                                        height: Math.max(46, appSearchRow.implicitHeight + 14)
                                         radius: 10
                                         color: "transparent"
                                         border.width: 1
@@ -354,20 +395,29 @@ Item {
 
                                         RowLayout {
                                             id: appSearchRow
-                                            anchors { top: parent.top; left: parent.left; right: parent.right; margins: 7 }
+                                            anchors {
+                                                verticalCenter: parent.verticalCenter
+                                                left: parent.left
+                                                right: parent.right
+                                                leftMargin: 8
+                                                rightMargin: 8
+                                            }
                                             spacing: 10
 
                                             AppIcon {
-                                                width: 26; height: 26
-                                                appClass: appSearchCard.modelData.id || ""
+                                                Layout.preferredWidth: 26
+                                                Layout.preferredHeight: 26
+                                                Layout.alignment: Qt.AlignVCenter
+                                                appClass: appSearchCard.appId
                                             }
 
                                             ColumnLayout {
                                                 Layout.fillWidth: true
+                                                Layout.alignment: Qt.AlignVCenter
                                                 spacing: 1
 
                                                 Text {
-                                                    text: appSearchCard.modelData.name || appSearchCard.modelData.id
+                                                    text: appSearchCard.appName
                                                     color: Theme.text
                                                     font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
                                                     elide: Text.ElideRight
@@ -375,7 +425,7 @@ Item {
                                                 }
 
                                                 Text {
-                                                    text: appSearchCard.modelData.id || ""
+                                                    text: appSearchCard.appId
                                                     color: Theme.muted
                                                     font { family: Theme.fontFamilyMonospace; pixelSize: Theme.fontSizeSmall }
                                                     elide: Text.ElideRight
@@ -384,6 +434,7 @@ Item {
                                             }
 
                                             SettingsActionButton {
+                                                Layout.alignment: Qt.AlignVCenter
                                                 text: appSearchCard.pinned
                                                     ? I18n.t("config.dock.pinned_badge", "Fijada")
                                                     : I18n.t("config.dock.pin_btn", "+ Fijar")
@@ -392,10 +443,21 @@ Item {
                                                 implicitHeight: 28
                                                 horizontalPadding: 10
                                                 fontSize: Theme.fontSizeSmall
-                                                onClicked: DockConfig.pin(appSearchCard.modelData.id)
+                                                onClicked: DockConfig.pin(appSearchCard.appId)
                                             }
                                         }
                                     }
+                                }
+
+                                Text {
+                                    visible: appSearchList.count === 0
+                                    anchors.centerIn: parent
+                                    width: parent.width - 24
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.WordWrap
+                                    text: I18n.t("config.dock.search_empty", "No se encontraron aplicaciones.")
+                                    color: Theme.muted
+                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
                                 }
                             }
                         }
@@ -462,7 +524,7 @@ Item {
                                                 source: root.resolveIconUrl(stackCard.modelData.icon)
                                                 sourceSize: Qt.size(18, 18)
                                                 fillMode: Image.PreserveAspectFit
-                                                layer.enabled: visible
+                                                layer.enabled: root.visible
                                                 layer.effect: MultiEffect {
                                                     colorization: 1.0
                                                     colorizationColor: Theme.text
@@ -519,7 +581,7 @@ Item {
                 }
             }
 
-            // ── TAB 2: Monitores y Presets ──
+            // ── TAB 2: Monitores ──
             Loader {
                 anchors.fill: parent
                 active: root.activeTab === 2
@@ -699,10 +761,6 @@ Item {
                                     }
                                 }
                             }
-                        }
-
-                        LayoutPresetSection {
-                            Layout.fillWidth: true
                         }
                     }
                 }

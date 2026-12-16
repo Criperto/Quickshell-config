@@ -156,5 +156,9 @@
   },
   "widgets": {
     "bar_osd": "Chỉ báo OSD"
-  }
+  },
+  "header_general": "Vị trí & kiểu",
+  "header_borders": "Viền & độ bóng",
+  "header_workspaces": "Không gian làm việc",
+  "header_osd_privacy": "Chỉ báo OSD & quyền riêng tư"
 }

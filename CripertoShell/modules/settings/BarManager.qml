@@ -517,18 +517,41 @@ Item {
                         }
 
                         // Inspector de instancia seleccionada
-                        BarWidgetInspector {
+                        ColumnLayout {
+                            id: inspectorSection
                             readonly property var sel: root.selectedWidgetEntry()
                             Layout.fillWidth: true
-                            widgetId: sel ? String(sel.id || "") : ""
-                            widgetType: sel ? String(sel.type || "") : ""
-                            visible: widgetId !== "" && widgetType !== "" && meta !== null
+                            spacing: 8
+                            visible: widgetInspector.widgetId !== "" && widgetInspector.widgetType !== "" && widgetInspector.meta !== null
+
+                            SettingsHeader {
+                                Layout.fillWidth: true
+                                topSpacing: 4
+                                bottomSpacing: 2
+                                title: I18n.t("bar.edit.configure", "Configurar widget")
+                            }
+
+                            BarWidgetInspector {
+                                id: widgetInspector
+                                Layout.fillWidth: true
+                                widgetId: inspectorSection.sel ? String(inspectorSection.sel.id || "") : ""
+                                widgetType: inspectorSection.sel ? String(inspectorSection.sel.type || "") : ""
+                                visible: widgetId !== "" && widgetType !== "" && meta !== null
+                                contextMenu: sharedContextMenu
+                            }
                         }
 
                         // Piscina de widgets disponibles
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 8
+
+                            SettingsHeader {
+                                Layout.fillWidth: true
+                                lineOnly: true
+                                topSpacing: 4
+                                bottomSpacing: 2
+                            }
 
                             Text {
                                 text: I18n.t("config.bar.available_widgets", "Widgets disponibles")
@@ -971,8 +994,16 @@ Item {
                             }
                         }
 
+                        SettingsHeader {
+                            Layout.fillWidth: true
+                            lineOnly: true
+                            topSpacing: 4
+                            bottomSpacing: 2
+                        }
+
                         LayoutPresetSection {
                             Layout.fillWidth: true
+                            contextMenu: sharedContextMenu
                         }
                     }
                 }
@@ -982,5 +1013,9 @@ Item {
 
     BarCustomButtonModal {
         id: barCustomBtnModal
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }
