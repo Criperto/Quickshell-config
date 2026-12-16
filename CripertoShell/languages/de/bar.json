@@ -149,6 +149,7 @@
   "osd_style": {
     "title": "Leisten-OSD-Stil",
     "comment": "Integrierte oder Pill-Darstellung des Leisten-OSD-Indikators",
+    "workspaces_morph": "Morph-Stil",
     "inline": "Ohne Pill",
     "pill": "Pill",
     "tinted": "Akzent-Pill"

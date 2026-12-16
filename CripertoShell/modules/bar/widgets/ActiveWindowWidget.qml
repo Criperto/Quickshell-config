@@ -21,7 +21,9 @@ Item {
     }
 
     readonly property bool showIcon: !widgetConfig || widgetConfig.showIcon !== false
-    readonly property bool showClass: Boolean(widgetConfig && widgetConfig.showClass)
+    readonly property string displayMode: (widgetConfig && widgetConfig.displayMode === undefined && widgetConfig.showClass === true)
+        ? "class"
+        : ((widgetConfig && widgetConfig.displayMode) ? String(widgetConfig.displayMode) : "app_name")
     readonly property int maxWidth: Math.max(60, parseInt((widgetConfig && widgetConfig.maxWidth !== undefined) ? widgetConfig.maxWidth : 220, 10) || 220)
     readonly property string fallbackText: (widgetConfig && widgetConfig.fallbackText) ? String(widgetConfig.fallbackText) : ""
 
@@ -53,9 +55,47 @@ Item {
     }
 
     readonly property string rawTitle: activeToplevel ? String(activeToplevel.title || "") : ""
-    readonly property string displayText: activeToplevel
-        ? (showClass ? (appClass || rawTitle) : (rawTitle || appClass))
-        : fallbackText
+
+    readonly property string appName: {
+        if (!activeToplevel) return ""
+        var _ver = AppService.appsVersion
+        var cls = appClass
+        var ttl = rawTitle
+        var vInfo = (cls && OverviewState.virtualDesktopMap[cls])
+            ? OverviewState.virtualDesktopMap[cls]
+            : ((ttl && OverviewState.virtualDesktopMap[ttl]) ? OverviewState.virtualDesktopMap[ttl] : null)
+        if (vInfo) {
+            var vApp = AppService.appById(vInfo.desktopId)
+            if (vApp && vApp.name) return String(vApp.name)
+            return I18n.t(vInfo.fallbackKey, vInfo.fallbackName)
+        }
+        var matched = AppService.appByWindowClass(cls, ttl)
+        if (matched && matched.name) return String(matched.name)
+        if (cls) {
+            var cleaned = cls.replace(/\.desktop$/i, "")
+            var parts = cleaned.split(".")
+            if (parts.length > 1 && parts[parts.length - 1].length >= 2) {
+                cleaned = parts[parts.length - 1]
+            }
+            cleaned = cleaned.replace(/[-_]+/g, " ").trim()
+            if (cleaned.length > 0) {
+                return cleaned.charAt(0).toUpperCase() + cleaned.slice(1)
+            }
+            return cls
+        }
+        return ttl
+    }
+
+    readonly property string displayText: {
+        if (!activeToplevel) return fallbackText
+        if (displayMode === "class") return appClass || rawTitle
+        if (displayMode === "title") return rawTitle || appName || appClass
+        if (displayMode === "app_and_title") {
+            if (appName && rawTitle && appName !== rawTitle) return appName + " · " + rawTitle
+            return appName || rawTitle || appClass
+        }
+        return appName || rawTitle || appClass
+    }
 
     readonly property int iconSz: Math.max(12, Math.round(BarStyleConfig.barHeight * (18.0 / 30.0)))
 
@@ -72,11 +112,11 @@ Item {
 
         AppIcon {
             id: appIcon
-            visible: root.showIcon && root.appClass !== ""
+            visible: root.showIcon && appIcon.appClass !== ""
             width: root.iconSz
             height: root.iconSz
             anchors.verticalCenter: parent.verticalCenter
-            appClass: root.appClass
+            appClass: (root.rawTitle && OverviewState.virtualDesktopMap[root.rawTitle]) ? root.rawTitle : root.appClass
         }
 
         Text {

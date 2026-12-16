@@ -149,6 +149,7 @@
   "osd_style": {
     "title": "बार OSD शैली",
     "comment": "बार OSD संकेतक के लिए इनलाइन या पिल रूप",
+    "workspaces_morph": "मॉर्फ़ शैली",
     "inline": "पिल के बिना",
     "pill": "पिल",
     "tinted": "एक्सेंट पिल"

@@ -149,6 +149,7 @@
   "osd_style": {
     "title": "Bar OSD style",
     "comment": "Inline or pill appearance for the bar OSD indicator",
+    "workspaces_morph": "Morph style",
     "inline": "No pill (inline)",
     "pill": "Pill",
     "tinted": "Accent pill"

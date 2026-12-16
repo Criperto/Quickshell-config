@@ -64,6 +64,22 @@ Item {
         return layout[zoneKey]
     }
 
+    function selectedWidgetEntry() {
+        var selId = BarStyleConfig.selectedEditWidgetId
+        var layout = BarStyleConfig.barLayout
+        if (!selId || !layout) return null
+        var zones = ["left", "center", "right"]
+        for (var z = 0; z < zones.length; z++) {
+            var arr = layout[zones[z]]
+            if (!Array.isArray(arr)) continue
+            for (var i = 0; i < arr.length; i++) {
+                var item = arr[i]
+                if (item && item.id === selId) return item
+            }
+        }
+        return null
+    }
+
     function addWidgetAndSelect(zoneKey, type) {
         var newId = BarStyleConfig.addWidget(zoneKey, type)
         if (newId) {
@@ -321,9 +337,7 @@ Item {
                                                     radius: 9
                                                     color: isSelected
                                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                                                        : (pillMa.containsMouse
-                                                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                                            : "transparent")
+                                                        : "transparent"
                                                     border.width: 1
                                                     border.color: isSelected
                                                         ? Theme.accent
@@ -332,7 +346,7 @@ Item {
                                                     MouseArea {
                                                         id: pillMa
                                                         anchors.fill: parent
-                                                        hoverEnabled: true
+                                                        hoverEnabled: false
                                                         cursorShape: Qt.PointingHandCursor
                                                         onClicked: BarStyleConfig.selectedEditWidgetId = widgetPill.modelData.id
                                                     }
@@ -368,7 +382,7 @@ Item {
                                                             visible: widgetPill.index > 0
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             width: 18; height: 18; radius: 5
-                                                            color: leftMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
+                                                            color: "transparent"
                                                             Text {
                                                                 anchors.centerIn: parent
                                                                 text: "<"
@@ -378,7 +392,7 @@ Item {
                                                             MouseArea {
                                                                 id: leftMa
                                                                 anchors.fill: parent
-                                                                hoverEnabled: true
+                                                                hoverEnabled: false
                                                                 cursorShape: Qt.PointingHandCursor
                                                                 onClicked: BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, zoneBlock.zoneKey, widgetPill.index - 1)
                                                             }
@@ -389,7 +403,7 @@ Item {
                                                             visible: widgetPill.index < zoneBlock.items.length - 1
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             width: 18; height: 18; radius: 5
-                                                            color: rightMa.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.14) : "transparent"
+                                                            color: "transparent"
                                                             Text {
                                                                 anchors.centerIn: parent
                                                                 text: ">"
@@ -399,7 +413,7 @@ Item {
                                                             MouseArea {
                                                                 id: rightMa
                                                                 anchors.fill: parent
-                                                                hoverEnabled: true
+                                                                hoverEnabled: false
                                                                 cursorShape: Qt.PointingHandCursor
                                                                 onClicked: BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, zoneBlock.zoneKey, widgetPill.index + 1)
                                                             }
@@ -409,7 +423,7 @@ Item {
                                                         Rectangle {
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             width: 20; height: 18; radius: 5
-                                                            color: zoneMoveMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22) : "transparent"
+                                                            color: "transparent"
                                                             Text {
                                                                 anchors.centerIn: parent
                                                                 text: "⇄"
@@ -419,7 +433,7 @@ Item {
                                                             MouseArea {
                                                                 id: zoneMoveMa
                                                                 anchors.fill: parent
-                                                                hoverEnabled: true
+                                                                hoverEnabled: false
                                                                 cursorShape: Qt.PointingHandCursor
                                                                 onClicked: {
                                                                     var targetZone = root.nextZoneKey(zoneBlock.zoneKey)
@@ -433,7 +447,7 @@ Item {
                                                         Rectangle {
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             width: 18; height: 18; radius: 5
-                                                            color: delMa.containsMouse ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.25) : "transparent"
+                                                            color: "transparent"
                                                             Text {
                                                                 anchors.centerIn: parent
                                                                 text: "×"
@@ -443,7 +457,7 @@ Item {
                                                             MouseArea {
                                                                 id: delMa
                                                                 anchors.fill: parent
-                                                                hoverEnabled: true
+                                                                hoverEnabled: false
                                                                 cursorShape: Qt.PointingHandCursor
                                                                 onClicked: BarStyleConfig.removeWidget(zoneBlock.zoneKey, widgetPill.index)
                                                             }
@@ -459,8 +473,11 @@ Item {
 
                         // Inspector de instancia seleccionada
                         BarWidgetInspector {
+                            readonly property var sel: root.selectedWidgetEntry()
                             Layout.fillWidth: true
-                            visible: BarStyleConfig.selectedEditWidgetId !== ""
+                            widgetId: sel ? String(sel.id || "") : ""
+                            widgetType: sel ? String(sel.type || "") : ""
+                            visible: widgetId !== "" && widgetType !== ""
                         }
 
                         // Piscina de widgets disponibles

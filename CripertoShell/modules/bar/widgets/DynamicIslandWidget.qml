@@ -47,10 +47,13 @@ Item {
         return "idle"
     }
 
-    readonly property bool isBarIslandHost: useBarStyleParams || (inBar && BarStyleConfig.effectiveBarStyle === "dynamic-island")
+    readonly property string _effBarStyle: (mainBarRef && mainBarRef.barEffectiveStyle !== undefined)
+        ? mainBarRef.barEffectiveStyle
+        : BarStyleConfig.effectiveBarStyle
+    readonly property bool isBarIslandHost: useBarStyleParams || (inBar && _effBarStyle === "dynamic-island")
     readonly property int effectiveHostHeight: hostCapsuleHeight > 0
         ? hostCapsuleHeight
-        : ((inBar && mainBarRef && mainBarRef._barContentThickness > 0 && (BarStyleConfig.effectiveBarStyle === "dynamic-island" || BarStyleConfig.effectiveBarStyle === "islands"))
+        : ((inBar && mainBarRef && mainBarRef._barContentThickness > 0 && (_effBarStyle === "dynamic-island" || _effBarStyle === "islands"))
             ? mainBarRef._barContentThickness
             : 0)
 
@@ -84,8 +87,7 @@ Item {
             return Math.max(44, Math.ceil(privacyRow.implicitWidth + _hPad * 1.6))
         }
         if (activeMode === "media") {
-            var baseW = mediaHover.hovered ? 230 : 165
-            return Math.max(baseW, Math.round(baseW * (BarStyleConfig.barHeight / 30.0)))
+            return Math.max(170, Math.round(175 * (BarStyleConfig.barHeight / 30.0)))
         }
         if (idleMode === "clock") {
             return Math.max(60, Math.ceil(idleClockText.implicitWidth + _hPad * 1.6))
@@ -104,11 +106,7 @@ Item {
     SystemClock {
         id: islandClock
         precision: SystemClock.Minutes
-        enabled: root.activeMode === "idle" && (root.idleMode === "clock" || root.idleMode === "compact")
-    }
-
-    HoverHandler {
-        id: mediaHover
+        enabled: root.activeMode === "idle" && (root.idleMode === "clock" || root.idleMode === "compact") && root.barVisibleToUser
     }
 
     ClippingRectangle {
@@ -116,9 +114,23 @@ Item {
         anchors.centerIn: parent
         width: root.targetPillW
         height: root.targetPillH
-        opacity: (root.isTargetMonitor && root.isBarIslandHost && MediaPlayerState.expandedFromDynamicIsland && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating))
-            ? 0.0
-            : 1.0
+
+        HoverHandler {
+            id: mediaHover
+            enabled: root.activeMode === "media"
+        }
+
+        readonly property bool _hiddenByExpandedPlayer: root.isTargetMonitor
+            && root.isBarIslandHost
+            && MediaPlayerState.expandedFromDynamicIsland
+            && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)
+        opacity: _hiddenByExpandedPlayer ? 0.0 : 1.0
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !islandCapsule._hiddenByExpandedPlayer
+            NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+        }
+
         radius: root.isBarIslandHost
             ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveIslandRadius)
             : (Math.min(width, height) / 2)
@@ -131,11 +143,19 @@ Item {
                 return PrivacyState.sshActive ? Theme.privacySsh : Theme.privacyCamMic
             }
             if (root.isBarIslandHost) {
-                var darkSurface = Theme.elevatedSurface(Theme.surface, 0.04, -0.10, 1.0)
+                var darkSurface = (root.activeMode === "media" && mediaHover.hovered)
+                    ? Theme.elevatedSurface(Theme.surface, 0.09, -0.04, 1.0)
+                    : Theme.elevatedSurface(Theme.surface, 0.04, -0.10, 1.0)
                 return Theme.tint(darkSurface, Math.max(0.78, BarStyleConfig.effectiveIslandOpacity))
             }
-            return Theme.tint(Theme.surface, 0.92)
+            return (root.activeMode === "media" && mediaHover.hovered)
+                ? Theme.elevatedSurface(Theme.surface, 0.08, -0.02, 0.94)
+                : Theme.tint(Theme.surface, 0.92)
         }
+
+        readonly property color _baseBorderColor: (root.isBarIslandHost && BarStyleConfig.borderEnabled && mainBarRef && mainBarRef._borderColor1 !== undefined)
+            ? mainBarRef._borderColor1
+            : Theme.tint(Theme.text, 0.14)
 
         border.width: (root.activeMode === "recording" || root.activeMode === "privacy")
             ? 0
@@ -144,9 +164,14 @@ Item {
                 : 1)
         border.color: (root.activeMode === "recording" || root.activeMode === "privacy")
             ? "transparent"
-            : ((root.isBarIslandHost && BarStyleConfig.borderEnabled && mainBarRef && mainBarRef._borderColor1 !== undefined)
-                ? mainBarRef._borderColor1
-                : Theme.tint(Theme.text, 0.14))
+            : ((root.activeMode === "media" && mediaHover.hovered)
+                ? (BarStyleConfig.borderEnabled ? Qt.tint(_baseBorderColor, Qt.rgba(1, 1, 1, 0.16)) : Theme.tint(Theme.text, 0.26))
+                : _baseBorderColor)
+
+        Behavior on border.color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 160 }
+        }
 
         Behavior on radius {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -155,12 +180,12 @@ Item {
 
         Behavior on width {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 0.5 }
+            SpringAnimation { spring: 11.0; damping: 0.78; mass: 1.0; epsilon: 0.5 }
         }
 
         Behavior on height {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 0.5 }
+            SpringAnimation { spring: 11.0; damping: 0.78; mass: 1.0; epsilon: 0.5 }
         }
 
         Behavior on color {
@@ -414,7 +439,7 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: MediaPlayerState.toggle(islandCapsule, root.screenScopeData, QsWindow.window, root.isBarIslandHost)
+                onClicked: MediaPlayerState.toggle(islandCapsule, root.screenScopeData, QsWindow.window || root.mainBarRef, root.isBarIslandHost)
             }
 
             RowLayout {
@@ -470,45 +495,6 @@ Item {
                     font.pixelSize: Math.max(10, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
                     font.bold: true
                     elide: Text.ElideRight
-                }
-
-                // Botones prev / play-pause / next al hover
-                Row {
-                    spacing: 2
-                    visible: !root.isVertical && mediaHover.hovered && mediaLayer.player !== null
-
-                    MediaIconButton {
-                        width: 18
-                        height: 18
-                        iconSize: 11
-                        sourceSize: Qt.size(22, 22)
-                        iconSource: Theme.iconsPath + "skip-back.svg"
-                        enabled: mediaLayer.player !== null && mediaLayer.player.canGoPrevious
-                        effectEnabled: mediaLayer.visible
-                        onClicked: if (mediaLayer.player && mediaLayer.player.canGoPrevious) mediaLayer.player.previous()
-                    }
-
-                    MediaIconButton {
-                        width: 18
-                        height: 18
-                        iconSize: 11
-                        sourceSize: Qt.size(22, 22)
-                        iconSource: Theme.iconsPath + (mediaLayer.isPlaying ? "pause.svg" : "play.svg")
-                        enabled: mediaLayer.player !== null
-                        effectEnabled: mediaLayer.visible
-                        onClicked: if (mediaLayer.player) mediaLayer.player.togglePlaying()
-                    }
-
-                    MediaIconButton {
-                        width: 18
-                        height: 18
-                        iconSize: 11
-                        sourceSize: Qt.size(22, 22)
-                        iconSource: Theme.iconsPath + "skip-forward.svg"
-                        enabled: mediaLayer.player !== null && mediaLayer.player.canGoNext
-                        effectEnabled: mediaLayer.visible
-                        onClicked: if (mediaLayer.player && mediaLayer.player.canGoNext) mediaLayer.player.next()
-                    }
                 }
             }
         }
@@ -598,11 +584,12 @@ Item {
     }
 
     function updateTrackedCoords() {
-        if (root.isBarIslandHost && root.activeMode === "media" && islandCapsule.width > 0) {
-            MediaPlayerState.updateTrackedPillCoords(islandCapsule, root.screenScopeData, QsWindow.window)
+        if (root.isBarIslandHost && root.activeMode === "media" && islandCapsule.width > 0 && islandCapsule.height > 0) {
+            MediaPlayerState.updateTrackedPillCoords(islandCapsule, root.screenScopeData, QsWindow.window || root.mainBarRef, true)
         }
     }
 
+    onActiveModeChanged: Qt.callLater(updateTrackedCoords)
     onXChanged: Qt.callLater(updateTrackedCoords)
     onYChanged: Qt.callLater(updateTrackedCoords)
     onWidthChanged: Qt.callLater(updateTrackedCoords)

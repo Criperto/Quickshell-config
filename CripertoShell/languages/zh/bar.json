@@ -149,6 +149,7 @@
   "osd_style": {
     "title": "状态栏 OSD 样式",
     "comment": "状态栏 OSD 指示器的无胶囊或胶囊外观",
+    "workspaces_morph": "灵动变形",
     "inline": "无胶囊",
     "pill": "胶囊",
     "tinted": "强调色胶囊"

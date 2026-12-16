@@ -140,7 +140,7 @@ Singleton {
                         { id: "weather_1", type: "weather" }
                     ],
                     center: [
-                        { id: "dynamic_island_1", type: "dynamic_island" }
+                        { id: "workspaces_1", type: "workspaces" }
                     ],
                     right: [
                         { id: "status_cluster_1", type: "status_cluster" },

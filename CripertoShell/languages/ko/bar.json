@@ -149,6 +149,7 @@
   "osd_style": {
     "title": "바 OSD 스타일",
     "comment": "바 OSD 표시기의 인라인 또는 알약 형태",
+    "workspaces_morph": "모프 스타일",
     "inline": "알약 없음",
     "pill": "알약",
     "tinted": "강조 알약"

@@ -41,12 +41,16 @@ Item {
     visible: !_suppressedByDynIsland || BarStyleConfig.editMode
     opacity: (_suppressedByDynIsland && BarStyleConfig.editMode) ? 0.35 : 1.0
     width: _suppressedByDynIsland ? (BarStyleConfig.editMode ? 24 : 0) : (activePlayer !== null ? pillTargetWidth : 0)
-    height: isVertical ? (_suppressedByDynIsland ? 0 : (activePlayer !== null ? pillTargetWidth : 0)) : BarStyleConfig.barHeight
+    implicitWidth: width
+    height: isVertical
+        ? (_suppressedByDynIsland ? (BarStyleConfig.editMode ? 24 : 0) : (activePlayer !== null ? pillTargetWidth : 0))
+        : (_suppressedByDynIsland && !BarStyleConfig.editMode ? 0 : BarStyleConfig.barHeight)
+    implicitHeight: height
     clip: false
 
     Behavior on width {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
+        enabled: (!root._suppressedByDynIsland || BarStyleConfig.editMode) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.5 }
     }
 
     ClippingRectangle {
@@ -57,7 +61,7 @@ Item {
         radius:                 root.isVertical ? Math.min(height / 2, Theme.radiusSm) : (height / 2)
         color:                  "transparent"
 
-        opacity: (root.isTargetMonitor && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)) ? 0.0 : 1.0
+        opacity: (root.isTargetMonitor && !MediaPlayerState.expandedFromDynamicIsland && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)) ? 0.0 : 1.0
 
         Image {
             id: pillCoverImg
@@ -103,7 +107,7 @@ Item {
             animateDim: true
         }
 
-        readonly property bool _barVisible: root.visible && (Window.window ? Window.window.visible : true)
+        readonly property bool _barVisible: root.visible && (Window.window ? Window.window.visible : false)
         on_BarVisibleChanged: {
             if (!_barVisible) trackChangeScrollTimer.stop()
         }
@@ -146,18 +150,19 @@ Item {
     MouseArea {
         id:           pillMouseArea
         anchors.fill: parent
+        enabled:      !root._suppressedByDynIsland
         hoverEnabled: true
         cursorShape:  Qt.PointingHandCursor
-        onClicked:    MediaPlayerState.toggle(mediaPill, screenScopeData, QsWindow.window)
+        onClicked:    MediaPlayerState.toggle(mediaPill, screenScopeData, QsWindow.window || root.mainBarRef, false)
     }
 
     function updatePillCoords() {
         if (root._suppressedByDynIsland) return
-        if (mediaPill && root.width > 0 && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
+        if (mediaPill && root.width > 0 && root.height > 0 && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
             if (MediaPlayerState.targetScreen !== null && !root.isTargetMonitor) {
                 return
             }
-            MediaPlayerState.updateTrackedPillCoords(mediaPill, screenScopeData, QsWindow.window)
+            MediaPlayerState.updateTrackedPillCoords(mediaPill, screenScopeData, QsWindow.window || root.mainBarRef, false)
         }
     }
 

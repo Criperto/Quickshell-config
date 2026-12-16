@@ -157,6 +157,7 @@ Scope {
                     _bActive = false
                     if (_screenName) {
                         BarStyleConfig.setScreenBarVisibility(_screenName, false)
+                        BarStyleConfig.setCenterIslandGeo(_screenName, { valid: false })
                     }
                 } else {
                     _settledPos = screenScope._effPos
@@ -207,6 +208,7 @@ Scope {
             Component.onDestruction: {
                 if (screenScope._screenName) {
                     BarStyleConfig.setScreenBarVisibility(screenScope._screenName, false)
+                    BarStyleConfig.setCenterIslandGeo(screenScope._screenName, { valid: false })
                 }
             }
 
@@ -360,6 +362,66 @@ Scope {
                     // barra coexistan ancladas a bordes opuestos durante la transición.
                     property string _myPosition: "top"
                     property bool   _exiting:    false
+                    property bool   _destroyed:  false
+                    property bool   _geoReportQueued: false
+
+                    function _scheduleCenterGeoReport() {
+                        if (_destroyed || _geoReportQueued) return
+                        _geoReportQueued = true
+                        Qt.callLater(mainBar._flushCenterGeoReport)
+                    }
+
+                    function _flushCenterGeoReport() {
+                        _geoReportQueued = false
+                        if (_destroyed || !screenScope || !screenScope._screenName) return
+                        if (mainBar._exiting && screenScope._aActive && screenScope._bActive) return
+                        var valid = mainBar._entered
+                            && !mainBar._exiting
+                            && mainBar.isHorizontal
+                            && screenScope._isBarVisibleToUser
+                            && !BarStyleConfig.editMode
+                            && (centerZoneBox._isIslands || centerZoneBox._isDynIsland)
+                            && centerZoneBox._hasContent
+                            && centerZoneBox.width > 0
+                            && centerZoneBox.height > 0
+                        if (!valid) {
+                            BarStyleConfig.setCenterIslandGeo(screenScope._screenName, { valid: false })
+                            return
+                        }
+                        var pos = centerZoneBox.mapToItem(null, 0, 0)
+                        var scrH = (screenScope.modelData && screenScope.modelData.height > 0) ? screenScope.modelData.height : 1080
+                        var sx = Math.round(pos.x)
+                        var sy = Math.round(mainBar._myPosition === "bottom" ? (scrH - mainBar.height + pos.y) : pos.y)
+                        var bgCol = mainBar.computedIslandBgColor
+                        var bWidth = BarStyleConfig.borderEnabled ? BarStyleConfig.borderWidth : 0
+                        var bCol = BarStyleConfig.borderEnabled ? mainBar._borderColor1 : "transparent"
+                        if (centerZoneBox._autoDynamicIsland) {
+                            var darkSurface = Theme.elevatedSurface(Theme.surface, 0.04, -0.10, 1.0)
+                            bgCol = Theme.tint(darkSurface, Math.max(0.78, BarStyleConfig.effectiveIslandOpacity))
+                            bWidth = BarStyleConfig.borderEnabled ? BarStyleConfig.borderWidth : 1
+                            bCol = BarStyleConfig.borderEnabled ? mainBar._borderColor1 : Theme.tint(Theme.text, 0.14)
+                        }
+                        BarStyleConfig.setCenterIslandGeo(screenScope._screenName, {
+                            valid: true,
+                            x: sx,
+                            y: sy,
+                            width: Math.round(centerZoneBox.width),
+                            height: Math.round(centerZoneBox.height),
+                            radius: Math.round(centerZoneBox.radius),
+                            bgColor: bgCol,
+                            borderWidth: bWidth,
+                            borderColor: bCol
+                        })
+                    }
+
+                    onHeightChanged: mainBar._scheduleCenterGeoReport()
+                    on_EnteredChanged: mainBar._scheduleCenterGeoReport()
+                    on_ExitingChanged: {
+                        Qt.callLater(mainBar._applyExclusiveZone)
+                        mainBar._scheduleCenterGeoReport()
+                    }
+                    onComputedIslandBgColorChanged: mainBar._scheduleCenterGeoReport()
+                    on_BorderColor1Changed: mainBar._scheduleCenterGeoReport()
 
                     readonly property bool isHorizontal: _myPosition === "top" || _myPosition === "bottom"
 
@@ -542,7 +604,6 @@ Scope {
                         }
                     }
 
-                    on_ExitingChanged: Qt.callLater(mainBar._applyExclusiveZone)
                     onCalculatedExclusiveZoneChanged: Qt.callLater(mainBar._applyExclusiveZone)
 
                     Timer {
@@ -562,10 +623,20 @@ Scope {
                         }
                         function onBarHeightChanged()               { Qt.callLater(mainBar._applyExclusiveZone) }
                         function onEffectiveFloatingMarginChanged() { Qt.callLater(mainBar._applyExclusiveZone) }
-                        function onEffectiveIslandRadiusChanged()   { Qt.callLater(mainBar._applyExclusiveZone) }
+                        function onEffectiveIslandRadiusChanged()   { Qt.callLater(mainBar._applyExclusiveZone); mainBar._scheduleCenterGeoReport() }
                         function onEffectiveIslandSpacingChanged()  { Qt.callLater(mainBar._applyExclusiveZone) }
                         function onBarStyleChanged()                { Qt.callLater(mainBar._applyExclusiveZone) }
                         function onEffectiveBarStyleChanged()       { Qt.callLater(mainBar._applyExclusiveZone) }
+                        function onEditModeChanged()                { mainBar._scheduleCenterGeoReport() }
+                        function onBorderEnabledChanged()           { mainBar._scheduleCenterGeoReport() }
+                        function onBorderWidthChanged()             { mainBar._scheduleCenterGeoReport() }
+                        function onEffectiveIslandOpacityChanged()  { mainBar._scheduleCenterGeoReport() }
+                    }
+
+                    Connections {
+                        target: screenScope
+                        function on_IsBarVisibleToUserChanged() { mainBar._scheduleCenterGeoReport() }
+                        function on_EffStyleChanged()           { mainBar._scheduleCenterGeoReport() }
                     }
 
                     Connections {
@@ -582,6 +653,16 @@ Scope {
                             entrySettleTimer.restart()
                         } else {
                             entryFallbackTimer.start()
+                        }
+                        mainBar._scheduleCenterGeoReport()
+                    }
+
+                    Component.onDestruction: {
+                        mainBar._destroyed = true
+                        entrySettleTimer.stop()
+                        entryFallbackTimer.stop()
+                        if (!mainBar._exiting && screenScope && screenScope._screenName) {
+                            BarStyleConfig.setCenterIslandGeo(screenScope._screenName, { valid: false })
                         }
                     }
 
@@ -747,6 +828,9 @@ Scope {
                             ? (mainBar._myPosition === "top" ? _combinedSlide : -_combinedSlide)
                             : 0
 
+                        onRenderOffsetXChanged: mainBar._scheduleCenterGeoReport()
+                        onRenderOffsetYChanged: mainBar._scheduleCenterGeoReport()
+
                         transform: Translate {
                             x: barRenderContainer.renderOffsetX
                             y: barRenderContainer.renderOffsetY
@@ -833,6 +917,8 @@ Scope {
                                 enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                             }
+                            onXChanged: mainBar._scheduleCenterGeoReport()
+                            onYChanged: mainBar._scheduleCenterGeoReport()
 
                             // 3. ESTILO "floating" (tarjeta flotante + borde sólido/gradiente + specularHighlight)
                             Rectangle {
@@ -926,6 +1012,14 @@ Scope {
                                 border.width: ((_isIslands || _isDynIsland) && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
                                 border.color: mainBar._borderColor1
 
+                                Behavior on width {
+                                    enabled: mainBar._entered && mainBar._isFloatingStyle && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
+                                }
+                                Behavior on height {
+                                    enabled: mainBar._entered && mainBar._isFloatingStyle && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
+                                }
                                 Behavior on anchors.leftMargin {
                                     enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
@@ -999,15 +1093,8 @@ Scope {
                                 id: centerZoneBox
                                 readonly property bool _isIslands: screenScope._effStyle === "islands"
                                 readonly property bool _isDynIsland: screenScope._effStyle === "dynamic-island"
-                                readonly property bool _layoutHasDynIsland: {
-                                    var list = (screenScope._screenLayout && screenScope._screenLayout.center) ? screenScope._screenLayout.center : []
-                                    for (var i = 0; i < list.length; i++) {
-                                        if (list[i] && list[i].type === "dynamic_island") return true
-                                    }
-                                    return false
-                                }
-                                readonly property bool _autoDynamicIsland: _isDynIsland && !_layoutHasDynIsland && !BarStyleConfig.editMode
-                                readonly property bool _usesDynIslandCard: _autoDynamicIsland || _layoutHasDynIsland
+                                readonly property bool _autoDynamicIsland: _isDynIsland && !BarStyleConfig.editMode
+                                readonly property bool _usesDynIslandCard: _autoDynamicIsland
                                 readonly property bool _hasContent: _autoDynamicIsland
                                     ? (autoDynIslandLoader.item && autoDynIslandLoader.item.width > 0 && autoDynIslandLoader.item.height > 0)
                                     : (centerGrid.implicitWidth > 0 && centerGrid.implicitHeight > 0)
@@ -1015,6 +1102,7 @@ Scope {
                                 readonly property bool _showCapsule: (_isIslands || _isDynIsland) && !_usesDynIslandCard && (_hasContent || BarStyleConfig.editMode)
 
                                 visible: true
+                                opacity: BarStyleConfig.overviewMorphScreen === screenScope._screenName ? 0.0 : 1.0
                                 anchors.centerIn: parent
 
                                 width: mainBar.isHorizontal
@@ -1039,6 +1127,28 @@ Scope {
                                 border.width: ((_isIslands || _isDynIsland) && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
                                 border.color: mainBar._borderColor1
 
+                                onXChanged: mainBar._scheduleCenterGeoReport()
+                                onYChanged: mainBar._scheduleCenterGeoReport()
+                                onWidthChanged: mainBar._scheduleCenterGeoReport()
+                                onHeightChanged: mainBar._scheduleCenterGeoReport()
+                                onRadiusChanged: mainBar._scheduleCenterGeoReport()
+                                on_HasContentChanged: mainBar._scheduleCenterGeoReport()
+                                on_IsIslandsChanged: mainBar._scheduleCenterGeoReport()
+                                on_IsDynIslandChanged: mainBar._scheduleCenterGeoReport()
+                                on_AutoDynamicIslandChanged: mainBar._scheduleCenterGeoReport()
+
+                                Behavior on opacity {
+                                    enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on width {
+                                    enabled: mainBar._entered && mainBar._isFloatingStyle && !centerZoneBox._autoDynamicIsland && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
+                                }
+                                Behavior on height {
+                                    enabled: mainBar._entered && mainBar._isFloatingStyle && !centerZoneBox._autoDynamicIsland && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
+                                }
                                 Behavior on radius {
                                     enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
@@ -1072,6 +1182,7 @@ Scope {
                                     active: centerZoneBox._autoDynamicIsland || opacity > 0.005
                                     visible: opacity > 0.005
                                     source: Qt.resolvedUrl("widgets/DynamicIslandWidget.qml")
+                                    onItemChanged: mainBar._scheduleCenterGeoReport()
                                     onLoaded: {
                                         if (!item) return
                                         item.inBar = true
@@ -1082,6 +1193,7 @@ Scope {
                                         item.mainBarRef = mainBar
                                         item.mediaRef = barMediaRef
                                         item.barVisibleToUser = Qt.binding(() => screenScope._isBarVisibleToUser)
+                                        mainBar._scheduleCenterGeoReport()
                                     }
                                     Behavior on opacity {
                                         enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -1089,13 +1201,23 @@ Scope {
                                     }
                                 }
 
+                                Connections {
+                                    target: autoDynIslandLoader.item
+                                    enabled: autoDynIslandLoader.item !== null
+                                    ignoreUnknownSignals: true
+                                    function onWidthChanged()  { mainBar._scheduleCenterGeoReport() }
+                                    function onHeightChanged() { mainBar._scheduleCenterGeoReport() }
+                                    function onXChanged()      { mainBar._scheduleCenterGeoReport() }
+                                    function onYChanged()      { mainBar._scheduleCenterGeoReport() }
+                                }
+
                                 Grid {
                                     id: centerGrid
                                     anchors.centerIn: parent
                                     opacity: centerZoneBox._autoDynamicIsland ? 0.0 : 1.0
                                     visible: opacity > 0.005
-                                    columns: mainBar.isHorizontal ? Math.max(1, centerRep.count + 1) : 1
-                                    rows: mainBar.isHorizontal ? 1 : Math.max(1, centerRep.count + 1)
+                                    columns: mainBar.isHorizontal ? Math.max(1, centerRep.count) : 1
+                                    rows: mainBar.isHorizontal ? 1 : Math.max(1, centerRep.count)
                                     spacing: 0
                                     flow: mainBar.isHorizontal ? Grid.LeftToRight : Grid.TopToBottom
                                     verticalItemAlignment: Grid.AlignVCenter
@@ -1122,13 +1244,6 @@ Scope {
                                             mediaRef: barMediaRef
                                             barVisibleToUser: screenScope._isBarVisibleToUser
                                         }
-                                    }
-
-                                    BarOsdPill {
-                                        visible: !BarStyleConfig.hasWidgetType("bar_osd") && BarStyleConfig.osdMode === "center_bar" && screenScope._effStyle !== "dynamic-island" && OsdManager.active !== ""
-                                        screenScopeData: screenScope.modelData
-                                        mainBarRef: mainBar
-                                        isVertical: !mainBar.isHorizontal
                                     }
                                 }
                             }
@@ -1178,6 +1293,14 @@ Scope {
                                 border.width: ((_isIslands || _isDynIsland) && _showCapsule && BarStyleConfig.borderEnabled && !mainBar._barBorderIsGradient) ? BarStyleConfig.borderWidth : 0
                                 border.color: mainBar._borderColor1
 
+                                Behavior on width {
+                                    enabled: mainBar._entered && mainBar._isFloatingStyle && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
+                                }
+                                Behavior on height {
+                                    enabled: mainBar._entered && mainBar._isFloatingStyle && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.5 }
+                                }
                                 Behavior on anchors.rightMargin {
                                     enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                     NumberAnimation { duration: 160; easing.type: Easing.OutCubic }

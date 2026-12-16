@@ -149,6 +149,7 @@
   "osd_style": {
     "title": "バー OSD スタイル",
     "comment": "バー内の OSD インジケーターの見た目",
+    "workspaces_morph": "モーフィング",
     "inline": "ピルなし",
     "pill": "ピル",
     "tinted": "アクセント"

@@ -49,14 +49,59 @@ Scope {
     property bool preloadActive: false
     property bool _displayShareMode: false
     property ShellScreen targetScreen: null
+    property string _activeMorphScreen: ""
     readonly property bool _anyModeActive: OverviewState.visible || SharePickerState.active
 
     Component.onCompleted: {
         targetScreen = resolveFocusedScreen()
     }
 
+    Component.onDestruction: {
+        lingerTimer.stop()
+        unloadTimer.stop()
+        _clearOverviewMorphScreen()
+    }
+
     function resolveFocusedScreen(): ShellScreen {
         return HyprlandEvents.resolveFocusedScreen()
+    }
+
+    function _isMorphEligible(scr) {
+        if (GamemodeService.gamemodeActive || !scr || !scr.name) return false
+        var scrName = scr.name
+        var geo = BarStyleConfig.centerIslandGeoForScreen(scrName)
+        if (!geo || geo.valid !== true) return false
+        var cfg = BarStyleConfig.effectiveConfigForScreen(scrName)
+        var effStyle = (cfg && cfg.barStyle) ? cfg.barStyle : BarStyleConfig.effectiveBarStyle
+        var effPos = (cfg && cfg.barPosition) ? cfg.barPosition : BarStyleConfig.barPosition
+        var effAutoHide = (cfg && cfg.autoHide !== undefined) ? !!cfg.autoHide : BarStyleConfig.autoHide
+        if (effPos !== "top" && effPos !== "bottom") return false
+        if (effStyle !== "islands" && effStyle !== "dynamic-island") return false
+        if (BarStyleConfig.forceHidden || effAutoHide || WallpaperConfig.selectorActive) return false
+        if (!BarStyleConfig.isEnabledOnScreen(scrName, Quickshell.screens)) return false
+        var mon = HyprlandEvents.getMonitor(scr)
+        var hasFs = (mon && mon.activeWorkspace)
+            ? !!mon.activeWorkspace.hasFullscreen
+            : !!(Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen)
+        return !hasFs
+    }
+
+    function _syncMorphScreenOnOpen(scr) {
+        var scrName = (scr && scr.name) ? scr.name : ""
+        if (_isMorphEligible(scr)) {
+            root._activeMorphScreen = scrName
+            BarStyleConfig.overviewMorphScreen = scrName
+        } else {
+            _clearOverviewMorphScreen()
+        }
+    }
+
+    function _clearOverviewMorphScreen() {
+        var scrName = root._activeMorphScreen || ((root.targetScreen && root.targetScreen.name) ? root.targetScreen.name : "")
+        if (scrName && BarStyleConfig.overviewMorphScreen === scrName) {
+            BarStyleConfig.overviewMorphScreen = ""
+        }
+        root._activeMorphScreen = ""
     }
 
     Timer {
@@ -73,6 +118,7 @@ Scope {
         repeat: false
         onTriggered: {
             root.keepActive = false
+            root._clearOverviewMorphScreen()
             if (!SharePickerState.active) {
                 root._displayShareMode = false
             }
@@ -84,11 +130,22 @@ Scope {
         function onVisibleChanged() {
             if (OverviewState.visible) {
                 if (SharePickerState.active) SharePickerState.cancel()
+                var hadWindow = Boolean(loader.item)
+                var wasVisible = root.keepActive
                 root._displayShareMode = false
-                root.targetScreen = root.resolveFocusedScreen()
+                var scr = root.resolveFocusedScreen()
+                root.targetScreen = scr
                 lingerTimer.stop()
+                root._syncMorphScreenOnOpen(scr)
                 root.keepActive = true
                 root.preloadActive = true
+                if (hadWindow && loader.item && loader.item.stageItem) {
+                    if (!wasVisible) {
+                        loader.item.stageItem.triggerMorphOpen()
+                    } else {
+                        loader.item.stageItem.resumeMorphOpen()
+                    }
+                }
             } else if (!SharePickerState.active && !root._displayShareMode) {
                 lingerTimer.restart()
             }
@@ -99,16 +156,28 @@ Scope {
         target: SharePickerState
         function onActiveChanged() {
             if (SharePickerState.active) {
-                root.targetScreen = root.resolveFocusedScreen()
+                var hadWindow = Boolean(loader.item)
+                var wasVisible = root.keepActive
+                var scr = root.resolveFocusedScreen()
+                root.targetScreen = scr
                 lingerTimer.stop()
+                root._syncMorphScreenOnOpen(scr)
                 root._displayShareMode = true
                 root.keepActive = true
                 root.preloadActive = true
+                if (hadWindow && loader.item && loader.item.stageItem) {
+                    if (!wasVisible) {
+                        loader.item.stageItem.triggerMorphOpen()
+                    } else {
+                        loader.item.stageItem.resumeMorphOpen()
+                    }
+                }
             } else if (!OverviewState.visible) {
                 if (SharePickerState.immediateHide) {
                     lingerTimer.stop()
                     root.keepActive = false
                     root._displayShareMode = false
+                    root._clearOverviewMorphScreen()
                 } else {
                     lingerTimer.restart()
                 }
@@ -124,9 +193,37 @@ Scope {
 
         PanelWindow {
             id: overviewWindow
+            readonly property alias stageItem: stage
             visible: root.keepActive
 
             screen: root.targetScreen ?? root.resolveFocusedScreen()
+
+            readonly property string _scrName: (overviewWindow.screen && overviewWindow.screen.name) ? overviewWindow.screen.name : ""
+            readonly property var _effCfg: BarStyleConfig.effectiveConfigForScreen(_scrName)
+            readonly property string _effStyle: GamemodeService.gamemodeActive
+                ? "bar"
+                : ((_effCfg && _effCfg.barStyle) ? _effCfg.barStyle : BarStyleConfig.effectiveBarStyle)
+            readonly property string _effPos: (_effCfg && _effCfg.barPosition) ? _effCfg.barPosition : BarStyleConfig.barPosition
+            readonly property bool _effIsHorizontal: _effPos === "top" || _effPos === "bottom"
+            readonly property bool _effBarAtBottom: _effPos === "bottom"
+            readonly property bool _effAutoHide: (_effCfg && _effCfg.autoHide !== undefined) ? !!_effCfg.autoHide : BarStyleConfig.autoHide
+            readonly property int _effHeight: (_effCfg && _effCfg.barHeight) ? _effCfg.barHeight : BarStyleConfig.barHeight
+            readonly property var centerGeo: BarStyleConfig.centerIslandGeoForScreen(_scrName)
+            readonly property bool isIslandMorphActive: !GamemodeService.gamemodeActive
+                && !overviewWindow.screenHasFullscreen
+                && overviewWindow.barReservesSpace
+                && _effIsHorizontal
+                && (_effStyle === "islands" || _effStyle === "dynamic-island")
+                && (centerGeo && centerGeo.valid === true)
+
+            onIsIslandMorphActiveChanged: {
+                if (!isIslandMorphActive) {
+                    root._clearOverviewMorphScreen()
+                } else if (root._anyModeActive && _scrName) {
+                    root._activeMorphScreen = _scrName
+                    BarStyleConfig.overviewMorphScreen = _scrName
+                }
+            }
 
             property int _fsTick: 0
             Connections {
@@ -153,17 +250,31 @@ Scope {
 
             readonly property bool barReservesSpace: !screenHasFullscreen
                 && !BarStyleConfig.forceHidden
-                && !BarStyleConfig.autoHide
+                && !_effAutoHide
                 && !WallpaperConfig.selectorActive
+                && (_scrName === "" || BarStyleConfig.isEnabledOnScreen(_scrName, Quickshell.screens))
 
-            readonly property int barEdgeGap: (barReservesSpace ? BarStyleConfig.effectiveExclusionZone : 0) + effectiveGapsOut
+            readonly property int _effExclusionZone: {
+                if (_effAutoHide) return 0
+                if (_effStyle === "floating" || _effStyle === "islands" || _effStyle === "dynamic-island") {
+                    var m = BarStyleConfig.effectiveFloatingMargin
+                    var g = HyprlandConfig.gapsOut
+                    var extraBottom = Math.round(m * 0.5) + 4
+                    return Math.max(0, _effHeight + (m * 2) + extraBottom - g)
+                }
+                return _effHeight
+            }
+
+            readonly property int barEdgeGap: (barReservesSpace ? _effExclusionZone : 0) + effectiveGapsOut
             readonly property int oppositeEdgeGap: effectiveGapsOut
 
-            readonly property int topEdgeGap: BarStyleConfig.barAtBottom ? oppositeEdgeGap : barEdgeGap
-            readonly property int bottomEdgeGap: BarStyleConfig.barAtBottom ? barEdgeGap : oppositeEdgeGap
+            readonly property int topEdgeGap: _effBarAtBottom ? oppositeEdgeGap : barEdgeGap
+            readonly property int bottomEdgeGap: _effBarAtBottom ? barEdgeGap : oppositeEdgeGap
 
 
-            WlrLayershell.namespace: OverviewState.effectiveBgOpacity < 0.50 ? "qsf-overview" : "qs-overview"
+            WlrLayershell.namespace: overviewWindow.isIslandMorphActive
+                ? ((overviewWindow.centerGeo && overviewWindow.centerGeo.bgColor && overviewWindow.centerGeo.bgColor.a < 0.50) ? "qsf-overview" : "qs-overview")
+                : (OverviewState.effectiveBgOpacity < 0.50 ? "qsf-overview" : "qs-overview")
             WlrLayershell.layer: WlrLayer.Overlay
             // Exclusive: roba mouse y teclado al juego/ventana de abajo.
             // Cuando exclusiveFocus = false, suelta el foco temporalmente para que
@@ -211,6 +322,8 @@ Scope {
                 }
 
                 readonly property bool shareMode: root._displayShareMode
+                readonly property var centerGeo: overviewWindow.centerGeo
+                readonly property bool isIslandMorphActive: overviewWindow.isIslandMorphActive
                 readonly property int stagePadding: 12
                 readonly property real _screenW: (parent && parent.width > 0)
                     ? parent.width
@@ -223,7 +336,7 @@ Scope {
                 readonly property real maxStageWidth: Math.floor(Math.max(Math.min(_screenW - (horizontalEdgeMargin * 2), 420 + (stagePadding * 2)), Math.min(_screenW * 0.78, 1500)))
                 readonly property real maxContentWidth: Math.max(120, maxStageWidth - (stagePadding * 2))
                 readonly property real searchBarWidth: Math.min(420, maxContentWidth)
-                readonly property real desiredContentHeight: searchBar.height + mainLayout.spacing + grid.implicitHeight
+                readonly property real desiredContentHeight: (searchBar.height > 0 ? searchBar.height : searchBar.implicitHeight) + mainLayout.spacing + grid.implicitHeight
                 readonly property real targetContentWidth: shareMode
                     ? Math.min(maxContentWidth, sharePickerLoader.item ? sharePickerLoader.item.implicitWidth : Math.min(maxContentWidth, 640))
                     : Math.min(maxContentWidth, Math.max(searchBarWidth, grid.implicitWidth) + vbar.reservedSpace)
@@ -232,6 +345,12 @@ Scope {
                     : Math.min(desiredContentHeight, maxAvailContentHeight)
                 readonly property real targetWidth: Math.ceil(targetContentWidth + (stagePadding * 2))
                 readonly property real targetHeight: Math.ceil(targetContentHeight + (stagePadding * 2))
+                readonly property real normalTargetX: parent ? Math.round((parent.width - targetWidth) / 2) : 0
+                readonly property real normalTargetY: parent
+                    ? (overviewWindow._effBarAtBottom
+                        ? (parent.height - targetHeight - overviewWindow.bottomEdgeGap)
+                        : overviewWindow.topEdgeGap)
+                    : 0
 
                 function concentricRadius(outerR, inset, minWhenRounded, maxR) {
                     if (outerR <= 0) return 0
@@ -242,60 +361,132 @@ Scope {
                     return Math.max(0, Math.min(maxR, Math.min(outerR, adapted)))
                 }
 
-                readonly property int outerRadius: {
+                readonly property int normalOuterRadius: {
                     var base = Math.min(30, Math.max(0, HyprlandConfig.rounding))
-                    var maxAllowed = Math.max(0, Math.floor(Math.min(width, height) / 2))
+                    var maxAllowed = Math.max(0, Math.floor(Math.min(targetWidth, targetHeight) / 2))
                     return Math.min(base, maxAllowed)
                 }
-                readonly property int searchRadius: concentricRadius(outerRadius, stagePadding, 6, Math.floor(searchBar.height / 2))
-                readonly property int tileRadius: concentricRadius(outerRadius, stagePadding, 6, 16)
+                property real outerRadius: isIslandMorphActive
+                    ? (animOpen ? normalOuterRadius : ((centerGeo && centerGeo.radius !== undefined) ? centerGeo.radius : normalOuterRadius))
+                    : Math.min(normalOuterRadius, Math.max(0, Math.floor(Math.min(width, height) / 2)))
+                readonly property int searchRadius: concentricRadius(Math.round(outerRadius), stagePadding, 6, Math.floor((searchBar.height > 0 ? searchBar.height : searchBar.implicitHeight) / 2))
+                readonly property int tileRadius: concentricRadius(Math.round(outerRadius), stagePadding, 6, 16)
 
-                width:  targetWidth
-                height: targetHeight
+                x: isIslandMorphActive
+                    ? (animOpen ? normalTargetX : ((centerGeo && centerGeo.x !== undefined) ? centerGeo.x : normalTargetX))
+                    : (parent ? Math.round((parent.width - width) / 2) : 0)
+                y: isIslandMorphActive
+                    ? (animOpen ? normalTargetY : ((centerGeo && centerGeo.y !== undefined) ? centerGeo.y : normalTargetY))
+                    : (overviewWindow._effBarAtBottom
+                        ? (animOpen
+                            ? ((parent ? parent.height : _screenH) - height - overviewWindow.bottomEdgeGap)
+                            : ((parent ? parent.height : _screenH) - height - overviewWindow.bottomEdgeGap + 10))
+                        : (animOpen
+                            ? overviewWindow.topEdgeGap
+                            : (overviewWindow.topEdgeGap - 10)))
 
-                // animOpen arranca en false al instanciar el LazyLoader, y muta
-                // a OverviewState.visible en el siguiente tick → dispara Behavior
-                // (sin esto, el stage nace con scale=1 y no anima la apertura).
+                width: isIslandMorphActive
+                    ? (animOpen ? targetWidth : Math.max(24, (centerGeo && centerGeo.width) ? centerGeo.width : 90))
+                    : targetWidth
+                height: isIslandMorphActive
+                    ? (animOpen ? targetHeight : Math.max(20, (centerGeo && centerGeo.height) ? centerGeo.height : 24))
+                    : targetHeight
+
                 property bool animOpen: false
+                property bool _morphAnimReady: false
                 property bool _sizeAnimReady: false
                 property bool _spFadeVisible: false
+                property bool _destroyed: false
 
-                Behavior on width {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && stage.animOpen && stage._sizeAnimReady
+                function triggerMorphOpen() {
+                    if (_destroyed) return
+                    _morphAnimReady = false
+                    animOpen = false
+                    _sizeAnimReady = false
+                    Qt.callLater(() => {
+                        if (!stage || stage._destroyed || !root._anyModeActive) return
+                        stage._morphAnimReady = true
+                        stage.animOpen = true
+                        stage._spFadeVisible = root._displayShareMode
+                        Qt.callLater(() => {
+                            if (stage && !stage._destroyed) stage._sizeAnimReady = true
+                        })
+                        if (SharePickerState.active && sharePickerLoader.item) {
+                            sharePickerLoader.item.forceActiveFocus()
+                        }
+                    })
+                }
+
+                function resumeMorphOpen() {
+                    if (_destroyed) return
+                    _morphAnimReady = true
+                    animOpen = true
+                    _sizeAnimReady = true
+                    _spFadeVisible = root._displayShareMode
+                }
+
+                Behavior on x {
+                    enabled: stage.isIslandMorphActive && stage._morphAnimReady && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 1.00
+                        spring: 11.0
+                        damping: 0.72
+                        mass: 1.0
+                        epsilon: 0.5
+                    }
+                }
+                Behavior on y {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        && (stage.isIslandMorphActive ? stage._morphAnimReady : true)
+                    SpringAnimation {
+                        spring: stage.isIslandMorphActive ? 11.0 : 10.0
+                        damping: stage.isIslandMorphActive ? 0.72 : 0.65
+                        mass: 1.0
+                        epsilon: stage.isIslandMorphActive ? 0.5 : 1.0
+                    }
+                }
+                Behavior on width {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        && (stage.isIslandMorphActive ? stage._morphAnimReady : (stage.animOpen && stage._sizeAnimReady))
+                    SpringAnimation {
+                        spring: stage.isIslandMorphActive ? 11.0 : 10.0
+                        damping: stage.isIslandMorphActive ? 0.72 : 0.65
+                        mass: 1.0
+                        epsilon: stage.isIslandMorphActive ? 0.5 : 1.0
                     }
                 }
                 Behavior on height {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && stage.animOpen && stage._sizeAnimReady
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        && (stage.isIslandMorphActive ? stage._morphAnimReady : (stage.animOpen && stage._sizeAnimReady))
                     SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 1.00
+                        spring: stage.isIslandMorphActive ? 11.0 : 10.0
+                        damping: stage.isIslandMorphActive ? 0.72 : 0.65
+                        mass: 1.0
+                        epsilon: stage.isIslandMorphActive ? 0.5 : 1.0
+                    }
+                }
+                Behavior on outerRadius {
+                    enabled: stage.isIslandMorphActive && stage._morphAnimReady && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        spring: 11.0
+                        damping: 0.72
+                        mass: 1.0
+                        epsilon: 0.5
                     }
                 }
 
-                Component.onCompleted: Qt.callLater(() => {
-                    if (stage) {
-                        if (stage.animOpen !== root._anyModeActive) {
-                            stage.animOpen = root._anyModeActive
-                        }
-                        stage._spFadeVisible = root._displayShareMode
-                        Qt.callLater(() => { if (stage) stage._sizeAnimReady = true })
+                Component.onCompleted: {
+                    if (root._anyModeActive) {
+                        triggerMorphOpen()
                     }
-                    if (SharePickerState.active && sharePickerLoader.item) {
-                        sharePickerLoader.item.forceActiveFocus()
-                    }
-                })
+                }
+                Component.onDestruction: {
+                    _destroyed = true
+                }
                 Connections {
                     target: root
                     function on_AnyModeActiveChanged() {
-                        if (stage.animOpen !== root._anyModeActive) {
-                            stage.animOpen = root._anyModeActive
+                        if (!root._anyModeActive) {
+                            stage.animOpen = false
                         }
                     }
                     function on_DisplayShareModeChanged() {
@@ -304,7 +495,7 @@ Scope {
                                 // Transición desde Overview abierto → fade-in suave
                                 stage._spFadeVisible = false
                                 Qt.callLater(() => {
-                                    if (stage && root._displayShareMode) stage._spFadeVisible = true
+                                    if (stage && !stage._destroyed && root._displayShareMode) stage._spFadeVisible = true
                                 })
                             } else {
                                 stage._spFadeVisible = true
@@ -319,7 +510,7 @@ Scope {
                     function onActiveChanged() {
                         if (SharePickerState.active) {
                             Qt.callLater(() => {
-                                if (sharePickerLoader.item) {
+                                if (stage && !stage._destroyed && sharePickerLoader.item) {
                                     sharePickerLoader.item.forceActiveFocus()
                                 }
                             })
@@ -327,25 +518,23 @@ Scope {
                     }
                 }
 
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: BarStyleConfig.barAtBottom
-                    ? (animOpen
-                        ? (parent.height - height - overviewWindow.bottomEdgeGap)
-                        : (parent.height - height - overviewWindow.bottomEdgeGap + 10))
-                    : (animOpen
-                        ? overviewWindow.topEdgeGap
-                        : (overviewWindow.topEdgeGap - 10))
-
-                opacity: animOpen ? 1.0 : 0.0
-                scale:   animOpen ? 1.0 : 0.0
-                transformOrigin: BarStyleConfig.barAtBottom ? Item.Bottom : Item.Top
+                opacity: stage.isIslandMorphActive
+                    ? (root.keepActive ? 1.0 : 0.0)
+                    : (animOpen ? 1.0 : 0.0)
+                scale: stage.isIslandMorphActive
+                    ? 1.0
+                    : (animOpen ? 1.0 : 0.0)
+                transformOrigin: overviewWindow._effBarAtBottom ? Item.Bottom : Item.Top
 
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    NumberAnimation {
+                        duration: stage.isIslandMorphActive ? 90 : 200
+                        easing.type: Easing.OutCubic
+                    }
                 }
                 Behavior on scale {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    enabled: !stage.isIslandMorphActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
                         spring: 10.00
                         damping: 0.65
@@ -353,97 +542,110 @@ Scope {
                         epsilon: 0.005
                     }
                 }
-                Behavior on y {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 1.00
-                    }
-                }
 
                 // Fondo translúcido del stage (no cubre toda la pantalla)
                 Rectangle {
                     anchors.fill: parent
-                    radius: stage.outerRadius
-                    color: Theme.elevatedSurface(Theme.surface, 0.10, -0.06, OverviewState.effectiveBgOpacity)
-                    border.color: Theme.borderDefault
-                    border.width: 1
+                    radius: Math.max(0, Math.min(Math.floor(Math.min(width, height) / 2), Math.round(stage.outerRadius)))
+                    color: (stage.isIslandMorphActive && stage.centerGeo && stage.centerGeo.bgColor !== undefined)
+                        ? stage.centerGeo.bgColor
+                        : Theme.elevatedSurface(Theme.surface, 0.10, -0.06, OverviewState.effectiveBgOpacity)
+                    border.color: (stage.isIslandMorphActive && stage.centerGeo && stage.centerGeo.borderColor !== undefined)
+                        ? stage.centerGeo.borderColor
+                        : Theme.borderDefault
+                    border.width: (stage.isIslandMorphActive && stage.centerGeo && stage.centerGeo.borderWidth !== undefined)
+                        ? stage.centerGeo.borderWidth
+                        : 1
                 }
 
-                ColumnLayout {
-                    id: mainLayout
-                    anchors.fill: parent
-                    anchors.margins: stage.stagePadding
-                    spacing: 12
-                    opacity: root._displayShareMode ? 0.0 : 1.0
-                    visible: opacity > 0.01
-                    enabled: !root._displayShareMode
+                readonly property bool _morphContentVisible: !isIslandMorphActive
+                    || (animOpen && height > Math.max(60, ((centerGeo && centerGeo.height) ? centerGeo.height : 24) * 1.6))
 
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                Item {
+                    id: stageContentClip
+                    x: stage.stagePadding
+                    y: stage.stagePadding
+                    width: Math.max(0, parent.width - stage.stagePadding * 2)
+                    height: Math.max(0, parent.height - stage.stagePadding * 2)
+                    clip: stage.isIslandMorphActive
+
+                    ColumnLayout {
+                        id: mainLayout
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.top
+                        width: stage.isIslandMorphActive ? stage.targetContentWidth : parent.width
+                        height: stage.isIslandMorphActive ? stage.targetContentHeight : parent.height
+                        spacing: 12
+                        opacity: (!root._displayShareMode && stage._morphContentVisible) ? 1.0 : 0.0
+                        visible: opacity > 0.01 || (stage.animOpen && !root._displayShareMode)
+                        enabled: !root._displayShareMode && stage.animOpen
+
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: stage.isIslandMorphActive ? 110 : 160; easing.type: Easing.OutCubic }
+                        }
+
+                        WindowSearch {
+                            id: searchBar
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth:  stage.searchBarWidth
+                            Layout.preferredHeight: 42
+                            cornerRadius: stage.searchRadius
+                        }
+
+                        // Flickable para scroll vertical si grid overflow
+                        Flickable {
+                            id: gridScroll
+                            Layout.fillWidth:  true
+                            Layout.fillHeight: true
+                            contentWidth:  Math.max(0, width - vbar.reservedSpace)
+                            contentHeight: grid.implicitHeight
+                            clip: true
+                            flickableDirection: Flickable.VerticalFlick
+                            boundsBehavior: Flickable.StopAtBounds
+
+                            WorkspaceGrid {
+                                id: grid
+                                targetScreen: overviewWindow.screen
+                                windowVisible: root.keepActive && !root._displayShareMode
+                                tileRadius: stage.tileRadius
+                                maxWidth: Math.max(80, stage.maxContentWidth - (vbar.thickness + vbar.gap))
+                                x: Math.max(0, Math.round((gridScroll.width - vbar.reservedSpace - width) / 2))
+                                width: Math.min(implicitWidth, Math.max(0, gridScroll.width - vbar.reservedSpace))
+                                height: implicitHeight
+                            }
+
+                            ScrollBar.vertical: CustomScrollBar {
+                                id: vbar
+                                thickness: 6
+                            }
+                        }
                     }
 
-                    WindowSearch {
-                        id: searchBar
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth:  stage.searchBarWidth
-                        Layout.preferredHeight: 42
-                        cornerRadius: stage.searchRadius
-                    }
-
-                    // Flickable para scroll vertical si grid overflow
-                    Flickable {
-                        id: gridScroll
-                        Layout.fillWidth:  true
-                        Layout.fillHeight: true
-                        contentWidth:  Math.max(0, width - vbar.reservedSpace)
-                        contentHeight: grid.implicitHeight
+                    Loader {
+                        id: sharePickerLoader
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.top
+                        width: stage.isIslandMorphActive ? stage.targetContentWidth : parent.width
+                        height: stage.isIslandMorphActive ? stage.targetContentHeight : parent.height
                         clip: true
-                        flickableDirection: Flickable.VerticalFlick
-                        boundsBehavior: Flickable.StopAtBounds
+                        active: root._displayShareMode && root.keepActive
+                        opacity: (root._displayShareMode && stage._spFadeVisible && stage._morphContentVisible) ? 1.0 : 0.0
+                        visible: active && (opacity > 0.01 || (stage.animOpen && root._displayShareMode))
+                        enabled: SharePickerState.active && stage.animOpen
 
-                        WorkspaceGrid {
-                            id: grid
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: stage.isIslandMorphActive ? 110 : 160; easing.type: Easing.OutCubic }
+                        }
+
+                        sourceComponent: SharePickerView {
                             targetScreen: overviewWindow.screen
-                            windowVisible: root.keepActive && !root._displayShareMode
+                            maxWidth: stage.maxContentWidth
+                            maxHeight: stage.maxAvailContentHeight
                             tileRadius: stage.tileRadius
-                            maxWidth: Math.max(80, stage.maxContentWidth - (vbar.thickness + vbar.gap))
-                            x: Math.max(0, Math.round((gridScroll.width - vbar.reservedSpace - width) / 2))
-                            width: Math.min(implicitWidth, Math.max(0, gridScroll.width - vbar.reservedSpace))
-                            height: implicitHeight
+                            windowVisible: root.keepActive && root._displayShareMode
                         }
-
-                        ScrollBar.vertical: CustomScrollBar {
-                            id: vbar
-                            thickness: 6
-                        }
-                    }
-                }
-
-                Loader {
-                    id: sharePickerLoader
-                    anchors.fill: parent
-                    anchors.margins: stage.stagePadding
-                    clip: true
-                    active: root._displayShareMode && root.keepActive
-                    opacity: (root._displayShareMode && stage._spFadeVisible) ? 1.0 : 0.0
-                    visible: active && opacity > 0.01
-                    enabled: SharePickerState.active
-
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
-                    }
-
-                    sourceComponent: SharePickerView {
-                        targetScreen: overviewWindow.screen
-                        maxWidth: stage.maxContentWidth
-                        maxHeight: stage.maxAvailContentHeight
-                        tileRadius: stage.tileRadius
-                        windowVisible: root.keepActive && root._displayShareMode
                     }
                 }
 

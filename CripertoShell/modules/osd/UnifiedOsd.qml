@@ -46,7 +46,26 @@ Scope {
         return (vis !== undefined) ? Boolean(vis) : (typeof BarStyleConfig !== "undefined" ? !BarStyleConfig.autoHide : true);
     }
 
-    readonly property bool shouldShowFloatingOsd: !isBarVisibleOnFocusedScreen || BarStyleConfig.osdMode === "unified_osd"
+    readonly property bool barHandlesOsdOnFocusedScreen: {
+        if (!isBarVisibleOnFocusedScreen) return false;
+        var scr = root.resolveFocusedScreen();
+        var scrName = (scr && scr.name) ? scr.name : "";
+        var effCfg = BarStyleConfig.effectiveConfigForScreen(scrName);
+        var effStyle = GamemodeService.gamemodeActive
+            ? "bar"
+            : ((effCfg && effCfg.barStyle) ? effCfg.barStyle : BarStyleConfig.effectiveBarStyle);
+        if (effStyle === "dynamic-island") return true;
+        if (BarStyleConfig.osdMode === "unified_osd") return false;
+        if (BarStyleConfig.osdMode === "workspaces_morph") {
+            return !BarStyleConfig.hideWorkspaces && BarStyleConfig.hasWidgetType("workspaces", scrName);
+        }
+        if (BarStyleConfig.osdMode === "center_bar") {
+            return BarStyleConfig.hasWidgetType("bar_osd", scrName);
+        }
+        return false;
+    }
+
+    readonly property bool shouldShowFloatingOsd: !barHandlesOsdOnFocusedScreen
 
     Connections {
         target: OsdManager

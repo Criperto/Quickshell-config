@@ -15,7 +15,7 @@ Scope {
 
     Timer {
         id: animFinishTimer
-        interval: 260
+        interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 300 : 20
         repeat: false
         onTriggered: {
             if (!MediaPlayerState.isExpanded) {
@@ -64,6 +64,7 @@ Scope {
             id: win
 
             property bool _morphOpen: false
+            property bool _openPending: false
             property bool _destroyed: false
 
             screen: MediaPlayerState.targetScreen ?? HyprlandEvents.resolveFocusedScreen()
@@ -90,30 +91,36 @@ Scope {
             exclusionMode:  ExclusionMode.Ignore
             color:          "transparent"
 
+            readonly property var _scrCfg: BarStyleConfig.effectiveConfigForScreen((win.screen && win.screen.name) ? win.screen.name : "")
+            readonly property string _barPos: _scrCfg.barPosition || BarStyleConfig.barPosition
+            readonly property string _barStyle: _scrCfg.barStyle || BarStyleConfig.effectiveBarStyle
+            readonly property int _barHeight: _scrCfg.barHeight || BarStyleConfig.barHeight
             readonly property real targetW: MediaPlayerState.expandedFromDynamicIsland ? 376 : 360
             readonly property real targetH: MediaPlayerState.expandedFromDynamicIsland ? 176 : 170
-            readonly property bool barAtBottom: BarStyleConfig.barPosition === "bottom"
-            readonly property bool barAtLeft: BarStyleConfig.barPosition === "left"
-            readonly property bool barAtRight: BarStyleConfig.barPosition === "right"
+            readonly property bool barAtBottom: _barPos === "bottom"
+            readonly property bool barAtLeft: _barPos === "left"
+            readonly property bool barAtRight: _barPos === "right"
             readonly property bool barVertical: barAtLeft || barAtRight
             readonly property bool isDynIslandMorph: MediaPlayerState.expandedFromDynamicIsland
             readonly property real barExclusion: {
-                var st = BarStyleConfig.effectiveBarStyle
+                var st = _barStyle
                 if (st === "floating" || st === "islands" || st === "dynamic-island") {
-                    var h = BarStyleConfig.barHeight;
+                    var h = _barHeight;
                     var m = BarStyleConfig.effectiveFloatingMargin;
                     var g = HyprlandConfig.gapsOut;
                     var extraBottom = Math.round(m * 0.5) + 4;
                     return Math.max(0, h + (m * 2) + extraBottom - g);
                 }
-                return BarStyleConfig.barHeight;
+                return _barHeight;
             }
+            readonly property real _scrW: (win.screen && win.screen.width > 0) ? win.screen.width : Math.max(win.width, 1)
+            readonly property real _scrH: (win.screen && win.screen.height > 0) ? win.screen.height : Math.max(win.height, 1)
             readonly property real sideMargin: HyprlandConfig.gapsOut
             readonly property real rawTargetY: MediaPlayerState.pillY + (MediaPlayerState.pillH / 2) - (targetH / 2)
             readonly property real targetY: {
                 if (isDynIslandMorph) {
                     if (barVertical) {
-                        return Math.max(sideMargin, Math.min(win.height - targetH - sideMargin, MediaPlayerState.pillY))
+                        return Math.max(sideMargin, Math.min(win._scrH - targetH - sideMargin, MediaPlayerState.pillY))
                     }
                     if (barAtBottom) {
                         return Math.max(sideMargin, MediaPlayerState.pillY + MediaPlayerState.pillH - targetH)
@@ -121,9 +128,9 @@ Scope {
                     return Math.max(0, MediaPlayerState.pillY)
                 }
                 return barVertical
-                    ? Math.max(sideMargin, Math.min(win.height - targetH - sideMargin, rawTargetY))
+                    ? Math.max(sideMargin, Math.min(win._scrH - targetH - sideMargin, rawTargetY))
                     : (barAtBottom
-                        ? (win.height - (barExclusion + HyprlandConfig.gapsOut) - targetH)
+                        ? (win._scrH - (barExclusion + HyprlandConfig.gapsOut) - targetH)
                         : (barExclusion + HyprlandConfig.gapsOut))
             }
             readonly property real rawTargetX: MediaPlayerState.pillX + (MediaPlayerState.pillW / 2) - (targetW / 2)
@@ -131,24 +138,51 @@ Scope {
                 if (isDynIslandMorph) {
                     if (barAtLeft) return Math.max(0, MediaPlayerState.pillX)
                     if (barAtRight) return Math.max(sideMargin, MediaPlayerState.pillX + MediaPlayerState.pillW - targetW)
-                    return Math.max(sideMargin, Math.min(win.width - targetW - sideMargin, rawTargetX))
+                    return Math.max(sideMargin, Math.min(win._scrW - targetW - sideMargin, rawTargetX))
                 }
                 return barAtLeft
                     ? (barExclusion + HyprlandConfig.gapsOut)
                     : (barAtRight
-                        ? (win.width - (barExclusion + HyprlandConfig.gapsOut) - targetW)
-                        : Math.max(sideMargin, Math.min(win.width - targetW - sideMargin, rawTargetX)))
+                        ? (win._scrW - (barExclusion + HyprlandConfig.gapsOut) - targetW)
+                        : Math.max(sideMargin, Math.min(win._scrW - targetW - sideMargin, rawTargetX)))
             }
 
             function triggerOpenFromCurrentPill() {
                 if (!win || win._destroyed) return
                 morphBg._allowMorphAnim = false
                 win._morphOpen = false
+                if (!MediaPlayerState.isExpanded) {
+                    win._openPending = false
+                    return
+                }
+                if (win._openPending) return
+                win._openPending = true
                 Qt.callLater(function() {
                     if (!win || win._destroyed) return
-                    morphBg._allowMorphAnim = true
-                    win._morphOpen = MediaPlayerState.isExpanded
+                    win._openPending = false
+                    if (!MediaPlayerState.isExpanded) {
+                        morphBg._allowMorphAnim = true
+                        win._morphOpen = false
+                        return
+                    }
+                    if (MediaPlayerState.pillW > 0 && win._scrW > 1 && win._scrH > 1) {
+                        morphBg._allowMorphAnim = true
+                        win._morphOpen = MediaPlayerState.isExpanded
+                    }
                 })
+            }
+
+            on_ScrWChanged: {
+                if (MediaPlayerState.isExpanded && !win._morphOpen && !win._openPending
+                        && MediaPlayerState.pillW > 0 && win._scrW > 1 && win._scrH > 1) {
+                    win.triggerOpenFromCurrentPill()
+                }
+            }
+            on_ScrHChanged: {
+                if (MediaPlayerState.isExpanded && !win._morphOpen && !win._openPending
+                        && MediaPlayerState.pillW > 0 && win._scrW > 1 && win._scrH > 1) {
+                    win.triggerOpenFromCurrentPill()
+                }
             }
 
             Component.onCompleted: {
@@ -253,8 +287,15 @@ Scope {
                 win.triggerOpenFromCurrentPill()
             }
         }
+        function onPillWChanged() {
+            if (MediaPlayerState.isExpanded && !win._morphOpen && !win._openPending
+                    && MediaPlayerState.pillW > 0 && win._scrW > 1 && win._scrH > 1) {
+                win.triggerOpenFromCurrentPill()
+            }
+        }
         function onIsExpandedChanged() {
             if (!MediaPlayerState.isExpanded) {
+                win._openPending = false
                 morphBg._allowMorphAnim = true
                 win._morphOpen = false
                 win._overridePlayer = null
@@ -374,7 +415,7 @@ Scope {
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton
             onClicked: {
-                MediaPlayerState.toggle(null, MediaPlayerState.targetScreen, null)
+                MediaPlayerState.toggle(null, MediaPlayerState.targetScreen, null, MediaPlayerState.expandedFromDynamicIsland)
             }
         }
     }
@@ -414,23 +455,23 @@ Scope {
 
         Behavior on x {
             enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
+            SpringAnimation { spring: 11.5; damping: 0.78; mass: 1.0; epsilon: 0.5 }
         }
         Behavior on y {
             enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
+            SpringAnimation { spring: 11.5; damping: 0.78; mass: 1.0; epsilon: 0.5 }
         }
         Behavior on width {
             enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
+            SpringAnimation { spring: 11.5; damping: 0.78; mass: 1.0; epsilon: 0.5 }
         }
         Behavior on height {
             enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
+            SpringAnimation { spring: 11.5; damping: 0.78; mass: 1.0; epsilon: 0.5 }
         }
         Behavior on radius {
             enabled: morphBg._allowMorphAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
+            SpringAnimation { spring: 11.5; damping: 0.78; mass: 1.0; epsilon: 0.5 }
         }
 
         // Absorbe clicks sobre el card cuando está expandido, o permite reabrir si se clica mientras contrae
@@ -439,31 +480,41 @@ Scope {
             cursorShape: MediaPlayerState.isExpanded ? Qt.ArrowCursor : Qt.PointingHandCursor
             onClicked: {
                 if (!MediaPlayerState.isExpanded) {
-                    MediaPlayerState.open(null, MediaPlayerState.targetScreen, null)
+                    MediaPlayerState.open(null, MediaPlayerState.targetScreen, null, MediaPlayerState.expandedFromDynamicIsland)
                 }
             }
         }
 
         // Portada como fondo (asincrónico para no bloquear el hilo UI)
-        Image {
-            id: bgCoverImg
-            anchors.fill: parent
-            visible:      win.hasCover
-            source:       win.stableArtUrl
-            fillMode:     Image.PreserveAspectCrop
-            asynchronous: true
-            cache:        false
-            sourceSize:   Qt.size(400, 400)
-        }
-
-        MediaCoverBackdrop {
+        Item {
+            id: mediaCoverLayer
             anchors.fill: parent
             visible: win.hasCover
-            showDim: true
-            animateDim: false
+            opacity: win.isDynIslandMorph ? (win._morphOpen ? 1.0 : 0.0) : 1.0
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: win._morphOpen ? 160 : 110; easing.type: Easing.OutCubic }
+            }
+
+            Image {
+                id: bgCoverImg
+                anchors.fill: parent
+                source:       win.stableArtUrl
+                fillMode:     Image.PreserveAspectCrop
+                asynchronous: true
+                cache:        false
+                sourceSize:   Qt.size(400, 400)
+            }
+
+            MediaCoverBackdrop {
+                anchors.fill: parent
+                showDim: true
+                animateDim: false
+            }
         }
 
-        // TEXTO DE PÍLDORA (visible cuando está contraído)
+        // TEXTO DE PÍLDORA (visible cuando está contraído fuera de Dynamic Island)
         // Replica el texto de MediaWidget para continuidad visual durante el morph.
         Item {
             id: pillTextOverlay
@@ -477,7 +528,8 @@ Scope {
             height: pillOverlayTextA.implicitHeight
             clip:   true
 
-            opacity: win._morphOpen ? 0.0 : 1.0
+            opacity: win.isDynIslandMorph ? 0.0 : (win._morphOpen ? 0.0 : 1.0)
+            visible: opacity > 0.005
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: win._morphOpen ? 100 : 150 }
@@ -493,7 +545,7 @@ Scope {
                 }
                 color: Theme.text
                 font {
-                    pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+                    pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (win._barHeight / 30.0)))
                     family: Theme.fontFamilyRounded
                 }
             }
@@ -506,10 +558,10 @@ Scope {
             height: 170
             anchors.centerIn: parent
 
-            opacity: win._morphOpen ? 1.0 : 0.0
+            opacity: (win._morphOpen && morphBg.height > Math.max(48, MediaPlayerState.pillH * 1.35)) ? 1.0 : 0.0
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: win._morphOpen ? 180 : 100 }
+                NumberAnimation { duration: win._morphOpen ? 150 : 90; easing.type: Easing.OutCubic }
             }
 
             ColumnLayout {
@@ -693,7 +745,7 @@ Scope {
 
                             Timer {
                                 id: progressTimer
-                                running:  win.hasPlayer && MediaPlayerState.isExpanded
+                                running:  win.hasPlayer && MediaPlayerState.isExpanded && win.visible
                                 interval: 500
                                 repeat:   true
                                 onTriggered: popupProgressBar.tick()
@@ -948,8 +1000,12 @@ Scope {
     Item {
         id: chipOverlay
         z: 10
-        opacity: (win._morphOpen && win.hasPlayer) ? 1.0 : 0.0
+        opacity: (win._morphOpen && win.hasPlayer && morphBg.height > Math.max(48, MediaPlayerState.pillH * 1.35)) ? 1.0 : 0.0
         visible: opacity > 0.01
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: win._morphOpen ? 150 : 90; easing.type: Easing.OutCubic }
+        }
 
         readonly property var validPlayers: MediaPrefs.validPlayers(Mpris.players.values)
         readonly property bool showChevron: validPlayers.length > 1
@@ -992,7 +1048,7 @@ Scope {
         onChipWChanged: chipWAnim = chipW
         Behavior on chipWAnim {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 9.7; damping: 0.6; mass: 0.9; epsilon: 0.4 }
+            SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.4 }
         }
         onChipWAnimChanged: win.mprisChipW = chipWAnim
 
@@ -1003,7 +1059,7 @@ Scope {
         clip:   true
         Behavior on height {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 9.7; damping: 0.6; mass: 0.9; epsilon: 0.4 }
+            SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.4 }
         }
 
         MouseArea { anchors.fill: parent }
@@ -1047,7 +1103,7 @@ Scope {
                     rotation: win.selectorOpen ? 180 : 0
                     Behavior on rotation {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                        SpringAnimation { spring: 9.7; damping: 0.6; mass: 0.9; epsilon: 0.4 }
+                        SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.4 }
                     }
                     layer.enabled: win.visible
                     layer.effect: MultiEffect {

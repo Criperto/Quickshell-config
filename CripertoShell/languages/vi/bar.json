@@ -149,6 +149,7 @@
   "osd_style": {
     "title": "Kiểu OSD trên thanh",
     "comment": "Giao diện liền thanh hoặc viên thuốc cho OSD",
+    "workspaces_morph": "Kiểu Morph",
     "inline": "Không nền",
     "pill": "Viên thuốc",
     "tinted": "Nhấn màu"

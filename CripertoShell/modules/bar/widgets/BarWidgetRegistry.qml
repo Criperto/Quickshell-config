@@ -50,33 +50,17 @@ QtObject {
             ]
         },
         {
-            type: "dynamic_island",
-            componentUrl: "DynamicIslandWidget.qml",
-            titleKey: "bar.widgets.dynamic_island",
-            titleFallback: "Dynamic Island",
-            icon: "center-focus.svg",
-            singletonAllowed: true,
-            defaultConfig: { idleMode: "workspaces", showMedia: true, showOsd: true, showRecording: true, showPrivacy: true },
-            configSchema: [
-                { key: "idleMode", type: "enum", values: ["workspaces", "clock", "compact"], default: "workspaces",
-                  labels: ["Workspaces", "Reloj", "Compacto"], label: "Modo en reposo" },
-                { key: "showMedia", type: "bool", default: true, label: "Expandir multimedia" },
-                { key: "showOsd", type: "bool", default: true, label: "Mostrar OSDs (Vol/Brillo)" },
-                { key: "showRecording", type: "bool", default: true, label: "Mostrar estado grabación" },
-                { key: "showPrivacy", type: "bool", default: true, label: "Mostrar sensores privacidad" }
-            ]
-        },
-        {
             type: "active_window",
             componentUrl: "ActiveWindowWidget.qml",
             titleKey: "bar.widgets.active_window",
             titleFallback: "Ventana Activa",
             icon: "monitor.svg",
             singletonAllowed: false,
-            defaultConfig: { showIcon: true, showClass: false, maxWidth: 220, fallbackText: "" },
+            defaultConfig: { showIcon: true, displayMode: "app_name", maxWidth: 220, fallbackText: "" },
             configSchema: [
                 { key: "showIcon", type: "bool", default: true, label: "Mostrar ícono de app" },
-                { key: "showClass", type: "bool", default: false, label: "Mostrar clase en vez de título" },
+                { key: "displayMode", type: "enum", values: ["app_name", "title", "app_and_title", "class"], default: "app_name",
+                  labels: ["Nombre de app", "Título de ventana", "App · Título", "Clase"], label: "Texto mostrado" },
                 { key: "maxWidth", type: "int", min: 100, max: 420, default: 220, suffix: " px", label: "Ancho máximo" },
                 { key: "fallbackText", type: "string", default: "", label: "Texto cuando está vacío" }
             ]
@@ -117,12 +101,26 @@ QtObject {
             titleFallback: "Monitor de Sistema",
             icon: "activity.svg",
             singletonAllowed: false,
-            defaultConfig: { showCpu: true, showRam: true, showTemp: false, showNet: false },
+            defaultConfig: {
+                style: "inline",
+                compactLabels: false,
+                showCpu: true,
+                showRam: true,
+                showRamDetail: false,
+                showTemp: false,
+                showNetDown: false,
+                showNetUp: false
+            },
             configSchema: [
-                { key: "showCpu", type: "bool", default: true, label: "Mostrar CPU %" },
-                { key: "showRam", type: "bool", default: true, label: "Mostrar RAM %" },
-                { key: "showTemp", type: "bool", default: false, label: "Mostrar Temperatura" },
-                { key: "showNet", type: "bool", default: false, label: "Mostrar Red (RX)" }
+                { key: "style", type: "enum", values: ["inline", "pill", "tinted"], default: "inline",
+                  labels: ["Sin píldora", "Píldora", "Tinte acento"], label: "Estilo visual" },
+                { key: "compactLabels", type: "bool", default: false, label: "Etiquetas compactas" },
+                { key: "showCpu", type: "bool", default: true, label: "Mostrar CPU (%)" },
+                { key: "showRam", type: "bool", default: true, label: "Mostrar RAM (%)" },
+                { key: "showRamDetail", type: "bool", default: false, label: "Mostrar RAM usada (GB)" },
+                { key: "showTemp", type: "bool", default: false, label: "Mostrar temperatura (°C)" },
+                { key: "showNetDown", type: "bool", default: false, label: "Red descarga (↓)" },
+                { key: "showNetUp", type: "bool", default: false, label: "Red subida (↑)" }
             ]
         },
         {
@@ -254,12 +252,13 @@ QtObject {
             titleFallback: "Indicador OSD",
             icon: "audio-volume-high.svg",
             singletonAllowed: true,
-            defaultConfig: { pillStyle: "inherit", showPercentage: true, maxWidth: 220 },
+            defaultConfig: { visualMode: "workspaces_morph", showPercentage: true, sliderWidth: 200, maxWidth: 240 },
             configSchema: [
-                { key: "pillStyle", type: "enum", values: ["inherit", "inline", "pill", "tinted"], default: "inherit",
-                  labels: ["Global", "Sin píldora", "Píldora", "Tinte acento"], label: "Estilo visual" },
+                { key: "visualMode", type: "enum", values: ["inherit", "workspaces_morph", "inline", "pill", "tinted"], default: "workspaces_morph",
+                  labels: ["Global", "Estilo Morph", "Sin píldora", "Píldora", "Tinte acento"], label: "Estilo visual" },
                 { key: "showPercentage", type: "bool", default: true, label: "Mostrar porcentaje" },
-                { key: "maxWidth", type: "int", min: 120, max: 340, default: 220, suffix: " px", label: "Ancho máximo" }
+                { key: "sliderWidth", type: "int", min: 120, max: 300, default: 200, suffix: " px", label: "Ancho de barra deslizable" },
+                { key: "maxWidth", type: "int", min: 120, max: 340, default: 240, suffix: " px", label: "Ancho máximo de texto" }
             ]
         }
     ]

@@ -52,37 +52,71 @@ Singleton {
         }
     }
 
-    function _syncPillCoords(pillItem, resolvedScreen, barWindow) {
-        if (!pillItem) return
+    property bool activePillIsDynamicIsland: false
+
+    function _syncPillCoords(pillItem, resolvedScreen, barWindow, onlyIfOnscreen) {
+        if (!pillItem) return false
+        if (!(pillItem.width > 0 && pillItem.height > 0)) return false
+        if (!barWindow && !pillItem.parent) return false
+        if (barWindow && (barWindow.width <= 0 || barWindow.height <= 0)) return false
+
         // mapToItem(null) da coordenadas dentro del PanelWindow de la barra.
         var pos = pillItem.mapToItem(null, 0, 0)
+        if (!pos || !isFinite(pos.x) || !isFinite(pos.y)) return false
         var screenX = pos.x
         var screenY = pos.y
 
-        if (barWindow) {
-            var topMargin = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
-                ? (barWindow.WlrLayershell.margins.top || 0) : 0
-            var botMargin = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
-                ? (barWindow.WlrLayershell.margins.bottom || 0) : 0
+        var scrW = (resolvedScreen && resolvedScreen.width > 0) ? resolvedScreen.width : 1920
+        var scrH = (resolvedScreen && resolvedScreen.height > 0) ? resolvedScreen.height : 1080
 
-            if (BarStyleConfig.barAtBottom) {
-                var scrH = resolvedScreen ? resolvedScreen.height : 1080
+        if (barWindow) {
+            var margins = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
+                ? barWindow.WlrLayershell.margins : null
+            var topMargin = margins ? (margins.top || 0) : 0
+            var botMargin = margins ? (margins.bottom || 0) : 0
+            var leftMargin = margins ? (margins.left || 0) : 0
+            var rightMargin = margins ? (margins.right || 0) : 0
+
+            var barPos = (barWindow._myPosition !== undefined && barWindow._myPosition !== "")
+                ? barWindow._myPosition
+                : BarStyleConfig.barPosition
+
+            if (barPos === "bottom") {
                 screenY = scrH - barWindow.height - botMargin + pos.y
+                screenX = pos.x + leftMargin
+            } else if (barPos === "right") {
+                screenX = scrW - barWindow.width - rightMargin + pos.x
+                screenY = pos.y + topMargin
             } else {
+                screenX = pos.x + leftMargin
                 screenY = pos.y + topMargin
             }
         }
 
-        pillX = screenX
-        pillY = screenY
-        pillW = pillItem.width
-        pillH = pillItem.height
-        pillRadius = pillItem.radius !== undefined ? pillItem.radius : (pillH / 2)
+        if (!isFinite(screenX) || !isFinite(screenY)) return false
+
+        var nextX = Math.round(screenX)
+        var nextY = Math.round(screenY)
+        var nextW = Math.round(pillItem.width)
+        var nextH = Math.round(pillItem.height)
+
+        if (onlyIfOnscreen && (nextX + nextW <= 0 || nextY + nextH <= 0 || nextX >= scrW || nextY >= scrH)) {
+            return false
+        }
+
+        pillX = nextX
+        pillY = nextY
+        pillW = nextW
+        pillH = nextH
+        pillRadius = pillItem.radius !== undefined ? pillItem.radius : (nextH / 2)
+        return true
     }
 
     function toggle(pillItem, screen, barWindow, fromDynamicIsland) {
         var resolvedScreen = screen || resolveFocusedScreen()
-        var asDyn = Boolean(fromDynamicIsland)
+        var asDyn = (fromDynamicIsland !== undefined)
+            ? Boolean(fromDynamicIsland)
+            : (pillItem ? false : (activePillItem ? activePillIsDynamicIsland : expandedFromDynamicIsland))
         if (isExpanded) {
             var curName = ""
             var resName = ""
@@ -102,24 +136,43 @@ Singleton {
 
     function open(pillItem, screen, barWindow, fromDynamicIsland) {
         var resolvedScreen = screen || resolveFocusedScreen()
+        var nextDyn = expandedFromDynamicIsland
         if (pillItem) {
             activePillItem = pillItem
-            _syncPillCoords(pillItem, resolvedScreen, barWindow)
-        } else if (pillW <= 0) {
-            pillX = 100; pillY = 0; pillW = 150; pillH = 30; pillRadius = 15
+            nextDyn = Boolean(fromDynamicIsland)
+            activePillIsDynamicIsland = nextDyn
+            _syncPillCoords(pillItem, resolvedScreen, barWindow, false)
+        } else {
+            if (fromDynamicIsland !== undefined) {
+                nextDyn = Boolean(fromDynamicIsland)
+            } else if (activePillItem) {
+                nextDyn = activePillIsDynamicIsland
+            }
+            if (pillW <= 0) {
+                var sw = (resolvedScreen && resolvedScreen.width > 0) ? resolvedScreen.width : 1920
+                var sh = (resolvedScreen && resolvedScreen.height > 0) ? resolvedScreen.height : 1080
+                pillW = 150
+                pillH = 30
+                pillX = Math.round((sw - pillW) / 2)
+                pillY = BarStyleConfig.barAtBottom ? Math.round(sh - pillH - 12) : 12
+                pillRadius = 15
+            }
         }
-        expandedFromDynamicIsland = Boolean(fromDynamicIsland)
+        expandedFromDynamicIsland = nextDyn
         targetScreen = resolvedScreen
-        openSeq += 1
         isAnimating = true
         isExpanded = true
+        openSeq += 1
     }
 
-    function updateTrackedPillCoords(pillItem, screen, barWindow) {
+    function updateTrackedPillCoords(pillItem, screen, barWindow, fromDynamicIsland) {
         if (!pillItem) return
         if (activePillItem && activePillItem !== pillItem) return
         if (isExpanded || isAnimating) return
-        _syncPillCoords(pillItem, screen || resolveFocusedScreen(), barWindow)
+        if (fromDynamicIsland !== undefined && (!activePillItem || activePillItem === pillItem)) {
+            activePillIsDynamicIsland = Boolean(fromDynamicIsland)
+        }
+        _syncPillCoords(pillItem, screen || resolveFocusedScreen(), barWindow, true)
     }
 
     function close() {

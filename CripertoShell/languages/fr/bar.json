@@ -149,6 +149,7 @@
   "osd_style": {
     "title": "Style OSD de barre",
     "comment": "Apparence intégrée ou en pilule pour l’indicateur OSD",
+    "workspaces_morph": "Style Morph",
     "inline": "Sans pilule",
     "pill": "Pilule",
     "tinted": "Pilule accentuée"

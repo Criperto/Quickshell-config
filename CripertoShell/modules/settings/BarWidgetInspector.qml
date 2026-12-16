@@ -152,6 +152,7 @@ Rectangle {
         // Selector rápido de botón personalizado cuando widgetType === "custom_btn"
         SettingsComboBox {
             visible: root.widgetType === "custom_btn"
+            Layout.fillWidth: true
             title: I18n.t("config.bar.custom_btn_select", "Botón personalizado asignado")
             options: root.customButtonOptions
             currentValue: (root.cfg && root.cfg.buttonId !== undefined) ? String(root.cfg.buttonId) : ""
@@ -179,11 +180,12 @@ Rectangle {
 
                 visible: conditionMet && !(root.widgetType === "custom_btn" && fieldKey === "buttonId")
                 Layout.fillWidth: true
-                implicitHeight: visible ? (fieldLoader.item ? fieldLoader.item.implicitHeight : 0) : 0
+                Layout.preferredHeight: implicitHeight
+                implicitHeight: visible ? (fieldLoader.item ? Math.max(0, fieldLoader.item.implicitHeight) : 0) : 0
 
                 Loader {
                     id: fieldLoader
-                    width: parent.width
+                    width: fieldDelegate.width
                     active: fieldDelegate.visible
                     sourceComponent: {
                         if (fieldDelegate.fieldType === "bool") return boolComp;
@@ -196,6 +198,7 @@ Rectangle {
                 Component {
                     id: boolComp
                     SettingsRow {
+                        width: parent ? parent.width : implicitWidth
                         title: fieldDelegate.fieldLabel
                         bordered: false
                         SettingsSwitch {
@@ -208,6 +211,7 @@ Rectangle {
                 Component {
                     id: intComp
                     SettingsSlider {
+                        width: parent ? parent.width : implicitWidth
                         title: fieldDelegate.fieldLabel
                         value: Number(fieldDelegate.fieldVal !== undefined ? fieldDelegate.fieldVal : 0)
                         minVal: (fieldDelegate.modelData && fieldDelegate.modelData.min !== undefined) ? Number(fieldDelegate.modelData.min) : 0
@@ -222,6 +226,7 @@ Rectangle {
                 Component {
                     id: enumComp
                     SettingsSegmentedPicker {
+                        width: parent ? parent.width : implicitWidth
                         title: fieldDelegate.fieldLabel
                         values: (fieldDelegate.modelData && fieldDelegate.modelData.values) ? fieldDelegate.modelData.values : []
                         labels: (fieldDelegate.modelData && fieldDelegate.modelData.labels) ? fieldDelegate.modelData.labels : []
@@ -233,6 +238,7 @@ Rectangle {
                 Component {
                     id: stringComp
                     SettingsTextField {
+                        width: parent ? parent.width : implicitWidth
                         title: fieldDelegate.fieldLabel
                         value: fieldDelegate.fieldVal !== undefined ? String(fieldDelegate.fieldVal) : ""
                         uppercaseTitle: false

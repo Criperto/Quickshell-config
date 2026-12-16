@@ -84,8 +84,8 @@ Singleton {
         { key: "barOsdStyle", type: "enum",
           default: "inline",
           showIf: "osdMode:center_bar",
-          values: ["inline", "pill", "tinted"],
-          labels: [I18n.t("bar.osd_style.inline", "Sin píldora"), I18n.t("bar.osd_style.pill", "Píldora"), I18n.t("bar.osd_style.tinted", "Tinte acento")],
+          values: ["workspaces_morph", "inline", "pill", "tinted"],
+          labels: [I18n.t("bar.osd_style.workspaces_morph", "Estilo Morph"), I18n.t("bar.osd_style.inline", "Sin píldora"), I18n.t("bar.osd_style.pill", "Píldora"), I18n.t("bar.osd_style.tinted", "Tinte acento")],
           label: I18n.t("bar.osd_style.title", "Estilo del OSD en barra"),
           comment: I18n.t("bar.osd_style.comment", "Apariencia integrada o en píldora para el indicador OSD") },
         { key: "autoHide", type: "bool",
@@ -222,6 +222,9 @@ Singleton {
 
     // Registro de visibilidad real de la barra por monitor (para OSDs)
     property var barVisibleByScreen: ({})
+    // Geometría viva de la isla central por monitor (para morphing de Overview)
+    property var centerIslandGeoByScreen: ({})
+    property string overviewMorphScreen: ""
 
     function setScreenBarVisibility(screenName, visible) {
         if (!screenName) return
@@ -229,6 +232,48 @@ Singleton {
         var copy = Object.assign({}, barVisibleByScreen)
         copy[screenName] = visible
         barVisibleByScreen = copy
+    }
+
+    function _sameColor(a, b) {
+        if (a === b) return true
+        if (!a || !b) return false
+        try {
+            return Qt.colorEqual(a, b)
+        } catch (e) {
+            return String(a) === String(b)
+        }
+    }
+
+    function setCenterIslandGeo(screenName, geo) {
+        if (!screenName) return
+        var next = geo || ({ valid: false })
+        var prev = centerIslandGeoByScreen[screenName]
+        var nextValid = !!next.valid
+        if (prev) {
+            var prevValid = !!prev.valid
+            if (!prevValid && !nextValid) return
+            if (prevValid && nextValid
+                && Math.abs((prev.x || 0) - (next.x || 0)) < 0.01
+                && Math.abs((prev.y || 0) - (next.y || 0)) < 0.01
+                && Math.abs((prev.width || 0) - (next.width || 0)) < 0.01
+                && Math.abs((prev.height || 0) - (next.height || 0)) < 0.01
+                && Math.abs((prev.radius || 0) - (next.radius || 0)) < 0.01
+                && (prev.borderWidth || 0) === (next.borderWidth || 0)
+                && _sameColor(prev.bgColor, next.bgColor)
+                && _sameColor(prev.borderColor, next.borderColor)) {
+                return
+            }
+        } else if (!nextValid) {
+            return
+        }
+        var copy = Object.assign({}, centerIslandGeoByScreen)
+        copy[screenName] = next
+        centerIslandGeoByScreen = copy
+    }
+
+    function centerIslandGeoForScreen(screenName) {
+        if (!screenName || !centerIslandGeoByScreen) return ({ valid: false })
+        return centerIslandGeoByScreen[screenName] || ({ valid: false })
     }
 
     Timer {
@@ -459,11 +504,13 @@ Singleton {
         }
     }
 
-    function hasWidgetType(type) {
-        if (!type || !root.barLayout) return false
+    function hasWidgetType(type, screenName) {
+        if (!type) return false
+        var layout = screenName ? root.effectiveLayoutForScreen(screenName) : root.barLayout
+        if (!layout) return false
         var zones = BarLogic.ZONES
         for (var z = 0; z < zones.length; z++) {
-            var arr = root.barLayout[zones[z]]
+            var arr = layout[zones[z]]
             if (!Array.isArray(arr)) continue
             for (var i = 0; i < arr.length; i++) {
                 if (arr[i] && arr[i].type === type) return true

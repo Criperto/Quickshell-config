@@ -96,6 +96,7 @@ function normalizeLayout(raw, validTypes) {
                 wId = String(entry.id || "").trim()
             }
             if (!wType) continue
+            if (wType === "dynamic_island") continue
             if (validTypes && !validTypes[wType]) continue
 
             if (!wId || usedIds[wId]) {

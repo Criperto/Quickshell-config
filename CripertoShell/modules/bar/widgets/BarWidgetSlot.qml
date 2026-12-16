@@ -21,8 +21,20 @@ Item {
     readonly property url _compUrl: BarWidgetRegistry.componentUrlFor(widgetType)
     readonly property bool isSelected: BarStyleConfig.editMode && BarStyleConfig.selectedEditWidgetId === root.widgetId
 
-    readonly property real _itemW: widgetLoader.item ? (widgetLoader.item.width > 0 ? widgetLoader.item.width : widgetLoader.item.implicitWidth) : 0
-    readonly property real _itemH: widgetLoader.item ? (widgetLoader.item.height > 0 ? widgetLoader.item.height : widgetLoader.item.implicitHeight) : 0
+    readonly property bool _animatesOwnSize: widgetType === "bar_osd"
+        || widgetType === "media"
+        || widgetType === "recording"
+        || widgetType === "privacy"
+    readonly property real _itemW: widgetLoader.item
+        ? (_animatesOwnSize
+            ? widgetLoader.item.width
+            : (widgetLoader.item.width > 0 ? widgetLoader.item.width : widgetLoader.item.implicitWidth))
+        : 0
+    readonly property real _itemH: widgetLoader.item
+        ? (_animatesOwnSize
+            ? widgetLoader.item.height
+            : (widgetLoader.item.height > 0 ? widgetLoader.item.height : widgetLoader.item.implicitHeight))
+        : 0
     readonly property bool _itemVisible: widgetLoader.item ? widgetLoader.item.visible : false
     readonly property bool _isSlotShown: BarStyleConfig.editMode || (_itemVisible && _itemW > 0 && _itemH > 0)
     readonly property bool _hasPrevShownSibling: {
@@ -35,12 +47,23 @@ Item {
         }
         return false
     }
+    property bool _slotReady: false
+    property bool _destroyed: false
+    Component.onCompleted: Qt.callLater(() => { if (!root._destroyed) root._slotReady = true })
+    Component.onDestruction: root._destroyed = true
+
     readonly property int _leadGap: _hasPrevShownSibling ? BarStyleConfig.widgetSpacing : 0
+    property real _animLeadGap: _hasPrevShownSibling ? BarStyleConfig.widgetSpacing : 0
+    Behavior on _animLeadGap {
+        enabled: root._slotReady && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        SpringAnimation { spring: 11.0; damping: 0.72; mass: 1.0; epsilon: 0.25 }
+    }
+    readonly property int _effectiveLeadGap: Math.round(_animLeadGap)
 
     readonly property real _contentW: BarStyleConfig.editMode ? Math.max(20, _itemW) : (_isSlotShown ? _itemW : 0)
     readonly property real _contentH: BarStyleConfig.editMode ? Math.max(20, _itemH) : (_isSlotShown ? _itemH : 0)
-    implicitWidth: _contentW + (!isVertical ? _leadGap : 0)
-    implicitHeight: _contentH + (isVertical ? _leadGap : 0)
+    implicitWidth: _contentW + (!isVertical ? _effectiveLeadGap : 0)
+    implicitHeight: _contentH + (isVertical ? _effectiveLeadGap : 0)
     width: implicitWidth
     height: implicitHeight
     // Nunca bindear root.visible a widgetLoader.item.visible: en Qt Quick child.visible hereda false del padre.
@@ -69,8 +92,8 @@ Item {
 
     Loader {
         id: widgetLoader
-        x: (!root.isVertical ? root._leadGap : 0) + Math.round((root._contentW - root._itemW) / 2)
-        y: (root.isVertical ? root._leadGap : 0) + Math.round((root._contentH - root._itemH) / 2)
+        x: (!root.isVertical ? root._effectiveLeadGap : 0) + Math.round((root._contentW - root._itemW) / 2)
+        y: (root.isVertical ? root._effectiveLeadGap : 0) + Math.round((root._contentH - root._itemH) / 2)
         source: root._compUrl
         asynchronous: false
         onLoaded: root.syncLoadedProps()
@@ -139,8 +162,8 @@ Item {
     // Overlay de modo edición
     Rectangle {
         id: editOverlay
-        x: !root.isVertical ? root._leadGap : 0
-        y: root.isVertical ? root._leadGap : 0
+        x: !root.isVertical ? root._effectiveLeadGap : 0
+        y: root.isVertical ? root._effectiveLeadGap : 0
         width: root._contentW
         height: root._contentH
         z: 50

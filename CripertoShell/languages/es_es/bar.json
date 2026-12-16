@@ -149,6 +149,7 @@
   "osd_style": {
     "title": "Estilo del OSD en barra",
     "comment": "Apariencia integrada o en píldora para el indicador OSD",
+    "workspaces_morph": "Estilo Morph",
     "inline": "Sin píldora",
     "pill": "Píldora",
     "tinted": "Tinte acento"

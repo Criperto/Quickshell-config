@@ -2,10 +2,9 @@
 
 import QtQuick
 import QtQuick.Effects
-import Quickshell.Widgets
 import CripertoShell 1.0
 
-ClippingRectangle {
+Rectangle {
     id: privacyPill
 
     property var widgetConfig: ({})
@@ -17,18 +16,22 @@ ClippingRectangle {
     readonly property color pillColor: PrivacyState.sshActive ? Theme.privacySsh : Theme.privacyCamMic
     readonly property color fgColor: Theme.textOn(pillColor)
 
-    visible: PrivacyState.iconCount > 0 || (isVertical ? height > 0 : width > 0)
+    visible: PrivacyState.iconCount > 0 || opacity > 0.005 || (isVertical ? height > 0.5 : width > 0.5)
     height: isVertical ? (PrivacyState.iconCount > 0 ? Math.ceil(pillSize * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0) : pillSize
-    radius: pillSize / 2
-
     width: isVertical ? pillSize : (PrivacyState.iconCount > 0 ? Math.ceil(pillSize * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0)
+    implicitWidth: width
+    implicitHeight: height
+    clip: true
+    antialiasing: true
+    radius: Math.min(width, height) / 2
+
     Behavior on width {
         enabled: !privacyPill.isVertical && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+        SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.5 }
     }
     Behavior on height {
         enabled: privacyPill.isVertical && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+        SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.5 }
     }
 
     opacity: PrivacyState.iconCount > 0 ? 1 : 0

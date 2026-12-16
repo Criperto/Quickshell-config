@@ -149,6 +149,7 @@
   "osd_style": {
     "title": "สไตล์ OSD บนแถบ",
     "comment": "รูปแบบแบบผสานหรือแคปซูลสำหรับตัวแสดง OSD",
+    "workspaces_morph": "สไตล์ Morph",
     "inline": "ไม่มีแคปซูล",
     "pill": "แคปซูล",
     "tinted": "สีเน้น"

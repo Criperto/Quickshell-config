@@ -132,22 +132,16 @@ Item {
         // Ancho/alto total del contenedor
         readonly property real wsTotalW: count * normalPillW + Math.max(0, count - 1) * basePillGap + (count > 5 ? BarStyleConfig.notchSpace : 0)
         readonly property real wsTotalH: count * normalPillH + Math.max(0, count - 1) * basePillGap
-        readonly property real sliderSideW: 32 // espacio simétrico lateral (icon/margin/padding)
-        readonly property real sliderTotalW: sliderTrackW + sliderSideW * 2 // 284px
+        readonly property real _osdLeftExtra: (!root.isVertical && (root.effectiveOsdType === "volume" || root.effectiveOsdType === "brightness"))
+            ? Math.max(0.0, 26.0 * workspacesRoot.osdTransition)
+            : 0.0
+        readonly property real _osdRightExtra: (!root.isVertical && (root.effectiveOsdType === "volume" || root.effectiveOsdType === "brightness"))
+            ? Math.max(0.0, (percentLabel.implicitWidth + 8.0) * workspacesRoot.osdTransition)
+            : 0.0
 
-        // Durante slider OSD (y transición inversa de salida), el ancho es función directa de osdTransition
-        readonly property real sliderMorphRootW: (1.0 - workspacesRoot.osdTransition) * wsTotalW + workspacesRoot.osdTransition * sliderTotalW
-        readonly property real targetRootWidth: (isSliderOsd || osdTransition > 0.001)
-            ? sliderMorphRootW
-            : (isTextOsd ? textTrackW : wsTotalW)
-
-        width: root.isVertical ? pillH : targetRootWidth
+        width: root.isVertical ? pillH : Math.ceil(_osdLeftExtra + trackContainer.width + _osdRightExtra)
         height: root.isVertical ? wsTotalH : pillH
 
-        Behavior on width {
-            enabled: !root.isVertical && workspacesRoot.animationsEnabled && !isSliderOsd && workspacesRoot.osdTransition <= 0.001
-            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-        }
         Behavior on height {
             enabled: root.isVertical && workspacesRoot.animationsEnabled
             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
@@ -200,7 +194,8 @@ Item {
         // Pista Contenedora Central
         Item {
             id: trackContainer
-            anchors.centerIn: parent
+            x: root.isVertical ? 0 : Math.round(workspacesRoot._osdLeftExtra)
+            anchors.verticalCenter: parent.verticalCenter
             readonly property real sliderMorphTrackW: (1.0 - workspacesRoot.osdTransition) * workspacesRoot.wsTotalW + workspacesRoot.osdTransition * workspacesRoot.sliderTrackW
             width: root.isVertical
                 ? workspacesRoot.pillH
@@ -669,7 +664,7 @@ Item {
             anchors.right: trackContainer.left
             anchors.rightMargin: 8
             anchors.verticalCenter: trackContainer.verticalCenter
-            width: 18
+            width: Math.max(0, Math.min(18, Math.ceil(workspacesRoot._osdLeftExtra - 8)))
             height: 18
             clip: true
             opacity: (root.effectiveOsdType === "volume" || root.effectiveOsdType === "brightness")
@@ -678,7 +673,10 @@ Item {
             visible: opacity > 0.001
 
             Image {
-                anchors.fill: parent
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18
+                height: 18
                 source: root.effectiveOsdType === "volume"
                     ? OsdManager.volumeIconSource()
                     : (root.effectiveOsdType === "brightness" ? OsdManager.brightnessIconSource() : "")
@@ -697,7 +695,7 @@ Item {
             anchors.left: trackContainer.right
             anchors.leftMargin: 8
             anchors.verticalCenter: trackContainer.verticalCenter
-            width: percentLabel.implicitWidth
+            width: Math.max(0, Math.min(Math.ceil(percentLabel.implicitWidth), Math.ceil(workspacesRoot._osdRightExtra - 8)))
             height: workspacesRoot.pillH
             clip: true
             opacity: (root.effectiveOsdType === "volume" || root.effectiveOsdType === "brightness")
