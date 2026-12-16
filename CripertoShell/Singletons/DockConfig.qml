@@ -187,7 +187,7 @@ Singleton {
                    I18n.t("config.dock.notif_badge_style_dot", "Puntito")],
           label: I18n.t("config.dock.notif_badge_style", "Estilo del contador") },
         { key: "notificationBadgeColorMode", type: "enum",
-          values: ["red", "accent"], default: "red",
+          values: ["red", "accent"], default: "accent",
           showIf: "showNotificationBadges",
           labels: [I18n.t("config.dock.notif_badge_color_red", "Rojo"),
                    I18n.t("config.dock.notif_badge_color_accent", "Acento del tema")],
@@ -338,7 +338,7 @@ Singleton {
     property bool dimUnlaunchedPinned: false
     property bool showNotificationBadges: true
     property string notificationBadgeStyle: "count"
-    property string notificationBadgeColorMode: "red"
+    property string notificationBadgeColorMode: "accent"
     property int notificationBadgeRadius: -1
     property bool urgentBounce: true
     property bool showLauncherButton: false
