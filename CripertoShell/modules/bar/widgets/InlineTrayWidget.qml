@@ -22,6 +22,23 @@ Item {
     readonly property int overflowCount: Math.max(0, totalCount - maxIcons)
     readonly property int iconSz: Math.max(12, Math.round(BarStyleConfig.barHeight * (16.0 / 30.0)))
 
+    // Construye un identificador único por ítem para abrir su menú en SidePanel sin colisiones
+    function _trayItemKey(item, idx) {
+        if (!item) return ""
+        var idStr = item.id ? item.id.toString().trim() : ""
+        if (idStr !== "") {
+            var matches = 0
+            for (var i = 0; i < allItems.length; i++) {
+                if (allItems[i] && (allItems[i].id || "").toString().trim() === idStr) {
+                    matches++
+                    if (matches > 1) break
+                }
+            }
+            if (matches === 1) return idStr
+        }
+        return "__idx:" + idx
+    }
+
     visible: totalCount > 0
     implicitWidth: trayGrid.implicitWidth
     implicitHeight: trayGrid.implicitHeight
@@ -38,6 +55,7 @@ Item {
 
             delegate: Rectangle {
                 required property var modelData
+                required property int index
                 width: root.iconSz + 6
                 height: root.iconSz + 6
                 radius: Theme.radiusSm
@@ -61,16 +79,18 @@ Item {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onClicked: (mouse) => {
                         if (!modelData) return
-                        if (mouse.button === Qt.LeftButton) {
-                            modelData.activate()
-                        } else if (mouse.button === Qt.MiddleButton) {
-                            modelData.secondaryActivate()
-                        } else if (mouse.button === Qt.RightButton) {
-                            if (modelData.hasMenu) {
-                                var pt = mapToItem(null, mouse.x, mouse.y)
-                                modelData.display(QsWindow.window, Math.round(pt.x), Math.round(pt.y))
+                        if (mouse.button === Qt.MiddleButton) {
+                            if (typeof modelData.secondaryActivate === "function")
+                                modelData.secondaryActivate()
+                            return
+                        }
+                        if (mouse.button === Qt.LeftButton || mouse.button === Qt.RightButton) {
+                            if (modelData.hasMenu || modelData.menu) {
+                                SidePanelConfig.openWithSubmenu("tray", root._trayItemKey(modelData, index))
+                            } else if (mouse.button === Qt.LeftButton && typeof modelData.activate === "function") {
+                                modelData.activate()
                             } else {
-                                SidePanelConfig.openWithSubmenu("tray")
+                                SidePanelConfig.openWithSubmenu("tray", "__grid__")
                             }
                         }
                     }
@@ -101,7 +121,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: false
                 cursorShape: Qt.PointingHandCursor
-                onClicked: SidePanelConfig.openWithSubmenu("tray")
+                onClicked: SidePanelConfig.openWithSubmenu("tray", "__grid__")
             }
         }
     }

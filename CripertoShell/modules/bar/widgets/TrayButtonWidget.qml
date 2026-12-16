@@ -20,27 +20,12 @@ Rectangle {
     color: "transparent"
 
     property real arrowAngle: 0
-    property bool trayOpen: false
+    readonly property bool trayOpen: SidePanelConfig.runtimeTrayMenuOpen
     property bool _ready: false
 
     Component.onCompleted: {
         _ready = true
-    }
-
-    Connections {
-        target: SidePanelConfig
-        function onRequestOpenWithSubmenu(name, param) {
-            if (name === "tray") {
-                root.trayOpen = SidePanelConfig.runtimePanelOpen ? !root.trayOpen : true
-            } else {
-                root.trayOpen = false
-            }
-        }
-        function onRuntimePanelOpenChanged() {
-            if (!SidePanelConfig.runtimePanelOpen) {
-                root.trayOpen = false
-            }
-        }
+        if (trayOpen) arrowAngle = 180
     }
 
     onTrayOpenChanged: {

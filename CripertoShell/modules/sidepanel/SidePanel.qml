@@ -52,6 +52,12 @@ Scope {
 
     Binding {
         target: SidePanelConfig
+        property: "runtimeTrayMenuOpen"
+        value: root.trayMenuOpen
+    }
+
+    Binding {
+        target: SidePanelConfig
         property: "runtimePanelScreen"
         value: (panelWinLoader.item && panelWinLoader.item.screen && panelWinLoader.item.screen.name) ? panelWinLoader.item.screen.name : ""
     }
@@ -289,6 +295,7 @@ Scope {
         if ((clean === "wifi" || clean === "network" || clean === "red") && !WifiState.wifiAvailable) return;
         if ((clean === "bluetooth" || clean === "bt") && !(BluetoothState.available || Bluetooth.defaultAdapter !== null)) return;
         var isWallpapers = (clean === "wallpapers" || clean === "wallpaper" || clean === "fondos" || clean === "wallpaper_searcher" || clean === "wallhaven" || clean === "booru");
+        var isTray = (clean === "tray" || clean === "systemtray" || clean === "bandeja");
         var focused = resolveFocusedScreen();
         if (isDifferentMonitor(focused)) {
             if (_panelOpen || migrateTimer.running) {
@@ -309,6 +316,22 @@ Scope {
             if (isWallpapers && sidePanelContent.wallpaperMenuOpen) {
                 if (arg !== "" && BooruService.currentProvider !== arg) {
                     sidePanelContent.openWallpaperMenu(arg);
+                    return ;
+                }
+                close();
+                return ;
+            }
+            if (isTray && sidePanelContent.trayMenuOpen) {
+                if (arg === "__grid__") {
+                    if (sidePanelContent.hasActiveTrayApp) {
+                        sidePanelContent.openTrayMenu("");
+                        return ;
+                    }
+                    close();
+                    return ;
+                }
+                if (arg !== "" && typeof sidePanelContent.isTrayAppActive === "function" && !sidePanelContent.isTrayAppActive(arg)) {
+                    sidePanelContent.openTrayMenu(arg);
                     return ;
                 }
                 close();

@@ -16,8 +16,98 @@ Item {
     property var currentApp: null
     property var navStack: []
     property bool slideForward: true
+    property string initialAppKey: ""
+    property bool _viewAnimEnabled: true
 
     readonly property bool isScrollbarActive: customSb ? customSb.isShowing : false
+
+    Component.onCompleted: {
+        if (initialAppKey !== "") {
+            openAppByKey(initialAppKey, true)
+        }
+    }
+
+    function _allTrayItems() {
+        return (SystemTray.items && SystemTray.items.values) ? SystemTray.items.values : []
+    }
+
+    function findAppByKey(key) {
+        var k = (key !== undefined && key !== null) ? key.toString().trim() : ""
+        if (k === "") return null
+        var items = _allTrayItems()
+        if (items.length === 0) return null
+
+        if (k.indexOf("__idx:") === 0) {
+            var idx = parseInt(k.slice(6), 10)
+            if (!isNaN(idx) && idx >= 0 && idx < items.length) {
+                return items[idx]
+            }
+            return null
+        }
+
+        var lower = k.toLowerCase()
+        var i, it
+        for (i = 0; i < items.length; i++) {
+            it = items[i]
+            if (it && (it.id || "").toString().trim() === k) return it
+        }
+        for (i = 0; i < items.length; i++) {
+            it = items[i]
+            if (!it) continue
+            var idLow = (it.id || "").toString().trim().toLowerCase()
+            var titleLow = (it.title || "").toString().trim().toLowerCase()
+            var tipLow = (it.tooltipTitle || "").toString().trim().toLowerCase()
+            if (idLow === lower || titleLow === lower || tipLow === lower) return it
+        }
+        for (i = 0; i < items.length; i++) {
+            it = items[i]
+            if (!it) continue
+            var idSub = (it.id || "").toString().toLowerCase()
+            var titleSub = (it.title || "").toString().toLowerCase()
+            var tipSub = (it.tooltipTitle || "").toString().toLowerCase()
+            if (idSub.indexOf(lower) !== -1 || titleSub.indexOf(lower) !== -1 || tipSub.indexOf(lower) !== -1)
+                return it
+        }
+        return null
+    }
+
+    function isAppMatchKey(app, key) {
+        if (!app || !key || key === "") return false
+        return findAppByKey(key) === app
+    }
+
+    function openAppByKey(key, immediate) {
+        var target = findAppByKey(key)
+        if (!target) return false
+        if (immediate) {
+            if (currentApp === target && navStack.length === 0) return true
+            // Evita cruzar visualmente la grilla de íconos al abrir directo en una app
+            _viewAnimEnabled = false
+            currentApp = target
+            navStack = []
+            slideForward = true
+            menuSlideAnim.stop()
+            menuColumn.animX = 0
+            menuColumn.animOpacity = 1
+            Qt.callLater(function() {
+                if (root) root._viewAnimEnabled = true
+            })
+            return true
+        }
+        if (currentApp === target && navStack.length === 0) return true
+        pushApp(target)
+        return true
+    }
+
+    Connections {
+        target: SystemTray.items
+        function onValuesChanged() {
+            if (!root.currentApp) return
+            if (root._allTrayItems().indexOf(root.currentApp) === -1) {
+                root.resetView(true)
+            }
+        }
+    }
 
     function _triggerSlide() {
         if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
@@ -52,13 +142,26 @@ Item {
             _triggerSlide()
         } else {
             currentApp = null
+            if (panelRoot && "requestedTrayApp" in panelRoot)
+                panelRoot.requestedTrayApp = ""
         }
     }
 
-    function resetView() {
+    function resetView(animate) {
+        if (!animate) {
+            _viewAnimEnabled = false
+            Qt.callLater(function() {
+                if (root) root._viewAnimEnabled = true
+            })
+        }
+        menuSlideAnim.stop()
+        menuColumn.animX = 0
+        menuColumn.animOpacity = 1
         currentApp = null
         navStack = []
         slideForward = true
+        if (panelRoot && "requestedTrayApp" in panelRoot)
+            panelRoot.requestedTrayApp = ""
     }
 
     readonly property real targetCardWidth: (morphingCard && morphingCard.expandedWidth > 0)
@@ -189,11 +292,11 @@ Item {
                 transform: Translate { x: iconGridView.slideX }
 
                 Behavior on slideX {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    enabled: root._viewAnimEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                 }
                 Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    enabled: root._viewAnimEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
 
@@ -298,11 +401,11 @@ Item {
                 transform: Translate { x: menuScrollView.slideX }
 
                 Behavior on slideX {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    enabled: root._viewAnimEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                 }
                 Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    enabled: root._viewAnimEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
 

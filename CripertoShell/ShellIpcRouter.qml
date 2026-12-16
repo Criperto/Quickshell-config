@@ -381,6 +381,7 @@ Scope {
         function sidepanelCalendar() { router._openSubmenuAndMarkRead("calendar"); }
         function sidepanelRecording() { router._openSubmenuAndMarkRead("recording"); }
         function sidepanelTray() { router._openSubmenuAndMarkRead("tray"); }
+        function sidepanelTrayApp(appKey: string) { router._openSubmenuAndMarkRead("tray", appKey); }
         function tray() { sidepanelTray(); }
         function sidepanelWallpapers() { router._openSubmenuAndMarkRead("wallpapers"); }
         function sidepanelWallpapersWithProvider(provider: string) { router._openSubmenuAndMarkRead("wallpapers", provider); }

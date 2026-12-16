@@ -445,6 +445,7 @@ Singleton {
 
     // Estado runtime compartido entre SidePanel y NotificationOsd (no persistido)
     property bool runtimePanelOpen: false
+    property bool runtimeTrayMenuOpen: false
     property string runtimePanelScreen: ""
     property bool runtimeNotifsObscured: false
     property int runtimeOsdX: 0

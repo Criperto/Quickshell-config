@@ -114,6 +114,8 @@ ClippingRectangle {
     readonly property bool privacyExpandedToFull: privacyMenuOpen && privacyLoader.item && Boolean(privacyLoader.item.needsFullExpand)
     readonly property bool trayMenuOpen: morphingTrayCard.menuOpen
     readonly property bool trayExpandedToFull: trayMenuOpen && trayLoader.item && Boolean(trayLoader.item.needsFullExpand)
+    readonly property bool hasActiveTrayApp: trayMenuOpen && trayLoader.item !== null && trayLoader.item.currentApp !== null
+    property string requestedTrayApp: ""
     property var  trayButtonGeom: ({ x: topCenterOriginX, y: 16, width: 45, height: 4 })
     property bool trayFromGrid: false
     property bool trayCompactMode: false
@@ -366,12 +368,16 @@ ClippingRectangle {
         }
     }
 
-    function openMorphMenu(name) {
+    function openMorphMenu(name, param) {
         var clean = _normalizeMenuName(name)
         if (clean === "wifi" && !panelRoot.wifiHardwareAvailable) return;
         if (clean === "bt" && !panelRoot.btHardwareAvailable) return;
         if (clean === "wallpapers") {
-            openWallpaperMenu("");
+            openWallpaperMenu(param || "");
+            return;
+        }
+        if (clean === "tray") {
+            openTrayMenu(param || "");
             return;
         }
         var cards = _morphCardsMap()
@@ -381,6 +387,34 @@ ClippingRectangle {
         resetSubmenus()
         _syncMenuOrigin(clean)
         card.open()
+    }
+
+    function isTrayAppActive(appKey) {
+        if (!trayMenuOpen || !trayLoader.item || !trayLoader.item.currentApp) return false;
+        if (!appKey || appKey === "") return false;
+        if (typeof trayLoader.item.isAppMatchKey === "function")
+            return trayLoader.item.isAppMatchKey(trayLoader.item.currentApp, appKey);
+        return false;
+    }
+
+    function openTrayMenu(appKey) {
+        var key = (appKey !== undefined && appKey !== null) ? appKey.toString().trim() : "";
+        if (key === "__grid__") key = "";
+        if (morphingTrayCard.menuOpen) {
+            panelRoot.requestedTrayApp = key;
+            if (trayLoader.item) {
+                if (key !== "" && typeof trayLoader.item.openAppByKey === "function") {
+                    trayLoader.item.openAppByKey(key, false);
+                } else if (key === "" && typeof trayLoader.item.resetView === "function") {
+                    trayLoader.item.resetView(true);
+                }
+            }
+            return;
+        }
+        resetSubmenus();
+        panelRoot.requestedTrayApp = key;
+        _syncMenuOrigin("tray");
+        morphingTrayCard.open();
     }
 
     function closeWifiMenu() { morphingWifiCard.close() }
@@ -430,6 +464,7 @@ ClippingRectangle {
         for (var i = 0; i < cards.length; i++)
             cards[i].resetState()
 
+        panelRoot.requestedTrayApp = ""
         if (qs) qs.editMode = false;
         mainContentLayer.opacity = Qt.binding(function() { return panelRoot.mainContentTargetOpacity; });
         topSectionGroup.opacity = 1;
@@ -441,14 +476,22 @@ ClippingRectangle {
         interval: 280
         repeat: false
         property string pendingSubmenu: ""
-        onTriggered: openMorphMenu(_normalizeMenuName(pendingSubmenu))
+        property string pendingSubmenuParam: ""
+        onTriggered: {
+            var sub = pendingSubmenu
+            var arg = pendingSubmenuParam
+            pendingSubmenu = ""
+            pendingSubmenuParam = ""
+            openMorphMenu(_normalizeMenuName(sub), arg)
+        }
     }
 
     function openSubmenuByName(name, param) {
         if (!name) return
         var clean = name.toString().toLowerCase().trim()
+        var arg = (param !== undefined && param !== null) ? param.toString().trim() : ""
         if (clean === "wallpapers" || clean === "wallpaper" || clean === "fondos" || clean === "wallpaper_searcher" || clean === "wallhaven" || clean === "booru") {
-            openWallpaperMenu(param || "")
+            openWallpaperMenu(arg)
             return
         }
         if (clean === "calendar" || clean === "calendario" || clean === "clock" || clean === "reloj") {
@@ -460,10 +503,11 @@ ClippingRectangle {
             resetSubmenus()
             panelRoot.activePage = 0
             pageSwitchSubmenuTimer.pendingSubmenu = clean
+            pageSwitchSubmenuTimer.pendingSubmenuParam = arg
             pageSwitchSubmenuTimer.restart()
             return
         }
-        openMorphMenu(_normalizeMenuName(clean))
+        openMorphMenu(_normalizeMenuName(clean), arg)
     }
 
     // Capa principal de elementos
@@ -790,8 +834,18 @@ ClippingRectangle {
         }
 
         onBeforeOpen: function() {
-            if (trayLoader.item && trayLoader.item.resetView)
-                trayLoader.item.resetView()
+            if (!trayLoader.item) return
+            if (panelRoot.requestedTrayApp !== "" && typeof trayLoader.item.openAppByKey === "function") {
+                trayLoader.item.openAppByKey(panelRoot.requestedTrayApp, true)
+            } else if (typeof trayLoader.item.resetView === "function") {
+                trayLoader.item.resetView(false)
+            }
+        }
+
+        onAfterClose: function() {
+            panelRoot.requestedTrayApp = ""
+            if (trayLoader.item && typeof trayLoader.item.resetView === "function")
+                trayLoader.item.resetView(false)
         }
 
         detailChildren: Loader {
@@ -802,6 +856,7 @@ ClippingRectangle {
                 SystemTraySubmenu {
                     panelRoot: hostPanel
                     morphingCard: morphingTrayCard
+                    initialAppKey: hostPanel ? hostPanel.requestedTrayApp : ""
                 }
             }
         }
