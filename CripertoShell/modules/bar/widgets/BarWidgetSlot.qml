@@ -19,7 +19,13 @@ Item {
 
     readonly property var widgetConfig: BarStyleConfig.getWidgetConfig(widgetId, widgetType)
     readonly property url _compUrl: BarWidgetRegistry.componentUrlFor(widgetType)
+    readonly property var _widgetMeta: BarWidgetRegistry.get(root.widgetType)
     readonly property bool isSelected: BarStyleConfig.editMode && BarStyleConfig.selectedEditWidgetId === root.widgetId
+
+    property bool isDragging: false
+    property real dragOffsetX: 0
+    property real dragOffsetY: 0
+    z: root.isDragging ? 100 : 0
 
     readonly property bool _animatesOwnSize: widgetType === "bar_osd"
         || widgetType === "media"
@@ -50,7 +56,30 @@ Item {
     property bool _slotReady: false
     property bool _destroyed: false
     Component.onCompleted: Qt.callLater(() => { if (!root._destroyed) root._slotReady = true })
-    Component.onDestruction: root._destroyed = true
+    Component.onDestruction: {
+        root._destroyed = true
+        if (root.isDragging && root.mainBarRef && root.mainBarRef.endDrag) {
+            root.mainBarRef.endDrag()
+        }
+    }
+
+    function _resetDrag() {
+        root.isDragging = false
+        root.dragOffsetX = 0
+        root.dragOffsetY = 0
+    }
+
+    Connections {
+        target: BarStyleConfig
+        function onEditModeChanged() {
+            if (!BarStyleConfig.editMode) {
+                if (root.isDragging && root.mainBarRef && root.mainBarRef.endDrag) {
+                    root.mainBarRef.endDrag()
+                }
+                root._resetDrag()
+            }
+        }
+    }
 
     readonly property int _leadGap: _hasPrevShownSibling ? BarStyleConfig.widgetSpacing : 0
     property real _animLeadGap: _hasPrevShownSibling ? BarStyleConfig.widgetSpacing : 0
@@ -60,8 +89,20 @@ Item {
     }
     readonly property int _effectiveLeadGap: Math.round(_animLeadGap)
 
-    readonly property real _contentW: BarStyleConfig.editMode ? Math.max(20, _itemW) : (_isSlotShown ? _itemW : 0)
-    readonly property real _contentH: BarStyleConfig.editMode ? Math.max(20, _itemH) : (_isSlotShown ? _itemH : 0)
+    readonly property int _minEditExtent: Math.max(22, Math.round(BarStyleConfig.barHeight * 0.76))
+    readonly property bool _isBlankSpacer: root.widgetType === "spacer"
+        && (!root.widgetConfig || !root.widgetConfig.style || root.widgetConfig.style === "space")
+    readonly property bool _showEditPlaceholder: BarStyleConfig.editMode && (
+        _isBlankSpacer
+        || !widgetLoader.item
+        || !widgetLoader.item.visible
+        || _itemW < 4
+        || _itemH < 4
+        || widgetLoader.item.opacity < 0.05
+    )
+
+    readonly property real _contentW: BarStyleConfig.editMode ? Math.max(_minEditExtent, _itemW) : (_isSlotShown ? _itemW : 0)
+    readonly property real _contentH: BarStyleConfig.editMode ? Math.max(_minEditExtent, _itemH) : (_isSlotShown ? _itemH : 0)
     implicitWidth: _contentW + (!isVertical ? _effectiveLeadGap : 0)
     implicitHeight: _contentH + (isVertical ? _effectiveLeadGap : 0)
     width: implicitWidth
@@ -90,13 +131,182 @@ Item {
     onMediaRefChanged: syncLoadedProps()
     onBarVisibleToUserChanged: syncLoadedProps()
 
-    Loader {
-        id: widgetLoader
-        x: (!root.isVertical ? root._effectiveLeadGap : 0) + Math.round((root._contentW - root._itemW) / 2)
-        y: (root.isVertical ? root._effectiveLeadGap : 0) + Math.round((root._contentH - root._itemH) / 2)
-        source: root._compUrl
-        asynchronous: false
-        onLoaded: root.syncLoadedProps()
+    Item {
+        id: slotVisual
+        anchors.fill: parent
+        transform: Translate {
+            x: root.dragOffsetX
+            y: root.dragOffsetY
+        }
+
+        Loader {
+            id: widgetLoader
+            x: (!root.isVertical ? root._effectiveLeadGap : 0) + Math.round((root._contentW - root._itemW) / 2)
+            y: (root.isVertical ? root._effectiveLeadGap : 0) + Math.round((root._contentH - root._itemH) / 2)
+            source: root._compUrl
+            asynchronous: false
+            onLoaded: root.syncLoadedProps()
+        }
+
+        Image {
+            id: editPlaceholderIcon
+            readonly property int iconSize: Math.max(12, Math.round(BarStyleConfig.barHeight * 0.48))
+            visible: root._showEditPlaceholder
+            x: (!root.isVertical ? root._effectiveLeadGap : 0) + Math.round((root._contentW - iconSize) / 2)
+            y: (root.isVertical ? root._effectiveLeadGap : 0) + Math.round((root._contentH - iconSize) / 2)
+            width: iconSize
+            height: iconSize
+            z: 49
+            opacity: 0.75
+            source: Theme.iconsPath + (root._widgetMeta && root._widgetMeta.icon ? root._widgetMeta.icon : "apps.svg")
+            sourceSize: Qt.size(width, height)
+            layer.enabled: root._showEditPlaceholder
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: root.isSelected ? Theme.accent : Theme.text
+            }
+        }
+
+        // Overlay visual de modo edición
+        Rectangle {
+            id: editOverlay
+            x: !root.isVertical ? root._effectiveLeadGap : 0
+            y: root.isVertical ? root._effectiveLeadGap : 0
+            width: root._contentW
+            height: root._contentH
+            z: 50
+            visible: BarStyleConfig.editMode
+            radius: 6
+            opacity: root.isDragging ? 0.92 : 1.0
+            color: root.isSelected
+                ? Theme.tint(Theme.accent, root.isDragging ? 0.24 : 0.16)
+                : (editMouseArea.containsMouse ? Theme.tint(Theme.text, 0.08) : "transparent")
+            border.width: (root.isSelected || root.isDragging) ? 2 : 1
+            border.color: (root.isSelected || root.isDragging)
+                ? Theme.accent
+                : (editMouseArea.containsMouse ? Theme.tint(Theme.text, 0.45) : Theme.tint(Theme.text, 0.22))
+
+            Behavior on color {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: Theme.animFast }
+            }
+
+            Behavior on border.color {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                ColorAnimation { duration: Theme.animFast }
+            }
+        }
+    }
+
+    // Capa de interacción para seleccionar, abrir menú contextual o arrastrar en modo edición
+    MouseArea {
+        id: editMouseArea
+        x: !root.isVertical ? root._effectiveLeadGap : 0
+        y: root.isVertical ? root._effectiveLeadGap : 0
+        width: root._contentW
+        height: root._contentH
+        z: 60
+        visible: BarStyleConfig.editMode
+        enabled: BarStyleConfig.editMode
+        hoverEnabled: true
+        preventStealing: true
+        cursorShape: root.isDragging ? Qt.ClosedHandCursor : (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+        property point _pressScenePos: Qt.point(0, 0)
+        property int _pressButton: Qt.NoButton
+        property bool _didDrag: false
+
+        onPressed: (mouse) => {
+            _pressButton = mouse.button
+            _didDrag = false
+            BarStyleConfig.selectedEditWidgetId = root.widgetId
+            if (mouse.button === Qt.LeftButton) {
+                var contentArea = root.mainBarRef ? root.mainBarRef.barContentAreaRef : null
+                _pressScenePos = contentArea
+                    ? editMouseArea.mapToItem(contentArea, mouse.x, mouse.y)
+                    : Qt.point(mouse.x, mouse.y)
+                root.isDragging = false
+                root.dragOffsetX = 0
+                root.dragOffsetY = 0
+            }
+        }
+
+        onPositionChanged: (mouse) => {
+            if (!pressed || _pressButton !== Qt.LeftButton) return
+            var contentArea = root.mainBarRef ? root.mainBarRef.barContentAreaRef : null
+            if (!contentArea) return
+            var ptInBarContent = editMouseArea.mapToItem(contentArea, mouse.x, mouse.y)
+            var dx = ptInBarContent.x - _pressScenePos.x
+            var dy = ptInBarContent.y - _pressScenePos.y
+            if (!root.isDragging) {
+                if ((dx * dx + dy * dy) > 36) {
+                    root.isDragging = true
+                    _didDrag = true
+                    if (root.mainBarRef && root.mainBarRef.beginDrag) {
+                        root.mainBarRef.beginDrag(root.zoneName, root.zoneIndex, root.widgetId)
+                    }
+                } else {
+                    return
+                }
+            }
+            root.dragOffsetX = root.isVertical ? Math.max(-10, Math.min(10, dx * 0.4)) : dx
+            root.dragOffsetY = root.isVertical ? dy : Math.max(-10, Math.min(10, dy * 0.4))
+            if (root.mainBarRef && root.mainBarRef.updateDragTarget) {
+                root.mainBarRef.updateDragTarget(ptInBarContent.x, ptInBarContent.y)
+            }
+        }
+
+        onReleased: (mouse) => {
+            if (mouse.button !== Qt.LeftButton) return
+            if (root.isDragging) {
+                var fromZ = root.zoneName
+                var fromI = root.zoneIndex
+                var contentArea = root.mainBarRef ? root.mainBarRef.barContentAreaRef : null
+                var target = null
+                if (contentArea && root.mainBarRef && root.mainBarRef.resolveDropTarget) {
+                    var ptInBarContent = editMouseArea.mapToItem(contentArea, mouse.x, mouse.y)
+                    target = root.mainBarRef.resolveDropTarget(ptInBarContent.x, ptInBarContent.y)
+                }
+                root._resetDrag()
+                if (root.mainBarRef && root.mainBarRef.endDrag) {
+                    root.mainBarRef.endDrag()
+                }
+                if (target && target.zone && (target.zone !== fromZ || target.index !== fromI)) {
+                    BarStyleConfig.moveWidget(fromZ, fromI, target.zone, target.index)
+                }
+            }
+            _pressButton = Qt.NoButton
+        }
+
+        onCanceled: {
+            _pressButton = Qt.NoButton
+            _didDrag = false
+            if (root.isDragging && root.mainBarRef && root.mainBarRef.endDrag) {
+                root.mainBarRef.endDrag()
+            }
+            root._resetDrag()
+        }
+
+        onClicked: (mouse) => {
+            if (_didDrag) {
+                _didDrag = false
+                return
+            }
+            if (mouse.button === Qt.RightButton) {
+                BarStyleConfig.selectedEditWidgetId = root.widgetId
+                root.openWidgetContextMenu()
+            } else if (mouse.button === Qt.LeftButton) {
+                BarStyleConfig.selectedEditWidgetId = root.widgetId
+            }
+        }
+
+        onDoubleClicked: (mouse) => {
+            if (mouse.button === Qt.LeftButton && !_didDrag) {
+                BarStyleConfig.selectedEditWidgetId = root.widgetId
+                ConfigAppState.select("bar")
+            }
+        }
     }
 
     function openWidgetContextMenu() {
@@ -157,157 +367,6 @@ Item {
         acceptedButtons: Qt.RightButton
         acceptedModifiers: Qt.ShiftModifier
         onTapped: root.openWidgetContextMenu()
-    }
-
-    // Overlay de modo edición
-    Rectangle {
-        id: editOverlay
-        x: !root.isVertical ? root._effectiveLeadGap : 0
-        y: root.isVertical ? root._effectiveLeadGap : 0
-        width: root._contentW
-        height: root._contentH
-        z: 50
-        visible: BarStyleConfig.editMode
-        radius: 6
-        color: root.isSelected
-            ? Theme.tint(Theme.accent, 0.16)
-            : (editMouseArea.containsMouse ? Theme.tint(Theme.text, 0.08) : "transparent")
-        border.width: root.isSelected ? 2 : 1
-        border.color: root.isSelected
-            ? Theme.accent
-            : (editMouseArea.containsMouse ? Theme.tint(Theme.text, 0.45) : Theme.tint(Theme.text, 0.22))
-
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: Theme.animFast }
-        }
-
-        Behavior on border.color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: Theme.animFast }
-        }
-
-        MouseArea {
-            id: editMouseArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (mouse) => {
-                if (mouse.button === Qt.RightButton) {
-                    BarStyleConfig.selectedEditWidgetId = root.widgetId
-                    root.openWidgetContextMenu()
-                } else if (mouse.button === Qt.LeftButton) {
-                    BarStyleConfig.selectedEditWidgetId = root.widgetId
-                    ConfigAppState.select("bar")
-                }
-            }
-        }
-
-        // Controles rápidos en hover/selección (<, >, ×)
-        Row {
-            id: quickEditControls
-            anchors.centerIn: parent
-            spacing: 2
-            z: 52
-            visible: BarStyleConfig.editMode && (editMouseArea.containsMouse || controlsHover.hovered)
-
-            readonly property var zoneList: (BarStyleConfig.barLayout && BarStyleConfig.barLayout[root.zoneName])
-                ? BarStyleConfig.barLayout[root.zoneName]
-                : []
-            readonly property bool canMovePrev: root.zoneIndex > 0
-            readonly property bool canMoveNext: root.zoneIndex >= 0 && root.zoneIndex < (zoneList.length - 1)
-
-            HoverHandler {
-                id: controlsHover
-            }
-
-            Rectangle {
-                width: 16
-                height: 16
-                radius: 4
-                visible: quickEditControls.canMovePrev
-                color: prevMa.containsMouse ? Theme.accent : Theme.tint(Theme.bg, 0.85)
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 10
-                    height: 10
-                    source: Theme.iconsPath + "chevron-left.svg"
-                    sourceSize: Qt.size(width, height)
-                    layer.enabled: visible
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: prevMa.containsMouse ? Theme.textOn(Theme.accent) : Theme.text
-                    }
-                }
-
-                MouseArea {
-                    id: prevMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: BarStyleConfig.moveWidget(root.zoneName, root.zoneIndex, root.zoneName, root.zoneIndex - 1)
-                }
-            }
-
-            Rectangle {
-                width: 16
-                height: 16
-                radius: 4
-                visible: quickEditControls.canMoveNext
-                color: nextMa.containsMouse ? Theme.accent : Theme.tint(Theme.bg, 0.85)
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 10
-                    height: 10
-                    source: Theme.iconsPath + "chevron-right.svg"
-                    sourceSize: Qt.size(width, height)
-                    layer.enabled: visible
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: nextMa.containsMouse ? Theme.textOn(Theme.accent) : Theme.text
-                    }
-                }
-
-                MouseArea {
-                    id: nextMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: BarStyleConfig.moveWidget(root.zoneName, root.zoneIndex, root.zoneName, root.zoneIndex + 1)
-                }
-            }
-
-            Rectangle {
-                width: 16
-                height: 16
-                radius: 4
-                color: delMa.containsMouse ? Theme.danger : Theme.tint(Theme.bg, 0.85)
-
-                Image {
-                    anchors.centerIn: parent
-                    width: 10
-                    height: 10
-                    source: Theme.iconsPath + "close.svg"
-                    sourceSize: Qt.size(width, height)
-                    layer.enabled: visible
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: delMa.containsMouse ? Theme.textOn(Theme.danger) : Theme.text
-                    }
-                }
-
-                MouseArea {
-                    id: delMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: BarStyleConfig.removeWidget(root.zoneName, root.zoneIndex)
-                }
-            }
-        }
     }
 
     ContextMenu {

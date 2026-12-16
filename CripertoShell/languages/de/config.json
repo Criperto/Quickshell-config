@@ -2127,7 +2127,8 @@
     "zone_center": "Mitte",
     "zone_empty": "Leer",
     "zone_left": "Links",
-    "zone_right": "Rechts"
+    "zone_right": "Rechts",
+    "click_to_configure_hint": "Klicke auf ein Widget mit Einstellungssymbol, um seine Optionen unten anzupassen."
   },
   "monitors": {
     "all": "Alle",
@@ -2143,6 +2144,25 @@
     "name_placeholder": "Name der neuen Vorlage...",
     "save_current": "Aktuelles Layout speichern",
     "user_empty": "Noch keine eigenen Vorlagen gespeichert.",
-    "user_title": "Gespeicherte Vorlagen"
+    "user_title": "Gespeicherte Vorlagen",
+    "export_current": "Aktuelles exportieren",
+    "import_json": "JSON importieren",
+    "export": "Exportieren",
+    "export_title": "Layout-Preset exportieren",
+    "export_accept": "Exportieren",
+    "import_title": "Layout-Preset importieren",
+    "import_accept": "Importieren",
+    "json_filter": "JSON-Presets",
+    "picker_error": "Dateiauswahl konnte nicht geöffnet werden.",
+    "export_serialize_error": "Preset konnte nicht serialisiert werden.",
+    "export_not_found": "Zu exportierendes Preset nicht gefunden.",
+    "export_read_error": "Ausgewähltes Preset konnte nicht gelesen werden.",
+    "export_write_error": "Exportierte Datei konnte nicht gespeichert werden.",
+    "import_read_error": "Ausgewählte Datei konnte nicht gelesen werden.",
+    "import_invalid": "Datei ist kein gültiges JSON-Layout-Preset.",
+    "import_write_error": "Importiertes Preset konnte nicht gespeichert werden.",
+    "export_success": "Preset exportiert: %1",
+    "import_success": "Preset „%1“ in Eigene Presets importiert.",
+    "transfer_error": "Fehler bei der Preset-Übertragung."
   }
 }

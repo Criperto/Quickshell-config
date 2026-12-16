@@ -2127,7 +2127,8 @@
     "zone_center": "Center",
     "zone_empty": "Empty",
     "zone_left": "Left",
-    "zone_right": "Right"
+    "zone_right": "Right",
+    "click_to_configure_hint": "Click any widget with the tune icon to customize its options in the inspector below."
   },
   "monitors": {
     "all": "All",
@@ -2143,6 +2144,25 @@
     "name_placeholder": "New preset name...",
     "save_current": "Save current layout",
     "user_empty": "No saved presets yet.",
-    "user_title": "Saved presets"
+    "user_title": "Saved presets",
+    "export_current": "Export current",
+    "import_json": "Import JSON",
+    "export": "Export",
+    "export_title": "Export layout preset",
+    "export_accept": "Export",
+    "import_title": "Import layout preset",
+    "import_accept": "Import",
+    "json_filter": "JSON presets",
+    "picker_error": "Could not open file picker.",
+    "export_serialize_error": "Could not serialize preset.",
+    "export_not_found": "Preset to export was not found.",
+    "export_read_error": "Could not read selected preset.",
+    "export_write_error": "Could not save exported file.",
+    "import_read_error": "Could not read selected file.",
+    "import_invalid": "File is not a valid JSON layout preset.",
+    "import_write_error": "Could not save imported preset.",
+    "export_success": "Preset exported: %1",
+    "import_success": "Preset \"%1\" imported to Saved presets.",
+    "transfer_error": "Error transferring preset."
   }
 }

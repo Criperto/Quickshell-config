@@ -1972,5 +1972,26 @@
     "rollback_title": "Restore previous update backup",
     "rollback_desc": "Revert the last update using saved snapshot ({date})",
     "btn_rollback": "Revert"
+  },
+  "presets": {
+    "export_current": "Export current",
+    "import_json": "Import JSON",
+    "export": "Export",
+    "export_title": "Export layout preset",
+    "export_accept": "Export",
+    "import_title": "Import layout preset",
+    "import_accept": "Import",
+    "json_filter": "JSON presets",
+    "picker_error": "Could not open file picker.",
+    "export_serialize_error": "Could not serialize preset.",
+    "export_not_found": "Preset to export was not found.",
+    "export_read_error": "Could not read selected preset.",
+    "export_write_error": "Could not save exported file.",
+    "import_read_error": "Could not read selected file.",
+    "import_invalid": "File is not a valid JSON layout preset.",
+    "import_write_error": "Could not save imported preset.",
+    "export_success": "Preset exported: %1",
+    "import_success": "Preset \"%1\" imported to Saved presets.",
+    "transfer_error": "Error transferring preset."
   }
 }

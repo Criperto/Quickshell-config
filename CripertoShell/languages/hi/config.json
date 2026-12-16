@@ -2127,7 +2127,8 @@
     "zone_center": "केंद्र",
     "zone_empty": "खाली",
     "zone_left": "बाएं",
-    "zone_right": "दाएं"
+    "zone_right": "दाएं",
+    "click_to_configure_hint": "नीचे दिए गए इंस्पेक्टर में विकल्प बदलने के लिए किसी विजेट पर क्लिक करें।"
   },
   "monitors": {
     "all": "सभी",
@@ -2143,6 +2144,25 @@
     "name_placeholder": "नए प्रीसेट का नाम...",
     "save_current": "वर्तमान लेआउट सहेजें",
     "user_empty": "अभी तक कोई सहेजा गया प्रीसेट नहीं है।",
-    "user_title": "सहेजे गए प्रीसेट"
+    "user_title": "सहेजे गए प्रीसेट",
+    "export_current": "वर्तमान निर्यात करें",
+    "import_json": "JSON आयात करें",
+    "export": "निर्यात करें",
+    "export_title": "लेआउट प्रीसेट निर्यात करें",
+    "export_accept": "निर्यात करें",
+    "import_title": "लेआउट प्रीसेट आयात करें",
+    "import_accept": "आयात करें",
+    "json_filter": "JSON प्रीसेट",
+    "picker_error": "फ़ाइल पिकर नहीं खोला जा सका।",
+    "export_serialize_error": "प्रीसेट को क्रमबद्ध नहीं किया जा सका।",
+    "export_not_found": "निर्यात करने के लिए प्रीसेट नहीं मिला।",
+    "export_read_error": "चयनित प्रीसेट पढ़ा नहीं जा सका।",
+    "export_write_error": "निर्यात की गई फ़ाइल सहेजी नहीं जा सकी।",
+    "import_read_error": "चयनित फ़ाइल पढ़ी नहीं जा सकी।",
+    "import_invalid": "फ़ाइल एक मान्य JSON लेआउट प्रीसेट नहीं है।",
+    "import_write_error": "आयातित प्रीसेट सहेजा नहीं जा सका।",
+    "export_success": "प्रीसेट निर्यात किया गया: %1",
+    "import_success": "प्रीसेट \"%1\" सहेजे गए प्रीसेट में आयात हुआ।",
+    "transfer_error": "प्रीसेट स्थानांतरित करने में त्रुटि।"
   }
 }

@@ -269,6 +269,33 @@ Item {
                                 }
                             }
 
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Image {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    width: 13
+                                    height: 13
+                                    source: Theme.iconsPath + "adjust.svg"
+                                    sourceSize: Qt.size(13, 13)
+                                    fillMode: Image.PreserveAspectFit
+                                    layer.enabled: root.visible
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: Theme.accent
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: I18n.t("config.bar.click_to_configure_hint", "Haz clic en un widget para ajustar sus opciones individuales en el inspector de abajo.")
+                                    color: Theme.muted
+                                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
+                                    wrapMode: Text.WordWrap
+                                }
+                            }
+
                             Repeater {
                                 model: [
                                     { key: "left", title: I18n.t("config.bar.zone_left", "Izquierda") },
@@ -331,6 +358,8 @@ Item {
                                                     required property var modelData
                                                     required property int index
                                                     readonly property bool isSelected: BarStyleConfig.selectedEditWidgetId === modelData.id
+                                                    readonly property var widgetMeta: (modelData && modelData.type) ? BarWidgetRegistry.get(modelData.type) : null
+                                                    readonly property bool isConfigurable: Boolean(widgetPill.widgetMeta && widgetPill.widgetMeta.configSchema && widgetPill.widgetMeta.configSchema.length > 0)
 
                                                     height: 32
                                                     width: pillRow.implicitWidth + 14
@@ -363,7 +392,7 @@ Item {
                                                             source: root.widgetIconUrl(widgetPill.modelData)
                                                             sourceSize: Qt.size(14, 14)
                                                             fillMode: Image.PreserveAspectFit
-                                                            layer.enabled: visible
+                                                            layer.enabled: root.visible
                                                             layer.effect: MultiEffect {
                                                                 colorization: 1.0
                                                                 colorizationColor: widgetPill.isSelected ? Theme.accent : Theme.text
@@ -375,6 +404,22 @@ Item {
                                                             text: root.widgetTitle(widgetPill.modelData.type)
                                                             color: Theme.text
                                                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: widgetPill.isSelected }
+                                                        }
+
+                                                        Image {
+                                                            visible: widgetPill.isConfigurable
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            width: 12
+                                                            height: 12
+                                                            source: Theme.iconsPath + "adjust.svg"
+                                                            sourceSize: Qt.size(12, 12)
+                                                            fillMode: Image.PreserveAspectFit
+                                                            opacity: widgetPill.isSelected ? 1.0 : 0.72
+                                                            layer.enabled: widgetPill.isConfigurable
+                                                            layer.effect: MultiEffect {
+                                                                colorization: 1.0
+                                                                colorizationColor: widgetPill.isSelected ? Theme.accent : Theme.muted
+                                                            }
                                                         }
 
                                                         // Mover izquierda (<)
@@ -477,7 +522,7 @@ Item {
                             Layout.fillWidth: true
                             widgetId: sel ? String(sel.id || "") : ""
                             widgetType: sel ? String(sel.type || "") : ""
-                            visible: widgetId !== "" && widgetType !== ""
+                            visible: widgetId !== "" && widgetType !== "" && meta !== null
                         }
 
                         // Piscina de widgets disponibles
@@ -525,7 +570,7 @@ Item {
                                                     source: root.resolveIconUrl(poolCard.modelData.icon)
                                                     sourceSize: Qt.size(18, 18)
                                                     fillMode: Image.PreserveAspectFit
-                                                    layer.enabled: visible
+                                                    layer.enabled: root.visible
                                                     layer.effect: MultiEffect {
                                                         colorization: 1.0
                                                         colorizationColor: Theme.text

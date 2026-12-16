@@ -2127,7 +2127,8 @@
     "zone_center": "Giữa",
     "zone_empty": "Trống",
     "zone_left": "Trái",
-    "zone_right": "Phải"
+    "zone_right": "Phải",
+    "click_to_configure_hint": "Nhấp vào widget để tùy chỉnh các tùy chọn riêng ở trình kiểm tra bên dưới."
   },
   "monitors": {
     "all": "Tất cả",
@@ -2143,6 +2144,25 @@
     "name_placeholder": "Tên preset mới...",
     "save_current": "Lưu bố cục hiện tại",
     "user_empty": "Chưa có preset nào được lưu.",
-    "user_title": "Preset đã lưu"
+    "user_title": "Preset đã lưu",
+    "export_current": "Xuất bố cục hiện tại",
+    "import_json": "Nhập JSON",
+    "export": "Xuất",
+    "export_title": "Xuất mẫu bố cục",
+    "export_accept": "Xuất",
+    "import_title": "Nhập mẫu bố cục",
+    "import_accept": "Nhập",
+    "json_filter": "Mẫu JSON",
+    "picker_error": "Không thể mở trình chọn tệp.",
+    "export_serialize_error": "Không thể chuyển đổi mẫu.",
+    "export_not_found": "Không tìm thấy mẫu để xuất.",
+    "export_read_error": "Không thể đọc mẫu đã chọn.",
+    "export_write_error": "Không thể lưu tệp đã xuất.",
+    "import_read_error": "Không thể đọc tệp đã chọn.",
+    "import_invalid": "Tệp không phải mẫu bố cục JSON hợp lệ.",
+    "import_write_error": "Không thể lưu mẫu đã nhập.",
+    "export_success": "Đã xuất mẫu: %1",
+    "import_success": "Đã nhập mẫu \"%1\" vào Các mẫu đã lưu.",
+    "transfer_error": "Lỗi khi truyền mẫu."
   }
 }

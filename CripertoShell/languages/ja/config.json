@@ -2127,7 +2127,8 @@
     "zone_center": "中央",
     "zone_empty": "空",
     "zone_left": "左",
-    "zone_right": "右"
+    "zone_right": "右",
+    "click_to_configure_hint": "下のインスペクターで個別オプションを調整するにはウィジェットをクリックします。"
   },
   "monitors": {
     "all": "すべて",
@@ -2143,6 +2144,25 @@
     "name_placeholder": "新しいプリセット名...",
     "save_current": "現在のレイアウトを保存",
     "user_empty": "保存済みプリセットはありません。",
-    "user_title": "保存済みプリセット"
+    "user_title": "保存済みプリセット",
+    "export_current": "現在をエクスポート",
+    "import_json": "JSONをインポート",
+    "export": "エクスポート",
+    "export_title": "レイアウトプリセットをエクスポート",
+    "export_accept": "エクスポート",
+    "import_title": "レイアウトプリセットをインポート",
+    "import_accept": "インポート",
+    "json_filter": "JSONプリセット",
+    "picker_error": "ファイルピッカーを開けませんでした。",
+    "export_serialize_error": "プリセットをシリアライズできませんでした。",
+    "export_not_found": "エクスポートするプリセットが見つかりません。",
+    "export_read_error": "選択したプリセットを読み込めませんでした。",
+    "export_write_error": "エクスポートしたファイルを保存できませんでした。",
+    "import_read_error": "選択したファイルを読み込めませんでした。",
+    "import_invalid": "有効なJSONレイアウトプリセットではありません。",
+    "import_write_error": "インポートしたプリセットを保存できませんでした。",
+    "export_success": "プリセットをエクスポートしました: %1",
+    "import_success": "プリセット「%1」を保存済みプリセットにインポートしました。",
+    "transfer_error": "プリセットの転送エラー。"
   }
 }

@@ -2127,7 +2127,8 @@
     "zone_center": "Centre",
     "zone_empty": "Vide",
     "zone_left": "Gauche",
-    "zone_right": "Droite"
+    "zone_right": "Droite",
+    "click_to_configure_hint": "Cliquez sur un widget pour personnaliser ses options dans l’inspecteur ci-dessous."
   },
   "monitors": {
     "all": "Tous",
@@ -2143,6 +2144,25 @@
     "name_placeholder": "Nom du nouveau préréglage...",
     "save_current": "Enregistrer la disposition",
     "user_empty": "Aucun préréglage enregistré.",
-    "user_title": "Préréglages enregistrés"
+    "user_title": "Préréglages enregistrés",
+    "export_current": "Exporter l’actuel",
+    "import_json": "Importer JSON",
+    "export": "Exporter",
+    "export_title": "Exporter le préréglage",
+    "export_accept": "Exporter",
+    "import_title": "Importer un préréglage",
+    "import_accept": "Importer",
+    "json_filter": "Préréglages JSON",
+    "picker_error": "Impossible d’ouvrir le sélecteur de fichiers.",
+    "export_serialize_error": "Impossible de sérialiser le préréglage.",
+    "export_not_found": "Le préréglage à exporter est introuvable.",
+    "export_read_error": "Impossible de lire le préréglage sélectionné.",
+    "export_write_error": "Impossible d’enregistrer le fichier exporté.",
+    "import_read_error": "Impossible de lire le fichier sélectionné.",
+    "import_invalid": "Le fichier n’est pas un préréglage JSON valide.",
+    "import_write_error": "Impossible d’enregistrer le préréglage importé.",
+    "export_success": "Préréglage exporté : %1",
+    "import_success": "Préréglage « %1 » importé dans Mes préréglages.",
+    "transfer_error": "Erreur lors du transfert du préréglage."
   }
 }

@@ -16,7 +16,7 @@ Rectangle {
 
     readonly property bool showIcon: !widgetConfig || widgetConfig.showIcon !== false
     readonly property bool showCondition: Boolean(widgetConfig && widgetConfig.showCondition)
-    readonly property int iconSz: Math.max(12, Math.round(BarStyleConfig.barHeight * (16.0 / 30.0)))
+    readonly property int iconSz: Math.max(13, Math.round(BarStyleConfig.barHeight * (17.0 / 30.0)))
     readonly property string tempText: (WeatherService.currentTemp !== undefined && !isNaN(WeatherService.currentTemp))
         ? (Math.round(WeatherService.currentTemp) + "°")
         : "--°"
@@ -26,7 +26,7 @@ Rectangle {
 
     visible: WeatherConfig.enabled
     implicitWidth: isVertical ? Math.max(BarStyleConfig.barHeight, layoutGrid.implicitWidth + 6) : (layoutGrid.implicitWidth + 12)
-    implicitHeight: isVertical ? (layoutGrid.implicitHeight + 8) : Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))
+    implicitHeight: isVertical ? (layoutGrid.implicitHeight + 8) : Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)), layoutGrid.implicitHeight + 4)
     width: implicitWidth
     height: implicitHeight
     radius: Theme.radiusSm
@@ -60,8 +60,8 @@ Rectangle {
             text: root.fullText
             color: Theme.text
             font.family: Theme.fontFamily
-            font.pixelSize: Math.max(10, Math.round(Theme.fontSizeBody * (BarStyleConfig.barHeight / 30.0)))
-            font.weight: Font.Medium
+            font.pixelSize: Math.max(10, Math.round(Theme.fontSizeTitleLarge * (BarStyleConfig.barHeight / 30.0)))
+            font.bold: true
         }
     }
 

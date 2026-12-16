@@ -79,70 +79,69 @@ Scope {
     }
 
     readonly property var sidePanelContent: panelWinLoader.item ? panelWinLoader.item.sidePanelContent : null
-    readonly property bool hasFullscreenWindow: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
+    readonly property ShellScreen effectiveScreen: root.targetScreen ?? root.resolveFocusedScreen()
+    readonly property string _scrName: (effectiveScreen && effectiveScreen.name) ? effectiveScreen.name : ""
+    readonly property var _scrCfg: BarStyleConfig.effectiveConfigForScreen(_scrName)
+    readonly property string _effStyle: GamemodeService.gamemodeActive
+        ? "bar"
+        : ((_scrCfg && _scrCfg.barStyle) ? _scrCfg.barStyle : BarStyleConfig.effectiveBarStyle)
+    readonly property string _effPos: (_scrCfg && _scrCfg.barPosition) ? _scrCfg.barPosition : BarStyleConfig.barPosition
+    readonly property int _effHeight: (_scrCfg && _scrCfg.barHeight) ? _scrCfg.barHeight : BarStyleConfig.barHeight
+    readonly property bool _effAutoHide: (_scrCfg && _scrCfg.autoHide !== undefined) ? !!_scrCfg.autoHide : BarStyleConfig.autoHide
+    readonly property bool _isFloatingBar: _effStyle === "floating" || _effStyle === "islands" || _effStyle === "dynamic-island"
+
+    property int _fsTick: 0
+    Connections {
+        target: HyprlandEvents
+        function onFullscreenChanged() { root._fsTick++; }
+    }
+
+    readonly property bool hasFullscreenWindow: {
+        var _t = HyprlandEvents.monitorsVersion + HyprlandEvents.workspacesVersion + root._fsTick;
+        var mon = root.effectiveScreen ? HyprlandEvents.getMonitor(root.effectiveScreen) : Hyprland.focusedMonitor;
+        if (mon && mon.activeWorkspace) {
+            return !!mon.activeWorkspace.hasFullscreen;
+        }
+        return (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false;
+    }
+
     readonly property bool trayMenuOpen: _panelOpen && sidePanelContent !== null && sidePanelContent.trayMenuOpen
-    readonly property bool barVisible: !GamemodeService.gamemodeActive && !hasFullscreenWindow
+    readonly property bool barVisible: !GamemodeService.gamemodeActive
+        && !hasFullscreenWindow
+        && !BarStyleConfig.forceHidden
+        && !_effAutoHide
+        && !WallpaperConfig.selectorActive
+        && (_scrName === "" || BarStyleConfig.isEnabledOnScreen(_scrName, Quickshell.screens))
+
+    readonly property int _barExclusion: {
+        if (!barVisible) return 0;
+        if (_isFloatingBar) {
+            var m = BarStyleConfig.effectiveFloatingMargin;
+            var g = HyprlandConfig.gapsOut;
+            var extraBottom = Math.round(m * 0.5) + 4;
+            return Math.max(0, _effHeight + (m * 2) + extraBottom - g);
+        }
+        return _effHeight;
+    }
+
     readonly property int sideMarginGap: GamemodeService.gamemodeActive ? 0 : SidePanelConfig.effectiveMargin
-
-    readonly property int barTopGap: {
-        if (GamemodeService.gamemodeActive) return 0
-        if (!barVisible) return 0
-        if (BarStyleConfig.barPosition !== "top") return 0
-        if (BarStyleConfig.effectiveBarStyle === "floating") {
-            return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
-        } else {
-            return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
-        }
-    }
-
-    readonly property int barBottomGap: {
-        if (GamemodeService.gamemodeActive) return 0
-        if (!barVisible) return 0
-        if (BarStyleConfig.barPosition !== "bottom") return 0
-        if (BarStyleConfig.effectiveBarStyle === "floating") {
-            return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
-        } else {
-            return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
-        }
-    }
-
-    readonly property int barLeftGap: {
-        if (GamemodeService.gamemodeActive) return 0
-        if (!barVisible) return 0
-        if (BarStyleConfig.barPosition !== "left") return 0
-        if (BarStyleConfig.effectiveBarStyle === "floating") {
-            return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
-        } else {
-            return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
-        }
-    }
-
-    readonly property int barRightGap: {
-        if (GamemodeService.gamemodeActive) return 0
-        if (!barVisible) return 0
-        if (BarStyleConfig.barPosition !== "right") return 0
-        if (BarStyleConfig.effectiveBarStyle === "floating") {
-            return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
-        } else {
-            return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
-        }
-    }
+    readonly property int _edgeClearance: root._barExclusion + (SidePanelConfig.styleMode === "floating" ? root.sideMarginGap : 0)
 
     readonly property int topMarginVal: GamemodeService.gamemodeActive
         ? 0
-        : ((barVisible && BarStyleConfig.barPosition === "top") ? barTopGap : sideMarginGap)
+        : ((barVisible && _effPos === "top") ? _edgeClearance : sideMarginGap)
 
     readonly property int bottomMarginVal: GamemodeService.gamemodeActive
         ? 0
-        : ((barVisible && BarStyleConfig.barPosition === "bottom") ? barBottomGap : Math.max(0, sideMarginGap - 1))
+        : ((barVisible && _effPos === "bottom") ? _edgeClearance : sideMarginGap)
 
     readonly property int leftMarginVal: GamemodeService.gamemodeActive
         ? 0
-        : ((barVisible && BarStyleConfig.barPosition === "left") ? barLeftGap : (sideMarginGap > 0 ? sideMarginGap : -1))
+        : ((barVisible && _effPos === "left") ? _edgeClearance : sideMarginGap)
 
     readonly property int rightMarginVal: GamemodeService.gamemodeActive
         ? 0
-        : ((barVisible && BarStyleConfig.barPosition === "right") ? barRightGap : (sideMarginGap > 0 ? sideMarginGap : -1))
+        : ((barVisible && _effPos === "right") ? _edgeClearance : sideMarginGap)
 
     property ShellScreen pendingTargetScreen: null
     property string pendingSubmenu: ""
@@ -393,7 +392,7 @@ Scope {
             id: panelWin
             readonly property alias sidePanelContent: panelCard.sidePanelContent
 
-            screen: root.targetScreen ?? root.resolveFocusedScreen()
+            screen: root.effectiveScreen
         visible: root._windowVisible
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.active
@@ -487,12 +486,12 @@ Scope {
             anchors.topMargin: root.topMarginVal
             anchors.bottomMargin: root.bottomMarginVal
 
-            readonly property real targetWidth: (root.targetScreen && root.targetScreen.width > 0)
-                ? root.targetScreen.width
+            readonly property real targetWidth: (root.effectiveScreen && root.effectiveScreen.width > 0)
+                ? root.effectiveScreen.width
                 : (panelWin.width > 0 ? panelWin.width : (panelWin.screen && panelWin.screen.width > 0 ? panelWin.screen.width : 1920))
             readonly property real openX: isLeftPosition
-                ? root.leftMarginVal
-                : (targetWidth - width - root.rightMarginVal)
+                ? Math.max(0, root.leftMarginVal)
+                : (targetWidth - width - Math.max(0, root.rightMarginVal))
             readonly property real closedX: isLeftPosition ? -(width + Math.max(0, root.leftMarginVal)) : (targetWidth + Math.max(0, root.rightMarginVal))
 
             x: root._panelOpen ? openX : closedX

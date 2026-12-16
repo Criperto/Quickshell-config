@@ -27,8 +27,6 @@ Scope {
 
     readonly property ShellScreen currentFocusedScreen: resolveFocusedScreen()
     readonly property bool isLeftSide: SidePanelConfig.position === "izquierda"
-    readonly property bool barAtBottom: BarStyleConfig.barAtBottom
-    readonly property real sideMargin: HyprlandConfig.gapsOut
     readonly property color accentTextColor: Theme.readableOn(Theme.accent, BarStyleConfig.appletBgColor, 4.5)
 
     property int draggingNid: -1
@@ -48,6 +46,22 @@ Scope {
         Scope {
             id: screenScope
             required property ShellScreen modelData
+
+            readonly property string _scrName: (screenScope.modelData && screenScope.modelData.name) ? screenScope.modelData.name : ""
+            readonly property var _scrCfg: BarStyleConfig.effectiveConfigForScreen(_scrName)
+            readonly property string _effStyle: GamemodeService.gamemodeActive
+                ? "bar"
+                : ((_scrCfg && _scrCfg.barStyle) ? _scrCfg.barStyle : BarStyleConfig.effectiveBarStyle)
+            readonly property string _effPos: (_scrCfg && _scrCfg.barPosition) ? _scrCfg.barPosition : BarStyleConfig.barPosition
+            readonly property int _effHeight: (_scrCfg && _scrCfg.barHeight) ? _scrCfg.barHeight : BarStyleConfig.barHeight
+            readonly property bool _effAutoHide: (_scrCfg && _scrCfg.autoHide !== undefined) ? !!_scrCfg.autoHide : BarStyleConfig.autoHide
+            readonly property bool _barEnabledOnScreen: _scrName === "" || BarStyleConfig.isEnabledOnScreen(_scrName, Quickshell.screens)
+            readonly property bool _isFloatingBar: _effStyle === "floating" || _effStyle === "islands" || _effStyle === "dynamic-island"
+            readonly property bool barAtBottom: _effPos === "bottom"
+            readonly property bool barAtLeft: _effPos === "left"
+            readonly property bool barAtRight: _effPos === "right"
+            readonly property bool _barOnHorizontalEdge: _effPos === "top" || _effPos === "bottom"
+            readonly property bool barOnOsdEdge: barVisible && (root.isLeftSide ? barAtLeft : barAtRight)
 
             property int _fsTick: 0
             Connections {
@@ -73,16 +87,34 @@ Scope {
                 return false;
             }
 
-            readonly property bool barVisible: !screenScope.screenHasFullscreen
+            readonly property bool barVisible: !GamemodeService.gamemodeActive
+                && !screenScope.screenHasFullscreen
                 && !BarStyleConfig.forceHidden
-                && !BarStyleConfig.autoHide
+                && !screenScope._effAutoHide
+                && !WallpaperConfig.selectorActive
+                && screenScope._barEnabledOnScreen
 
-            property real verticalGap: barVisible
-                ? (BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
+            readonly property int _barExclusion: {
+                if (!barVisible) return 0;
+                if (_isFloatingBar) {
+                    var m = BarStyleConfig.effectiveFloatingMargin;
+                    var g = HyprlandConfig.gapsOut;
+                    var extraBottom = Math.round(m * 0.5) + 4;
+                    return Math.max(0, _effHeight + (m * 2) + extraBottom - g);
+                }
+                return _effHeight;
+            }
+
+            readonly property real sideMargin: barOnOsdEdge
+                ? (_barExclusion + HyprlandConfig.gapsOut)
+                : HyprlandConfig.gapsOut
+
+            property real verticalGap: (barVisible && _barOnHorizontalEdge)
+                ? (_barExclusion + HyprlandConfig.gapsOut)
                 : HyprlandConfig.gapsOut
 
             Behavior on verticalGap {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && osdWinLoader.active
                 SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 0.25 }
             }
 
@@ -118,6 +150,7 @@ Scope {
             }
 
             LazyLoader {
+                id: osdWinLoader
                 active: screenScope.isTargetScreen && (NotificationStore.osdModel.count > 0 || screenScope._osdLinger)
 
                 PanelWindow {
@@ -167,24 +200,25 @@ Scope {
                             Math.min(
                                 SidePanelConfig.panelWidth - 32,
                                 screenScope.modelData
-                                    ? (screenScope.modelData.width - root.sideMargin * 2)
+                                    ? (screenScope.modelData.width - screenScope.sideMargin * 2)
                                     : (SidePanelConfig.panelWidth - 32)
                             )
                         )
                         readonly property bool shiftAsideForPanel: SidePanelConfig.runtimePanelOpen
                             && screenScope.modelData
                             && SidePanelConfig.runtimePanelScreen === screenScope.modelData.name
-                        readonly property real panelOffset: SidePanelConfig.effectiveMargin
+                        readonly property real panelOffset: (screenScope.barOnOsdEdge ? screenScope._barExclusion : 0)
+                            + SidePanelConfig.effectiveMargin
                             + SidePanelConfig.panelWidth
                             + HyprlandConfig.gapsOut
                         readonly property real baseX: root.isLeftSide
-                            ? root.sideMargin
-                            : (parent.width - width - root.sideMargin)
+                            ? screenScope.sideMargin
+                            : (parent.width - width - screenScope.sideMargin)
                         readonly property real shiftedX: root.isLeftSide
                             ? panelOffset
                             : (parent.width - width - panelOffset)
-                        readonly property real minX: root.sideMargin
-                        readonly property real maxX: Math.max(root.sideMargin, parent.width - width - root.sideMargin)
+                        readonly property real minX: screenScope.sideMargin
+                        readonly property real maxX: Math.max(screenScope.sideMargin, parent.width - width - screenScope.sideMargin)
                         readonly property real targetX: Math.max(minX, Math.min(maxX, shiftAsideForPanel ? shiftedX : baseX))
 
                         readonly property real maxListHeight: Math.max(120, (screenScope.modelData ? screenScope.modelData.height : parent.height) - screenScope.verticalGap * 2)
@@ -195,7 +229,7 @@ Scope {
                         spacing:     0
                         model:       NotificationStore.osdModel
                         x:           targetX
-                        y:           root.barAtBottom
+                        y:           screenScope.barAtBottom
                             ? (parent.height - height - screenScope.verticalGap)
                             : screenScope.verticalGap
                         interactive: false
@@ -234,7 +268,7 @@ Scope {
                                 }
                             }
 
-                            readonly property real slideDist: cardList.width + root.sideMargin + 24
+                            readonly property real slideDist: cardList.width + screenScope.sideMargin + 24
                             readonly property int modelIndex: index
                             property int _lastValidIndex: modelIndex >= 0 ? modelIndex : 0
                             readonly property int effectiveIndex: modelIndex >= 0 ? modelIndex : _lastValidIndex

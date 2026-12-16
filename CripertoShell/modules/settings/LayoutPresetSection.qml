@@ -10,6 +10,50 @@ ColumnLayout {
 
     property var contextMenu: null
     property string draftPresetName: ""
+    property string feedbackMessage: ""
+    property bool feedbackIsError: false
+
+    function showFeedback(msg, isError) {
+        root.feedbackMessage = String(msg || "");
+        root.feedbackIsError = Boolean(isError);
+        if (root.feedbackMessage !== "") {
+            feedbackTimer.restart();
+        } else {
+            feedbackTimer.stop();
+        }
+    }
+
+    Timer {
+        id: feedbackTimer
+        interval: 4000
+        repeat: false
+        onTriggered: root.feedbackMessage = ""
+    }
+
+    Connections {
+        target: LayoutPresetService
+        function onPresetExported(path) {
+            var p = String(path || "");
+            var slash = p.lastIndexOf("/");
+            var fileName = slash >= 0 ? p.slice(slash + 1) : p;
+            root.showFeedback(
+                I18n.t("config.presets.export_success", "Preset exportado: %1").replace("%1", fileName || p),
+                false
+            );
+        }
+        function onPresetImported(name) {
+            root.showFeedback(
+                I18n.t("config.presets.import_success", "Preset \"%1\" importado en Mis presets.").replace("%1", String(name || "")),
+                false
+            );
+        }
+        function onPresetTransferError(message) {
+            root.showFeedback(
+                String(message || I18n.t("config.presets.transfer_error", "Error al transferir el preset.")),
+                true
+            );
+        }
+    }
 
     Layout.fillWidth: true
     spacing: 14
@@ -48,6 +92,83 @@ ColumnLayout {
         }
     }
 
+    // Fila secundaria: exportar layout actual e importar desde archivo JSON
+    Flow {
+        Layout.fillWidth: true
+        spacing: 8
+
+        SettingsActionButton {
+            text: I18n.t("config.presets.export_current", "Exportar actual")
+            iconSource: Theme.iconsPath + "download.svg"
+            btnColor: Theme.text
+            implicitHeight: 32
+            horizontalPadding: 14
+            fontSize: Theme.fontSizeBodySecondary
+            active: !LayoutPresetService.busy
+            onClicked: LayoutPresetService.exportPresetWithPicker("__current__")
+        }
+
+        SettingsActionButton {
+            text: I18n.t("config.presets.import_json", "Importar JSON")
+            iconSource: Theme.iconsPath + "upload-file.svg"
+            btnColor: Theme.accent
+            implicitHeight: 32
+            horizontalPadding: 14
+            fontSize: Theme.fontSizeBodySecondary
+            active: !LayoutPresetService.busy
+            onClicked: LayoutPresetService.importPresetWithPicker()
+        }
+    }
+
+    // Banner compacto de feedback para importación/exportación
+    Rectangle {
+        id: feedbackBanner
+        visible: root.feedbackMessage !== ""
+        Layout.fillWidth: true
+        implicitHeight: bannerRow.implicitHeight + 16
+        radius: 10
+        color: root.feedbackIsError
+            ? Theme.tint(Theme.danger, 0.14)
+            : Theme.tint(Theme.success, 0.14)
+        border.width: 1
+        border.color: root.feedbackIsError
+            ? Theme.tint(Theme.danger, 0.45)
+            : Theme.tint(Theme.success, 0.45)
+
+        RowLayout {
+            id: bannerRow
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                margins: 8
+            }
+            spacing: 8
+
+            Image {
+                Layout.alignment: Qt.AlignVCenter
+                width: 15
+                height: 15
+                source: Theme.iconsPath + (root.feedbackIsError ? "error.svg" : "check.svg")
+                sourceSize: Qt.size(15, 15)
+                fillMode: Image.PreserveAspectFit
+                layer.enabled: feedbackBanner.visible
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: root.feedbackIsError ? Theme.danger : Theme.success
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: root.feedbackMessage
+                color: root.feedbackIsError ? Theme.danger : Theme.success
+                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                wrapMode: Text.WordWrap
+            }
+        }
+    }
+
     // Presets integrados
     Text {
         text: I18n.t("config.presets.builtin_title", "Presets incluidos")
@@ -70,6 +191,7 @@ ColumnLayout {
             model: LayoutPresetService.builtinPresets || []
 
             delegate: Rectangle {
+                id: builtinCard
                 required property var modelData
                 Layout.fillWidth: true
                 implicitHeight: builtinCol.implicitHeight + 24
@@ -93,7 +215,7 @@ ColumnLayout {
                         spacing: 8
 
                         Text {
-                            text: (modelData && modelData.name) ? String(modelData.name) : ""
+                            text: (builtinCard.modelData && builtinCard.modelData.name) ? String(builtinCard.modelData.name) : ""
                             color: Theme.text
                             font { family: Theme.fontFamilyDisplay; pixelSize: Theme.fontSizeSubheading; bold: true }
                             elide: Text.ElideRight
@@ -101,14 +223,29 @@ ColumnLayout {
                         }
 
                         SettingsActionButton {
+                            text: ""
+                            iconSource: Theme.iconsPath + "download.svg"
+                            tooltipText: I18n.t("config.presets.export", "Exportar")
+                            btnColor: Theme.text
+                            implicitHeight: 28
+                            iconSize: 14
+                            active: !LayoutPresetService.busy
+                            onClicked: {
+                                if (builtinCard.modelData && builtinCard.modelData.id) {
+                                    LayoutPresetService.exportPresetWithPicker(builtinCard.modelData.id);
+                                }
+                            }
+                        }
+
+                        SettingsActionButton {
                             text: I18n.t("config.presets.apply", "Aplicar")
                             btnColor: Theme.accent
                             implicitHeight: 28
-                            horizontalPadding: 14
+                            horizontalPadding: 12
                             fontSize: Theme.fontSizeSmall
                             onClicked: {
-                                if (modelData && modelData.id) {
-                                    LayoutPresetService.applyPreset(modelData.id);
+                                if (builtinCard.modelData && builtinCard.modelData.id) {
+                                    LayoutPresetService.applyPreset(builtinCard.modelData.id);
                                 }
                             }
                         }
@@ -116,7 +253,7 @@ ColumnLayout {
 
                     Text {
                         visible: text !== ""
-                        text: (modelData && modelData.description) ? String(modelData.description) : ""
+                        text: (builtinCard.modelData && builtinCard.modelData.description) ? String(builtinCard.modelData.description) : ""
                         color: Theme.muted
                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
                         wrapMode: Text.WordWrap
@@ -158,46 +295,66 @@ ColumnLayout {
             model: LayoutPresetService.userPresets || []
 
             delegate: Rectangle {
+                id: userCard
                 required property string modelData
                 Layout.fillWidth: true
-                implicitHeight: 50
+                implicitHeight: userCol.implicitHeight + 24
                 radius: 10
                 color: "transparent"
                 border.width: 1
                 border.color: Theme.tint(Theme.text, 0.08)
 
-                RowLayout {
+                ColumnLayout {
+                    id: userCol
                     anchors {
-                        fill: parent
-                        leftMargin: 12
-                        rightMargin: 10
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 12
                     }
                     spacing: 8
 
                     Text {
-                        text: modelData
+                        text: userCard.modelData
                         color: Theme.text
                         font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
 
-                    SettingsActionButton {
-                        text: I18n.t("config.presets.apply", "Aplicar")
-                        btnColor: Theme.accent
-                        implicitHeight: 28
-                        horizontalPadding: 12
-                        fontSize: Theme.fontSizeSmall
-                        onClicked: LayoutPresetService.applyPreset(modelData)
-                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 6
 
-                    SettingsActionButton {
-                        text: I18n.t("config.presets.delete", "Eliminar")
-                        btnColor: Theme.danger
-                        implicitHeight: 28
-                        horizontalPadding: 12
-                        fontSize: Theme.fontSizeSmall
-                        onClicked: LayoutPresetService.deleteUserPreset(modelData)
+                        SettingsActionButton {
+                            text: I18n.t("config.presets.apply", "Aplicar")
+                            btnColor: Theme.accent
+                            implicitHeight: 28
+                            horizontalPadding: 10
+                            fontSize: Theme.fontSizeSmall
+                            onClicked: LayoutPresetService.applyPreset(userCard.modelData)
+                        }
+
+                        SettingsActionButton {
+                            text: I18n.t("config.presets.export", "Exportar")
+                            iconSource: Theme.iconsPath + "download.svg"
+                            iconSize: 13
+                            btnColor: Theme.text
+                            implicitHeight: 28
+                            horizontalPadding: 9
+                            fontSize: Theme.fontSizeSmall
+                            active: !LayoutPresetService.busy
+                            onClicked: LayoutPresetService.exportPresetWithPicker(userCard.modelData)
+                        }
+
+                        SettingsActionButton {
+                            text: I18n.t("config.presets.delete", "Eliminar")
+                            btnColor: Theme.danger
+                            implicitHeight: 28
+                            horizontalPadding: 10
+                            fontSize: Theme.fontSizeSmall
+                            onClicked: LayoutPresetService.deleteUserPreset(userCard.modelData)
+                        }
                     }
                 }
             }

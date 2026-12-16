@@ -87,7 +87,7 @@ Scope {
             }
 
             property bool _hovered: false
-            readonly property bool _barShown: !WallpaperConfig.selectorActive && !BarStyleConfig.forceHidden && (!_effAutoHide || _hovered || MediaPlayerState.isExpanded || !_anyOverlap)
+            readonly property bool _barShown: !WallpaperConfig.selectorActive && !BarStyleConfig.forceHidden && (!_effAutoHide || _hovered || BarStyleConfig.editMode || MediaPlayerState.isExpanded || !_anyOverlap)
 
             Connections {
                 target: WallpaperConfig
@@ -285,19 +285,33 @@ Scope {
 
                 PanelWindow {
                     id: editBarWin
+                    readonly property int _dockGap: (DockConfig.dockStyle === "attached" || DockConfig.dockStyle === "panel") ? 0 : DockConfig.effectiveEdgeGap
+                    readonly property bool _anchorTop: screenScope._effPos === "bottom"
+                    readonly property bool _dockOccupyingSameEdge: !_anchorTop
+                        && DockConfig.enabled
+                        && !DockConfig.forceHidden
+                        && !DockConfig.autoHide
+                        && DockConfig.position === "bottom"
+                    readonly property int _bottomMarginVal: _dockOccupyingSameEdge
+                        ? (_dockGap + DockConfig.iconSize + 24 + Math.max(8, HyprlandConfig.gapsOut))
+                        : _dockGap
                     screen: screenScope.modelData
                     visible: true
                     exclusionMode: ExclusionMode.Ignore
                     WlrLayershell.layer: WlrLayer.Overlay
                     WlrLayershell.namespace: "bar_edit_toolbar"
                     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-                    anchors.bottom: screenScope._effPos !== "bottom"
-                    anchors.top: screenScope._effPos === "bottom"
-                    WlrLayershell.margins.bottom: screenScope._effPos !== "bottom" ? 28 : 0
-                    WlrLayershell.margins.top: screenScope._effPos === "bottom" ? 28 : 0
+                    anchors.bottom: !_anchorTop
+                    anchors.top: _anchorTop
+                    anchors.left: DockConfig.alignment === "start"
+                    anchors.right: DockConfig.alignment === "end"
+                    WlrLayershell.margins.bottom: !_anchorTop ? _bottomMarginVal : 0
+                    WlrLayershell.margins.top: _anchorTop ? Math.max(HyprlandConfig.gapsOut, _dockGap) : 0
+                    WlrLayershell.margins.left: DockConfig.alignment === "start" ? _dockGap : 0
+                    WlrLayershell.margins.right: DockConfig.alignment === "end" ? _dockGap : 0
                     color: "transparent"
-                    implicitWidth: editBarCard.implicitWidth + 16
-                    implicitHeight: editBarCard.implicitHeight + 16
+                    implicitWidth: editBarCard.implicitWidth
+                    implicitHeight: editBarCard.implicitHeight
                     mask: Region { item: editBarCard }
 
                     Rectangle {
@@ -305,10 +319,15 @@ Scope {
                         anchors.centerIn: parent
                         implicitWidth: editRow.implicitWidth + 24
                         implicitHeight: editRow.implicitHeight + 16
-                        radius: Theme.radiusLg
-                        color: Theme.tint(Theme.surface, 0.94)
-                        border.width: 1
-                        border.color: Theme.tint(Theme.text, 0.14)
+                        radius: DockConfig.dockStyle === "panel" ? 0 : DockConfig.radius
+                        color: Qt.hsva(
+                            Theme.surface.hsvHue,
+                            Math.min(1, Theme.surface.hsvSaturation * 1.05),
+                            Math.min(1, Theme.surface.hsvValue + 0.1),
+                            GamemodeService.gamemodeActive ? 1.0 : DockConfig.bgOpacity
+                        )
+                        border.width: DockConfig.borderEnabled ? DockConfig.borderWidth : 1
+                        border.color: DockConfig.borderEnabled ? Theme.accent : Theme.tint(Theme.text, 0.14)
 
                         Row {
                             id: editRow
@@ -321,7 +340,31 @@ Scope {
                                 font.family: Theme.fontFamilyDisplay
                                 font.pixelSize: Theme.fontSizeBodySecondary
                                 font.weight: Font.Medium
-                                color: Theme.textSecondary
+                                color: Theme.muted
+                            }
+
+                            QsButton {
+                                size: "sm"
+                                variant: "danger"
+                                visible: BarStyleConfig.selectedEditWidgetId !== ""
+                                text: I18n.t("bar.edit.remove", "Quitar")
+                                onClicked: {
+                                    var selId = BarStyleConfig.selectedEditWidgetId
+                                    if (!selId) return
+                                    var layout = BarStyleConfig.barLayout
+                                    if (!layout) return
+                                    var zones = ["left", "center", "right"]
+                                    for (var z = 0; z < zones.length; z++) {
+                                        var arr = layout[zones[z]]
+                                        if (!Array.isArray(arr)) continue
+                                        for (var i = 0; i < arr.length; i++) {
+                                            if (arr[i] && arr[i].id === selId) {
+                                                BarStyleConfig.removeWidget(zones[z], i)
+                                                return
+                                            }
+                                        }
+                                    }
+                                }
                             }
 
                             QsButton {
@@ -364,6 +407,131 @@ Scope {
                     property bool   _exiting:    false
                     property bool   _destroyed:  false
                     property bool   _geoReportQueued: false
+
+                    // Referencias y estado de drag-and-drop en modo edición
+                    readonly property Item barContentAreaRef: barContentArea
+                    readonly property Item leftZoneBoxRef: leftZoneBox
+                    readonly property Item centerZoneBoxRef: centerZoneBox
+                    readonly property Item rightZoneBoxRef: rightZoneBox
+                    readonly property Item leftGridRef: leftGrid
+                    readonly property Item centerGridRef: centerGrid
+                    readonly property Item rightGridRef: rightGrid
+
+                    property string _dragSourceZone: ""
+                    property int    _dragSourceIndex: -1
+                    property string _dragWidgetId: ""
+                    property string _dragHoverZone: ""
+                    property int    _dragHoverIndex: -1
+                    property real   _dragInsertCoord: -1
+
+                    function beginDrag(zoneName, zoneIndex, widgetId) {
+                        _dragSourceZone = zoneName || ""
+                        _dragSourceIndex = (zoneIndex !== undefined && zoneIndex !== null) ? zoneIndex : -1
+                        _dragWidgetId = widgetId || ""
+                    }
+
+                    function endDrag() {
+                        _dragSourceZone = ""
+                        _dragSourceIndex = -1
+                        _dragWidgetId = ""
+                        _dragHoverZone = ""
+                        _dragHoverIndex = -1
+                        _dragInsertCoord = -1
+                    }
+
+                    function _zoneStart(box) {
+                        return mainBar.isHorizontal ? box.x : box.y
+                    }
+
+                    function _zoneEnd(box) {
+                        return mainBar.isHorizontal ? (box.x + box.width) : (box.y + box.height)
+                    }
+
+                    function resolveDropTarget(cx, cy) {
+                        var coord = mainBar.isHorizontal ? cx : cy
+                        var lEnd   = _zoneEnd(leftZoneBox)
+                        var cStart = _zoneStart(centerZoneBox)
+                        var cEnd   = _zoneEnd(centerZoneBox)
+                        var rStart = _zoneStart(rightZoneBox)
+
+                        var targetZone = "center"
+                        if (coord >= cStart && coord <= cEnd) {
+                            targetZone = "center"
+                        } else if (coord <= lEnd) {
+                            targetZone = "left"
+                        } else if (coord >= rStart) {
+                            targetZone = "right"
+                        } else if (coord < cStart) {
+                            var midLC = (lEnd + cStart) / 2.0
+                            targetZone = (coord < midLC) ? "left" : "center"
+                        } else {
+                            var midCR = (cEnd + rStart) / 2.0
+                            targetZone = (coord <= midCR) ? "center" : "right"
+                        }
+
+                        var targetGrid = (targetZone === "left") ? leftGrid : ((targetZone === "right") ? rightGrid : centerGrid)
+                        var targetBox  = (targetZone === "left") ? leftZoneBox : ((targetZone === "right") ? rightZoneBox : centerZoneBox)
+
+                        var slots = []
+                        var ch = targetGrid.children || []
+                        for (var i = 0; i < ch.length; i++) {
+                            var c = ch[i]
+                            if (!c || !("_isSlotShown" in c) || !c._isSlotShown) continue
+                            if (targetZone === _dragSourceZone && _dragWidgetId !== "" && c.widgetId === _dragWidgetId) continue
+                            slots.push(c)
+                        }
+                        slots.sort(function(a, b) { return a.zoneIndex - b.zoneIndex })
+
+                        var targetIndex = 0
+                        for (var j = 0; j < slots.length; j++) {
+                            var s = slots[j]
+                            var contentCx = (!s.isVertical ? s._effectiveLeadGap : 0) + (s._contentW / 2.0)
+                            var contentCy = (s.isVertical ? s._effectiveLeadGap : 0) + (s._contentH / 2.0)
+                            var centerPt = s.mapToItem(barContentArea, contentCx, contentCy)
+                            var mid = mainBar.isHorizontal ? centerPt.x : centerPt.y
+                            if (coord >= mid) {
+                                targetIndex++
+                            } else {
+                                break
+                            }
+                        }
+
+                        var insertCoord = -1
+                        if (slots.length === 0) {
+                            insertCoord = (_zoneStart(targetBox) + _zoneEnd(targetBox)) / 2.0
+                        } else if (targetIndex === 0) {
+                            var firstSlot = slots[0]
+                            var fOffX = !firstSlot.isVertical ? firstSlot._effectiveLeadGap : 0
+                            var fOffY = firstSlot.isVertical ? firstSlot._effectiveLeadGap : 0
+                            var fPt = firstSlot.mapToItem(barContentArea, fOffX, fOffY)
+                            insertCoord = (mainBar.isHorizontal ? fPt.x : fPt.y) - 2
+                        } else if (targetIndex >= slots.length) {
+                            var lastSlot = slots[slots.length - 1]
+                            var lEndX = (!lastSlot.isVertical ? lastSlot._effectiveLeadGap : 0) + lastSlot._contentW
+                            var lEndY = (lastSlot.isVertical ? lastSlot._effectiveLeadGap : 0) + lastSlot._contentH
+                            var lPt = lastSlot.mapToItem(barContentArea, lEndX, lEndY)
+                            insertCoord = (mainBar.isHorizontal ? lPt.x : lPt.y) + 2
+                        } else {
+                            var prevSlot = slots[targetIndex - 1]
+                            var nextSlot = slots[targetIndex]
+                            var pEndX = (!prevSlot.isVertical ? prevSlot._effectiveLeadGap : 0) + prevSlot._contentW
+                            var pEndY = (prevSlot.isVertical ? prevSlot._effectiveLeadGap : 0) + prevSlot._contentH
+                            var pPt = prevSlot.mapToItem(barContentArea, pEndX, pEndY)
+                            var nOffX = !nextSlot.isVertical ? nextSlot._effectiveLeadGap : 0
+                            var nOffY = nextSlot.isVertical ? nextSlot._effectiveLeadGap : 0
+                            var nPt = nextSlot.mapToItem(barContentArea, nOffX, nOffY)
+                            insertCoord = ((mainBar.isHorizontal ? pPt.x : pPt.y) + (mainBar.isHorizontal ? nPt.x : nPt.y)) / 2.0
+                        }
+
+                        return { zone: targetZone, index: targetIndex, insertCoord: insertCoord }
+                    }
+
+                    function updateDragTarget(cx, cy) {
+                        var res = resolveDropTarget(cx, cy)
+                        if (_dragHoverZone !== res.zone) _dragHoverZone = res.zone
+                        if (_dragHoverIndex !== res.index) _dragHoverIndex = res.index
+                        if (_dragInsertCoord !== res.insertCoord) _dragInsertCoord = res.insertCoord
+                    }
 
                     function _scheduleCenterGeoReport() {
                         if (_destroyed || _geoReportQueued) return
@@ -457,11 +625,9 @@ Scope {
                         ? (screenScope._effHeight + barCurveR)
                         : (_isFloatingStyle ? (screenScope._effHeight + (BarStyleConfig.effectiveFloatingMargin * 2)) : screenScope._effHeight)
 
-                    readonly property int _surfaceExtent: ConfigAppState.visible
-                        ? Math.max(_visualBarThickness, screenScope._effHeight + 80)
-                        : (_isFloatingStyle
-                            ? (screenScope._effHeight + BarStyleConfig.effectiveFloatingMargin * 2 + 8)
-                            : _visualBarThickness)
+                    readonly property int _surfaceExtent: _isFloatingStyle
+                        ? (screenScope._effHeight + BarStyleConfig.effectiveFloatingMargin * 2 + 8)
+                        : _visualBarThickness
 
                     implicitWidth: isHorizontal
                         ? ((modelData && modelData.width) ? modelData.width : 1920)
@@ -487,10 +653,10 @@ Scope {
                         && !BarStyleConfig.forceHidden
 
                     mask: Region {
-                        item: (!mainBar._isSplitInputMask && mainBar._barInputVisible) ? barInputRegion : null
-                        Region { item: (mainBar._isSplitInputMask && mainBar._barInputVisible && (leftZoneBox._hasContent || BarStyleConfig.editMode)) ? leftZoneBox : null }
-                        Region { item: (mainBar._isSplitInputMask && mainBar._barInputVisible && (centerZoneBox._hasContent || BarStyleConfig.editMode)) ? centerZoneBox : null }
-                        Region { item: (mainBar._isSplitInputMask && mainBar._barInputVisible && (rightZoneBox._hasContent || BarStyleConfig.editMode)) ? rightZoneBox : null }
+                        item: ((!mainBar._isSplitInputMask || BarStyleConfig.editMode) && mainBar._barInputVisible) ? barInputRegion : null
+                        Region { item: (mainBar._isSplitInputMask && !BarStyleConfig.editMode && mainBar._barInputVisible && leftZoneBox._hasContent) ? leftZoneBox : null }
+                        Region { item: (mainBar._isSplitInputMask && !BarStyleConfig.editMode && mainBar._barInputVisible && centerZoneBox._hasContent) ? centerZoneBox : null }
+                        Region { item: (mainBar._isSplitInputMask && !BarStyleConfig.editMode && mainBar._barInputVisible && rightZoneBox._hasContent) ? rightZoneBox : null }
                     }
 
                     Item {
@@ -973,6 +1139,7 @@ Scope {
                                 readonly property bool _hasContent: leftGrid.implicitWidth > 0 && leftGrid.implicitHeight > 0
                                 readonly property int _pad: (_isIslands || _isDynIsland) ? mainBar.islandSidePadding : 0
                                 readonly property bool _showCapsule: (_isIslands || _isDynIsland) && (_hasContent || BarStyleConfig.editMode)
+                                readonly property bool _isDragTarget: BarStyleConfig.editMode && mainBar._dragHoverZone === "left"
                                 readonly property int _rawW: _hasContent ? (leftGrid.implicitWidth + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
                                 readonly property int _rawH: _hasContent ? (leftGrid.implicitHeight + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
                                 readonly property int _maxSideH: barContentArea.width > 0
@@ -984,7 +1151,8 @@ Scope {
 
                                 // Nunca ocultar la zona completa en modos continuos ni antes del layout inicial (evita deadlock de Grid)
                                 visible: true
-                                clip: _isIslands || _isDynIsland
+                                z: (BarStyleConfig.editMode && mainBar._dragSourceZone === "left") ? 20 : 0
+                                clip: (_isIslands || _isDynIsland) && !BarStyleConfig.editMode
 
                                 anchors.left: mainBar.isHorizontal ? parent.left : undefined
                                 anchors.leftMargin: mainBar.isHorizontal ? ((_isIslands || _isDynIsland) ? 0 : mainBar.barSideMargin) : 0
@@ -1054,6 +1222,20 @@ Scope {
                                     }
                                 }
 
+                                Rectangle {
+                                    anchors.fill: parent
+                                    z: 80
+                                    visible: BarStyleConfig.editMode && (leftZoneBox._isDragTarget || !leftZoneBox._hasContent)
+                                    radius: leftZoneBox.radius > 0 ? leftZoneBox.radius : 6
+                                    color: leftZoneBox._isDragTarget
+                                        ? Theme.tint(Theme.accent, 0.08)
+                                        : (!leftZoneBox._showCapsule ? Theme.tint(Theme.text, 0.04) : "transparent")
+                                    border.width: leftZoneBox._isDragTarget ? 2 : 1
+                                    border.color: leftZoneBox._isDragTarget
+                                        ? Theme.tint(Theme.accent, 0.85)
+                                        : Theme.tint(Theme.text, 0.18)
+                                }
+
                                 Grid {
                                     id: leftGrid
                                     anchors.left: mainBar.isHorizontal ? parent.left : undefined
@@ -1100,8 +1282,11 @@ Scope {
                                     : (centerGrid.implicitWidth > 0 && centerGrid.implicitHeight > 0)
                                 readonly property int _pad: ((_isIslands || _isDynIsland) && !_usesDynIslandCard) ? mainBar.islandSidePadding : 0
                                 readonly property bool _showCapsule: (_isIslands || _isDynIsland) && !_usesDynIslandCard && (_hasContent || BarStyleConfig.editMode)
+                                readonly property bool _isDragTarget: BarStyleConfig.editMode && mainBar._dragHoverZone === "center"
 
                                 visible: true
+                                z: (BarStyleConfig.editMode && mainBar._dragSourceZone === "center") ? 20 : 0
+                                clip: false
                                 opacity: BarStyleConfig.overviewMorphScreen === screenScope._screenName ? 0.0 : 1.0
                                 anchors.centerIn: parent
 
@@ -1173,6 +1358,20 @@ Scope {
                                         item.borderWidth = Qt.binding(() => BarStyleConfig.borderWidth)
                                         item.gradientAngle = Qt.binding(() => BarStyleConfig.borderGradientAngle)
                                     }
+                                }
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    z: 80
+                                    visible: BarStyleConfig.editMode && (centerZoneBox._isDragTarget || !centerZoneBox._hasContent)
+                                    radius: centerZoneBox.radius > 0 ? centerZoneBox.radius : 6
+                                    color: centerZoneBox._isDragTarget
+                                        ? Theme.tint(Theme.accent, 0.08)
+                                        : (!centerZoneBox._showCapsule ? Theme.tint(Theme.text, 0.04) : "transparent")
+                                    border.width: centerZoneBox._isDragTarget ? 2 : 1
+                                    border.color: centerZoneBox._isDragTarget
+                                        ? Theme.tint(Theme.accent, 0.85)
+                                        : Theme.tint(Theme.text, 0.18)
                                 }
 
                                 Item {
@@ -1266,6 +1465,7 @@ Scope {
                                 readonly property bool _hasContent: rightGrid.implicitWidth > 0 && rightGrid.implicitHeight > 0
                                 readonly property int _pad: (_isIslands || _isDynIsland) ? mainBar.islandSidePadding : 0
                                 readonly property bool _showCapsule: (_isIslands || _isDynIsland) && (_hasContent || BarStyleConfig.editMode)
+                                readonly property bool _isDragTarget: BarStyleConfig.editMode && mainBar._dragHoverZone === "right"
                                 readonly property int _rawW: _hasContent ? (rightGrid.implicitWidth + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
                                 readonly property int _rawH: _hasContent ? (rightGrid.implicitHeight + _pad * 2) : (BarStyleConfig.editMode ? 24 : 0)
                                 readonly property int _maxSideH: barContentArea.width > 0
@@ -1276,7 +1476,8 @@ Scope {
                                     : _rawH
 
                                 visible: true
-                                clip: _isIslands || _isDynIsland
+                                z: (BarStyleConfig.editMode && mainBar._dragSourceZone === "right") ? 20 : 0
+                                clip: (_isIslands || _isDynIsland) && !BarStyleConfig.editMode
 
                                 anchors.right: mainBar.isHorizontal ? parent.right : undefined
                                 anchors.rightMargin: mainBar.isHorizontal ? ((_isIslands || _isDynIsland) ? 0 : mainBar.barSideMargin) : 0
@@ -1346,6 +1547,20 @@ Scope {
                                     }
                                 }
 
+                                Rectangle {
+                                    anchors.fill: parent
+                                    z: 80
+                                    visible: BarStyleConfig.editMode && (rightZoneBox._isDragTarget || !rightZoneBox._hasContent)
+                                    radius: rightZoneBox.radius > 0 ? rightZoneBox.radius : 6
+                                    color: rightZoneBox._isDragTarget
+                                        ? Theme.tint(Theme.accent, 0.08)
+                                        : (!rightZoneBox._showCapsule ? Theme.tint(Theme.text, 0.04) : "transparent")
+                                    border.width: rightZoneBox._isDragTarget ? 2 : 1
+                                    border.color: rightZoneBox._isDragTarget
+                                        ? Theme.tint(Theme.accent, 0.85)
+                                        : Theme.tint(Theme.text, 0.18)
+                                }
+
                                 Grid {
                                     id: rightGrid
                                     anchors.right: mainBar.isHorizontal ? parent.right : undefined
@@ -1379,6 +1594,18 @@ Scope {
                                         }
                                     }
                                 }
+                            }
+
+                            Rectangle {
+                                id: dropInsertLine
+                                z: 200
+                                visible: BarStyleConfig.editMode && mainBar._dragHoverZone !== "" && mainBar._dragInsertCoord >= 0
+                                radius: 1
+                                color: Theme.accent
+                                x: mainBar.isHorizontal ? Math.round(mainBar._dragInsertCoord - 1) : 2
+                                y: mainBar.isHorizontal ? 2 : Math.round(mainBar._dragInsertCoord - 1)
+                                width: mainBar.isHorizontal ? 2 : Math.max(8, barContentArea.width - 4)
+                                height: mainBar.isHorizontal ? Math.max(8, barContentArea.height - 4) : 2
                             }
                         }
                     }

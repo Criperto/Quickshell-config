@@ -2127,7 +2127,8 @@
     "zone_center": "중앙",
     "zone_empty": "비어 있음",
     "zone_left": "왼쪽",
-    "zone_right": "오른쪽"
+    "zone_right": "오른쪽",
+    "click_to_configure_hint": "아래 인스펙터에서 개별 옵션을 조정하려면 위젯을 클릭하세요."
   },
   "monitors": {
     "all": "모두",
@@ -2143,6 +2144,25 @@
     "name_placeholder": "새 프리셋 이름...",
     "save_current": "현재 레이아웃 저장",
     "user_empty": "저장된 프리셋이 없습니다.",
-    "user_title": "저장된 프리셋"
+    "user_title": "저장된 프리셋",
+    "export_current": "현재 레이아웃 내보내기",
+    "import_json": "JSON 가져오기",
+    "export": "내보내기",
+    "export_title": "레이아웃 프리셋 내보내기",
+    "export_accept": "내보내기",
+    "import_title": "레이아웃 프리셋 가져오기",
+    "import_accept": "가져오기",
+    "json_filter": "JSON 프리셋",
+    "picker_error": "파일 선택기를 열 수 없습니다.",
+    "export_serialize_error": "프리셋을 직렬화할 수 없습니다.",
+    "export_not_found": "내보낼 프리셋을 찾을 수 없습니다.",
+    "export_read_error": "선택한 프리셋을 읽을 수 없습니다.",
+    "export_write_error": "내보낸 파일을 저장할 수 없습니다.",
+    "import_read_error": "선택한 파일을 읽을 수 없습니다.",
+    "import_invalid": "올바른 JSON 레이아웃 프리셋 파일이 아닙니다.",
+    "import_write_error": "가져온 프리셋을 저장할 수 없습니다.",
+    "export_success": "프리셋을 내보냈습니다: %1",
+    "import_success": "프리셋 \"%1\"이(가) 저장된 프리셋으로 가져왔습니다.",
+    "transfer_error": "프리셋 전송 오류가 발생했습니다."
   }
 }

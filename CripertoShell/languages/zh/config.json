@@ -2127,7 +2127,8 @@
     "zone_center": "中央",
     "zone_empty": "空",
     "zone_left": "左侧",
-    "zone_right": "右侧"
+    "zone_right": "右侧",
+    "click_to_configure_hint": "点击小组件即可在下方的检查器中自定义其独立选项。"
   },
   "monitors": {
     "all": "全部",
@@ -2143,6 +2144,25 @@
     "name_placeholder": "新预设名称...",
     "save_current": "保存当前布局",
     "user_empty": "尚无已保存的预设。",
-    "user_title": "已保存的预设"
+    "user_title": "已保存的预设",
+    "export_current": "导出当前布局",
+    "import_json": "导入 JSON",
+    "export": "导出",
+    "export_title": "导出布局预设",
+    "export_accept": "导出",
+    "import_title": "导入布局预设",
+    "import_accept": "导入",
+    "json_filter": "JSON 预设",
+    "picker_error": "无法打开文件选择器。",
+    "export_serialize_error": "无法序列化预设。",
+    "export_not_found": "未找到要导出的预设。",
+    "export_read_error": "无法读取所选预设。",
+    "export_write_error": "无法保存导出的文件。",
+    "import_read_error": "无法读取所选文件。",
+    "import_invalid": "该文件不是有效的 JSON 布局预设。",
+    "import_write_error": "无法保存导入的预设。",
+    "export_success": "已导出预设：%1",
+    "import_success": "已将预设“%1”导入到我的预设。",
+    "transfer_error": "预设导入导出出错。"
   }
 }

@@ -2127,7 +2127,8 @@
     "zone_center": "Centro",
     "zone_empty": "Vazio",
     "zone_left": "Esquerda",
-    "zone_right": "Direita"
+    "zone_right": "Direita",
+    "click_to_configure_hint": "Clique em um widget para ajustar suas opções individuais no inspetor abaixo."
   },
   "monitors": {
     "all": "Todos",
@@ -2143,6 +2144,25 @@
     "name_placeholder": "Nome do novo preset...",
     "save_current": "Salvar layout atual",
     "user_empty": "Nenhum preset salvo ainda.",
-    "user_title": "Presets salvos"
+    "user_title": "Presets salvos",
+    "export_current": "Exportar atual",
+    "import_json": "Importar JSON",
+    "export": "Exportar",
+    "export_title": "Exportar preset de layout",
+    "export_accept": "Exportar",
+    "import_title": "Importar preset de layout",
+    "import_accept": "Importar",
+    "json_filter": "Presets JSON",
+    "picker_error": "Não foi possível abrir o seletor de arquivos.",
+    "export_serialize_error": "Não foi possível serializar o preset.",
+    "export_not_found": "O preset a exportar não foi encontrado.",
+    "export_read_error": "Não foi possível ler o preset selecionado.",
+    "export_write_error": "Não foi possível salvar o arquivo exportado.",
+    "import_read_error": "Não foi possível ler o arquivo selecionado.",
+    "import_invalid": "O arquivo não é um preset JSON de layout válido.",
+    "import_write_error": "Não foi possível salvar o preset importado.",
+    "export_success": "Preset exportado: %1",
+    "import_success": "Preset \"%1\" importado para Meus presets.",
+    "transfer_error": "Erro ao transferir o preset."
   }
 }
