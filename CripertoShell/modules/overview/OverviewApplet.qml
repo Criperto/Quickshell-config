@@ -57,6 +57,7 @@ Scope {
     }
 
     Component.onDestruction: {
+        closeHandoffTimer.stop()
         lingerTimer.stop()
         unloadTimer.stop()
         _clearOverviewMorphScreen()
@@ -112,11 +113,48 @@ Scope {
         onTriggered: root.preloadActive = false
     }
 
+    function _beginCloseSequence() {
+        var useMorphHandoff = !GamemodeService.gamemodeActive
+            && Theme.animationsEnabled
+            && loader.item
+            && loader.item.isIslandMorphActive
+        if (useMorphHandoff) {
+            closeHandoffTimer.restart()
+            lingerTimer.interval = 365
+        } else {
+            closeHandoffTimer.stop()
+            lingerTimer.interval = 320
+        }
+        lingerTimer.restart()
+    }
+
+    function _cancelCloseSequence() {
+        closeHandoffTimer.stop()
+        lingerTimer.stop()
+        if (loader.item && loader.item.stageItem) {
+            loader.item.stageItem._closingHandoff = false
+        }
+    }
+
+    Timer {
+        id: closeHandoffTimer
+        interval: 145
+        repeat: false
+        onTriggered: {
+            if (root._anyModeActive) return
+            if (loader.item && loader.item.stageItem) {
+                loader.item.stageItem._closingHandoff = true
+            }
+            root._clearOverviewMorphScreen()
+        }
+    }
+
     Timer {
         id: lingerTimer
         interval: 320
         repeat: false
         onTriggered: {
+            closeHandoffTimer.stop()
             root.keepActive = false
             root._clearOverviewMorphScreen()
             if (!SharePickerState.active) {
@@ -135,7 +173,7 @@ Scope {
                 root._displayShareMode = false
                 var scr = root.resolveFocusedScreen()
                 root.targetScreen = scr
-                lingerTimer.stop()
+                root._cancelCloseSequence()
                 root._syncMorphScreenOnOpen(scr)
                 root.keepActive = true
                 root.preloadActive = true
@@ -147,7 +185,7 @@ Scope {
                     }
                 }
             } else if (!SharePickerState.active && !root._displayShareMode) {
-                lingerTimer.restart()
+                root._beginCloseSequence()
             }
         }
     }
@@ -160,7 +198,7 @@ Scope {
                 var wasVisible = root.keepActive
                 var scr = root.resolveFocusedScreen()
                 root.targetScreen = scr
-                lingerTimer.stop()
+                root._cancelCloseSequence()
                 root._syncMorphScreenOnOpen(scr)
                 root._displayShareMode = true
                 root.keepActive = true
@@ -174,12 +212,12 @@ Scope {
                 }
             } else if (!OverviewState.visible) {
                 if (SharePickerState.immediateHide) {
-                    lingerTimer.stop()
+                    root._cancelCloseSequence()
                     root.keepActive = false
                     root._displayShareMode = false
                     root._clearOverviewMorphScreen()
                 } else {
-                    lingerTimer.restart()
+                    root._beginCloseSequence()
                 }
             } else {
                 root._displayShareMode = false
@@ -216,14 +254,16 @@ Scope {
                 && (_effStyle === "islands" || _effStyle === "dynamic-island")
                 && (centerGeo && centerGeo.valid === true)
 
-            onIsIslandMorphActiveChanged: {
-                if (!isIslandMorphActive) {
-                    root._clearOverviewMorphScreen()
-                } else if (root._anyModeActive && _scrName) {
-                    root._activeMorphScreen = _scrName
-                    BarStyleConfig.overviewMorphScreen = _scrName
+                onIsIslandMorphActiveChanged: {
+                    if (!isIslandMorphActive) {
+                        closeHandoffTimer.stop()
+                        stage._closingHandoff = false
+                        root._clearOverviewMorphScreen()
+                    } else if (root._anyModeActive && _scrName) {
+                        root._activeMorphScreen = _scrName
+                        BarStyleConfig.overviewMorphScreen = _scrName
+                    }
                 }
-            }
 
             property int _fsTick: 0
             Connections {
@@ -393,6 +433,7 @@ Scope {
                     : targetHeight
 
                 property bool animOpen: false
+                property bool _closingHandoff: false
                 property bool _morphAnimReady: false
                 property bool _sizeAnimReady: false
                 property bool _spFadeVisible: false
@@ -400,6 +441,7 @@ Scope {
 
                 function triggerMorphOpen() {
                     if (_destroyed) return
+                    _closingHandoff = false
                     _morphAnimReady = false
                     animOpen = false
                     _sizeAnimReady = false
@@ -419,6 +461,7 @@ Scope {
 
                 function resumeMorphOpen() {
                     if (_destroyed) return
+                    _closingHandoff = false
                     _morphAnimReady = true
                     animOpen = true
                     _sizeAnimReady = true
@@ -519,7 +562,7 @@ Scope {
                 }
 
                 opacity: stage.isIslandMorphActive
-                    ? (root.keepActive ? 1.0 : 0.0)
+                    ? ((root.keepActive && !stage._closingHandoff) ? 1.0 : 0.0)
                     : (animOpen ? 1.0 : 0.0)
                 scale: stage.isIslandMorphActive
                     ? 1.0
@@ -529,7 +572,7 @@ Scope {
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation {
-                        duration: stage.isIslandMorphActive ? 90 : 200
+                        duration: stage.isIslandMorphActive ? 165 : 200
                         easing.type: Easing.OutCubic
                     }
                 }

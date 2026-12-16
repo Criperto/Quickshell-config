@@ -1139,7 +1139,7 @@ Scope {
 
                                 Behavior on opacity {
                                     enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                    NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+                                    NumberAnimation { duration: BarStyleConfig.overviewMorphScreen === screenScope._screenName ? 85 : 110; easing.type: Easing.OutCubic }
                                 }
                                 Behavior on width {
                                     enabled: mainBar._entered && mainBar._isFloatingStyle && !centerZoneBox._autoDynamicIsland && Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -1175,74 +1175,85 @@ Scope {
                                     }
                                 }
 
-                                Loader {
-                                    id: autoDynIslandLoader
-                                    anchors.centerIn: parent
-                                    opacity: centerZoneBox._autoDynamicIsland ? 1.0 : 0.0
-                                    active: centerZoneBox._autoDynamicIsland || opacity > 0.005
-                                    visible: opacity > 0.005
-                                    source: Qt.resolvedUrl("widgets/DynamicIslandWidget.qml")
-                                    onItemChanged: mainBar._scheduleCenterGeoReport()
-                                    onLoaded: {
-                                        if (!item) return
-                                        item.inBar = true
-                                        item.useBarStyleParams = true
-                                        item.hostCapsuleHeight = Qt.binding(() => mainBar.isHorizontal ? barContentArea.height : barContentArea.width)
-                                        item.isVertical = Qt.binding(() => !mainBar.isHorizontal)
-                                        item.screenScopeData = Qt.binding(() => screenScope.modelData)
-                                        item.mainBarRef = mainBar
-                                        item.mediaRef = barMediaRef
-                                        item.barVisibleToUser = Qt.binding(() => screenScope._isBarVisibleToUser)
-                                        mainBar._scheduleCenterGeoReport()
-                                    }
-                                    Behavior on opacity {
-                                        enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                                    }
-                                }
-
-                                Connections {
-                                    target: autoDynIslandLoader.item
-                                    enabled: autoDynIslandLoader.item !== null
-                                    ignoreUnknownSignals: true
-                                    function onWidthChanged()  { mainBar._scheduleCenterGeoReport() }
-                                    function onHeightChanged() { mainBar._scheduleCenterGeoReport() }
-                                    function onXChanged()      { mainBar._scheduleCenterGeoReport() }
-                                    function onYChanged()      { mainBar._scheduleCenterGeoReport() }
-                                }
-
-                                Grid {
-                                    id: centerGrid
-                                    anchors.centerIn: parent
-                                    opacity: centerZoneBox._autoDynamicIsland ? 0.0 : 1.0
-                                    visible: opacity > 0.005
-                                    columns: mainBar.isHorizontal ? Math.max(1, centerRep.count) : 1
-                                    rows: mainBar.isHorizontal ? 1 : Math.max(1, centerRep.count)
-                                    spacing: 0
-                                    flow: mainBar.isHorizontal ? Grid.LeftToRight : Grid.TopToBottom
-                                    verticalItemAlignment: Grid.AlignVCenter
-                                    horizontalItemAlignment: Grid.AlignHCenter
+                                Item {
+                                    id: centerContentHost
+                                    anchors.fill: parent
+                                    opacity: BarStyleConfig.overviewMorphScreen === screenScope._screenName ? 0.0 : 1.0
 
                                     Behavior on opacity {
                                         enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                        NumberAnimation { duration: BarStyleConfig.overviewMorphScreen === screenScope._screenName ? 80 : 210; easing.type: Easing.OutCubic }
                                     }
 
-                                    Repeater {
-                                        id: centerRep
-                                        model: screenScope._screenLayout ? (screenScope._screenLayout.center || []) : []
-                                        delegate: BarWidgetSlot {
-                                            required property var modelData
-                                            required property int index
-                                            widgetId: modelData.id || ""
-                                            widgetType: modelData.type || ""
-                                            zoneName: "center"
-                                            zoneIndex: index
-                                            isVertical: !mainBar.isHorizontal
-                                            screenScopeData: screenScope.modelData
-                                            mainBarRef: mainBar
-                                            mediaRef: barMediaRef
-                                            barVisibleToUser: screenScope._isBarVisibleToUser
+                                    Loader {
+                                        id: autoDynIslandLoader
+                                        anchors.centerIn: parent
+                                        opacity: centerZoneBox._autoDynamicIsland ? 1.0 : 0.0
+                                        active: centerZoneBox._autoDynamicIsland || opacity > 0.005
+                                        visible: opacity > 0.005
+                                        source: Qt.resolvedUrl("widgets/DynamicIslandWidget.qml")
+                                        onItemChanged: mainBar._scheduleCenterGeoReport()
+                                        onLoaded: {
+                                            if (!item) return
+                                            item.inBar = true
+                                            item.useBarStyleParams = true
+                                            item.hostCapsuleHeight = Qt.binding(() => mainBar.isHorizontal ? barContentArea.height : barContentArea.width)
+                                            item.isVertical = Qt.binding(() => !mainBar.isHorizontal)
+                                            item.screenScopeData = Qt.binding(() => screenScope.modelData)
+                                            item.mainBarRef = mainBar
+                                            item.mediaRef = barMediaRef
+                                            item.barVisibleToUser = Qt.binding(() => screenScope._isBarVisibleToUser)
+                                            mainBar._scheduleCenterGeoReport()
+                                        }
+                                        Behavior on opacity {
+                                            enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                        }
+                                    }
+
+                                    Connections {
+                                        target: autoDynIslandLoader.item
+                                        enabled: autoDynIslandLoader.item !== null
+                                        ignoreUnknownSignals: true
+                                        function onWidthChanged()  { mainBar._scheduleCenterGeoReport() }
+                                        function onHeightChanged() { mainBar._scheduleCenterGeoReport() }
+                                        function onXChanged()      { mainBar._scheduleCenterGeoReport() }
+                                        function onYChanged()      { mainBar._scheduleCenterGeoReport() }
+                                    }
+
+                                    Grid {
+                                        id: centerGrid
+                                        anchors.centerIn: parent
+                                        opacity: centerZoneBox._autoDynamicIsland ? 0.0 : 1.0
+                                        visible: opacity > 0.005
+                                        columns: mainBar.isHorizontal ? Math.max(1, centerRep.count) : 1
+                                        rows: mainBar.isHorizontal ? 1 : Math.max(1, centerRep.count)
+                                        spacing: 0
+                                        flow: mainBar.isHorizontal ? Grid.LeftToRight : Grid.TopToBottom
+                                        verticalItemAlignment: Grid.AlignVCenter
+                                        horizontalItemAlignment: Grid.AlignHCenter
+
+                                        Behavior on opacity {
+                                            enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                        }
+
+                                        Repeater {
+                                            id: centerRep
+                                            model: screenScope._screenLayout ? (screenScope._screenLayout.center || []) : []
+                                            delegate: BarWidgetSlot {
+                                                required property var modelData
+                                                required property int index
+                                                widgetId: modelData.id || ""
+                                                widgetType: modelData.type || ""
+                                                zoneName: "center"
+                                                zoneIndex: index
+                                                isVertical: !mainBar.isHorizontal
+                                                screenScopeData: screenScope.modelData
+                                                mainBarRef: mainBar
+                                                mediaRef: barMediaRef
+                                                barVisibleToUser: screenScope._isBarVisibleToUser
+                                            }
                                         }
                                     }
                                 }
