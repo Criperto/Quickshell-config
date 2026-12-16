@@ -343,6 +343,8 @@ MorphModalShell {
                                     spacing: 10
 
                                     AppIcon {
+                                        Layout.preferredWidth: 22
+                                        Layout.preferredHeight: 22
                                         width: 22
                                         height: 22
                                         appClass: appRow.appId

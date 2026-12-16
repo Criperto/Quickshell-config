@@ -554,8 +554,8 @@ Scope {
         // Contenido completo del reproductor
         Item {
             id: mediaCardContent
-            width:  360
-            height: 170
+            width:  win.targetW
+            height: win.targetH
             anchors.centerIn: parent
 
             opacity: (win._morphOpen && morphBg.height > Math.max(48, MediaPlayerState.pillH * 1.35)) ? 1.0 : 0.0
@@ -575,6 +575,8 @@ Scope {
                     spacing: 8
 
                     AppIcon {
+                        Layout.preferredWidth: 42
+                        Layout.preferredHeight: 42
                         width: 42; height: 42
                         visible: win.hasPlayer
                         appClass: {
@@ -592,6 +594,9 @@ Scope {
                         id: appNameChipAnchor
                         height: 26
                         implicitWidth: win.mprisChipW
+                        Layout.preferredWidth: win.mprisChipW
+                        Layout.preferredHeight: 26
+                        Layout.alignment: Qt.AlignVCenter
                     }
                 }
 
@@ -618,6 +623,8 @@ Scope {
                     // Play / pause
                     ClippingRectangle {
                         id: playPauseBtn
+                        Layout.preferredWidth: 38
+                        Layout.preferredHeight: 38
                         width: 38; height: 38
                         readonly property bool isPlaying: win.player && win.player.playbackState === MprisPlaybackState.Playing
                         radius: isPlaying ? 7 : 14
@@ -1039,16 +1046,16 @@ Scope {
 
         readonly property int chipWMax: 290
         readonly property int chipWClosed: Math.min(
-            chipText.implicitWidth + 20 + (showChevron ? 18 : 0), chipWMax)
+            Math.ceil(chipText.implicitWidth) + 22 + (showChevron ? 18 : 0), chipWMax)
         readonly property int chipWOpen: Math.min(
-            Math.max(chipWClosed, listMaxW + 24), chipWMax)
+            Math.max(chipWClosed, listMaxW + 26), chipWMax)
         readonly property int chipW: win.selectorOpen ? chipWOpen : chipWClosed
 
         property real chipWAnim: chipWClosed
         onChipWChanged: chipWAnim = chipW
         Behavior on chipWAnim {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.4 }
+            SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.1 }
         }
         onChipWAnimChanged: win.mprisChipW = chipWAnim
 
@@ -1088,7 +1095,7 @@ Scope {
                     opacity: 0.85
                     font { pixelSize: 11; family: Theme.fontFamilyRounded }
                     elide: Text.ElideRight
-                    width: Math.min(implicitWidth, Math.max(0, chipOverlay.width - 20 - (chipOverlay.showChevron ? 16 : 0)))
+                    width: Math.min(Math.ceil(implicitWidth), Math.max(0, chipOverlay.width - 18 - (chipOverlay.showChevron ? 16 : 0)))
                     Behavior on color {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         ColorAnimation { duration: 200 }

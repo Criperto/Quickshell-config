@@ -7,9 +7,6 @@ import CripertoShell 1.0
 Item {
     id: root
 
-    implicitWidth: 26
-    implicitHeight: 26
-
     property string appClass: ""
     property color fallbackBg: Qt.rgba(0, 0, 0, 0.55)
     property color fallbackFg: Theme.text
