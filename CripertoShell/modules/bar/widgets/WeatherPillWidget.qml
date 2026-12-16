@@ -30,12 +30,7 @@ Rectangle {
     width: implicitWidth
     height: implicitHeight
     radius: Theme.radiusSm
-    color: mouseArea.containsMouse ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent"
-
-    Behavior on color {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        ColorAnimation { duration: Theme.animFast }
-    }
+    color: "transparent"
 
     Grid {
         id: layoutGrid
@@ -73,7 +68,7 @@ Rectangle {
     MouseArea {
         id: mouseArea
         anchors.fill: parent
-        hoverEnabled: true
+        hoverEnabled: false
         cursorShape: Qt.PointingHandCursor
         onClicked: SidePanelConfig.openWithSubmenu("calendar")
     }

@@ -17,12 +17,7 @@ Rectangle {
     width: isVertical ? BarStyleConfig.barHeight : Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
     height: isVertical ? Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)) : BarStyleConfig.barHeight
     radius: Theme.radiusSm
-    color: trayMouse.containsMouse ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent"
-
-    Behavior on color {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        ColorAnimation { duration: Theme.animFast }
-    }
+    color: "transparent"
 
     property real arrowAngle: 0
     property bool trayOpen: false
@@ -106,7 +101,7 @@ Rectangle {
     MouseArea {
         id: trayMouse
         anchors.fill: parent
-        hoverEnabled: true
+        hoverEnabled: false
         cursorShape: Qt.PointingHandCursor
         onClicked: {
             SidePanelConfig.openWithSubmenu("tray")

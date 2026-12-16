@@ -22,12 +22,7 @@ Rectangle {
     width: isVertical ? _barH : Math.round(_barH * (20.0 / 30.0))
     height: isVertical ? Math.round(_barH * (20.0 / 30.0)) : _barH
     radius: Theme.radiusSm
-    color: mouseArea.containsMouse ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent"
-
-    Behavior on color {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        ColorAnimation { duration: Theme.animFast }
-    }
+    color: "transparent"
 
     Image {
         id: iconImg
@@ -51,7 +46,7 @@ Rectangle {
     MouseArea {
         id: mouseArea
         anchors.fill: parent
-        hoverEnabled: true
+        hoverEnabled: false
         cursorShape: Qt.PointingHandCursor
         onClicked: {
             if (root._action === "applauncher") {

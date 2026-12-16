@@ -41,12 +41,7 @@ Item {
                 width: root.iconSz + 6
                 height: root.iconSz + 6
                 radius: Theme.radiusSm
-                color: itemMouse.containsMouse ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent"
-
-                Behavior on color {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    ColorAnimation { duration: Theme.animFast }
-                }
+                color: "transparent"
 
                 Image {
                     anchors.centerIn: parent
@@ -61,7 +56,7 @@ Item {
                 MouseArea {
                     id: itemMouse
                     anchors.fill: parent
-                    hoverEnabled: true
+                    hoverEnabled: false
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onClicked: (mouse) => {
@@ -89,12 +84,7 @@ Item {
             width: Math.max(root.iconSz + 6, overflowText.implicitWidth + 8)
             height: root.iconSz + 6
             radius: Theme.radiusSm
-            color: overflowMouse.containsMouse ? Theme.tint(Theme.text, Theme.ghostHover) : Theme.tint(Theme.text, 0.08)
-
-            Behavior on color {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                ColorAnimation { duration: Theme.animFast }
-            }
+            color: Theme.tint(Theme.text, 0.08)
 
             Text {
                 id: overflowText
@@ -109,7 +99,7 @@ Item {
             MouseArea {
                 id: overflowMouse
                 anchors.fill: parent
-                hoverEnabled: true
+                hoverEnabled: false
                 cursorShape: Qt.PointingHandCursor
                 onClicked: SidePanelConfig.openWithSubmenu("tray")
             }

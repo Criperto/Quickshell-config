@@ -64,17 +64,12 @@ Rectangle {
     radius: pillStyle === "inline" ? Theme.radiusSm : (isVertical ? Theme.radiusSm : Math.round(height / 2))
     color: {
         if (pillStyle === "tinted") {
-            return mouseArea.containsMouse ? Theme.tint(Theme.accent, 0.24) : Theme.tint(Theme.accent, 0.16)
+            return Theme.tint(Theme.accent, 0.16)
         }
         if (pillStyle === "pill") {
-            return mouseArea.containsMouse ? Theme.tint(Theme.text, 0.13) : Theme.tint(Theme.text, 0.08)
+            return Theme.tint(Theme.text, 0.08)
         }
-        return mouseArea.containsMouse ? Theme.tint(Theme.text, Theme.ghostHover) : "transparent"
-    }
-
-    Behavior on color {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        ColorAnimation { duration: Theme.animFast }
+        return "transparent"
     }
 
     Grid {
@@ -143,7 +138,7 @@ Rectangle {
     MouseArea {
         id: mouseArea
         anchors.fill: parent
-        hoverEnabled: true
+        hoverEnabled: false
         cursorShape: Qt.PointingHandCursor
         onClicked: ConfigAppState.select("thispc")
     }
