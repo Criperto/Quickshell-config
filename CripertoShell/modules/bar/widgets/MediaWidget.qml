@@ -64,18 +64,8 @@ Item {
 
         readonly property bool _hiddenByExpandedPlayer: root.isTargetMonitor
             && !MediaPlayerState.expandedFromDynamicIsland
-            && (MediaPlayerState.isExpanded || (MediaPlayerState.isAnimating && !MediaPlayerState.closingPillRevealed && !MediaPlayerState.closingHandoff))
+            && MediaPlayerState.pillSuppressed
         opacity: _hiddenByExpandedPlayer ? 0.0 : 1.0
-        layer.enabled: root.visible && opacity > 0.005 && opacity < 0.995
-
-        Behavior on opacity {
-            // Al cerrar, restaura a 1.0 de inmediato detrás de morphBg opaco para cero filtrado del fondo
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && mediaPill._hiddenByExpandedPlayer
-            NumberAnimation {
-                duration: 45
-                easing.type: Easing.OutCubic
-            }
-        }
 
         Image {
             id: pillCoverImg

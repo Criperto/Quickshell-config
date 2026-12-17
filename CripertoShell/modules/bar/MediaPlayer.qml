@@ -12,20 +12,44 @@ Scope {
     id: mediaRoot
 
     property bool _lingerActive: false
+    property bool _surfaceWarm: false
+    readonly property bool _hasActivePillTarget: Boolean(winLoader.item && winLoader.item._hasPillUnderneath)
+
+    Timer {
+        id: openSuppressTimer
+        interval: 20
+        repeat: false
+        onTriggered: {
+            if (MediaPlayerState.isExpanded) {
+                MediaPlayerState.pillSuppressed = true
+            }
+        }
+    }
+
+    Timer {
+        id: warmSurfaceTimer
+        interval: 120
+        repeat: false
+        onTriggered: {
+            if (winLoader.active) {
+                mediaRoot._surfaceWarm = true
+            }
+        }
+    }
 
     Timer {
         id: pillRevealTimer
-        interval: 155
+        interval: 175
         repeat: false
         onTriggered: {
             if (MediaPlayerState.isExpanded || !MediaPlayerState.isAnimating) return
-            MediaPlayerState.closingPillRevealed = true
+            MediaPlayerState.pillSuppressed = false
         }
     }
 
     Timer {
         id: closeHandoffTimer
-        interval: 195
+        interval: mediaRoot._hasActivePillTarget ? 225 : 195
         repeat: false
         onTriggered: {
             if (MediaPlayerState.isExpanded || !MediaPlayerState.isAnimating) return
@@ -35,15 +59,18 @@ Scope {
 
     Timer {
         id: animFinishTimer
-        interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 350 : 20
+        interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive)
+            ? (mediaRoot._hasActivePillTarget ? 245 : 330)
+            : 20
         repeat: false
         onTriggered: {
+            openSuppressTimer.stop()
             pillRevealTimer.stop()
             closeHandoffTimer.stop()
             if (!MediaPlayerState.isExpanded) {
-                MediaPlayerState.closingPillRevealed = false
-                MediaPlayerState.closingHandoff = false
                 MediaPlayerState.isAnimating = false
+                MediaPlayerState.pillSuppressed = false
+                MediaPlayerState.closingHandoff = false
                 MediaPlayerState.expandedFromDynamicIsland = false
             }
         }
@@ -51,11 +78,23 @@ Scope {
 
     Timer {
         id: lingerTimer
-        interval: 5000
+        interval: 2500
         repeat: false
         onTriggered: {
             if (!MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
                 mediaRoot._lingerActive = false
+                mediaRoot._surfaceWarm = false
+            }
+        }
+    }
+
+    Connections {
+        target: HyprlandEvents
+        function onFullscreenChanged() {
+            if (!MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
+                lingerTimer.stop()
+                mediaRoot._lingerActive = false
+                mediaRoot._surfaceWarm = false
             }
         }
     }
@@ -64,8 +103,8 @@ Scope {
         target: MediaPlayerState
         function onIsExpandedChanged() {
             if (!MediaPlayerState.isExpanded) {
+                openSuppressTimer.stop()
                 if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
-                    MediaPlayerState.closingPillRevealed = false
                     MediaPlayerState.closingHandoff = false
                     pillRevealTimer.restart()
                     closeHandoffTimer.restart()
@@ -74,9 +113,9 @@ Scope {
                     pillRevealTimer.stop()
                     closeHandoffTimer.stop()
                     animFinishTimer.stop()
-                    MediaPlayerState.closingPillRevealed = false
-                    MediaPlayerState.closingHandoff = false
                     MediaPlayerState.isAnimating = false
+                    MediaPlayerState.pillSuppressed = false
+                    MediaPlayerState.closingHandoff = false
                     MediaPlayerState.expandedFromDynamicIsland = false
                 }
                 lingerTimer.restart()
@@ -86,14 +125,18 @@ Scope {
                 animFinishTimer.stop()
                 lingerTimer.stop()
                 mediaRoot._lingerActive = true
-                MediaPlayerState.closingPillRevealed = false
                 MediaPlayerState.closingHandoff = false
                 MediaPlayerState.isAnimating = true
+                if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                    MediaPlayerState.pillSuppressed = true
+                }
             }
         }
     }
 
     Component.onDestruction: {
+        openSuppressTimer.stop()
+        warmSurfaceTimer.stop()
         pillRevealTimer.stop()
         closeHandoffTimer.stop()
         animFinishTimer.stop()
@@ -114,9 +157,10 @@ Scope {
             property int _handledOpenSeq: -1
             property var _lastSourceScreen: null
             property bool _lastSourceDyn: false
+            readonly property bool _hasPillUnderneath: win.hasPlayer && MediaPlayerState.activePillItem !== null && MediaPlayerState.pillW > 0
 
             screen: MediaPlayerState.targetScreen ?? HyprlandEvents.resolveFocusedScreen()
-            visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
+            visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating || mediaRoot._lingerActive
 
             WlrLayershell.namespace:     "mediaplayer_applet"
             WlrLayershell.layer:         WlrLayer.Overlay
@@ -220,6 +264,12 @@ Scope {
                         morphBg._allowMorphAnim = true
                         win._morphOpen = MediaPlayerState.isExpanded
                         win._morphFadeVisible = MediaPlayerState.isExpanded
+                        if (MediaPlayerState.isExpanded && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                            openSuppressTimer.interval = mediaRoot._surfaceWarm ? 20 : 75
+                            openSuppressTimer.restart()
+                        } else if (MediaPlayerState.isExpanded) {
+                            MediaPlayerState.pillSuppressed = true
+                        }
                     }
                 })
             }
@@ -232,6 +282,12 @@ Scope {
                 morphBg._allowMorphAnim = true
                 win._morphOpen = true
                 win._morphFadeVisible = true
+                if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                    openSuppressTimer.interval = mediaRoot._surfaceWarm ? 20 : 75
+                    openSuppressTimer.restart()
+                } else {
+                    MediaPlayerState.pillSuppressed = true
+                }
             }
 
             function _handleStateExpand() {
@@ -266,6 +322,7 @@ Scope {
             }
 
             Component.onCompleted: {
+                warmSurfaceTimer.restart()
                 if (win.hasPlayer) {
                     var u = win.player.trackArtUrl || ""
                     if (u) win.stableArtUrl = u
@@ -279,6 +336,8 @@ Scope {
 
             Component.onDestruction: {
                 _destroyed = true
+                mediaRoot._surfaceWarm = false
+                warmSurfaceTimer.stop()
                 mprisOverridesRewatchTimer.stop()
             }
 
@@ -478,6 +537,7 @@ Scope {
     MouseArea {
         anchors.fill: parent
         z: 0
+        visible: MediaPlayerState.isExpanded
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         onClicked: {
             if (MediaPlayerState.isExpanded) {
@@ -491,7 +551,7 @@ Scope {
     Item {
         id: pillHitboxProxy
         z: 2
-        visible: !win.isDynIslandMorph && MediaPlayerState.pillW > 0
+        visible: (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating) && !win.isDynIslandMorph && MediaPlayerState.pillW > 0
         x: MediaPlayerState.pillX - 6
         y: win.barAtBottom ? (MediaPlayerState.pillY - 4) : MediaPlayerState.pillY
         width: MediaPlayerState.pillW + 12
@@ -515,10 +575,10 @@ Scope {
         property bool _allowMorphAnim: false
 
         opacity: (win._morphFadeVisible && !MediaPlayerState.closingHandoff) ? 1.0 : 0.0
-        // FBO temporal solo durante el fade para preservar el dim oscuro sin blanquear el fondo
-        layer.enabled: visible && opacity > 0.005 && opacity < 0.995
+        // FBO temporal solo cuando hace fade sin píldora subyacente; con píldora debajo el handoff atómico evita hyprglass
+        layer.enabled: !win._hasPillUnderneath && visible && opacity > 0.005 && opacity < 0.995
         Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && MediaPlayerState.closingHandoff
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && MediaPlayerState.closingHandoff && !win._hasPillUnderneath
             NumberAnimation {
                 duration: 95
                 easing.type: Easing.InOutQuad
@@ -580,7 +640,7 @@ Scope {
             : MediaPlayerState.pillRadius
 
         readonly property real currentBgOpacity: win.isDynIslandMorph
-            ? Math.max(0.84, BarStyleConfig.effectiveIslandOpacity)
+            ? Math.max(win._morphOpen ? 0.84 : 0.78, BarStyleConfig.effectiveIslandOpacity)
             : BarStyleConfig.effectiveAppletOpacity
 
         color: win.isDynIslandMorph
@@ -752,7 +812,7 @@ Scope {
                                     : Theme.iconsPath + "play.svg"
                             width:      18; height: 18
                             sourceSize: Qt.size(36, 36)
-                            layer.enabled: win.visible
+                            layer.enabled: morphBg.visible
                             layer.effect: MultiEffect {
                                 colorization:      1
                                 colorizationColor: playPauseBtn.iconColor
@@ -798,7 +858,7 @@ Scope {
                         width: 28; height: 28
                         Layout.alignment: Qt.AlignVCenter
                         iconSource: Theme.iconsPath + "skip-back.svg"
-                        effectEnabled: win.visible
+                        effectEnabled: morphBg.visible
                         onClicked: if (win.player && win.player.canGoPrevious) {
                             win.player.previous()
                             popupProgressBar.livePosition = 0
@@ -851,7 +911,7 @@ Scope {
 
                             Timer {
                                 id: progressTimer
-                                running:  win.hasPlayer && MediaPlayerState.isExpanded && win.visible
+                                running:  win.hasPlayer && MediaPlayerState.isExpanded && morphBg.visible
                                 interval: 500
                                 repeat:   true
                                 onTriggered: popupProgressBar.tick()
@@ -1041,7 +1101,7 @@ Scope {
                         width: 28; height: 28
                         Layout.alignment: Qt.AlignVCenter
                         iconSource: Theme.iconsPath + "skip-forward.svg"
-                        effectEnabled: win.visible
+                        effectEnabled: morphBg.visible
                         onClicked: if (win.player && win.player.canGoNext) {
                             win.player.next()
                             popupProgressBar.livePosition = 0
@@ -1066,7 +1126,7 @@ Scope {
                         iconSource: Theme.iconsPath + "shuffle.svg"
                         iconColor: shuffleBtn.active ? shuffleBtn.activeColor : shuffleBtn.mutedColor
                         animateColor: true
-                        effectEnabled: win.visible
+                        effectEnabled: morphBg.visible
                         onClicked: if (win.player && win.player.shuffleSupported)
                                        MediaPlayerState.toggleShuffle(win.player)
                     }
@@ -1093,7 +1153,7 @@ Scope {
                                 : Theme.iconsPath + "repeat.svg"
                         iconColor: repeatBtn.active ? repeatBtn.activeColor : repeatBtn.mutedColor
                         animateColor: true
-                        effectEnabled: win.visible
+                        effectEnabled: morphBg.visible
                         onClicked: if (win.player && win.player.loopSupported)
                                        MediaPlayerState.cycleLoop(win.player)
                     }
@@ -1209,7 +1269,7 @@ Scope {
         id: chipOverlay
         z: 10
         opacity: (win._morphOpen && !MediaPlayerState.closingHandoff && win.hasPlayer && morphBg.height > Math.max(54, MediaPlayerState.pillH * 1.45)) ? 1.0 : 0.0
-        visible: opacity > 0.01
+        visible: morphBg.visible && opacity > 0.01
         Behavior on opacity {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: win._morphOpen ? 110 : 75; easing.type: Easing.OutCubic }
@@ -1313,7 +1373,7 @@ Scope {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.4 }
                     }
-                    layer.enabled: win.visible
+                    layer.enabled: chipOverlay.visible
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: chipOverlay.textColor

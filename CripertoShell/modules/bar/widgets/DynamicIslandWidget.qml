@@ -123,17 +123,8 @@ Item {
         readonly property bool _hiddenByExpandedPlayer: root.isTargetMonitor
             && root.isBarIslandHost
             && MediaPlayerState.expandedFromDynamicIsland
-            && (MediaPlayerState.isExpanded || (MediaPlayerState.isAnimating && !MediaPlayerState.closingPillRevealed && !MediaPlayerState.closingHandoff))
+            && MediaPlayerState.pillSuppressed
         opacity: _hiddenByExpandedPlayer ? 0.0 : 1.0
-        layer.enabled: root.visible && opacity > 0.005 && opacity < 0.995
-
-        Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && islandCapsule._hiddenByExpandedPlayer
-            NumberAnimation {
-                duration: 55
-                easing.type: Easing.OutCubic
-            }
-        }
 
         radius: root.isBarIslandHost
             ? Math.min(Math.min(width, height) / 2, BarStyleConfig.effectiveIslandRadius)

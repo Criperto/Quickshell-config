@@ -11,7 +11,7 @@ Singleton {
     property bool isExpanded: false
     property bool isAnimating: false
     property bool isOpening: false
-    property bool closingPillRevealed: false
+    property bool pillSuppressed: false
     property bool closingHandoff: false
 
     // Coordenadas de la píldora EN PANTALLA (ya convertidas).
@@ -234,7 +234,6 @@ Singleton {
         }
         expandedFromDynamicIsland = nextDyn
         targetScreen = resolvedScreen
-        closingPillRevealed = false
         closingHandoff = false
         isAnimating = true
         isExpanded = true
@@ -254,7 +253,6 @@ Singleton {
     function close() {
         if (!isExpanded && !isAnimating) return
         _syncFromRegisteredSource(targetScreen || resolveFocusedScreen(), expandedFromDynamicIsland)
-        closingPillRevealed = false
         closingHandoff = false
         isAnimating = true
         isExpanded = false
