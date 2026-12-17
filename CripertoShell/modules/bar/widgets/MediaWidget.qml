@@ -55,6 +55,7 @@ Item {
 
     ClippingRectangle {
         id: mediaPill
+        readonly property bool pillShowArtist: root.showArtist
         width:                  parent.width
         height:                 root.isVertical ? parent.width : Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
         anchors.centerIn:       parent
@@ -63,13 +64,15 @@ Item {
 
         readonly property bool _hiddenByExpandedPlayer: root.isTargetMonitor
             && !MediaPlayerState.expandedFromDynamicIsland
-            && (MediaPlayerState.isExpanded || (MediaPlayerState.isAnimating && !MediaPlayerState.closingHandoff))
+            && (MediaPlayerState.isExpanded || (MediaPlayerState.isAnimating && !MediaPlayerState.closingPillRevealed && !MediaPlayerState.closingHandoff))
         opacity: _hiddenByExpandedPlayer ? 0.0 : 1.0
+        layer.enabled: root.visible && opacity > 0.005 && opacity < 0.995
 
         Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            // Al cerrar, restaura a 1.0 de inmediato detrás de morphBg opaco para cero filtrado del fondo
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && mediaPill._hiddenByExpandedPlayer
             NumberAnimation {
-                duration: mediaPill._hiddenByExpandedPlayer ? 85 : 140
+                duration: 45
                 easing.type: Easing.OutCubic
             }
         }

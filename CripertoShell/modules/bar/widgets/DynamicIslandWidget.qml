@@ -123,13 +123,14 @@ Item {
         readonly property bool _hiddenByExpandedPlayer: root.isTargetMonitor
             && root.isBarIslandHost
             && MediaPlayerState.expandedFromDynamicIsland
-            && (MediaPlayerState.isExpanded || (MediaPlayerState.isAnimating && !MediaPlayerState.closingHandoff))
+            && (MediaPlayerState.isExpanded || (MediaPlayerState.isAnimating && !MediaPlayerState.closingPillRevealed && !MediaPlayerState.closingHandoff))
         opacity: _hiddenByExpandedPlayer ? 0.0 : 1.0
+        layer.enabled: root.visible && opacity > 0.005 && opacity < 0.995
 
         Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && islandCapsule._hiddenByExpandedPlayer
             NumberAnimation {
-                duration: islandCapsule._hiddenByExpandedPlayer ? 85 : 140
+                duration: 55
                 easing.type: Easing.OutCubic
             }
         }

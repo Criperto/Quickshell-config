@@ -11,6 +11,7 @@ Singleton {
     property bool isExpanded: false
     property bool isAnimating: false
     property bool isOpening: false
+    property bool closingPillRevealed: false
     property bool closingHandoff: false
 
     // Coordenadas de la píldora EN PANTALLA (ya convertidas).
@@ -20,6 +21,7 @@ Singleton {
     property real pillW: 0
     property real pillH: 0
     property real pillRadius: 0
+    property bool pillShowArtist: true
     property var targetScreen: null
     property var activePillItem: null
     property bool expandedFromDynamicIsland: false
@@ -169,6 +171,9 @@ Singleton {
         pillW = nextW
         pillH = nextH
         pillRadius = pillItem.radius !== undefined ? pillItem.radius : (nextH / 2)
+        if (pillItem.pillShowArtist !== undefined) {
+            pillShowArtist = Boolean(pillItem.pillShowArtist)
+        }
         return true
     }
 
@@ -229,6 +234,7 @@ Singleton {
         }
         expandedFromDynamicIsland = nextDyn
         targetScreen = resolvedScreen
+        closingPillRevealed = false
         closingHandoff = false
         isAnimating = true
         isExpanded = true
@@ -248,6 +254,7 @@ Singleton {
     function close() {
         if (!isExpanded && !isAnimating) return
         _syncFromRegisteredSource(targetScreen || resolveFocusedScreen(), expandedFromDynamicIsland)
+        closingPillRevealed = false
         closingHandoff = false
         isAnimating = true
         isExpanded = false

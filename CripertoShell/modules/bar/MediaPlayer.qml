@@ -14,8 +14,18 @@ Scope {
     property bool _lingerActive: false
 
     Timer {
+        id: pillRevealTimer
+        interval: 155
+        repeat: false
+        onTriggered: {
+            if (MediaPlayerState.isExpanded || !MediaPlayerState.isAnimating) return
+            MediaPlayerState.closingPillRevealed = true
+        }
+    }
+
+    Timer {
         id: closeHandoffTimer
-        interval: 145
+        interval: 195
         repeat: false
         onTriggered: {
             if (MediaPlayerState.isExpanded || !MediaPlayerState.isAnimating) return
@@ -28,8 +38,10 @@ Scope {
         interval: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 350 : 20
         repeat: false
         onTriggered: {
+            pillRevealTimer.stop()
             closeHandoffTimer.stop()
             if (!MediaPlayerState.isExpanded) {
+                MediaPlayerState.closingPillRevealed = false
                 MediaPlayerState.closingHandoff = false
                 MediaPlayerState.isAnimating = false
                 MediaPlayerState.expandedFromDynamicIsland = false
@@ -53,22 +65,28 @@ Scope {
         function onIsExpandedChanged() {
             if (!MediaPlayerState.isExpanded) {
                 if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                    MediaPlayerState.closingPillRevealed = false
                     MediaPlayerState.closingHandoff = false
+                    pillRevealTimer.restart()
                     closeHandoffTimer.restart()
                     animFinishTimer.restart()
                 } else {
+                    pillRevealTimer.stop()
                     closeHandoffTimer.stop()
                     animFinishTimer.stop()
+                    MediaPlayerState.closingPillRevealed = false
                     MediaPlayerState.closingHandoff = false
                     MediaPlayerState.isAnimating = false
                     MediaPlayerState.expandedFromDynamicIsland = false
                 }
                 lingerTimer.restart()
             } else {
+                pillRevealTimer.stop()
                 closeHandoffTimer.stop()
                 animFinishTimer.stop()
                 lingerTimer.stop()
                 mediaRoot._lingerActive = true
+                MediaPlayerState.closingPillRevealed = false
                 MediaPlayerState.closingHandoff = false
                 MediaPlayerState.isAnimating = true
             }
@@ -76,6 +94,7 @@ Scope {
     }
 
     Component.onDestruction: {
+        pillRevealTimer.stop()
         closeHandoffTimer.stop()
         animFinishTimer.stop()
         lingerTimer.stop()
@@ -496,12 +515,58 @@ Scope {
         property bool _allowMorphAnim: false
 
         opacity: (win._morphFadeVisible && !MediaPlayerState.closingHandoff) ? 1.0 : 0.0
+        // FBO temporal solo durante el fade para preservar el dim oscuro sin blanquear el fondo
+        layer.enabled: visible && opacity > 0.005 && opacity < 0.995
         Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && MediaPlayerState.closingHandoff
             NumberAnimation {
-                duration: (win._morphFadeVisible && !MediaPlayerState.closingHandoff) ? 110 : 165
-                easing.type: Easing.OutCubic
+                duration: 95
+                easing.type: Easing.InOutQuad
             }
+        }
+
+        // Progreso continuo ligado a la geometría del morph para que el título siga al fondo y se adapte
+        readonly property real _pillHClamped: Math.max(12.0, MediaPlayerState.pillH)
+        readonly property real _morphSpanH: Math.max(1.0, win.targetH - _pillHClamped)
+        readonly property real morphProgress: Math.max(0.0, Math.min(1.0, (height - _pillHClamped) / _morphSpanH))
+
+        readonly property int _pillPx: win.isDynIslandMorph
+            ? Math.max(10, Math.round(Theme.fontSizeBodySecondary * (win._barHeight / 30.0)))
+            : Math.max(9, Math.round(Theme.fontSizeBodySecondary * (win._barHeight / 30.0)))
+        readonly property real _expPx: 14.0
+        readonly property real _visPx: _pillPx + (_expPx - _pillPx) * morphProgress
+        readonly property real _collapsedScale: _pillPx > 0 ? (_visPx / _pillPx) : 1.0
+        readonly property real _expandedScale: _visPx / _expPx
+        readonly property real _titleCross: Math.max(0.0, Math.min(1.0, (morphProgress - 0.05) / 0.45))
+
+        readonly property real _pillThumbSize: win.isDynIslandMorph ? Math.max(16, Math.round(_pillHClamped) - 8) : 0
+        readonly property real _pillLeftPad: win.isDynIslandMorph ? (6 + _pillThumbSize + 6) : 9
+        readonly property real _pillRightPad: win.isDynIslandMorph ? 8 : 9
+
+        readonly property real _expLeftPad: (cardCol && titleRow && expandedTitleSlot)
+            ? (cardCol.x + titleRow.x + expandedTitleSlot.x)
+            : 10
+        readonly property real _expRightPad: (cardCol && titleRow && expandedTitleSlot && expandedTitleSlot.width > 0)
+            ? (win.targetW - (cardCol.x + titleRow.x + expandedTitleSlot.x + expandedTitleSlot.width))
+            : 56
+        readonly property real _expCenterY: (cardCol && titleRow && expandedTitleSlot && titleRow.height > 0)
+            ? (cardCol.y + titleRow.y + expandedTitleSlot.y + expandedTitleSlot.height / 2)
+            : (10 + (win.hasPlayer ? 42 : 26) + 4 + 19)
+
+        readonly property real _curLeftPad: _pillLeftPad + (_expLeftPad - _pillLeftPad) * morphProgress
+        readonly property real _curRightPad: _pillRightPad + (_expRightPad - _pillRightPad) * morphProgress
+        readonly property real _curCenterY: (height / 2) + (_expCenterY - (height / 2)) * morphProgress
+        readonly property real _curAvailW: Math.max(0, width - _curLeftPad - _curRightPad)
+
+        readonly property string _titleExpandedText: win.hasPlayer
+            ? (win.player.trackTitle || I18n.t("common.states.untitled"))
+            : I18n.t("gameoverlay.multimedia.no_player", "Sin reproductor activo")
+        readonly property string _titlePillText: {
+            if (!win.hasPlayer) return ""
+            var t = win.player.trackTitle || ""
+            var a = win.player.trackArtist || ""
+            if (!win.isDynIslandMorph && MediaPlayerState.pillShowArtist && t && a) return t + ": " + a
+            return t || a || (win.player.identity || "")
         }
 
         x:      win._morphOpen ? win.targetX : MediaPlayerState.pillX
@@ -562,7 +627,7 @@ Scope {
             }
         }
 
-        // Portada como fondo (asincrónico para no bloquear el hilo UI)
+        // En píldora con portada, mantener portada con dim uniforme sin blanquear hasta completar el cierre
         Item {
             id: mediaCoverLayer
             anchors.fill: parent
@@ -570,8 +635,8 @@ Scope {
             opacity: win.isDynIslandMorph ? (win._morphOpen ? 1.0 : 0.0) : 1.0
 
             Behavior on opacity {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: win._morphOpen ? 160 : 110; easing.type: Easing.OutCubic }
+                enabled: win.isDynIslandMorph && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: win._morphOpen ? 150 : 100; easing.type: Easing.OutCubic }
             }
 
             Image {
@@ -605,6 +670,7 @@ Scope {
             }
 
             ColumnLayout {
+                id: cardCol
                 anchors.fill:    parent
                 anchors.margins: 10
                 spacing:         4
@@ -640,24 +706,17 @@ Scope {
                     }
                 }
 
-                // Fila: título + play/pause
+                // Fila: título (reservado para sharedTitleBox) + play/pause
                 RowLayout {
+                    id: titleRow
                     Layout.fillWidth: true
                     spacing: 8
 
-                    MenuMarqueeText {
+                    Item {
+                        id: expandedTitleSlot
                         Layout.fillWidth: true
-                        text: win.hasPlayer ? (win.player.trackTitle || I18n.t("common.states.untitled")) : I18n.t("gameoverlay.multimedia.no_player", "Sin reproductor activo")
-                        color: Theme.text
-                        fontFamily: Theme.fontFamilyRounded
-                        pixelSize: 14
-                        bold: true
-                        gap: 48
-                        active: MediaPlayerState.isExpanded
-                        pauseDuration: 1500
-                        msPerPx: 12
-                        minDuration: 0
-                        elideWhenInactive: false
+                        Layout.preferredHeight: sharedExpandedText.implicitHeight
+                        Layout.alignment: Qt.AlignVCenter
                     }
 
                     // Play / pause
@@ -1038,6 +1097,108 @@ Scope {
                         onClicked: if (win.player && win.player.loopSupported)
                                        MediaPlayerState.cycleLoop(win.player)
                     }
+                }
+            }
+        }
+
+        // Mini portada circular de Isla Dinámica durante el inicio/fin del morph
+        ClippingRectangle {
+            id: dynIslandMiniThumb
+            z: 2
+            x: 6
+            y: (morphBg.height - height) / 2
+            width: morphBg._pillThumbSize
+            height: morphBg._pillThumbSize
+            radius: width / 2
+            color: Theme.tint(Theme.text, 0.14)
+            opacity: (win.isDynIslandMorph && !win.barVertical && morphBg._pillThumbSize > 0)
+                ? Math.max(0.0, 1.0 - Math.min(1.0, morphBg.morphProgress / 0.35))
+                : 0.0
+            visible: win.isDynIslandMorph && !win.barVertical && opacity > 0.005
+
+            Image {
+                anchors.fill: parent
+                source: win.hasCover ? win.stableArtUrl : ""
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                asynchronous: true
+                cache: false
+                sourceSize: Qt.size(64, 64)
+                visible: win.hasCover
+            }
+
+            Image {
+                anchors.centerIn: parent
+                width: 11
+                height: 11
+                visible: !win.hasCover
+                source: Theme.iconsPath + "library-music.svg"
+                sourceSize: Qt.size(width, height)
+                layer.enabled: visible
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: Theme.text
+                }
+            }
+        }
+
+        // Título compartido que sigue la geometría y escala del fondo entre píldora y card
+        Item {
+            id: sharedTitleBox
+            z: 2
+            x: morphBg._curLeftPad
+            y: morphBg._curCenterY - (height / 2)
+            width: morphBg._curAvailW
+            height: Math.max(sharedCollapsedText.implicitHeight, sharedExpandedText.implicitHeight)
+            visible: width > 2
+
+            MenuMarqueeText {
+                id: sharedCollapsedText
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !win.barVertical && opacity > 0.005
+                opacity: win.barVertical ? 0.0 : (1.0 - morphBg._titleCross)
+                text: morphBg._titlePillText
+                color: Theme.text
+                fontFamily: Theme.fontFamilyRounded
+                pixelSize: morphBg._pillPx
+                bold: win.isDynIslandMorph
+                active: false
+                elideWhenInactive: true
+                width: morphBg._collapsedScale > 0.01 ? (sharedTitleBox.width / morphBg._collapsedScale) : 0
+                transform: Scale {
+                    origin.x: 0
+                    origin.y: sharedCollapsedText.height / 2
+                    xScale: morphBg._collapsedScale
+                    yScale: morphBg._collapsedScale
+                }
+            }
+
+            MenuMarqueeText {
+                id: sharedExpandedText
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                opacity: win.barVertical
+                    ? Math.max(0.0, Math.min(1.0, (morphBg.morphProgress - 0.12) / 0.45))
+                    : morphBg._titleCross
+                visible: opacity > 0.005
+                text: morphBg._titleExpandedText
+                color: Theme.text
+                fontFamily: Theme.fontFamilyRounded
+                pixelSize: 14
+                bold: true
+                gap: 48
+                active: MediaPlayerState.isExpanded && win._morphOpen && morphBg.morphProgress >= 0.98
+                pauseDuration: 1500
+                msPerPx: 12
+                minDuration: 0
+                elideWhenInactive: true
+                width: morphBg._expandedScale > 0.01 ? (sharedTitleBox.width / morphBg._expandedScale) : 0
+                transform: Scale {
+                    origin.x: 0
+                    origin.y: sharedExpandedText.height / 2
+                    xScale: morphBg._expandedScale
+                    yScale: morphBg._expandedScale
                 }
             }
         }
