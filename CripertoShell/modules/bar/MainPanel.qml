@@ -1288,7 +1288,7 @@ Scope {
 
                                 visible: true
                                 z: (BarStyleConfig.editMode && mainBar._dragSourceZone === "center") ? 20 : 0
-                                clip: false
+                                clip: (_isIslands || _isDynIsland) && !BarStyleConfig.editMode
                                 opacity: BarStyleConfig.overviewMorphScreen === screenScope._screenName ? 0.0 : 1.0
                                 anchors.centerIn: parent
 

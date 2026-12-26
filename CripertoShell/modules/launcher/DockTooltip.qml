@@ -6,6 +6,7 @@ import CripertoShell 1.0
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 
 Scope {
     id: root
@@ -243,11 +244,19 @@ Scope {
                 return DockConfig.radius
             }
 
-            Rectangle {
+            TextMetrics {
+                id: labelMetrics
+                font.family: Theme.fontFamilyRounded
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Font.Medium
+                text: root.tooltipText
+            }
+
+            ClippingRectangle {
                 id: pill
                 readonly property real maxPillW: Math.max(120, Math.min(340, win._winW - 16))
-                readonly property real pillW: Math.min(maxPillW, Math.max(44, Math.ceil(label.implicitWidth) + 24))
-                readonly property real pillH: Math.max(26, Math.ceil(label.implicitHeight) + 12)
+                readonly property real pillW: Math.min(maxPillW, Math.max(44, Math.ceil(labelMetrics.advanceWidth) + 24))
+                readonly property real pillH: Math.max(26, Math.ceil(labelMetrics.height) + 12)
 
                 width: pillW
                 height: pillH
@@ -290,11 +299,11 @@ Scope {
                 }
                 Behavior on x {
                     enabled: root._allowSlideAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.5 }
+                    SpringAnimation { spring: 11.0; damping: 0.74; mass: 1.0; epsilon: 0.5 }
                 }
                 Behavior on y {
                     enabled: root._allowSlideAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.5 }
+                    SpringAnimation { spring: 11.0; damping: 0.74; mass: 1.0; epsilon: 0.5 }
                 }
                 Behavior on width {
                     enabled: root._allowSlideAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -325,7 +334,7 @@ Scope {
                 Text {
                     id: label
                     anchors.centerIn: parent
-                    width: Math.min(Math.ceil(implicitWidth), Math.max(0, pill.maxPillW - 24))
+                    width: Math.max(0, Math.min(Math.ceil(labelMetrics.advanceWidth), pill.width - 24))
                     text: root.tooltipText
                     color: Theme.text
                     elide: Text.ElideRight

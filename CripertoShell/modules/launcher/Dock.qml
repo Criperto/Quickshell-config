@@ -448,7 +448,9 @@ Scope {
             }
             readonly property bool _hasFullscreenWindow: {
                 var _t = HyprlandEvents.monitorsVersion + HyprlandEvents.workspacesVersion + screenScope._fsTick
-                if (_monitor && _monitor.activeWorkspace && _monitor.activeWorkspace.hasFullscreen) return true
+                if (_monitor && _monitor.activeWorkspace && _monitor.activeWorkspace.hasFullscreen !== undefined) {
+                    return !!_monitor.activeWorkspace.hasFullscreen
+                }
                 if (_activeWsId > 0) {
                     var map = root._clientsMap
                     var tls = screenScope._currentWsToplevels

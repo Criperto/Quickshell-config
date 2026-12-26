@@ -26,12 +26,17 @@ Item {
     property int _fsTick: 0
     Connections {
         target: HyprlandEvents
-        function onFullscreenChanged() { controller._fsTick++ }
+        function onFullscreenChanged() {
+            controller._fsTick++
+            updateTimer.restart()
+        }
     }
 
     readonly property bool hasFullscreenWindow: {
         var _t = HyprlandEvents.monitorsVersion + HyprlandEvents.workspacesVersion + controller._fsTick
-        if (monitor && monitor.activeWorkspace && monitor.activeWorkspace.hasFullscreen) return true
+        if (monitor && monitor.activeWorkspace && monitor.activeWorkspace.hasFullscreen !== undefined) {
+            return !!monitor.activeWorkspace.hasFullscreen
+        }
         var ws = controller.activeWsId
         if (ws > 0 && Hyprland.toplevels && Hyprland.toplevels.values) {
             var tls = Hyprland.toplevels.values

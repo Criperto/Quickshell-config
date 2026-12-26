@@ -128,7 +128,28 @@ Singleton {
         }
     }
 
+    property int _fsRefreshStep: 0
+    Timer {
+        id: fsRefreshTimer
+        interval: 45
+        repeat: false
+        onTriggered: {
+            if (Hyprland.refreshWorkspaces) Hyprland.refreshWorkspaces()
+            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
+            root.workspacesVersion++
+            if (root._fsRefreshStep < 1) {
+                root._fsRefreshStep = 1
+                interval = 220
+                restart()
+            } else {
+                root._fsRefreshStep = 0
+                interval = 45
+            }
+        }
+    }
+
     Component.onDestruction: {
+        fsRefreshTimer.stop()
         if (kbInitProc.running) kbInitProc.running = false
     }
 
@@ -277,7 +298,12 @@ Singleton {
 
         function onRawEvent(event) {
             var name = event.name
-            if (name === "fullscreen") root.fullscreenChanged()
+            if (name === "fullscreen") {
+                root.fullscreenChanged()
+                root._fsRefreshStep = 0
+                fsRefreshTimer.interval = 45
+                fsRefreshTimer.restart()
+            }
             else if (name === "workspace" || name === "workspacev2") {
                 root.workspacesVersion++
                 root.workspaceChanged()
