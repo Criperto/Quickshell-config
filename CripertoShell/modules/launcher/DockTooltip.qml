@@ -11,14 +11,16 @@ import Quickshell.Widgets
 Scope {
     id: root
 
+    property var dockScreenScope: null
     property int dockOffset: 0
     property color dockBorderColor: "transparent"
 
     property bool active: false
     property bool _shown: false
     property bool _lingerActive: false
-    property bool _allowSlideAnim: false
+    property bool _slideSpringActive: false
     property string activeItemKey: ""
+    property int activeItemIndex: -1
     property string tooltipText: ""
     property ShellScreen targetScreen: null
     property real anchorX: 0
@@ -26,32 +28,43 @@ Scope {
     property string dockPos: "bottom"
 
     property string _pendingKey: ""
+    property int _pendingIndex: -1
     property string _pendingText: ""
     property ShellScreen _pendingScreen: null
     property real _pendingX: 0
     property real _pendingY: 0
     property string _pendingPos: "bottom"
 
-    function requestShow(itemKey, text, screen, ax, ay, pos) {
+    function requestShow(itemKey, text, screen, itemIndex, ax, ay, pos) {
         if (!DockConfig.showTooltipsWithoutPreview || !text || !screen) return
         hideGraceTimer.stop()
         lingerTimer.stop()
 
-        if (root.active && root._shown && root.targetScreen === screen && root.dockPos === (pos || "bottom")) {
-            root._allowSlideAnim = true
-            root.activeItemKey = String(itemKey || "")
+        var nextKey = String(itemKey || "")
+        var nextIdx = (itemIndex !== undefined && itemIndex !== null) ? Number(itemIndex) : -1
+        var nextPos = pos || "bottom"
+
+        if (root.active && root._shown && root.targetScreen === screen && root.dockPos === nextPos) {
+            var changedItem = (root.activeItemKey !== nextKey || root.activeItemIndex !== nextIdx)
+            if (changedItem) {
+                root._slideSpringActive = true
+                slideSpringTimer.restart()
+            }
+            root.activeItemKey = nextKey
+            root.activeItemIndex = nextIdx
             root.tooltipText = String(text)
             root.anchorX = ax
             root.anchorY = ay
             return
         }
 
-        root._pendingKey = String(itemKey || "")
+        root._pendingKey = nextKey
+        root._pendingIndex = nextIdx
         root._pendingText = String(text)
         root._pendingScreen = screen
         root._pendingX = ax
         root._pendingY = ay
-        root._pendingPos = pos || "bottom"
+        root._pendingPos = nextPos
 
         if (DockConfig.tooltipShowDelay <= 0 || GamemodeService.gamemodeActive) {
             _commitShow()
@@ -63,8 +76,10 @@ Scope {
     function _commitShow() {
         if (!DockConfig.showTooltipsWithoutPreview || !root._pendingText || !root._pendingScreen) return
         var wasShown = root._shown
-        root._allowSlideAnim = false
+        root._slideSpringActive = false
+        slideSpringTimer.stop()
         root.activeItemKey = root._pendingKey
+        root.activeItemIndex = root._pendingIndex
         root.tooltipText = root._pendingText
         root.targetScreen = root._pendingScreen
         root.dockPos = root._pendingPos
@@ -76,13 +91,9 @@ Scope {
             Qt.callLater(function() {
                 if (!root.active) return
                 root._shown = true
-                Qt.callLater(function() {
-                    if (root.active && root._shown) root._allowSlideAnim = true
-                })
             })
         } else {
             root._shown = true
-            root._allowSlideAnim = true
         }
     }
 
@@ -99,12 +110,22 @@ Scope {
     function closeImmediate() {
         showDelayTimer.stop()
         hideGraceTimer.stop()
-        root._allowSlideAnim = false
+        slideSpringTimer.stop()
+        root._slideSpringActive = false
         root._shown = false
         root.active = false
         root.activeItemKey = ""
+        root.activeItemIndex = -1
         root._pendingKey = ""
+        root._pendingIndex = -1
         lingerTimer.restart()
+    }
+
+    Timer {
+        id: slideSpringTimer
+        interval: 180
+        repeat: false
+        onTriggered: root._slideSpringActive = false
     }
 
     Timer {
@@ -119,10 +140,12 @@ Scope {
         interval: 70
         repeat: false
         onTriggered: {
-            root._allowSlideAnim = false
+            slideSpringTimer.stop()
+            root._slideSpringActive = false
             root._shown = false
             root.active = false
             root.activeItemKey = ""
+            root.activeItemIndex = -1
             lingerTimer.restart()
         }
     }
@@ -139,6 +162,7 @@ Scope {
     }
 
     Component.onDestruction: {
+        slideSpringTimer.stop()
         showDelayTimer.stop()
         hideGraceTimer.stop()
         lingerTimer.stop()
@@ -183,11 +207,20 @@ Scope {
                 right: true
             }
 
-            readonly property int _edgeOffset: Math.max(0, root.dockOffset) + 4
-            WlrLayershell.margins.bottom: root.dockPos === "bottom" ? _edgeOffset : 0
-            WlrLayershell.margins.top:    root.dockPos === "top"    ? _edgeOffset : 0
-            WlrLayershell.margins.left:   root.dockPos === "left"   ? _edgeOffset : 0
-            WlrLayershell.margins.right:  root.dockPos === "right"  ? _edgeOffset : 0
+            WlrLayershell.margins.bottom: 0
+            WlrLayershell.margins.top:    0
+            WlrLayershell.margins.left:   0
+            WlrLayershell.margins.right:  0
+
+            readonly property var _liveAnchor: (root.dockScreenScope && root.activeItemIndex >= 0 && typeof root.dockScreenScope.tooltipAnchorForIndex === "function")
+                ? root.dockScreenScope.tooltipAnchorForIndex(root.activeItemIndex)
+                : ({ valid: false })
+            readonly property real _liveAxisPos: (_liveAnchor && _liveAnchor.valid)
+                ? _liveAnchor.axisPos
+                : ((root.dockPos === "bottom" || root.dockPos === "top") ? root.anchorX : root.anchorY)
+            readonly property real _livePerpOffset: (_liveAnchor && _liveAnchor.valid)
+                ? Math.max(0, Math.round(_liveAnchor.offset))
+                : (Math.max(0, root.dockOffset) + 4)
 
             readonly property real _winW: win.width > 0 ? win.width : (root.targetScreen ? root.targetScreen.width : 1920)
             readonly property real _winH: win.height > 0 ? win.height : (root.targetScreen ? root.targetScreen.height : 1080)
@@ -266,14 +299,14 @@ Scope {
                 border.color: win._resolvedBorderColor
 
                 x: {
-                    if (root.dockPos === "left") return 0
-                    if (root.dockPos === "right") return win._winW - width
-                    return Math.max(8, Math.min(win._winW - width - 8, Math.round(root.anchorX - width / 2)))
+                    if (root.dockPos === "left") return win._livePerpOffset
+                    if (root.dockPos === "right") return win._winW - win._livePerpOffset - width
+                    return Math.max(8, Math.min(win._winW - width - 8, Math.round(win._liveAxisPos - width / 2)))
                 }
                 y: {
-                    if (root.dockPos === "bottom") return win._winH - height
-                    if (root.dockPos === "top") return 0
-                    return Math.max(8, Math.min(win._winH - height - 8, Math.round(root.anchorY - height / 2)))
+                    if (root.dockPos === "bottom") return win._winH - win._livePerpOffset - height
+                    if (root.dockPos === "top") return win._livePerpOffset
+                    return Math.max(8, Math.min(win._winH - height - 8, Math.round(win._liveAxisPos - height / 2)))
                 }
 
                 opacity: root._shown ? 1.0 : 0.0
@@ -298,15 +331,15 @@ Scope {
                     NumberAnimation { duration: root._shown ? 95 : 65; easing.type: root._shown ? Easing.OutCubic : Easing.InCubic }
                 }
                 Behavior on x {
-                    enabled: root._allowSlideAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    enabled: root._slideSpringActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation { spring: 11.0; damping: 0.74; mass: 1.0; epsilon: 0.5 }
                 }
                 Behavior on y {
-                    enabled: root._allowSlideAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    enabled: root._slideSpringActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation { spring: 11.0; damping: 0.74; mass: 1.0; epsilon: 0.5 }
                 }
                 Behavior on width {
-                    enabled: root._allowSlideAnim && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    enabled: root._slideSpringActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation { spring: 11.0; damping: 0.74; mass: 1.0; epsilon: 0.5 }
                 }
                 Behavior on radius {

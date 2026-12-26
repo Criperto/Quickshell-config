@@ -432,8 +432,63 @@ Scope {
                 id: stackPopup
             }
 
+            function tooltipAnchorForIndex(idx) {
+                var items = screenScope.visibleItems || []
+                if (idx < 0 || idx >= items.length) return ({ valid: false })
+                var mag = screenScope._magData
+                var isHoriz = screenScope.isHorizontal
+                var scrW = (screenScope.modelData && screenScope.modelData.width > 0) ? screenScope.modelData.width : 1920
+                var scrH = (screenScope.modelData && screenScope.modelData.height > 0) ? screenScope.modelData.height : 1080
+                var extraLen = (DockConfig.macosAnimation && mag) ? Math.round(mag.totalExpansion) : 0
+                var maxAxis = isHoriz ? screenScope._maxHorizontalLen : screenScope._maxVerticalLen
+                var baseLen = screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen
+                var cardLen = Math.min(maxAxis, Math.max(screenScope._baseThick, baseLen + extraLen))
+
+                var restLen = 0
+                if (mag && mag.w0) {
+                    for (var w = 0; w < mag.w0.length; w++) {
+                        restLen += mag.w0[w] + screenScope._effectiveIconSpacing
+                    }
+                    if (restLen > 0) restLen -= screenScope._effectiveIconSpacing
+                }
+                var startOff = screenScope._isOverflowingFloor
+                    ? (screenScope._pad - screenScope._animatedScrollOffset)
+                    : Math.max(screenScope._pad, (cardLen - restLen) / 2)
+
+                var iconCenterInCard = (mag && mag.centers && idx < mag.centers.length)
+                    ? (startOff + mag.centers[idx])
+                    : (cardLen / 2)
+                var iconScale = (DockConfig.macosAnimation && mag && mag.scales && idx < mag.scales.length)
+                    ? mag.scales[idx]
+                    : 1.0
+
+                var cardOrigin
+                if (isHoriz) {
+                    if (screenScope._effAlignment === "start") cardOrigin = screenScope._effEdgeGap
+                    else if (screenScope._effAlignment === "end") cardOrigin = scrW - screenScope._effEdgeGap - cardLen
+                    else cardOrigin = (scrW - cardLen) / 2
+                } else {
+                    if (screenScope._effAlignment === "start") cardOrigin = screenScope._topBarClearance + screenScope._effEdgeGap
+                    else if (screenScope._effAlignment === "end") cardOrigin = scrH - screenScope._bottomBarClearance - screenScope._effEdgeGap - cardLen
+                    else cardOrigin = ((scrH - cardLen) / 2) + screenScope._verticalCenterOffset
+                }
+
+                var axisPos = cardOrigin + iconCenterInCard
+                var reach = screenScope._effEdgeGap + (
+                    DockConfig.macosAnimation
+                        ? (screenScope._baselineMargin + Math.round((screenScope._effectiveIconSize + 8) * iconScale) + 8)
+                        : (screenScope._baseThick + 8)
+                )
+                return {
+                    valid: true,
+                    axisPos: axisPos,
+                    offset: reach
+                }
+            }
+
             DockTooltip {
                 id: tooltipPopup
+                dockScreenScope: screenScope
                 dockOffset: screenScope._previewOffset
                 dockBorderColor: screenScope._dockBorderColor
             }

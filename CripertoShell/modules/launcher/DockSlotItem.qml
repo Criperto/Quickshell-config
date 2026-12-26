@@ -619,6 +619,7 @@ Item {
                             slotRoot._tooltipKey,
                             slotRoot._tooltipText,
                             slotRoot.dockScreenScope.modelData,
+                            slotRoot.index,
                             tipPos.x,
                             tipPos.y,
                             slotRoot.dockSurfaceRoot.myPosition
