@@ -1247,22 +1247,17 @@ Scope {
                                     }
                                 }
 
-                                Item {
+                                ClippingRectangle {
                                     id: previewBox
                                     width: tileClip.effW
                                     height: tileClip.effH
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     anchors.bottom: parent.bottom
+                                    readonly property real _innerRadius: Math.max(0, Math.min(Math.floor(Math.min(width, height) / 2), DockConfig.effectivePopupRadius - 6))
+                                    radius: _innerRadius
+                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.4)
 
                                     readonly property bool _validForCapture: width >= 4 && height >= 4
-
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 8
-                                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.4)
-                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                                        border.width: 1
-                                    }
 
                                     ScreencopyView {
                                         id: capture
@@ -1286,13 +1281,20 @@ Scope {
                                                 root._tryRevealPreview()
                                             }
                                         }
+                                    }
 
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: 8
-                                            color: "transparent"
-                                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                                            border.width: 1
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        z: 1
+                                        radius: previewBox.radius
+                                        color: tileHov.hovered
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                                            : "transparent"
+                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                        border.width: 1
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            ColorAnimation { duration: 120 }
                                         }
                                     }
                                 }
@@ -1376,19 +1378,6 @@ Scope {
                                             root.close()
                                         }
                                     }
-                                }
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    anchors.topMargin: previewRow.titleH
-                                    color: tileHov.hovered
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                        : "transparent"
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        ColorAnimation { duration: 120 }
-                                    }
-                                    z: 1
                                 }
                             }
                         }
