@@ -557,23 +557,24 @@ Scope {
             _prewarmSafetyTimer.stop()
             _awaitingReveal   = false
             _minDelayElapsed  = true
-            animateTransition = true
-            mode              = "preview"
             if (!sameItem) {
                 _prewarmLimit = 1
                 if (winLoader.item) winLoader.item.resetScroll()
             }
+            // Sincronizar item y ventanas ANTES de cambiar mode a "preview"
+            // para evitar que targetWidth_preview caiga a tileW+16 en el primer frame.
             currentItem   = item
             currentScreen = screen
             anchorX       = ax
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
-            if (sameItem) _syncWindows()
+            _syncWindows()
+            animateTransition = true
+            mode              = "preview"
         } else if (active && !sameItem) {
             // Cambió de ícono mientras aún estaba pre-calentando en invisible
             animateTransition = false
-            mode              = "preview"
             _shown            = false
             _isEntering       = false
             _awaitingReveal   = true
@@ -586,19 +587,20 @@ Scope {
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
+            _syncWindows()
+            mode          = "preview"
             _revealDelayTimer.restart()
             _prewarmSafetyTimer.restart()
         } else if (active && sameItem && _awaitingReveal) {
-            mode          = "preview"
             currentScreen = screen
             anchorX       = ax
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
             _syncWindows()
+            mode          = "preview"
             Qt.callLater(_tryRevealPreview)
         } else {
-            mode              = "preview"
             animateTransition = false
             _shown            = false
             _isEntering       = false
@@ -611,10 +613,11 @@ Scope {
             anchorY           = ay
             dockPos           = dpos
             dockOffset        = offset || 0
+            _syncWindows()
+            mode              = "preview"
             active            = true
             _revealDelayTimer.restart()
             _prewarmSafetyTimer.restart()
-            if (sameItem) _syncWindows()
         }
     }
 
@@ -636,16 +639,15 @@ Scope {
         closingAddresses = ({})
 
         if (active && _shown) {
-            animateTransition = true
-            mode          = "menu"
             currentItem   = item
             currentScreen = screen
             anchorX       = ax
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
-        } else {
+            animateTransition = true
             mode          = "menu"
+        } else {
             animateTransition = false
             currentItem   = item
             currentScreen = screen
@@ -653,6 +655,7 @@ Scope {
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
+            mode          = "menu"
             active        = true
             _shown        = false
             _isEntering   = true
@@ -859,13 +862,16 @@ Scope {
             readonly property var _tooltipLiveAnchor: (root.mode === "tooltip" && root.dockScreenScope && root.tooltipItemIndex >= 0 && typeof root.dockScreenScope.tooltipAnchorForIndex === "function")
                 ? root.dockScreenScope.tooltipAnchorForIndex(root.tooltipItemIndex)
                 : ({ valid: false })
-            readonly property real _effectiveAnchorX: (_tooltipLiveAnchor && _tooltipLiveAnchor.valid && isHorizontal)
+            readonly property bool _liveTrackTooltip: root.mode === "tooltip" && DockConfig.macosAnimation && !root._tooltipSlideActive
+            // Cuando macOS magnification está activo, el desplazamiento en vivo se aplica vía
+            // Translate (magTranslate) en lugar de apagar Behavior on x/y/width/height, así
+            // la transición tooltip -> preview/menu nunca hace snap en el primer frame.
+            readonly property real _effectiveAnchorX: (!previewRow._liveTrackTooltip && _tooltipLiveAnchor && _tooltipLiveAnchor.valid && isHorizontal)
                 ? _tooltipLiveAnchor.axisPos
                 : root.anchorX
-            readonly property real _effectiveAnchorY: (_tooltipLiveAnchor && _tooltipLiveAnchor.valid && !isHorizontal)
+            readonly property real _effectiveAnchorY: (!previewRow._liveTrackTooltip && _tooltipLiveAnchor && _tooltipLiveAnchor.valid && !isHorizontal)
                 ? _tooltipLiveAnchor.axisPos
                 : root.anchorY
-            readonly property bool _liveTrackTooltip: root.mode === "tooltip" && DockConfig.macosAnimation && !root._tooltipSlideActive
 
             // Posicionamiento
             readonly property real _dpr: (win.Screen && win.Screen.devicePixelRatio > 0) ? win.Screen.devicePixelRatio : 1.0
@@ -874,7 +880,7 @@ Scope {
 
             readonly property real extraSeparation: {
                 if (root.mode === "tooltip") {
-                    if (_tooltipLiveAnchor && _tooltipLiveAnchor.valid) {
+                    if (!previewRow._liveTrackTooltip && _tooltipLiveAnchor && _tooltipLiveAnchor.valid) {
                         return Math.max(0, Math.round(_tooltipLiveAnchor.offset) - root._effectiveBaseOffset)
                     }
                     return (root.isHoveringIcons ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset) : 2)
@@ -882,6 +888,66 @@ Scope {
                 return (root.isHoveringIcons && root.mode !== "menu")
                     ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset)
                     : 0
+            }
+
+            readonly property real targetMagTx: {
+                if (!previewRow._liveTrackTooltip || !_tooltipLiveAnchor || !_tooltipLiveAnchor.valid) return 0
+                if (isHorizontal) return _tooltipLiveAnchor.axisPos - root.anchorX
+                var baseSep = root.isHoveringIcons ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset) : 2
+                var liveSep = Math.max(0, Math.round(_tooltipLiveAnchor.offset) - root._effectiveBaseOffset)
+                return (root.dockPos === "left") ? (liveSep - baseSep) : -(liveSep - baseSep)
+            }
+            readonly property real targetMagTy: {
+                if (!previewRow._liveTrackTooltip || !_tooltipLiveAnchor || !_tooltipLiveAnchor.valid) return 0
+                if (!isHorizontal) return _tooltipLiveAnchor.axisPos - root.anchorY
+                var baseSep = root.isHoveringIcons ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset) : 2
+                var liveSep = Math.max(0, Math.round(_tooltipLiveAnchor.offset) - root._effectiveBaseOffset)
+                return (root.dockPos === "bottom") ? -(liveSep - baseSep) : (liveSep - baseSep)
+            }
+
+            property real magTx: 0
+            property real magTy: 0
+
+            NumberAnimation {
+                id: magTxAnim
+                target: previewRow
+                property: "magTx"
+                duration: 120
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                id: magTyAnim
+                target: previewRow
+                property: "magTy"
+                duration: 120
+                easing.type: Easing.OutCubic
+            }
+
+            onTargetMagTxChanged: {
+                if (previewRow._liveTrackTooltip) {
+                    magTxAnim.stop()
+                    magTx = targetMagTx
+                } else if (Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.active && root._shown) {
+                    magTxAnim.from = magTx
+                    magTxAnim.to = 0
+                    magTxAnim.restart()
+                } else {
+                    magTxAnim.stop()
+                    magTx = 0
+                }
+            }
+            onTargetMagTyChanged: {
+                if (previewRow._liveTrackTooltip) {
+                    magTyAnim.stop()
+                    magTy = targetMagTy
+                } else if (Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.active && root._shown) {
+                    magTyAnim.from = magTy
+                    magTyAnim.to = 0
+                    magTyAnim.restart()
+                } else {
+                    magTyAnim.stop()
+                    magTy = 0
+                }
             }
 
             readonly property real targetX: {
@@ -918,7 +984,7 @@ Scope {
             y: targetY
 
             Behavior on x {
-                enabled: !previewRow._liveTrackTooltip && Theme.animationsEnabled && !GamemodeService.gamemodeActive && (root.animateTransition || root._shown)
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (root.animateTransition || root._shown)
                 SpringAnimation {
                     spring: 10.00
                     damping: 0.65
@@ -927,7 +993,7 @@ Scope {
                 }
             }
             Behavior on y {
-                enabled: !previewRow._liveTrackTooltip && Theme.animationsEnabled && !GamemodeService.gamemodeActive && (root.animateTransition || root._shown)
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (root.animateTransition || root._shown)
                 SpringAnimation {
                     spring: 10.00
                     damping: 0.65
@@ -936,7 +1002,7 @@ Scope {
                 }
             }
             Behavior on width {
-                enabled: !previewRow._liveTrackTooltip && Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.animateTransition
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.animateTransition
                 SpringAnimation {
                     spring: 10.00
                     damping: 0.65
@@ -945,7 +1011,7 @@ Scope {
                 }
             }
             Behavior on height {
-                enabled: !previewRow._liveTrackTooltip && Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.animateTransition
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.animateTransition
                 SpringAnimation {
                     spring: 10.00
                     damping: 0.65
@@ -966,32 +1032,39 @@ Scope {
                 return Math.max(16, Math.min(height - 16, root.anchorY - y))
             }
 
-            transform: Scale {
-                id: expandScale
-                origin.x: previewRow._anchorRelX
-                origin.y: previewRow._anchorRelY
-                xScale: root._shown ? 1.0 : 0.15
-                yScale: root._shown ? 1.0 : 0.08
+            transform: [
+                Scale {
+                    id: expandScale
+                    origin.x: previewRow._anchorRelX
+                    origin.y: previewRow._anchorRelY
+                    xScale: root._shown ? 1.0 : 0.15
+                    yScale: root._shown ? 1.0 : 0.08
 
-                Behavior on xScale {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 0.005
+                    Behavior on xScale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        SpringAnimation {
+                            spring: 10.00
+                            damping: 0.65
+                            mass: 1.00
+                            epsilon: 0.005
+                        }
                     }
-                }
-                Behavior on yScale {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 0.005
+                    Behavior on yScale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        SpringAnimation {
+                            spring: 10.00
+                            damping: 0.65
+                            mass: 1.00
+                            epsilon: 0.005
+                        }
                     }
+                },
+                Translate {
+                    id: magTranslate
+                    x: previewRow.magTx
+                    y: previewRow.magTy
                 }
-            }
+            ]
 
             opacity: root._shown ? 1.0 : 0.0
             Behavior on opacity {
@@ -1065,7 +1138,7 @@ Scope {
                 visible: opacity > 0
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 65; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: root.mode === "tooltip" ? 65 : 35; easing.type: Easing.OutCubic }
                 }
             }
 
@@ -1142,6 +1215,12 @@ Scope {
                     id: gridContent
                     width: previewRow.isHorizontal ? (flowRow.width) : tilesFlickable.width
                     height: previewRow.isHorizontal ? tilesFlickable.height : (flowRow.height)
+                    x: (previewRow.isHorizontal && !previewRow.isOverflowing)
+                        ? Math.max(0, (tilesFlickable.width - width) / 2)
+                        : 0
+                    y: (!previewRow.isHorizontal && !previewRow.isOverflowing)
+                        ? Math.max(0, (tilesFlickable.height - height) / 2)
+                        : 0
 
                     Grid {
                         id: flowRow
