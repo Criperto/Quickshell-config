@@ -598,7 +598,18 @@
     "notif_badge_radius": "Bo góc huy hiệu",
     "notif_badge_radius_comment": "Bo tròn góc (-1 = hình tròn, hoặc 0 đến 16 px)",
     "launcher_btn_label": "Trình khởi chạy ứng dụng",
-    "search_empty": "Không tìm thấy ứng dụng phù hợp."
+    "search_empty": "Không tìm thấy ứng dụng phù hợp.",
+    "tooltip_style_source": "Kiểu chú thích",
+    "tooltip_style_source_comment": "Tự động kế thừa độ mờ, bo góc và viền hoặc dùng giá trị tùy chỉnh",
+    "tooltip_src_dock": "Dock",
+    "tooltip_src_bar": "Thanh",
+    "tooltip_src_theme": "Giao diện / Hyprland",
+    "tooltip_src_custom": "Tùy chỉnh",
+    "tooltip_show_delay": "Độ trễ chú thích",
+    "tooltip_bg_opacity": "Độ mờ chú thích",
+    "tooltip_radius": "Bo góc chú thích",
+    "tooltip_border_enabled": "Viền chú thích",
+    "tooltip_border_width": "Độ dày viền chú thích"
   },
   "icontheme": {
     "header_icons": "Biểu tượng",

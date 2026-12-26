@@ -598,7 +598,18 @@
     "notif_badge_radius": "Badge-Eckenradius",
     "notif_badge_radius_comment": "Eckenrundung (-1 = voller Kreis, oder 0 bis 16 px)",
     "launcher_btn_label": "App-Launcher",
-    "search_empty": "Keine passenden Anwendungen gefunden."
+    "search_empty": "Keine passenden Anwendungen gefunden.",
+    "tooltip_style_source": "Tooltip-Stil",
+    "tooltip_style_source_comment": "Erbt Transparenz, Radius und Rahmen automatisch oder nutzt eigene Werte",
+    "tooltip_src_dock": "Dock",
+    "tooltip_src_bar": "Leiste",
+    "tooltip_src_theme": "Design / Hyprland",
+    "tooltip_src_custom": "Benutzerdefiniert",
+    "tooltip_show_delay": "Tooltip-Verzögerung",
+    "tooltip_bg_opacity": "Tooltip-Deckkraft",
+    "tooltip_radius": "Tooltip-Radius",
+    "tooltip_border_enabled": "Tooltip-Rahmen",
+    "tooltip_border_width": "Tooltip-Rahmenbreite"
   },
   "icontheme": {
     "header_icons": "Symbole",

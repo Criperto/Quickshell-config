@@ -598,7 +598,18 @@
     "notif_badge_radius": "बैज कोने की त्रिज्या",
     "notif_badge_radius_comment": "कोनों की गोलाई (-1 = पूरा वृत्त, या 0 से 16 px)",
     "launcher_btn_label": "ऐप लॉन्चर",
-    "search_empty": "कोई मिलान वाला ऐप नहीं मिला।"
+    "search_empty": "कोई मिलान वाला ऐप नहीं मिला।",
+    "tooltip_style_source": "टूलटिप शैली",
+    "tooltip_style_source_comment": "पारदर्शिता, त्रिज्या और बॉर्डर अपने आप लेता है या कस्टम मान उपयोग करता है",
+    "tooltip_src_dock": "डॉक",
+    "tooltip_src_bar": "बार",
+    "tooltip_src_theme": "थीम / Hyprland",
+    "tooltip_src_custom": "कस्टम",
+    "tooltip_show_delay": "टूलटिप विलंब",
+    "tooltip_bg_opacity": "टूलटिप अपारदर्शिता",
+    "tooltip_radius": "टूलटिप त्रिज्या",
+    "tooltip_border_enabled": "टूलटिप बॉर्डर",
+    "tooltip_border_width": "टूलटिप बॉर्डर चौड़ाई"
   },
   "icontheme": {
     "header_icons": "आइकन",

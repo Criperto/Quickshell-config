@@ -598,7 +598,18 @@
     "notif_badge_radius": "Arrondi du badge",
     "notif_badge_radius_comment": "Arrondi des coins (-1 = cercle complet, ou 0 à 16 px)",
     "launcher_btn_label": "Lanceur d’applications",
-    "search_empty": "Aucune application trouvée."
+    "search_empty": "Aucune application trouvée.",
+    "tooltip_style_source": "Style de l'infobulle",
+    "tooltip_style_source_comment": "Hérite automatiquement de l'opacité, du rayon et de la bordure ou utilise des valeurs personnalisées",
+    "tooltip_src_dock": "Dock",
+    "tooltip_src_bar": "Barre",
+    "tooltip_src_theme": "Thème / Hyprland",
+    "tooltip_src_custom": "Personnalisé",
+    "tooltip_show_delay": "Délai de l'infobulle",
+    "tooltip_bg_opacity": "Opacité de l'infobulle",
+    "tooltip_radius": "Rayon de l'infobulle",
+    "tooltip_border_enabled": "Bordure de l'infobulle",
+    "tooltip_border_width": "Épaisseur de bordure"
   },
   "icontheme": {
     "header_icons": "Icônes",

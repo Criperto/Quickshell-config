@@ -432,6 +432,12 @@ Scope {
                 id: stackPopup
             }
 
+            DockTooltip {
+                id: dockTooltip
+                dockOffset: screenScope._previewOffset
+                dockBorderColor: screenScope._dockBorderColor
+            }
+
             // Workspace activo de este monitor
             readonly property var _monitor: HyprlandEvents.getMonitor(modelData)
             readonly property int _activeWsId: HyprlandEvents.getActiveWorkspaceId(modelData, -1)
@@ -467,6 +473,7 @@ Scope {
                     screenScope._isHoveringDock = false
                     if (previewMenu.active) previewMenu.active = false
                     if (stackPopup.active) stackPopup.active = false
+                    dockTooltip.closeImmediate()
                 }
             }
 
@@ -2213,6 +2220,7 @@ Scope {
                                             dockSurfaceRoot: surfaceRoot
                                             dockPreviewMenu: previewMenu
                                             dockStackPopup: stackPopup
+                                            dockTooltip: dockTooltip
                                             dockHitAreaObj: dockHitArea
                                             dockItemsAreaObj: itemsArea
                                             dockCursorPosProc: cursorPosProc

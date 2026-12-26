@@ -598,7 +598,18 @@
     "notif_badge_radius": "角标圆角",
     "notif_badge_radius_comment": "圆角半径（-1 = 圆形，或 0 至 16 像素）",
     "launcher_btn_label": "应用启动器",
-    "search_empty": "未找到匹配的应用。"
+    "search_empty": "未找到匹配的应用。",
+    "tooltip_style_source": "提示框样式",
+    "tooltip_style_source_comment": "自动继承透明度、圆角与边框，或使用自定义值",
+    "tooltip_src_dock": "程序坞",
+    "tooltip_src_bar": "状态栏",
+    "tooltip_src_theme": "主题 / Hyprland",
+    "tooltip_src_custom": "自定义",
+    "tooltip_show_delay": "提示框延迟",
+    "tooltip_bg_opacity": "提示框不透明度",
+    "tooltip_radius": "提示框圆角",
+    "tooltip_border_enabled": "提示框边框",
+    "tooltip_border_width": "提示框边框宽度"
   },
   "icontheme": {
     "header_icons": "图标主题",

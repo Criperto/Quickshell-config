@@ -598,7 +598,18 @@
     "notif_badge_radius": "Скругление значка",
     "notif_badge_radius_comment": "Скругление углов (-1 = круг, или от 0 до 16 пикс.)",
     "launcher_btn_label": "Меню приложений",
-    "search_empty": "Приложения не найдены."
+    "search_empty": "Приложения не найдены.",
+    "tooltip_style_source": "Стиль подсказки",
+    "tooltip_style_source_comment": "Автоматически наследует прозрачность, радиус и рамку или использует свои значения",
+    "tooltip_src_dock": "Док",
+    "tooltip_src_bar": "Панель",
+    "tooltip_src_theme": "Тема / Hyprland",
+    "tooltip_src_custom": "Свой",
+    "tooltip_show_delay": "Задержка подсказки",
+    "tooltip_bg_opacity": "Непрозрачность подсказки",
+    "tooltip_radius": "Радиус подсказки",
+    "tooltip_border_enabled": "Рамка подсказки",
+    "tooltip_border_width": "Толщина рамки подсказки"
   },
   "icontheme": {
     "header_icons": "Иконки",

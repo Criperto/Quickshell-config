@@ -598,7 +598,18 @@
     "notif_badge_radius": "Raio do badge",
     "notif_badge_radius_comment": "Arredondamento dos cantos (-1 = círculo completo, ou 0 a 16 px)",
     "launcher_btn_label": "Lançador de aplicativos",
-    "search_empty": "Nenhum aplicativo encontrado."
+    "search_empty": "Nenhum aplicativo encontrado.",
+    "tooltip_style_source": "Estilo da dica",
+    "tooltip_style_source_comment": "Herda transparência, raio e borda automaticamente ou usa valores personalizados",
+    "tooltip_src_dock": "Dock",
+    "tooltip_src_bar": "Barra",
+    "tooltip_src_theme": "Tema / Hyprland",
+    "tooltip_src_custom": "Personalizado",
+    "tooltip_show_delay": "Atraso da dica",
+    "tooltip_bg_opacity": "Opacidade da dica",
+    "tooltip_radius": "Raio da dica",
+    "tooltip_border_enabled": "Borda da dica",
+    "tooltip_border_width": "Espessura da borda da dica"
   },
   "icontheme": {
     "header_icons": "Ícones",

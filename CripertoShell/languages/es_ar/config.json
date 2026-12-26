@@ -598,7 +598,18 @@
     "notif_badge_radius": "Radio del badge",
     "notif_badge_radius_comment": "Redondeo de las esquinas (-1 = círculo completo, o 0 a 16 px)",
     "launcher_btn_label": "Lanzador de aplicaciones",
-    "search_empty": "No se encontraron aplicaciones."
+    "search_empty": "No se encontraron aplicaciones.",
+    "tooltip_style_source": "Estilo del tooltip",
+    "tooltip_style_source_comment": "Hereda transparencia, radio y borde automáticamente o usa valores propios",
+    "tooltip_src_dock": "Dock",
+    "tooltip_src_bar": "Barra",
+    "tooltip_src_theme": "Tema / Hyprland",
+    "tooltip_src_custom": "Personalizado",
+    "tooltip_show_delay": "Retardo del tooltip",
+    "tooltip_bg_opacity": "Opacidad del tooltip",
+    "tooltip_radius": "Radio del tooltip",
+    "tooltip_border_enabled": "Borde del tooltip",
+    "tooltip_border_width": "Grosor del borde del tooltip"
   },
   "icontheme": {
     "header_icons": "Íconos",

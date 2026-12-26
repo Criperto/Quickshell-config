@@ -266,6 +266,31 @@ Singleton {
         { key: "showTooltipsWithoutPreview", type: "bool", default: true,
           label: I18n.t("config.dock.tooltips_no_preview", "Mostrar nombre al pasar el cursor"),
           comment: I18n.t("config.dock.tooltips_no_preview_comment", "Muestra un tooltip con el nombre de la app si no hay vista previa activa") },
+        { key: "tooltipStyleSource", type: "enum",
+          values: ["dock", "bar", "theme", "custom"], default: "dock",
+          showIf: "showTooltipsWithoutPreview",
+          labels: [I18n.t("config.dock.tooltip_src_dock", "Dock"),
+                   I18n.t("config.dock.tooltip_src_bar", "Barra"),
+                   I18n.t("config.dock.tooltip_src_theme", "Tema / Hyprland"),
+                   I18n.t("config.dock.tooltip_src_custom", "Personalizado")],
+          label: I18n.t("config.dock.tooltip_style_source", "Estilo del tooltip"),
+          comment: I18n.t("config.dock.tooltip_style_source_comment", "Hereda transparencia, radio y borde automáticamente o usa valores propios") },
+        { key: "tooltipShowDelay", type: "int", min: 0, max: 800, default: 180, suffix: " ms",
+          showIf: "showTooltipsWithoutPreview",
+          label: I18n.t("config.dock.tooltip_show_delay", "Retardo del tooltip") },
+        { key: "tooltipBgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.78,
+          showIf: ["showTooltipsWithoutPreview", "tooltipStyleSource:custom"],
+          label: I18n.t("config.dock.tooltip_bg_opacity", "Opacidad del tooltip") },
+        { key: "tooltipRadius", type: "int", min: -1, max: 24, default: -1,
+          syncFrom: "Hyprland", suffix: " px",
+          showIf: ["showTooltipsWithoutPreview", "tooltipStyleSource:custom"],
+          label: I18n.t("config.dock.tooltip_radius", "Radio del tooltip") },
+        { key: "tooltipBorderEnabled", type: "bool", default: false,
+          showIf: ["showTooltipsWithoutPreview", "tooltipStyleSource:custom"],
+          label: I18n.t("config.dock.tooltip_border_enabled", "Borde del tooltip") },
+        { key: "tooltipBorderWidth", type: "int", min: 1, max: 4, default: 1, suffix: " px",
+          showIf: ["showTooltipsWithoutPreview", "tooltipStyleSource:custom", "tooltipBorderEnabled"],
+          label: I18n.t("config.dock.tooltip_border_width", "Grosor del borde del tooltip") },
         { key: "focusRestoreCursor", type: "bool", default: false,
           label: I18n.t("config.dock.focus_restore_cursor"),
           comment: I18n.t("config.dock.focus_restore_cursor_comment") },
@@ -347,6 +372,12 @@ Singleton {
     property string middleClickAction: "close_window"
     property string wheelAction: "cycle_windows"
     property bool showTooltipsWithoutPreview: true
+    property string tooltipStyleSource: "dock"
+    property int tooltipShowDelay: 180
+    property real tooltipBgOpacity: 0.78
+    property int tooltipRadius: -1
+    property bool tooltipBorderEnabled: false
+    property int tooltipBorderWidth: 1
     property bool allowDragOffUnpin: true
     property string monitorMode: "all"
     property var enabledMonitors: []

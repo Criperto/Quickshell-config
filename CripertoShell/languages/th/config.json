@@ -598,7 +598,18 @@
     "notif_badge_radius": "รัศมีมุมป้าย",
     "notif_badge_radius_comment": "ความโค้งมนของมุม (-1 = วงกลม, หรือ 0 ถึง 16 px)",
     "launcher_btn_label": "ตัวเรียกใช้แอป",
-    "search_empty": "ไม่พบแอปพลิเคชันที่ตรงกัน"
+    "search_empty": "ไม่พบแอปพลิเคชันที่ตรงกัน",
+    "tooltip_style_source": "รูปแบบทูลทิป",
+    "tooltip_style_source_comment": "สืบทอดความโปร่งใส รัศมี และเส้นขอบอัตโนมัติ หรือกำหนดค่าเอง",
+    "tooltip_src_dock": "ด็อก",
+    "tooltip_src_bar": "แถบ",
+    "tooltip_src_theme": "ธีม / Hyprland",
+    "tooltip_src_custom": "กำหนดเอง",
+    "tooltip_show_delay": "ความหน่วงทูลทิป",
+    "tooltip_bg_opacity": "ความทึบทูลทิป",
+    "tooltip_radius": "รัศมีทูลทิป",
+    "tooltip_border_enabled": "เส้นขอบทูลทิป",
+    "tooltip_border_width": "ความหนาเส้นขอบทูลทิป"
   },
   "icontheme": {
     "header_icons": "ไอคอน",
