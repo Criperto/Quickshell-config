@@ -224,9 +224,28 @@ Singleton {
           label: I18n.t("config.dock.anim_drag_hover"),
           comment: I18n.t("config.dock.anim_drag_hover_comment") },
 
-        // 6) Vistas Previas
+        // 6) Vistas Previas, Menú y Tooltip
         { header: I18n.t("config.dock.header_previews"),
-          key: "showWindowPreviews", type: "bool", default: true,
+          key: "popupRadius", type: "int", min: -1, max: 30, default: -1,
+          syncFrom: "Hyprland", suffix: " px",
+          label: I18n.t("config.dock.popup_radius", "Radio de popups"),
+          comment: I18n.t("config.dock.popup_radius_comment", "Redondeo compartido por vistas previas, menú y tooltip (-1 sincroniza con Hyprland)") },
+        { key: "popupUseDockOpacity", type: "bool", default: true,
+          label: I18n.t("config.dock.popup_use_dock_opacity", "Usar opacidad del dock"),
+          comment: I18n.t("config.dock.popup_use_dock_opacity_comment", "Mantiene la opacidad de previews, menú y tooltip sincronizada con el dock") },
+        { key: "popupBgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.72,
+          showIf: "!popupUseDockOpacity",
+          label: I18n.t("config.dock.popup_bg_opacity", "Opacidad de popups") },
+        { key: "popupBorderFollowDock", type: "bool", default: true,
+          label: I18n.t("config.dock.popup_border_follow_dock", "Seguir borde del dock"),
+          comment: I18n.t("config.dock.popup_border_follow_dock_comment", "Aplica el estado, grosor y color del borde del dock a previews, menú y tooltip") },
+        { key: "popupBorderEnabled", type: "bool", default: false,
+          showIf: "!popupBorderFollowDock",
+          label: I18n.t("config.dock.popup_border_enabled", "Borde en popups") },
+        { key: "popupBorderWidth", type: "int", min: 1, max: 6, default: 1, suffix: " px",
+          showIf: ["!popupBorderFollowDock", "popupBorderEnabled"],
+          label: I18n.t("config.dock.popup_border_width", "Grosor del borde de popups") },
+        { key: "showWindowPreviews", type: "bool", default: true,
           label: I18n.t("config.dock.show_window_previews"),
           comment: I18n.t("config.dock.show_window_previews_comment") },
         { key: "previewUseOverviewBlur", type: "bool", default: false,
@@ -235,6 +254,12 @@ Singleton {
         { key: "previewWidth", type: "int", min: 200, max: 600, default: 280,
           label: I18n.t("config.dock.preview_width"),
           comment: I18n.t("config.dock.preview_width_comment") },
+        { key: "showTooltipsWithoutPreview", type: "bool", default: true,
+          label: I18n.t("config.dock.tooltips_no_preview", "Mostrar nombre al pasar el cursor"),
+          comment: I18n.t("config.dock.tooltips_no_preview_comment", "Muestra un tooltip con el nombre de la app si no hay vista previa activa") },
+        { key: "tooltipShowDelay", type: "int", min: 0, max: 800, default: 180, suffix: " ms",
+          showIf: "showTooltipsWithoutPreview",
+          label: I18n.t("config.dock.tooltip_show_delay", "Retardo del tooltip") },
 
         // 7) Lanzador e Interacción
         { header: I18n.t("config.dock.header_launcher_interaction", "Lanzador e Interacción"),
@@ -263,34 +288,6 @@ Singleton {
                    I18n.t("config.dock.wheel_scroll", "Desplazar dock"),
                    I18n.t("config.dock.wheel_none", "Nada")],
           label: I18n.t("config.dock.wheel_action", "Acción de rueda sobre ícono") },
-        { key: "showTooltipsWithoutPreview", type: "bool", default: true,
-          label: I18n.t("config.dock.tooltips_no_preview", "Mostrar nombre al pasar el cursor"),
-          comment: I18n.t("config.dock.tooltips_no_preview_comment", "Muestra un tooltip con el nombre de la app si no hay vista previa activa") },
-        { key: "tooltipStyleSource", type: "enum",
-          values: ["dock", "bar", "theme", "custom"], default: "dock",
-          showIf: "showTooltipsWithoutPreview",
-          labels: [I18n.t("config.dock.tooltip_src_dock", "Dock"),
-                   I18n.t("config.dock.tooltip_src_bar", "Barra"),
-                   I18n.t("config.dock.tooltip_src_theme", "Tema / Hyprland"),
-                   I18n.t("config.dock.tooltip_src_custom", "Personalizado")],
-          label: I18n.t("config.dock.tooltip_style_source", "Estilo del tooltip"),
-          comment: I18n.t("config.dock.tooltip_style_source_comment", "Hereda transparencia, radio y borde automáticamente o usa valores propios") },
-        { key: "tooltipShowDelay", type: "int", min: 0, max: 800, default: 180, suffix: " ms",
-          showIf: "showTooltipsWithoutPreview",
-          label: I18n.t("config.dock.tooltip_show_delay", "Retardo del tooltip") },
-        { key: "tooltipBgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.78,
-          showIf: ["showTooltipsWithoutPreview", "tooltipStyleSource:custom"],
-          label: I18n.t("config.dock.tooltip_bg_opacity", "Opacidad del tooltip") },
-        { key: "tooltipRadius", type: "int", min: -1, max: 24, default: -1,
-          syncFrom: "Hyprland", suffix: " px",
-          showIf: ["showTooltipsWithoutPreview", "tooltipStyleSource:custom"],
-          label: I18n.t("config.dock.tooltip_radius", "Radio del tooltip") },
-        { key: "tooltipBorderEnabled", type: "bool", default: false,
-          showIf: ["showTooltipsWithoutPreview", "tooltipStyleSource:custom"],
-          label: I18n.t("config.dock.tooltip_border_enabled", "Borde del tooltip") },
-        { key: "tooltipBorderWidth", type: "int", min: 1, max: 4, default: 1, suffix: " px",
-          showIf: ["showTooltipsWithoutPreview", "tooltipStyleSource:custom", "tooltipBorderEnabled"],
-          label: I18n.t("config.dock.tooltip_border_width", "Grosor del borde del tooltip") },
         { key: "focusRestoreCursor", type: "bool", default: false,
           label: I18n.t("config.dock.focus_restore_cursor"),
           comment: I18n.t("config.dock.focus_restore_cursor_comment") },
@@ -372,12 +369,19 @@ Singleton {
     property string middleClickAction: "close_window"
     property string wheelAction: "cycle_windows"
     property bool showTooltipsWithoutPreview: true
-    property string tooltipStyleSource: "dock"
     property int tooltipShowDelay: 180
-    property real tooltipBgOpacity: 0.78
-    property int tooltipRadius: -1
-    property bool tooltipBorderEnabled: false
-    property int tooltipBorderWidth: 1
+    property int popupRadius: -1
+    readonly property int effectivePopupRadius: popupRadius === -1
+        ? Math.max(0, Math.min(30, HyprlandConfig.rounding))
+        : Math.max(0, Math.min(30, popupRadius))
+    property bool popupUseDockOpacity: true
+    property real popupBgOpacity: 0.72
+    readonly property real effectivePopupBgOpacity: GamemodeService.gamemodeActive
+        ? 1.0
+        : (popupUseDockOpacity ? bgOpacity : popupBgOpacity)
+    property bool popupBorderFollowDock: true
+    property bool popupBorderEnabled: false
+    property int popupBorderWidth: 1
     property bool allowDragOffUnpin: true
     property string monitorMode: "all"
     property var enabledMonitors: []

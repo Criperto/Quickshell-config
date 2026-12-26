@@ -419,9 +419,11 @@ Scope {
             function unreadCountForItem(item) { return root.unreadCountForItem(item) }
             function isItemUrgent(item) { return root.isItemUrgent(item) }
 
-            // Popup unificado de vistas previas y menú contextual. Uno por monitor.
+            // Popup unificado de vistas previas, menú contextual y tooltip. Uno por monitor.
             DockItemPreview {
                 id: previewMenu
+                dockScreenScope: screenScope
+                dockBorderColor: screenScope._dockBorderColor
                 clientsMap: root._clientsMap
                 isHoveringIcons: screenScope._isHoveringDock
                 baseOffset: screenScope._previewBaseOffset
@@ -486,13 +488,6 @@ Scope {
                 }
             }
 
-            DockTooltip {
-                id: tooltipPopup
-                dockScreenScope: screenScope
-                dockOffset: screenScope._previewOffset
-                dockBorderColor: screenScope._dockBorderColor
-            }
-
             // Workspace activo de este monitor
             readonly property var _monitor: HyprlandEvents.getMonitor(modelData)
             readonly property int _activeWsId: HyprlandEvents.getActiveWorkspaceId(modelData, -1)
@@ -528,9 +523,8 @@ Scope {
                     screenScope.isEdgeSensorHovered = false
                     screenScope.isDockHovered = false
                     screenScope._isHoveringDock = false
-                    if (previewMenu.active) previewMenu.active = false
+                    if (previewMenu.active) previewMenu.closeImmediate()
                     if (stackPopup.active) stackPopup.active = false
-                    tooltipPopup.closeImmediate()
                 }
             }
 
@@ -2277,7 +2271,6 @@ Scope {
                                             dockSurfaceRoot: surfaceRoot
                                             dockPreviewMenu: previewMenu
                                             dockStackPopup: stackPopup
-                                            dockTooltip: tooltipPopup
                                             dockHitAreaObj: dockHitArea
                                             dockItemsAreaObj: itemsArea
                                             dockCursorPosProc: cursorPosProc

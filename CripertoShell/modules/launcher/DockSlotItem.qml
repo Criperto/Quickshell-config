@@ -21,7 +21,6 @@ Item {
     property var dockCursorPosProc: null
     property var dockDropCommitTimer: null
     property var dockStackPopup: null
-    property var dockTooltip: null
 
     readonly property var item: modelData
     readonly property bool isSeparator: !!(modelData && modelData.isSeparator)
@@ -299,7 +298,7 @@ Item {
 
     Component.onDestruction: {
         if (overlayMode || !dockScreenScope) return
-        if (slotRoot.dockTooltip) slotRoot.dockTooltip.scheduleHide(slotRoot._tooltipKey)
+        if (slotRoot.dockPreviewMenu) slotRoot.dockPreviewMenu.scheduleTooltipHide(slotRoot._tooltipKey)
         if (dockScreenScope.pressedIndex === slotRoot.index) {
             dockScreenScope.pressedIndex = -1
         }
@@ -340,7 +339,6 @@ Item {
         function _beginDrag(startX, startY) {
             if (!slotRoot._canDrag || !slotRoot.dockScreenScope || slotRoot.dockScreenScope.dragActive) return
             if (slotRoot.dockPreviewMenu) slotRoot.dockPreviewMenu.close()
-            if (slotRoot.dockTooltip) slotRoot.dockTooltip.closeImmediate()
             slotRoot.dockScreenScope._dragMode = true
             slotRoot.dockScreenScope.dragSnapping = false
             slotRoot.dockScreenScope.dragSourceIdx = slotRoot.index
@@ -453,7 +451,7 @@ Item {
 
         onClicked: (mouse) => {
             if (!slotRoot.dockScreenScope || slotRoot.dockScreenScope.dragActive || slotRoot.isSeparator) return
-            if (slotRoot.dockTooltip) slotRoot.dockTooltip.closeImmediate()
+            if (slotRoot.dockPreviewMenu && mouse.button !== Qt.RightButton) slotRoot.dockPreviewMenu.closeTooltipImmediate()
             if (mouse.button === Qt.LeftButton) {
                 if (slotRoot.dockPreviewMenu && slotRoot.dockPreviewMenu.isMenuMode) slotRoot.dockPreviewMenu.close()
                 if (slotRoot.item && slotRoot.item.isLauncher) {
@@ -595,40 +593,37 @@ Item {
 
             if (hovered) {
                 if (DockConfig.showWindowPreviews && slotRoot.hasInstance && !(slotRoot.modelData && slotRoot.modelData.closing)) {
-                    if (slotRoot.dockTooltip) slotRoot.dockTooltip.closeImmediate()
                     slotRoot.dockPreviewMenu.cancelClose()
                     previewOpenTimer.stop()
                     var pos = slotRoot.mapToItem(null, slotRoot.width / 2, slotRoot.height / 2)
                     slotRoot.dockPreviewMenu.openFor(slotRoot.item, slotRoot.dockScreenScope.modelData,
                                                  pos.x, pos.y, slotRoot.dockSurfaceRoot.myPosition,
                                                  slotRoot.dockScreenScope._previewOffset)
-                } else {
-                    if (slotRoot.dockPreviewMenu.active) {
-                        slotRoot.dockPreviewMenu.cancelClose()
-                        previewOpenTimer.stop()
-                        slotRoot.dockPreviewMenu.scheduleClose()
-                    }
-                    if (!slotRoot.isSeparator
-                        && DockConfig.showTooltipsWithoutPreview
-                        && (!DockConfig.showWindowPreviews || !slotRoot.hasInstance)
-                        && !slotRoot.dockScreenScope.dragActive
-                        && slotRoot._tooltipText !== ""
-                        && slotRoot.dockTooltip) {
-                        var tipPos = slotRoot.mapToItem(null, slotRoot.width / 2, slotRoot.height / 2)
-                        slotRoot.dockTooltip.requestShow(
-                            slotRoot._tooltipKey,
-                            slotRoot._tooltipText,
-                            slotRoot.dockScreenScope.modelData,
-                            slotRoot.index,
-                            tipPos.x,
-                            tipPos.y,
-                            slotRoot.dockSurfaceRoot.myPosition
-                        )
-                    }
+                } else if (!slotRoot.isSeparator
+                    && DockConfig.showTooltipsWithoutPreview
+                    && (!DockConfig.showWindowPreviews || !slotRoot.hasInstance)
+                    && !slotRoot.dockScreenScope.dragActive
+                    && slotRoot._tooltipText !== "") {
+                    var tipPos = slotRoot.mapToItem(null, slotRoot.width / 2, slotRoot.height / 2)
+                    slotRoot.dockPreviewMenu.openTooltipFor(
+                        slotRoot.item,
+                        slotRoot._tooltipKey,
+                        slotRoot._tooltipText,
+                        slotRoot.dockScreenScope.modelData,
+                        slotRoot.index,
+                        tipPos.x,
+                        tipPos.y,
+                        slotRoot.dockSurfaceRoot.myPosition,
+                        slotRoot.dockScreenScope._previewBaseOffset
+                    )
+                } else if (slotRoot.dockPreviewMenu.active) {
+                    slotRoot.dockPreviewMenu.cancelClose()
+                    previewOpenTimer.stop()
+                    slotRoot.dockPreviewMenu.scheduleClose()
                 }
             } else {
                 previewOpenTimer.stop()
-                if (slotRoot.dockTooltip) slotRoot.dockTooltip.scheduleHide(slotRoot._tooltipKey)
+                slotRoot.dockPreviewMenu.scheduleTooltipHide(slotRoot._tooltipKey)
             }
         }
     }
