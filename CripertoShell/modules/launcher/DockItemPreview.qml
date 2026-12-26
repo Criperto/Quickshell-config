@@ -35,7 +35,6 @@ Scope {
     property string tooltipText: ""
     property string tooltipItemKey: ""
     property int tooltipItemIndex: -1
-    property bool _tooltipSlideActive: false
 
     property var _pendingTooltip: null
 
@@ -414,17 +413,9 @@ Scope {
         onTriggered: root._commitTooltipShow()
     }
 
-    Timer {
-        id: _tooltipSlideTimer
-        interval: 180
-        repeat: false
-        onTriggered: root._tooltipSlideActive = false
-    }
-
     Component.onDestruction: {
         _lingerUnloadTimer.stop()
         _tooltipDelayTimer.stop()
-        _tooltipSlideTimer.stop()
         safetyTimer.stop()
         quickCloseTimer.stop()
         closeDebounce.stop()
@@ -440,17 +431,7 @@ Scope {
         root._pendingTooltip = null
 
         var wasVisible = root.active && root._shown
-        var changedItem = (root.mode !== "tooltip" || root.tooltipItemKey !== p.itemKey || root.tooltipItemIndex !== p.itemIndex)
-        if (wasVisible && changedItem) {
-            root._tooltipSlideActive = true
-            _tooltipSlideTimer.restart()
-        } else {
-            root._tooltipSlideActive = false
-            _tooltipSlideTimer.stop()
-        }
 
-        root.animateTransition = wasVisible
-        root.mode = "tooltip"
         root.currentItem = p.item
         root.tooltipItemKey = p.itemKey
         root.tooltipItemIndex = p.itemIndex
@@ -460,6 +441,8 @@ Scope {
         root.anchorY = p.ay
         root.dockPos = p.dpos
         root.dockOffset = p.offset || 0
+        root.animateTransition = wasVisible
+        root.mode = "tooltip"
         root.closingAddresses = ({})
         windowsModel.clear()
         root._tlByAddr = ({})
@@ -539,9 +522,7 @@ Scope {
         if (isMenuMode) return
 
         _tooltipDelayTimer.stop()
-        _tooltipSlideTimer.stop()
         root._pendingTooltip = null
-        root._tooltipSlideActive = false
         root.tooltipItemKey = ""
         root.tooltipItemIndex = -1
 
@@ -623,9 +604,7 @@ Scope {
 
     function openMenuFor(item, screen, ax, ay, dpos, offset) {
         _tooltipDelayTimer.stop()
-        _tooltipSlideTimer.stop()
         root._pendingTooltip = null
-        root._tooltipSlideActive = false
         root.tooltipItemKey = ""
         root.tooltipItemIndex = -1
         closeDebounce.stop()
@@ -668,9 +647,7 @@ Scope {
 
     function closeImmediate() {
         _tooltipDelayTimer.stop()
-        _tooltipSlideTimer.stop()
         root._pendingTooltip = null
-        root._tooltipSlideActive = false
         root.tooltipItemKey = ""
         root.tooltipItemIndex = -1
         quickCloseTimer.stop()
@@ -695,9 +672,7 @@ Scope {
 
     function close() {
         _tooltipDelayTimer.stop()
-        _tooltipSlideTimer.stop()
         root._pendingTooltip = null
-        root._tooltipSlideActive = false
         quickCloseTimer.stop()
         closeDebounce.stop()
         _revealDelayTimer.stop()
@@ -862,14 +837,17 @@ Scope {
             readonly property var _tooltipLiveAnchor: (root.mode === "tooltip" && root.dockScreenScope && root.tooltipItemIndex >= 0 && typeof root.dockScreenScope.tooltipAnchorForIndex === "function")
                 ? root.dockScreenScope.tooltipAnchorForIndex(root.tooltipItemIndex)
                 : ({ valid: false })
-            readonly property bool _liveTrackTooltip: root.mode === "tooltip" && DockConfig.macosAnimation && !root._tooltipSlideActive
-            // Cuando macOS magnification está activo, el desplazamiento en vivo se aplica vía
-            // Translate (magTranslate) en lugar de apagar Behavior on x/y/width/height, así
-            // la transición tooltip -> preview/menu nunca hace snap en el primer frame.
-            readonly property real _effectiveAnchorX: (!previewRow._liveTrackTooltip && _tooltipLiveAnchor && _tooltipLiveAnchor.valid && isHorizontal)
+            readonly property bool _useLiveMagTranslate: root.mode === "tooltip" && DockConfig.macosAnimation
+            readonly property real _tooltipBaseSep: root.isHoveringIcons
+                ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset)
+                : 2
+            // En modo tooltip+macOS, x/y/extraSeparation permanecen anclados a la base del icono
+            // y el desplazamiento de magnificación se aplica siempre vía Translate * magTrackBlend:
+            // cero saltos al terminar la transición, cero doble-offset y seguimiento 1:1 en vivo.
+            readonly property real _effectiveAnchorX: (!DockConfig.macosAnimation && _tooltipLiveAnchor && _tooltipLiveAnchor.valid && isHorizontal)
                 ? _tooltipLiveAnchor.axisPos
                 : root.anchorX
-            readonly property real _effectiveAnchorY: (!previewRow._liveTrackTooltip && _tooltipLiveAnchor && _tooltipLiveAnchor.valid && !isHorizontal)
+            readonly property real _effectiveAnchorY: (!DockConfig.macosAnimation && _tooltipLiveAnchor && _tooltipLiveAnchor.valid && !isHorizontal)
                 ? _tooltipLiveAnchor.axisPos
                 : root.anchorY
 
@@ -880,10 +858,10 @@ Scope {
 
             readonly property real extraSeparation: {
                 if (root.mode === "tooltip") {
-                    if (!previewRow._liveTrackTooltip && _tooltipLiveAnchor && _tooltipLiveAnchor.valid) {
+                    if (!DockConfig.macosAnimation && _tooltipLiveAnchor && _tooltipLiveAnchor.valid) {
                         return Math.max(0, Math.round(_tooltipLiveAnchor.offset) - root._effectiveBaseOffset)
                     }
-                    return (root.isHoveringIcons ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset) : 2)
+                    return _tooltipBaseSep
                 }
                 return (root.isHoveringIcons && root.mode !== "menu")
                     ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset)
@@ -891,62 +869,49 @@ Scope {
             }
 
             readonly property real targetMagTx: {
-                if (!previewRow._liveTrackTooltip || !_tooltipLiveAnchor || !_tooltipLiveAnchor.valid) return 0
+                if (!previewRow._useLiveMagTranslate || !_tooltipLiveAnchor || !_tooltipLiveAnchor.valid) return 0
                 if (isHorizontal) return _tooltipLiveAnchor.axisPos - root.anchorX
-                var baseSep = root.isHoveringIcons ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset) : 2
                 var liveSep = Math.max(0, Math.round(_tooltipLiveAnchor.offset) - root._effectiveBaseOffset)
-                return (root.dockPos === "left") ? (liveSep - baseSep) : -(liveSep - baseSep)
+                return (root.dockPos === "left") ? (liveSep - _tooltipBaseSep) : -(liveSep - _tooltipBaseSep)
             }
             readonly property real targetMagTy: {
-                if (!previewRow._liveTrackTooltip || !_tooltipLiveAnchor || !_tooltipLiveAnchor.valid) return 0
+                if (!previewRow._useLiveMagTranslate || !_tooltipLiveAnchor || !_tooltipLiveAnchor.valid) return 0
                 if (!isHorizontal) return _tooltipLiveAnchor.axisPos - root.anchorY
-                var baseSep = root.isHoveringIcons ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset) : 2
                 var liveSep = Math.max(0, Math.round(_tooltipLiveAnchor.offset) - root._effectiveBaseOffset)
-                return (root.dockPos === "bottom") ? -(liveSep - baseSep) : (liveSep - baseSep)
+                return (root.dockPos === "bottom") ? -(liveSep - _tooltipBaseSep) : (liveSep - _tooltipBaseSep)
             }
 
-            property real magTx: 0
-            property real magTy: 0
+            property real _lastMagTx: 0
+            property real _lastMagTy: 0
+            property real magTrackBlend: _useLiveMagTranslate ? 1.0 : 0.0
 
-            NumberAnimation {
-                id: magTxAnim
-                target: previewRow
-                property: "magTx"
-                duration: 120
-                easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                id: magTyAnim
-                target: previewRow
-                property: "magTy"
-                duration: 120
-                easing.type: Easing.OutCubic
+            Behavior on magTrackBlend {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.active && root._shown
+                NumberAnimation {
+                    duration: previewRow._useLiveMagTranslate ? 150 : 120
+                    easing.type: Easing.OutCubic
+                }
             }
 
             onTargetMagTxChanged: {
-                if (previewRow._liveTrackTooltip) {
-                    magTxAnim.stop()
-                    magTx = targetMagTx
-                } else if (Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.active && root._shown) {
-                    magTxAnim.from = magTx
-                    magTxAnim.to = 0
-                    magTxAnim.restart()
-                } else {
-                    magTxAnim.stop()
-                    magTx = 0
-                }
+                if (_useLiveMagTranslate) _lastMagTx = targetMagTx
             }
             onTargetMagTyChanged: {
-                if (previewRow._liveTrackTooltip) {
-                    magTyAnim.stop()
-                    magTy = targetMagTy
-                } else if (Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.active && root._shown) {
-                    magTyAnim.from = magTy
-                    magTyAnim.to = 0
-                    magTyAnim.restart()
-                } else {
-                    magTyAnim.stop()
-                    magTy = 0
+                if (_useLiveMagTranslate) _lastMagTy = targetMagTy
+            }
+            on_UseLiveMagTranslateChanged: {
+                if (_useLiveMagTranslate) {
+                    _lastMagTx = targetMagTx
+                    _lastMagTy = targetMagTy
+                }
+            }
+            Connections {
+                target: root
+                function onActiveChanged() {
+                    if (!root.active) {
+                        previewRow._lastMagTx = 0
+                        previewRow._lastMagTy = 0
+                    }
                 }
             }
 
@@ -1061,8 +1026,8 @@ Scope {
                 },
                 Translate {
                     id: magTranslate
-                    x: previewRow.magTx
-                    y: previewRow.magTy
+                    x: previewRow._lastMagTx * previewRow.magTrackBlend
+                    y: previewRow._lastMagTy * previewRow.magTrackBlend
                 }
             ]
 
