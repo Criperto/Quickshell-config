@@ -433,7 +433,7 @@ Scope {
             }
 
             DockTooltip {
-                id: dockTooltip
+                id: tooltipPopup
                 dockOffset: screenScope._previewOffset
                 dockBorderColor: screenScope._dockBorderColor
             }
@@ -473,7 +473,7 @@ Scope {
                     screenScope._isHoveringDock = false
                     if (previewMenu.active) previewMenu.active = false
                     if (stackPopup.active) stackPopup.active = false
-                    dockTooltip.closeImmediate()
+                    tooltipPopup.closeImmediate()
                 }
             }
 
@@ -2220,7 +2220,7 @@ Scope {
                                             dockSurfaceRoot: surfaceRoot
                                             dockPreviewMenu: previewMenu
                                             dockStackPopup: stackPopup
-                                            dockTooltip: dockTooltip
+                                            dockTooltip: tooltipPopup
                                             dockHitAreaObj: dockHitArea
                                             dockItemsAreaObj: itemsArea
                                             dockCursorPosProc: cursorPosProc
