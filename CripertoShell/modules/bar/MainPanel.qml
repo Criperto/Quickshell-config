@@ -566,8 +566,6 @@ Scope {
                         if (centerZoneBox._autoDynamicIsland) {
                             var darkSurface = Theme.elevatedSurface(Theme.surface, 0.04, -0.10, 1.0)
                             bgCol = Theme.tint(darkSurface, Math.max(0.78, BarStyleConfig.effectiveIslandOpacity))
-                            bWidth = BarStyleConfig.borderEnabled ? BarStyleConfig.borderWidth : 1
-                            bCol = BarStyleConfig.borderEnabled ? mainBar._borderColor1 : Theme.tint(Theme.text, 0.14)
                         }
                         BarStyleConfig.setCenterIslandGeo(screenScope._screenName, {
                             valid: true,

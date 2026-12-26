@@ -647,8 +647,15 @@ Scope {
             ? Theme.elevatedSurface(Theme.surface, 0.04, -0.10, currentBgOpacity)
             : Theme.elevatedSurface(Theme.surface, 0.14, win.hasCover ? -0.10 : 0.06, currentBgOpacity)
 
-        border.width: win.isDynIslandMorph ? (BarStyleConfig.borderEnabled ? BarStyleConfig.borderWidth : 1) : 0
-        border.color: win.isDynIslandMorph ? Theme.tint(Theme.text, 0.16) : "transparent"
+        border.width: (win.isDynIslandMorph && BarStyleConfig.borderEnabled) ? BarStyleConfig.borderWidth : 0
+        border.color: {
+            if (!win.isDynIslandMorph || !BarStyleConfig.borderEnabled) return "transparent"
+            var scrName = (win.screen && win.screen.name) ? win.screen.name : ""
+            var geo = scrName ? BarStyleConfig.centerIslandGeoForScreen(scrName) : null
+            return (geo && geo.valid && geo.borderColor !== undefined)
+                ? geo.borderColor
+                : Theme.tint(Theme.text, 0.16)
+        }
 
         Behavior on color {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive

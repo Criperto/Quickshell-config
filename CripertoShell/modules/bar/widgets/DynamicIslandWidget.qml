@@ -148,19 +148,20 @@ Item {
                 : Theme.tint(Theme.surface, 0.92)
         }
 
-        readonly property color _baseBorderColor: (root.isBarIslandHost && BarStyleConfig.borderEnabled && mainBarRef && mainBarRef._borderColor1 !== undefined)
-            ? mainBarRef._borderColor1
-            : Theme.tint(Theme.text, 0.14)
+        readonly property bool _borderActive: BarStyleConfig.borderEnabled
+            && root.activeMode !== "recording"
+            && root.activeMode !== "privacy"
+        readonly property color _baseBorderColor: !_borderActive
+            ? "transparent"
+            : ((mainBarRef && mainBarRef._borderColor1 !== undefined)
+                ? mainBarRef._borderColor1
+                : Theme.tint(Theme.text, 0.14))
 
-        border.width: (root.activeMode === "recording" || root.activeMode === "privacy")
-            ? 0
-            : (root.isBarIslandHost
-                ? (BarStyleConfig.borderEnabled ? BarStyleConfig.borderWidth : 1)
-                : 1)
-        border.color: (root.activeMode === "recording" || root.activeMode === "privacy")
+        border.width: _borderActive ? BarStyleConfig.borderWidth : 0
+        border.color: !_borderActive
             ? "transparent"
             : ((root.activeMode === "media" && mediaHover.hovered)
-                ? (BarStyleConfig.borderEnabled ? Qt.tint(_baseBorderColor, Qt.rgba(1, 1, 1, 0.16)) : Theme.tint(Theme.text, 0.26))
+                ? Qt.tint(_baseBorderColor, Qt.rgba(1, 1, 1, 0.16))
                 : _baseBorderColor)
 
         Behavior on border.color {
