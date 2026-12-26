@@ -239,8 +239,13 @@ Scope {
     }
 
     onWindowsChanged: {
-        if (active && mode === "preview" && windows.length === 0)
-            Qt.callLater(close)
+        if (active && mode === "preview" && windows.length === 0) {
+            Qt.callLater(() => {
+                if (root.active && root.mode === "preview" && root.windows.length === 0) {
+                    root.close()
+                }
+            })
+        }
     }
 
     // Datos para modo menú contextual
@@ -432,7 +437,6 @@ Scope {
 
         var wasVisible = root.active && root._shown
 
-        root.currentItem = p.item
         root.tooltipItemKey = p.itemKey
         root.tooltipItemIndex = p.itemIndex
         root.tooltipText = p.text
@@ -442,7 +446,10 @@ Scope {
         root.dockPos = p.dpos
         root.dockOffset = p.offset || 0
         root.animateTransition = wasVisible
+        // Cambiar mode a "tooltip" ANTES de currentItem para que _syncWindows()
+        // (que deja windows = [] en apps cerradas) no dispare close() en preview.
         root.mode = "tooltip"
+        root.currentItem = p.item
         root.closingAddresses = ({})
         windowsModel.clear()
         root._tlByAddr = ({})
