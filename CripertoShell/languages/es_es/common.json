@@ -27,7 +27,8 @@
     "delete": "Borrar",
     "undo": "Deshacer",
     "redo": "Rehacer",
-    "edit": "Editar"
+    "edit": "Editar",
+    "remove": "Quitar"
   },
   "auth": {
     "password": "Contraseña",
@@ -188,5 +189,7 @@
   "status": {
     "copied": "Copiado al portapapeles.",
     "loading": "Cargando…"
-  }
+  },
+  "global": "Global",
+  "open": "Abrir"
 }

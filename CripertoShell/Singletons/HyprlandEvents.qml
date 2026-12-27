@@ -44,12 +44,14 @@ Singleton {
     signal windowStructureChanged()
     signal activeWindowChanged()
     signal windowOpened(string address, string workspace, string windowClass, string title)
+    signal windowUrgent(string address)
     signal activelayout(string keyboard, string layout)
 
     // Contadores reactivos para bindings de QML
     property int monitorsVersion: 0
     property int workspacesVersion: 0
     property string activeWindowAddress: ""
+    property string currentKbLayout: ""
 
     // Persistencia ultra-rápida de estado en tmpfs (0ms startup sync)
     readonly property string _cachePath: (Quickshell.env("XDG_RUNTIME_DIR") || ("/tmp/qs-runtime-" + (Quickshell.env("USER") || "user"))) + "/qs-hyprland-workspaces.json"
@@ -120,6 +122,59 @@ Singleton {
     Component.onCompleted: {
         if (((Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values.length : 0) > 0) {
             saveState()
+        }
+        if (root.currentKbLayout === "") {
+            kbInitProc.running = true
+        }
+    }
+
+    property int _fsRefreshStep: 0
+    Timer {
+        id: fsRefreshTimer
+        interval: 45
+        repeat: false
+        onTriggered: {
+            if (Hyprland.refreshWorkspaces) Hyprland.refreshWorkspaces()
+            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
+            root.workspacesVersion++
+            if (root._fsRefreshStep < 1) {
+                root._fsRefreshStep = 1
+                interval = 220
+                restart()
+            } else {
+                root._fsRefreshStep = 0
+                interval = 45
+            }
+        }
+    }
+
+    Component.onDestruction: {
+        fsRefreshTimer.stop()
+        if (kbInitProc.running) kbInitProc.running = false
+    }
+
+    Process {
+        id: kbInitProc
+        running: false
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var txt = (text || "").trim()
+                if (!txt || !txt.startsWith("{")) return
+                try {
+                    var obj = JSON.parse(txt)
+                    var kbs = obj.keyboards || []
+                    for (var i = 0; i < kbs.length; i++) {
+                        if (kbs[i] && kbs[i].main && kbs[i].active_keymap) {
+                            root.currentKbLayout = kbs[i].active_keymap
+                            return
+                        }
+                    }
+                    if (kbs.length > 0 && kbs[0].active_keymap) {
+                        root.currentKbLayout = kbs[0].active_keymap
+                    }
+                } catch (e) {}
+            }
         }
     }
 
@@ -243,7 +298,12 @@ Singleton {
 
         function onRawEvent(event) {
             var name = event.name
-            if (name === "fullscreen") root.fullscreenChanged()
+            if (name === "fullscreen") {
+                root.fullscreenChanged()
+                root._fsRefreshStep = 0
+                fsRefreshTimer.interval = 45
+                fsRefreshTimer.restart()
+            }
             else if (name === "workspace" || name === "workspacev2") {
                 root.workspacesVersion++
                 root.workspaceChanged()
@@ -310,6 +370,13 @@ Singleton {
                 root.windowStructureChanged()
                 root.windowChanged()
             }
+            else if (name === "urgent") {
+                var urgAddr = (event.data || "").trim()
+                if (urgAddr !== "") {
+                    if (!urgAddr.startsWith("0x")) urgAddr = "0x" + urgAddr
+                    root.windowUrgent(urgAddr)
+                }
+            }
             else if (name === "activelayout") {
                 // data: "keyboard_name,layout_name" (coma como separador)
                 var data = event.data || ""
@@ -317,6 +384,7 @@ Singleton {
                 if (comma > 0) {
                     var kb = data.substring(0, comma)
                     var layout = data.substring(comma + 1)
+                    root.currentKbLayout = layout
                     root.activelayout(kb, layout)
                 }
             }

@@ -27,7 +27,8 @@
     "delete": "삭제",
     "undo": "실행 취소",
     "redo": "다시 실행",
-    "edit": "편집"
+    "edit": "편집",
+    "remove": "제거"
   },
   "auth": {
     "password": "비밀번호",
@@ -188,5 +189,7 @@
   "status": {
     "copied": "클립보드에 복사되었습니다.",
     "loading": "불러오는 중…"
-  }
+  },
+  "global": "전역",
+  "open": "열기"
 }

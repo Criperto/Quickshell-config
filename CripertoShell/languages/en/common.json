@@ -27,7 +27,8 @@
     "delete": "Delete",
     "undo": "Undo",
     "redo": "Redo",
-    "edit": "Edit"
+    "edit": "Edit",
+    "remove": "Remove"
   },
   "auth": {
     "password": "Password",
@@ -188,5 +189,7 @@
   "status": {
     "copied": "Copied to clipboard.",
     "loading": "Loading…"
-  }
+  },
+  "global": "Global",
+  "open": "Open"
 }

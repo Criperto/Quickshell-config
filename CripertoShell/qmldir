@@ -62,6 +62,9 @@ singleton WelcomeConfig         1.0 Singletons/WelcomeConfig.qml
 singleton DependencyService     1.0 Singletons/DependencyService.qml
 singleton DeviceIconResolver    1.0 Singletons/DeviceIconResolver.qml
 singleton UpdateState           1.0 Singletons/UpdateState.qml
+singleton SystemStatsService    1.0 Singletons/SystemStatsService.qml
+singleton LayoutPresetService   1.0 Singletons/LayoutPresetService.qml
+singleton BarWidgetRegistry     1.0 modules/bar/widgets/BarWidgetRegistry.qml
 
 # Singletons de Lockscreen (import nominal CripertoShell 1.0; cero instancias duplicadas)
 singleton ColorUtils            1.0 modules/lockscreen/ColorUtils.qml
@@ -121,6 +124,7 @@ LauncherAltBadge       1.0 modules/launcher/LauncherAltBadge.qml
 Dock                   1.0 modules/launcher/Dock.qml
 DockSlotItem           1.0 modules/launcher/DockSlotItem.qml
 DockItemPreview  1.0 modules/launcher/DockItemPreview.qml
+DockStackPopup         1.0 modules/launcher/DockStackPopup.qml
 MenuMarqueeText  1.0 modules/launcher/MenuMarqueeText.qml
 PolkitDialog     1.0 modules/polkit/PolkitDialog.qml
 SudoAskDialog    1.0 modules/polkit/SudoAskDialog.qml
@@ -170,6 +174,19 @@ PrivacyDotWindow     1.0 modules/bar/PrivacyDotWindow.qml
 WorkspacesWidget     1.0 modules/bar/widgets/WorkspacesWidget.qml
 MediaWidget          1.0 modules/bar/widgets/MediaWidget.qml
 ClockWidget          1.0 modules/bar/widgets/ClockWidget.qml
+BarWidgetSlot        1.0 modules/bar/widgets/BarWidgetSlot.qml
+BarOsdPill           1.0 modules/bar/widgets/BarOsdPill.qml
+DynamicIslandWidget  1.0 modules/bar/widgets/DynamicIslandWidget.qml
+LauncherButtonWidget 1.0 modules/bar/widgets/LauncherButtonWidget.qml
+TrayButtonWidget     1.0 modules/bar/widgets/TrayButtonWidget.qml
+InlineTrayWidget     1.0 modules/bar/widgets/InlineTrayWidget.qml
+ActiveWindowWidget   1.0 modules/bar/widgets/ActiveWindowWidget.qml
+WeatherPillWidget    1.0 modules/bar/widgets/WeatherPillWidget.qml
+KeyboardLayoutWidget 1.0 modules/bar/widgets/KeyboardLayoutWidget.qml
+PowerProfileWidget   1.0 modules/bar/widgets/PowerProfileWidget.qml
+StatsPillWidget      1.0 modules/bar/widgets/StatsPillWidget.qml
+SpacerWidget         1.0 modules/bar/widgets/SpacerWidget.qml
+CustomBarButtonWidget 1.0 modules/bar/widgets/CustomBarButtonWidget.qml
 SidePanel        1.0 modules/sidepanel/SidePanel.qml
 SidePanelContent 1.0 modules/sidepanel/SidePanelContent.qml
 QuickSettingsCatalog 1.0 modules/sidepanel/components/QuickSettingsCatalog.qml
@@ -183,6 +200,12 @@ QuickSettingsAnimatedRow 1.0 modules/sidepanel/components/QuickSettingsAnimatedR
 QuickSettingsAvailablePool 1.0 modules/sidepanel/components/QuickSettingsAvailablePool.qml
 PowerProfileSubmenu 1.0 modules/sidepanel/submenus/PowerProfileSubmenu.qml
 SidePanelManager 1.0 modules/settings/SidePanelManager.qml
+BarWidgetInspector 1.0 modules/settings/BarWidgetInspector.qml
+BarCustomButtonModal 1.0 modules/settings/BarCustomButtonModal.qml
+DockStackModal       1.0 modules/settings/DockStackModal.qml
+LayoutPresetSection  1.0 modules/settings/LayoutPresetSection.qml
+BarManager           1.0 modules/settings/BarManager.qml
+DockManager          1.0 modules/settings/DockManager.qml
 SubmenuHeader    1.0 modules/sidepanel/components/SubmenuHeader.qml
 SubmenuManageFooter 1.0 modules/sidepanel/components/SubmenuManageFooter.qml
 BlurPillBackdrop 1.0 modules/sidepanel/submenus/wallpaper_searcher/BlurPillBackdrop.qml

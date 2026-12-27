@@ -2,6 +2,7 @@ mod bluetooth;
 mod cursors;
 mod custom_launcher;
 mod desktop;
+mod dir_list;
 mod doctor;
 mod file_picker;
 mod hypr_config;
@@ -10,6 +11,7 @@ mod pkg_catalog;
 mod share_picker;
 mod shortcuts;
 mod slurp_call;
+mod sys_stats;
 mod theme;
 mod utils;
 
@@ -18,13 +20,14 @@ use std::env;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Uso: qs-helper <desktop | doctor | file-picker | icons | pkg-catalog | cursors | custom-launcher | share-picker | shortcuts | slurp-call | bluetooth | theme | has-alpha | wallpaper-conf | --version> [args...]");
+        eprintln!("Uso: qs-helper <desktop | dir-list | doctor | file-picker | icons | pkg-catalog | cursors | custom-launcher | share-picker | shortcuts | slurp-call | sys-stats | bluetooth | theme | has-alpha | wallpaper-conf | --version> [args...]");
         std::process::exit(1);
     }
 
     let subcmd = args[1].as_str();
     match subcmd {
         "desktop" => desktop::run(&args[2..]),
+        "dir-list" => dir_list::run(&args[2..]),
         "doctor" => doctor::run(&args[2..]),
         "file-picker" | "portal-filepicker" => file_picker::run(&args[2..]),
         "hypr-config" => hypr_config::run(&args[2..]),
@@ -35,6 +38,7 @@ fn main() {
         "share-picker" => share_picker::run(&args[2..]),
         "shortcuts" => shortcuts::run(&args[2..]),
         "slurp-call" => slurp_call::run(&args[2..]),
+        "sys-stats" => sys_stats::run(&args[2..]),
         "bluetooth" => bluetooth::run(&args[2..]),
         "theme" => theme::run_theme(&args[2..]),
         "has-alpha" => theme::run_has_alpha(&args[2..]),
@@ -46,6 +50,7 @@ fn main() {
             println!("qs-helper — Suite de utilidades de alto rendimiento para Quickshell");
             println!("\nSubcomandos disponibles:");
             println!("  desktop         Escanear y parsear archivos .desktop (XDG)");
+            println!("  dir-list        Listar archivos de un directorio en JSON (Dock stacks)");
             println!("  doctor          Verificar dependencias, recursos, terminal y gestor de paquetes");
             println!("  file-picker     Abrir selector de archivos vía XDG Desktop Portal");
             println!("  hypr-config     Leer, parchar y compactar overrides Lua de Hyprland");
@@ -56,6 +61,7 @@ fn main() {
             println!("  share-picker    Selector de pantalla/ventana/workspace/área para XDPH");
             println!("  shortcuts       Administrador de atajos para Hyprland");
             println!("  slurp-call      Solicitar selección al applet residente vía socket UNIX");
+            println!("  sys-stats       Leer CPU, RAM, temperatura y red en JSON");
             println!("  bluetooth       Extractor y controlador de estado Bluetooth");
             println!("  theme           Generar paleta Material You y plantillas vía Matugen");
             println!("  has-alpha       Detectar canal alfa/transparencia en PNG/WebP/GIF");

@@ -9,9 +9,21 @@ import CripertoShell 1.0
 Item {
     id: statusCluster
 
-    height: BarStyleConfig.barHeight
-    width: statusClusterRow.implicitWidth
-    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+    property var widgetConfig: ({})
+    property bool isVertical: false
+    property var mainBarRef: null
+
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
+    readonly property int _slotSide: Math.round(statusCluster._effBarHeight * (20.0 / 30.0))
+    readonly property int _iconSide: Math.max(10, Math.round(statusCluster._effBarHeight * (15.0 / 30.0)))
+
+    readonly property bool showNotif: !widgetConfig || widgetConfig.showNotif !== false
+    readonly property bool showVolume: !widgetConfig || widgetConfig.showVolume !== false
+    readonly property bool showBluetooth: !widgetConfig || widgetConfig.showBluetooth !== false
+    readonly property bool showNetwork: !widgetConfig || widgetConfig.showNetwork !== false
+
+    height: isVertical ? statusClusterRow.implicitHeight : statusCluster._effBarHeight
+    width: isVertical ? statusCluster._effBarHeight : statusClusterRow.implicitWidth
 
     readonly property var _btAdapter: Bluetooth.defaultAdapter
     readonly property bool _btAvailable: BluetoothState.available || (Bluetooth.defaultAdapter != null)
@@ -51,18 +63,20 @@ Item {
         return Theme.iconsPath + "audio-volume-high.svg"
     }
 
-    Row {
+    Grid {
         id: statusClusterRow
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.centerIn: parent
+        columns: statusCluster.isVertical ? 1 : 4
+        rows: statusCluster.isVertical ? 4 : 1
         spacing: 3
 
         // Ícono notificaciones
         Rectangle {
             id: notifBtn
-            width: Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: BarStyleConfig.barHeight
+            visible: statusCluster.showNotif
+            width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
+            height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
-            anchors.verticalCenter: parent.verticalCenter
 
             property color iconColor: {
                 if (NotificationStore.doNotDisturb) return Theme.muted
@@ -76,7 +90,7 @@ Item {
 
             Image {
                 id: notifIcon
-                width: Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                width: statusCluster._iconSide
                 height: width
                 anchors.centerIn: parent
                 source: NotificationStore.doNotDisturb
@@ -116,15 +130,15 @@ Item {
         // Ícono volumen
         Rectangle {
             id: volumeBtn
-            width: Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: BarStyleConfig.barHeight
+            visible: statusCluster.showVolume
+            width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
+            height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
-            anchors.verticalCenter: parent.verticalCenter
 
             PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
 
             Image {
-                width: Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                width: statusCluster._iconSide
                 height: width
                 anchors.centerIn: parent
                 source: statusCluster.volumeIconSource()
@@ -155,15 +169,14 @@ Item {
         // Ícono bluetooth
         Rectangle {
             id: bluetoothBtn
-            visible: statusCluster._btAvailable
-            width: Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: BarStyleConfig.barHeight
+            visible: statusCluster.showBluetooth && statusCluster._btAvailable
+            width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
+            height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
-            anchors.verticalCenter: parent.verticalCenter
 
             Image {
                 visible: bluetoothBtn.visible
-                width: Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                width: statusCluster._iconSide
                 height: width
                 anchors.centerIn: parent
                 source: statusCluster.bluetoothIconSource()
@@ -180,15 +193,14 @@ Item {
         // Ícono de red
         Rectangle {
             id: networkBtn
-            visible: WifiState.wifiAvailable || WifiState.ethernetConnected
-            width: Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: BarStyleConfig.barHeight
+            visible: statusCluster.showNetwork && (WifiState.wifiAvailable || WifiState.ethernetConnected)
+            width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
+            height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
-            anchors.verticalCenter: parent.verticalCenter
 
             Image {
                 visible: networkBtn.visible
-                width: Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                width: statusCluster._iconSide
                 height: width
                 anchors.centerIn: parent
                 source: statusCluster.networkIconSource()

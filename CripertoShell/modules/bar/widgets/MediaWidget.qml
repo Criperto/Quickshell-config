@@ -8,50 +8,78 @@ import CripertoShell 1.0
 Item {
     id: root
 
-    required property ShellScreen screenScopeData
-    required property var mediaRef
+    property var widgetConfig: ({})
+    property bool isVertical: false
+    property bool inBar: false
+    property var mainBarRef: null
+    property ShellScreen screenScopeData: null
+    property var mediaRef: null
+    property bool _destroyed: false
 
-    anchors.verticalCenter: parent.verticalCenter
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
 
-    readonly property int pillTargetWidth: Math.max(100, Math.round(150 * (BarStyleConfig.barHeight / 30.0)))
+    readonly property bool _suppressedByDynIsland: inBar && (
+        (mainBarRef && mainBarRef.barEffectiveStyle !== undefined)
+            ? mainBarRef.barEffectiveStyle === "dynamic-island"
+            : BarStyleConfig.effectiveBarStyle === "dynamic-island"
+    )
+    readonly property int cfgPillWidth: (widgetConfig && widgetConfig.pillWidth !== undefined) ? Number(widgetConfig.pillWidth) : 150
+    readonly property bool showCover: !widgetConfig || widgetConfig.showCover !== false
+    readonly property bool showArtist: !widgetConfig || widgetConfig.showArtist !== false
+    readonly property var activePlayer: (mediaRef && mediaRef.player) ? mediaRef.player : null
+    readonly property bool activeHasCover: Boolean(mediaRef && mediaRef.hasCover)
+
+    readonly property int pillTargetWidth: isVertical
+        ? Math.max(18, Math.round(root._effBarHeight * (24.0 / 30.0)))
+        : Math.max(100, Math.round(cfgPillWidth * (root._effBarHeight / 30.0)))
     readonly property bool isTargetMonitor: {
-        if (!MediaPlayerState.targetScreen || !screenScopeData) return true
+        if (!MediaPlayerState.targetScreen || !screenScopeData) return false
         try {
             return MediaPlayerState.targetScreen.name === screenScopeData.name
         } catch (e) {
-            return true
+            return false
         }
     }
 
-    width:  mediaRef.player !== null ? pillTargetWidth : 0
-    height: BarStyleConfig.barHeight
-    clip:   false
+    visible: !_suppressedByDynIsland || BarStyleConfig.editMode
+    opacity: (_suppressedByDynIsland && BarStyleConfig.editMode) ? 0.35 : 1.0
+    width: _suppressedByDynIsland ? (BarStyleConfig.editMode ? 24 : 0) : (activePlayer !== null ? pillTargetWidth : 0)
+    implicitWidth: width
+    height: isVertical
+        ? (_suppressedByDynIsland ? (BarStyleConfig.editMode ? 24 : 0) : (activePlayer !== null ? pillTargetWidth : 0))
+        : (_suppressedByDynIsland && !BarStyleConfig.editMode ? 0 : root._effBarHeight)
+    implicitHeight: height
+    clip: false
 
     Behavior on width {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
+        enabled: (!root._suppressedByDynIsland || BarStyleConfig.editMode) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.5 }
     }
 
     ClippingRectangle {
         id: mediaPill
+        readonly property bool pillShowArtist: root.showArtist
         width:                  parent.width
-        height:                 Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
-        anchors.verticalCenter: parent.verticalCenter
-        radius:                 height / 2
+        height:                 root.isVertical ? parent.width : Math.max(14, Math.round(root._effBarHeight * (20.0 / 30.0)))
+        anchors.centerIn:       parent
+        radius:                 root.isVertical ? Math.min(height / 2, Theme.radiusSm) : (height / 2)
         color:                  "transparent"
 
-        opacity: (root.isTargetMonitor && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)) ? 0.0 : 1.0
+        readonly property bool _hiddenByExpandedPlayer: root.isTargetMonitor
+            && !MediaPlayerState.expandedFromDynamicIsland
+            && MediaPlayerState.pillSuppressed
+        opacity: _hiddenByExpandedPlayer ? 0.0 : 1.0
 
         Image {
             id: pillCoverImg
             anchors.fill:  parent
-            source:        mediaRef.hasCover ? (mediaRef.player.trackArtUrl || "") : ""
+            source:        (root.showCover && root.activeHasCover && root.activePlayer) ? (root.activePlayer.trackArtUrl || "") : ""
             fillMode:      Image.PreserveAspectCrop
             smooth:        true
             asynchronous:  true
             cache:         false
             sourceSize:    Qt.size(200, 200)
-            visible:       mediaRef.hasCover
+            visible:       root.showCover && root.activeHasCover
         }
 
         Rectangle {
@@ -62,17 +90,31 @@ Item {
                                 Math.min(1.0, Theme.surface.hsvValue + 0.2),
                                 1.0
                             )
-            visible:      !mediaRef.hasCover
+            visible:      !root.showCover || !root.activeHasCover
+        }
+
+        Image {
+            anchors.centerIn: parent
+            width: Math.max(12, Math.round(parent.width * 0.6))
+            height: width
+            source: Theme.iconsPath + "library-music.svg"
+            sourceSize: Qt.size(width, height)
+            visible: root.isVertical && (!root.showCover || !root.activeHasCover)
+            layer.enabled: visible
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: Theme.text
+            }
         }
 
         MediaCoverBackdrop {
             anchors.fill: parent
-            visible: mediaRef.hasCover
+            visible: root.showCover && root.activeHasCover
             showDim: true
             animateDim: true
         }
 
-        readonly property bool _barVisible: root.visible && (Window.window ? Window.window.visible : true)
+        readonly property bool _barVisible: root.visible && (Window.window ? Window.window.visible : false)
         on_BarVisibleChanged: {
             if (!_barVisible) trackChangeScrollTimer.stop()
         }
@@ -85,6 +127,7 @@ Item {
 
         MenuMarqueeText {
             id: pillTextClip
+            visible: !root.isVertical
             anchors {
                 left:           parent.left
                 right:          parent.right
@@ -94,15 +137,16 @@ Item {
             }
             height: implicitHeight
             text: {
-                var t = mediaRef.player ? (mediaRef.player.trackTitle  || "") : ""
-                var a = mediaRef.player ? (mediaRef.player.trackArtist || "") : ""
+                var p = root.activePlayer
+                var t = p ? (p.trackTitle || "") : ""
+                var a = (root.showArtist && p) ? (p.trackArtist || "") : ""
                 if (t && a) return t + ": " + a
-                return t || a || (mediaRef.player ? (mediaRef.player.identity || "") : "")
+                return t || a || (p ? (p.identity || "") : "")
             }
             color: Theme.text
             fontFamily: Theme.fontFamilyRounded
-            pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
-            active: mediaPill._barVisible && (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
+            pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (root._effBarHeight / 30.0)))
+            active: !root.isVertical && mediaPill._barVisible && (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
             pauseDuration: 1500
             msPerPx: 14
             minDuration: 0
@@ -113,46 +157,37 @@ Item {
     MouseArea {
         id:           pillMouseArea
         anchors.fill: parent
+        enabled:      !root._suppressedByDynIsland
         hoverEnabled: true
         cursorShape:  Qt.PointingHandCursor
-        onClicked:    MediaPlayerState.toggle(mediaPill, screenScopeData, QsWindow.window)
+        onClicked:    MediaPlayerState.toggle(mediaPill, screenScopeData, QsWindow.window || root.mainBarRef, false)
     }
 
     function updatePillCoords() {
-        if (mediaPill && root.width > 0 && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
+        if (root._destroyed || root._suppressedByDynIsland) return
+        MediaPlayerState.registerPillSource(mediaPill, screenScopeData, QsWindow.window || root.mainBarRef, false)
+        if (mediaPill && root.width > 0 && root.height > 0 && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
             if (MediaPlayerState.targetScreen !== null && !root.isTargetMonitor) {
                 return
             }
-            var pos = mediaPill.mapToItem(null, 0, 0)
-            var screenX = pos.x
-            var screenY = pos.y
-            var barWindow = QsWindow.window
-
-            if (barWindow) {
-                var topMargin = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
-                    ? (barWindow.WlrLayershell.margins.top || 0) : 0
-                var botMargin = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
-                    ? (barWindow.WlrLayershell.margins.bottom || 0) : 0
-
-                if (BarStyleConfig.barAtBottom) {
-                    var scr = screenScopeData || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
-                    var scrH = scr ? scr.height : 1080
-                    screenY = scrH - barWindow.height - botMargin + pos.y
-                } else {
-                    screenY = pos.y + topMargin
-                }
-            }
-
-            if (screenX > 0 || screenY > 0) {
-                MediaPlayerState.pillX = screenX
-                MediaPlayerState.pillY = screenY
-                MediaPlayerState.pillW = mediaPill.width
-                MediaPlayerState.pillH = mediaPill.height
-                MediaPlayerState.pillRadius = mediaPill.radius !== undefined ? mediaPill.radius : (mediaPill.height / 2)
-            }
+            MediaPlayerState.updateTrackedPillCoords(mediaPill, screenScopeData, QsWindow.window || root.mainBarRef, false)
         }
     }
 
+    on_SuppressedByDynIslandChanged: {
+        if (_suppressedByDynIsland) {
+            MediaPlayerState.unregisterPillSource(mediaPill, screenScopeData, false)
+        } else {
+            Qt.callLater(updatePillCoords)
+        }
+    }
     Component.onCompleted: Qt.callLater(updatePillCoords)
+    Component.onDestruction: {
+        root._destroyed = true
+        MediaPlayerState.unregisterPillSource(mediaPill, screenScopeData, false)
+    }
     onWidthChanged: Qt.callLater(updatePillCoords)
+    onHeightChanged: Qt.callLater(updatePillCoords)
+    onXChanged: Qt.callLater(updatePillCoords)
+    onYChanged: Qt.callLater(updatePillCoords)
 }

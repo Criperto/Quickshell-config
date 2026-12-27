@@ -27,7 +27,8 @@
     "delete": "Xóa",
     "undo": "Hoàn tác",
     "redo": "Làm lại",
-    "edit": "Chỉnh sửa"
+    "edit": "Chỉnh sửa",
+    "remove": "Xóa"
   },
   "auth": {
     "password": "Mật khẩu",
@@ -188,5 +189,7 @@
   "status": {
     "copied": "Đã sao chép vào bộ nhớ tạm.",
     "loading": "Đang tải…"
-  }
+  },
+  "global": "Chung",
+  "open": "Mở"
 }

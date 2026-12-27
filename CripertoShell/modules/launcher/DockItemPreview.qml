@@ -29,7 +29,15 @@ Scope {
     property bool _minDelayElapsed: false
     property int _prewarmLimit: 0
     readonly property int _prewarmTargetMax: 5
-    property string mode: "preview" // "preview" | "menu"
+    property string mode: "preview" // "preview" | "menu" | "tooltip"
+    property var dockScreenScope: null
+    property color dockBorderColor: "transparent"
+    property string tooltipText: ""
+    property string tooltipItemKey: ""
+    property int tooltipItemIndex: -1
+
+    property var _pendingTooltip: null
+
     property var currentItem: null
     property ShellScreen currentScreen: null
     property real anchorX: 0
@@ -52,12 +60,6 @@ Scope {
 
     // Duración fija de transición de contenido (fade-out + fade-in).
     readonly property int _transitionDuration: 25
-
-    // Parámetros de física de SpringAnimation
-    readonly property real _previewSpringK: {
-        var d = Math.max(30, DockConfig.animSlideResizeDuration)
-        return Math.max(3.5, Math.min(6.5, 4.5 * (180 / d)))
-    }
 
     // Reactividad ante cambios de ventanas en Hyprland
     // Solo escuchamos eventos mientras el popup está activo para evitar
@@ -230,8 +232,13 @@ Scope {
     }
 
     onWindowsChanged: {
-        if (active && mode === "preview" && windows.length === 0)
-            Qt.callLater(close)
+        if (active && mode === "preview" && windows.length === 0) {
+            Qt.callLater(() => {
+                if (root.active && root.mode === "preview" && root.windows.length === 0) {
+                    root.close()
+                }
+            })
+        }
     }
 
     // Datos para modo menú contextual
@@ -397,10 +404,129 @@ Scope {
         root._revealPreview()
     }
 
+    Timer {
+        id: _tooltipDelayTimer
+        interval: Math.max(0, DockConfig.tooltipShowDelay)
+        repeat: false
+        onTriggered: root._commitTooltipShow()
+    }
+
+    Component.onDestruction: {
+        _lingerUnloadTimer.stop()
+        _tooltipDelayTimer.stop()
+        safetyTimer.stop()
+        quickCloseTimer.stop()
+        closeDebounce.stop()
+        _revealDelayTimer.stop()
+        _prewarmSafetyTimer.stop()
+        _entranceTimer.stop()
+        _exitTimer.stop()
+    }
+
+    function _commitTooltipShow() {
+        var p = root._pendingTooltip
+        if (!p || !DockConfig.showTooltipsWithoutPreview || root.isMenuMode) return
+        root._pendingTooltip = null
+
+        var wasVisible = root.active && root._shown
+
+        root.tooltipItemKey = p.itemKey
+        root.tooltipItemIndex = p.itemIndex
+        root.tooltipText = p.text
+        root.currentScreen = p.screen
+        root.anchorX = p.ax
+        root.anchorY = p.ay
+        root.dockPos = p.dpos
+        root.dockOffset = p.offset || 0
+        root.animateTransition = wasVisible
+        // Cambiar mode a "tooltip" ANTES de currentItem para que _syncWindows()
+        // (que deja windows = [] en apps cerradas) no dispare close() en preview.
+        root.mode = "tooltip"
+        root.currentItem = p.item
+        root.closingAddresses = ({})
+        windowsModel.clear()
+        root._tlByAddr = ({})
+        root.windows = []
+        root._awaitingReveal = false
+        root._minDelayElapsed = false
+        root._prewarmLimit = 0
+
+        if (wasVisible) {
+            root._shown = true
+        } else {
+            root.active = true
+            root._shown = false
+            root._isEntering = true
+            _entranceTimer.restart()
+            Qt.callLater(() => {
+                if (root.active && root.mode === "tooltip") root._shown = true
+            })
+        }
+    }
+
+    function openTooltipFor(item, itemKey, text, screen, itemIndex, ax, ay, dpos, offset) {
+        if (!DockConfig.showTooltipsWithoutPreview || !text || !screen) return
+        if (isMenuMode) return
+
+        closeDebounce.stop()
+        quickCloseTimer.stop()
+        _exitTimer.stop()
+        _revealDelayTimer.stop()
+        _prewarmSafetyTimer.stop()
+        _awaitingReveal = false
+        _minDelayElapsed = false
+
+        var payload = {
+            item: item,
+            itemKey: String(itemKey || ""),
+            text: String(text),
+            screen: screen,
+            itemIndex: (itemIndex !== undefined && itemIndex !== null) ? Number(itemIndex) : -1,
+            ax: ax,
+            ay: ay,
+            dpos: dpos || "bottom",
+            offset: offset || 0
+        }
+        root._pendingTooltip = payload
+
+        if ((root.active && root._shown) || DockConfig.tooltipShowDelay <= 0 || GamemodeService.gamemodeActive) {
+            _tooltipDelayTimer.stop()
+            _commitTooltipShow()
+        } else {
+            _tooltipDelayTimer.restart()
+        }
+    }
+
+    function scheduleTooltipHide(itemKey) {
+        var key = String(itemKey || "")
+        if (_tooltipDelayTimer.running && (!key || (root._pendingTooltip && root._pendingTooltip.itemKey === key))) {
+            _tooltipDelayTimer.stop()
+            root._pendingTooltip = null
+        }
+        if (root.active && root.mode === "tooltip" && (!key || root.tooltipItemKey === key)) {
+            closeDebounce.restart()
+        } else if (!_tooltipDelayTimer.running && !root._shown && root.active && root.mode === "preview" && !root._awaitingReveal) {
+            closeDebounce.restart()
+        }
+    }
+
+    function closeTooltipImmediate() {
+        _tooltipDelayTimer.stop()
+        root._pendingTooltip = null
+        if (root.mode === "tooltip" || (!root._shown && root.active && root.mode === "preview" && !root._awaitingReveal)) {
+            closeImmediate()
+        }
+    }
+
     // Funciones de Apertura / Cierre
     function openFor(item, screen, ax, ay, dpos, offset) {
         // NUNCA sobreescribir el menú contextual con una vista previa
         if (isMenuMode) return
+
+        _tooltipDelayTimer.stop()
+        root._pendingTooltip = null
+        root.tooltipItemKey = ""
+        root.tooltipItemIndex = -1
 
         closeDebounce.stop()
         quickCloseTimer.stop()
@@ -414,23 +540,24 @@ Scope {
             _prewarmSafetyTimer.stop()
             _awaitingReveal   = false
             _minDelayElapsed  = true
-            animateTransition = true
-            mode              = "preview"
             if (!sameItem) {
                 _prewarmLimit = 1
                 if (winLoader.item) winLoader.item.resetScroll()
             }
+            // Sincronizar item y ventanas ANTES de cambiar mode a "preview"
+            // para evitar que targetWidth_preview caiga a tileW+16 en el primer frame.
             currentItem   = item
             currentScreen = screen
             anchorX       = ax
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
-            if (sameItem) _syncWindows()
+            _syncWindows()
+            animateTransition = true
+            mode              = "preview"
         } else if (active && !sameItem) {
             // Cambió de ícono mientras aún estaba pre-calentando en invisible
             animateTransition = false
-            mode              = "preview"
             _shown            = false
             _isEntering       = false
             _awaitingReveal   = true
@@ -443,19 +570,20 @@ Scope {
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
+            _syncWindows()
+            mode          = "preview"
             _revealDelayTimer.restart()
             _prewarmSafetyTimer.restart()
         } else if (active && sameItem && _awaitingReveal) {
-            mode          = "preview"
             currentScreen = screen
             anchorX       = ax
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
             _syncWindows()
+            mode          = "preview"
             Qt.callLater(_tryRevealPreview)
         } else {
-            mode              = "preview"
             animateTransition = false
             _shown            = false
             _isEntering       = false
@@ -468,14 +596,19 @@ Scope {
             anchorY           = ay
             dockPos           = dpos
             dockOffset        = offset || 0
+            _syncWindows()
+            mode              = "preview"
             active            = true
             _revealDelayTimer.restart()
             _prewarmSafetyTimer.restart()
-            if (sameItem) _syncWindows()
         }
     }
 
     function openMenuFor(item, screen, ax, ay, dpos, offset) {
+        _tooltipDelayTimer.stop()
+        root._pendingTooltip = null
+        root.tooltipItemKey = ""
+        root.tooltipItemIndex = -1
         closeDebounce.stop()
         quickCloseTimer.stop()
         _exitTimer.stop()
@@ -487,16 +620,15 @@ Scope {
         closingAddresses = ({})
 
         if (active && _shown) {
-            animateTransition = true
-            mode          = "menu"
             currentItem   = item
             currentScreen = screen
             anchorX       = ax
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
-        } else {
+            animateTransition = true
             mode          = "menu"
+        } else {
             animateTransition = false
             currentItem   = item
             currentScreen = screen
@@ -504,6 +636,7 @@ Scope {
             anchorY       = ay
             dockPos       = dpos
             dockOffset    = offset || 0
+            mode          = "menu"
             active        = true
             _shown        = false
             _isEntering   = true
@@ -515,6 +648,10 @@ Scope {
     }
 
     function closeImmediate() {
+        _tooltipDelayTimer.stop()
+        root._pendingTooltip = null
+        root.tooltipItemKey = ""
+        root.tooltipItemIndex = -1
         quickCloseTimer.stop()
         closeDebounce.stop()
         _revealDelayTimer.stop()
@@ -536,6 +673,8 @@ Scope {
     }
 
     function close() {
+        _tooltipDelayTimer.stop()
+        root._pendingTooltip = null
         quickCloseTimer.stop()
         closeDebounce.stop()
         _revealDelayTimer.stop()
@@ -593,7 +732,7 @@ Scope {
             screen: root.currentScreen
             visible: root.active && root.currentItem !== null
             color: "transparent"
-            mask: root._shown ? null : emptyInputRegion
+            mask: (root._shown && root.mode !== "tooltip") ? null : emptyInputRegion
             Region { id: emptyInputRegion }
         WlrLayershell.namespace: "qs-dock-preview"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -677,30 +816,113 @@ Scope {
             readonly property int menuRowCount: 2
                 + (root.actions.length > 0 ? 1 + root.actions.length : 0)
                 + (root.showWindows ? 1 + root.windowTitles.length : 0)
-                + (root.showForceClose ? 1 : 0)
+                + (root.showForceClose ? 2 : 0)
 
             readonly property real targetWidth_menu: 220
             readonly property real targetHeight_menu: menuRowCount * 32 + 32
 
+            // Dimensiones para modo Tooltip
+            TextMetrics {
+                id: tooltipMetrics
+                font.family: Theme.fontFamilyRounded
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Font.Medium
+                text: root.tooltipText
+            }
+            readonly property real targetWidth_tooltip: Math.min(Math.max(120, Math.min(340, _winW - 16)), Math.max(44, Math.ceil(tooltipMetrics.advanceWidth) + 24))
+            readonly property real targetHeight_tooltip: Math.max(26, Math.ceil(tooltipMetrics.height) + 12)
+
             // Dimensiones target combinadas
-            readonly property real targetWidth: root.mode === "menu" ? targetWidth_menu : targetWidth_preview
-            readonly property real targetHeight: root.mode === "menu" ? targetHeight_menu : targetHeight_preview
+            readonly property real targetWidth: root.mode === "menu" ? targetWidth_menu : (root.mode === "tooltip" ? targetWidth_tooltip : targetWidth_preview)
+            readonly property real targetHeight: root.mode === "menu" ? targetHeight_menu : (root.mode === "tooltip" ? targetHeight_tooltip : targetHeight_preview)
+
+            readonly property var _tooltipLiveAnchor: (root.mode === "tooltip" && root.dockScreenScope && root.tooltipItemIndex >= 0 && typeof root.dockScreenScope.tooltipAnchorForIndex === "function")
+                ? root.dockScreenScope.tooltipAnchorForIndex(root.tooltipItemIndex)
+                : ({ valid: false })
+            readonly property bool _useLiveMagTranslate: root.mode === "tooltip" && DockConfig.macosAnimation
+            readonly property real _tooltipBaseSep: root.isHoveringIcons
+                ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset)
+                : 2
+            // En modo tooltip+macOS, x/y/extraSeparation permanecen anclados a la base del icono
+            // y el desplazamiento de magnificación se aplica siempre vía Translate * magTrackBlend:
+            // cero saltos al terminar la transición, cero doble-offset y seguimiento 1:1 en vivo.
+            readonly property real _effectiveAnchorX: (!DockConfig.macosAnimation && _tooltipLiveAnchor && _tooltipLiveAnchor.valid && isHorizontal)
+                ? _tooltipLiveAnchor.axisPos
+                : root.anchorX
+            readonly property real _effectiveAnchorY: (!DockConfig.macosAnimation && _tooltipLiveAnchor && _tooltipLiveAnchor.valid && !isHorizontal)
+                ? _tooltipLiveAnchor.axisPos
+                : root.anchorY
 
             // Posicionamiento
             readonly property real _dpr: (win.Screen && win.Screen.devicePixelRatio > 0) ? win.Screen.devicePixelRatio : 1.0
             readonly property real _winW: win.width > 0 ? win.width : (root.currentScreen ? root.currentScreen.width : 1920)
             readonly property real _winH: win.height > 0 ? win.height : (root.currentScreen ? root.currentScreen.height : 1080)
 
-            readonly property real extraSeparation: (root.isHoveringIcons && root.mode !== "menu")
-                ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset)
-                : 0
+            readonly property real extraSeparation: {
+                if (root.mode === "tooltip") {
+                    if (!DockConfig.macosAnimation && _tooltipLiveAnchor && _tooltipLiveAnchor.valid) {
+                        return Math.max(0, Math.round(_tooltipLiveAnchor.offset) - root._effectiveBaseOffset)
+                    }
+                    return _tooltipBaseSep
+                }
+                return (root.isHoveringIcons && root.mode !== "menu")
+                    ? Math.max(0, root._effectiveHoverOffset - root._effectiveBaseOffset)
+                    : 0
+            }
+
+            readonly property real targetMagTx: {
+                if (!previewRow._useLiveMagTranslate || !_tooltipLiveAnchor || !_tooltipLiveAnchor.valid) return 0
+                if (isHorizontal) return _tooltipLiveAnchor.axisPos - root.anchorX
+                var liveSep = Math.max(0, Math.round(_tooltipLiveAnchor.offset) - root._effectiveBaseOffset)
+                return (root.dockPos === "left") ? (liveSep - _tooltipBaseSep) : -(liveSep - _tooltipBaseSep)
+            }
+            readonly property real targetMagTy: {
+                if (!previewRow._useLiveMagTranslate || !_tooltipLiveAnchor || !_tooltipLiveAnchor.valid) return 0
+                if (!isHorizontal) return _tooltipLiveAnchor.axisPos - root.anchorY
+                var liveSep = Math.max(0, Math.round(_tooltipLiveAnchor.offset) - root._effectiveBaseOffset)
+                return (root.dockPos === "bottom") ? -(liveSep - _tooltipBaseSep) : (liveSep - _tooltipBaseSep)
+            }
+
+            property real _lastMagTx: 0
+            property real _lastMagTy: 0
+            property real magTrackBlend: _useLiveMagTranslate ? 1.0 : 0.0
+
+            Behavior on magTrackBlend {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && root.active && root._shown
+                NumberAnimation {
+                    duration: previewRow._useLiveMagTranslate ? 150 : 120
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            onTargetMagTxChanged: {
+                if (_useLiveMagTranslate) _lastMagTx = targetMagTx
+            }
+            onTargetMagTyChanged: {
+                if (_useLiveMagTranslate) _lastMagTy = targetMagTy
+            }
+            on_UseLiveMagTranslateChanged: {
+                if (_useLiveMagTranslate) {
+                    _lastMagTx = targetMagTx
+                    _lastMagTy = targetMagTy
+                }
+            }
+            Connections {
+                target: root
+                function onActiveChanged() {
+                    if (!root.active) {
+                        previewRow._lastMagTx = 0
+                        previewRow._lastMagTy = 0
+                    }
+                }
+            }
 
             readonly property real targetX: {
                 if (root.dockPos === "bottom" || root.dockPos === "top") {
-                    if (root.mode !== "menu" && isOverflowing) {
+                    if (root.mode === "preview" && isOverflowing) {
                         return (_winW - targetWidth) / 2
                     }
-                    var px = root.anchorX - targetWidth / 2
+                    var px = _effectiveAnchorX - targetWidth / 2
                     return Math.max(8, Math.min(_winW - targetWidth - 8, px))
                 } else if (root.dockPos === "left") {
                     return extraSeparation
@@ -715,10 +937,10 @@ Scope {
                 } else if (root.dockPos === "top") {
                     return extraSeparation
                 } else { // left | right
-                    if (root.mode !== "menu" && isOverflowing) {
+                    if (root.mode === "preview" && isOverflowing) {
                         return (_winH - targetHeight) / 2
                     }
-                    var py = root.anchorY - targetHeight / 2
+                    var py = _effectiveAnchorY - targetHeight / 2
                     return Math.max(8, Math.min(_winH - targetHeight - 8, py))
                 }
             }
@@ -777,32 +999,39 @@ Scope {
                 return Math.max(16, Math.min(height - 16, root.anchorY - y))
             }
 
-            transform: Scale {
-                id: expandScale
-                origin.x: previewRow._anchorRelX
-                origin.y: previewRow._anchorRelY
-                xScale: root._shown ? 1.0 : 0.15
-                yScale: root._shown ? 1.0 : 0.08
+            transform: [
+                Scale {
+                    id: expandScale
+                    origin.x: previewRow._anchorRelX
+                    origin.y: previewRow._anchorRelY
+                    xScale: root._shown ? 1.0 : 0.15
+                    yScale: root._shown ? 1.0 : 0.08
 
-                Behavior on xScale {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 0.005
+                    Behavior on xScale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        SpringAnimation {
+                            spring: 10.00
+                            damping: 0.65
+                            mass: 1.00
+                            epsilon: 0.005
+                        }
                     }
-                }
-                Behavior on yScale {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation {
-                        spring: 10.00
-                        damping: 0.65
-                        mass: 1.00
-                        epsilon: 0.005
+                    Behavior on yScale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        SpringAnimation {
+                            spring: 10.00
+                            damping: 0.65
+                            mass: 1.00
+                            epsilon: 0.005
+                        }
                     }
+                },
+                Translate {
+                    id: magTranslate
+                    x: previewRow._lastMagTx * previewRow.magTrackBlend
+                    y: previewRow._lastMagTy * previewRow.magTrackBlend
                 }
-            }
+            ]
 
             opacity: root._shown ? 1.0 : 0.0
             Behavior on opacity {
@@ -815,23 +1044,69 @@ Scope {
 
             HoverHandler {
                 id: rowHover
-                enabled: root._shown
+                enabled: root._shown && root.mode !== "tooltip"
                 onHoveredChanged: {
                     if (hovered) root.cancelClose()
                     else         root.scheduleClose()
                 }
             }
 
-            Rectangle {
+            ClippingRectangle {
                 id: rowBg
                 anchors.fill: parent
-                radius: 12
+                radius: Math.max(0, Math.min(Math.floor(Math.min(width, height) / 2), DockConfig.effectivePopupRadius))
                 color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
+                               Math.min(1, Theme.surface.hsvSaturation * (DockConfig.popupUseDockOpacity ? 1.05 : 1.0)),
                                Math.min(1, Theme.surface.hsvValue + 0.1),
-                               DockConfig.effectiveBgOpacity)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
-                border.width: 1
+                               DockConfig.effectivePopupBgOpacity)
+                border.color: DockConfig.popupBorderFollowDock
+                    ? (DockConfig.borderEnabled ? root.dockBorderColor : "transparent")
+                    : (DockConfig.popupBorderEnabled ? Theme.borderDefault : "transparent")
+                border.width: DockConfig.popupBorderFollowDock
+                    ? (DockConfig.borderEnabled ? DockConfig.borderWidth : 0)
+                    : (DockConfig.popupBorderEnabled ? DockConfig.popupBorderWidth : 0)
+
+                Rectangle {
+                    visible: DockConfig.popupBorderFollowDock
+                        && DockConfig.borderEnabled
+                        && DockConfig.borderColorMode === "ambient"
+                        && DockConfig.specularHighlight
+                        && rowBg.width > 12
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: rowBg.radius > 0 ? Math.max(8, rowBg.radius) : 0
+                    anchors.rightMargin: rowBg.radius > 0 ? Math.max(8, rowBg.radius) : 0
+                    height: 1
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 0.18; color: Qt.rgba(1.0, 1.0, 1.0, Theme.isDark ? 0.30 : 0.48) }
+                        GradientStop { position: 0.82; color: Qt.rgba(1.0, 1.0, 1.0, Theme.isDark ? 0.30 : 0.48) }
+                        GradientStop { position: 1.0; color: "transparent" }
+                    }
+                }
+            }
+
+            // Nombre de app (modo Tooltip)
+            Text {
+                id: tooltipLabel
+                anchors.centerIn: parent
+                z: 2
+                width: Math.max(0, Math.min(Math.ceil(tooltipMetrics.advanceWidth), previewRow.width - 24))
+                text: root.tooltipText
+                color: Theme.text
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter
+                font.family: Theme.fontFamilyRounded
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Font.Medium
+                opacity: (root.mode === "tooltip") ? 1.0 : 0.0
+                visible: opacity > 0
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: root.mode === "tooltip" ? 65 : 35; easing.type: Easing.OutCubic }
+                }
             }
 
             // Vistas previas (modo Preview)
@@ -907,6 +1182,12 @@ Scope {
                     id: gridContent
                     width: previewRow.isHorizontal ? (flowRow.width) : tilesFlickable.width
                     height: previewRow.isHorizontal ? tilesFlickable.height : (flowRow.height)
+                    x: (previewRow.isHorizontal && !previewRow.isOverflowing)
+                        ? Math.max(0, (tilesFlickable.width - width) / 2)
+                        : 0
+                    y: (!previewRow.isHorizontal && !previewRow.isOverflowing)
+                        ? Math.max(0, (tilesFlickable.height - height) / 2)
+                        : 0
 
                     Grid {
                         id: flowRow
@@ -961,22 +1242,17 @@ Scope {
                                     }
                                 }
 
-                                Item {
+                                ClippingRectangle {
                                     id: previewBox
                                     width: tileClip.effW
                                     height: tileClip.effH
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     anchors.bottom: parent.bottom
+                                    readonly property real _innerRadius: Math.max(0, Math.min(Math.floor(Math.min(width, height) / 2), DockConfig.effectivePopupRadius - 6))
+                                    radius: _innerRadius
+                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.4)
 
                                     readonly property bool _validForCapture: width >= 4 && height >= 4
-
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 8
-                                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.4)
-                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                                        border.width: 1
-                                    }
 
                                     ScreencopyView {
                                         id: capture
@@ -1000,13 +1276,20 @@ Scope {
                                                 root._tryRevealPreview()
                                             }
                                         }
+                                    }
 
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: 8
-                                            color: "transparent"
-                                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                                            border.width: 1
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        z: 1
+                                        radius: previewBox.radius
+                                        color: tileHov.hovered
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                                            : "transparent"
+                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                        border.width: 1
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            ColorAnimation { duration: 120 }
                                         }
                                     }
                                 }
@@ -1039,6 +1322,12 @@ Scope {
                                         width: 18
                                         height: 18
                                         radius: 4
+                                        opacity: (tileHov.hovered || closeHov.hovered) ? 1.0 : 0.0
+                                        visible: opacity > 0
+                                        Behavior on opacity {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            NumberAnimation { duration: 100 }
+                                        }
                                         color: closeHov.hovered
                                             ? Theme.danger
                                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
@@ -1084,19 +1373,6 @@ Scope {
                                             root.close()
                                         }
                                     }
-                                }
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    anchors.topMargin: previewRow.titleH
-                                    color: tileHov.hovered
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                        : "transparent"
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                                        ColorAnimation { duration: 120 }
-                                    }
-                                    z: 1
                                 }
                             }
                         }
@@ -1230,6 +1506,47 @@ Scope {
                     }
                 }
 
+                // Mover al workspace actual
+                Rectangle {
+                    visible: Boolean(root.currentItem && root.currentItem.toplevels && root.currentItem.toplevels.length > 0)
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 32
+                    radius: 8
+                    color: moveWsHov.hovered
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                        : "transparent"
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 100 }
+                    }
+                    HoverHandler { id: moveWsHov }
+                    MenuMarqueeText {
+                        anchors { fill: parent; leftMargin: 12; rightMargin: 10 }
+                        text: I18n.t("launcher.dock.move_to_current_ws", "Mover al workspace actual")
+                        color: Theme.text
+                        isHovered: moveWsHov.hovered
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (!root.currentItem || !root.currentItem.toplevels) { root.close(); return }
+                            var ws = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id !== undefined)
+                                ? Hyprland.focusedWorkspace.id
+                                : -1
+                            if (ws <= 0) { root.close(); return }
+                            var tls = root.currentItem.toplevels
+                            for (var i = 0; i < tls.length; i++) {
+                                var addr = (tls[i] && tls[i].address) ? String(tls[i].address).trim() : ""
+                                if (!addr) continue
+                                if (!addr.startsWith("0x") && !addr.startsWith("0X")) addr = "0x" + addr
+                                Hyprland.dispatch("hl.dsp.window.move({workspace=" + ws + ",window=\"address:" + addr + "\"})")
+                            }
+                            root.close()
+                        }
+                    }
+                }
+
                 // Forzar cierre
                 Rectangle {
                     visible: root.showForceClose
@@ -1260,11 +1577,15 @@ Scope {
                             var tls = root.currentItem.toplevels
                             if (!tls || tls.length === 0) { root.close(); return }
 
+                            var hexAddrRe = /^0x[0-9a-fA-F]+$/
                             var addrs = []
                             for (var i = 0; i < tls.length; i++) {
-                                var addr = (tls[i].address || "").trim()
+                                if (!tls[i]) continue
+                                var addr = String(tls[i].address || "").trim()
                                 if (!addr) continue
-                                if (!addr.startsWith("0x") && !addr.startsWith("0X")) addr = "0x" + addr
+                                if (addr.startsWith("0X")) addr = "0x" + addr.substring(2)
+                                else if (!addr.startsWith("0x")) addr = "0x" + addr
+                                if (!hexAddrRe.test(addr)) continue
                                 addrs.push(addr)
                             }
 
@@ -1383,10 +1704,15 @@ Scope {
                             if (targetApp) {
                                 AppService.launch(targetApp)
                             } else {
-                                var cmd = root.currentItem.appId || root.currentItem.windowClass
-                                if (cmd) {
+                                var rawCmd = root.currentItem.appId || root.currentItem.windowClass
+                                if (rawCmd) {
+                                    var cmd = String(rawCmd)
                                     if (cmd.startsWith("__cls:")) cmd = cmd.substring(6)
-                                    AppService.launchByCommand(cmd)
+                                    var wTitle = root.currentItem.windowTitle ? String(root.currentItem.windowTitle) : ""
+                                    var fromTitleFallback = (wTitle !== "" && cmd === wTitle)
+                                    if (!fromTitleFallback && /^[A-Za-z0-9._+-]+$/.test(cmd)) {
+                                        AppService.launchByCommand(cmd)
+                                    }
                                 }
                             }
                             root.close()
@@ -1399,7 +1725,7 @@ Scope {
         MouseArea {
             id: dismissArea
             z: 0
-            enabled: root._shown
+            enabled: root._shown && root.mode !== "tooltip"
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 
@@ -1424,8 +1750,8 @@ Scope {
                 if (!root.active || !root._shown || root._isEntering) return
                 if (win.width <= 0 || win.height <= 0) return
                 if (safetyTimer.running) return
-                // Si el menú contextual está abierto, no cerrar por proximidad agresiva
-                if (root.mode === "menu") return
+                // Si el menú contextual o tooltip está activo, no cerrar por proximidad agresiva
+                if (root.mode === "menu" || root.mode === "tooltip") return
 
                 var rowX = previewRow.x
                 var rowY = previewRow.y

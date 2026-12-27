@@ -276,6 +276,9 @@ Scope {
                 "│    emoji                 Selector de emojis                │",
                 "│    windows               Buscador de ventanas abiertas     │",
                 "│    files                 Explorador rápido de archivos (~) │",
+                "│    toggleBarEditMode     Alterna modo edición de la barra  │",
+                "│    setBarEditMode <bool> Activa/desactiva modo edición     │",
+                "│    applyLayoutPreset <n> Aplica preset de layout de barra  │",
                 "├─ TARGET: wlogout ──────────────────────────────────────────┤",
                 "│    open / close / toggle Abre, cierra o alterna menú sesión│",
                 "│    openAction <id>       Abre pre-armando shutdown/suspend │",
@@ -378,10 +381,14 @@ Scope {
         function sidepanelCalendar() { router._openSubmenuAndMarkRead("calendar"); }
         function sidepanelRecording() { router._openSubmenuAndMarkRead("recording"); }
         function sidepanelTray() { router._openSubmenuAndMarkRead("tray"); }
+        function sidepanelTrayApp(appKey: string) { router._openSubmenuAndMarkRead("tray", appKey); }
         function tray() { sidepanelTray(); }
         function sidepanelWallpapers() { router._openSubmenuAndMarkRead("wallpapers"); }
         function sidepanelWallpapersWithProvider(provider: string) { router._openSubmenuAndMarkRead("wallpapers", provider); }
         function setSuperPressed(pressed: bool) { BarStyleConfig.setSuperPressed(pressed); }
+        function toggleBarEditMode() { BarStyleConfig.editMode = !BarStyleConfig.editMode; }
+        function setBarEditMode(active: bool) { BarStyleConfig.editMode = router._toBool(active); }
+        function applyLayoutPreset(name: string): bool { return LayoutPresetService.applyPreset(name); }
     }
 
     // IPC: abre mixer según preferencia

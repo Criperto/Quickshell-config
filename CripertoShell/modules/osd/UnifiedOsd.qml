@@ -34,10 +34,20 @@ Scope {
         closeTimer.stop()
     }
 
+    property int _fsTick: 0
+    Connections {
+        target: HyprlandEvents
+        function onFullscreenChanged() { root._fsTick++ }
+    }
+
     readonly property bool isBarVisibleOnFocusedScreen: {
+        var _t = HyprlandEvents.monitorsVersion + HyprlandEvents.workspacesVersion + root._fsTick;
         var scr = root.resolveFocusedScreen();
         var name = (scr && scr.name) ? scr.name : "";
-        var isFs = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false;
+        var mon = scr ? HyprlandEvents.getMonitor(scr) : Hyprland.focusedMonitor;
+        var isFs = (mon && mon.activeWorkspace && mon.activeWorkspace.hasFullscreen)
+            || (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen)
+            ? true : false;
         if (isFs) return false;
         if (!name) return true;
         var vis = (typeof BarStyleConfig !== "undefined" && BarStyleConfig.barVisibleByScreen)
@@ -46,7 +56,28 @@ Scope {
         return (vis !== undefined) ? Boolean(vis) : (typeof BarStyleConfig !== "undefined" ? !BarStyleConfig.autoHide : true);
     }
 
-    readonly property bool shouldShowFloatingOsd: !isBarVisibleOnFocusedScreen
+    readonly property bool barHandlesOsdOnFocusedScreen: {
+        if (!isBarVisibleOnFocusedScreen) return false;
+        var scr = root.resolveFocusedScreen();
+        var scrName = (scr && scr.name) ? scr.name : "";
+        var effCfg = BarStyleConfig.effectiveConfigForScreen(scrName);
+        var effStyle = GamemodeService.gamemodeActive
+            ? "bar"
+            : ((effCfg && effCfg.barStyle) ? effCfg.barStyle : BarStyleConfig.effectiveBarStyle);
+        var effPos = (effCfg && effCfg.barPosition) ? effCfg.barPosition : BarStyleConfig.barPosition;
+        var isHorizontal = (effPos === "top" || effPos === "bottom");
+        if (effStyle === "dynamic-island") return isHorizontal && !BarStyleConfig.editMode;
+        if (BarStyleConfig.osdMode === "unified_osd") return false;
+        if (BarStyleConfig.osdMode === "workspaces_morph") {
+            return isHorizontal && !BarStyleConfig.hideWorkspaces && BarStyleConfig.hasWidgetType("workspaces", scrName);
+        }
+        if (BarStyleConfig.osdMode === "center_bar") {
+            return BarStyleConfig.hasWidgetType("bar_osd", scrName);
+        }
+        return false;
+    }
+
+    readonly property bool shouldShowFloatingOsd: !barHandlesOsdOnFocusedScreen
 
     Connections {
         target: OsdManager

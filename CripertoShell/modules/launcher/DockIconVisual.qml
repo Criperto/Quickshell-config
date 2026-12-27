@@ -18,6 +18,12 @@ Item {
     property bool isHorizontal: true
     property real renderScale: 1.0
     property int effectiveIconSize: DockConfig.iconSize
+    property int unreadCount: 0
+    property bool isUrgent: false
+
+    onIsUrgentChanged: {
+        if (isUrgent) bounceOnce()
+    }
 
     property bool isLaunching: false
 
@@ -242,7 +248,35 @@ Item {
         bounceAnim.restart()
     }
 
-    readonly property bool hasInstance: !!(item && !item.isSeparator && item.toplevels && item.toplevels.length > 0)
+    readonly property bool isSpecialIcon: !!(root.item && (root.item.isLauncher || root.item.isStack))
+    readonly property bool hasInstance: !!(item && !item.isSeparator && !isSpecialIcon && item.toplevels && item.toplevels.length > 0)
+    readonly property real _dimOpacity: (DockConfig.dimUnlaunchedPinned && root.item && root.item.pinned && !root.hasInstance && !root.hovered && !root.isSpecialIcon) ? 0.62 : 1.0
+    readonly property real _shapeRadius: {
+        var sz = root.effectiveIconSize * root.renderScale
+        if (DockConfig.iconShape === "squircle") return Math.round(sz * 0.28)
+        if (DockConfig.iconShape === "circle") return Math.round(sz / 2)
+        return GeneralConfig.iconRadius * sz / 200
+    }
+    readonly property bool _hasFocusedInstance: {
+        if (!root.hasInstance || !root.item || !root.item.toplevels) return false
+        var activeAddr = HyprlandEvents.activeWindowAddress ? String(HyprlandEvents.activeWindowAddress).toLowerCase() : ""
+        if (!activeAddr) return false
+        if (!activeAddr.startsWith("0x")) activeAddr = "0x" + activeAddr
+        for (var i = 0; i < root.item.toplevels.length; i++) {
+            var a = String(root.item.toplevels[i].address || "").toLowerCase()
+            if (a && !a.startsWith("0x")) a = "0x" + a
+            if (a === activeAddr) return true
+        }
+        return false
+    }
+    readonly property color _indicatorColor: {
+        var base = Theme.accent
+        if (DockConfig.indicatorColorMode === "custom") base = DockConfig.customIndicatorColor
+        if (DockConfig.indicatorColorMode === "dim_inactive" && !root._hasFocusedInstance) {
+            return Qt.rgba(base.r, base.g, base.b, 0.45)
+        }
+        return base
+    }
 
     width: Math.round((root.effectiveIconSize + 8) * root.renderScale)
     height: Math.round((root.effectiveIconSize + 8) * root.renderScale)
@@ -290,8 +324,40 @@ Item {
             anchors.centerIn: parent
             width:  Math.round(root.effectiveIconSize * root.renderScale)
             height: Math.round(root.effectiveIconSize * root.renderScale)
-            radius: GeneralConfig.iconRadius * (root.effectiveIconSize * root.renderScale) / 200
+            radius: root._shapeRadius
             color: "transparent"
+            opacity: root._dimOpacity
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            }
+
+            Item {
+                id: specialIconBox
+                visible: root.isSpecialIcon
+                anchors.centerIn: parent
+                width: Math.round(iconClip.width * 0.72)
+                height: Math.round(iconClip.height * 0.72)
+
+                Image {
+                    id: specialIco
+                    anchors.fill: parent
+                    asynchronous: true
+                    smooth: true
+                    fillMode: Image.PreserveAspectFit
+                    sourceSize: Qt.size(width, height)
+                    source: !root.isSpecialIcon ? "" : (
+                        root.item.isLauncher
+                            ? (Theme.iconsPath + "apps.svg")
+                            : (Theme.iconsPath + ((root.item.stackData && root.item.stackData.icon) ? root.item.stackData.icon : "folder.svg"))
+                    )
+                    layer.enabled: visible
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: (root.item && root.item.isStack) ? Theme.accent : Theme.text
+                    }
+                }
+            }
 
             Image {
                 id: appIco
@@ -308,7 +374,7 @@ Item {
                 sourceSize: root.renderScale > 1.0 ? Qt.size(256, 256) : Qt.size(64, 64)
 
                 function _resolveCandidates() {
-                    if (!root.item) return []
+                    if (!root.item || root.isSpecialIcon) return []
                     var appObj = root.item.app || null
                     var rawId = (appObj && appObj.id) ? appObj.id : (root.item.appId || root.item.windowClass || "")
                     var cleanId = rawId.replace(/^__cls:/, "")
@@ -379,13 +445,17 @@ Item {
 
                     _lastResolvedBase = targetBase
                     _hasLoadedOnce = true
-                    _srcs = cands
                     _tryIdx = 0
+                    _srcs = Qt.binding(function() { return appIco._resolveCandidates() })
 
                     if (source === target) {
                         source = ""
                     }
-                    source = target
+                    source = Qt.binding(function() {
+                        return (appIco._srcs && appIco._tryIdx >= 0 && appIco._tryIdx < appIco._srcs.length)
+                            ? appIco._srcs[appIco._tryIdx]
+                            : ""
+                    })
 
                     // Si es un icono fijado que se actualizó de forma independiente (no cambio de tema global), dar saltito
                     if (wasModified && root.item && root.item.pinned && AppService.lastUpdateReason === "desktop") {
@@ -402,7 +472,7 @@ Item {
                     }
                 }
 
-                visible: status === Image.Ready && paintedWidth > 0
+                visible: !root.isSpecialIcon && status === Image.Ready && paintedWidth > 0
                 onStatusChanged: {
                     if (status !== Image.Error) return
                     var next = _tryIdx + 1
@@ -415,13 +485,14 @@ Item {
         }
 
         Rectangle {
-            visible: appIco.source === "" || appIco.status === Image.Null
+            visible: !root.isSpecialIcon && (appIco.source === "" || appIco.status === Image.Null
                 || ((appIco.status === Image.Error || (appIco.status === Image.Ready && appIco.paintedWidth === 0))
-                    && appIco._tryIdx >= appIco._srcs.length - 1)
+                    && appIco._tryIdx >= appIco._srcs.length - 1))
             anchors.centerIn: parent
             width: Math.round(root.effectiveIconSize * root.renderScale)
             height: Math.round(root.effectiveIconSize * root.renderScale)
-            radius: GeneralConfig.iconRadius * (root.effectiveIconSize * root.renderScale) / 200
+            radius: root._shapeRadius
+            opacity: root._dimOpacity
             color: Qt.hsva(Theme.accent.hsvHue,
                            Math.min(1, Theme.accent.hsvSaturation * 0.55),
                            Math.min(1, Theme.accent.hsvValue), 0.24)
@@ -435,6 +506,38 @@ Item {
                 font { pixelSize: Math.round(root.effectiveIconSize * root.renderScale * 0.4); bold: true; family: Theme.fontFamily }
             }
         }
+        Rectangle {
+            id: notifBadge
+            visible: DockConfig.showNotificationBadges && root.unreadCount > 0 && !root.isSpecialIcon
+            z: 5
+            readonly property int _minSz: Math.round(16 * root.renderScale)
+            readonly property bool _isDot: DockConfig.notificationBadgeStyle === "dot"
+            readonly property color _badgeBg: DockConfig.notificationBadgeColorMode === "accent" ? Theme.accent : Theme.danger
+            height: _isDot ? Math.round(9 * root.renderScale) : _minSz
+            width: _isDot ? height : Math.max(_minSz, badgeText.implicitWidth + Math.round(8 * root.renderScale))
+            radius: _isDot
+                ? (height / 2)
+                : (DockConfig.notificationBadgeRadius < 0
+                    ? (height / 2)
+                    : Math.min(height / 2, Math.round(DockConfig.notificationBadgeRadius * root.renderScale)))
+            color: _badgeBg
+            border.width: 0
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: Math.round(1 * root.renderScale)
+            anchors.rightMargin: Math.round(1 * root.renderScale)
+
+            Text {
+                id: badgeText
+                visible: !notifBadge._isDot
+                anchors.centerIn: parent
+                text: root.unreadCount > 99 ? "99+" : String(root.unreadCount)
+                color: Theme.textOn(notifBadge._badgeBg)
+                font.family: Theme.fontFamily
+                font.pixelSize: Math.max(8, Math.round(9 * root.renderScale))
+                font.bold: true
+            }
+        }
     }
 
     // Indicadores de instancias de ventana
@@ -443,7 +546,7 @@ Item {
         opacity: root.closeOpacity
         spacing: Math.round(3 * root.renderScale)
         anchors.horizontalCenter: parent.horizontalCenter
-        height: Math.round(4 * root.renderScale)
+        height: Math.round(5 * root.renderScale)
         y: root.effectivePosition === "top"
            ? Math.round(2 * root.renderScale)
            : Math.round(root.height - 6 * root.renderScale)
@@ -453,10 +556,30 @@ Item {
                 ? 1
                 : Math.min(5, (root.item && root.item.toplevels ? root.item.toplevels.length : 0))
             delegate: Rectangle {
-                width: Math.round(4 * root.renderScale)
-                height: Math.round(4 * root.renderScale)
-                radius: Math.round(2 * root.renderScale)
-                color: Theme.accent
+                readonly property string _style: DockConfig.indicatorStyle || "dot"
+                width: _style === "underline" ? Math.round(18 * root.renderScale)
+                     : (_style === "glow" ? Math.round(14 * root.renderScale)
+                     : (_style === "pill" ? Math.round(12 * root.renderScale)
+                     : (_style === "ring" ? Math.round(5 * root.renderScale)
+                     : Math.round(4 * root.renderScale))))
+                height: _style === "underline" ? Math.round(2 * root.renderScale)
+                      : (_style === "pill" ? Math.round(3.5 * root.renderScale)
+                      : (_style === "ring" ? Math.round(5 * root.renderScale)
+                      : Math.round(4 * root.renderScale)))
+                radius: _style === "ring" ? width / 2 : Math.round(2 * root.renderScale)
+                color: _style === "ring" ? "transparent" : root._indicatorColor
+                border.width: _style === "ring" ? Math.max(1, Math.round(1.5 * root.renderScale)) : 0
+                border.color: root._indicatorColor
+
+                Rectangle {
+                    visible: parent._style === "glow"
+                    anchors.centerIn: parent
+                    width: parent.width + Math.round(4 * root.renderScale)
+                    height: parent.height + Math.round(4 * root.renderScale)
+                    radius: height / 2
+                    color: Qt.rgba(root._indicatorColor.r, root._indicatorColor.g, root._indicatorColor.b, 0.35)
+                    z: -1
+                }
             }
         }
     }
@@ -466,7 +589,7 @@ Item {
         opacity: root.closeOpacity
         spacing: Math.round(3 * root.renderScale)
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.round(4 * root.renderScale)
+        width: Math.round(5 * root.renderScale)
         x: root.effectivePosition === "right"
            ? Math.round(root.width - 6 * root.renderScale)
            : Math.round(2 * root.renderScale)
@@ -476,10 +599,30 @@ Item {
                 ? 1
                 : Math.min(5, (root.item && root.item.toplevels ? root.item.toplevels.length : 0))
             delegate: Rectangle {
-                width: Math.round(4 * root.renderScale)
-                height: Math.round(4 * root.renderScale)
-                radius: Math.round(2 * root.renderScale)
-                color: Theme.accent
+                readonly property string _style: DockConfig.indicatorStyle || "dot"
+                width: _style === "underline" ? Math.round(2 * root.renderScale)
+                     : (_style === "pill" ? Math.round(3.5 * root.renderScale)
+                     : (_style === "ring" ? Math.round(5 * root.renderScale)
+                     : Math.round(4 * root.renderScale)))
+                height: _style === "underline" ? Math.round(18 * root.renderScale)
+                      : (_style === "glow" ? Math.round(14 * root.renderScale)
+                      : (_style === "pill" ? Math.round(12 * root.renderScale)
+                      : (_style === "ring" ? Math.round(5 * root.renderScale)
+                      : Math.round(4 * root.renderScale))))
+                radius: _style === "ring" ? width / 2 : Math.round(2 * root.renderScale)
+                color: _style === "ring" ? "transparent" : root._indicatorColor
+                border.width: _style === "ring" ? Math.max(1, Math.round(1.5 * root.renderScale)) : 0
+                border.color: root._indicatorColor
+
+                Rectangle {
+                    visible: parent._style === "glow"
+                    anchors.centerIn: parent
+                    width: parent.width + Math.round(4 * root.renderScale)
+                    height: parent.height + Math.round(4 * root.renderScale)
+                    radius: width / 2
+                    color: Qt.rgba(root._indicatorColor.r, root._indicatorColor.g, root._indicatorColor.b, 0.35)
+                    z: -1
+                }
             }
         }
     }

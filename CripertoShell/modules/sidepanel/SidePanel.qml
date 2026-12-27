@@ -8,6 +8,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Bluetooth
+import Quickshell.Services.SystemTray
 import CripertoShell 1.0
 
 Scope {
@@ -21,6 +22,47 @@ Scope {
 
     function resolveFocusedScreen(): ShellScreen {
         return HyprlandEvents.resolveFocusedScreen();
+    }
+
+    function estimateMenuChildrenHeight(childrenModel): int {
+        var vals = (childrenModel && childrenModel.values) ? childrenModel.values : []
+        if (vals.length === 0) return 0
+        var h = 0
+        for (var i = 0; i < vals.length; i++) {
+            var c = vals[i]
+            h += (c && c.isSeparator) ? 9 : 36
+        }
+        return h + Math.max(0, vals.length - 1) * 4 + 4
+    }
+
+    // Pre-calienta los QsMenuOpener del tray solo mientras el panel esté abierto/activo
+    Instantiator {
+        id: trayPrewarmInstantiator
+        active: root.active || root._windowVisible || root._panelOpen
+        model: active ? SystemTray.items : null
+        delegate: QtObject {
+            id: prewarmEntry
+            required property var modelData
+            readonly property QsMenuOpener opener: QsMenuOpener {
+                id: prewarmMenuOpener
+                menu: prewarmEntry.modelData ? prewarmEntry.modelData.menu : null
+            }
+            readonly property int estimatedRawHeight: root.estimateMenuChildrenHeight(prewarmMenuOpener.children)
+        }
+    }
+
+    function estimatedTrayMenuHeight(appOrModel): int {
+        if (!appOrModel) return 0
+        if (appOrModel.values !== undefined && !("menu" in appOrModel)) {
+            return root.estimateMenuChildrenHeight(appOrModel)
+        }
+        for (var i = 0; i < trayPrewarmInstantiator.count; i++) {
+            var obj = trayPrewarmInstantiator.objectAt(i)
+            if (obj && obj.modelData === appOrModel) {
+                return obj.estimatedRawHeight
+            }
+        }
+        return 0
     }
 
     property bool active: false
@@ -52,6 +94,12 @@ Scope {
 
     Binding {
         target: SidePanelConfig
+        property: "runtimeTrayMenuOpen"
+        value: root.trayMenuOpen
+    }
+
+    Binding {
+        target: SidePanelConfig
         property: "runtimePanelScreen"
         value: (panelWinLoader.item && panelWinLoader.item.screen && panelWinLoader.item.screen.name) ? panelWinLoader.item.screen.name : ""
     }
@@ -79,40 +127,67 @@ Scope {
     }
 
     readonly property var sidePanelContent: panelWinLoader.item ? panelWinLoader.item.sidePanelContent : null
-    readonly property bool hasFullscreenWindow: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
+    readonly property ShellScreen effectiveScreen: root.targetScreen ?? root.resolveFocusedScreen()
+    readonly property string _scrName: (effectiveScreen && effectiveScreen.name) ? effectiveScreen.name : ""
+    readonly property var _scrCfg: BarStyleConfig.effectiveConfigForScreen(_scrName)
+    readonly property string _effStyle: GamemodeService.gamemodeActive
+        ? "bar"
+        : ((_scrCfg && _scrCfg.barStyle) ? _scrCfg.barStyle : BarStyleConfig.effectiveBarStyle)
+    readonly property string _effPos: (_scrCfg && _scrCfg.barPosition) ? _scrCfg.barPosition : BarStyleConfig.barPosition
+    readonly property int _effHeight: (_scrCfg && _scrCfg.barHeight) ? _scrCfg.barHeight : BarStyleConfig.barHeight
+    readonly property bool _effAutoHide: (_scrCfg && _scrCfg.autoHide !== undefined) ? !!_scrCfg.autoHide : BarStyleConfig.autoHide
+    readonly property bool _isFloatingBar: _effStyle === "floating" || _effStyle === "islands" || _effStyle === "dynamic-island"
+
+    property int _fsTick: 0
+    Connections {
+        target: HyprlandEvents
+        function onFullscreenChanged() { root._fsTick++; }
+    }
+
+    readonly property bool hasFullscreenWindow: {
+        var _t = HyprlandEvents.monitorsVersion + HyprlandEvents.workspacesVersion + root._fsTick;
+        var mon = root.effectiveScreen ? HyprlandEvents.getMonitor(root.effectiveScreen) : Hyprland.focusedMonitor;
+        if (mon && mon.activeWorkspace) {
+            return !!mon.activeWorkspace.hasFullscreen;
+        }
+        return (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false;
+    }
+
     readonly property bool trayMenuOpen: _panelOpen && sidePanelContent !== null && sidePanelContent.trayMenuOpen
-    readonly property bool barVisible: !GamemodeService.gamemodeActive && !hasFullscreenWindow
+    readonly property bool barVisible: !GamemodeService.gamemodeActive
+        && !hasFullscreenWindow
+        && !BarStyleConfig.forceHidden
+        && !_effAutoHide
+        && !WallpaperConfig.selectorActive
+        && (_scrName === "" || BarStyleConfig.isEnabledOnScreen(_scrName, Quickshell.screens))
+
+    readonly property int _barExclusion: {
+        if (!barVisible) return 0;
+        if (_isFloatingBar) {
+            var m = BarStyleConfig.effectiveFloatingMargin;
+            return _effHeight + (m * 2);
+        }
+        return _effHeight;
+    }
+
     readonly property int sideMarginGap: GamemodeService.gamemodeActive ? 0 : SidePanelConfig.effectiveMargin
-
-    readonly property int barTopGap: {
-        if (GamemodeService.gamemodeActive) return 0
-        if (!barVisible) return 0
-        if (BarStyleConfig.barPosition !== "top") return 0
-        if (BarStyleConfig.effectiveBarStyle === "floating") {
-            return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
-        } else {
-            return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
-        }
-    }
-
-    readonly property int barBottomGap: {
-        if (GamemodeService.gamemodeActive) return 0
-        if (!barVisible) return 0
-        if (BarStyleConfig.barPosition !== "bottom") return 0
-        if (BarStyleConfig.effectiveBarStyle === "floating") {
-            return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
-        } else {
-            return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
-        }
-    }
+    readonly property int _edgeClearance: root._barExclusion + (SidePanelConfig.effectiveStyleMode === "floating" ? root.sideMarginGap : 0)
 
     readonly property int topMarginVal: GamemodeService.gamemodeActive
         ? 0
-        : ((barVisible && BarStyleConfig.barPosition === "top") ? barTopGap : sideMarginGap)
+        : ((barVisible && _effPos === "top") ? _edgeClearance : sideMarginGap)
 
     readonly property int bottomMarginVal: GamemodeService.gamemodeActive
         ? 0
-        : ((barVisible && BarStyleConfig.barPosition === "bottom") ? barBottomGap : Math.max(0, sideMarginGap - 1))
+        : ((barVisible && _effPos === "bottom") ? _edgeClearance : sideMarginGap)
+
+    readonly property int leftMarginVal: GamemodeService.gamemodeActive
+        ? 0
+        : ((barVisible && _effPos === "left") ? _edgeClearance : sideMarginGap)
+
+    readonly property int rightMarginVal: GamemodeService.gamemodeActive
+        ? 0
+        : ((barVisible && _effPos === "right") ? _edgeClearance : sideMarginGap)
 
     property ShellScreen pendingTargetScreen: null
     property string pendingSubmenu: ""
@@ -260,6 +335,7 @@ Scope {
         if ((clean === "wifi" || clean === "network" || clean === "red") && !WifiState.wifiAvailable) return;
         if ((clean === "bluetooth" || clean === "bt") && !(BluetoothState.available || Bluetooth.defaultAdapter !== null)) return;
         var isWallpapers = (clean === "wallpapers" || clean === "wallpaper" || clean === "fondos" || clean === "wallpaper_searcher" || clean === "wallhaven" || clean === "booru");
+        var isTray = (clean === "tray" || clean === "systemtray" || clean === "bandeja");
         var focused = resolveFocusedScreen();
         if (isDifferentMonitor(focused)) {
             if (_panelOpen || migrateTimer.running) {
@@ -280,6 +356,22 @@ Scope {
             if (isWallpapers && sidePanelContent.wallpaperMenuOpen) {
                 if (arg !== "" && BooruService.currentProvider !== arg) {
                     sidePanelContent.openWallpaperMenu(arg);
+                    return ;
+                }
+                close();
+                return ;
+            }
+            if (isTray && sidePanelContent.trayMenuOpen) {
+                if (arg === "__grid__") {
+                    if (sidePanelContent.hasActiveTrayApp) {
+                        sidePanelContent.openTrayMenu("");
+                        return ;
+                    }
+                    close();
+                    return ;
+                }
+                if (arg !== "" && typeof sidePanelContent.isTrayAppActive === "function" && !sidePanelContent.isTrayAppActive(arg)) {
+                    sidePanelContent.openTrayMenu(arg);
                     return ;
                 }
                 close();
@@ -363,7 +455,7 @@ Scope {
             id: panelWin
             readonly property alias sidePanelContent: panelCard.sidePanelContent
 
-            screen: root.targetScreen ?? root.resolveFocusedScreen()
+            screen: root.effectiveScreen
         visible: root._windowVisible
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.active
@@ -389,6 +481,8 @@ Scope {
             anchors.fill: parent
             anchors.topMargin: root.topMarginVal
             anchors.bottomMargin: root.bottomMarginVal
+            anchors.leftMargin: Math.max(0, root.leftMarginVal)
+            anchors.rightMargin: Math.max(0, root.rightMarginVal)
             onClicked: {
                 if (!(panelCard.sidePanelContent && panelCard.sidePanelContent.dragControllerRef && panelCard.sidePanelContent.dragControllerRef.active))
                     root.close()
@@ -418,6 +512,30 @@ Scope {
 
             }
 
+            Behavior on anchors.leftMargin {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                SpringAnimation {
+                    spring: 10.0
+                    damping: 0.65
+                    mass: 1.00
+                    epsilon: 0.25
+                }
+
+            }
+
+            Behavior on anchors.rightMargin {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                SpringAnimation {
+                    spring: 10.0
+                    damping: 0.65
+                    mass: 1.00
+                    epsilon: 0.25
+                }
+
+            }
+
         }
 
         // Tarjeta lateral animada (Izquierda o Derecha según SidePanelConfig)
@@ -425,19 +543,19 @@ Scope {
             id: panelCard
 
             readonly property bool isLeftPosition: SidePanelConfig.position === "izquierda"
-            width: Math.min(SidePanelConfig.panelWidth, Math.max(260, targetWidth - root.sideMarginGap * 2))
+            width: Math.min(SidePanelConfig.panelWidth, Math.max(260, targetWidth - Math.max(0, root.leftMarginVal) - Math.max(0, root.rightMarginVal)))
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.topMargin: root.topMarginVal
             anchors.bottomMargin: root.bottomMarginVal
 
-            readonly property real targetWidth: (root.targetScreen && root.targetScreen.width > 0)
-                ? root.targetScreen.width
+            readonly property real targetWidth: (root.effectiveScreen && root.effectiveScreen.width > 0)
+                ? root.effectiveScreen.width
                 : (panelWin.width > 0 ? panelWin.width : (panelWin.screen && panelWin.screen.width > 0 ? panelWin.screen.width : 1920))
-            readonly property real openX: isLeftPosition 
-                ? (root.sideMarginGap > 0 ? root.sideMarginGap : -1) 
-                : (targetWidth - width - (root.sideMarginGap > 0 ? root.sideMarginGap : -1))
-            readonly property real closedX: isLeftPosition ? -(width + root.sideMarginGap) : (targetWidth + root.sideMarginGap)
+            readonly property real openX: isLeftPosition
+                ? Math.max(0, root.leftMarginVal)
+                : (targetWidth - width - Math.max(0, root.rightMarginVal))
+            readonly property real closedX: isLeftPosition ? -(width + Math.max(0, root.leftMarginVal)) : (targetWidth + Math.max(0, root.rightMarginVal))
 
             x: root._panelOpen ? openX : closedX
 
@@ -468,6 +586,7 @@ Scope {
                 sourceComponent: Component {
                     SidePanelContent {
                         useExternalDragGhost: true
+                        trayMenuHeightEstimator: root.estimatedTrayMenuHeight
                         onCloseRequested: root.close()
                     }
                 }

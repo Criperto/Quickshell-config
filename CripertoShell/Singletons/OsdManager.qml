@@ -141,27 +141,51 @@ Singleton {
         }
     }
 
+    property int _fsTick: 0
+    Connections {
+        target: HyprlandEvents
+        function onFullscreenChanged() { root._fsTick++ }
+    }
+
     // Detección de visibilidad de la barra (OSD Nuevo vs Viejo)
     readonly property bool isBarVisibleOnFocusedScreen: {
-        var scrs = Quickshell.screens
-        if (!scrs || scrs.length === 0) return true
-        var scr = scrs[0]
-        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
-            for (var i = 0; i < scrs.length; i++) {
-                if (scrs[i] && scrs[i].name === Hyprland.focusedMonitor.name) {
-                    scr = scrs[i]
-                    break
+        try {
+            var _mv = (typeof HyprlandEvents !== "undefined" && HyprlandEvents) ? (HyprlandEvents.monitorsVersion || 0) : 0
+            var _wv = (typeof HyprlandEvents !== "undefined" && HyprlandEvents) ? (HyprlandEvents.workspacesVersion || 0) : 0
+            var _t = _mv + _wv + (root._fsTick || 0)
+            var scrs = Quickshell.screens
+            if (!scrs || scrs.length === 0) return true
+            var scr = scrs[0]
+            var focusedMon = (typeof Hyprland !== "undefined" && Hyprland) ? Hyprland.focusedMonitor : null
+            if (focusedMon && focusedMon.name) {
+                for (var i = 0; i < scrs.length; i++) {
+                    if (scrs[i] && scrs[i].name === focusedMon.name) {
+                        scr = scrs[i]
+                        break
+                    }
                 }
             }
+            var name = (scr && scr.name) ? String(scr.name) : ""
+            var mon = (scr && typeof HyprlandEvents !== "undefined" && HyprlandEvents)
+                ? HyprlandEvents.getMonitor(scr)
+                : focusedMon
+            var focusedWs = (typeof Hyprland !== "undefined" && Hyprland) ? Hyprland.focusedWorkspace : null
+            var isFs = Boolean((mon && mon.activeWorkspace && mon.activeWorkspace.hasFullscreen)
+                || (focusedWs && focusedWs.hasFullscreen))
+            if (isFs) return false
+            if (!name) return true
+            if (typeof BarStyleConfig !== "undefined" && BarStyleConfig) {
+                var visMap = BarStyleConfig.barVisibleByScreen
+                if (visMap && Object.prototype.hasOwnProperty.call(visMap, name)) {
+                    var vis = visMap[name]
+                    if (vis === true || vis === false) return vis
+                }
+                return BarStyleConfig.autoHide === true ? false : true
+            }
+            return true
+        } catch (e) {
+            return true
         }
-        var name = (scr && scr.name) ? scr.name : ""
-        var isFs = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
-        if (isFs) return false
-        if (!name) return true
-        var vis = (typeof BarStyleConfig !== "undefined" && BarStyleConfig.barVisibleByScreen)
-            ? BarStyleConfig.barVisibleByScreen[name]
-            : undefined
-        return (vis !== undefined) ? Boolean(vis) : (typeof BarStyleConfig !== "undefined" ? !BarStyleConfig.autoHide : true)
     }
 
     onActiveChanged: {

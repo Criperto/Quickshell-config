@@ -2,26 +2,38 @@
 
 import QtQuick
 import QtQuick.Effects
-import Quickshell.Widgets
 import CripertoShell 1.0
 
-ClippingRectangle {
+Rectangle {
     id: privacyPill
 
-    visible: PrivacyState.iconCount > 0 || width > 0
-    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-    height: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
-    radius: height / 2
+    property var widgetConfig: ({})
+    property bool isVertical: false
+    property var mainBarRef: null
 
-    readonly property int iconSize: Math.max(9, Math.round(height * 0.65))
-    readonly property int iconItemWidth: Math.round(height * 1.2)
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
+    readonly property int pillSize: Math.max(14, Math.round(privacyPill._effBarHeight * (20.0 / 30.0)))
+    readonly property int iconSize: Math.max(9, Math.round(pillSize * 0.65))
+    readonly property int iconItemWidth: Math.round(pillSize * 1.2)
     readonly property color pillColor: PrivacyState.sshActive ? Theme.privacySsh : Theme.privacyCamMic
     readonly property color fgColor: Theme.textOn(pillColor)
 
-    width: PrivacyState.iconCount > 0 ? Math.ceil(height * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0
+    visible: PrivacyState.iconCount > 0 || opacity > 0.005 || (isVertical ? height > 0.5 : width > 0.5)
+    height: isVertical ? (PrivacyState.iconCount > 0 ? Math.ceil(pillSize * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0) : pillSize
+    width: isVertical ? pillSize : (PrivacyState.iconCount > 0 ? Math.ceil(pillSize * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0)
+    implicitWidth: width
+    implicitHeight: height
+    clip: true
+    antialiasing: true
+    radius: Math.min(width, height) / 2
+
     Behavior on width {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+        enabled: !privacyPill.isVertical && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.5 }
+    }
+    Behavior on height {
+        enabled: privacyPill.isVertical && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        SpringAnimation { spring: 10.5; damping: 0.72; mass: 1.0; epsilon: 0.5 }
     }
 
     opacity: PrivacyState.iconCount > 0 ? 1 : 0
@@ -36,8 +48,9 @@ ClippingRectangle {
         ColorAnimation { duration: 200 }
     }
 
-    Row {
+    Grid {
         anchors.centerIn: parent
+        columns: privacyPill.isVertical ? 1 : 4
         spacing: 5
 
         Repeater {
