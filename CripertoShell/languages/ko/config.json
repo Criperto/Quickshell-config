@@ -524,9 +524,6 @@
     "ind_style_underline": "선",
     "indicator_color_mode": "표시기 색상",
     "indicator_style": "표시기 스타일",
-    "launcher_pos_end": "끝",
-    "launcher_pos_start": "시작",
-    "launcher_position": "런처 버튼 위치",
     "manager_subtitle": "모양, 물리 효과, 고정된 앱, 스택 및 모니터",
     "mid_close_all": "모두 닫기",
     "mid_close_win": "창 닫기",
@@ -2189,6 +2186,11 @@
     "import_write_error": "가져온 프리셋을 저장할 수 없습니다.",
     "export_success": "프리셋을 내보냈습니다: %1",
     "import_success": "프리셋 \"%1\"이(가) 저장된 프리셋으로 가져왔습니다.",
-    "transfer_error": "프리셋 전송 오류가 발생했습니다."
+    "transfer_error": "프리셋 전송 오류가 발생했습니다.",
+    "import_too_large": "프리셋 파일이 512 KiB 제한을 초과했습니다.",
+    "import_warning_title": "이 프리셋에는 사용자 지정 명령이 포함되어 있습니다",
+    "import_warning_desc": "가져오기 전에 \"%1\"에서 감지된 명령을 확인하세요.",
+    "import_with_commands": "명령 포함하여 가져오기",
+    "import_without_commands": "명령 없이 가져오기"
   }
 }

@@ -24,10 +24,22 @@ Scope {
         return HyprlandEvents.resolveFocusedScreen();
     }
 
-    // Pre-calienta los QsMenuOpener del tray para conocer la altura exacta de cada app antes de animar
+    function estimateMenuChildrenHeight(childrenModel): int {
+        var vals = (childrenModel && childrenModel.values) ? childrenModel.values : []
+        if (vals.length === 0) return 0
+        var h = 0
+        for (var i = 0; i < vals.length; i++) {
+            var c = vals[i]
+            h += (c && c.isSeparator) ? 9 : 36
+        }
+        return h + Math.max(0, vals.length - 1) * 4 + 4
+    }
+
+    // Pre-calienta los QsMenuOpener del tray solo mientras el panel esté abierto/activo
     Instantiator {
         id: trayPrewarmInstantiator
-        model: SystemTray.items
+        active: root.active || root._windowVisible || root._panelOpen
+        model: active ? SystemTray.items : null
         delegate: QtObject {
             id: prewarmEntry
             required property var modelData
@@ -35,25 +47,18 @@ Scope {
                 id: prewarmMenuOpener
                 menu: prewarmEntry.modelData ? prewarmEntry.modelData.menu : null
             }
-            readonly property int estimatedRawHeight: {
-                var m = prewarmMenuOpener.children
-                var vals = (m && m.values) ? m.values : []
-                if (vals.length === 0) return 0
-                var h = 0
-                for (var i = 0; i < vals.length; i++) {
-                    var c = vals[i]
-                    h += (c && c.isSeparator) ? 9 : 36
-                }
-                return h + Math.max(0, vals.length - 1) * 4 + 4
-            }
+            readonly property int estimatedRawHeight: root.estimateMenuChildrenHeight(prewarmMenuOpener.children)
         }
     }
 
-    function estimatedTrayMenuHeight(app): int {
-        if (!app) return 0
+    function estimatedTrayMenuHeight(appOrModel): int {
+        if (!appOrModel) return 0
+        if (appOrModel.values !== undefined && !("menu" in appOrModel)) {
+            return root.estimateMenuChildrenHeight(appOrModel)
+        }
         for (var i = 0; i < trayPrewarmInstantiator.count; i++) {
             var obj = trayPrewarmInstantiator.objectAt(i)
-            if (obj && obj.modelData === app) {
+            if (obj && obj.modelData === appOrModel) {
                 return obj.estimatedRawHeight
             }
         }
@@ -160,15 +165,13 @@ Scope {
         if (!barVisible) return 0;
         if (_isFloatingBar) {
             var m = BarStyleConfig.effectiveFloatingMargin;
-            var g = HyprlandConfig.gapsOut;
-            var extraBottom = Math.round(m * 0.5) + 4;
-            return Math.max(0, _effHeight + (m * 2) + extraBottom - g);
+            return _effHeight + (m * 2);
         }
         return _effHeight;
     }
 
     readonly property int sideMarginGap: GamemodeService.gamemodeActive ? 0 : SidePanelConfig.effectiveMargin
-    readonly property int _edgeClearance: root._barExclusion + (SidePanelConfig.styleMode === "floating" ? root.sideMarginGap : 0)
+    readonly property int _edgeClearance: root._barExclusion + (SidePanelConfig.effectiveStyleMode === "floating" ? root.sideMarginGap : 0)
 
     readonly property int topMarginVal: GamemodeService.gamemodeActive
         ? 0

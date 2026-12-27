@@ -28,8 +28,16 @@ Item {
     function resolveIconUrl(iconName) {
         var raw = iconName ? String(iconName).trim() : ""
         if (!raw) return Theme.iconsPath + "apps.svg"
-        if (raw.indexOf("file://") === 0 || raw.indexOf("image://") === 0) return raw
-        if (raw.indexOf("/") === 0) return "file://" + raw
+        if (raw.indexOf("image://") === 0) return raw
+        if (raw.indexOf("file://") === 0) {
+            var resolvedFile = ConfigIO.resolvePath(raw.slice(7))
+            return resolvedFile ? ("file://" + resolvedFile) : raw
+        }
+        if (raw.indexOf("/") === 0 || raw.indexOf("~/") === 0 || raw.indexOf("$") === 0) {
+            var resolved = ConfigIO.resolvePath(raw)
+            if (resolved.indexOf("file://") === 0) return resolved
+            return resolved ? ("file://" + resolved) : (Theme.iconsPath + "apps.svg")
+        }
         return Theme.iconsPath + raw
     }
 
@@ -921,7 +929,7 @@ Item {
 
                                             SettingsSwitch {
                                                 checked: ovCard.ov.enabled !== false
-                                                onToggled: val => BarStyleConfig.setMonitorOverride(ovCard.screenName, { enabled: val })
+                                                onToggled: BarStyleConfig.setMonitorOverride(ovCard.screenName, { enabled: ovCard.ov.enabled === false })
                                             }
 
                                             SettingsActionButton {
@@ -949,17 +957,7 @@ Item {
                                             ]
                                             currentValue: ovCard.ov.barStyle || ""
                                             onSelected: val => {
-                                                if (val === "") {
-                                                    var copy = Object.assign({}, ovCard.ov)
-                                                    delete copy.barStyle
-                                                    if (Object.keys(copy).length === 0) BarStyleConfig.clearMonitorOverride(ovCard.screenName)
-                                                    else {
-                                                        BarStyleConfig.clearMonitorOverride(ovCard.screenName)
-                                                        BarStyleConfig.setMonitorOverride(ovCard.screenName, copy)
-                                                    }
-                                                } else {
-                                                    BarStyleConfig.setMonitorOverride(ovCard.screenName, { barStyle: val })
-                                                }
+                                                BarStyleConfig.setMonitorOverride(ovCard.screenName, { barStyle: val === "" ? null : val })
                                             }
                                         }
 
@@ -976,17 +974,7 @@ Item {
                                             ]
                                             currentValue: ovCard.ov.barPosition || ""
                                             onSelected: val => {
-                                                if (val === "") {
-                                                    var copy = Object.assign({}, ovCard.ov)
-                                                    delete copy.barPosition
-                                                    if (Object.keys(copy).length === 0) BarStyleConfig.clearMonitorOverride(ovCard.screenName)
-                                                    else {
-                                                        BarStyleConfig.clearMonitorOverride(ovCard.screenName)
-                                                        BarStyleConfig.setMonitorOverride(ovCard.screenName, copy)
-                                                    }
-                                                } else {
-                                                    BarStyleConfig.setMonitorOverride(ovCard.screenName, { barPosition: val })
-                                                }
+                                                BarStyleConfig.setMonitorOverride(ovCard.screenName, { barPosition: val === "" ? null : val })
                                             }
                                         }
                                     }
@@ -1013,6 +1001,7 @@ Item {
 
     BarCustomButtonModal {
         id: barCustomBtnModal
+        contextMenu: sharedContextMenu
     }
 
     ContextMenu {

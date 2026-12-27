@@ -524,9 +524,6 @@
     "ind_style_underline": "Linha",
     "indicator_color_mode": "Cor do indicador",
     "indicator_style": "Estilo do indicador",
-    "launcher_pos_end": "Fim",
-    "launcher_pos_start": "Início",
-    "launcher_position": "Posição do botão Launcher",
     "manager_subtitle": "Aparência, física, apps fixados, stacks e monitores",
     "mid_close_all": "Fechar todas",
     "mid_close_win": "Fechar janela",
@@ -2189,6 +2186,11 @@
     "import_write_error": "Não foi possível salvar o preset importado.",
     "export_success": "Preset exportado: %1",
     "import_success": "Preset \"%1\" importado para Meus presets.",
-    "transfer_error": "Erro ao transferir o preset."
+    "transfer_error": "Erro ao transferir o preset.",
+    "import_too_large": "O arquivo de preset excede o limite de 512 KiB.",
+    "import_warning_title": "Este preset contém comandos personalizados",
+    "import_warning_desc": "Revise os comandos detectados em \"%1\" antes de importar.",
+    "import_with_commands": "Importar com comandos",
+    "import_without_commands": "Importar sem comandos"
   }
 }

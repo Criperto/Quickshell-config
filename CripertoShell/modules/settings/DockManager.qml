@@ -33,11 +33,21 @@ Item {
         onTriggered: root._debouncedQuery = root._searchQuery.trim().toLowerCase()
     }
 
+    Component.onDestruction: searchDebounce.stop()
+
     function resolveIconUrl(iconName) {
         var raw = iconName ? String(iconName).trim() : ""
         if (!raw) return Theme.iconsPath + "folder.svg"
-        if (raw.indexOf("file://") === 0 || raw.indexOf("image://") === 0) return raw
-        if (raw.indexOf("/") === 0) return "file://" + raw
+        if (raw.indexOf("image://") === 0) return raw
+        if (raw.indexOf("file://") === 0) {
+            var resolvedFile = ConfigIO.resolvePath(raw.slice(7))
+            return resolvedFile ? ("file://" + resolvedFile) : raw
+        }
+        if (raw.indexOf("/") === 0 || raw.indexOf("~/") === 0 || raw.indexOf("$") === 0) {
+            var resolved = ConfigIO.resolvePath(raw)
+            if (resolved.indexOf("file://") === 0) return resolved
+            return resolved ? ("file://" + resolved) : (Theme.iconsPath + "folder.svg")
+        }
         return Theme.iconsPath + raw
     }
 
@@ -53,16 +63,6 @@ Item {
             }
         }
         return String(appId)
-    }
-
-    function stackForItemId(itemId) {
-        if (!itemId || itemId.indexOf("__stack:") !== 0) return null
-        var sid = itemId.substring(8)
-        var stacks = DockConfig.dockStacks || []
-        for (var i = 0; i < stacks.length; i++) {
-            if (stacks[i] && stacks[i].id === sid) return stacks[i]
-        }
-        return null
     }
 
     readonly property var filteredApps: {
@@ -241,8 +241,6 @@ Item {
                                     readonly property string itemId: String(modelData || "")
                                     readonly property bool isSeparator: itemId.indexOf("__sep__") === 0
                                     readonly property bool isLauncher: itemId === "__launcher__"
-                                    readonly property bool isStack: itemId.indexOf("__stack:") === 0
-                                    readonly property var stackObj: isStack ? root.stackForItemId(itemId) : null
 
                                     Layout.fillWidth: true
                                     implicitHeight: pinRow.implicitHeight + 16
@@ -263,31 +261,25 @@ Item {
                                             width: 26; height: 26
 
                                             Image {
-                                                visible: pinRowCard.isSeparator || pinRowCard.isLauncher || pinRowCard.isStack
+                                                visible: pinRowCard.isSeparator || pinRowCard.isLauncher
                                                 anchors.centerIn: parent
                                                 width: 18; height: 18
                                                 source: pinRowCard.isSeparator
                                                     ? (Theme.iconsPath + "remove.svg")
-                                                    : (pinRowCard.isLauncher
-                                                        ? (Theme.iconsPath + "apps.svg")
-                                                        : (pinRowCard.isStack
-                                                            ? root.resolveIconUrl(pinRowCard.stackObj ? pinRowCard.stackObj.icon : "folder.svg")
-                                                            : ""))
+                                                    : (pinRowCard.isLauncher ? (Theme.iconsPath + "apps.svg") : "")
                                                 sourceSize: Qt.size(18, 18)
                                                 fillMode: Image.PreserveAspectFit
-                                                layer.enabled: pinRowCard.isSeparator || pinRowCard.isLauncher || pinRowCard.isStack
+                                                layer.enabled: pinRowCard.isSeparator || pinRowCard.isLauncher
                                                 layer.effect: MultiEffect {
                                                     colorization: 1.0
-                                                    colorizationColor: pinRowCard.isSeparator
-                                                        ? Theme.muted
-                                                        : (pinRowCard.isStack ? Theme.accent : Theme.text)
+                                                    colorizationColor: pinRowCard.isSeparator ? Theme.muted : Theme.text
                                                 }
                                             }
 
                                             AppIcon {
-                                                visible: !pinRowCard.isSeparator && !pinRowCard.isLauncher && !pinRowCard.isStack
+                                                visible: !pinRowCard.isSeparator && !pinRowCard.isLauncher
                                                 anchors.fill: parent
-                                                appClass: (!pinRowCard.isSeparator && !pinRowCard.isLauncher && !pinRowCard.isStack)
+                                                appClass: (!pinRowCard.isSeparator && !pinRowCard.isLauncher)
                                                     ? pinRowCard.itemId
                                                     : ""
                                             }
@@ -299,9 +291,7 @@ Item {
                                                 ? I18n.t("config.dock.separator_label", "Separador")
                                                 : (pinRowCard.isLauncher
                                                     ? I18n.t("config.dock.launcher_btn_label", "Lanzador de aplicaciones")
-                                                    : (pinRowCard.isStack
-                                                        ? ((pinRowCard.stackObj && pinRowCard.stackObj.label) ? pinRowCard.stackObj.label : "Stack")
-                                                        : root.appNameForId(pinRowCard.itemId)))
+                                                    : root.appNameForId(pinRowCard.itemId))
                                             color: pinRowCard.isSeparator ? Theme.muted : Theme.text
                                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: !pinRowCard.isSeparator }
                                             elide: Text.ElideRight
@@ -692,7 +682,7 @@ Item {
 
                                             SettingsSwitch {
                                                 checked: ovCard.ov.enabled !== false
-                                                onToggled: val => DockConfig.setMonitorOverride(ovCard.screenName, { enabled: val })
+                                                onToggled: DockConfig.setMonitorOverride(ovCard.screenName, { enabled: ovCard.ov.enabled === false })
                                             }
 
                                             SettingsActionButton {
@@ -718,17 +708,7 @@ Item {
                                             ]
                                             currentValue: ovCard.ov.dockStyle || ""
                                             onSelected: val => {
-                                                if (val === "") {
-                                                    var copy = Object.assign({}, ovCard.ov)
-                                                    delete copy.dockStyle
-                                                    if (Object.keys(copy).length === 0) DockConfig.clearMonitorOverride(ovCard.screenName)
-                                                    else {
-                                                        DockConfig.clearMonitorOverride(ovCard.screenName)
-                                                        DockConfig.setMonitorOverride(ovCard.screenName, copy)
-                                                    }
-                                                } else {
-                                                    DockConfig.setMonitorOverride(ovCard.screenName, { dockStyle: val })
-                                                }
+                                                DockConfig.setMonitorOverride(ovCard.screenName, { dockStyle: val === "" ? null : val })
                                             }
                                         }
 
@@ -745,17 +725,7 @@ Item {
                                             ]
                                             currentValue: ovCard.ov.position || ""
                                             onSelected: val => {
-                                                if (val === "") {
-                                                    var copy = Object.assign({}, ovCard.ov)
-                                                    delete copy.position
-                                                    if (Object.keys(copy).length === 0) DockConfig.clearMonitorOverride(ovCard.screenName)
-                                                    else {
-                                                        DockConfig.clearMonitorOverride(ovCard.screenName)
-                                                        DockConfig.setMonitorOverride(ovCard.screenName, copy)
-                                                    }
-                                                } else {
-                                                    DockConfig.setMonitorOverride(ovCard.screenName, { position: val })
-                                                }
+                                                DockConfig.setMonitorOverride(ovCard.screenName, { position: val === "" ? null : val })
                                             }
                                         }
                                     }
@@ -770,5 +740,10 @@ Item {
 
     DockStackModal {
         id: dockStackModal
+        contextMenu: sharedContextMenu
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

@@ -524,9 +524,6 @@
     "ind_style_underline": "Ligne",
     "indicator_color_mode": "Couleur d'indicateur",
     "indicator_style": "Style d'indicateur",
-    "launcher_pos_end": "Fin",
-    "launcher_pos_start": "Début",
-    "launcher_position": "Position du bouton Lanceur",
     "manager_subtitle": "Apparence, physique, apps épinglées, piles et écrans",
     "mid_close_all": "Tout fermer",
     "mid_close_win": "Fermer la fenêtre",
@@ -2189,6 +2186,11 @@
     "import_write_error": "Impossible d’enregistrer le préréglage importé.",
     "export_success": "Préréglage exporté : %1",
     "import_success": "Préréglage « %1 » importé dans Mes préréglages.",
-    "transfer_error": "Erreur lors du transfert du préréglage."
+    "transfer_error": "Erreur lors du transfert du préréglage.",
+    "import_too_large": "Le fichier de préréglage dépasse la limite de 512 Kio.",
+    "import_warning_title": "Ce préréglage contient des commandes personnalisées",
+    "import_warning_desc": "Vérifiez les commandes détectées dans « %1 » avant l’importation.",
+    "import_with_commands": "Importer avec les commandes",
+    "import_without_commands": "Importer sans les commandes"
   }
 }

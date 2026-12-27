@@ -47,6 +47,7 @@ Rectangle {
 
     function updateField(key, val) {
         if (!root.widgetId || !key) return;
+        if (root.cfg && root.cfg[key] === val) return;
         var patch = {};
         patch[key] = val;
         BarStyleConfig.setWidgetConfig(root.widgetId, patch);
@@ -210,16 +211,85 @@ Rectangle {
 
                 Component {
                     id: intComp
-                    SettingsSlider {
+                    Item {
+                        id: intFieldWrap
+                        property int draftVal: Math.round(Number(fieldDelegate.fieldVal !== undefined ? fieldDelegate.fieldVal : 0))
+                        property bool _hasPending: false
+                        property int _pendingVal: 0
+                        property string _pendingWidgetId: ""
+                        property string _pendingWidgetType: ""
+                        property string _pendingKey: ""
+
                         width: parent ? parent.width : implicitWidth
-                        title: fieldDelegate.fieldLabel
-                        value: Number(fieldDelegate.fieldVal !== undefined ? fieldDelegate.fieldVal : 0)
-                        minVal: (fieldDelegate.modelData && fieldDelegate.modelData.min !== undefined) ? Number(fieldDelegate.modelData.min) : 0
-                        maxVal: (fieldDelegate.modelData && fieldDelegate.modelData.max !== undefined) ? Number(fieldDelegate.modelData.max) : 100
-                        isInt: true
-                        suffix: (fieldDelegate.modelData && fieldDelegate.modelData.suffix) ? String(fieldDelegate.modelData.suffix) : ""
-                        onMoved: newValue => root.updateField(fieldDelegate.fieldKey, Math.round(newValue))
-                        onCommitted: newValue => root.updateField(fieldDelegate.fieldKey, Math.round(newValue))
+                        implicitHeight: intSlider.implicitHeight
+
+                        function flushPending() {
+                            if (!_hasPending) return;
+                            var wId = _pendingWidgetId;
+                            var wType = _pendingWidgetType;
+                            var k = _pendingKey;
+                            var v = _pendingVal;
+                            _hasPending = false;
+                            intCommitTimer.stop();
+                            if (!wId || !k) return;
+                            var cur = BarStyleConfig.getWidgetConfig(wId, wType);
+                            if (cur && cur[k] === v) return;
+                            var patch = {};
+                            patch[k] = v;
+                            BarStyleConfig.setWidgetConfig(wId, patch);
+                        }
+
+                        Connections {
+                            target: fieldDelegate
+                            function onFieldValChanged() {
+                                if (!intFieldWrap._hasPending) {
+                                    var next = Math.round(Number(fieldDelegate.fieldVal !== undefined ? fieldDelegate.fieldVal : 0));
+                                    if (intFieldWrap.draftVal !== next) intFieldWrap.draftVal = next;
+                                }
+                            }
+                        }
+
+                        Timer {
+                            id: intCommitTimer
+                            interval: 80
+                            repeat: false
+                            onTriggered: intFieldWrap.flushPending()
+                        }
+
+                        Component.onDestruction: intFieldWrap.flushPending()
+
+                        SettingsSlider {
+                            id: intSlider
+                            width: parent.width
+                            title: fieldDelegate.fieldLabel
+                            value: intFieldWrap.draftVal
+                            minVal: (fieldDelegate.modelData && fieldDelegate.modelData.min !== undefined) ? Number(fieldDelegate.modelData.min) : 0
+                            maxVal: (fieldDelegate.modelData && fieldDelegate.modelData.max !== undefined) ? Number(fieldDelegate.modelData.max) : 100
+                            isInt: true
+                            suffix: (fieldDelegate.modelData && fieldDelegate.modelData.suffix) ? String(fieldDelegate.modelData.suffix) : ""
+                            onMoved: newValue => {
+                                var rounded = Math.round(newValue);
+                                if (intFieldWrap.draftVal !== rounded) {
+                                    intFieldWrap.draftVal = rounded;
+                                    intFieldWrap._pendingVal = rounded;
+                                    intFieldWrap._pendingWidgetId = root.widgetId;
+                                    intFieldWrap._pendingWidgetType = root.widgetType;
+                                    intFieldWrap._pendingKey = fieldDelegate.fieldKey;
+                                    intFieldWrap._hasPending = true;
+                                    intCommitTimer.restart();
+                                }
+                            }
+                            onCommitted: newValue => {
+                                var rounded = Math.round(newValue);
+                                intFieldWrap.draftVal = rounded;
+                                intFieldWrap._pendingVal = rounded;
+                                intFieldWrap._pendingWidgetId = root.widgetId;
+                                intFieldWrap._pendingWidgetType = root.widgetType;
+                                intFieldWrap._pendingKey = fieldDelegate.fieldKey;
+                                intFieldWrap._hasPending = true;
+                                intFieldWrap.flushPending();
+                            }
+                        }
                     }
                 }
 

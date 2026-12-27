@@ -524,9 +524,6 @@
     "ind_style_underline": "Linie",
     "indicator_color_mode": "Indikatorfarbe",
     "indicator_style": "Indikatorstil",
-    "launcher_pos_end": "Ende",
-    "launcher_pos_start": "Anfang",
-    "launcher_position": "Starter-Button-Position",
     "manager_subtitle": "Erscheinungsbild, Physik, angeheftete Apps, Stapel und Monitore",
     "mid_close_all": "Alle schließen",
     "mid_close_win": "Fenster schließen",
@@ -2189,6 +2186,11 @@
     "import_write_error": "Importiertes Preset konnte nicht gespeichert werden.",
     "export_success": "Preset exportiert: %1",
     "import_success": "Preset „%1“ in Eigene Presets importiert.",
-    "transfer_error": "Fehler bei der Preset-Übertragung."
+    "transfer_error": "Fehler bei der Preset-Übertragung.",
+    "import_too_large": "Die Preset-Datei überschreitet das Limit von 512 KiB.",
+    "import_warning_title": "Dieses Preset enthält benutzerdefinierte Befehle",
+    "import_warning_desc": "Prüfe die in \"%1\" erkannten Befehle vor dem Import.",
+    "import_with_commands": "Mit Befehlen importieren",
+    "import_without_commands": "Ohne Befehle importieren"
   }
 }

@@ -524,9 +524,6 @@
     "ind_style_underline": "Gạch",
     "indicator_color_mode": "Màu chỉ báo",
     "indicator_style": "Kiểu chỉ báo",
-    "launcher_pos_end": "Cuối",
-    "launcher_pos_start": "Đầu",
-    "launcher_position": "Vị trí nút Launcher",
     "manager_subtitle": "Giao diện, vật lý, ứng dụng đã ghim, ngăn xếp và màn hình",
     "mid_close_all": "Đóng tất cả",
     "mid_close_win": "Đóng cửa sổ",
@@ -2189,6 +2186,11 @@
     "import_write_error": "Không thể lưu mẫu đã nhập.",
     "export_success": "Đã xuất mẫu: %1",
     "import_success": "Đã nhập mẫu \"%1\" vào Các mẫu đã lưu.",
-    "transfer_error": "Lỗi khi truyền mẫu."
+    "transfer_error": "Lỗi khi truyền mẫu.",
+    "import_too_large": "Tệp preset vượt quá giới hạn 512 KiB.",
+    "import_warning_title": "Preset này chứa lệnh tùy chỉnh",
+    "import_warning_desc": "Kiểm tra các lệnh được phát hiện trong \"%1\" trước khi nhập.",
+    "import_with_commands": "Nhập kèm lệnh",
+    "import_without_commands": "Nhập không kèm lệnh"
   }
 }

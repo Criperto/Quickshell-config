@@ -74,6 +74,22 @@ MorphModalShell {
         modalRoot.draftApps = arr;
     }
 
+    function resolvePreviewIcon(rawIcon) {
+        var s = String(rawIcon || "").trim();
+        if (!s) return Theme.iconsPath + "folder.svg";
+        if (s.indexOf("image://") === 0) return s;
+        if (s.indexOf("file://") === 0) {
+            var resolvedFile = ConfigIO.resolvePath(s.slice(7));
+            return resolvedFile ? ("file://" + resolvedFile) : s;
+        }
+        if (s.indexOf("/") === 0 || s.indexOf("~/") === 0 || s.indexOf("$") === 0) {
+            var resolved = ConfigIO.resolvePath(s);
+            if (resolved.indexOf("file://") === 0) return resolved;
+            return resolved ? ("file://" + resolved) : (Theme.iconsPath + "folder.svg");
+        }
+        return Theme.iconsPath + s;
+    }
+
     function openNew(originBtn) {
         editingId = "";
         draftType = "folder";
@@ -84,6 +100,7 @@ MorphModalShell {
         appSearchQuery = "";
         attemptedSave = false;
         appSearchField.text = "";
+        searchDebounce.stop();
         modalRoot.openFrom(originBtn || null);
     }
 
@@ -98,6 +115,7 @@ MorphModalShell {
         appSearchQuery = "";
         attemptedSave = false;
         appSearchField.text = "";
+        searchDebounce.stop();
         modalRoot.openFrom(originBtn || null);
     }
 
@@ -131,7 +149,7 @@ MorphModalShell {
                     anchors.centerIn: parent
                     width: 18
                     height: 18
-                    source: Theme.iconsPath + (modalRoot.draftIcon.trim() || "folder.svg")
+                    source: modalRoot.resolvePreviewIcon(modalRoot.draftIcon)
                     sourceSize: Qt.size(18, 18)
                     fillMode: Image.PreserveAspectFit
                     layer.enabled: visible
@@ -415,7 +433,7 @@ MorphModalShell {
                 implicitHeight: 34
                 horizontalPadding: 24
                 fontSize: Theme.fontSizeBody
-                active: modalRoot.isValid
+                opacity: modalRoot.isValid ? 1.0 : 0.65
                 onClicked: {
                     if (!modalRoot.isValid) {
                         modalRoot.attemptedSave = true;

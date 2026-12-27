@@ -37,14 +37,32 @@ MorphModalShell {
     originIconName: ""
 
     onClosed: {
+        iconSearchDebounce.stop();
         attemptedSave = false;
+    }
+
+    Component.onDestruction: iconSearchDebounce.stop()
+
+    Timer {
+        id: iconSearchDebounce
+        interval: 80
+        repeat: false
+        onTriggered: modalRoot.iconSearchQuery = iconFilterInput.text
     }
 
     function resolvePreviewIcon(rawIcon) {
         var s = String(rawIcon || "").trim();
         if (!s) return Theme.iconsPath + "terminal.svg";
-        if (s.indexOf("file://") === 0 || s.indexOf("/") === 0) return s;
-        if (s.indexOf("~/") === 0) return "file://" + Quickshell.env("HOME") + s.slice(1);
+        if (s.indexOf("image://") === 0) return s;
+        if (s.indexOf("file://") === 0) {
+            var resolvedFile = ConfigIO.resolvePath(s.slice(7));
+            return resolvedFile ? ("file://" + resolvedFile) : s;
+        }
+        if (s.indexOf("/") === 0 || s.indexOf("~/") === 0 || s.indexOf("$") === 0) {
+            var resolved = ConfigIO.resolvePath(s);
+            if (resolved.indexOf("file://") === 0) return resolved;
+            return resolved ? ("file://" + resolved) : (Theme.iconsPath + "terminal.svg");
+        }
         return Theme.iconsPath + s;
     }
 
@@ -64,6 +82,7 @@ MorphModalShell {
         attemptedSave = false;
 
         iconFilterInput.text = "";
+        iconSearchDebounce.stop();
         modalRoot.openFrom(originBtn || null);
     }
 
@@ -85,6 +104,7 @@ MorphModalShell {
         attemptedSave = false;
 
         iconFilterInput.text = "";
+        iconSearchDebounce.stop();
         modalRoot.openFrom(originBtn || null);
     }
 
@@ -257,7 +277,7 @@ MorphModalShell {
                                     selectByMouse: true
                                     clip: true
                                     CustomTextCursor {}
-                                    onTextChanged: modalRoot.iconSearchQuery = text
+                                    onTextChanged: iconSearchDebounce.restart()
 
                                     Text {
                                         text: I18n.t("config.sidepanel.icon_search_placeholder", "Filtrar íconos SVG (ej: shield, terminal, bolt)...")
@@ -440,7 +460,7 @@ MorphModalShell {
                 implicitHeight: 34
                 horizontalPadding: 24
                 fontSize: Theme.fontSizeBody
-                active: modalRoot.isValid
+                opacity: modalRoot.isValid ? 1.0 : 0.65
                 onClicked: {
                     if (!modalRoot.isValid) {
                         modalRoot.attemptedSave = true;

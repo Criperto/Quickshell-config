@@ -524,9 +524,6 @@
     "ind_style_underline": "Линия",
     "indicator_color_mode": "Цвет индикатора",
     "indicator_style": "Стиль индикатора",
-    "launcher_pos_end": "В конце",
-    "launcher_pos_start": "В начале",
-    "launcher_position": "Позиция кнопки меню",
     "manager_subtitle": "Внешний вид, физика, закреплённые, стеки и мониторы",
     "mid_close_all": "Закрыть все",
     "mid_close_win": "Закрыть окно",
@@ -2189,6 +2186,11 @@
     "import_write_error": "Не удалось сохранить импортированный пресет.",
     "export_success": "Пресет экспортирован: %1",
     "import_success": "Пресет «%1» импортирован в сохранённые.",
-    "transfer_error": "Ошибка передачи пресета."
+    "transfer_error": "Ошибка передачи пресета.",
+    "import_too_large": "Файл пресета превышает лимит 512 КиБ.",
+    "import_warning_title": "Этот пресет содержит пользовательские команды",
+    "import_warning_desc": "Проверьте команды, обнаруженные в «%1», перед импортом.",
+    "import_with_commands": "Импортировать с командами",
+    "import_without_commands": "Импортировать без команд"
   }
 }

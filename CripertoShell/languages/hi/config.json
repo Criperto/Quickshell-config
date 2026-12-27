@@ -524,9 +524,6 @@
     "ind_style_underline": "रेखा",
     "indicator_color_mode": "संकेतक रंग",
     "indicator_style": "संकेतक शैली",
-    "launcher_pos_end": "अंत",
-    "launcher_pos_start": "प्रारंभ",
-    "launcher_position": "लॉन्चर बटन स्थिति",
     "manager_subtitle": "रूप, भौतिकी, पिन किए गए ऐप्स, स्टैक और मॉनिटर",
     "mid_close_all": "सभी बंद करें",
     "mid_close_win": "विंडो बंद करें",
@@ -2189,6 +2186,11 @@
     "import_write_error": "आयातित प्रीसेट सहेजा नहीं जा सका।",
     "export_success": "प्रीसेट निर्यात किया गया: %1",
     "import_success": "प्रीसेट \"%1\" सहेजे गए प्रीसेट में आयात हुआ।",
-    "transfer_error": "प्रीसेट स्थानांतरित करने में त्रुटि।"
+    "transfer_error": "प्रीसेट स्थानांतरित करने में त्रुटि।",
+    "import_too_large": "प्रीसेट फ़ाइल 512 KiB की सीमा से अधिक है।",
+    "import_warning_title": "इस प्रीसेट में कस्टम कमांड शामिल हैं",
+    "import_warning_desc": "आयात करने से पहले \"%1\" में मिले कमांड की समीक्षा करें।",
+    "import_with_commands": "कमांड सहित आयात करें",
+    "import_without_commands": "बिना कमांड के आयात करें"
   }
 }

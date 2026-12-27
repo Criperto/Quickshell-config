@@ -1,5 +1,6 @@
 import "."
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
 import CripertoShell 1.0
@@ -12,6 +13,9 @@ ColumnLayout {
     property string draftPresetName: ""
     property string feedbackMessage: ""
     property bool feedbackIsError: false
+
+    readonly property var pendingWarning: LayoutPresetService.pendingImportWarning || null
+    readonly property var pendingCommands: (pendingWarning && Array.isArray(pendingWarning.commands)) ? pendingWarning.commands : []
 
     function showFeedback(msg, isError) {
         root.feedbackMessage = String(msg || "");
@@ -29,6 +33,8 @@ ColumnLayout {
         repeat: false
         onTriggered: root.feedbackMessage = ""
     }
+
+    Component.onDestruction: feedbackTimer.stop()
 
     Connections {
         target: LayoutPresetService
@@ -165,6 +171,141 @@ ColumnLayout {
                 color: root.feedbackIsError ? Theme.danger : Theme.success
                 font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
                 wrapMode: Text.WordWrap
+            }
+        }
+    }
+
+    // Banner de confirmación cuando el preset importado contiene comandos personalizados
+    Rectangle {
+        id: importWarningBanner
+        visible: root.pendingWarning !== null
+        Layout.fillWidth: true
+        implicitHeight: warningCol.implicitHeight + 20
+        radius: 10
+        color: Theme.tint(Theme.warning, 0.14)
+        border.width: 1
+        border.color: Theme.tint(Theme.warning, 0.50)
+
+        ColumnLayout {
+            id: warningCol
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                margins: 10
+            }
+            spacing: 8
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Image {
+                    Layout.alignment: Qt.AlignVCenter
+                    width: 16
+                    height: 16
+                    source: Theme.iconsPath + "alert.svg"
+                    sourceSize: Qt.size(16, 16)
+                    fillMode: Image.PreserveAspectFit
+                    layer.enabled: importWarningBanner.visible
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: Theme.warning
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("config.presets.import_warning_title", "Este preset contiene comandos personalizados")
+                    color: Theme.warning
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                readonly property string _pName: root.pendingWarning && root.pendingWarning.presetName ? String(root.pendingWarning.presetName) : ""
+                readonly property string _fName: root.pendingWarning && root.pendingWarning.fileName ? String(root.pendingWarning.fileName) : ""
+                readonly property string _displayName: _pName && _fName && _pName !== _fName
+                    ? (_pName + " (" + _fName + ")")
+                    : (_pName || _fName)
+                text: I18n.t("config.presets.import_warning_desc", "Revisá los comandos detectados en \"%1\" antes de importarlo.").replace("%1", _displayName)
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary }
+                wrapMode: Text.WordWrap
+            }
+
+            Rectangle {
+                visible: root.pendingCommands.length > 0
+                Layout.fillWidth: true
+                implicitHeight: Math.min(160, cmdCol.implicitHeight + 12)
+                radius: 8
+                color: Theme.tint(Theme.surface, 0.55)
+                border.width: 1
+                border.color: Theme.tint(Theme.warning, 0.25)
+                clip: true
+
+                Flickable {
+                    id: cmdFlick
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    contentWidth: width
+                    contentHeight: cmdCol.implicitHeight
+                    boundsBehavior: Flickable.StopAtBounds
+                    clip: true
+                    ScrollBar.vertical: CustomScrollBar { id: cmdSb }
+
+                    ColumnLayout {
+                        id: cmdCol
+                        width: cmdFlick.width - cmdSb.reservedSpace
+                        spacing: 4
+
+                        Repeater {
+                            model: root.pendingCommands
+                            delegate: Text {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                text: String(modelData || "")
+                                color: Theme.text
+                                font { family: Theme.fontFamilyMonospace; pixelSize: Theme.fontSizeSmall }
+                                wrapMode: Text.WrapAnywhere
+                            }
+                        }
+                    }
+                }
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: 8
+
+                SettingsActionButton {
+                    text: I18n.t("config.presets.import_with_commands", "Importar con comandos")
+                    btnColor: Theme.warning
+                    implicitHeight: 30
+                    horizontalPadding: 12
+                    fontSize: Theme.fontSizeSmall
+                    onClicked: LayoutPresetService.confirmPendingImport()
+                }
+
+                SettingsActionButton {
+                    text: I18n.t("config.presets.import_without_commands", "Importar sin comandos")
+                    btnColor: Theme.accent
+                    implicitHeight: 30
+                    horizontalPadding: 12
+                    fontSize: Theme.fontSizeSmall
+                    onClicked: LayoutPresetService.confirmPendingImportSafe()
+                }
+
+                SettingsActionButton {
+                    text: I18n.t("common.actions.cancel", "Cancelar")
+                    btnColor: Theme.muted
+                    implicitHeight: 30
+                    horizontalPadding: 12
+                    fontSize: Theme.fontSizeSmall
+                    onClicked: LayoutPresetService.cancelPendingImport()
+                }
             }
         }
     }

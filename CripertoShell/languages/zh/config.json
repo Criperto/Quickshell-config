@@ -524,9 +524,6 @@
     "ind_style_underline": "底线",
     "indicator_color_mode": "指示器颜色",
     "indicator_style": "指示器样式",
-    "launcher_pos_end": "末尾",
-    "launcher_pos_start": "起始",
-    "launcher_position": "启动器按钮位置",
     "manager_subtitle": "外观、物理动效、固定应用、堆栈与显示器",
     "mid_close_all": "全部关闭",
     "mid_close_win": "关闭窗口",
@@ -2189,6 +2186,11 @@
     "import_write_error": "无法保存导入的预设。",
     "export_success": "已导出预设：%1",
     "import_success": "已将预设“%1”导入到我的预设。",
-    "transfer_error": "预设导入导出出错。"
+    "transfer_error": "预设导入导出出错。",
+    "import_too_large": "预设文件超过 512 KiB 限制。",
+    "import_warning_title": "此预设包含自定义命令",
+    "import_warning_desc": "导入前请检查在“%1”中检测到的命令。",
+    "import_with_commands": "连同命令一起导入",
+    "import_without_commands": "不含命令导入"
   }
 }

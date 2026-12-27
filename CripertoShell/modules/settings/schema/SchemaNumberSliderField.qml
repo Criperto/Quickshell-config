@@ -43,9 +43,10 @@ ColumnLayout {
                 var rawHyprVal = (nf.entry.key === "customMargin" || nf.entry.key === "edgeGap" || nf.entry.key === "osdEdgeGap" || nf.entry.key === "floatingMargin" || nf.entry.key === "islandSpacing")
                     ? HyprlandConfig.gapsOut
                     : HyprlandConfig.rounding;
+                var minHyprVal = nf.entry.key === "islandSpacing" ? 4 : 0;
                 var clampedHyprVal = (nf.entry.max !== undefined)
-                    ? Math.min(nf.entry.max, Math.max(0, rawHyprVal))
-                    : Math.max(0, rawHyprVal);
+                    ? Math.min(nf.entry.max, Math.max(minHyprVal, rawHyprVal))
+                    : Math.max(minHyprVal, rawHyprVal);
                 resolvedVal = clampedHyprVal + " px";
             }
             return I18n.t("config.schema.syncing_from", "sincronizando valor desde %1").replace("%1", sourceName) + (resolvedVal !== "" ? " (" + resolvedVal + ")" : "");

@@ -524,9 +524,6 @@
     "ind_style_underline": "เส้น",
     "indicator_color_mode": "สีตัวบ่งชี้",
     "indicator_style": "สไตล์ตัวบ่งชี้",
-    "launcher_pos_end": "ท้าย",
-    "launcher_pos_start": "เริ่มต้น",
-    "launcher_position": "ตำแหน่งปุ่ม Launcher",
     "manager_subtitle": "รูปลักษณ์ ฟิสิกส์ แอปที่ปักหมุด สแต็ก และจอภาพ",
     "mid_close_all": "ปิดทั้งหมด",
     "mid_close_win": "ปิดหน้าต่าง",
@@ -2189,6 +2186,11 @@
     "import_write_error": "ไม่สามารถบันทึกพรีเซ็ตที่นำเข้าได้",
     "export_success": "ส่งออกพรีเซ็ตแล้ว: %1",
     "import_success": "นำเข้าพรีเซ็ต \"%1\" ไปยังพรีเซ็ตที่บันทึกแล้ว",
-    "transfer_error": "เกิดข้อผิดพลาดในการถ่ายโอนพรีเซ็ต"
+    "transfer_error": "เกิดข้อผิดพลาดในการถ่ายโอนพรีเซ็ต",
+    "import_too_large": "ไฟล์พรีเซ็ตเกินขีดจำกัด 512 KiB",
+    "import_warning_title": "พรีเซ็ตนี้มีคำสั่งแบบกำหนดเอง",
+    "import_warning_desc": "ตรวจสอบคำสั่งที่พบใน \"%1\" ก่อนนำเข้า",
+    "import_with_commands": "นำเข้าพร้อมคำสั่ง",
+    "import_without_commands": "นำเข้าโดยไม่รวมคำสั่ง"
   }
 }

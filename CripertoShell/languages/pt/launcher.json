@@ -9,7 +9,8 @@
     "force_close": "Forçar fechamento",
     "pin_limit_title": "Limite do dock atingido",
     "pin_limit_body": "Não é possível fixar mais de %1 aplicativos para manter os apps abertos visíveis.",
-    "move_to_current_ws": "Mover para o workspace atual"
+    "move_to_current_ws": "Mover para o workspace atual",
+    "stack_empty": "Pasta vazia"
   },
   "file_explorer": {
     "open_folder": " Abrir Pasta",

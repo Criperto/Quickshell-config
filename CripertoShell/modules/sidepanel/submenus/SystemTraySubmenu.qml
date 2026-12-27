@@ -177,14 +177,7 @@ Item {
     readonly property int emptyMenuH: 52
     readonly property int menuChildrenEstimate: {
         var targetModel = root.navStack.length > 0 ? subMenuOpener.children : menuOpener.children
-        var vals = (targetModel && targetModel.values) ? targetModel.values : []
-        if (vals.length === 0) return 0
-        var h = 0
-        for (var i = 0; i < vals.length; i++) {
-            var c = vals[i]
-            h += (c && c.isSeparator) ? 9 : 36
-        }
-        return h + Math.max(0, vals.length - 1) * 4 + 4
+        return (targetModel && externalMenuHeightEstimator) ? externalMenuHeightEstimator(targetModel) : 0
     }
     readonly property int prewarmedMenuEstimate: (root.navStack.length === 0 && menuChildrenEstimate === 0 && root.currentApp && externalMenuHeightEstimator)
         ? externalMenuHeightEstimator(root.currentApp)
