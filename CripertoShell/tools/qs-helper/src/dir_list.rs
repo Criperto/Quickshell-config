@@ -21,11 +21,13 @@ struct DirListOut {
     path: String,
     exists: bool,
     entries: Vec<DirEntryOut>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    error: Option<String>,
 }
 
 fn expand_path(raw: &str) -> PathBuf {
     let trimmed = raw.trim();
-    if trimmed == "~" {
+    if trimmed == "~" || trimmed == "$HOME" {
         return utils::home_dir().unwrap_or_else(|| PathBuf::from("/"));
     }
     if let Some(rest) = trimmed.strip_prefix("~/") {
@@ -79,6 +81,11 @@ pub fn run(args: &[String]) {
         i += 1;
     }
 
+    if raw_path.trim().is_empty() {
+        eprintln!("Uso: qs-helper dir-list <path> [--limit N] [--sort name|mtime]");
+        std::process::exit(1);
+    }
+
     let target = expand_path(&raw_path);
     let abs_str = target.to_string_lossy().to_string();
     if !target.exists() || !target.is_dir() {
@@ -86,44 +93,92 @@ pub fn run(args: &[String]) {
             path: abs_str,
             exists: false,
             entries: Vec::new(),
+            error: None,
         };
         println!("{}", serde_json::to_string(&out).unwrap_or_else(|_| "{}".to_string()));
         return;
     }
 
+    let rd = match fs::read_dir(&target) {
+        Ok(r) => r,
+        Err(e) => {
+            let out = DirListOut {
+                path: abs_str,
+                exists: true,
+                entries: Vec::new(),
+                error: Some(e.to_string()),
+            };
+            println!("{}", serde_json::to_string(&out).unwrap_or_else(|_| "{}".to_string()));
+            return;
+        }
+    };
+
+    struct SortItem {
+        name: String,
+        name_lower: String,
+        path: PathBuf,
+        is_dir: bool,
+        meta: Option<fs::Metadata>,
+        mtime: u64,
+    }
+
     let mut items = Vec::new();
-    if let Ok(rd) = fs::read_dir(&target) {
-        for entry in rd.filter_map(|e| e.ok()) {
-            let fname = entry.file_name().to_string_lossy().to_string();
-            if fname.starts_with('.') {
-                continue;
-            }
-            let ep = entry.path();
-            let meta = fs::metadata(&ep).ok();
-            let is_dir = meta.as_ref().map(|m| m.is_dir()).unwrap_or(false);
-            let size = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+    for entry in rd.filter_map(|e| e.ok()) {
+        let fname = entry.file_name().to_string_lossy().to_string();
+        if fname.starts_with('.') {
+            continue;
+        }
+        let ep = entry.path();
+        let name_lower = fname.to_lowercase();
+
+        if sort_by_mtime {
+            let sym_meta = match fs::symlink_metadata(&ep) {
+                Ok(m) => m,
+                Err(_) => continue,
+            };
+            let meta = if sym_meta.file_type().is_symlink() {
+                match fs::metadata(&ep) {
+                    Ok(m) => m,
+                    Err(_) => continue, // broken symlink
+                }
+            } else {
+                sym_meta
+            };
+            let is_dir = meta.is_dir();
             let mtime = meta
-                .as_ref()
-                .and_then(|m| m.modified().ok())
+                .modified()
+                .ok()
                 .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                 .map(|d| d.as_secs())
                 .unwrap_or(0);
-            let ext = if is_dir {
-                String::new()
-            } else {
-                ep.extension()
-                    .and_then(|e| e.to_str())
-                    .unwrap_or("")
-                    .to_lowercase()
-            };
-
-            items.push(DirEntryOut {
+            items.push(SortItem {
                 name: fname,
-                path: ep.to_string_lossy().to_string(),
+                name_lower,
+                path: ep,
                 is_dir,
-                ext,
-                size,
+                meta: Some(meta),
                 mtime,
+            });
+        } else {
+            let ft = match entry.file_type() {
+                Ok(ft) => ft,
+                Err(_) => continue,
+            };
+            let (is_dir, meta) = if ft.is_symlink() {
+                match fs::metadata(&ep) {
+                    Ok(m) => (m.is_dir(), Some(m)),
+                    Err(_) => continue, // broken symlink
+                }
+            } else {
+                (ft.is_dir(), None)
+            };
+            items.push(SortItem {
+                name: fname,
+                name_lower,
+                path: ep,
+                is_dir,
+                meta,
+                mtime: 0,
             });
         }
     }
@@ -132,22 +187,57 @@ pub fn run(args: &[String]) {
         items.sort_by(|a, b| {
             b.mtime
                 .cmp(&a.mtime)
-                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+                .then_with(|| a.name_lower.cmp(&b.name_lower))
         });
     } else {
         items.sort_by(|a, b| {
             b.is_dir
                 .cmp(&a.is_dir)
-                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+                .then_with(|| a.name_lower.cmp(&b.name_lower))
         });
     }
 
     items.truncate(limit);
 
+    let entries: Vec<DirEntryOut> = items
+        .into_iter()
+        .map(|it| {
+            let meta = it.meta.or_else(|| fs::metadata(&it.path).ok());
+            let size = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+            let mtime = if sort_by_mtime {
+                it.mtime
+            } else {
+                meta.as_ref()
+                    .and_then(|m| m.modified().ok())
+                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0)
+            };
+            let ext = if it.is_dir {
+                String::new()
+            } else {
+                it.path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("")
+                    .to_lowercase()
+            };
+            DirEntryOut {
+                name: it.name,
+                path: it.path.to_string_lossy().to_string(),
+                is_dir: it.is_dir,
+                ext,
+                size,
+                mtime,
+            }
+        })
+        .collect();
+
     let out = DirListOut {
         path: abs_str,
         exists: true,
-        entries: items,
+        entries,
+        error: None,
     };
     println!("{}", serde_json::to_string(&out).unwrap_or_else(|_| "{}".to_string()));
 }

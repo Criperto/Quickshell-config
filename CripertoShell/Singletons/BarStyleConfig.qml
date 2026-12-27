@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import CripertoShell 1.0
 import "BarLayoutLogic.js" as BarLogic
 Singleton {
@@ -355,17 +356,18 @@ Singleton {
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
     readonly property real effectiveAppletOpacity: GeneralConfig.effectiveAppletOpacity
 
-    readonly property int effectiveExclusionZone: {
-        if (autoHide) return 0;
-        if (effectiveBarStyle === "floating" || effectiveBarStyle === "islands" || effectiveBarStyle === "dynamic-island") {
-            var h = barHeight;
-            var m = effectiveFloatingMargin;
-            var g = HyprlandConfig.gapsOut;
-            var extraBottom = Math.round(m * 0.5) + 4;
-            return Math.max(0, h + (m * 2) + extraBottom - g);
+    function exclusionZoneFor(effStyle, effHeight, autoHide) {
+        if (autoHide) return 0
+        var h = (effHeight !== undefined && effHeight > 0) ? effHeight : root.barHeight
+        if (effStyle === "floating" || effStyle === "islands" || effStyle === "dynamic-island") {
+            var m = root.effectiveFloatingMargin
+            var g = HyprlandConfig.gapsOut
+            return Math.max(0, h + (m * 2) + (Math.round(m * 0.5) + 4) - g)
         }
-        return barHeight;
+        return h
     }
+
+    readonly property int effectiveExclusionZone: exclusionZoneFor(effectiveBarStyle, barHeight, autoHide)
 
     readonly property bool barAtBottom: barPosition === "bottom"
     readonly property int barOffset: autoHide ? barHeight : 0
@@ -459,10 +461,7 @@ Singleton {
         if (monitorMode === "primary") {
             var prim = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name)
                 ? Hyprland.focusedMonitor.name
-                : ((screensList && screensList.length > 0 && screensList[0]) ? screensList[0].name : "")
-            if (screensList && screensList.length > 0 && screensList[0] && screensList[0].name) {
-                prim = screensList[0].name
-            }
+                : ((screensList && screensList.length > 0 && screensList[0] && screensList[0].name) ? screensList[0].name : "")
             return !screenName || screenName === prim
         }
         if (monitorMode === "selected") {
@@ -539,6 +538,7 @@ Singleton {
             ? BarWidgetRegistry.validTypeMap()
             : null
         var res = BarLogic.addWidget(root.barLayout, zone, type, atIdx, validMap)
+        if (!res || !res.layout) return ""
         var nextJson = JSON.stringify(res.layout)
         if (root.barLayoutJson !== nextJson) {
             root.barLayoutJson = nextJson
@@ -559,8 +559,18 @@ Singleton {
         if (root.barLayoutJson !== nextJson) {
             root.barLayoutJson = nextJson
         }
-        if (removedId && root.selectedEditWidgetId === removedId) {
-            root.selectedEditWidgetId = ""
+        if (removedId) {
+            if (root.widgetConfigs && Object.prototype.hasOwnProperty.call(root.widgetConfigs, removedId)) {
+                var cfgCopy = BarLogic.cloneObj(root.widgetConfigs)
+                delete cfgCopy[removedId]
+                var cfgJson = JSON.stringify(cfgCopy)
+                if (root.widgetConfigsJson !== cfgJson) {
+                    root.widgetConfigsJson = cfgJson
+                }
+            }
+            if (root.selectedEditWidgetId === removedId) {
+                root.selectedEditWidgetId = ""
+            }
         }
     }
 
@@ -604,13 +614,69 @@ Singleton {
         if (!btnId) return
         var list = (root.customBarButtons || []).filter(function(b) { return b.id !== btnId })
         root.customBarButtonsJson = JSON.stringify(list)
+
+        var layoutCopy = BarLogic.cloneObj(root.barLayout)
+        var cfgCopy = BarLogic.cloneObj(root.widgetConfigs)
+        var layoutChanged = false
+        var cfgChanged = false
+        var zones = BarLogic.ZONES
+        for (var z = 0; z < zones.length; z++) {
+            var zone = zones[z]
+            var arr = Array.isArray(layoutCopy[zone]) ? layoutCopy[zone] : []
+            var nextArr = []
+            for (var i = 0; i < arr.length; i++) {
+                var item = arr[i]
+                var itemCfg = (item && item.id && cfgCopy[item.id]) ? cfgCopy[item.id] : null
+                if (item && item.type === "custom_btn" && itemCfg && itemCfg.buttonId === btnId) {
+                    layoutChanged = true
+                    delete cfgCopy[item.id]
+                    cfgChanged = true
+                    if (root.selectedEditWidgetId === item.id) {
+                        root.selectedEditWidgetId = ""
+                    }
+                } else {
+                    nextArr.push(item)
+                }
+            }
+            layoutCopy[zone] = nextArr
+        }
+        if (layoutChanged) {
+            var nextLayoutJson = JSON.stringify(layoutCopy)
+            if (root.barLayoutJson !== nextLayoutJson) {
+                root.barLayoutJson = nextLayoutJson
+            }
+        }
+        if (cfgChanged) {
+            var nextCfgJson = JSON.stringify(cfgCopy)
+            if (root.widgetConfigsJson !== nextCfgJson) {
+                root.widgetConfigsJson = nextCfgJson
+            }
+        }
     }
 
     function setMonitorOverride(screenName, patch) {
-        if (!screenName || !patch) return
+        if (!screenName || !patch || typeof patch !== "object") return
         var copy = BarLogic.cloneObj(root.monitorOverrides)
-        copy[screenName] = Object.assign({}, copy[screenName] || {}, patch)
-        root.monitorOverridesJson = JSON.stringify(copy)
+        var ov = Object.assign({}, copy[screenName] || {})
+        var keys = Object.keys(patch)
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i]
+            var v = patch[k]
+            if (v === null || v === "" || v === undefined) {
+                delete ov[k]
+            } else {
+                ov[k] = v
+            }
+        }
+        if (Object.keys(ov).length === 0) {
+            delete copy[screenName]
+        } else {
+            copy[screenName] = ov
+        }
+        var nextJson = JSON.stringify(copy)
+        if (root.monitorOverridesJson !== nextJson) {
+            root.monitorOverridesJson = nextJson
+        }
     }
 
     function clearMonitorOverride(screenName) {

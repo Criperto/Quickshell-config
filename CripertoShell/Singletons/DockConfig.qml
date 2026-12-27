@@ -302,11 +302,6 @@ Singleton {
           comment: I18n.t("config.dock.invert_order_comment") },
 
         // 8) Propiedades internas
-        { key: "launcherPosition", type: "enum", internal: true,
-          values: ["start", "end"], default: "start",
-          labels: [I18n.t("config.dock.launcher_pos_start", "Inicio"),
-                   I18n.t("config.dock.launcher_pos_end", "Final")],
-          label: I18n.t("config.dock.launcher_position", "Posición del botón Launcher") },
         { key: "pinnedApps", type: "list", separator: ";", internal: true, default: ["qs-config", "org.gnome.Nautilus", "kitty", "io.github.criperto.notes"],
           label: I18n.t("config.dock.pinned_apps"),
           comment: I18n.t("config.dock.pinned_apps_comment") },
@@ -364,7 +359,6 @@ Singleton {
     property int notificationBadgeRadius: -1
     property bool urgentBounce: true
     property bool showLauncherButton: false
-    property string launcherPosition: "start"
     property bool showUnpinnedApps: true
     property string middleClickAction: "close_window"
     property string wheelAction: "cycle_windows"
@@ -460,8 +454,7 @@ Singleton {
         if (show) {
             if (!hasLauncher) {
                 var arr = cur.slice()
-                if (launcherPosition === "end") arr.push("__launcher__")
-                else arr.unshift("__launcher__")
+                arr.unshift("__launcher__")
                 pinnedApps = arr
             }
         } else {
@@ -534,26 +527,51 @@ Singleton {
             iconSize: root.iconSize,
             bgOpacity: root.bgOpacity
         }
-        if (!screenName || !monitorOverrides[screenName]) return base
-        var ov = monitorOverrides[screenName]
-        var keys = Object.keys(ov)
-        for (var i = 0; i < keys.length; i++) {
-            var k = keys[i]
-            if (ov[k] !== undefined && ov[k] !== null && ov[k] !== "__inherit__") {
-                base[k] = ov[k]
+        var ov = (screenName && monitorOverrides[screenName]) ? monitorOverrides[screenName] : null
+        if (ov) {
+            var keys = Object.keys(ov)
+            for (var i = 0; i < keys.length; i++) {
+                var k = keys[i]
+                if (ov[k] !== undefined && ov[k] !== null && ov[k] !== "__inherit__") {
+                    base[k] = ov[k]
+                }
             }
         }
-        if (base.position === BarStyleConfig.barPosition) {
-            base.position = _opposite(BarStyleConfig.barPosition)
+        var barPos = screenName
+            ? BarStyleConfig.effectiveConfigForScreen(screenName).barPosition
+            : BarStyleConfig.barPosition
+        if (base.position === barPos) {
+            base.position = _opposite(barPos)
+        }
+        if (GamemodeService.gamemodeActive) {
+            base.bgOpacity = 1.0
         }
         return base
     }
 
     function setMonitorOverride(screenName, patch) {
-        if (!screenName || !patch) return
+        if (!screenName || !patch || typeof patch !== "object") return
         var copy = Object.assign({}, root.monitorOverrides)
-        copy[screenName] = Object.assign({}, copy[screenName] || {}, patch)
-        root.monitorOverridesJson = JSON.stringify(copy)
+        var ov = Object.assign({}, copy[screenName] || {})
+        var keys = Object.keys(patch)
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i]
+            var v = patch[k]
+            if (v === null || v === "" || v === undefined) {
+                delete ov[k]
+            } else {
+                ov[k] = v
+            }
+        }
+        if (Object.keys(ov).length === 0) {
+            delete copy[screenName]
+        } else {
+            copy[screenName] = ov
+        }
+        var nextJson = JSON.stringify(copy)
+        if (root.monitorOverridesJson !== nextJson) {
+            root.monitorOverridesJson = nextJson
+        }
     }
 
     function clearMonitorOverride(screenName) {
@@ -565,9 +583,22 @@ Singleton {
         }
     }
 
+    property int _sepSeq: 0
+
     function addCustomSeparator() {
+        if (!canPinMoreApps) {
+            pinLimitReached(maxPinnedAppsCount)
+            return
+        }
         var arr = (pinnedApps || []).slice()
-        arr.push("__sep__:" + Date.now())
+        var ts = Date.now()
+        root._sepSeq += 1
+        var sepId = "__sep__:" + ts + "_" + root._sepSeq
+        while (arr.indexOf(sepId) !== -1) {
+            root._sepSeq += 1
+            sepId = "__sep__:" + ts + "_" + root._sepSeq
+        }
+        arr.push(sepId)
         pinnedApps = arr
     }
 
@@ -622,18 +653,29 @@ Singleton {
     function computeAvailableAxisPxForScreen(screenObj) {
         var sw = (screenObj && screenObj.width) ? Math.max(200, Math.round(screenObj.width)) : 1920
         var sh = (screenObj && screenObj.height) ? Math.max(200, Math.round(screenObj.height)) : 1080
-        var isHoriz = (root.position === "bottom" || root.position === "top")
+        var scrName = (screenObj && screenObj.name) ? screenObj.name : ""
+        var dockCfg = scrName ? effectiveConfigForScreen(scrName) : null
+        var dockPos = (dockCfg && dockCfg.position) ? dockCfg.position : root.position
+        var isHoriz = (dockPos === "bottom" || dockPos === "top")
 
-        var barVisH = BarStyleConfig.effectiveBarStyle === "floating"
-            ? (BarStyleConfig.barHeight + (BarStyleConfig.effectiveFloatingMargin * 2))
-            : BarStyleConfig.barHeight
-        var topClear = (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "top") ? barVisH : 0
-        var botClear = (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "bottom") ? barVisH : 0
-        var topWinGap = (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "top")
-            ? Math.max(topClear, BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
+        var barCfg = scrName ? BarStyleConfig.effectiveConfigForScreen(scrName) : null
+        var barStyle = (barCfg && barCfg.barStyle) ? barCfg.barStyle : BarStyleConfig.effectiveBarStyle
+        var barPos = (barCfg && barCfg.barPosition) ? barCfg.barPosition : BarStyleConfig.barPosition
+        var barH = (barCfg && barCfg.barHeight !== undefined) ? barCfg.barHeight : BarStyleConfig.barHeight
+        var barAutoHide = (barCfg && barCfg.autoHide !== undefined) ? Boolean(barCfg.autoHide) : BarStyleConfig.autoHide
+        var barFloating = (barStyle === "floating" || barStyle === "islands" || barStyle === "dynamic-island")
+        var barVisH = barFloating
+            ? (barH + (BarStyleConfig.effectiveFloatingMargin * 2))
+            : barH
+        var barExcl = BarStyleConfig.exclusionZoneFor(barStyle, barH, barAutoHide)
+
+        var topClear = (!barAutoHide && barPos === "top") ? barVisH : 0
+        var botClear = (!barAutoHide && barPos === "bottom") ? barVisH : 0
+        var topWinGap = (!barAutoHide && barPos === "top")
+            ? Math.max(topClear, barExcl + HyprlandConfig.gapsOut)
             : HyprlandConfig.gapsOut
-        var botWinGap = (!BarStyleConfig.autoHide && BarStyleConfig.barPosition === "bottom")
-            ? Math.max(botClear, BarStyleConfig.effectiveExclusionZone + HyprlandConfig.gapsOut)
+        var botWinGap = (!barAutoHide && barPos === "bottom")
+            ? Math.max(botClear, barExcl + HyprlandConfig.gapsOut)
             : HyprlandConfig.gapsOut
 
         var maxVert = Math.max(200, sh - topClear - botClear)

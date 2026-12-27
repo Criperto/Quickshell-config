@@ -10,7 +10,11 @@ Singleton {
     id: root
 
     readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/presets/layout"
+    readonly property int maxPresetBytes: 524288
     property var userPresets: []
+    property var pendingImportWarning: null
+    property var _pendingImportPayload: null
+    property var _writeQueue: []
     readonly property bool busy: pickerProc.running || transferReadProc.running || exportWriteProc.running
     property bool _destroying: false
     signal presetsChanged()
@@ -230,6 +234,7 @@ Singleton {
                 workspaceStyle: BarStyleConfig.workspaceStyle,
                 onlyOccupiedWorkspaces: BarStyleConfig.onlyOccupiedWorkspaces,
                 osdMode: BarStyleConfig.osdMode,
+                barOsdStyle: BarStyleConfig.barOsdStyle,
                 widgetSpacing: BarStyleConfig.widgetSpacing,
                 barSidePadding: BarStyleConfig.barSidePadding,
                 barLayout: BarStyleConfig.barLayout,
@@ -248,11 +253,58 @@ Singleton {
                 macosAnimation: DockConfig.macosAnimation,
                 bgOpacity: DockConfig.bgOpacity,
                 radius: DockConfig.radius,
+                borderEnabled: DockConfig.borderEnabled,
+                borderWidth: DockConfig.borderWidth,
+                borderColorMode: DockConfig.borderColorMode,
+                specularHighlight: DockConfig.specularHighlight,
                 notificationBadgeStyle: DockConfig["notificationBadgeStyle"],
                 notificationBadgeColorMode: DockConfig["notificationBadgeColorMode"],
                 notificationBadgeRadius: DockConfig["notificationBadgeRadius"]
             }
         }
+    }
+
+    function _schemaMap(schemaArr) {
+        var m = {}
+        if (!Array.isArray(schemaArr)) return m
+        for (var i = 0; i < schemaArr.length; i++) {
+            var entry = schemaArr[i]
+            if (entry && entry.key) m[entry.key] = entry
+        }
+        return m
+    }
+
+    function _validateSchemaValue(entry, val) {
+        if (!entry || val === undefined || val === null) return { ok: false, value: null }
+        var t = entry.type
+        if (t === "bool") {
+            if (typeof val !== "boolean") return { ok: false, value: null }
+            return { ok: true, value: val }
+        }
+        if (t === "enum") {
+            if (typeof val !== "string") return { ok: false, value: null }
+            if (Array.isArray(entry.values) && entry.values.indexOf(val) === -1) return { ok: false, value: null }
+            return { ok: true, value: val }
+        }
+        if (t === "int") {
+            if (typeof val !== "number" || !isFinite(val)) return { ok: false, value: null }
+            var ni = Math.round(val)
+            if (entry.min !== undefined && ni < entry.min) ni = entry.min
+            if (entry.max !== undefined && ni > entry.max) ni = entry.max
+            return { ok: true, value: ni }
+        }
+        if (t === "real" || t === "double" || t === "float") {
+            if (typeof val !== "number" || !isFinite(val)) return { ok: false, value: null }
+            var nr = val
+            if (entry.min !== undefined && nr < entry.min) nr = entry.min
+            if (entry.max !== undefined && nr > entry.max) nr = entry.max
+            return { ok: true, value: nr }
+        }
+        if (t === "string") {
+            if (typeof val !== "string") return { ok: false, value: null }
+            return { ok: true, value: val }
+        }
+        return { ok: false, value: null }
     }
 
     function applyPreset(presetOrId) {
@@ -265,7 +317,12 @@ Singleton {
                 }
             }
             if (!obj) {
-                loadUserPreset(presetOrId)
+                var cleanName = _sanitizeName(presetOrId.replace(/\.json$/i, ""))
+                var list = Array.isArray(root.userPresets) ? root.userPresets : []
+                if (!cleanName || list.indexOf(cleanName) === -1) {
+                    return false
+                }
+                loadUserPreset(cleanName)
                 return true
             }
         } else if (presetOrId && typeof presetOrId === "object") {
@@ -275,14 +332,17 @@ Singleton {
 
         if (obj.bar && typeof obj.bar === "object") {
             var b = obj.bar
+            var bSchema = _schemaMap(BarStyleConfig.schema)
             var bKeys = ["barStyle", "barPosition", "barHeight", "bgOpacity", "floatingRadius", "islandRadius",
                          "floatingMargin", "islandSpacing", "islandUseBarOpacity", "islandOpacity",
                          "borderEnabled", "borderWidth", "borderColorMode", "specularHighlight", "workspaceStyle",
-                         "onlyOccupiedWorkspaces", "osdMode", "widgetSpacing", "barSidePadding"]
+                         "onlyOccupiedWorkspaces", "osdMode", "barOsdStyle", "widgetSpacing", "barSidePadding"]
             for (var bi = 0; bi < bKeys.length; bi++) {
                 var bk = bKeys[bi]
-                if (b[bk] !== undefined && BarStyleConfig[bk] !== b[bk]) {
-                    BarStyleConfig[bk] = b[bk]
+                if (b[bk] === undefined) continue
+                var bv = _validateSchemaValue(bSchema[bk], b[bk])
+                if (bv.ok && BarStyleConfig[bk] !== bv.value) {
+                    BarStyleConfig[bk] = bv.value
                 }
             }
             if (b.barLayout !== undefined) {
@@ -295,17 +355,29 @@ Singleton {
 
         if (obj.dock && typeof obj.dock === "object") {
             var d = obj.dock
+            var dSchema = _schemaMap(DockConfig.schema)
             var dKeys = ["enabled", "dockStyle", "alignment", "indicatorStyle", "indicatorColorMode",
                          "iconShape", "showLauncherButton", "showUnpinnedApps", "macosAnimation", "bgOpacity", "radius",
+                         "borderEnabled", "borderWidth", "borderColorMode", "specularHighlight",
                          "notificationBadgeStyle", "notificationBadgeColorMode", "notificationBadgeRadius"]
             for (var di = 0; di < dKeys.length; di++) {
                 var dk = dKeys[di]
-                if (d[dk] !== undefined && DockConfig[dk] !== undefined && DockConfig[dk] !== d[dk]) {
-                    DockConfig[dk] = d[dk]
+                if (d[dk] === undefined || DockConfig[dk] === undefined) continue
+                var dv = _validateSchemaValue(dSchema[dk], d[dk])
+                if (dv.ok && DockConfig[dk] !== dv.value) {
+                    DockConfig[dk] = dv.value
                 }
             }
-            if (d.position !== undefined && d.position !== BarStyleConfig.barPosition) {
-                DockConfig.position = d.position
+            if (d.position !== undefined) {
+                var dp = _validateSchemaValue(dSchema["position"], d.position)
+                if (dp.ok) {
+                    var targetPos = (dp.value === BarStyleConfig.barPosition)
+                        ? DockConfig._opposite(BarStyleConfig.barPosition)
+                        : dp.value
+                    if (DockConfig.position !== targetPos) {
+                        DockConfig.position = targetPos
+                    }
+                }
             }
         }
 
@@ -313,8 +385,116 @@ Singleton {
         return true
     }
 
+    function _utf8ByteLength(str) {
+        var s = String(str || "")
+        var bytes = 0
+        for (var i = 0; i < s.length; i++) {
+            var c = s.charCodeAt(i)
+            if (c < 0x80) bytes += 1
+            else if (c < 0x800) bytes += 2
+            else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) {
+                var c2 = s.charCodeAt(i + 1)
+                if (c2 >= 0xDC00 && c2 <= 0xDFFF) { bytes += 4; i++ }
+                else bytes += 3
+            } else bytes += 3
+        }
+        return bytes
+    }
+
+    function _extractCustomCommands(obj) {
+        var found = []
+        var seen = {}
+        if (!obj || !obj.bar || typeof obj.bar !== "object") return found
+        var wConfigs = obj.bar.widgetConfigs
+        if (!wConfigs || typeof wConfigs !== "object" || Array.isArray(wConfigs)) return found
+        var cmdKeys = ["customCommand", "onClickCommand", "onRightClickCommand", "statusCommand"]
+        var ids = Object.keys(wConfigs)
+        for (var i = 0; i < ids.length; i++) {
+            var cfg = wConfigs[ids[i]]
+            if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) continue
+            var hasCmd = false
+            for (var k = 0; k < cmdKeys.length; k++) {
+                var ck = cmdKeys[k]
+                if (typeof cfg[ck] === "string") {
+                    var trimmed = cfg[ck].trim()
+                    if (trimmed !== "") {
+                        hasCmd = true
+                        if (!seen[trimmed]) {
+                            seen[trimmed] = true
+                            found.push(trimmed)
+                        }
+                    }
+                }
+            }
+            if (cfg.action === "custom" && !hasCmd) {
+                var marker = "[action: custom] (" + ids[i] + ")"
+                if (!seen[marker]) {
+                    seen[marker] = true
+                    found.push(marker)
+                }
+            }
+        }
+        return found
+    }
+
+    function _stripCustomCommands(obj) {
+        var copy = BarLogic.cloneObj(obj)
+        if (!copy || !copy.bar || typeof copy.bar !== "object") return copy
+        var wConfigs = copy.bar.widgetConfigs
+        if (!wConfigs || typeof wConfigs !== "object" || Array.isArray(wConfigs)) return copy
+        var cmdKeys = ["customCommand", "onClickCommand", "onRightClickCommand", "statusCommand"]
+        var ids = Object.keys(wConfigs)
+        for (var i = 0; i < ids.length; i++) {
+            var cfg = wConfigs[ids[i]]
+            if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) continue
+            if (cfg.action === "custom") {
+                cfg.action = "general-menu"
+            }
+            for (var k = 0; k < cmdKeys.length; k++) {
+                var ck = cmdKeys[k]
+                if (cfg[ck] !== undefined) {
+                    if (ck === "customCommand") cfg[ck] = ""
+                    else delete cfg[ck]
+                }
+            }
+        }
+        return copy
+    }
+
+    function confirmPendingImport() {
+        var pending = root._pendingImportPayload
+        root._pendingImportPayload = null
+        root.pendingImportWarning = null
+        if (!pending || !pending.obj) return false
+        var saved = root._saveImportedPreset(pending.obj, pending.filePath)
+        if (saved) root.applyPreset(pending.obj)
+        return saved
+    }
+
+    function confirmPendingImportSafe() {
+        var pending = root._pendingImportPayload
+        root._pendingImportPayload = null
+        root.pendingImportWarning = null
+        if (!pending || !pending.obj) return false
+        var cleanObj = root._stripCustomCommands(pending.obj)
+        var saved = root._saveImportedPreset(cleanObj, pending.filePath)
+        if (saved) root.applyPreset(cleanObj)
+        return saved
+    }
+
+    function cancelPendingImport() {
+        root._pendingImportPayload = null
+        root.pendingImportWarning = null
+    }
+
     function _sanitizeName(name) {
-        return String(name || "").trim().replace(/[^a-zA-Z0-9_\- ]/g, "_").replace(/\s+/g, "_")
+        var s = String(name || "").trim()
+        s = s.replace(/[\/\\]/g, "_")
+        s = s.replace(/[^a-zA-Z0-9_\-\. ]/g, "_")
+        s = s.replace(/\s+/g, "_")
+        s = s.replace(/\.{2,}/g, "_")
+        s = s.replace(/^\.+|\.+$/g, "")
+        return s
     }
 
     function _isBuiltinId(id) {
@@ -324,12 +504,32 @@ Singleton {
         return false
     }
 
-    function _atomicWriteCommand(targetPath, payload) {
+    function _atomicWriteCommand(targetPath) {
         return [
             "/bin/sh", "-c",
-            'dir=$(dirname "$1") && mkdir -p "$dir" && printf "%s" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
-            "_", targetPath, payload
+            'dir=$(dirname "$1") && mkdir -p "$dir" || exit 1; tmp="$1.tmp.$$"; if cat > "$tmp" && mv -f "$tmp" "$1"; then exit 0; else rm -f "$tmp"; exit 1; fi',
+            "_", targetPath
         ]
+    }
+
+    function _guardedReadCommand(filePath) {
+        return [
+            "/bin/sh", "-c",
+            'f="$1"; [ -f "$f" ] && [ -r "$f" ] || exit 1; sz=$(wc -c < "$f") || exit 1; [ "$sz" -le ' + root.maxPresetBytes + ' ] || exit 2; exec cat -- "$f"',
+            "_", filePath
+        ]
+    }
+
+    function _drainWriteQueue() {
+        if (root._destroying || writeProc.running) return
+        if (!Array.isArray(root._writeQueue) || root._writeQueue.length === 0) return
+        var job = root._writeQueue.shift()
+        writeProc.pendingMode = job.mode
+        writeProc.pendingDisplayName = job.displayName
+        writeProc.pendingPayload = job.payload
+        writeProc.stdinEnabled = true
+        writeProc.command = _atomicWriteCommand(job.targetPath)
+        writeProc.running = true
     }
 
     function _startBarrierProcess(proc) {
@@ -351,12 +551,18 @@ Singleton {
         } catch (e) {
             return false
         }
+        if (_utf8ByteLength(payload) > root.maxPresetBytes) {
+            presetTransferError(I18n.t("config.presets.import_too_large", "El archivo supera el límite máximo de 512 KiB."))
+            return false
+        }
         var targetPath = root.presetsDir + "/" + clean + ".json"
-        writeProc.pendingMode = importedDisplayName ? "import" : "save"
-        writeProc.pendingDisplayName = importedDisplayName || ""
-        writeProc.command = _atomicWriteCommand(targetPath, payload)
-        writeProc.running = false
-        writeProc.running = true
+        root._writeQueue.push({
+            targetPath: targetPath,
+            payload: payload,
+            mode: importedDisplayName ? "import" : "save",
+            displayName: importedDisplayName || ""
+        })
+        root._drainWriteQueue()
         return true
     }
 
@@ -368,17 +574,21 @@ Singleton {
             presetTransferError(I18n.t("config.presets.export_serialize_error", "No se pudo serializar el preset."))
             return false
         }
+        if (_utf8ByteLength(payload) > root.maxPresetBytes) {
+            presetTransferError(I18n.t("config.presets.import_too_large", "El archivo supera el límite máximo de 512 KiB."))
+            return false
+        }
         var base = _sanitizeName(String(nameHint || "").replace(/\.json$/i, "")) || "layout_preset"
         var defaultFileName = base + ".json"
         pickerProc.mode = "export"
         pickerProc.pendingExportJson = payload
-        pickerProc.command = [
-            ConfigIO.qsHelperBin, "file-picker", "--save",
+        pickerProc.command = ConfigIO.resolveHelperCommand([
+            "file-picker", "--save",
             "--title", I18n.t("config.presets.export_title", "Exportar preset de layout"),
             "--accept-label", I18n.t("config.presets.export_accept", "Exportar"),
             "--current-name", defaultFileName,
             "--filter", I18n.t("config.presets.json_filter", "Presets JSON") + ":*.json"
-        ]
+        ])
         _startBarrierProcess(pickerProc)
         return true
     }
@@ -442,12 +652,12 @@ Singleton {
         if (pickerProc.running || transferReadProc.running || exportWriteProc.running) return false
         pickerProc.mode = "import"
         pickerProc.pendingExportJson = ""
-        pickerProc.command = [
-            ConfigIO.qsHelperBin, "file-picker",
+        pickerProc.command = ConfigIO.resolveHelperCommand([
+            "file-picker",
             "--title", I18n.t("config.presets.import_title", "Importar preset de layout"),
             "--accept-label", I18n.t("config.presets.import_accept", "Importar"),
             "--filter", I18n.t("config.presets.json_filter", "Presets JSON") + ":*.json"
-        ]
+        ])
         _startBarrierProcess(pickerProc)
         return true
     }
@@ -456,7 +666,7 @@ Singleton {
         listProc.tempList = []
         listProc.command = [
             "/bin/sh", "-c",
-            'mkdir -p "$1" && find "$1" -maxdepth 1 -name "*.json" -printf "%f\\n" | sort',
+            'mkdir -p "$1" && exec find "$1" -maxdepth 1 -name "*.json" -printf "%f\\n"',
             "_", root.presetsDir
         ]
         listProc.running = false
@@ -473,9 +683,8 @@ Singleton {
         var clean = _sanitizeName(cleanName.replace(/\.json$/i, ""))
         if (!clean) return
         var targetPath = root.presetsDir + "/" + clean + ".json"
-        readProc.command = ["cat", targetPath]
-        readProc.running = false
-        readProc.running = true
+        readProc.command = _guardedReadCommand(targetPath)
+        _startBarrierProcess(readProc)
     }
 
     function deleteUserPreset(cleanName) {
@@ -498,8 +707,11 @@ Singleton {
             }
         }
         onExited: (code, status) => {
-            root.userPresets = listProc.tempList.slice()
+            var collected = listProc.tempList.slice()
             listProc.tempList = []
+            if (root._destroying || code !== 0) return
+            collected.sort(function(a, b) { return a.localeCompare(b) })
+            root.userPresets = collected
         }
     }
 
@@ -507,8 +719,17 @@ Singleton {
         id: writeProc
         property string pendingMode: ""
         property string pendingDisplayName: ""
+        property string pendingPayload: ""
+        stdinEnabled: true
         running: false
+        onStarted: {
+            write(writeProc.pendingPayload)
+            writeProc.pendingPayload = ""
+            writeProc.stdinEnabled = false
+        }
         onExited: (code, status) => {
+            writeProc.stdinEnabled = true
+            writeProc.pendingPayload = ""
             if (root._destroying) return
             var mode = writeProc.pendingMode
             var dispName = writeProc.pendingDisplayName
@@ -523,23 +744,55 @@ Singleton {
             } else if (mode === "import") {
                 root.presetTransferError(I18n.t("config.presets.import_write_error", "No se pudo guardar el preset importado."))
             }
+            root._drainWriteQueue()
         }
     }
 
     Process {
         id: readProc
+        property bool finalized: false
+        property bool exited: false
+        property int exitCode: -1
+        property bool streamDone: false
+        property string collectedText: ""
         running: false
+
+        function _finalize() {
+            if (root._destroying || readProc.finalized) return
+            readProc.finalized = true
+            var code = readProc.exitCode
+            var txt = String(readProc.collectedText || "").trim()
+            readProc.collectedText = ""
+            if (code === 2) {
+                console.warn("[LayoutPresetService] Preset exceeds max size (" + root.maxPresetBytes + " bytes)")
+                root.presetTransferError(I18n.t("config.presets.import_too_large", "El archivo supera el límite máximo de 512 KiB."))
+                return
+            }
+            if (code !== 0) {
+                console.warn("[LayoutPresetService] Failed to read preset, exit code:", code)
+                return
+            }
+            if (!txt) return
+            try {
+                var obj = JSON.parse(txt)
+                root.applyPreset(obj)
+            } catch (e) {
+                console.warn("[LayoutPresetService] Invalid preset JSON:", e.message)
+            }
+        }
+
         stdout: StdioCollector {
             onStreamFinished: {
-                var txt = (text || "").trim()
-                if (!txt) return
-                try {
-                    var obj = JSON.parse(txt)
-                    root.applyPreset(obj)
-                } catch (e) {
-                    console.warn("[LayoutPresetService] Invalid preset JSON:", e.message)
-                }
+                readProc.collectedText = text || ""
+                readProc.streamDone = true
+                if (readProc.exited) readProc._finalize()
             }
+        }
+        onExited: (code, status) => {
+            if (root._destroying) return
+            readProc.exitCode = code
+            readProc.exited = true
+            if (code !== 0 || readProc.streamDone) readProc._finalize()
         }
     }
 
@@ -547,6 +800,7 @@ Singleton {
         id: deleteProc
         running: false
         onExited: (code, status) => {
+            if (root._destroying) return
             root.refreshUserPresets()
             root.presetsChanged()
         }
@@ -584,7 +838,9 @@ Singleton {
                     selectedPath += ".json"
                 }
                 exportWriteProc.targetPath = selectedPath
-                exportWriteProc.command = root._atomicWriteCommand(selectedPath, payload)
+                exportWriteProc.pendingPayload = payload
+                exportWriteProc.stdinEnabled = true
+                exportWriteProc.command = root._atomicWriteCommand(selectedPath)
                 exportWriteProc.running = false
                 exportWriteProc.running = true
             } else if (m === "import") {
@@ -620,7 +876,7 @@ Singleton {
         function startRead(filePath, transferMode, label) {
             transferReadProc.mode = transferMode
             transferReadProc.sourceLabel = label || ""
-            transferReadProc.command = ["cat", filePath]
+            transferReadProc.command = root._guardedReadCommand(filePath)
             root._startBarrierProcess(transferReadProc)
         }
 
@@ -634,6 +890,10 @@ Singleton {
             transferReadProc.mode = ""
             transferReadProc.sourceLabel = ""
 
+            if (code === 2) {
+                root.presetTransferError(I18n.t("config.presets.import_too_large", "El archivo supera el límite máximo de 512 KiB."))
+                return
+            }
             if (code !== 0) {
                 root.presetTransferError(
                     m === "export"
@@ -663,6 +923,20 @@ Singleton {
                 var nameHint = (obj.name && String(obj.name).trim() !== "") ? String(obj.name).trim() : label
                 root._openExportPicker(obj, nameHint)
             } else if (m === "import") {
+                var cmds = root._extractCustomCommands(obj)
+                if (cmds.length > 0) {
+                    var p = String(label || "")
+                    var slash = p.lastIndexOf("/")
+                    var fName = slash >= 0 ? p.slice(slash + 1) : p
+                    var pName = (obj.name && String(obj.name).trim() !== "") ? String(obj.name).trim() : fName.replace(/\.json$/i, "")
+                    root._pendingImportPayload = { obj: obj, filePath: label }
+                    root.pendingImportWarning = {
+                        fileName: fName,
+                        presetName: pName,
+                        commands: cmds
+                    }
+                    return
+                }
                 root._saveImportedPreset(obj, label)
             }
         }
@@ -684,8 +958,17 @@ Singleton {
     Process {
         id: exportWriteProc
         property string targetPath: ""
+        property string pendingPayload: ""
+        stdinEnabled: true
         running: false
+        onStarted: {
+            write(exportWriteProc.pendingPayload)
+            exportWriteProc.pendingPayload = ""
+            exportWriteProc.stdinEnabled = false
+        }
         onExited: (code, status) => {
+            exportWriteProc.stdinEnabled = true
+            exportWriteProc.pendingPayload = ""
             if (root._destroying) return
             var path = exportWriteProc.targetPath
             exportWriteProc.targetPath = ""

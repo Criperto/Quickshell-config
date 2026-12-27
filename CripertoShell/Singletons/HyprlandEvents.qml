@@ -372,8 +372,10 @@ Singleton {
             }
             else if (name === "urgent") {
                 var urgAddr = (event.data || "").trim()
-                if (urgAddr !== "" && !urgAddr.startsWith("0x")) urgAddr = "0x" + urgAddr
-                root.windowUrgent(urgAddr)
+                if (urgAddr !== "") {
+                    if (!urgAddr.startsWith("0x")) urgAddr = "0x" + urgAddr
+                    root.windowUrgent(urgAddr)
+                }
             }
             else if (name === "activelayout") {
                 // data: "keyboard_name,layout_name" (coma como separador)

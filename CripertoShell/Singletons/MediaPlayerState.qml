@@ -221,13 +221,25 @@ Singleton {
                 } else if (activePillItem) {
                     nextDyn = activePillIsDynamicIsland
                 }
-                if (pillW <= 0) {
+                var curTargetName = ""
+                try { curTargetName = (targetScreen && targetScreen.name) ? targetScreen.name : "" } catch (e2) {}
+                var screenChanged = (scrName !== "" && curTargetName !== "" && scrName !== curTargetName)
+                    || (targetScreen !== resolvedScreen)
+                var activeBelongsToScreen = false
+                if (activePillItem) {
+                    var activeEntry = preferDyn
+                        ? _dynIslandSources[_screenKey(resolvedScreen)]
+                        : _barPillSources[_screenKey(resolvedScreen)]
+                    activeBelongsToScreen = Boolean(activeEntry && activeEntry.pillItem === activePillItem)
+                }
+                if (pillW <= 0 || screenChanged || !activeBelongsToScreen) {
                     var sw = (resolvedScreen && resolvedScreen.width > 0) ? resolvedScreen.width : 1920
                     var sh = (resolvedScreen && resolvedScreen.height > 0) ? resolvedScreen.height : 1080
+                    var barPos = (scrCfg && scrCfg.barPosition) ? scrCfg.barPosition : BarStyleConfig.barPosition
                     pillW = 150
                     pillH = 30
                     pillX = Math.round((sw - pillW) / 2)
-                    pillY = BarStyleConfig.barAtBottom ? Math.round(sh - pillH - 12) : 12
+                    pillY = (barPos === "bottom") ? Math.round(sh - pillH - 12) : 12
                     pillRadius = 15
                 }
             }

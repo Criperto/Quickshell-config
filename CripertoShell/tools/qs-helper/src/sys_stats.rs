@@ -1,7 +1,7 @@
 use crate::utils;
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Serialize, Deserialize, Default)]
@@ -44,7 +44,7 @@ fn read_cpu_ticks() -> (u64, u64) {
     if nums.len() < 4 {
         return (0, 0);
     }
-    let total: u64 = nums.iter().sum();
+    let total: u64 = nums.iter().take(8).sum();
     let idle = nums[3].saturating_add(nums.get(4).copied().unwrap_or(0));
     (total, idle)
 }
@@ -77,26 +77,35 @@ fn read_ram() -> (f64, u64, u64) {
     (pct, used_kb / 1024, total_kb / 1024)
 }
 
-fn read_cpu_temp() -> (f64, bool) {
-    let hwmon_dir = Path::new("/sys/class/hwmon");
-    let Ok(entries) = fs::read_dir(hwmon_dir) else {
-        return (0.0, false);
+fn hwmon_sort_key(name: &str) -> (u8, u64, String) {
+    if let Some(rest) = name.strip_prefix("hwmon") {
+        if let Ok(n) = rest.parse::<u64>() {
+            return (0, n, String::new());
+        }
+    }
+    (1, 0, name.to_string())
+}
+
+fn read_hwmon_temp(dir: &Path) -> Option<f64> {
+    let Ok(rd) = fs::read_dir(dir) else {
+        return None;
     };
-    let preferred = ["coretemp", "k10temp", "zenpower", "thinkpad", "acpitz"];
-    let mut fallback: Option<f64> = None;
+    let mut inputs: Vec<(u64, PathBuf)> = Vec::new();
+    for entry in rd.filter_map(|e| e.ok()) {
+        let fname = entry.file_name().to_string_lossy().to_string();
+        if let Some(rest) = fname.strip_prefix("temp").and_then(|s| s.strip_suffix("_input")) {
+            if let Ok(idx) = rest.parse::<u64>() {
+                inputs.push((idx, entry.path()));
+            }
+        }
+    }
+    inputs.sort_by_key(|(idx, _)| *idx);
 
-    let mut dirs: Vec<_> = entries.filter_map(|e| e.ok()).collect();
-    dirs.sort_by_key(|e| e.file_name());
+    let preferred_labels = ["package", "tctl", "tdie", "cpu", "core"];
+    let mut first_valid: Option<f64> = None;
 
-    for entry in dirs {
-        let p = entry.path();
-        let name = fs::read_to_string(p.join("name"))
-            .unwrap_or_default()
-            .trim()
-            .to_lowercase();
-
-        let temp_path = p.join("temp1_input");
-        let Ok(raw) = fs::read_to_string(&temp_path) else {
+    for (idx, input_path) in inputs {
+        let Ok(raw) = fs::read_to_string(&input_path) else {
             continue;
         };
         let Ok(millideg) = raw.trim().parse::<i64>() else {
@@ -106,18 +115,68 @@ fn read_cpu_temp() -> (f64, bool) {
             continue;
         }
         let deg = ((millideg as f64 / 100.0).round()) / 10.0;
-        if preferred.iter().any(|pref| name.contains(pref)) {
-            return (deg, true);
+        let label_path = dir.join(format!("temp{}_label", idx));
+        if let Ok(label) = fs::read_to_string(&label_path) {
+            let lbl = label.trim().to_lowercase();
+            if preferred_labels.iter().any(|p| lbl.contains(p)) {
+                return Some(deg);
+            }
         }
-        if fallback.is_none() {
+        if first_valid.is_none() {
+            first_valid = Some(deg);
+        }
+    }
+    first_valid
+}
+
+fn read_cpu_temp() -> (f64, bool) {
+    let hwmon_dir = Path::new("/sys/class/hwmon");
+    let Ok(entries) = fs::read_dir(hwmon_dir) else {
+        return (0.0, false);
+    };
+    let preferred = ["coretemp", "k10temp", "zenpower", "thinkpad", "acpitz"];
+    let mut best: Option<(usize, f64)> = None;
+    let mut fallback: Option<f64> = None;
+
+    let mut dirs: Vec<_> = entries.filter_map(|e| e.ok()).collect();
+    dirs.sort_by_key(|e| hwmon_sort_key(&e.file_name().to_string_lossy()));
+
+    for entry in dirs {
+        let p = entry.path();
+        let name = fs::read_to_string(p.join("name"))
+            .unwrap_or_default()
+            .trim()
+            .to_lowercase();
+
+        let Some(deg) = read_hwmon_temp(&p) else {
+            continue;
+        };
+        if let Some(rank) = preferred.iter().position(|pref| name.contains(pref)) {
+            if best.map_or(true, |(best_rank, _)| rank < best_rank) {
+                best = Some((rank, deg));
+                if rank == 0 {
+                    break;
+                }
+            }
+        } else if fallback.is_none() {
             fallback = Some(deg);
         }
     }
 
-    match fallback {
+    match best.map(|(_, deg)| deg).or(fallback) {
         Some(deg) => (deg, true),
         None => (0.0, false),
     }
+}
+
+fn is_virtual_iface(name: &str) -> bool {
+    name == "lo"
+        || name.starts_with("docker")
+        || name.starts_with("veth")
+        || name.starts_with("virbr")
+        || name.starts_with("tun")
+        || name.starts_with("tap")
+        || name.starts_with("br-")
 }
 
 fn read_net_bytes() -> (u64, u64) {
@@ -131,7 +190,7 @@ fn read_net_bytes() -> (u64, u64) {
             continue;
         };
         let iface_name = iface.trim();
-        if iface_name == "lo" || iface_name.is_empty() {
+        if iface_name.is_empty() || is_virtual_iface(iface_name) {
             continue;
         }
         let cols: Vec<u64> = rest

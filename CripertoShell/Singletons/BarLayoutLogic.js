@@ -96,7 +96,6 @@ function normalizeLayout(raw, validTypes) {
                 wId = String(entry.id || "").trim()
             }
             if (!wType) continue
-            if (wType === "dynamic_island") continue
             if (validTypes && !validTypes[wType]) continue
 
             if (!wId || usedIds[wId]) {
@@ -178,14 +177,18 @@ function collectUsedIds(layout) {
 function addWidget(layout, zone, type, atIdx, validTypes) {
     var norm = normalizeLayout(layout, validTypes)
     if (ZONES.indexOf(zone) === -1) zone = "right"
-    if (validTypes && !validTypes[type]) return norm
+    if (validTypes && !validTypes[type]) return { layout: norm, createdId: "" }
 
     var used = collectUsedIds(norm)
     var newId = _uniqueId(type, used)
     var targetArr = norm[zone]
-    var idx = (atIdx === undefined || atIdx === null || atIdx < 0 || atIdx > targetArr.length)
-        ? targetArr.length
-        : atIdx
+    var idx = targetArr.length
+    if (atIdx !== undefined && atIdx !== null) {
+        var parsedIdx = Number(atIdx)
+        if (isFinite(parsedIdx) && Math.floor(parsedIdx) === parsedIdx && parsedIdx >= 0 && parsedIdx <= targetArr.length) {
+            idx = parsedIdx
+        }
+    }
     targetArr.splice(idx, 0, { id: newId, type: type })
     return { layout: norm, createdId: newId }
 }
@@ -212,20 +215,6 @@ function moveWidget(layout, fromZone, fromIdx, toZone, toIdx, validTypes) {
         : Math.max(0, Math.min(dstArr.length, toIdx))
     dstArr.splice(clampedIdx, 0, item)
     return norm
-}
-
-function findWidget(layout, instanceId) {
-    if (!layout || !instanceId) return null
-    for (var z = 0; z < ZONES.length; z++) {
-        var zone = ZONES[z]
-        var arr = Array.isArray(layout[zone]) ? layout[zone] : []
-        for (var i = 0; i < arr.length; i++) {
-            if (arr[i] && arr[i].id === instanceId) {
-                return { zone: zone, index: i, item: arr[i] }
-            }
-        }
-    }
-    return null
 }
 
 function resolveScreenSettings(baseObj, overrides, screenName) {
