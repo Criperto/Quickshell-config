@@ -53,7 +53,6 @@ Scope {
     property bool animateTransition: false
 
     readonly property bool isMenuMode: active && mode === "menu"
-    readonly property bool isTooltipMode: active && mode === "tooltip"
 
     // Mapa address→client (hyprctl clients -j) pasado desde Dock.
     // Usado para leer size[] real de cada ventana y calcular aspect ratio.
@@ -61,12 +60,6 @@ Scope {
 
     // Duración fija de transición de contenido (fade-out + fade-in).
     readonly property int _transitionDuration: 25
-
-    // Parámetros de física de SpringAnimation
-    readonly property real _previewSpringK: {
-        var d = Math.max(30, DockConfig.animSlideResizeDuration)
-        return Math.max(3.5, Math.min(6.5, 4.5 * (180 / d)))
-    }
 
     // Reactividad ante cambios de ventanas en Hyprland
     // Solo escuchamos eventos mientras el popup está activo para evitar
@@ -512,13 +505,15 @@ Scope {
         }
         if (root.active && root.mode === "tooltip" && (!key || root.tooltipItemKey === key)) {
             closeDebounce.restart()
+        } else if (!_tooltipDelayTimer.running && !root._shown && root.active && root.mode === "preview" && !root._awaitingReveal) {
+            closeDebounce.restart()
         }
     }
 
     function closeTooltipImmediate() {
         _tooltipDelayTimer.stop()
         root._pendingTooltip = null
-        if (root.mode === "tooltip") {
+        if (root.mode === "tooltip" || (!root._shown && root.active && root.mode === "preview" && !root._awaitingReveal)) {
             closeImmediate()
         }
     }
@@ -1582,11 +1577,15 @@ Scope {
                             var tls = root.currentItem.toplevels
                             if (!tls || tls.length === 0) { root.close(); return }
 
+                            var hexAddrRe = /^0x[0-9a-fA-F]+$/
                             var addrs = []
                             for (var i = 0; i < tls.length; i++) {
-                                var addr = (tls[i].address || "").trim()
+                                if (!tls[i]) continue
+                                var addr = String(tls[i].address || "").trim()
                                 if (!addr) continue
-                                if (!addr.startsWith("0x") && !addr.startsWith("0X")) addr = "0x" + addr
+                                if (addr.startsWith("0X")) addr = "0x" + addr.substring(2)
+                                else if (!addr.startsWith("0x")) addr = "0x" + addr
+                                if (!hexAddrRe.test(addr)) continue
                                 addrs.push(addr)
                             }
 
@@ -1705,10 +1704,15 @@ Scope {
                             if (targetApp) {
                                 AppService.launch(targetApp)
                             } else {
-                                var cmd = root.currentItem.appId || root.currentItem.windowClass
-                                if (cmd) {
+                                var rawCmd = root.currentItem.appId || root.currentItem.windowClass
+                                if (rawCmd) {
+                                    var cmd = String(rawCmd)
                                     if (cmd.startsWith("__cls:")) cmd = cmd.substring(6)
-                                    AppService.launchByCommand(cmd)
+                                    var wTitle = root.currentItem.windowTitle ? String(root.currentItem.windowTitle) : ""
+                                    var fromTitleFallback = (wTitle !== "" && cmd === wTitle)
+                                    if (!fromTitleFallback && /^[A-Za-z0-9._+-]+$/.test(cmd)) {
+                                        AppService.launchByCommand(cmd)
+                                    }
                                 }
                             }
                             root.close()

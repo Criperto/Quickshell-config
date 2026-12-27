@@ -445,13 +445,17 @@ Item {
 
                     _lastResolvedBase = targetBase
                     _hasLoadedOnce = true
-                    _srcs = cands
                     _tryIdx = 0
+                    _srcs = Qt.binding(function() { return appIco._resolveCandidates() })
 
                     if (source === target) {
                         source = ""
                     }
-                    source = target
+                    source = Qt.binding(function() {
+                        return (appIco._srcs && appIco._tryIdx >= 0 && appIco._tryIdx < appIco._srcs.length)
+                            ? appIco._srcs[appIco._tryIdx]
+                            : ""
+                    })
 
                     // Si es un icono fijado que se actualizó de forma independiente (no cambio de tema global), dar saltito
                     if (wasModified && root.item && root.item.pinned && AppService.lastUpdateReason === "desktop") {

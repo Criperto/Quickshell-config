@@ -66,14 +66,14 @@ Scope {
         enabled: DockConfig.enabled && DockConfig.urgentBounce
         function onWindowUrgent(addr) {
             if (!addr) return
-            var norm = String(addr)
+            var norm = String(addr).toLowerCase()
             if (!norm.startsWith("0x")) norm = "0x" + norm
             var c = root._clientsMap[norm]
             var cls = c ? (c["class"] || c.initialClass || "") : ""
             if (!cls && Hyprland.toplevels && Hyprland.toplevels.values) {
                 var tls = Hyprland.toplevels.values
                 for (var i = 0; i < tls.length; i++) {
-                    var ta = String(tls[i].address || "")
+                    var ta = String(tls[i].address || "").toLowerCase()
                     if (ta && !ta.startsWith("0x")) ta = "0x" + ta
                     if (ta === norm && tls[i].lastIpcObject) {
                         cls = tls[i].lastIpcObject["class"] || tls[i].lastIpcObject.initialClass || ""
@@ -271,8 +271,7 @@ Scope {
                             if (DockConfig._configLoaded) {
                                 if (DockConfig.showLauncherButton) {
                                     if (synced.indexOf("__launcher__") === -1) {
-                                        if (DockConfig.launcherPosition === "end") synced.push("__launcher__")
-                                        else synced.unshift("__launcher__")
+                                        synced.unshift("__launcher__")
                                     }
                                 } else {
                                     synced = synced.filter(function(it) { return it !== "__launcher__" })
@@ -524,7 +523,7 @@ Scope {
                     screenScope.isDockHovered = false
                     screenScope._isHoveringDock = false
                     if (previewMenu.active) previewMenu.closeImmediate()
-                    if (stackPopup.active) stackPopup.active = false
+                    if (stackPopup.active) stackPopup.close()
                 }
             }
 
@@ -573,20 +572,6 @@ Scope {
             readonly property int _animSpawnCloseDuration: DockConfig.animSpawnCloseDuration
             readonly property int _animSlideResizeDuration: DockConfig.animSlideResizeDuration
             readonly property int _animDragHoverDuration: DockConfig.animDragHoverDuration
-
-            // Parámetros de física derivados analíticamente de la configuración
-            // omega = 5.0 / T_seconds => k = mass * (omega^2) con mass = 0.05
-            // Garantiza que la transición se complete en los milisegundos exactos configurados.
-            readonly property real _dragSpringK: {
-                var tSec = Math.max(0.035, _animDragHoverDuration / 1000.0)
-                var omega = 5.0 / tSec
-                return Math.max(2.0, Math.min(800.0, 0.05 * (omega * omega)))
-            }
-            readonly property real _sepSpringK: {
-                var tSec = Math.max(0.035, _animDragHoverDuration / 1000.0)
-                var omega = 5.0 / tSec
-                return Math.max(2.0, Math.min(800.0, 0.05 * (omega * omega)))
-            }
 
             // Set de appIds que ya ejecutaron spawn anim. Repeater recrea
             // delegates en cada re-eval de dockItems → sin esto, todos los
@@ -863,8 +848,7 @@ Scope {
                 if (!srcId || !tgtId || srcId === tgtId) return
                 var ids = (DockConfig.pinnedApps || []).slice()
                 if (DockConfig.showLauncherButton && ids.indexOf("__launcher__") < 0 && (srcId === "__launcher__" || tgtId === "__launcher__")) {
-                    if (DockConfig.launcherPosition === "end") ids.push("__launcher__")
-                    else ids.unshift("__launcher__")
+                    ids.unshift("__launcher__")
                 }
                 var si = ids.indexOf(srcId)
                 var ti = ids.indexOf(tgtId)
@@ -994,11 +978,7 @@ Scope {
                         pinned: true,
                         toplevels: []
                     }
-                    if (DockConfig.launcherPosition === "end") {
-                        pinnedItems.push(fallbackLauncher)
-                    } else {
-                        pinnedItems.unshift(fallbackLauncher)
-                    }
+                    pinnedItems.unshift(fallbackLauncher)
                 }
 
                 // Stacks de DockConfig
@@ -1584,7 +1564,8 @@ Scope {
                         screenScope._hovered = false
                         screenScope.isEdgeSensorHovered = false
                         screenScope.isDockHovered = false
-                        if (previewMenu.active) previewMenu.active = false
+                        if (previewMenu.active) previewMenu.closeImmediate()
+                        if (stackPopup.active) stackPopup.close()
                     }
                 }
                 function onSelectorExitingChanged() {
@@ -1592,7 +1573,8 @@ Scope {
                         screenScope._hovered = false
                         screenScope.isEdgeSensorHovered = false
                         screenScope.isDockHovered = false
-                        if (previewMenu.active) previewMenu.active = false
+                        if (previewMenu.active) previewMenu.closeImmediate()
+                        if (stackPopup.active) stackPopup.close()
                     }
                 }
             }
@@ -1628,9 +1610,7 @@ Scope {
                 interval: screenScope._effectiveDwellInterval
                 repeat: false
                 onTriggered: {
-                    var fMon = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : ""
-                    var isThisMon = !fMon || fMon === ((screenScope.modelData && screenScope.modelData.name) ? screenScope.modelData.name : "")
-                    if (screenScope.isEdgeSensorHovered && isThisMon) {
+                    if (screenScope.isEdgeSensorHovered) {
                         screenScope._activateHover()
                     }
                 }
@@ -1663,7 +1643,8 @@ Scope {
                         screenScope.isEdgeSensorHovered = false
                         screenScope.isDockHovered = false
                         screenScope._isHoveringDock = false
-                        if (previewMenu.active) previewMenu.active = false
+                        if (previewMenu.active) previewMenu.closeImmediate()
+                        if (stackPopup.active) stackPopup.close()
                     }
                 }
             }

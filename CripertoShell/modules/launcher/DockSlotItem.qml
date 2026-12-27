@@ -34,7 +34,7 @@ Item {
 
     readonly property int _visualIdx: {
         if (!dockScreenScope || !dockScreenScope.dragActive) return index
-        if (isSeparator || !modelData || !modelData.pinned) return index
+        if ((isSeparator && !(modelData && modelData.isUserSeparator)) || !modelData || !modelData.pinned) return index
         if (index === dockScreenScope.dragSourceIdx) return index
         var src = dockScreenScope.dragSourceIdx
         var tgt = dockScreenScope.dragTargetIdx
@@ -418,9 +418,10 @@ Item {
             if (slotRoot.dockScreenScope.dragActive && slotRoot.dockScreenScope.dragSourceIdx === slotRoot.index) {
                 var src = slotRoot.dockScreenScope.dragSourceIdx
                 var tgt = slotRoot.dockScreenScope.dragTargetIdx
-                var items = slotRoot.dockScreenScope.dockItems
-                var srcId = (items[src] && items[src].appId) ? items[src].appId : ""
-                var tgtId = (items[tgt] && items[tgt].appId) ? items[tgt].appId : ""
+                var vis = slotRoot.dockScreenScope.visibleItems || []
+                var srcId = (slotRoot.modelData && slotRoot.modelData.appId) ? slotRoot.modelData.appId : ""
+                var tgtItem = (tgt >= 0 && tgt < vis.length) ? vis[tgt] : null
+                var tgtId = (tgtItem && tgtItem.appId) ? tgtItem.appId : ""
 
                 if (DockConfig.allowDragOffUnpin && !DockConfig.lockPinned && slotRoot.modelData && slotRoot.modelData.pinned && !slotRoot.modelData.isStack && !slotRoot.modelData.isUserSeparator && Math.abs(slotRoot.dockScreenScope.dragRawPerpDelta) > 56) {
                     slotRoot.dockScreenScope._resetDragState()

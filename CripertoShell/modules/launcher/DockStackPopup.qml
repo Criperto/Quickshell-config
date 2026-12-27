@@ -21,6 +21,7 @@ Scope {
 
     property var _folderEntries: []
     property bool _loadingFolder: false
+    property bool _folderError: false
 
     function openFor(data, screen, ax, ay, pos, offset) {
         if (!data) return
@@ -35,9 +36,13 @@ Scope {
         root.dockPosition = pos || "bottom"
         root.dockOffset = offset || 60
         root._folderEntries = []
+        root._folderError = false
 
         if (data.type !== "group" && data.path) {
             root._loadFolder(data.path)
+        } else {
+            if (_dirProc.running) _dirProc.running = false
+            root._loadingFolder = false
         }
         root.active = true
     }
@@ -62,6 +67,7 @@ Scope {
 
     function _loadFolder(rawPath) {
         _loadingFolder = true
+        _folderError = false
         _dirProc.running = false
         _dirProc.command = ConfigIO.resolveHelperCommand(["dir-list", String(rawPath || "~"), "--limit", "24"])
         _dirProc.running = true
@@ -84,11 +90,16 @@ Scope {
                 } catch (e) {
                     console.warn("[DockStackPopup] dir-list JSON parse error:", e.message)
                     root._folderEntries = []
+                    root._folderError = true
                 }
             }
         }
         onExited: (code) => {
-            if (code !== 0) root._loadingFolder = false
+            if (code !== 0) {
+                console.warn("[DockStackPopup] dir-list exited with code:", code)
+                root._loadingFolder = false
+                root._folderError = true
+            }
         }
     }
 
@@ -108,7 +119,7 @@ Scope {
             WlrLayershell.namespace: "qs-dock-stack"
             WlrLayershell.layer: WlrLayer.Overlay
             exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.exclusiveZone: -1
+            WlrLayershell.exclusiveZone: 0
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
             anchors.top: true
@@ -134,6 +145,8 @@ Scope {
 
             Rectangle {
                 id: card
+                focus: true
+                Keys.onEscapePressed: root.close()
                 width: win.popupW
                 height: Math.min(win.maxPopupH, contentCol.implicitHeight + 20)
                 radius: Theme.radiusMd
@@ -194,16 +207,22 @@ Scope {
                         }
 
                         Text {
-                            visible: !win.isGroup
+                            visible: !win.isGroup && !!(root.stackData && root.stackData.path)
                             text: I18n.t("common.open", "Abrir")
                             color: Theme.accent
+                            opacity: openMa.pressed ? 0.55 : (openMa.containsMouse ? 0.8 : 1.0)
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeSmall
+                            font.underline: openMa.containsMouse
                             MouseArea {
+                                id: openMa
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    Quickshell.execDetached(["xdg-open", root._expandHome(root.stackData.path)])
+                                    if (root.stackData && root.stackData.path) {
+                                        Quickshell.execDetached(["xdg-open", root._expandHome(root.stackData.path)])
+                                    }
                                     root.close()
                                 }
                             }
@@ -216,8 +235,25 @@ Scope {
                         color: Theme.borderSubtle
                     }
 
+                    Text {
+                        visible: !win.isGroup && root._folderEntries.length === 0
+                        Layout.fillWidth: true
+                        Layout.topMargin: 6
+                        Layout.bottomMargin: 6
+                        horizontalAlignment: Text.AlignHCenter
+                        text: root._loadingFolder
+                            ? I18n.t("common.actions.loading", "Cargando...")
+                            : (root._folderError
+                                ? I18n.t("common.states.unavailable", "No disponible")
+                                : I18n.t("launcher.dock.stack_empty", "Carpeta vacía"))
+                        color: Theme.muted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSmall
+                    }
+
                     ListView {
                         id: listView
+                        visible: win.isGroup || root._folderEntries.length > 0
                         Layout.fillWidth: true
                         Layout.preferredHeight: Math.min(260, contentHeight)
                         clip: true
@@ -290,8 +326,10 @@ Scope {
                                     } else {
                                         var entryPath = (entryRow.modelData && entryRow.modelData.path) ? String(entryRow.modelData.path) : ""
                                         if (!entryPath) {
+                                            if (!root.stackData || !root.stackData.path) { root.close(); return }
                                             var base = root._expandHome(root.stackData.path)
                                             var fname = (entryRow.modelData && entryRow.modelData.name) ? String(entryRow.modelData.name) : ""
+                                            if (!fname) { root.close(); return }
                                             entryPath = base.endsWith("/") ? (base + fname) : (base + "/" + fname)
                                         }
                                         Quickshell.execDetached(["xdg-open", entryPath])
