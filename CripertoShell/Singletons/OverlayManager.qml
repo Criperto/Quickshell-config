@@ -15,18 +15,33 @@ Singleton {
     readonly property int tierSecurity:   100  // Lockscreen real (WlSessionLock)
 
     // Estado reactivo (SSOT)
-    property string activeId: ""
+    property var _activeIds: ({})       // id -> true (permite pares compatibles simultáneos)
     property var _registry: ({})        // id -> { closeFn: fn(immediate), tier: int }
     property var _blockers: ({})        // id -> tier
     property int _highestBlockerTier: 0
     property var _authQueue: []         // Cola FIFO visual para auth dialogs ("polkit", "sudoask")
     property string activeAuthId: ""
 
+    // Pares de overlays interactivos que no se solapan y pueden permanecer abiertos a la vez
+    readonly property var _compatiblePairs: ({
+        "launcher": ["sidepanel"]
+    })
+
     readonly property bool isLocked: (_blockers["lockscreen"] || 0) >= tierSecurity
     readonly property bool hasSystemBlocker: _highestBlockerTier >= tierSystem
 
     // Señal para cerrar popups efímeros (DockItemPreview, DockStackPopup, ContextMenu)
     signal ephemeralsCloseRequested(string reasonId)
+
+    function areCompatible(idA, idB): bool {
+        if (!idA || !idB) return false;
+        if (idA === idB) return true;
+        var listA = root._compatiblePairs[idA];
+        if (listA && listA.indexOf(idB) !== -1) return true;
+        var listB = root._compatiblePairs[idB];
+        if (listB && listB.indexOf(idA) !== -1) return true;
+        return false;
+    }
 
     function register(id, closeFn, tier) {
         if (!id || typeof closeFn !== "function") return;
@@ -42,9 +57,7 @@ Singleton {
             delete next[id];
             root._registry = next;
         }
-        if (root.activeId === id) {
-            root.activeId = "";
-        }
+        root.release(id);
         if (root._blockers[id] !== undefined) {
             root.releaseBlocker(id);
         }
@@ -83,8 +96,8 @@ Singleton {
         return true;
     }
 
-    // Solicita exclusividad para un overlay Interactive (o superior).
-    // Devuelve false si un blocker activo de mayor prioridad impide abrirlo.
+    // Solicita apertura para un overlay Interactive (o superior).
+    // Cierra solo los overlays activos incompatibles; devuelve false si hay un blocker superior.
     function requestOpen(id, immediateCloseOthers): bool {
         if (!id) return false;
         var entry = root._registry[id];
@@ -93,29 +106,32 @@ Singleton {
             return false;
         }
 
-        // Re-entrada del mismo dueño (ej. AppLauncher <-> CustomLauncher en grupo "launcher")
-        if (root.activeId === id) {
-            root.ephemeralsCloseRequested(id);
-            return true;
+        var toClose = [];
+        var nextActive = Object.assign({}, root._activeIds);
+        for (var activeKey in root._activeIds) {
+            if (activeKey !== id && !root.areCompatible(id, activeKey)) {
+                toClose.push(activeKey);
+                delete nextActive[activeKey];
+            }
         }
-
-        var prevId = root.activeId;
-        // Actualizar SSOT antes de cerrar el saliente para que su release(prevId) sea no-op seguro
-        root.activeId = id;
+        nextActive[id] = true;
+        // Actualizar SSOT antes de cerrar los salientes para que sus release() sean no-op seguros
+        root._activeIds = nextActive;
 
         var useImmediate = (immediateCloseOthers !== undefined) ? Boolean(immediateCloseOthers) : true;
-        if (prevId !== "" && prevId !== id) {
-            root._safeCloseEntry(prevId, useImmediate);
+        for (var i = 0; i < toClose.length; i++) {
+            root._safeCloseEntry(toClose[i], useImmediate);
         }
         root.ephemeralsCloseRequested(id);
         return true;
     }
 
-    // Libera el overlay si sigue siendo el dueño actual (no-op seguro en re-entradas)
+    // Libera el overlay si está en el conjunto activo (no-op seguro en re-entradas)
     function release(id) {
-        if (id && root.activeId === id) {
-            root.activeId = "";
-        }
+        if (!id || !root._activeIds[id]) return;
+        var next = Object.assign({}, root._activeIds);
+        delete next[id];
+        root._activeIds = next;
     }
 
     // Adquiere un bloqueo de prioridad System/Security y cierra overlays Interactive activos.
@@ -131,10 +147,19 @@ Singleton {
 
         if (preserveAll) return;
 
-        var prevId = root.activeId;
-        if (prevId !== "" && prevId !== keepActiveId && prevId !== id) {
-            root.activeId = "";
-            root._safeCloseEntry(prevId, true);
+        var toClose = [];
+        var nextActive = Object.assign({}, root._activeIds);
+        for (var activeKey in root._activeIds) {
+            if (activeKey !== keepActiveId && activeKey !== id) {
+                toClose.push(activeKey);
+                delete nextActive[activeKey];
+            }
+        }
+        if (toClose.length > 0) {
+            root._activeIds = nextActive;
+            for (var i = 0; i < toClose.length; i++) {
+                root._safeCloseEntry(toClose[i], true);
+            }
         }
         // Si es lockscreen (tierSecurity), cancelar también blockers cancelables (ej. slurp, sharepicker)
         if (t >= root.tierSecurity) {
