@@ -21,7 +21,7 @@ Scope {
 
     onActiveChanged: {
         if (root.active) {
-            OverlayManager.acquireBlocker("slurp", OverlayManager.tierSystem);
+            OverlayManager.acquireBlocker("slurp", OverlayManager.tierSystem, "", true);
         } else {
             OverlayManager.releaseBlocker("slurp");
         }

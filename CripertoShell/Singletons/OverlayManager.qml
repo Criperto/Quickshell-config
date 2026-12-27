@@ -120,13 +120,16 @@ Singleton {
 
     // Adquiere un bloqueo de prioridad System/Security y cierra overlays Interactive activos.
     // keepActiveId permite preservar el host compartido (ej. "overview" al transicionar a "sharepicker").
-    function acquireBlocker(id, tier, keepActiveId) {
+    // preserveAll mantiene abiertos los overlays y popups efímeros actuales (ej. "slurp" para capturarlos).
+    function acquireBlocker(id, tier, keepActiveId, preserveAll) {
         if (!id) return;
         var t = (tier !== undefined) ? tier : root.tierSystem;
         var next = Object.assign({}, root._blockers);
         next[id] = t;
         root._blockers = next;
         root._recomputeHighestBlocker();
+
+        if (preserveAll) return;
 
         var prevId = root.activeId;
         if (prevId !== "" && prevId !== keepActiveId && prevId !== id) {
