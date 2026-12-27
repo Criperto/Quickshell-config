@@ -27,8 +27,32 @@ Singleton {
         "launcher": ["sidepanel"]
     })
 
+    // Overlays de pantalla completa o con backdrop oscuro que difieren los toasts de NotificationOsd
+    readonly property var _notifSuppressors: ({
+        "game_overlay": true,
+        "wallpaper_selector": true,
+        "wlogout": true,
+        "lockscreen": true,
+        "lockscreen-test": true,
+        "welcome": true,
+        "slurp": true,
+        "polkit": true,
+        "sudoask": true,
+        "display-confirm": true,
+        "dependency_dialog": true
+    })
+
     readonly property bool isLocked: (_blockers["lockscreen"] || 0) >= tierSecurity
     readonly property bool hasSystemBlocker: _highestBlockerTier >= tierSystem
+    readonly property bool suppressesNotifications: {
+        for (var aId in root._activeIds) {
+            if (root._notifSuppressors[aId]) return true;
+        }
+        for (var bId in root._blockers) {
+            if (root._notifSuppressors[bId]) return true;
+        }
+        return false;
+    }
 
     // Señal para cerrar popups efímeros (DockItemPreview, DockStackPopup, ContextMenu)
     signal ephemeralsCloseRequested(string reasonId)
