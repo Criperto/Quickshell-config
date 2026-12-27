@@ -360,9 +360,7 @@ Singleton {
         if (autoHide) return 0
         var h = (effHeight !== undefined && effHeight > 0) ? effHeight : root.barHeight
         if (effStyle === "floating" || effStyle === "islands" || effStyle === "dynamic-island") {
-            var m = root.effectiveFloatingMargin
-            var g = HyprlandConfig.gapsOut
-            return Math.max(0, h + (m * 2) + (Math.round(m * 0.5) + 4) - g)
+            return Math.max(0, h + root.effectiveFloatingMargin)
         }
         return h
     }

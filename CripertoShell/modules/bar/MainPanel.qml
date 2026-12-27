@@ -622,10 +622,10 @@ Scope {
 
                     readonly property int _visualBarThickness: screenScope._effStyle === "bar-curved"
                         ? (screenScope._effHeight + barCurveR)
-                        : (_isFloatingStyle ? (screenScope._effHeight + (BarStyleConfig.effectiveFloatingMargin * 2)) : screenScope._effHeight)
+                        : (_isFloatingStyle ? (screenScope._effHeight + BarStyleConfig.effectiveFloatingMargin) : screenScope._effHeight)
 
                     readonly property int _surfaceExtent: _isFloatingStyle
-                        ? (screenScope._effHeight + BarStyleConfig.effectiveFloatingMargin * 2 + 8)
+                        ? (screenScope._effHeight + BarStyleConfig.effectiveFloatingMargin + 8)
                         : _visualBarThickness
 
                     implicitWidth: isHorizontal
@@ -1068,14 +1068,12 @@ Scope {
                                 if (mainBar.isHorizontal) {
                                     return Math.max(0, barRenderContainer.width - (mainBar._isFloatingStyle ? _fm * 3 : 0))
                                 }
-                                if (mainBar._isFloatingStyle) return screenScope._effHeight + _fm
                                 return screenScope._effHeight
                             }
                             height: {
                                 if (!mainBar.isHorizontal) {
                                     return Math.max(0, barRenderContainer.height - (mainBar._isFloatingStyle ? _fm * 3 : 0))
                                 }
-                                if (mainBar._isFloatingStyle) return screenScope._effHeight + _fm
                                 return screenScope._effHeight
                             }
 

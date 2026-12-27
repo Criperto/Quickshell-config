@@ -164,8 +164,7 @@ Scope {
     readonly property int _barExclusion: {
         if (!barVisible) return 0;
         if (_isFloatingBar) {
-            var m = BarStyleConfig.effectiveFloatingMargin;
-            return _effHeight + (m * 2);
+            return _effHeight + BarStyleConfig.effectiveFloatingMargin;
         }
         return _effHeight;
     }

@@ -665,7 +665,7 @@ Singleton {
         var barAutoHide = (barCfg && barCfg.autoHide !== undefined) ? Boolean(barCfg.autoHide) : BarStyleConfig.autoHide
         var barFloating = (barStyle === "floating" || barStyle === "islands" || barStyle === "dynamic-island")
         var barVisH = barFloating
-            ? (barH + (BarStyleConfig.effectiveFloatingMargin * 2))
+            ? (barH + BarStyleConfig.effectiveFloatingMargin)
             : barH
         var barExcl = BarStyleConfig.exclusionZoneFor(barStyle, barH, barAutoHide)
 
