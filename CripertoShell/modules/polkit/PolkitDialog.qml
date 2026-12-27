@@ -12,6 +12,16 @@ Item {
     property bool identityMenuOpen: false
     property bool showFailureText: false
     property bool _authVisible: false
+    readonly property bool _shouldDisplay: polkitRoot._authVisible && !OverlayManager.isLocked && OverlayManager.activeAuthId === "polkit"
+
+    on_AuthVisibleChanged: {
+        if (polkitRoot._authVisible) {
+            OverlayManager.acquireBlocker("polkit", OverlayManager.tierSystem);
+            OverlayManager.enterAuthQueue("polkit");
+        } else {
+            OverlayManager.releaseBlocker("polkit");
+        }
+    }
 
     PolkitAgent {
         id: polkitAgent
@@ -72,15 +82,16 @@ Item {
     Component.onDestruction: {
         failureTimer.stop();
         successTimer.stop();
+        OverlayManager.releaseBlocker("polkit");
     }
 
     LazyLoader {
         id: authShellLoader
-        active: polkitRoot._authVisible
+        active: polkitRoot._shouldDisplay
 
         AuthDialogShell {
             id: authShell
-            visible: polkitRoot._authVisible
+            visible: polkitRoot._shouldDisplay
 
             namespaceName: "qs-polkit"
             titleText: I18n.t("common.auth.required")

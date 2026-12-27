@@ -35,6 +35,7 @@ PanelWindow {
     }
 
     color: "transparent"
+    visible: WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "qs-wallpaper-selector"
     WlrLayershell.exclusiveZone: 0

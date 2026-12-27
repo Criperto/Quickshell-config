@@ -10,7 +10,43 @@ Scope {
     id: root
 
     property bool _linger: false
-    readonly property bool _wantActive: DependencyService.bannerVisible || DependencyService.dialogOpen
+    property bool _modalAllowed: false
+    readonly property bool _effectiveDialogOpen: DependencyService.dialogOpen && root._modalAllowed && !OverlayManager.isLocked
+    readonly property bool _wantActive: DependencyService.bannerVisible || root._effectiveDialogOpen
+
+    function _syncModalOwnership() {
+        if (DependencyService.dialogOpen) {
+            if (OverlayManager.requestOpen("dependency_dialog")) {
+                if (!root._modalAllowed) root._modalAllowed = true;
+            } else if (root._modalAllowed) {
+                root._modalAllowed = false;
+            }
+        } else {
+            if (root._modalAllowed) root._modalAllowed = false;
+            OverlayManager.release("dependency_dialog");
+        }
+    }
+
+    Connections {
+        target: DependencyService
+        function onDialogOpenChanged() {
+            root._syncModalOwnership();
+        }
+    }
+
+    Connections {
+        target: OverlayManager
+        function onHasSystemBlockerChanged() {
+            if (DependencyService.dialogOpen && !root._modalAllowed && !OverlayManager.hasSystemBlocker) {
+                root._syncModalOwnership();
+            }
+        }
+        function onIsLockedChanged() {
+            if (DependencyService.dialogOpen && !root._modalAllowed && !OverlayManager.isLocked) {
+                root._syncModalOwnership();
+            }
+        }
+    }
 
     on_WantActiveChanged: {
         if (_wantActive) {
@@ -31,8 +67,19 @@ Scope {
         onTriggered: root._linger = false
     }
 
+    Component.onCompleted: {
+        OverlayManager.register("dependency_dialog", function() {
+            if (root._modalAllowed) root._modalAllowed = false;
+            if (DependencyService.dialogOpen) DependencyService.dialogOpen = false;
+        }, OverlayManager.tierInteractive);
+        if (DependencyService.dialogOpen) {
+            root._syncModalOwnership();
+        }
+    }
+
     Component.onDestruction: {
         lingerTimer.stop();
+        OverlayManager.unregister("dependency_dialog");
     }
 
     LazyLoader {
@@ -79,8 +126,8 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "qs-dependency-dialog"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: DependencyService.dialogOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-            color: DependencyService.dialogOpen
+            WlrLayershell.keyboardFocus: root._effectiveDialogOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            color: root._effectiveDialogOpen
                 ? (GamemodeService.gamemodeActive ? "#88000000" : "#55000000")
                 : "transparent"
 
@@ -95,14 +142,14 @@ Scope {
             Region { id: bannerRegion; item: bannerCard }
             Region { id: modalRegion; item: rootArea }
 
-            mask: DependencyService.dialogOpen
+            mask: root._effectiveDialogOpen
                 ? modalRegion
                 : (DependencyService.bannerVisible ? bannerRegion : emptyRegion)
 
             Item {
                 id: rootArea
                 anchors.fill: parent
-                focus: DependencyService.dialogOpen
+                focus: root._effectiveDialogOpen
 
                 Keys.onEscapePressed: {
                     if (DependencyService.dialogOpen) {
@@ -113,8 +160,8 @@ Scope {
                 // Backdrop click closes modal mode
                 MouseArea {
                     anchors.fill: parent
-                    enabled: DependencyService.dialogOpen
-                    visible: DependencyService.dialogOpen
+                    enabled: root._effectiveDialogOpen
+                    visible: root._effectiveDialogOpen
                     onClicked: DependencyService.dialogOpen = false
                 }
 
@@ -129,8 +176,8 @@ Scope {
                         : HyprlandConfig.gapsOut
                     readonly property real sideOffset: HyprlandConfig.gapsOut
 
-                    visible: !DependencyService.dialogOpen && (DependencyService.bannerVisible || opacity > 0.01)
-                    opacity: (!DependencyService.dialogOpen && DependencyService.bannerVisible) ? 1.0 : 0.0
+                    visible: !root._effectiveDialogOpen && (DependencyService.bannerVisible || opacity > 0.01)
+                    opacity: (!root._effectiveDialogOpen && DependencyService.bannerVisible) ? 1.0 : 0.0
 
                     width: Math.min(420, Math.max(280, rootArea.width - sideOffset * 2))
                     height: bannerCol.implicitHeight + 24
@@ -392,8 +439,8 @@ Scope {
                 Rectangle {
                     id: modalCard
 
-                    visible: DependencyService.dialogOpen || opacity > 0.01
-                    opacity: DependencyService.dialogOpen ? 1.0 : 0.0
+                    visible: root._effectiveDialogOpen || opacity > 0.01
+                    opacity: root._effectiveDialogOpen ? 1.0 : 0.0
 
                     width: Math.min(640, Math.max(320, rootArea.width * 0.90))
                     height: Math.min(660, Math.max(320, modalContentCol.implicitHeight + 170), rootArea.height * 0.86)
@@ -409,7 +456,7 @@ Scope {
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 
-                    layer.enabled: win.visible && DependencyService.dialogOpen && !GamemodeService.gamemodeActive
+                    layer.enabled: win.visible && root._effectiveDialogOpen && !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
                         shadowEnabled: !GamemodeService.gamemodeActive
                         shadowColor: "#CC000000"

@@ -2367,8 +2367,13 @@ Scope {
             || (payloadObj.CUSTOM_LIST_CMD !== undefined && String(payloadObj.CUSTOM_LIST_CMD) !== "")
             || (payloadObj._stdinFile !== undefined && String(payloadObj._stdinFile) !== "");
 
+        if (root.sharedShell && !OverlayManager.canOpen("launcher")) {
+            root._flushWaitSocketsPayload("cancelled", "", 1);
+            return;
+        }
+
         root.aboutToOpen();
-        shell.requestOpen(root.ownerId, function(prevBodyH, prevExp) {
+        var accepted = shell.requestOpen(root.ownerId, function(prevBodyH, prevExp) {
             root._sessionOpen = true;
             root._loadSeq++;
             root._previewSeq++;
@@ -2428,6 +2433,9 @@ Scope {
 
             applyConfigData(payloadObj);
         });
+        if (accepted === false) {
+            root._flushWaitSocketsPayload("cancelled", "", 1);
+        }
     }
 
     function refreshFromData(data) {

@@ -19,6 +19,20 @@ Scope {
     property var _requestCfg: ({})
     property bool _destroyed: false
 
+    onActiveChanged: {
+        if (root.active) {
+            OverlayManager.acquireBlocker("slurp", OverlayManager.tierSystem);
+        } else {
+            OverlayManager.releaseBlocker("slurp");
+        }
+    }
+
+    Component.onCompleted: {
+        OverlayManager.register("slurp", function() {
+            if (root.active) root._finishActive("CANCEL");
+        }, OverlayManager.tierSystem);
+    }
+
     function _resolveColor(raw, fallback) {
         if (typeof raw === "string" && raw.trim() !== "") {
             return Qt.color(raw.trim());
@@ -82,7 +96,7 @@ Scope {
             parser: SplitParser {
                 onRead: msg => {
                     if (root._destroyed) return;
-                    if (root.active && root._activeSocket !== null) {
+                    if (OverlayManager.isLocked || (root.active && root._activeSocket !== null)) {
                         root._replyAndClose(clientSock, "CANCEL");
                         return;
                     }
@@ -128,5 +142,6 @@ Scope {
         if (root._activeSocket) {
             root._finishActive("CANCEL");
         }
+        OverlayManager.unregister("slurp");
     }
 }

@@ -11,6 +11,7 @@ Singleton {
     id: root
 
     property bool visible: false
+    property bool immediateHide: false
     property bool exclusiveFocus: true
     property string searchQuery: ""
     property string interactingAddress: ""
@@ -132,13 +133,21 @@ Singleton {
         clientsRefresh.running = true
     }
 
-    function open()   { root.visible = true; root.exclusiveFocus = true; refreshClients() }
-    function close()  {
+    function open()   {
+        if (!OverlayManager.requestOpen("overview")) return
+        root.immediateHide = false
+        root.visible = true
+        root.exclusiveFocus = true
+        refreshClients()
+    }
+    function close(immediate)  {
+        root.immediateHide = Boolean(immediate)
         root.visible = false
         root.searchQuery = ""
         root.interactingAddress = ""
         _tooltipHideTimer.stop()
         root.tooltipText = ""
+        OverlayManager.release("overview")
     }
     function toggle() { if (root.visible) close(); else open() }
 
@@ -174,6 +183,9 @@ Singleton {
     }
 
     Component.onCompleted: {
+        OverlayManager.register("overview", function(immediate) {
+            if (!SharePickerState.active) root.close(immediate)
+        }, OverlayManager.tierInteractive)
         wsRulesRefresh.running = true
         clientsRefresh.running = true
     }

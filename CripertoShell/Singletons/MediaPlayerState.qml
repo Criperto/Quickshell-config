@@ -9,6 +9,7 @@ Singleton {
     id: root
 
     property bool isExpanded: false
+    property bool immediateClose: false
     property bool isAnimating: false
     property bool isOpening: false
     property bool pillSuppressed: false
@@ -53,6 +54,13 @@ Singleton {
                 root.targetScreen = found
             }
         }
+    }
+
+    Component.onCompleted: {
+        OverlayManager.register("media_player", function(immediate) {
+            if (immediate) root.closeImmediate()
+            else root.close()
+        }, OverlayManager.tierInteractive)
     }
 
     property bool activePillIsDynamicIsland: false
@@ -200,6 +208,8 @@ Singleton {
     }
 
     function open(pillItem, screen, barWindow, fromDynamicIsland) {
+        if (!OverlayManager.requestOpen("media_player")) return
+        root.immediateClose = false
         var resolvedScreen = screen || resolveFocusedScreen()
         var nextDyn = expandedFromDynamicIsland
         if (pillItem) {
@@ -263,11 +273,23 @@ Singleton {
     }
 
     function close() {
+        root.immediateClose = false
+        OverlayManager.release("media_player")
         if (!isExpanded && !isAnimating) return
         _syncFromRegisteredSource(targetScreen || resolveFocusedScreen(), expandedFromDynamicIsland)
         closingHandoff = false
         isAnimating = true
         isExpanded = false
+    }
+
+    function closeImmediate() {
+        root.immediateClose = true
+        OverlayManager.release("media_player")
+        isExpanded = false
+        isAnimating = false
+        pillSuppressed = false
+        closingHandoff = false
+        expandedFromDynamicIsland = false
     }
 
     // ── Shared MPRIS helpers (position interpolation + DBus fallback) ────────
