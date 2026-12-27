@@ -56,6 +56,13 @@ Scope {
         root.close()
     }
 
+    Connections {
+        target: OverlayManager
+        function onEphemeralsCloseRequested() {
+            if (root.active) root.closeImmediate()
+        }
+    }
+
     function _expandHome(p) {
         var s = String(p || "~")
         if (s === "~" || s.startsWith("~/")) {

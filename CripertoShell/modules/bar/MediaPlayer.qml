@@ -104,11 +104,12 @@ Scope {
         function onIsExpandedChanged() {
             if (!MediaPlayerState.isExpanded) {
                 openSuppressTimer.stop()
-                if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                if (Theme.animationsEnabled && !GamemodeService.gamemodeActive && !MediaPlayerState.immediateClose) {
                     MediaPlayerState.closingHandoff = false
                     pillRevealTimer.restart()
                     closeHandoffTimer.restart()
                     animFinishTimer.restart()
+                    lingerTimer.restart()
                 } else {
                     pillRevealTimer.stop()
                     closeHandoffTimer.stop()
@@ -117,8 +118,15 @@ Scope {
                     MediaPlayerState.pillSuppressed = false
                     MediaPlayerState.closingHandoff = false
                     MediaPlayerState.expandedFromDynamicIsland = false
+                    if (MediaPlayerState.immediateClose) {
+                        MediaPlayerState.immediateClose = false
+                        lingerTimer.stop()
+                        mediaRoot._lingerActive = false
+                        mediaRoot._surfaceWarm = false
+                    } else {
+                        lingerTimer.restart()
+                    }
                 }
-                lingerTimer.restart()
             } else {
                 pillRevealTimer.stop()
                 closeHandoffTimer.stop()

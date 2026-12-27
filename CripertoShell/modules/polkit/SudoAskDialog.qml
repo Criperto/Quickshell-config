@@ -15,6 +15,16 @@ Item {
     property var requestQueue: []
     property bool _authVisible: false
     property bool _submitting: false
+    readonly property bool _shouldDisplay: sudoRoot._authVisible && !OverlayManager.isLocked && OverlayManager.activeAuthId === "sudoask"
+
+    on_AuthVisibleChanged: {
+        if (sudoRoot._authVisible) {
+            OverlayManager.acquireBlocker("sudoask", OverlayManager.tierSystem);
+            OverlayManager.enterAuthQueue("sudoask");
+        } else {
+            OverlayManager.releaseBlocker("sudoask");
+        }
+    }
 
     function processNextRequest() {
         if (requestQueue.length > 0) {
@@ -84,15 +94,16 @@ Item {
 
     Component.onDestruction: {
         if (fifoWriter.running) fifoWriter.running = false;
+        OverlayManager.releaseBlocker("sudoask");
     }
 
     LazyLoader {
         id: authShellLoader
-        active: sudoRoot._authVisible
+        active: sudoRoot._shouldDisplay
 
         AuthDialogShell {
             id: authShell
-            visible: sudoRoot._authVisible
+            visible: sudoRoot._shouldDisplay
 
             namespaceName: "qs-asksudo"
             titleText: I18n.t("common.auth.sudo")

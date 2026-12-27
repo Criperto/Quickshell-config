@@ -10,6 +10,17 @@ Scope {
     id: menuWindow
     property bool visible: false
     property bool _preparing: false
+    property bool closeOnOverlayOpen: true
+
+    Connections {
+        target: OverlayManager
+        enabled: menuWindow.closeOnOverlayOpen
+        function onEphemeralsCloseRequested() {
+            if (menuWindow.visible || menuWindow._preparing) {
+                menuWindow.close()
+            }
+        }
+    }
 
     property var target: null
     property var extraItems: []

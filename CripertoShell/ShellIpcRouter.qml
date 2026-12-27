@@ -49,6 +49,7 @@ Scope {
             if (BarStyleConfig.forceHidden) BarStyleConfig.forceHidden = false;
             if (DockConfig.forceHidden) DockConfig.forceHidden = false;
             if (DesktopHideService.windowsHidden) DesktopHideService.restoreWindows();
+            OverlayManager.releaseBlocker("welcome");
 
             var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");
             var lockPath = runtimeDir
@@ -68,11 +69,13 @@ Scope {
         if (BarStyleConfig.forceHidden) BarStyleConfig.forceHidden = false;
         if (DockConfig.forceHidden) DockConfig.forceHidden = false;
         if (DesktopHideService.windowsHidden) DesktopHideService.restoreWindows();
+        OverlayManager.releaseBlocker("welcome");
     }
 
     Component.onDestruction: {
         welcomePidWatcher.watchedPid = 0;
         welcomePidWatcher.running = false;
+        OverlayManager.releaseBlocker("welcome");
     }
 
     // Reload manual via IPC: qs-reload | qs-reload --hard
@@ -219,6 +222,7 @@ Scope {
         function setWelcomeMode(active: bool, ownerPid: int) {
             var a = router._toBool(active);
             if (a) {
+                OverlayManager.acquireBlocker("welcome", OverlayManager.tierSystem);
                 if (!BarStyleConfig.forceHidden) BarStyleConfig.forceHidden = true;
                 if (!DockConfig.forceHidden) DockConfig.forceHidden = true;
                 DesktopHideService.hideWindows();

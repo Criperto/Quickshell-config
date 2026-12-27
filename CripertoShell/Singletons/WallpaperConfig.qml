@@ -188,6 +188,7 @@ Singleton {
     // Apertura y Cierre del Selector (reutiliza DesktopHideService para ocultar ventanas)
     function openSelector() {
         if (root.selectorActive) return;
+        if (!OverlayManager.requestOpen("wallpaper_selector")) return;
 
         root.refreshMonitorWallpapers();
         root.activeSelectorMonitor = DesktopHideService.hideWindows();
@@ -208,6 +209,7 @@ Singleton {
     }
 
     function closeSelector() {
+        OverlayManager.release("wallpaper_selector");
         if (!root.selectorActive && !root.selectorLoaded) return;
         if (root.selectorExiting) return;
 
@@ -222,6 +224,25 @@ Singleton {
         exitSequenceTimer.restart();
     }
 
+    function closeSelectorImmediate() {
+        OverlayManager.release("wallpaper_selector");
+        deferredScanTimer.stop();
+        exitSequenceTimer.stop();
+        previewDebounceTimer.stop();
+        root.resetPreviewTilt();
+        root.originalAspectMode = false;
+        root.selectorActive = false;
+        root.selectorExiting = false;
+        root.previewPath = "";
+        root.isApplying = false;
+        if (!OverlayManager.isBlockerActive("welcome")) {
+            DesktopHideService.restoreWindows();
+        }
+        if (root.selectorLoaded) {
+            unloadTimer.restart();
+        }
+    }
+
     function toggleSelector() {
         if (root.selectorActive) root.closeSelector();
         else root.openSelector();
@@ -232,7 +253,9 @@ Singleton {
         interval: 180
         repeat: false
         onTriggered: {
-            DesktopHideService.restoreWindows();
+            if (!OverlayManager.isBlockerActive("welcome")) {
+                DesktopHideService.restoreWindows();
+            }
 
             root.selectorExiting = false;
             unloadTimer.restart();
@@ -590,6 +613,10 @@ Singleton {
     }
 
     Component.onCompleted: {
+        OverlayManager.register("wallpaper_selector", function(immediate) {
+            if (immediate) root.closeSelectorImmediate();
+            else root.closeSelector();
+        }, OverlayManager.tierInteractive);
         root.refreshMonitorWallpapers();
     }
 

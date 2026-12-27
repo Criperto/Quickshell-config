@@ -11,11 +11,22 @@ Scope {
     id: root
 
     property bool _destroyed: false
+    Component.onCompleted: {
+        if (root.sharedHost) {
+            OverlayManager.register("launcher", function(immediate) {
+                if (immediate) root.forceHideImmediate();
+                else root.closeShell();
+            }, OverlayManager.tierInteractive);
+        }
+    }
     Component.onDestruction: {
         root._destroyed = true;
         handoverTimer.stop();
         scrollbarCooldownTimer.stop();
         _closeAnimTimer.stop();
+        if (root.sharedHost) {
+            OverlayManager.unregister("launcher");
+        }
     }
 
     // Estado público del ciclo de vida
@@ -203,7 +214,10 @@ Scope {
         prevSearchAnim.enabled = Qt.binding(() => Theme.animationsEnabled && !GamemodeService.gamemodeActive);
     }
 
-    function requestOpen(ownerId, onReadyCallback) {
+    function requestOpen(ownerId, onReadyCallback): bool {
+        if (root.sharedHost && !OverlayManager.requestOpen("launcher")) {
+            return false;
+        }
         // Caso 1: Ya abierto y en el mismo dueño
         if (root.active && !root._isClosing && root.activeOwnerId === ownerId) {
             if (handoverTimer.running) {
@@ -217,7 +231,7 @@ Scope {
                 root.handoverAborted(ownerId);
             }
             if (typeof onReadyCallback === "function") onReadyCallback(root.bodyHeight, root.expanded);
-            return;
+            return true;
         }
 
         // Caso 2: Ventana abierta con otro dueño -> handover fluido manteniendo el fondo abierto
@@ -229,7 +243,7 @@ Scope {
 
             if (handoverTimer.running && handoverTimer.pendingOwnerId === ownerId) {
                 handoverTimer.pendingCallback = onReadyCallback;
-                return;
+                return true;
             }
 
             if (!handoverTimer.running) {
@@ -245,7 +259,7 @@ Scope {
             handoverTimer.pendingOwnerId = ownerId;
             handoverTimer.pendingCallback = onReadyCallback;
             handoverTimer.restart();
-            return;
+            return true;
         }
 
         // Caso 3: Cerrado o cerrándose -> apertura normal (o re-apertura inmediata)
@@ -275,6 +289,7 @@ Scope {
             onReadyCallback(0, false);
         }
         openShell(true);
+        return true;
     }
 
     function openShell(forceReopen) {
@@ -365,6 +380,9 @@ Scope {
         }
         if (wasActive) {
             root.closed();
+        }
+        if (root.sharedHost) {
+            OverlayManager.release("launcher");
         }
     }
 

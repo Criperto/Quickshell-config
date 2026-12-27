@@ -254,10 +254,21 @@ ShellRoot {
     LockscreenApplet {
         id: lockscreenApplet
         onIsLockedChanged: {
-            if (!isLocked && root._blockedReloadMode !== "") {
-                blockedReloadNotifyTimer.restart();
-            } else if (isLocked) {
+            if (isLocked) {
+                OverlayManager.acquireBlocker("lockscreen", OverlayManager.tierSecurity);
                 blockedReloadNotifyTimer.stop();
+            } else {
+                OverlayManager.releaseBlocker("lockscreen");
+                if (root._blockedReloadMode !== "") {
+                    blockedReloadNotifyTimer.restart();
+                }
+            }
+        }
+        onIsTestActiveChanged: {
+            if (isTestActive) {
+                OverlayManager.acquireBlocker("lockscreen-test", OverlayManager.tierSystem);
+            } else {
+                OverlayManager.releaseBlocker("lockscreen-test");
             }
         }
     }

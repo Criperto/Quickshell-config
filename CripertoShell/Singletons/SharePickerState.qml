@@ -22,6 +22,12 @@ Singleton {
 
     signal responded(string responseJson)
 
+    Component.onCompleted: {
+        OverlayManager.register("sharepicker", function() {
+            if (root.active) root.cancel()
+        }, OverlayManager.tierSystem)
+    }
+
     function _normalizeAddr(addr) {
         if (!addr) return ""
         var s = String(addr).trim().toLowerCase()
@@ -30,6 +36,10 @@ Singleton {
     }
 
     function openFromPayload(payload) {
+        if (OverlayManager.isLocked) {
+            root.responded(JSON.stringify({ status: "cancel" }))
+            return
+        }
         var p = (payload && typeof payload === "object") ? payload : ({})
         var rawOutputs = Array.isArray(p.outputs) ? p.outputs : []
         var rawWindows = Array.isArray(p.windows) ? p.windows : []
@@ -72,6 +82,7 @@ Singleton {
 
         // Activar primero SharePickerState para que OverviewApplet._anyModeActive
         // permanezca true sin parpadeo si Overview ya estaba abierto.
+        OverlayManager.acquireBlocker("sharepicker", OverlayManager.tierSystem, "overview")
         root.active = true
         if (OverviewState.visible) {
             OverviewState.close()
@@ -88,6 +99,7 @@ Singleton {
             remember: Boolean(root.rememberChoice)
         })
         root.active = false
+        OverlayManager.releaseBlocker("sharepicker")
         root.responded(res)
     }
 
@@ -99,6 +111,7 @@ Singleton {
             remember: Boolean(root.rememberChoice)
         })
         root.active = false
+        OverlayManager.releaseBlocker("sharepicker")
         root.responded(res)
     }
 
@@ -107,6 +120,7 @@ Singleton {
         root.immediateHide = false
         var res = JSON.stringify({ status: "cancel" })
         root.active = false
+        OverlayManager.releaseBlocker("sharepicker")
         root.responded(res)
     }
 }

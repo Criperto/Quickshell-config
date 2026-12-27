@@ -73,6 +73,13 @@ Scope {
         id: windowsModel
     }
 
+    Connections {
+        target: OverlayManager
+        function onEphemeralsCloseRequested() {
+            if (root.active) root.closeImmediate()
+        }
+    }
+
     Timer {
         id: _lingerUnloadTimer
         interval: 30000

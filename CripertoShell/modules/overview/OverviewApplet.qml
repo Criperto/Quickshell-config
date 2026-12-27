@@ -18,16 +18,16 @@ Scope {
     IpcHandler {
         target: "overview"
         function toggle() {
-            if (SharePickerState.active) SharePickerState.cancel()
-            else OverviewState.toggle()
+            if (SharePickerState.active) return
+            OverviewState.toggle()
         }
         function open() {
-            if (SharePickerState.active) SharePickerState.cancel()
-            else OverviewState.open()
+            if (SharePickerState.active) return
+            OverviewState.open()
         }
         function close() {
-            if (SharePickerState.active) SharePickerState.cancel()
-            else OverviewState.close()
+            if (SharePickerState.active) return
+            OverviewState.close()
         }
     }
 
@@ -167,7 +167,6 @@ Scope {
         target: OverviewState
         function onVisibleChanged() {
             if (OverviewState.visible) {
-                if (SharePickerState.active) SharePickerState.cancel()
                 var hadWindow = Boolean(loader.item)
                 var wasVisible = root.keepActive
                 root._displayShareMode = false
@@ -185,7 +184,14 @@ Scope {
                     }
                 }
             } else if (!SharePickerState.active && !root._displayShareMode) {
-                root._beginCloseSequence()
+                if (OverviewState.immediateHide) {
+                    OverviewState.immediateHide = false
+                    root._cancelCloseSequence()
+                    root.keepActive = false
+                    root._clearOverviewMorphScreen()
+                } else {
+                    root._beginCloseSequence()
+                }
             }
         }
     }

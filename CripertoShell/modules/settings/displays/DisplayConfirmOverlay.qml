@@ -14,6 +14,18 @@ Variants {
     signal keepRequested()
     signal revertRequested()
 
+    onConfirmVisibleChanged: {
+        if (overlayRoot.confirmVisible) {
+            OverlayManager.acquireBlocker("display-confirm", OverlayManager.tierSystem);
+        } else {
+            OverlayManager.releaseBlocker("display-confirm");
+        }
+    }
+
+    Component.onDestruction: {
+        OverlayManager.releaseBlocker("display-confirm");
+    }
+
     model: Quickshell.screens
 
     PanelWindow {

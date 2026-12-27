@@ -631,11 +631,28 @@ Singleton {
         return p >= 0 && p < 100
     }
 
+    function _isInDeferredQueue(nid) {
+        var nidStr = String(nid)
+        for (var i = 0; i < _deferredOsdQueue.length; i++) {
+            if (String(_deferredOsdQueue[i]) === nidStr) return true
+        }
+        return false
+    }
+
+    function _removeFromDeferredQueue(nid) {
+        if (_deferredOsdQueue.length === 0) return
+        var nidStr = String(nid)
+        var next = _deferredOsdQueue.filter(function(id) { return String(id) !== nidStr })
+        if (next.length !== _deferredOsdQueue.length) {
+            _deferredOsdQueue = next
+        }
+    }
+
     function cleanupOrphanedNotifications() {
         var keys = Object.keys(liveObjects)
         for (var i = 0; i < keys.length; i++) {
             var nid = parseInt(keys[i])
-            if (!_isInStoredModel(nid) && !_isInOsd(nid)) {
+            if (!_isInStoredModel(nid) && !_isInOsd(nid) && !_isInDeferredQueue(nid)) {
                 _removeInternal(nid, false, true)
             }
         }
@@ -687,6 +704,7 @@ Singleton {
 
     function _hideActiveProgress(nid, notifObj, saveTs) {
         cancelOsdTimer(nid)
+        _removeFromDeferredQueue(nid)
         delete _frozenOsdIds[nid]
         delete _dirtyNotifs[String(nid)]
         _hiddenProgress[nid] = { "notif": notifObj, "hiddenAt": Date.now() }
@@ -729,6 +747,7 @@ Singleton {
         }
         delete _dirtyNotifs[String(nid)]
         delete _frozenOsdIds[nid]
+        _removeFromDeferredQueue(nid)
 
         if (emitSig) {
             _addDismissed(nid, saveTs)
@@ -1280,10 +1299,7 @@ Singleton {
             _saveTs()
         }
 
-        if (!doNotDisturb && !isRecordingMuted) {
-            addToOsd(notif, adData)
-            _scheduleOsdTimeoutIfNeeded(notif)
-        }
+        _showOrDeferOsd(notif, adData)
     }
 
     function _syncLiveNotifModels(notif, timeoutChanged) {
@@ -1360,6 +1376,114 @@ Singleton {
     // vivas antes de que el JSON de timestamps haya cargado del disco. Sin buffer,
     // todas pasarían como "new" y se re-mostrarían en el OSD con timestamp actual.
     property var _pendingNotifs: []
+    property var _deferredOsdQueue: []
+
+    Timer {
+        id: _flushDeferredOsdTimer
+        interval: 220
+        repeat: false
+        onTriggered: root._flushDeferredOsd()
+    }
+
+    Connections {
+        target: OverlayManager
+        function onSuppressesNotificationsChanged() {
+            if (root.isSecondaryProcess || root._destroyed) return
+            if (OverlayManager.suppressesNotifications) {
+                _flushDeferredOsdTimer.stop()
+            } else if (root._deferredOsdQueue.length > 0) {
+                _flushDeferredOsdTimer.restart()
+            }
+        }
+    }
+
+    function _enqueueDeferredOsd(nid) {
+        var nidStr = String(nid)
+        var q = _deferredOsdQueue.slice()
+        for (var i = 0; i < q.length; i++) {
+            if (String(q[i]) === nidStr) return
+        }
+        q.push(nid)
+        while (q.length > 30) {
+            var dropped = q.shift()
+            var dObj = liveObjects[dropped]
+            if (dObj && !!dObj.transient) {
+                _removeInternal(dropped, false, false)
+            }
+        }
+        _deferredOsdQueue = q
+    }
+
+    function _showOrDeferOsd(notif, adData) {
+        if (!notif) return
+        if (doNotDisturb || isRecordingMuted) {
+            if (!!notif.transient) {
+                _removeInternal(notif.id, false, false)
+            }
+            return
+        }
+        if (OverlayManager.suppressesNotifications) {
+            _enqueueDeferredOsd(notif.id)
+            return
+        }
+        addToOsd(notif, adData)
+        _scheduleOsdTimeoutIfNeeded(notif)
+    }
+
+    function _flushDeferredOsd() {
+        if (root._destroyed || root.isSecondaryProcess) return
+        if (OverlayManager.suppressesNotifications) return
+        if (_deferredOsdQueue.length === 0) return
+
+        var queue = _deferredOsdQueue
+        _deferredOsdQueue = []
+
+        if (doNotDisturb || isRecordingMuted) {
+            for (var d = 0; d < queue.length; d++) {
+                var dNid = queue[d]
+                var dNotif = liveObjects[dNid]
+                if (dNotif && !!dNotif.transient) {
+                    _removeInternal(dNid, false, false)
+                }
+            }
+            return
+        }
+
+        var valid = []
+        for (var i = 0; i < queue.length; i++) {
+            var nid = queue[i]
+            var notif = liveObjects[nid]
+            if (!notif || !notif.tracked || isDismissed(nid)) continue
+            if (!notif.transient) {
+                var tsObj = _persistedTs[String(nid)]
+                if (tsObj && typeof tsObj === "object" && !tsObj.unread) continue
+            }
+            valid.push(nid)
+        }
+
+        var maxVis = Math.max(1, NotifOsdConfig.maxVisible || 1)
+        var startIdx = Math.max(0, valid.length - maxVis)
+
+        // Limpiar transient que no se alcanzarán a mostrar por límite maxVisible
+        for (var s = 0; s < startIdx; s++) {
+            var skippedId = valid[s]
+            var skippedNotif = liveObjects[skippedId]
+            if (skippedNotif && !!skippedNotif.transient) {
+                _removeInternal(skippedId, false, false)
+            }
+        }
+
+        // Mostrar en orden cronológico (las más recientes quedan junto a la barra)
+        // Sin llamar addToStore(): preserva intacta la hora original de envío.
+        for (var j = startIdx; j < valid.length; j++) {
+            var showId = valid[j]
+            var showNotif = liveObjects[showId]
+            if (!showNotif || !showNotif.tracked) continue
+            var adData = extractActionsData(showNotif)
+            addToOsd(showNotif, adData)
+            _scheduleOsdTimeoutIfNeeded(showNotif)
+        }
+    }
 
     function _processNotif(notif) {
         var adData    = extractActionsData(notif)
@@ -1385,8 +1509,7 @@ Singleton {
             return
         }
 
-        addToOsd(notif, adData)
-        _scheduleOsdTimeoutIfNeeded(notif)
+        _showOrDeferOsd(notif, adData)
     }
 
     // Flush del buffer cuando los timestamps terminan de cargar
@@ -1431,5 +1554,6 @@ Singleton {
         if (resetFailuresTimer.running)     resetFailuresTimer.stop()
         if (dndWatcherRestartTimer.running) dndWatcherRestartTimer.stop()
         if (_updateFlushTimer.running)      _updateFlushTimer.stop()
+        if (_flushDeferredOsdTimer.running) _flushDeferredOsdTimer.stop()
     }
 }

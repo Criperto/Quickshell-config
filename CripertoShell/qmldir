@@ -12,6 +12,7 @@ singleton MediaPlayerState 1.0 Singletons/MediaPlayerState.qml
 singleton NotificationStore  1.0 Singletons/NotificationStore.qml
 singleton BatteryState       1.0 Singletons/BatteryState.qml
 singleton OsdManager         1.0 Singletons/OsdManager.qml
+singleton OverlayManager     1.0 Singletons/OverlayManager.qml
 singleton MediaColors        1.0 Singletons/MediaColors.qml
 singleton MediaPrefs         1.0 Singletons/MediaPrefs.qml
 singleton RecordingState     1.0 Singletons/RecordingState.qml

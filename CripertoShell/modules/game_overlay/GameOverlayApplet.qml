@@ -59,6 +59,7 @@ Scope {
     }
 
     function requestOpen() {
+        if (!OverlayManager.requestOpen("game_overlay")) return;
         lingerTimer.stop();
         var nextScreen = sessionState.resolveTargetScreen();
         if (!nextScreen) return;
@@ -112,6 +113,16 @@ Scope {
             openTimer.stop();
         }
         overlayVisible = false;
+        OverlayManager.release("game_overlay");
+    }
+
+    function closeImmediate() {
+        openTimer.stop();
+        lingerTimer.stop();
+        isOpening = false;
+        overlayVisible = false;
+        keepActive = false;
+        OverlayManager.release("game_overlay");
     }
 
     function toggle() {
@@ -132,10 +143,18 @@ Scope {
         }
     }
 
+    Component.onCompleted: {
+        OverlayManager.register("game_overlay", function(immediate) {
+            if (immediate) root.closeImmediate();
+            else root.requestClose();
+        }, OverlayManager.tierInteractive);
+    }
+
     Component.onDestruction: {
         unloadTimer.stop();
         lingerTimer.stop();
         openTimer.stop();
+        OverlayManager.unregister("game_overlay");
     }
 
     IpcHandler {

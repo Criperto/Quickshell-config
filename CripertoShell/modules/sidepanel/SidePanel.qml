@@ -18,6 +18,10 @@ Scope {
 
     Component.onCompleted: {
         targetScreen = resolveFocusedScreen();
+        OverlayManager.register("sidepanel", function(immediate) {
+            if (immediate) root.closeImmediate();
+            else root.close();
+        }, OverlayManager.tierInteractive);
     }
 
     function resolveFocusedScreen(): ShellScreen {
@@ -255,6 +259,8 @@ Scope {
     }
 
     function open() {
+        if (!OverlayManager.requestOpen("sidepanel"))
+            return ;
         closeTimer.stop();
         migrateTimer.stop();
         pendingTargetScreen = null;
@@ -281,11 +287,27 @@ Scope {
         pendingTargetScreen = null;
         pendingSubmenu = "";
         pendingSubmenuArg = "";
+        OverlayManager.release("sidepanel");
         if (!_panelOpen && !active)
             return ;
 
         _panelOpen = false;
         closeTimer.restart();
+    }
+
+    function closeImmediate() {
+        openTimer.stop();
+        closeTimer.stop();
+        migrateTimer.stop();
+        pendingTargetScreen = null;
+        pendingSubmenu = "";
+        pendingSubmenuArg = "";
+        _panelOpen = false;
+        active = false;
+        _windowVisible = false;
+        if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
+            sidePanelContent.resetSubmenus();
+        OverlayManager.release("sidepanel");
     }
 
     // Toggle para MainPanel.qml: si hay submenú abierto, vuelve primero al menú original; si está en otro monitor, migra.
@@ -443,6 +465,7 @@ Scope {
         closeTimer.stop();
         migrateTimer.stop();
         lingerUnloadTimer.stop();
+        OverlayManager.unregister("sidepanel");
     }
 
     // PanelWindow layer-shell con slide lateral derecho

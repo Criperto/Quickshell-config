@@ -48,7 +48,7 @@ Scope {
     }
 
     function openAction(actionId: string) {
-        if (root.blocked) return;
+        if (root.blocked || !OverlayManager.requestOpen("wlogout")) return;
         var act = (actionId || "").trim();
 
         if (root._open) {
@@ -78,6 +78,7 @@ Scope {
     }
 
     function close() {
+        OverlayManager.release("wlogout");
         if (!root._open && !root._animOpen) return;
 
         root._openSeq += 1;
@@ -96,6 +97,7 @@ Scope {
         root._keepActive = false;
         root._animOpen = false;
         root._open = false;
+        OverlayManager.release("wlogout");
     }
 
     function toggle() {
@@ -135,9 +137,17 @@ Scope {
         }
     }
 
+    Component.onCompleted: {
+        OverlayManager.register("wlogout", function(immediate) {
+            if (immediate) root.closeImmediate();
+            else root.close();
+        }, OverlayManager.tierInteractive);
+    }
+
     Component.onDestruction: {
         lingerTimer.stop();
         unloadTimer.stop();
+        OverlayManager.unregister("wlogout");
     }
 
     IpcHandler {
