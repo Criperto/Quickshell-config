@@ -347,6 +347,8 @@
     "focus_or_launch_comment": "Bereits laufendes Fenster fokussieren, statt eine neue Instanz zu starten",
     "enable_app_quick_actions": "App-Schnellaktionen aktivieren",
     "enable_app_quick_actions_comment": "Desktop-Aktionen aufklappen und Start auf dedizierter GPU erlauben",
+    "show_dock_pin_button": "An-Dock-anheften-Schaltfläche anzeigen",
+    "show_dock_pin_button_comment": "Zeigt eine schnelle Schaltfläche zum Anheften oder Lösen am Dock bei App-Zeilen beim Überfahren oder wenn bereits angeheftet",
     "enable_alt_number_shortcuts": "Alt+1..9-Kürzel aktivieren",
     "enable_alt_number_shortcuts_comment": "Sichtbare Ergebnisse direkt mit Alt+1 bis Alt+9 starten",
     "show_alt_number_badges": "Alt+1..9-Hinweise anzeigen",

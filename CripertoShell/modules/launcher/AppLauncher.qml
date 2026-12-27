@@ -4418,7 +4418,7 @@ Scope {
                     Rectangle {
                         id: dockPinBtn
                         readonly property string cleanAppId: (modelData && modelData.id) ? String(modelData.id).trim().replace(/\.desktop$/i, "") : ""
-                        readonly property bool isAppRow: !root.emojiMode && !root.clipMode && root.activeMode === "apps" && cleanAppId !== "" && Boolean(!modelData.isVirtual && !modelData.isCalc && !modelData.isBang && !modelData.isEmoji && !modelData.isWindow && !modelData.isFile)
+                        readonly property bool isAppRow: AppService.show_dock_pin_button && !root.emojiMode && !root.clipMode && root.activeMode === "apps" && cleanAppId !== "" && Boolean(!modelData.isVirtual && !modelData.isCalc && !modelData.isBang && !modelData.isEmoji && !modelData.isWindow && !modelData.isFile)
                         readonly property bool isDockPinned: isAppRow && DockConfig.isPinned(cleanAppId)
                         readonly property bool showBtn: isAppRow && (rowHov.hovered || dockPinHov.hovered || isDockPinned)
 
@@ -4453,7 +4453,7 @@ Scope {
                                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                                 NumberAnimation { duration: 120 }
                             }
-                            layer.enabled: visible
+                            layer.enabled: visible && root._windowVisible
                             layer.effect: MultiEffect {
                                 colorization: 1.0
                                 colorizationColor: (rowDelegate.isSel && root.effectiveHighContrast)

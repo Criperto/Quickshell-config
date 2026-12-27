@@ -347,6 +347,8 @@
     "focus_or_launch_comment": "新しいインスタンスを起動せず既存のウィンドウに切り替えます",
     "enable_app_quick_actions": "アプリのクイックアクションを有効化",
     "enable_app_quick_actions_comment": "デスクトップアクションの展開や専用GPUでの起動を許可します",
+    "show_dock_pin_button": "ドック固定ボタンを表示",
+    "show_dock_pin_button_comment": "ホバー時または固定済みのアプリ行に、ドックへの固定/解除ボタンを表示します",
     "enable_alt_number_shortcuts": "Alt+1..9 ショートカットを有効化",
     "enable_alt_number_shortcuts_comment": "Alt+1 から Alt+9 で表示中の結果を直接起動します",
     "show_alt_number_badges": "Alt+1..9 バッジを表示",

@@ -347,6 +347,8 @@
     "focus_or_launch_comment": "Enfoca la ventana existente de la aplicación en lugar de abrir una nueva instancia",
     "enable_app_quick_actions": "Habilitar acciones rápidas de apps",
     "enable_app_quick_actions_comment": "Permite desplegar acciones de escritorio y lanzar la app con la GPU dedicada",
+    "show_dock_pin_button": "Mostrar botón para fijar al dock",
+    "show_dock_pin_button_comment": "Muestra un botón rápido para fijar o desfijar apps en el dock al pasar el cursor o si ya están fijadas",
     "enable_alt_number_shortcuts": "Habilitar atajos Alt+1..9",
     "enable_alt_number_shortcuts_comment": "Ejecutá directamente los resultados visibles presionando Alt+1 hasta Alt+9",
     "show_alt_number_badges": "Mostrar indicadores Alt+1..9",

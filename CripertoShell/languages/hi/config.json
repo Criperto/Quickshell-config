@@ -347,6 +347,8 @@
     "focus_or_launch_comment": "नया इंस्टैंस खोलने के बजाय पहले से खुली विंडो को फ़ोकस करें",
     "enable_app_quick_actions": "ऐप त्वरित क्रियाएँ सक्षम करें",
     "enable_app_quick_actions_comment": "डेस्कटॉप क्रियाएँ विस्तारित करने और अलग GPU पर लॉन्च करने की अनुमति दें",
+    "show_dock_pin_button": "डॉक पिन बटन दिखाएँ",
+    "show_dock_pin_button_comment": "होवर करने पर या पहले से पिन किए गए ऐप पंक्तियों पर त्वरित डॉक पिन/अनपिन बटन दिखाता है",
     "enable_alt_number_shortcuts": "Alt+1..9 शॉर्टकट सक्षम करें",
     "enable_alt_number_shortcuts_comment": "Alt+1 से Alt+9 दबाकर दृश्यमान परिणाम सीधे लॉन्च करें",
     "show_alt_number_badges": "Alt+1..9 बैज दिखाएँ",

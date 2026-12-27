@@ -347,6 +347,8 @@
     "focus_or_launch_comment": "Đưa tiêu điểm vào cửa sổ đang chạy thay vì mở phiên bản mới",
     "enable_app_quick_actions": "Bật thao tác nhanh cho ứng dụng",
     "enable_app_quick_actions_comment": "Cho phép mở rộng tác vụ desktop và chạy trên GPU rời",
+    "show_dock_pin_button": "Hiển thị nút ghim vào dock",
+    "show_dock_pin_button_comment": "Hiển thị nút ghim/bỏ ghim nhanh vào dock trên hàng ứng dụng khi di chuột hoặc đã được ghim",
     "enable_alt_number_shortcuts": "Bật phím tắt Alt+1..9",
     "enable_alt_number_shortcuts_comment": "Mở trực tiếp kết quả đang hiển thị bằng phím Alt+1 đến Alt+9",
     "show_alt_number_badges": "Hiện huy hiệu Alt+1..9",

@@ -329,6 +329,9 @@ Singleton {
         { key: "enable_app_quick_actions", type: "bool", default: false,
           label: I18n.t("config.applauncher.enable_app_quick_actions", "Enable app quick actions"),
           comment: I18n.t("config.applauncher.enable_app_quick_actions_comment", "Allow expanding desktop actions and launching on discrete GPU") },
+        { key: "show_dock_pin_button", type: "bool", default: false,
+          label: I18n.t("config.applauncher.show_dock_pin_button", "Show dock pin button"),
+          comment: I18n.t("config.applauncher.show_dock_pin_button_comment", "Show a quick dock pin/unpin button on app rows when hovered or already pinned") },
         { key: "enable_alt_number_shortcuts", type: "bool", default: true,
           label: I18n.t("config.applauncher.enable_alt_number_shortcuts", "Enable Alt+1..9 shortcuts"),
           comment: I18n.t("config.applauncher.enable_alt_number_shortcuts_comment", "Launch visible results directly using Alt+1 through Alt+9") },
@@ -471,6 +474,7 @@ Singleton {
     property int    recent_apps_count:   6
     property bool   focus_or_launch:     false
     property bool   enable_app_quick_actions: false
+    property bool   show_dock_pin_button: false
     property bool   enable_alt_number_shortcuts: true
     property bool   show_alt_number_badges: false
     property int    max_visible_results: 8

@@ -346,6 +346,8 @@
     "focus_or_launch_comment": "",
     "enable_app_quick_actions": "",
     "enable_app_quick_actions_comment": "",
+    "show_dock_pin_button": "",
+    "show_dock_pin_button_comment": "",
     "enable_alt_number_shortcuts": "",
     "enable_alt_number_shortcuts_comment": "",
     "show_alt_number_badges": "",

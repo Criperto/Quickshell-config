@@ -347,6 +347,8 @@
     "focus_or_launch_comment": "สลับไปยังหน้าต่างที่เปิดอยู่แล้วแทนการเปิดอินสแตนซ์ใหม่",
     "enable_app_quick_actions": "เปิดใช้งานการกระทำด่วนของแอป",
     "enable_app_quick_actions_comment": "อนุญาตให้ขยายคำสั่งเดสก์ท็อปและเปิดใช้งานบน GPU แยก",
+    "show_dock_pin_button": "แสดงปุ่มปักหมุดที่ dock",
+    "show_dock_pin_button_comment": "แสดงปุ่มปักหมุด/เลิกปักหมุดที่ dock บนแถวแอปเมื่อวางเมาส์เหนือหรือเมื่อปักหมุดไว้แล้ว",
     "enable_alt_number_shortcuts": "เปิดใช้งานคีย์ลัด Alt+1..9",
     "enable_alt_number_shortcuts_comment": "เปิดผลลัพธ์ที่แสดงอยู่ทันทีด้วยปุ่ม Alt+1 ถึง Alt+9",
     "show_alt_number_badges": "แสดงป้ายกำกับ Alt+1..9",

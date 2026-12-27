@@ -347,6 +347,8 @@
     "focus_or_launch_comment": "Foca uma janela já em execução em vez de abrir uma nova instância",
     "enable_app_quick_actions": "Ativar ações rápidas de apps",
     "enable_app_quick_actions_comment": "Permite expandir ações da área de trabalho e iniciar na GPU dedicada",
+    "show_dock_pin_button": "Mostrar botão de fixar no dock",
+    "show_dock_pin_button_comment": "Exibe um botão rápido para fixar ou desafixar apps no dock ao passar o cursor ou quando já estão fixadas",
     "enable_alt_number_shortcuts": "Ativar atalhos Alt+1..9",
     "enable_alt_number_shortcuts_comment": "Inicia diretamente os resultados visíveis usando Alt+1 até Alt+9",
     "show_alt_number_badges": "Mostrar indicadores Alt+1..9",

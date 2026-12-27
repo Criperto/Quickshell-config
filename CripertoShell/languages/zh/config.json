@@ -347,6 +347,8 @@
     "focus_or_launch_comment": "聚焦已打开的应用窗口，而不是启动新实例",
     "enable_app_quick_actions": "启用应用快捷操作",
     "enable_app_quick_actions_comment": "允许展开桌面快捷动作并使用独立显卡启动",
+    "show_dock_pin_button": "显示 Dock 固定按钮",
+    "show_dock_pin_button_comment": "在悬停或已固定的应用行上显示快速固定/取消固定到 Dock 的按钮",
     "enable_alt_number_shortcuts": "启用 Alt+1..9 快捷键",
     "enable_alt_number_shortcuts_comment": "使用 Alt+1 到 Alt+9 直接启动当前可见结果",
     "show_alt_number_badges": "显示 Alt+1..9 徽标",
