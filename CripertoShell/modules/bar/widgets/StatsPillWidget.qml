@@ -13,7 +13,13 @@ Rectangle {
     property var mediaRef: null
     property bool barVisibleToUser: true
 
-    readonly property string _consumerId: "stats_" + (widgetId ? String(widgetId) : Math.random().toString(36).slice(2))
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
+    property string _registeredConsumerId: ""
+    readonly property string _instanceUid: Math.random().toString(36).slice(2, 10)
+    readonly property string _consumerId: "stats_"
+        + ((screenScopeData && screenScopeData.name) ? screenScopeData.name : "noscr")
+        + "_" + (widgetId ? String(widgetId) : "noid")
+        + "_" + _instanceUid
     readonly property bool _shouldTrack: visible && (Window.window ? Window.window.visible : false) && !GamemodeService.gamemodeActive
 
     readonly property string pillStyle: (widgetConfig && widgetConfig.style) ? String(widgetConfig.style) : "inline"
@@ -26,19 +32,30 @@ Rectangle {
         ? Boolean(widgetConfig.showNetDown)
         : Boolean(widgetConfig && widgetConfig.showNet)
     readonly property bool showNetUp: Boolean(widgetConfig && widgetConfig.showNetUp)
-    readonly property int _fontPx: Math.max(9, Math.round(Theme.fontSizeSmall * (BarStyleConfig.barHeight / 30.0)))
+    readonly property int _fontPx: Math.max(9, Math.round(Theme.fontSizeSmall * (root._effBarHeight / 30.0)))
 
-    on_ShouldTrackChanged: {
-        if (_shouldTrack) SystemStatsService.registerConsumer(_consumerId)
-        else SystemStatsService.unregisterConsumer(_consumerId)
+    function _syncConsumerRegistration() {
+        var want = _shouldTrack ? _consumerId : ""
+        if (_registeredConsumerId === want) return
+        if (_registeredConsumerId !== "") {
+            SystemStatsService.unregisterConsumer(_registeredConsumerId)
+        }
+        _registeredConsumerId = want
+        if (_registeredConsumerId !== "") {
+            SystemStatsService.registerConsumer(_registeredConsumerId)
+        }
     }
 
-    Component.onCompleted: {
-        if (_shouldTrack) SystemStatsService.registerConsumer(_consumerId)
-    }
+    on_ShouldTrackChanged: _syncConsumerRegistration()
+    on_ConsumerIdChanged: _syncConsumerRegistration()
+
+    Component.onCompleted: _syncConsumerRegistration()
 
     Component.onDestruction: {
-        SystemStatsService.unregisterConsumer(_consumerId)
+        if (_registeredConsumerId !== "") {
+            SystemStatsService.unregisterConsumer(_registeredConsumerId)
+            _registeredConsumerId = ""
+        }
     }
 
     function formatNet(kbps) {
@@ -54,11 +71,11 @@ Rectangle {
 
     visible: showCpu || showRam || showRamDetail || showTemp || showNetDown || showNetUp
     implicitWidth: isVertical
-        ? Math.max(BarStyleConfig.barHeight, statsGrid.implicitWidth + 6)
+        ? Math.max(root._effBarHeight, statsGrid.implicitWidth + 6)
         : (statsGrid.implicitWidth + (pillStyle === "inline" ? 8 : 16))
     implicitHeight: isVertical
         ? (statsGrid.implicitHeight + 8)
-        : (pillStyle === "inline" ? BarStyleConfig.barHeight : Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0))))
+        : (pillStyle === "inline" ? root._effBarHeight : Math.max(18, Math.round(root._effBarHeight * (24.0 / 30.0))))
     width: implicitWidth
     height: implicitHeight
     radius: pillStyle === "inline" ? Theme.radiusSm : (isVertical ? Theme.radiusSm : Math.round(height / 2))

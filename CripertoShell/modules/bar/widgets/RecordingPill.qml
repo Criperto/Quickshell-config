@@ -9,10 +9,12 @@ Rectangle {
     property var widgetConfig: ({})
     property bool isVertical: false
     property bool barVisibleToUser: true
+    property var mainBarRef: null
 
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
     readonly property color pillColor: RecordingState.paused ? Theme.paused : Theme.recording
     readonly property color fgColor: Theme.textOn(pillColor)
-    readonly property int pillThickness: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+    readonly property int pillThickness: Math.max(14, Math.round(recordingPill._effBarHeight * (20.0 / 30.0)))
 
     // dot + spacing + text + padding lateral
     readonly property int targetW: RecordingState.recording
@@ -24,7 +26,7 @@ Rectangle {
 
     visible: RecordingState.recording || opacity > 0.005 || (isVertical ? height > 0.5 : width > 0.5)
     width: isVertical
-        ? Math.max(pillThickness, Math.min(BarStyleConfig.barHeight - 2, Math.ceil(recText.implicitWidth + 6)))
+        ? Math.max(pillThickness, Math.min(recordingPill._effBarHeight - 2, Math.ceil(recText.implicitWidth + 6)))
         : targetW
     height: isVertical ? targetH : pillThickness
     implicitWidth: width
@@ -89,8 +91,8 @@ Rectangle {
             font {
                 family: Theme.fontFamily
                 pixelSize: recordingPill.isVertical
-                    ? Math.max(8, Math.round(Theme.fontSizeBadge * (BarStyleConfig.barHeight / 30.0)))
-                    : Math.max(Theme.fontSizeCaption, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+                    ? Math.max(8, Math.round(Theme.fontSizeBadge * (recordingPill._effBarHeight / 30.0)))
+                    : Math.max(Theme.fontSizeCaption, Math.round(Theme.fontSizeBodySecondary * (recordingPill._effBarHeight / 30.0)))
                 bold: true
             }
         }

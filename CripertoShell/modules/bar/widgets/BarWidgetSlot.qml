@@ -89,7 +89,13 @@ Item {
     }
     readonly property int _effectiveLeadGap: Math.round(_animLeadGap)
 
-    readonly property int _minEditExtent: Math.max(22, Math.round(BarStyleConfig.barHeight * 0.76))
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
+    readonly property bool _hasScreenLayoutOverride: !!(root.screenScopeData
+        && root.screenScopeData.name
+        && BarStyleConfig.monitorOverrides
+        && BarStyleConfig.monitorOverrides[root.screenScopeData.name]
+        && BarStyleConfig.monitorOverrides[root.screenScopeData.name].barLayout)
+    readonly property int _minEditExtent: Math.max(22, Math.round(root._effBarHeight * 0.76))
     readonly property bool _isBlankSpacer: root.widgetType === "spacer"
         && (!root.widgetConfig || !root.widgetConfig.style || root.widgetConfig.style === "space")
     readonly property bool _showEditPlaceholder: BarStyleConfig.editMode && (
@@ -150,7 +156,7 @@ Item {
 
         Image {
             id: editPlaceholderIcon
-            readonly property int iconSize: Math.max(12, Math.round(BarStyleConfig.barHeight * 0.48))
+            readonly property int iconSize: Math.max(12, Math.round(root._effBarHeight * 0.48))
             visible: root._showEditPlaceholder
             x: (!root.isVertical ? root._effectiveLeadGap : 0) + Math.round((root._contentW - iconSize) / 2)
             y: (root.isVertical ? root._effectiveLeadGap : 0) + Math.round((root._contentH - iconSize) / 2)
@@ -272,7 +278,7 @@ Item {
                 if (root.mainBarRef && root.mainBarRef.endDrag) {
                     root.mainBarRef.endDrag()
                 }
-                if (target && target.zone && (target.zone !== fromZ || target.index !== fromI)) {
+                if (!root._hasScreenLayoutOverride && target && target.zone && (target.zone !== fromZ || target.index !== fromI)) {
                     BarStyleConfig.moveWidget(fromZ, fromI, target.zone, target.index)
                 }
             }
@@ -312,14 +318,18 @@ Item {
     function openWidgetContextMenu() {
         var entry = BarWidgetRegistry.get(root.widgetType)
         var title = entry ? I18n.t(entry.titleKey, entry.titleFallback || root.widgetType) : root.widgetType
-        var zoneList = (BarStyleConfig.barLayout && BarStyleConfig.barLayout[root.zoneName])
-            ? BarStyleConfig.barLayout[root.zoneName]
+        var scrName = (root.screenScopeData && root.screenScopeData.name) ? root.screenScopeData.name : ""
+        var activeLayout = scrName ? BarStyleConfig.effectiveLayoutForScreen(scrName) : BarStyleConfig.barLayout
+        var zoneList = (activeLayout && activeLayout[root.zoneName])
+            ? activeLayout[root.zoneName]
             : []
-        var canMovePrev = root.zoneIndex > 0
-        var canMoveNext = root.zoneIndex >= 0 && root.zoneIndex < (zoneList.length - 1)
+        var canMutateLayout = !root._hasScreenLayoutOverride
+        var canMovePrev = canMutateLayout && root.zoneIndex > 0
+        var canMoveNext = canMutateLayout && root.zoneIndex >= 0 && root.zoneIndex < (zoneList.length - 1)
+        var headerText = root._hasScreenLayoutOverride ? (title + " · " + scrName) : title
 
         var items = [
-            { kind: "header", text: title },
+            { kind: "header", text: headerText },
             {
                 text: I18n.t("bar.edit.configure", "Configurar widget"),
                 onTriggered: function() {
@@ -340,6 +350,7 @@ Item {
                 text: I18n.t("bar.edit.move_prev", "Mover atrás"),
                 enabled: canMovePrev,
                 onTriggered: function() {
+                    if (!canMutateLayout) return
                     BarStyleConfig.moveWidget(root.zoneName, root.zoneIndex, root.zoneName, root.zoneIndex - 1)
                 }
             },
@@ -347,12 +358,15 @@ Item {
                 text: I18n.t("bar.edit.move_next", "Mover adelante"),
                 enabled: canMoveNext,
                 onTriggered: function() {
+                    if (!canMutateLayout) return
                     BarStyleConfig.moveWidget(root.zoneName, root.zoneIndex, root.zoneName, root.zoneIndex + 1)
                 }
             },
             {
                 text: I18n.t("bar.edit.remove", "Quitar widget"),
+                enabled: canMutateLayout,
                 onTriggered: function() {
+                    if (!canMutateLayout) return
                     BarStyleConfig.removeWidget(root.zoneName, root.zoneIndex)
                 }
             }

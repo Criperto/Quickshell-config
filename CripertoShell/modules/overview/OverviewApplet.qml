@@ -294,16 +294,7 @@ Scope {
                 && !WallpaperConfig.selectorActive
                 && (_scrName === "" || BarStyleConfig.isEnabledOnScreen(_scrName, Quickshell.screens))
 
-            readonly property int _effExclusionZone: {
-                if (_effAutoHide) return 0
-                if (_effStyle === "floating" || _effStyle === "islands" || _effStyle === "dynamic-island") {
-                    var m = BarStyleConfig.effectiveFloatingMargin
-                    var g = HyprlandConfig.gapsOut
-                    var extraBottom = Math.round(m * 0.5) + 4
-                    return Math.max(0, _effHeight + (m * 2) + extraBottom - g)
-                }
-                return _effHeight
-            }
+            readonly property int _effExclusionZone: BarStyleConfig.exclusionZoneFor(_effStyle, _effHeight, _effAutoHide)
 
             readonly property int barEdgeGap: (barReservesSpace ? _effExclusionZone : 0) + effectiveGapsOut
             readonly property int oppositeEdgeGap: effectiveGapsOut

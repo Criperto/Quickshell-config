@@ -285,6 +285,10 @@ Scope {
 
                 PanelWindow {
                     id: editBarWin
+                    readonly property bool _hasLayoutOverride: !!(screenScope._screenName
+                        && BarStyleConfig.monitorOverrides
+                        && BarStyleConfig.monitorOverrides[screenScope._screenName]
+                        && BarStyleConfig.monitorOverrides[screenScope._screenName].barLayout)
                     readonly property int _dockGap: (DockConfig.dockStyle === "attached" || DockConfig.dockStyle === "panel") ? 0 : DockConfig.effectiveEdgeGap
                     readonly property bool _anchorTop: screenScope._effPos === "bottom"
                     readonly property bool _dockOccupyingSameEdge: !_anchorTop
@@ -336,22 +340,26 @@ Scope {
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: I18n.t("bar.edit.toolbar_title", "Edición de barra")
+                                text: editBarWin._hasLayoutOverride
+                                    ? (I18n.t("bar.edit.toolbar_title", "Edición de barra") + " · " + screenScope._screenName)
+                                    : I18n.t("bar.edit.toolbar_title", "Edición de barra")
                                 font.family: Theme.fontFamilyDisplay
                                 font.pixelSize: Theme.fontSizeBodySecondary
                                 font.weight: Font.Medium
-                                color: Theme.muted
+                                color: editBarWin._hasLayoutOverride ? Theme.accent : Theme.muted
                             }
 
                             QsButton {
                                 size: "sm"
                                 variant: "danger"
                                 visible: BarStyleConfig.selectedEditWidgetId !== ""
+                                enabled: !editBarWin._hasLayoutOverride
                                 text: I18n.t("bar.edit.remove", "Quitar")
                                 onClicked: {
+                                    if (editBarWin._hasLayoutOverride) return
                                     var selId = BarStyleConfig.selectedEditWidgetId
                                     if (!selId) return
-                                    var layout = BarStyleConfig.barLayout
+                                    var layout = BarStyleConfig.effectiveLayoutForScreen(screenScope._screenName)
                                     if (!layout) return
                                     var zones = ["left", "center", "right"]
                                     for (var z = 0; z < zones.length; z++) {
@@ -409,6 +417,7 @@ Scope {
                     property bool   _geoReportQueued: false
 
                     // Referencias y estado de drag-and-drop en modo edición
+                    readonly property int _effHeight: screenScope._effHeight
                     readonly property Item barContentAreaRef: barContentArea
                     readonly property Item leftZoneBoxRef: leftZoneBox
                     readonly property Item centerZoneBoxRef: centerZoneBox
@@ -606,15 +615,7 @@ Scope {
                     readonly property int calculatedExclusiveZone: {
                         if (!screenScope._screenEnabled || screenScope._hasFullscreenWindow || _exiting) return 0
                         if (WallpaperConfig.selectorActive || BarStyleConfig.forceHidden) return 0
-                        if (screenScope._effAutoHide) return 0
-                        if (_isFloatingStyle) {
-                            var h = screenScope._effHeight
-                            var m = BarStyleConfig.effectiveFloatingMargin
-                            var g = HyprlandConfig.gapsOut
-                            var extraBottom = Math.round(m * 0.5) + 4
-                            return Math.max(0, h + (m * 2) + extraBottom - g)
-                        }
-                        return screenScope._effHeight
+                        return BarStyleConfig.exclusionZoneFor(screenScope._effStyle, screenScope._effHeight, screenScope._effAutoHide)
                     }
 
                     readonly property int barCurveR: Math.min(60, Math.max(0, HyprlandConfig.rounding + Math.max(0, HyprlandConfig.gapsOut)))
@@ -1033,6 +1034,7 @@ Scope {
                             z: -2
                             bgColor: mainBar.computedBgColor
                             curveR: mainBar.barCurveR
+                            barHeight: mainBar._effHeight
                             barPosition: mainBar._myPosition
                             Behavior on opacity {
                                 enabled: mainBar._entered && Theme.animationsEnabled && !GamemodeService.gamemodeActive

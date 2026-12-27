@@ -94,16 +94,9 @@ Scope {
                 && !WallpaperConfig.selectorActive
                 && screenScope._barEnabledOnScreen
 
-            readonly property int _barExclusion: {
-                if (!barVisible) return 0;
-                if (_isFloatingBar) {
-                    var m = BarStyleConfig.effectiveFloatingMargin;
-                    var g = HyprlandConfig.gapsOut;
-                    var extraBottom = Math.round(m * 0.5) + 4;
-                    return Math.max(0, _effHeight + (m * 2) + extraBottom - g);
-                }
-                return _effHeight;
-            }
+            readonly property int _barExclusion: barVisible
+                ? BarStyleConfig.exclusionZoneFor(_effStyle, _effHeight, false)
+                : 0
 
             readonly property real sideMargin: barOnOsdEdge
                 ? (_barExclusion + HyprlandConfig.gapsOut)

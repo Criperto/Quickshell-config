@@ -194,17 +194,7 @@ Scope {
             readonly property bool barAtRight: _barPos === "right"
             readonly property bool barVertical: barAtLeft || barAtRight
             readonly property bool isDynIslandMorph: MediaPlayerState.expandedFromDynamicIsland
-            readonly property real barExclusion: {
-                var st = _barStyle
-                if (st === "floating" || st === "islands" || st === "dynamic-island") {
-                    var h = _barHeight;
-                    var m = BarStyleConfig.effectiveFloatingMargin;
-                    var g = HyprlandConfig.gapsOut;
-                    var extraBottom = Math.round(m * 0.5) + 4;
-                    return Math.max(0, h + (m * 2) + extraBottom - g);
-                }
-                return _barHeight;
-            }
+            readonly property real barExclusion: BarStyleConfig.exclusionZoneFor(_barStyle, _barHeight, false)
             readonly property real _scrW: (win.screen && win.screen.width > 0) ? win.screen.width : Math.max(win.width, 1)
             readonly property real _scrH: (win.screen && win.screen.height > 0) ? win.screen.height : Math.max(win.height, 1)
             readonly property real sideMargin: HyprlandConfig.gapsOut
@@ -555,7 +545,7 @@ Scope {
         x: MediaPlayerState.pillX - 6
         y: win.barAtBottom ? (MediaPlayerState.pillY - 4) : MediaPlayerState.pillY
         width: MediaPlayerState.pillW + 12
-        height: Math.max(MediaPlayerState.pillH + 8, BarStyleConfig.barHeight)
+        height: Math.max(MediaPlayerState.pillH + 8, win._barHeight)
 
         MouseArea {
             anchors.fill: parent

@@ -8,6 +8,9 @@ Text {
 
     property var widgetConfig: ({})
     property bool isVertical: false
+    property var mainBarRef: null
+
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
 
     readonly property bool use24Hour: (widgetConfig && widgetConfig.use24Hour !== undefined) ? !!widgetConfig.use24Hour : true
     readonly property bool showSeconds: (widgetConfig && widgetConfig.showSeconds !== undefined) ? !!widgetConfig.showSeconds : false
@@ -32,7 +35,7 @@ Text {
     horizontalAlignment: isVertical ? Text.AlignHCenter : Text.AlignLeft
     text: Qt.formatDateTime(clock.date, timeFormat)
     color: Theme.text
-    font { family: Theme.fontFamily; pixelSize: Math.max(10, Math.round(Theme.fontSizeTitleLarge * (BarStyleConfig.barHeight / 30.0))); bold: true }
+    font { family: Theme.fontFamily; pixelSize: Math.max(10, Math.round(Theme.fontSizeTitleLarge * (clockBtn._effBarHeight / 30.0))); bold: true }
 
     SystemClock {
         id: clock

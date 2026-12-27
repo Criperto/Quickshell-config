@@ -8,10 +8,12 @@ Canvas {
 
     required property color bgColor
     required property int curveR
+    property int barHeight: BarStyleConfig.barHeight
     property string barPosition: BarStyleConfig.barPosition
 
     onBgColorChanged: requestPaint()
     onCurveRChanged:  requestPaint()
+    onBarHeightChanged: requestPaint()
     onBarPositionChanged: requestPaint()
     onVisibleChanged: if (visible) requestPaint()
     onWidthChanged:   requestPaint()
@@ -25,7 +27,7 @@ Canvas {
 
     onPaint: {
         var ctx = getContext("2d")
-        var bH  = BarStyleConfig.barHeight
+        var bH  = curvedBgCanvas.barHeight
         var r   = curvedBgCanvas.curveR
         var pos = curvedBgCanvas.barPosition
 

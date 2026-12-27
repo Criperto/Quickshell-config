@@ -19,6 +19,8 @@ Item {
     property ShellScreen screenScopeData: null
     property var mainBarRef: null
 
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
+
     readonly property string effectiveStyle: (widgetConfig && widgetConfig.style && widgetConfig.style !== "inherit")
         ? String(widgetConfig.style)
         : BarStyleConfig.workspaceStyle
@@ -101,11 +103,11 @@ Item {
 
         readonly property bool showWorkspaceNumbers: !BarStyleConfig.hideWorkspaceLabels || (BarStyleConfig.showWorkspaceLabelsOnSuper && BarStyleConfig.superPressed)
 
-        readonly property int pillH: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+        readonly property int pillH: Math.max(14, Math.round(root._effBarHeight * (20.0 / 30.0)))
         readonly property int basePillGap: Math.max(3, Math.round(pillH * 0.25))
         readonly property real normalPillW: (root.effectiveStyle === "dot")
             ? (pillH * 0.72)
-            : (!showWorkspaceNumbers ? pillH : Math.max(pillH, Math.round(BarStyleConfig.barHeight * (30.0 / 30.0))))
+            : (!showWorkspaceNumbers ? pillH : Math.max(pillH, Math.round(root._effBarHeight * (30.0 / 30.0))))
         readonly property real normalPillH: (root.effectiveStyle === "dot") ? (pillH * 0.72) : pillH
 
         readonly property real sliderTrackW: 220
@@ -499,8 +501,8 @@ Item {
             MouseArea {
                 id: osdSliderMouseArea
                 anchors.fill: parent
-                anchors.topMargin: -Math.max(0, Math.round((BarStyleConfig.barHeight - workspacesRoot.pillH) / 2))
-                anchors.bottomMargin: -Math.max(0, Math.round((BarStyleConfig.barHeight - workspacesRoot.pillH) / 2))
+                anchors.topMargin: -Math.max(0, Math.round((root._effBarHeight - workspacesRoot.pillH) / 2))
+                anchors.bottomMargin: -Math.max(0, Math.round((root._effBarHeight - workspacesRoot.pillH) / 2))
                 enabled: isSliderOsd
                 cursorShape: Qt.PointingHandCursor
                 hoverEnabled: true

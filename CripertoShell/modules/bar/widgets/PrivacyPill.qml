@@ -9,8 +9,10 @@ Rectangle {
 
     property var widgetConfig: ({})
     property bool isVertical: false
+    property var mainBarRef: null
 
-    readonly property int pillSize: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
+    readonly property int pillSize: Math.max(14, Math.round(privacyPill._effBarHeight * (20.0 / 30.0)))
     readonly property int iconSize: Math.max(9, Math.round(pillSize * 0.65))
     readonly property int iconItemWidth: Math.round(pillSize * 1.2)
     readonly property color pillColor: PrivacyState.sshActive ? Theme.privacySsh : Theme.privacyCamMic

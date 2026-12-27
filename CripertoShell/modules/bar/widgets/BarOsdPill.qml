@@ -17,6 +17,8 @@ Item {
     property bool barVisibleToUser: true
     property bool isVertical: false
 
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
+
     readonly property bool isBarVisible: (screenScopeData && screenScopeData.name)
         ? (BarStyleConfig.barVisibleByScreen[screenScopeData.name] !== undefined
             ? BarStyleConfig.barVisibleByScreen[screenScopeData.name]
@@ -61,13 +63,13 @@ Item {
         ? Math.max(0, Math.min(1, OsdManager.volume))
         : (effectiveType === "brightness" ? Math.max(0, Math.min(1, OsdManager.brightness)) : 0)
 
-    readonly property int morphTrackHeight: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+    readonly property int morphTrackHeight: Math.max(14, Math.round(root._effBarHeight * (20.0 / 30.0)))
     readonly property int pillHeight: (isMorphStyle || effectiveStyle === "inline")
-        ? BarStyleConfig.barHeight
-        : Math.max(16, Math.round(BarStyleConfig.barHeight * (22.0 / 30.0)))
+        ? root._effBarHeight
+        : Math.max(16, Math.round(root._effBarHeight * (22.0 / 30.0)))
 
     readonly property int targetWidth: {
-        if (isVertical) return BarStyleConfig.barHeight
+        if (isVertical) return root._effBarHeight
         if (isMorphStyle) {
             if (isSlider) {
                 var pctPart = showPercentage ? (8 + Math.ceil(morphPercentLabel.implicitWidth)) : 0
@@ -81,11 +83,11 @@ Item {
         return Math.min(cfgMaxWidth, Math.max(84, Math.ceil(textRow.implicitWidth + (effectiveStyle === "inline" ? 10 : 22))))
     }
     readonly property int targetVerticalHeight: isSlider
-        ? Math.max(76, Math.round(90 * (BarStyleConfig.barHeight / 30.0)))
+        ? Math.max(76, Math.round(90 * (root._effBarHeight / 30.0)))
         : Math.max(28, verticalCol.implicitHeight + 12)
 
-    width: isVertical ? BarStyleConfig.barHeight : (shouldShow ? targetWidth : 0)
-    height: isVertical ? (shouldShow ? targetVerticalHeight : 0) : BarStyleConfig.barHeight
+    width: isVertical ? root._effBarHeight : (shouldShow ? targetWidth : 0)
+    height: isVertical ? (shouldShow ? targetVerticalHeight : 0) : root._effBarHeight
     implicitWidth: width
     implicitHeight: height
     clip: true
@@ -368,8 +370,8 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-                    anchors.topMargin: -Math.max(0, Math.round((BarStyleConfig.barHeight - root.morphTrackHeight) / 2))
-                    anchors.bottomMargin: -Math.max(0, Math.round((BarStyleConfig.barHeight - root.morphTrackHeight) / 2))
+                    anchors.topMargin: -Math.max(0, Math.round((root._effBarHeight - root.morphTrackHeight) / 2))
+                    anchors.bottomMargin: -Math.max(0, Math.round((root._effBarHeight - root.morphTrackHeight) / 2))
                     enabled: root.shouldShow && root.isSlider && root.isMorphStyle && !root.isVertical
                     cursorShape: Qt.PointingHandCursor
                     hoverEnabled: true
@@ -453,8 +455,8 @@ Item {
 
                 MouseArea {
                     anchors.fill: parent
-                    anchors.topMargin: -Math.max(4, Math.round((BarStyleConfig.barHeight - track.height) / 2))
-                    anchors.bottomMargin: -Math.max(4, Math.round((BarStyleConfig.barHeight - track.height) / 2))
+                    anchors.topMargin: -Math.max(4, Math.round((root._effBarHeight - track.height) / 2))
+                    anchors.bottomMargin: -Math.max(4, Math.round((root._effBarHeight - track.height) / 2))
                     enabled: root.shouldShow && root.isSlider && !root.isMorphStyle && !root.isVertical
                     cursorShape: Qt.PointingHandCursor
                     hoverEnabled: true
@@ -484,7 +486,7 @@ Item {
                 text: Math.round(root.sliderValue * 100) + "%"
                 color: Theme.text
                 font.family: Theme.fontFamily
-                font.pixelSize: Math.max(9, Math.round(Theme.fontSizeCaption * (BarStyleConfig.barHeight / 30.0)))
+                font.pixelSize: Math.max(9, Math.round(Theme.fontSizeCaption * (root._effBarHeight / 30.0)))
                 font.bold: true
             }
         }
@@ -539,7 +541,7 @@ Item {
                 font.family: Theme.fontFamily
                 font.pixelSize: root.isMorphStyle
                     ? Math.max(10, Math.round(root.morphTrackHeight * 0.65))
-                    : Math.max(10, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+                    : Math.max(10, Math.round(Theme.fontSizeBodySecondary * (root._effBarHeight / 30.0)))
                 font.bold: true
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter

@@ -14,6 +14,9 @@ Item {
     property var mainBarRef: null
     property ShellScreen screenScopeData: null
     property var mediaRef: null
+    property bool _destroyed: false
+
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
 
     readonly property bool _suppressedByDynIsland: inBar && (
         (mainBarRef && mainBarRef.barEffectiveStyle !== undefined)
@@ -27,14 +30,14 @@ Item {
     readonly property bool activeHasCover: Boolean(mediaRef && mediaRef.hasCover)
 
     readonly property int pillTargetWidth: isVertical
-        ? Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))
-        : Math.max(100, Math.round(cfgPillWidth * (BarStyleConfig.barHeight / 30.0)))
+        ? Math.max(18, Math.round(root._effBarHeight * (24.0 / 30.0)))
+        : Math.max(100, Math.round(cfgPillWidth * (root._effBarHeight / 30.0)))
     readonly property bool isTargetMonitor: {
-        if (!MediaPlayerState.targetScreen || !screenScopeData) return true
+        if (!MediaPlayerState.targetScreen || !screenScopeData) return false
         try {
             return MediaPlayerState.targetScreen.name === screenScopeData.name
         } catch (e) {
-            return true
+            return false
         }
     }
 
@@ -44,7 +47,7 @@ Item {
     implicitWidth: width
     height: isVertical
         ? (_suppressedByDynIsland ? (BarStyleConfig.editMode ? 24 : 0) : (activePlayer !== null ? pillTargetWidth : 0))
-        : (_suppressedByDynIsland && !BarStyleConfig.editMode ? 0 : BarStyleConfig.barHeight)
+        : (_suppressedByDynIsland && !BarStyleConfig.editMode ? 0 : root._effBarHeight)
     implicitHeight: height
     clip: false
 
@@ -57,7 +60,7 @@ Item {
         id: mediaPill
         readonly property bool pillShowArtist: root.showArtist
         width:                  parent.width
-        height:                 root.isVertical ? parent.width : Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+        height:                 root.isVertical ? parent.width : Math.max(14, Math.round(root._effBarHeight * (20.0 / 30.0)))
         anchors.centerIn:       parent
         radius:                 root.isVertical ? Math.min(height / 2, Theme.radiusSm) : (height / 2)
         color:                  "transparent"
@@ -142,7 +145,7 @@ Item {
             }
             color: Theme.text
             fontFamily: Theme.fontFamilyRounded
-            pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+            pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (root._effBarHeight / 30.0)))
             active: !root.isVertical && mediaPill._barVisible && (pillMouseArea.containsMouse || trackChangeScrollTimer.running) && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
             pauseDuration: 1500
             msPerPx: 14
@@ -161,7 +164,7 @@ Item {
     }
 
     function updatePillCoords() {
-        if (root._suppressedByDynIsland) return
+        if (root._destroyed || root._suppressedByDynIsland) return
         MediaPlayerState.registerPillSource(mediaPill, screenScopeData, QsWindow.window || root.mainBarRef, false)
         if (mediaPill && root.width > 0 && root.height > 0 && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
             if (MediaPlayerState.targetScreen !== null && !root.isTargetMonitor) {
@@ -179,7 +182,10 @@ Item {
         }
     }
     Component.onCompleted: Qt.callLater(updatePillCoords)
-    Component.onDestruction: MediaPlayerState.unregisterPillSource(mediaPill, screenScopeData, false)
+    Component.onDestruction: {
+        root._destroyed = true
+        MediaPlayerState.unregisterPillSource(mediaPill, screenScopeData, false)
+    }
     onWidthChanged: Qt.callLater(updatePillCoords)
     onHeightChanged: Qt.callLater(updatePillCoords)
     onXChanged: Qt.callLater(updatePillCoords)

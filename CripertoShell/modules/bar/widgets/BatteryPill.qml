@@ -9,6 +9,8 @@ Item {
     property var widgetConfig: ({})
     property bool isVertical: false
     property bool inBar: false
+    property var mainBarRef: null
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
     property bool _isCharging: BatteryState.state === 1
     property bool showHealth: false
     property bool clickOnlyWhenCharging: false
@@ -20,15 +22,15 @@ Item {
     visible: inBar ? BatteryState.hasBattery : true
 
     implicitWidth: isVertical
-        ? Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))
+        ? Math.max(18, Math.round(pillItem._effBarHeight * (24.0 / 30.0)))
         : (effectiveDisplayMode === "icon_pct"
-            ? Math.max(46, Math.round(BarStyleConfig.barHeight * (52.0 / 30.0)))
-            : (inBar ? Math.max(20, Math.round(BarStyleConfig.barHeight * (26.0 / 30.0))) : 58))
+            ? Math.max(46, Math.round(pillItem._effBarHeight * (52.0 / 30.0)))
+            : (inBar ? Math.max(20, Math.round(pillItem._effBarHeight * (26.0 / 30.0))) : 58))
     implicitHeight: isVertical
         ? (effectiveDisplayMode === "icon_pct"
-            ? Math.max(28, Math.round(BarStyleConfig.barHeight * (40.0 / 30.0)))
-            : Math.max(18, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0))))
-        : (inBar ? Math.max(12, Math.round(BarStyleConfig.barHeight * (16.0 / 30.0))) : 28)
+            ? Math.max(28, Math.round(pillItem._effBarHeight * (40.0 / 30.0)))
+            : Math.max(18, Math.round(pillItem._effBarHeight * (24.0 / 30.0))))
+        : (inBar ? Math.max(12, Math.round(pillItem._effBarHeight * (16.0 / 30.0))) : 28)
     width: implicitWidth
     height: implicitHeight
 

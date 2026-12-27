@@ -64,10 +64,12 @@ Scope {
         var effStyle = GamemodeService.gamemodeActive
             ? "bar"
             : ((effCfg && effCfg.barStyle) ? effCfg.barStyle : BarStyleConfig.effectiveBarStyle);
-        if (effStyle === "dynamic-island") return true;
+        var effPos = (effCfg && effCfg.barPosition) ? effCfg.barPosition : BarStyleConfig.barPosition;
+        var isHorizontal = (effPos === "top" || effPos === "bottom");
+        if (effStyle === "dynamic-island") return isHorizontal && !BarStyleConfig.editMode;
         if (BarStyleConfig.osdMode === "unified_osd") return false;
         if (BarStyleConfig.osdMode === "workspaces_morph") {
-            return !BarStyleConfig.hideWorkspaces && BarStyleConfig.hasWidgetType("workspaces", scrName);
+            return isHorizontal && !BarStyleConfig.hideWorkspaces && BarStyleConfig.hasWidgetType("workspaces", scrName);
         }
         if (BarStyleConfig.osdMode === "center_bar") {
             return BarStyleConfig.hasWidgetType("bar_osd", scrName);

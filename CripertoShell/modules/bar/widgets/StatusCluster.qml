@@ -11,14 +11,19 @@ Item {
 
     property var widgetConfig: ({})
     property bool isVertical: false
+    property var mainBarRef: null
+
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
+    readonly property int _slotSide: Math.round(statusCluster._effBarHeight * (20.0 / 30.0))
+    readonly property int _iconSide: Math.max(10, Math.round(statusCluster._effBarHeight * (15.0 / 30.0)))
 
     readonly property bool showNotif: !widgetConfig || widgetConfig.showNotif !== false
     readonly property bool showVolume: !widgetConfig || widgetConfig.showVolume !== false
     readonly property bool showBluetooth: !widgetConfig || widgetConfig.showBluetooth !== false
     readonly property bool showNetwork: !widgetConfig || widgetConfig.showNetwork !== false
 
-    height: isVertical ? statusClusterRow.implicitHeight : BarStyleConfig.barHeight
-    width: isVertical ? BarStyleConfig.barHeight : statusClusterRow.implicitWidth
+    height: isVertical ? statusClusterRow.implicitHeight : statusCluster._effBarHeight
+    width: isVertical ? statusCluster._effBarHeight : statusClusterRow.implicitWidth
 
     readonly property var _btAdapter: Bluetooth.defaultAdapter
     readonly property bool _btAvailable: BluetoothState.available || (Bluetooth.defaultAdapter != null)
@@ -69,8 +74,8 @@ Item {
         Rectangle {
             id: notifBtn
             visible: statusCluster.showNotif
-            width: statusCluster.isVertical ? BarStyleConfig.barHeight : Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: statusCluster.isVertical ? Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)) : BarStyleConfig.barHeight
+            width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
+            height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
 
             property color iconColor: {
@@ -85,7 +90,7 @@ Item {
 
             Image {
                 id: notifIcon
-                width: Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                width: statusCluster._iconSide
                 height: width
                 anchors.centerIn: parent
                 source: NotificationStore.doNotDisturb
@@ -126,14 +131,14 @@ Item {
         Rectangle {
             id: volumeBtn
             visible: statusCluster.showVolume
-            width: statusCluster.isVertical ? BarStyleConfig.barHeight : Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: statusCluster.isVertical ? Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)) : BarStyleConfig.barHeight
+            width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
+            height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
 
             PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
 
             Image {
-                width: Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                width: statusCluster._iconSide
                 height: width
                 anchors.centerIn: parent
                 source: statusCluster.volumeIconSource()
@@ -165,13 +170,13 @@ Item {
         Rectangle {
             id: bluetoothBtn
             visible: statusCluster.showBluetooth && statusCluster._btAvailable
-            width: statusCluster.isVertical ? BarStyleConfig.barHeight : Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: statusCluster.isVertical ? Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)) : BarStyleConfig.barHeight
+            width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
+            height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
 
             Image {
                 visible: bluetoothBtn.visible
-                width: Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                width: statusCluster._iconSide
                 height: width
                 anchors.centerIn: parent
                 source: statusCluster.bluetoothIconSource()
@@ -189,13 +194,13 @@ Item {
         Rectangle {
             id: networkBtn
             visible: statusCluster.showNetwork && (WifiState.wifiAvailable || WifiState.ethernetConnected)
-            width: statusCluster.isVertical ? BarStyleConfig.barHeight : Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
-            height: statusCluster.isVertical ? Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)) : BarStyleConfig.barHeight
+            width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
+            height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
 
             Image {
                 visible: networkBtn.visible
-                width: Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                width: statusCluster._iconSide
                 height: width
                 anchors.centerIn: parent
                 source: statusCluster.networkIconSource()

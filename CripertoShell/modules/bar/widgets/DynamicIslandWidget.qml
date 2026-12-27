@@ -19,6 +19,9 @@ Item {
     property var mainBarRef: null
     property var mediaRef: null
     property bool barVisibleToUser: true
+    property bool _destroyed: false
+
+    readonly property int _effBarHeight: (mainBarRef && mainBarRef._effHeight > 0) ? mainBarRef._effHeight : BarStyleConfig.barHeight
 
     readonly property bool isBarVisible: (screenScopeData && screenScopeData.name)
         ? (BarStyleConfig.barVisibleByScreen[screenScopeData.name] !== undefined
@@ -26,16 +29,16 @@ Item {
             : (!BarStyleConfig.autoHide))
         : true
 
-    readonly property bool osdActive: (!widgetConfig || widgetConfig.showOsd !== false) && OsdManager.active !== "" && isBarVisible
+    readonly property bool osdActive: (!widgetConfig || widgetConfig.showOsd !== false) && OsdManager.active !== "" && isBarVisible && !isVertical
     readonly property bool recordingActive: (!widgetConfig || widgetConfig.showRecording !== false) && RecordingState.recording
     readonly property bool privacyActive: (!widgetConfig || widgetConfig.showPrivacy !== false) && PrivacyState.iconCount > 0
     readonly property bool mediaActive: (!widgetConfig || widgetConfig.showMedia !== false) && mediaRef !== null && mediaRef.player !== null
     readonly property bool isTargetMonitor: {
-        if (!MediaPlayerState.targetScreen || !screenScopeData) return true
+        if (!MediaPlayerState.targetScreen || !screenScopeData) return false
         try {
             return MediaPlayerState.targetScreen.name === screenScopeData.name
         } catch (e) {
-            return true
+            return false
         }
     }
 
@@ -62,7 +65,7 @@ Item {
 
     readonly property int basePillH: (inBar && effectiveHostHeight > 0)
         ? effectiveHostHeight
-        : Math.max(20, Math.round(BarStyleConfig.barHeight * (24.0 / 30.0)))
+        : Math.max(20, Math.round(root._effBarHeight * (24.0 / 30.0)))
     readonly property int targetPillH: {
         if (!isVertical) return basePillH
         if (activeMode === "recording") return Math.max(48, Math.round(basePillH * 1.4))
@@ -77,7 +80,7 @@ Item {
         if (isVertical) return basePillH
         if (activeMode === "osd") {
             return (OsdManager.active === "volume" || OsdManager.active === "brightness")
-                ? Math.max(150, Math.round(180 * (BarStyleConfig.barHeight / 30.0)))
+                ? Math.max(150, Math.round(180 * (root._effBarHeight / 30.0)))
                 : Math.min(280, Math.max(115, Math.ceil(osdTextRow.implicitWidth + _hPad * 2)))
         }
         if (activeMode === "recording") {
@@ -87,7 +90,7 @@ Item {
             return Math.max(44, Math.ceil(privacyRow.implicitWidth + _hPad * 1.6))
         }
         if (activeMode === "media") {
-            return Math.max(170, Math.round(175 * (BarStyleConfig.barHeight / 30.0)))
+            return Math.max(170, Math.round(175 * (root._effBarHeight / 30.0)))
         }
         if (idleMode === "clock") {
             return Math.max(60, Math.ceil(idleClockText.implicitWidth + _hPad * 1.6))
@@ -99,7 +102,7 @@ Item {
     }
 
     implicitWidth: islandCapsule.width
-    implicitHeight: isVertical ? islandCapsule.height : (effectiveHostHeight > 0 ? effectiveHostHeight : BarStyleConfig.barHeight)
+    implicitHeight: isVertical ? islandCapsule.height : (effectiveHostHeight > 0 ? effectiveHostHeight : root._effBarHeight)
     width: implicitWidth
     height: implicitHeight
 
@@ -216,18 +219,10 @@ Item {
                 Image {
                     Layout.preferredWidth: 14
                     Layout.preferredHeight: 14
-                    source: {
-                        if (OsdManager.active === "volume") {
-                            if (OsdManager.muted || OsdManager.volume <= 0.0) return Theme.iconsPath + "audio-volume-muted.svg"
-                            if (OsdManager.volume < 0.34) return Theme.iconsPath + "audio-volume-low.svg"
-                            if (OsdManager.volume < 0.67) return Theme.iconsPath + "audio-volume-medium.svg"
-                            return Theme.iconsPath + "audio-volume-high.svg"
-                        }
-                        if (OsdManager.brightness < 0.25) return Theme.iconsPath + "brightness-empty.svg"
-                        if (OsdManager.brightness < 0.70) return Theme.iconsPath + "brightness-medium.svg"
-                        return Theme.iconsPath + "brightness-full.svg"
-                    }
-                    sourceSize: Qt.size(width, height)
+                    source: OsdManager.active === "volume"
+                        ? OsdManager.volumeIconSource()
+                        : OsdManager.brightnessIconSource()
+                    sourceSize: Qt.size(14, 14)
                     layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
@@ -260,7 +255,7 @@ Item {
                     text: Math.round(osdLayer.sliderVal * 100) + "%"
                     color: Theme.text
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.max(9, Math.round(Theme.fontSizeCaption * (BarStyleConfig.barHeight / 30.0)))
+                    font.pixelSize: Math.max(9, Math.round(Theme.fontSizeCaption * (root._effBarHeight / 30.0)))
                     font.bold: true
                 }
             }
@@ -279,7 +274,7 @@ Item {
                         if (OsdManager.active === "usb") return OsdManager.usbDeviceIcon || (Theme.iconsPath + "cable.svg")
                         return Theme.iconsPath + "keyboard.svg"
                     }
-                    sourceSize: Qt.size(width, height)
+                    sourceSize: Qt.size(14, 14)
                     layer.enabled: visible
                     layer.effect: MultiEffect {
                         colorization: 1.0
@@ -301,7 +296,7 @@ Item {
                     }
                     color: Theme.text
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.max(10, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+                    font.pixelSize: Math.max(10, Math.round(Theme.fontSizeBodySecondary * (root._effBarHeight / 30.0)))
                     font.bold: true
                     elide: Text.ElideRight
                     Layout.maximumWidth: 220
@@ -355,7 +350,7 @@ Item {
                     text: RecordingState.elapsedFormatted
                     color: recordingLayer.fgColor
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.max(Theme.fontSizeCaption, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+                    font.pixelSize: Math.max(Theme.fontSizeCaption, Math.round(Theme.fontSizeBodySecondary * (root._effBarHeight / 30.0)))
                     font.bold: true
                 }
             }
@@ -488,7 +483,7 @@ Item {
                     }
                     color: Theme.text
                     font.family: Theme.fontFamilyRounded
-                    font.pixelSize: Math.max(10, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+                    font.pixelSize: Math.max(10, Math.round(Theme.fontSizeBodySecondary * (root._effBarHeight / 30.0)))
                     font.bold: true
                     elide: Text.ElideRight
                 }
@@ -515,7 +510,7 @@ Item {
                 text: Qt.formatDateTime(islandClock.date, "hh:mm")
                 color: Theme.text
                 font.family: Theme.fontFamily
-                font.pixelSize: Math.max(10, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+                font.pixelSize: Math.max(10, Math.round(Theme.fontSizeBodySecondary * (root._effBarHeight / 30.0)))
                 font.bold: true
 
                 MouseArea {
@@ -550,7 +545,7 @@ Item {
                     text: Qt.formatDateTime(islandClock.date, "hh:mm")
                     color: Theme.text
                     font.family: Theme.fontFamily
-                    font.pixelSize: Math.max(10, Math.round(Theme.fontSizeCaption * (BarStyleConfig.barHeight / 30.0)))
+                    font.pixelSize: Math.max(10, Math.round(Theme.fontSizeCaption * (root._effBarHeight / 30.0)))
                     font.bold: true
                 }
             }
@@ -580,6 +575,7 @@ Item {
     }
 
     function updateTrackedCoords() {
+        if (root._destroyed) return
         if (root.isBarIslandHost && islandCapsule.width > 0 && islandCapsule.height > 0) {
             MediaPlayerState.registerPillSource(islandCapsule, root.screenScopeData, QsWindow.window || root.mainBarRef, true)
             MediaPlayerState.updateTrackedPillCoords(islandCapsule, root.screenScopeData, QsWindow.window || root.mainBarRef, true)
@@ -594,7 +590,10 @@ Item {
         }
     }
     Component.onCompleted: Qt.callLater(updateTrackedCoords)
-    Component.onDestruction: MediaPlayerState.unregisterPillSource(islandCapsule, root.screenScopeData, true)
+    Component.onDestruction: {
+        root._destroyed = true
+        MediaPlayerState.unregisterPillSource(islandCapsule, root.screenScopeData, true)
+    }
     onActiveModeChanged: Qt.callLater(updateTrackedCoords)
     onXChanged: Qt.callLater(updateTrackedCoords)
     onYChanged: Qt.callLater(updateTrackedCoords)
