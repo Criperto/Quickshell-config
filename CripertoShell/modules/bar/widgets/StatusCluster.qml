@@ -63,17 +63,66 @@ Item {
         return Theme.iconsPath + "audio-volume-high.svg"
     }
 
+    readonly property var _defaultOrder: ["notif", "volume", "bluetooth", "network"]
+    readonly property var orderedItems: {
+        var raw = (widgetConfig && Array.isArray(widgetConfig.itemOrder)) ? widgetConfig.itemOrder : []
+        var seen = ({})
+        var out = []
+        for (var i = 0; i < raw.length; i++) {
+            var k = String(raw[i] || "")
+            if (_defaultOrder.indexOf(k) !== -1 && !seen[k]) {
+                seen[k] = true
+                out.push(k)
+            }
+        }
+        for (var j = 0; j < _defaultOrder.length; j++) {
+            var defKey = _defaultOrder[j]
+            if (!seen[defKey]) out.push(defKey)
+        }
+        return out
+    }
+
+    function isItemVisible(key) {
+        if (key === "notif") return statusCluster.showNotif
+        if (key === "volume") return statusCluster.showVolume
+        if (key === "bluetooth") return statusCluster.showBluetooth && statusCluster._btAvailable
+        if (key === "network") return statusCluster.showNetwork && (WifiState.wifiAvailable || WifiState.ethernetConnected)
+        return false
+    }
+
+    function componentForKey(key) {
+        if (key === "notif") return notifComp
+        if (key === "volume") return volumeComp
+        if (key === "bluetooth") return bluetoothComp
+        if (key === "network") return networkComp
+        return null
+    }
+
     Grid {
         id: statusClusterRow
         anchors.centerIn: parent
-        columns: statusCluster.isVertical ? 1 : 4
-        rows: statusCluster.isVertical ? 4 : 1
+        columns: statusCluster.isVertical ? 1 : statusCluster.orderedItems.length
+        rows: statusCluster.isVertical ? statusCluster.orderedItems.length : 1
         spacing: 3
 
-        // Ícono notificaciones
+        Repeater {
+            model: statusCluster.orderedItems
+
+            delegate: Loader {
+                required property string modelData
+                readonly property bool _itemVis: statusCluster.isItemVisible(modelData)
+                visible: _itemVis
+                active: _itemVis
+                sourceComponent: statusCluster.componentForKey(modelData)
+            }
+        }
+    }
+
+    // Ícono notificaciones
+    Component {
+        id: notifComp
         Rectangle {
             id: notifBtn
-            visible: statusCluster.showNotif
             width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
             height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
@@ -126,11 +175,13 @@ Item {
                 }
             }
         }
+    }
 
-        // Ícono volumen
+    // Ícono volumen
+    Component {
+        id: volumeComp
         Rectangle {
             id: volumeBtn
-            visible: statusCluster.showVolume
             width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
             height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
@@ -165,11 +216,13 @@ Item {
                 }
             }
         }
+    }
 
-        // Ícono bluetooth
+    // Ícono bluetooth
+    Component {
+        id: bluetoothComp
         Rectangle {
             id: bluetoothBtn
-            visible: statusCluster.showBluetooth && statusCluster._btAvailable
             width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
             height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"
@@ -189,11 +242,13 @@ Item {
                 }
             }
         }
+    }
 
-        // Ícono de red
+    // Ícono de red
+    Component {
+        id: networkComp
         Rectangle {
             id: networkBtn
-            visible: statusCluster.showNetwork && (WifiState.wifiAvailable || WifiState.ethernetConnected)
             width: statusCluster.isVertical ? statusCluster._effBarHeight : statusCluster._slotSide
             height: statusCluster.isVertical ? statusCluster._slotSide : statusCluster._effBarHeight
             color: "transparent"

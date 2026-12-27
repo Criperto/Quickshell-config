@@ -20,6 +20,70 @@ Item {
     readonly property bool _anyModalActive: barCustomBtnModal.modalActive
     property real _bgBlurAmount: _anyModalShowing ? 1.0 : 0.0
 
+    // Estado de arrastre vertical en Distribución en vivo (intra-zona y entre zonas)
+    property bool _inspectorDragging: false
+    property string _dragWidgetZone: ""
+    property int _dragWidgetIndex: -1
+    property string _dragWidgetId: ""
+    property string _dragTargetZone: ""
+    property int _dragTargetIndex: -1
+    property real _dragYOffset: 0
+    property var _zoneListRefs: ({})
+    readonly property bool _isDraggingWidget: _dragWidgetIndex !== -1 && _dragWidgetZone !== ""
+    readonly property int _widgetRowHeight: 36
+    readonly property int _widgetRowSpacing: 4
+    readonly property int _widgetRowStep: _widgetRowHeight + _widgetRowSpacing
+
+    function _registerZoneList(zoneKey, item) {
+        var map = Object.assign({}, root._zoneListRefs)
+        if (item) map[zoneKey] = item
+        else delete map[zoneKey]
+        root._zoneListRefs = map
+    }
+
+    function _clearWidgetDrag() {
+        root._dragWidgetZone = ""
+        root._dragWidgetIndex = -1
+        root._dragWidgetId = ""
+        root._dragTargetZone = ""
+        root._dragTargetIndex = -1
+        root._dragYOffset = 0
+    }
+
+    function _resolveDropTarget(pointerInItem, srcItem) {
+        if (!srcItem) return
+        var zones = ["left", "center", "right"]
+        var bestZone = root._dragWidgetZone
+        var bestDist = Infinity
+        var bestLocalY = 0
+        for (var i = 0; i < zones.length; i++) {
+            var zk = zones[i]
+            var zItem = root._zoneListRefs[zk]
+            if (!zItem) continue
+            var pt = srcItem.mapToItem(zItem, pointerInItem.x, pointerInItem.y)
+            var h = Math.max(root._widgetRowHeight, zItem.height)
+            var dist = 0
+            if (pt.y < 0) dist = -pt.y
+            else if (pt.y > h) dist = pt.y - h
+            if (dist < bestDist) {
+                bestDist = dist
+                bestZone = zk
+                bestLocalY = pt.y
+            }
+        }
+        var dstItems = root.zoneItems(bestZone)
+        var rawIdx
+        if (bestZone === root._dragWidgetZone) {
+            rawIdx = Math.floor(bestLocalY / root._widgetRowStep)
+            rawIdx = Math.max(0, Math.min(Math.max(0, dstItems.length - 1), rawIdx))
+        } else {
+            rawIdx = Math.round(bestLocalY / root._widgetRowStep)
+            rawIdx = Math.max(0, Math.min(dstItems.length, rawIdx))
+        }
+        if (root._dragTargetZone !== bestZone) root._dragTargetZone = bestZone
+        if (root._dragTargetIndex !== rawIdx) root._dragTargetIndex = rawIdx
+    }
+
     Behavior on _bgBlurAmount {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
@@ -222,6 +286,7 @@ Item {
                     contentWidth: width
                     contentHeight: builderCol.implicitHeight + 24
                     clip: true
+                    interactive: !root._isDraggingWidget && !root._inspectorDragging
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: CustomScrollBar { id: builderVbar }
 
@@ -319,6 +384,7 @@ Item {
 
                                     Layout.fillWidth: true
                                     spacing: 6
+                                    z: root._dragWidgetZone === zoneBlock.zoneKey ? 100 : 1
 
                                     RowLayout {
                                         Layout.fillWidth: true
@@ -338,12 +404,21 @@ Item {
                                     }
 
                                     Rectangle {
+                                        id: zoneCard
+                                        readonly property bool isCrossDropTarget: root._isDraggingWidget
+                                            && root._dragTargetZone === zoneBlock.zoneKey
+                                            && root._dragWidgetZone !== zoneBlock.zoneKey
                                         Layout.fillWidth: true
-                                        implicitHeight: Math.max(44, zoneFlow.implicitHeight + 12)
+                                        implicitHeight: Math.max(48, zoneList.implicitHeight + 12)
                                         radius: 10
-                                        color: "transparent"
+                                        z: root._dragWidgetZone === zoneBlock.zoneKey ? 10 : 1
+                                        color: isCrossDropTarget
+                                            ? Theme.tint(Theme.accent, 0.06)
+                                            : "transparent"
                                         border.width: 1
-                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                        border.color: isCrossDropTarget
+                                            ? Theme.accent
+                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
 
                                         Text {
                                             anchors.centerIn: parent
@@ -353,10 +428,26 @@ Item {
                                             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
                                         }
 
-                                        Flow {
-                                            id: zoneFlow
+                                        // Línea guía de inserción al arrastrar desde otra zona
+                                        Rectangle {
+                                            visible: zoneCard.isCrossDropTarget
+                                            z: 50
+                                            x: 8
+                                            width: parent.width - 16
+                                            y: Math.max(4, Math.min(parent.height - 6,
+                                                6 + (root._dragTargetIndex * root._widgetRowStep) - (root._widgetRowSpacing / 2) - 1))
+                                            height: 2
+                                            radius: 1
+                                            color: Theme.accent
+                                        }
+
+                                        ColumnLayout {
+                                            id: zoneList
                                             anchors { top: parent.top; left: parent.left; right: parent.right; margins: 6 }
-                                            spacing: 6
+                                            spacing: root._widgetRowSpacing
+
+                                            Component.onCompleted: root._registerZoneList(zoneBlock.zoneKey, zoneList)
+                                            Component.onDestruction: root._registerZoneList(zoneBlock.zoneKey, null)
 
                                             Repeater {
                                                 model: zoneBlock.items
@@ -366,19 +457,31 @@ Item {
                                                     required property var modelData
                                                     required property int index
                                                     readonly property bool isSelected: BarStyleConfig.selectedEditWidgetId === modelData.id
+                                                    readonly property bool isDragging: root._isDraggingWidget
+                                                        && root._dragWidgetZone === zoneBlock.zoneKey
+                                                        && root._dragWidgetIndex === widgetPill.index
                                                     readonly property var widgetMeta: (modelData && modelData.type) ? BarWidgetRegistry.get(modelData.type) : null
                                                     readonly property bool isConfigurable: Boolean(widgetPill.widgetMeta && widgetPill.widgetMeta.configSchema && widgetPill.widgetMeta.configSchema.length > 0)
 
-                                                    height: 32
-                                                    width: pillRow.implicitWidth + 14
+                                                    Layout.fillWidth: true
+                                                    Layout.preferredHeight: root._widgetRowHeight
+                                                    height: root._widgetRowHeight
                                                     radius: 9
+                                                    z: isDragging ? 100 : 1
+                                                    opacity: isDragging ? 0.90 : 1.0
                                                     color: isSelected
                                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                                                        : "transparent"
+                                                        : (isDragging ? Theme.tint(Theme.accent, 0.14) : "transparent")
                                                     border.width: 1
-                                                    border.color: isSelected
+                                                    border.color: (isSelected || isDragging)
                                                         ? Theme.accent
-                                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.14)
+                                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+
+                                                    Component.onDestruction: {
+                                                        if (root._dragWidgetZone === zoneBlock.zoneKey && root._dragWidgetIndex === widgetPill.index) {
+                                                            root._clearWidgetDrag()
+                                                        }
+                                                    }
 
                                                     MouseArea {
                                                         id: pillMa
@@ -388,17 +491,82 @@ Item {
                                                         onClicked: BarStyleConfig.selectedEditWidgetId = widgetPill.modelData.id
                                                     }
 
-                                                    Row {
-                                                        id: pillRow
-                                                        anchors.centerIn: parent
-                                                        spacing: 6
+                                                    RowLayout {
+                                                        anchors {
+                                                            fill: parent
+                                                            leftMargin: 8
+                                                            rightMargin: 10
+                                                        }
+                                                        spacing: 8
+
+                                                        // Asa de arrastre con drag-indicator.svg
+                                                        Item {
+                                                            Layout.preferredWidth: 24
+                                                            Layout.fillHeight: true
+
+                                                            Image {
+                                                                anchors.centerIn: parent
+                                                                width: 16
+                                                                height: 16
+                                                                source: Theme.iconsPath + "drag-indicator.svg"
+                                                                sourceSize: Qt.size(16, 16)
+                                                                fillMode: Image.PreserveAspectFit
+                                                                layer.enabled: root.visible
+                                                                layer.effect: MultiEffect {
+                                                                    colorization: 1.0
+                                                                    colorizationColor: (dragMa.pressed || widgetPill.isDragging) ? Theme.accent : Theme.muted
+                                                                }
+                                                            }
+
+                                                            MouseArea {
+                                                                id: dragMa
+                                                                property real pressYInCol: 0
+                                                                anchors.fill: parent
+                                                                preventStealing: true
+                                                                hoverEnabled: false
+                                                                cursorShape: Qt.SizeAllCursor
+                                                                onPressed: (mouse) => {
+                                                                    pressYInCol = mapToItem(builderCol, mouse.x, mouse.y).y
+                                                                    root._dragWidgetZone = zoneBlock.zoneKey
+                                                                    root._dragWidgetIndex = widgetPill.index
+                                                                    root._dragWidgetId = widgetPill.modelData.id
+                                                                    root._dragTargetZone = zoneBlock.zoneKey
+                                                                    root._dragTargetIndex = widgetPill.index
+                                                                    root._dragYOffset = 0
+                                                                }
+                                                                onPositionChanged: (mouse) => {
+                                                                    if (root._dragWidgetZone === zoneBlock.zoneKey && root._dragWidgetIndex === widgetPill.index) {
+                                                                        var curY = mapToItem(builderCol, mouse.x, mouse.y).y
+                                                                        root._dragYOffset = curY - pressYInCol
+                                                                        root._resolveDropTarget({ x: mouse.x, y: mouse.y }, dragMa)
+                                                                    }
+                                                                }
+                                                                onReleased: {
+                                                                    if (root._dragWidgetZone === zoneBlock.zoneKey && root._dragWidgetIndex === widgetPill.index) {
+                                                                        var srcZone = root._dragWidgetZone
+                                                                        var srcIdx = root._dragWidgetIndex
+                                                                        var dstZone = root._dragTargetZone || srcZone
+                                                                        var dstIdx = root._dragTargetIndex
+                                                                        root._clearWidgetDrag()
+                                                                        if (dstZone !== srcZone || dstIdx !== srcIdx) {
+                                                                            BarStyleConfig.moveWidget(srcZone, srcIdx, dstZone, dstIdx)
+                                                                        }
+                                                                    }
+                                                                }
+                                                                onCanceled: {
+                                                                    if (root._dragWidgetZone === zoneBlock.zoneKey && root._dragWidgetIndex === widgetPill.index) {
+                                                                        root._clearWidgetDrag()
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
 
                                                         Image {
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            width: 14
-                                                            height: 14
+                                                            Layout.alignment: Qt.AlignVCenter
+                                                            width: 15
+                                                            height: 15
                                                             source: root.widgetIconUrl(widgetPill.modelData)
-                                                            sourceSize: Qt.size(14, 14)
+                                                            sourceSize: Qt.size(15, 15)
                                                             fillMode: Image.PreserveAspectFit
                                                             layer.enabled: root.visible
                                                             layer.effect: MultiEffect {
@@ -408,19 +576,20 @@ Item {
                                                         }
 
                                                         Text {
-                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            Layout.fillWidth: true
                                                             text: root.widgetTitle(widgetPill.modelData.type)
                                                             color: Theme.text
-                                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: widgetPill.isSelected }
+                                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: widgetPill.isSelected }
+                                                            elide: Text.ElideRight
                                                         }
 
                                                         Image {
                                                             visible: widgetPill.isConfigurable
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            width: 12
-                                                            height: 12
+                                                            Layout.alignment: Qt.AlignVCenter
+                                                            width: 13
+                                                            height: 13
                                                             source: Theme.iconsPath + "adjust.svg"
-                                                            sourceSize: Qt.size(12, 12)
+                                                            sourceSize: Qt.size(13, 13)
                                                             fillMode: Image.PreserveAspectFit
                                                             opacity: widgetPill.isSelected ? 1.0 : 0.72
                                                             layer.enabled: widgetPill.isConfigurable
@@ -430,52 +599,11 @@ Item {
                                                             }
                                                         }
 
-                                                        // Mover izquierda (<)
+                                                        // Mover a otra zona (⇄)
                                                         Rectangle {
-                                                            visible: widgetPill.index > 0
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            width: 18; height: 18; radius: 5
-                                                            color: "transparent"
-                                                            Text {
-                                                                anchors.centerIn: parent
-                                                                text: "<"
-                                                                color: Theme.muted
-                                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                                            }
-                                                            MouseArea {
-                                                                id: leftMa
-                                                                anchors.fill: parent
-                                                                hoverEnabled: false
-                                                                cursorShape: Qt.PointingHandCursor
-                                                                onClicked: BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, zoneBlock.zoneKey, widgetPill.index - 1)
-                                                            }
-                                                        }
-
-                                                        // Mover derecha (>)
-                                                        Rectangle {
-                                                            visible: widgetPill.index < zoneBlock.items.length - 1
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            width: 18; height: 18; radius: 5
-                                                            color: "transparent"
-                                                            Text {
-                                                                anchors.centerIn: parent
-                                                                text: ">"
-                                                                color: Theme.muted
-                                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                                            }
-                                                            MouseArea {
-                                                                id: rightMa
-                                                                anchors.fill: parent
-                                                                hoverEnabled: false
-                                                                cursorShape: Qt.PointingHandCursor
-                                                                onClicked: BarStyleConfig.moveWidget(zoneBlock.zoneKey, widgetPill.index, zoneBlock.zoneKey, widgetPill.index + 1)
-                                                            }
-                                                        }
-
-                                                        // Mover a otra zona
-                                                        Rectangle {
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            width: 20; height: 18; radius: 5
+                                                            Layout.preferredWidth: 22
+                                                            Layout.preferredHeight: 22
+                                                            radius: 6
                                                             color: "transparent"
                                                             Text {
                                                                 anchors.centerIn: parent
@@ -498,8 +626,9 @@ Item {
 
                                                         // Quitar (×)
                                                         Rectangle {
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            width: 18; height: 18; radius: 5
+                                                            Layout.preferredWidth: 22
+                                                            Layout.preferredHeight: 22
+                                                            radius: 6
                                                             color: "transparent"
                                                             Text {
                                                                 anchors.centerIn: parent
@@ -514,6 +643,23 @@ Item {
                                                                 cursorShape: Qt.PointingHandCursor
                                                                 onClicked: BarStyleConfig.removeWidget(zoneBlock.zoneKey, widgetPill.index)
                                                             }
+                                                        }
+                                                    }
+
+                                                    transform: Translate {
+                                                        y: {
+                                                            if (!root._isDraggingWidget) return 0
+                                                            if (widgetPill.isDragging) return root._dragYOffset
+                                                            if (root._dragWidgetZone !== zoneBlock.zoneKey || root._dragTargetZone !== zoneBlock.zoneKey) return 0
+                                                            var src = root._dragWidgetIndex
+                                                            var dst = root._dragTargetIndex
+                                                            if (dst > src && widgetPill.index > src && widgetPill.index <= dst) return -root._widgetRowStep
+                                                            if (dst < src && widgetPill.index < src && widgetPill.index >= dst) return root._widgetRowStep
+                                                            return 0
+                                                        }
+                                                        Behavior on y {
+                                                            enabled: root._isDraggingWidget && !widgetPill.isDragging && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                            NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
                                                         }
                                                     }
                                                 }
@@ -546,6 +692,7 @@ Item {
                                 widgetType: inspectorSection.sel ? String(inspectorSection.sel.type || "") : ""
                                 visible: widgetId !== "" && widgetType !== "" && meta !== null
                                 contextMenu: sharedContextMenu
+                                onDraggingActiveChanged: root._inspectorDragging = draggingActive
                             }
                         }
 

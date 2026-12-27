@@ -155,12 +155,26 @@ QtObject {
             titleFallback: "Cluster de Estado",
             icon: "notifications.svg",
             singletonAllowed: false,
-            defaultConfig: { showNotif: true, showVolume: true, showBluetooth: true, showNetwork: true },
+            defaultConfig: {
+                showNotif: true,
+                showVolume: true,
+                showBluetooth: true,
+                showNetwork: true,
+                itemOrder: ["notif", "volume", "bluetooth", "network"]
+            },
             configSchema: [
-                { key: "showNotif", type: "bool", default: true, label: "Notificaciones" },
-                { key: "showVolume", type: "bool", default: true, label: "Volumen" },
-                { key: "showBluetooth", type: "bool", default: true, label: "Bluetooth" },
-                { key: "showNetwork", type: "bool", default: true, label: "Red / Wi-Fi" }
+                {
+                    key: "itemOrder",
+                    type: "ordered_toggle_list",
+                    default: ["notif", "volume", "bluetooth", "network"],
+                    label: "Íconos y orden",
+                    items: [
+                        { id: "notif",     toggleKey: "showNotif",     label: "Notificaciones", icon: "notifications.svg" },
+                        { id: "volume",    toggleKey: "showVolume",    label: "Volumen",        icon: "audio-volume-high.svg" },
+                        { id: "bluetooth", toggleKey: "showBluetooth", label: "Bluetooth",      icon: "bluetooth.svg" },
+                        { id: "network",   toggleKey: "showNetwork",   label: "Red / Wi-Fi",    icon: "wifi-3.svg" }
+                    ]
+                }
             ]
         },
         {

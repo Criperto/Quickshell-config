@@ -11,6 +11,7 @@ Rectangle {
     property string widgetId: ""
     property string widgetType: ""
     property var contextMenu: null
+    property bool draggingActive: false
 
     readonly property var meta: root.widgetType !== "" ? BarWidgetRegistry.get(root.widgetType) : null
     readonly property var cfg: (root.widgetId !== "" && root.widgetType !== "")
@@ -192,6 +193,7 @@ Rectangle {
                         if (fieldDelegate.fieldType === "bool") return boolComp;
                         if (fieldDelegate.fieldType === "int") return intComp;
                         if (fieldDelegate.fieldType === "enum") return enumComp;
+                        if (fieldDelegate.fieldType === "ordered_toggle_list") return orderedToggleListComp;
                         return stringComp;
                     }
                 }
@@ -302,6 +304,243 @@ Rectangle {
                         labels: (fieldDelegate.modelData && fieldDelegate.modelData.labels) ? fieldDelegate.modelData.labels : []
                         currentValue: fieldDelegate.fieldVal !== undefined ? String(fieldDelegate.fieldVal) : ""
                         onSelected: value => root.updateField(fieldDelegate.fieldKey, String(value))
+                    }
+                }
+
+                Component {
+                    id: orderedToggleListComp
+                    ColumnLayout {
+                        id: otlRoot
+                        width: parent ? parent.width : implicitWidth
+                        spacing: 6
+
+                        property int draggingIndex: -1
+                        property real draggedYOffset: 0
+                        readonly property int rowHeight: 38
+                        readonly property int rowSpacing: 4
+                        readonly property int rowTotalHeight: rowHeight + rowSpacing
+
+                        readonly property var catalogItems: (fieldDelegate.modelData && Array.isArray(fieldDelegate.modelData.items))
+                            ? fieldDelegate.modelData.items
+                            : []
+
+                        readonly property var itemById: {
+                            var map = ({});
+                            for (var i = 0; i < catalogItems.length; i++) {
+                                var it = catalogItems[i];
+                                if (it && it.id) map[String(it.id)] = it;
+                            }
+                            return map;
+                        }
+
+                        readonly property var orderedIds: {
+                            var raw = Array.isArray(fieldDelegate.fieldVal) ? fieldDelegate.fieldVal : [];
+                            var seen = ({});
+                            var out = [];
+                            for (var i = 0; i < raw.length; i++) {
+                                var id = String(raw[i] || "");
+                                if (itemById[id] && !seen[id]) {
+                                    seen[id] = true;
+                                    out.push(id);
+                                }
+                            }
+                            for (var j = 0; j < catalogItems.length; j++) {
+                                var defItem = catalogItems[j];
+                                if (!defItem || !defItem.id) continue;
+                                var defId = String(defItem.id);
+                                if (!seen[defId]) {
+                                    seen[defId] = true;
+                                    out.push(defId);
+                                }
+                            }
+                            return out;
+                        }
+
+                        Component.onDestruction: {
+                            if (draggingIndex !== -1) {
+                                draggingIndex = -1;
+                                draggedYOffset = 0;
+                                root.draggingActive = false;
+                            }
+                        }
+
+                        Text {
+                            visible: fieldDelegate.fieldLabel !== ""
+                            text: fieldDelegate.fieldLabel
+                            color: Theme.muted
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Theme.fontSizeBodySecondary
+                                capitalization: Font.AllUppercase
+                                letterSpacing: 0.8
+                            }
+                        }
+
+                        ColumnLayout {
+                            id: otlList
+                            Layout.fillWidth: true
+                            spacing: otlRoot.rowSpacing
+
+                            Repeater {
+                                model: otlRoot.orderedIds
+
+                                delegate: Rectangle {
+                                    id: otlRow
+                                    required property string modelData
+                                    required property int index
+
+                                    readonly property var itemMeta: otlRoot.itemById[modelData] || null
+                                    readonly property string toggleKey: (itemMeta && itemMeta.toggleKey) ? String(itemMeta.toggleKey) : ""
+                                    readonly property bool isItemOn: toggleKey !== ""
+                                        ? (root.cfg && root.cfg[toggleKey] !== undefined ? Boolean(root.cfg[toggleKey]) : true)
+                                        : true
+                                    readonly property bool isDragging: otlRoot.draggingIndex === index
+
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: otlRoot.rowHeight
+                                    height: otlRoot.rowHeight
+                                    radius: 9
+                                    z: isDragging ? 100 : 1
+                                    opacity: isDragging ? 0.88 : 1.0
+                                    color: isDragging
+                                        ? Theme.tint(Theme.accent, 0.14)
+                                        : "transparent"
+                                    border.width: 1
+                                    border.color: isDragging
+                                        ? Theme.accent
+                                        : Theme.tint(Theme.text, 0.10)
+
+                                    Component.onDestruction: {
+                                        if (otlRoot.draggingIndex === index) {
+                                            otlRoot.draggingIndex = -1;
+                                            otlRoot.draggedYOffset = 0;
+                                            root.draggingActive = false;
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 10
+                                            rightMargin: 10
+                                        }
+                                        spacing: 8
+
+                                        Item {
+                                            Layout.preferredWidth: 24
+                                            Layout.fillHeight: true
+
+                                            Image {
+                                                anchors.centerIn: parent
+                                                width: 16
+                                                height: 16
+                                                source: Theme.iconsPath + "drag-indicator.svg"
+                                                sourceSize: Qt.size(16, 16)
+                                                fillMode: Image.PreserveAspectFit
+                                                layer.enabled: visible
+                                                layer.effect: MultiEffect {
+                                                    colorization: 1.0
+                                                    colorizationColor: (otlDragMa.pressed || otlRow.isDragging) ? Theme.accent : Theme.muted
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: otlDragMa
+                                                property real pressYInList: 0
+                                                anchors.fill: parent
+                                                preventStealing: true
+                                                cursorShape: Qt.SizeAllCursor
+                                                onPressed: (mouse) => {
+                                                    pressYInList = mapToItem(otlList, mouse.x, mouse.y).y;
+                                                    otlRoot.draggingIndex = otlRow.index;
+                                                    otlRoot.draggedYOffset = 0;
+                                                    root.draggingActive = true;
+                                                }
+                                                onPositionChanged: (mouse) => {
+                                                    if (otlRoot.draggingIndex === otlRow.index) {
+                                                        var curY = mapToItem(otlList, mouse.x, mouse.y).y;
+                                                        otlRoot.draggedYOffset = curY - pressYInList;
+                                                    }
+                                                }
+                                                onReleased: {
+                                                    if (otlRoot.draggingIndex === otlRow.index) {
+                                                        var len = otlRoot.orderedIds.length;
+                                                        var targetIdx = otlRoot.draggingIndex + Math.round(otlRoot.draggedYOffset / otlRoot.rowTotalHeight);
+                                                        targetIdx = Math.max(0, Math.min(len - 1, targetIdx));
+                                                        if (targetIdx !== otlRoot.draggingIndex) {
+                                                            var nextOrder = otlRoot.orderedIds.slice();
+                                                            var moved = nextOrder.splice(otlRoot.draggingIndex, 1)[0];
+                                                            nextOrder.splice(targetIdx, 0, moved);
+                                                            root.updateField(fieldDelegate.fieldKey, nextOrder);
+                                                        }
+                                                        otlRoot.draggingIndex = -1;
+                                                        otlRoot.draggedYOffset = 0;
+                                                        root.draggingActive = false;
+                                                    }
+                                                }
+                                                onCanceled: {
+                                                    if (otlRoot.draggingIndex === otlRow.index) {
+                                                        otlRoot.draggingIndex = -1;
+                                                        otlRoot.draggedYOffset = 0;
+                                                        root.draggingActive = false;
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Image {
+                                            visible: otlRow.itemMeta && otlRow.itemMeta.icon && otlRow.itemMeta.icon !== ""
+                                            Layout.alignment: Qt.AlignVCenter
+                                            width: 15
+                                            height: 15
+                                            source: (otlRow.itemMeta && otlRow.itemMeta.icon) ? (Theme.iconsPath + otlRow.itemMeta.icon) : ""
+                                            sourceSize: Qt.size(15, 15)
+                                            fillMode: Image.PreserveAspectFit
+                                            opacity: otlRow.isItemOn ? 1.0 : 0.45
+                                            layer.enabled: visible
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: otlRow.isItemOn ? Theme.text : Theme.muted
+                                            }
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: (otlRow.itemMeta && otlRow.itemMeta.label) ? String(otlRow.itemMeta.label) : otlRow.modelData
+                                            color: otlRow.isItemOn ? Theme.text : Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody }
+                                            elide: Text.ElideRight
+                                        }
+
+                                        SettingsSwitch {
+                                            visible: otlRow.toggleKey !== ""
+                                            checked: otlRow.isItemOn
+                                            onToggled: root.updateField(otlRow.toggleKey, !otlRow.isItemOn)
+                                        }
+                                    }
+
+                                    transform: Translate {
+                                        y: {
+                                            if (otlRoot.draggingIndex === -1) return 0;
+                                            if (otlRow.index === otlRoot.draggingIndex) return otlRoot.draggedYOffset;
+                                            var len = otlRoot.orderedIds.length;
+                                            var targetIdx = otlRoot.draggingIndex + Math.round(otlRoot.draggedYOffset / otlRoot.rowTotalHeight);
+                                            targetIdx = Math.max(0, Math.min(len - 1, targetIdx));
+                                            if (otlRoot.draggedYOffset > 0) {
+                                                if (otlRow.index > otlRoot.draggingIndex && otlRow.index <= targetIdx) return -otlRoot.rowTotalHeight;
+                                            } else if (otlRoot.draggedYOffset < 0) {
+                                                if (otlRow.index < otlRoot.draggingIndex && otlRow.index >= targetIdx) return otlRoot.rowTotalHeight;
+                                            }
+                                            return 0;
+                                        }
+                                        Behavior on y {
+                                            enabled: otlRoot.draggingIndex !== -1 && otlRow.index !== otlRoot.draggingIndex && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                            NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
