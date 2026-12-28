@@ -10,7 +10,7 @@ import CripertoShell 1.0
 //   Tab 0: Apariencia (SchemaForm reutilizado)
 //   Tab 1: Constructor interactivo de widgets (3 zonas + BarWidgetInspector + piscina)
 //   Tab 2: Botones propios (BarCustomButtonModal + blur de fondo)
-//   Tab 3: Monitores y Presets (monitorMode, enabledMonitors, overrides y LayoutPresetSection)
+//   Tab 3: Monitores (monitorMode, enabledMonitors y overrides; presets ocultos para futura store)
 Item {
     id: root
 
@@ -255,7 +255,7 @@ Item {
             }
             SettingsTabPill {
                 Layout.fillWidth: true
-                label: I18n.t("config.bar.tab_monitors", "Monitores y Presets")
+                label: I18n.t("config.bar.tab_monitors", "Monitores")
                 active: root.activeTab === 3
                 onClicked: root.activeTab = 3
             }
@@ -964,7 +964,7 @@ Item {
                 }
             }
 
-            // ── TAB 3: Monitores y Presets ──
+            // ── TAB 3: Monitores (apartado de presets oculto para futura store unificada) ──
             Loader {
                 anchors.fill: parent
                 active: root.activeTab === 3
@@ -1129,16 +1129,24 @@ Item {
                             }
                         }
 
+                        // Apartado de presets oculto temporalmente (LayoutPresetSection/LayoutPresetService
+                        // se conservan para una futura store unificada de presets).
                         SettingsHeader {
+                            visible: false
                             Layout.fillWidth: true
                             lineOnly: true
                             topSpacing: 4
                             bottomSpacing: 2
                         }
 
-                        LayoutPresetSection {
+                        Loader {
+                            active: false
+                            visible: false
                             Layout.fillWidth: true
-                            contextMenu: sharedContextMenu
+                            sourceComponent: LayoutPresetSection {
+                                Layout.fillWidth: true
+                                contextMenu: sharedContextMenu
+                            }
                         }
                     }
                 }
