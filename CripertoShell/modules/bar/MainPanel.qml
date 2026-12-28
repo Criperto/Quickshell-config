@@ -407,7 +407,7 @@ Scope {
                     id: mainBar
                     property ShellScreen modelData: screenScope.modelData
                     screen: modelData
-                    visible: screenScope._screenEnabled && !screenScope._hasFullscreenWindow && (mainBar._entered || mainBar._exiting)
+                    visible: screenScope._screenEnabled && (mainBar._everShownNormal || !screenScope._hasFullscreenWindow) && (mainBar._entered || mainBar._exiting)
 
                     // Snapshot de posición al instanciar — nunca cambia. Permite que vieja y nueva
                     // barra coexistan ancladas a bordes opuestos durante la transición.
@@ -415,6 +415,9 @@ Scope {
                     property bool   _exiting:    false
                     property bool   _destroyed:  false
                     property bool   _geoReportQueued: false
+                    // Evita remapeos/slide en cambios de WS fullscreen -> normal con autoHide=false,
+                    // pero mantiene la surface desmapeada si se recargó ya dentro de fullscreen (fix OSD).
+                    property bool   _everShownNormal: false
 
                     // Referencias y estado de drag-and-drop en modo edición
                     readonly property int _effHeight: screenScope._effHeight
@@ -613,8 +616,9 @@ Scope {
                         || screenScope._effStyle === "dynamic-island"
 
                     readonly property int calculatedExclusiveZone: {
-                        if (!screenScope._screenEnabled || screenScope._hasFullscreenWindow || _exiting) return 0
+                        if (!screenScope._screenEnabled || _exiting) return 0
                         if (WallpaperConfig.selectorActive || BarStyleConfig.forceHidden) return 0
+                        if (!mainBar._everShownNormal && screenScope._hasFullscreenWindow) return 0
                         return BarStyleConfig.exclusionZoneFor(screenScope._effStyle, screenScope._effHeight, screenScope._effAutoHide)
                     }
 
@@ -671,7 +675,7 @@ Scope {
                             : 0
                     }
 
-                    property real _slideMargin: (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || BarStyleConfig.forceHidden || screenScope._hasFullscreenWindow || (screenScope._effAutoHide && !screenScope._barShown)) ? _offscreenTarget : 0
+                    property real _slideMargin: (WallpaperConfig.selectorActive || WallpaperConfig.selectorExiting || BarStyleConfig.forceHidden || (screenScope._effAutoHide && !screenScope._barShown)) ? _offscreenTarget : 0
                     Behavior on _slideMargin {
                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         SpringAnimation {
@@ -806,6 +810,11 @@ Scope {
                         target: screenScope
                         function on_IsBarVisibleToUserChanged() { mainBar._scheduleCenterGeoReport() }
                         function on_EffStyleChanged()           { mainBar._scheduleCenterGeoReport() }
+                        function on_HasFullscreenWindowChanged() {
+                            if (!screenScope._hasFullscreenWindow && !mainBar._everShownNormal) {
+                                mainBar._everShownNormal = true
+                            }
+                        }
                     }
 
                     Connections {
@@ -815,6 +824,7 @@ Scope {
 
                     Component.onCompleted: {
                         _myPosition = screenScope._effPos
+                        _everShownNormal = !screenScope._hasFullscreenWindow
                         _applyExclusiveZone()
                         if (screenScope._hadPositionChange) {
                             triggerEntry()

@@ -14,6 +14,7 @@ Item {
     readonly property var _screenCfg: BarStyleConfig.effectiveConfigForScreen(_screenName)
     readonly property string _effPos: (_screenCfg && _screenCfg.barPosition) ? _screenCfg.barPosition : BarStyleConfig.barPosition
     readonly property int _effHeight: (_screenCfg && _screenCfg.barHeight) ? _screenCfg.barHeight : BarStyleConfig.barHeight
+    readonly property bool _effAutoHide: (_screenCfg && _screenCfg.autoHide !== undefined) ? !!_screenCfg.autoHide : BarStyleConfig.autoHide
 
     // Reactive trigger: force activeWsId re-evaluation on workspace change
     readonly property int _wsTrigger: (monitor && monitor.activeWorkspace && monitor.activeWorkspace.id !== undefined) ? monitor.activeWorkspace.id : -1
@@ -28,7 +29,7 @@ Item {
         target: HyprlandEvents
         function onFullscreenChanged() {
             controller._fsTick++
-            updateTimer.restart()
+            if (controller._effAutoHide) updateTimer.restart()
         }
     }
 
@@ -61,22 +62,36 @@ Item {
 
     Connections {
         target: Hyprland.toplevels
+        enabled: controller._effAutoHide
         function onValuesChanged() { updateTimer.restart() }
     }
 
+    on_EffAutoHideChanged: {
+        if (_effAutoHide) {
+            updateTimer.restart()
+        } else {
+            updateTimer.stop()
+            anyOverlap = false
+        }
+    }
+
     onActiveWsIdChanged: {
-        updateTimer.restart()
+        if (_effAutoHide) updateTimer.restart()
     }
 
     on_EffPosChanged: {
-        updateTimer.restart()
+        if (_effAutoHide) updateTimer.restart()
     }
 
     on_EffHeightChanged: {
-        updateTimer.restart()
+        if (_effAutoHide) updateTimer.restart()
     }
 
     function recalculate() {
+        if (!controller._effAutoHide) {
+            anyOverlap = false
+            return
+        }
         var activeWs = activeWsId
         var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
         var overlap = false
