@@ -801,7 +801,14 @@
     "select_image_title": "壁紙を選択",
     "filter_images": "画像:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
     "applied_badge": "現在",
-    "recent_badge": "最近"
+    "recent_badge": "最近",
+    "drop_hint": "または画像をここにドラッグして最近に追加",
+    "drop_title": "ドロップして最近にインポート",
+    "drop_title_multi": "%1枚の画像をドロップして最近にインポート",
+    "drop_subtitle": "画面に適用せず最近の壁紙リストに追加されます",
+    "drop_imported_single": "最近にインポートしました: %1",
+    "drop_imported_multi": "%1枚の画像を最近にインポートしました",
+    "drop_invalid": "非対応または読み込めない画像形式です (PNG, JPG, WEBP, BMP, GIF)"
   },
   "datetime": {
     "title": "日付と時刻",

@@ -801,7 +801,14 @@
     "select_image_title": "Chọn hình nền",
     "filter_images": "Hình ảnh:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
     "applied_badge": "Hiện tại",
-    "recent_badge": "Gần đây"
+    "recent_badge": "Gần đây",
+    "drop_hint": "hoặc kéo thả ảnh vào đây để thêm vào gần đây",
+    "drop_title": "Thả để nhập vào Gần đây",
+    "drop_title_multi": "Thả %1 ảnh để nhập vào Gần đây",
+    "drop_subtitle": "Được thêm vào danh sách hình nền gần đây mà không áp dụng lên màn hình",
+    "drop_imported_single": "Đã nhập vào Gần đây: %1",
+    "drop_imported_multi": "Đã nhập %1 ảnh vào Gần đây",
+    "drop_invalid": "Định dạng ảnh không được hỗ trợ hoặc không đọc được (PNG, JPG, WEBP, BMP, GIF)"
   },
   "datetime": {
     "title": "Ngày và giờ",

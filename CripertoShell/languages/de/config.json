@@ -801,7 +801,14 @@
     "select_image_title": "Hintergrundbild auswählen",
     "filter_images": "Bilder:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
     "applied_badge": "Aktuell",
-    "recent_badge": "Kürzlich"
+    "recent_badge": "Kürzlich",
+    "drop_hint": "oder Bilder hierher ziehen, um sie zu Zuletzt hinzuzufügen",
+    "drop_title": "Loslassen, um zu Zuletzt zu importieren",
+    "drop_title_multi": "%1 Bilder loslassen, um sie zu Zuletzt zu importieren",
+    "drop_subtitle": "Wird zu den letzten Hintergrundbildern hinzugefügt, ohne es anzuwenden",
+    "drop_imported_single": "Zu Zuletzt importiert: %1",
+    "drop_imported_multi": "%1 Bilder zu Zuletzt importiert",
+    "drop_invalid": "Nicht unterstütztes oder unlesbares Bildformat (PNG, JPG, WEBP, BMP, GIF)"
   },
   "datetime": {
     "title": "Datum und Uhrzeit",

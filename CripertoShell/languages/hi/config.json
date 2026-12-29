@@ -801,7 +801,14 @@
     "select_image_title": "वॉलपेपर चुनें",
     "filter_images": "छवियां:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
     "applied_badge": "वर्तमान",
-    "recent_badge": "हाल का"
+    "recent_badge": "हाल का",
+    "drop_hint": "या हालिया में जोड़ने के लिए छवियाँ यहाँ खींचें",
+    "drop_title": "हालिया में आयात करने के लिए छोड़ें",
+    "drop_title_multi": "हालिया में आयात करने के लिए %1 छवियाँ छोड़ें",
+    "drop_subtitle": "स्क्रीन पर लागू किए बिना हालिया वॉलपेपर में जोड़ा जाएगा",
+    "drop_imported_single": "हालिया में आयात किया गया: %1",
+    "drop_imported_multi": "%1 छवियाँ हालिया में आयात की गईं",
+    "drop_invalid": "असमर्थित या अपठनीय छवि प्रारूप (PNG, JPG, WEBP, BMP, GIF)"
   },
   "datetime": {
     "title": "तारीख़ और समय",

@@ -801,7 +801,14 @@
     "select_image_title": "Sélectionner un fond d'écran",
     "filter_images": "Images:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
     "applied_badge": "Actuel",
-    "recent_badge": "Récent"
+    "recent_badge": "Récent",
+    "drop_hint": "ou glissez des images ici pour les ajouter aux récents",
+    "drop_title": "Déposez pour importer dans Récents",
+    "drop_title_multi": "Déposez %1 images pour les importer dans Récents",
+    "drop_subtitle": "Ajouté aux fonds récents sans l'appliquer aux écrans",
+    "drop_imported_single": "Importé dans Récents : %1",
+    "drop_imported_multi": "%1 images importées dans Récents",
+    "drop_invalid": "Format d'image non pris en charge ou illisible (PNG, JPG, WEBP, BMP, GIF)"
   },
   "datetime": {
     "title": "Date et heure",

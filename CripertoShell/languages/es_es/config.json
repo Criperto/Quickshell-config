@@ -801,7 +801,14 @@
     "select_image_title": "Seleccionar fondo de pantalla",
     "filter_images": "Imágenes:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
     "applied_badge": "Actual",
-    "recent_badge": "Reciente"
+    "recent_badge": "Reciente",
+    "drop_hint": "o arrastra imágenes aquí para añadir a recientes",
+    "drop_title": "Suelta para importar a Recientes",
+    "drop_title_multi": "Suelta %1 imágenes para importar a Recientes",
+    "drop_subtitle": "Se añadirán a los fondos recientes sin aplicarse en las pantallas",
+    "drop_imported_single": "Importada a Recientes: %1",
+    "drop_imported_multi": "%1 imágenes importadas a Recientes",
+    "drop_invalid": "Formato de imagen no compatible o ilegible (PNG, JPG, WEBP, BMP, GIF)"
   },
   "datetime": {
     "title": "Fecha y hora",

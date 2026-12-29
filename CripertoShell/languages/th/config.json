@@ -801,7 +801,14 @@
     "select_image_title": "เลือกวอลเปเปอร์",
     "filter_images": "รูปภาพ:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
     "applied_badge": "ปัจจุบัน",
-    "recent_badge": "ล่าสุด"
+    "recent_badge": "ล่าสุด",
+    "drop_hint": "หรือลากรูปภาพมาวางที่นี่เพื่อเพิ่มในรายการล่าสุด",
+    "drop_title": "วางเพื่อนำเข้าสู่รายการล่าสุด",
+    "drop_title_multi": "วาง %1 รูปภาพเพื่อนำเข้าสู่รายการล่าสุด",
+    "drop_subtitle": "เพิ่มลงในวอลเปเปอร์ล่าสุดโดยไม่ปรับใช้กับหน้าจอ",
+    "drop_imported_single": "นำเข้าสู่รายการล่าสุดแล้ว: %1",
+    "drop_imported_multi": "นำเข้า %1 รูปภาพสู่รายการล่าสุดแล้ว",
+    "drop_invalid": "รูปแบบรูปภาพไม่รองรับหรือไม่สามารถอ่านได้ (PNG, JPG, WEBP, BMP, GIF)"
   },
   "datetime": {
     "title": "วันที่และเวลา",

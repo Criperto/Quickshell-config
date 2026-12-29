@@ -16,6 +16,14 @@ Item {
     id: root
 
     property string selectedMonitorName: "all"
+    property bool _destroyed: false
+    readonly property var supportedImageExtensions: ["png", "jpg", "jpeg", "webp", "bmp", "gif"]
+    property bool dragActive: false
+    property int dragValidCount: 0
+    property string dragPreviewName: ""
+    property string feedbackMessage: ""
+    property bool feedbackIsError: false
+    property var _pendingDropPaths: []
 
     readonly property string wallpaperScript: (Quickshell.shellDir ?? ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/runtime/wallpaper.sh"
 
@@ -131,8 +139,215 @@ Item {
         WallpaperConfig.recents = updated
     }
 
+    function _resetDragState() {
+        if (root.dragActive) root.dragActive = false
+        if (root.dragValidCount !== 0) root.dragValidCount = 0
+        if (root.dragPreviewName !== "") root.dragPreviewName = ""
+    }
+
+    function _showFeedback(msg, isError) {
+        var nextMsg = String(msg || "")
+        var nextErr = Boolean(isError)
+        if (root.feedbackMessage !== nextMsg) root.feedbackMessage = nextMsg
+        if (root.feedbackIsError !== nextErr) root.feedbackIsError = nextErr
+        if (nextMsg !== "") {
+            feedbackTimer.restart()
+        } else {
+            feedbackTimer.stop()
+        }
+    }
+
+    function _parseLocalFileUrl(rawUrl) {
+        var s = String(rawUrl || "").trim()
+        if (s === "" || s.charAt(0) === "#") return ""
+        var lower = s.toLowerCase()
+        var rest = ""
+        if (lower.indexOf("file:///") === 0) {
+            rest = s.slice(7)
+        } else if (lower.indexOf("file://localhost/") === 0) {
+            rest = s.slice(16)
+        } else {
+            return ""
+        }
+        try {
+            rest = decodeURIComponent(rest)
+        } catch (e) {
+            // Preserve raw path if percent-encoding is malformed
+        }
+        while (rest.length > 1 && rest.charAt(rest.length - 1) === "/") {
+            rest = rest.slice(0, -1)
+        }
+        return rest
+    }
+
+    function _isSupportedImagePath(path) {
+        if (!path || typeof path !== "string") return false
+        if (path.indexOf("|") !== -1 || path.indexOf("\n") !== -1 || path.indexOf("\r") !== -1) return false
+        var slashIdx = path.lastIndexOf("/")
+        var fileName = slashIdx >= 0 ? path.slice(slashIdx + 1) : path
+        var dotIdx = fileName.lastIndexOf(".")
+        if (dotIdx <= 0 || dotIdx === fileName.length - 1) return false
+        var ext = fileName.slice(dotIdx + 1).toLowerCase()
+        return root.supportedImageExtensions.indexOf(ext) !== -1
+    }
+
+    function _extractDroppedImages(dragEvent) {
+        var rawList = []
+        if (dragEvent && dragEvent.hasUrls && dragEvent.urls && dragEvent.urls.length > 0) {
+            for (var i = 0; i < dragEvent.urls.length; i++) {
+                rawList.push(String(dragEvent.urls[i]))
+            }
+        } else if (dragEvent && dragEvent.formats && dragEvent.formats.indexOf("text/uri-list") !== -1 && typeof dragEvent.getDataAsString === "function") {
+            var uriData = String(dragEvent.getDataAsString("text/uri-list") || "")
+            var uriLines = uriData.split(/\r?\n/)
+            for (var u = 0; u < uriLines.length; u++) {
+                var line = uriLines[u].trim()
+                if (line !== "" && line.charAt(0) !== "#") rawList.push(line)
+            }
+        } else if (dragEvent && dragEvent.hasText && dragEvent.text) {
+            var txtLines = String(dragEvent.text).split(/\r?\n/)
+            for (var t = 0; t < txtLines.length; t++) {
+                var tLine = txtLines[t].trim()
+                if (tLine.toLowerCase().indexOf("file://") === 0) rawList.push(tLine)
+            }
+        }
+
+        var validPaths = []
+        var seen = {}
+        for (var k = 0; k < rawList.length; k++) {
+            var localPath = root._parseLocalFileUrl(rawList[k])
+            if (localPath !== "" && root._isSupportedImagePath(localPath) && !seen[localPath]) {
+                seen[localPath] = true
+                validPaths.push(localPath)
+            }
+        }
+        return {
+            validPaths: validPaths,
+            totalUrls: rawList.length
+        }
+    }
+
+    function _enqueueDropValidation(paths) {
+        if (root._destroyed || !paths || paths.length === 0) return
+        var queue = root._pendingDropPaths ? root._pendingDropPaths.slice() : []
+        var seen = {}
+        for (var i = 0; i < queue.length; i++) seen[queue[i]] = true
+        for (var j = 0; j < paths.length; j++) {
+            if (!seen[paths[j]]) {
+                seen[paths[j]] = true
+                queue.push(paths[j])
+            }
+        }
+        root._pendingDropPaths = queue
+        if (!validateDropProc.running) {
+            root._flushPendingDrops()
+        }
+    }
+
+    function _flushPendingDrops() {
+        if (root._destroyed || validateDropProc.running) return
+        if (!root._pendingDropPaths || root._pendingDropPaths.length === 0) return
+        var batch = root._pendingDropPaths.slice(0, 15)
+        root._pendingDropPaths = root._pendingDropPaths.slice(15)
+        validateDropProc.command = [
+            "/bin/sh", "-c",
+            "for p in \"$@\"; do [ -f \"$p\" ] && [ -r \"$p\" ] && [ -s \"$p\" ] && printf '%s\\n' \"$p\"; done",
+            "sh"
+        ].concat(batch)
+        validateDropProc.running = false
+        validateDropProc.running = true
+    }
+
+    function _importValidatedWallpapers(validPaths) {
+        if (root._destroyed || !validPaths || validPaths.length === 0) return
+        for (var i = validPaths.length - 1; i >= 0; i--) {
+            var p = validPaths[i]
+            WallpaperConfig.addToRecents(p)
+            for (var j = 0; j < recentsModel.count; j++) {
+                if (recentsModel.get(j).path === p) {
+                    if (j > 0) recentsModel.move(j, 0, 1)
+                    break
+                }
+            }
+        }
+
+        if (mainFlickable.contentY > 80) {
+            if (Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                dropScrollAnim.from = mainFlickable.contentY
+                dropScrollAnim.to = 0
+                dropScrollAnim.restart()
+            } else {
+                dropScrollAnim.stop()
+                mainFlickable.contentY = 0
+            }
+        }
+
+        if (validPaths.length === 1) {
+            root._showFeedback(
+                I18n.t("config.wallpaper.drop_imported_single", "Importada a Recientes: %1").replace("%1", root.getFileName(validPaths[0])),
+                false
+            )
+        } else {
+            root._showFeedback(
+                I18n.t("config.wallpaper.drop_imported_multi", "%1 imágenes importadas a Recientes").replace("%1", String(validPaths.length)),
+                false
+            )
+        }
+    }
+
+    onVisibleChanged: {
+        if (!visible) root._resetDragState()
+    }
+
+    Timer {
+        id: feedbackTimer
+        interval: 4000
+        repeat: false
+        onTriggered: {
+            if (root.feedbackMessage !== "") root.feedbackMessage = ""
+        }
+    }
+
+    Process {
+        id: validateDropProc
+        property var collectedValid: []
+        command: ["/bin/sh", "-c", "true"]
+        running: false
+        onStarted: collectedValid = []
+        stdout: SplitParser {
+            onRead: line => {
+                var p = line.trim()
+                if (p !== "") validateDropProc.collectedValid.push(p)
+            }
+        }
+        onExited: exitCode => {
+            if (root._destroyed) return
+            var valid = validateDropProc.collectedValid.slice()
+            if (exitCode === 0 && valid.length > 0) {
+                root._importValidatedWallpapers(valid)
+            } else {
+                root._showFeedback(
+                    I18n.t("config.wallpaper.drop_invalid", "Formato de imagen no compatible o ilegible (PNG, JPG, WEBP, BMP, GIF)"),
+                    true
+                )
+            }
+            if (root._pendingDropPaths.length > 0) {
+                root._flushPendingDrops()
+            }
+        }
+    }
+
+    NumberAnimation {
+        id: dropScrollAnim
+        target: mainFlickable
+        property: "contentY"
+        duration: 240
+        easing.type: Easing.OutCubic
+    }
+
     // Main UI Layout
     Flickable {
+        id: mainFlickable
         anchors.fill: parent
         contentHeight: mainCol.implicitHeight + 24
         clip: true
@@ -334,7 +549,82 @@ Item {
                     }
                 }
 
-                Item { Layout.fillWidth: true }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 6
+                    spacing: 6
+                    opacity: 0.85
+
+                    Image {
+                        Layout.alignment: Qt.AlignVCenter
+                        width: 13
+                        height: 13
+                        source: Theme.iconsPath + "upload-file.svg"
+                        sourceSize: Qt.size(13, 13)
+                        layer.enabled: visible
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.muted
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: I18n.t("config.wallpaper.drop_hint", "o arrastra imágenes aquí para añadir a recientes")
+                        color: Theme.muted
+                        font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            // Banner compacto de feedback para importación por drag & drop
+            Rectangle {
+                id: dropFeedbackBanner
+                visible: root.feedbackMessage !== ""
+                Layout.fillWidth: true
+                implicitHeight: dropFeedbackRow.implicitHeight + 16
+                radius: Theme.radiusMd
+                color: root.feedbackIsError
+                    ? Theme.tint(Theme.danger, 0.14)
+                    : Theme.tint(Theme.success, 0.14)
+                border.width: 1
+                border.color: root.feedbackIsError
+                    ? Theme.tint(Theme.danger, 0.45)
+                    : Theme.tint(Theme.success, 0.45)
+
+                RowLayout {
+                    id: dropFeedbackRow
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 8
+                    }
+                    spacing: 8
+
+                    Image {
+                        Layout.alignment: Qt.AlignVCenter
+                        width: 15
+                        height: 15
+                        source: Theme.iconsPath + (root.feedbackIsError ? "error.svg" : "check.svg")
+                        sourceSize: Qt.size(15, 15)
+                        fillMode: Image.PreserveAspectFit
+                        layer.enabled: dropFeedbackBanner.visible
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: root.feedbackIsError ? Theme.danger : Theme.success
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.feedbackMessage
+                        color: root.feedbackIsError ? Theme.danger : Theme.success
+                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                        wrapMode: Text.WordWrap
+                    }
+                }
             }
 
             // Monitores section
@@ -825,11 +1115,235 @@ Item {
         }
     }
 
+    // Full-window drag & drop layer active while WallpaperManager is open
+    Item {
+        id: windowDropLayer
+        parent: (root.Window.window && root.Window.window.contentItem) ? root.Window.window.contentItem : root
+        anchors.fill: parent
+        z: 9999
+        visible: root.visible
+
+        DropArea {
+            id: windowDropArea
+            anchors.fill: parent
+            enabled: root.visible && !root._destroyed && (root.Window.window ? root.Window.window.visible : true)
+
+            onContainsDragChanged: {
+                if (!containsDrag && root.dragActive) {
+                    root._resetDragState()
+                }
+            }
+
+            onEntered: drag => {
+                var res = root._extractDroppedImages(drag)
+                if (res.validPaths.length > 0) {
+                    drag.accepted = true
+                    if (!root.dragActive) root.dragActive = true
+                    if (root.dragValidCount !== res.validPaths.length) root.dragValidCount = res.validPaths.length
+                    var firstName = root.getFileName(res.validPaths[0])
+                    if (root.dragPreviewName !== firstName) root.dragPreviewName = firstName
+                    return
+                }
+                var hasDeferredUriOffer = res.totalUrls === 0 && (
+                    drag.hasUrls || (drag.formats && drag.formats.indexOf("text/uri-list") !== -1)
+                )
+                if (hasDeferredUriOffer) {
+                    drag.accepted = true
+                    if (!root.dragActive) root.dragActive = true
+                    if (root.dragValidCount !== 0) root.dragValidCount = 0
+                    if (root.dragPreviewName !== "") root.dragPreviewName = ""
+                    return
+                }
+                drag.accepted = false
+                root._resetDragState()
+            }
+
+            onExited: root._resetDragState()
+
+            onDropped: drop => {
+                root._resetDragState()
+                var res = root._extractDroppedImages(drop)
+                if (res.validPaths.length === 0) {
+                    drop.accepted = false
+                    root._showFeedback(
+                        I18n.t("config.wallpaper.drop_invalid", "Formato de imagen no compatible o ilegible (PNG, JPG, WEBP, BMP, GIF)"),
+                        true
+                    )
+                    return
+                }
+                drop.accept(Qt.CopyAction)
+                root._enqueueDropValidation(res.validPaths)
+            }
+        }
+
+        Item {
+            id: dropOverlay
+            anchors.fill: parent
+            opacity: root.dragActive ? 1.0 : 0.0
+            visible: opacity > 0.01
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.tint(Theme.surface, 0.82)
+            }
+
+            Canvas {
+                id: dropDashedFrame
+                anchors.fill: parent
+                anchors.margins: 16
+                property color strokeColor: Theme.accent
+                readonly property real frameRadius: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : Theme.radiusMd
+
+                onWidthChanged: if (dropOverlay.visible) requestPaint()
+                onHeightChanged: if (dropOverlay.visible) requestPaint()
+                onStrokeColorChanged: if (dropOverlay.visible) requestPaint()
+                onFrameRadiusChanged: if (dropOverlay.visible) requestPaint()
+                Connections {
+                    target: dropOverlay
+                    function onVisibleChanged() {
+                        if (dropOverlay.visible) dropDashedFrame.requestPaint()
+                    }
+                }
+
+                onPaint: {
+                    if (width <= 4 || height <= 4) return
+                    var ctx = getContext("2d")
+                    if (!ctx) return
+                    ctx.clearRect(0, 0, width, height)
+                    ctx.save()
+                    var pad = 2
+                    var w = width - pad * 2
+                    var h = height - pad * 2
+                    var r = Math.min(frameRadius, w / 2, h / 2)
+                    ctx.beginPath()
+                    ctx.moveTo(pad + r, pad)
+                    ctx.lineTo(pad + w - r, pad)
+                    ctx.quadraticCurveTo(pad + w, pad, pad + w, pad + r)
+                    ctx.lineTo(pad + w, pad + h - r)
+                    ctx.quadraticCurveTo(pad + w, pad + h, pad + w - r, pad + h)
+                    ctx.lineTo(pad + r, pad + h)
+                    ctx.quadraticCurveTo(pad, pad + h, pad, pad + h - r)
+                    ctx.lineTo(pad, pad + r)
+                    ctx.quadraticCurveTo(pad, pad, pad + r, pad)
+                    ctx.closePath()
+                    ctx.strokeStyle = strokeColor
+                    ctx.lineWidth = 2
+                    ctx.setLineDash([8, 6])
+                    ctx.stroke()
+                    ctx.restore()
+                }
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(440, Math.max(280, parent.width - 72))
+                height: dropCardCol.implicitHeight + 44
+                radius: Theme.radiusLg
+                color: Theme.surfaceCard
+                border.color: Theme.tint(Theme.accent, 0.55)
+                border.width: 1
+
+                scale: root.dragActive ? 1.0 : 0.96
+                Behavior on scale {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        spring: 10.0
+                        damping: 0.65
+                        mass: 1.0
+                        epsilon: 0.005
+                    }
+                }
+
+                ColumnLayout {
+                    id: dropCardCol
+                    anchors.centerIn: parent
+                    width: parent.width - 48
+                    spacing: 10
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        width: 52
+                        height: 52
+                        radius: 26
+                        color: Theme.tint(Theme.accent, 0.18)
+                        border.color: Theme.tint(Theme.accent, 0.45)
+                        border.width: 1
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 24
+                            height: 24
+                            source: Theme.iconsPath + "upload-file.svg"
+                            sourceSize: Qt.size(24, 24)
+                            layer.enabled: dropOverlay.visible
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: root.dragValidCount > 1
+                            ? I18n.t("config.wallpaper.drop_title_multi", "Suelta %1 imágenes para importar a Recientes").replace("%1", String(root.dragValidCount))
+                            : I18n.t("config.wallpaper.drop_title", "Suelta para importar a Recientes")
+                        color: Theme.text
+                        font {
+                            pixelSize: Theme.fontSizeTitleLarge
+                            bold: true
+                            family: Theme.fontFamilyDisplay
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: I18n.t("config.wallpaper.drop_subtitle", "Se añadirán a los fondos recientes sin aplicarse en las pantallas")
+                        color: Theme.muted
+                        font {
+                            pixelSize: Theme.fontSizeBody
+                            family: Theme.fontFamily
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideMiddle
+                        text: (root.dragValidCount === 1 && root.dragPreviewName !== "")
+                            ? root.dragPreviewName
+                            : "PNG · JPG · WEBP · BMP · GIF"
+                        color: (root.dragValidCount === 1 && root.dragPreviewName !== "") ? Theme.accent : Theme.muted
+                        font {
+                            pixelSize: Theme.fontSizeSmall
+                            bold: root.dragValidCount === 1 && root.dragPreviewName !== ""
+                            family: Theme.fontFamily
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     ContextMenu {
         id: sharedContextMenu
     }
 
     Component.onDestruction: {
+        root._destroyed = true
+        root._resetDragState()
+        feedbackTimer.stop()
+        dropScrollAnim.stop()
         if (customImagePickerProc.running) customImagePickerProc.running = false
+        if (validateDropProc.running) validateDropProc.running = false
     }
 }

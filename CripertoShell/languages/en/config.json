@@ -801,7 +801,14 @@
     "select_image_title": "Select wallpaper",
     "filter_images": "Images:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif",
     "applied_badge": "Current",
-    "recent_badge": "Recent"
+    "recent_badge": "Recent",
+    "drop_hint": "or drag images here to add to recents",
+    "drop_title": "Drop to import to Recents",
+    "drop_title_multi": "Drop %1 images to import to Recents",
+    "drop_subtitle": "Added to recent wallpapers without applying to screens",
+    "drop_imported_single": "Imported to Recents: %1",
+    "drop_imported_multi": "%1 images imported to Recents",
+    "drop_invalid": "Unsupported or unreadable image format (PNG, JPG, WEBP, BMP, GIF)"
   },
   "datetime": {
     "title": "Date and time",
