@@ -1255,7 +1255,7 @@ Item {
 
                                 Layout.fillWidth: true
                                 implicitHeight: 54
-                                radius: 8
+                                radius: 10
                                 color: isSelected
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
                                     : (mCardHov.hovered
@@ -1287,19 +1287,12 @@ Item {
                                     anchors.rightMargin: 12
                                     spacing: 10
 
-                                    Rectangle {
-                                        width: 14; height: 14; radius: 7
+                                    RadioIndicator {
                                         Layout.alignment: Qt.AlignVCenter
-                                        color: settingsModelCard.isSelected ? Theme.accent : "transparent"
-                                        border.color: (settingsModelCard.isSelected || settingsModelCard.isPartialActive) ? Theme.accent : Theme.muted
-                                        border.width: 1.5
-
-                                        Rectangle {
-                                            visible: settingsModelCard.isSelected
-                                            anchors.centerIn: parent
-                                            width: 5; height: 5; radius: 2.5
-                                            color: Theme.surface
-                                        }
+                                        checked: settingsModelCard.isSelected
+                                        indeterminate: settingsModelCard.isPartialActive
+                                        hovered: mCardHov.hovered
+                                        pressed: mCardMA.pressed
                                     }
 
                                     ColumnLayout {
@@ -1367,6 +1360,7 @@ Item {
                                 }
 
                                 MouseArea {
+                                    id: mCardMA
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.applyAiModelToTarget(settingsModelCard.modelData.id)

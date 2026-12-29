@@ -568,7 +568,7 @@ ColumnLayout {
                     required property var modelData
                     Layout.fillWidth: true
                     height: 42
-                    radius: 8
+                    radius: 10
 
                     readonly property bool isSelected: root.curModel === modelData.id
 
@@ -578,19 +578,19 @@ ColumnLayout {
                     border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                     border.width: 1
 
+                    HoverHandler { id: modelCardHov }
+
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
                         spacing: 8
 
-                        Rectangle {
-                            width: 10
-                            height: 10
-                            radius: 5
-                            color: modelCard.isSelected ? Theme.accent : "transparent"
-                            border.color: modelCard.isSelected ? Theme.accent : Theme.muted
-                            border.width: 1.5
+                        RadioIndicator {
+                            Layout.alignment: Qt.AlignVCenter
+                            checked: modelCard.isSelected
+                            hovered: modelCardHov.hovered
+                            pressed: modelCardMA.pressed
                         }
 
                         ColumnLayout {
@@ -614,6 +614,7 @@ ColumnLayout {
                     }
 
                     MouseArea {
+                        id: modelCardMA
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: (mouse) => {
@@ -667,7 +668,7 @@ ColumnLayout {
                     required property var modelData
                     Layout.fillWidth: true
                     height: 40
-                    radius: 8
+                    radius: 10
 
                     readonly property bool isSelected: Math.abs(root.curChoke - modelData.choke) < 0.1
 
@@ -677,19 +678,19 @@ ColumnLayout {
                     border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                     border.width: 1
 
+                    HoverHandler { id: chokeCardHov }
+
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
                         spacing: 8
 
-                        Rectangle {
-                            width: 10
-                            height: 10
-                            radius: 5
-                            color: chokeCard.isSelected ? Theme.accent : "transparent"
-                            border.color: chokeCard.isSelected ? Theme.accent : Theme.muted
-                            border.width: 1.5
+                        RadioIndicator {
+                            Layout.alignment: Qt.AlignVCenter
+                            checked: chokeCard.isSelected
+                            hovered: chokeCardHov.hovered
+                            pressed: chokeCardMA.pressed
                         }
 
                         ColumnLayout {
@@ -713,6 +714,7 @@ ColumnLayout {
                     }
 
                     MouseArea {
+                        id: chokeCardMA
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {

@@ -119,7 +119,7 @@ ColumnLayout {
             id: normalCard
             Layout.fillWidth: true
             height: 44
-            radius: 8
+            radius: 10
             readonly property bool isSelected: root.curMode === "normal"
 
             color: isSelected
@@ -128,19 +128,19 @@ ColumnLayout {
             border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
             border.width: 1
 
+            HoverHandler { id: normalCardHov }
+
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
                 spacing: 8
 
-                Rectangle {
-                    width: 10
-                    height: 10
-                    radius: 5
-                    color: normalCard.isSelected ? Theme.accent : "transparent"
-                    border.color: normalCard.isSelected ? Theme.accent : Theme.muted
-                    border.width: 1.5
+                RadioIndicator {
+                    Layout.alignment: Qt.AlignVCenter
+                    checked: normalCard.isSelected
+                    hovered: normalCardHov.hovered
+                    pressed: normalCardMA.pressed
                 }
 
                 ColumnLayout {
@@ -164,6 +164,7 @@ ColumnLayout {
             }
 
             MouseArea {
+                id: normalCardMA
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
@@ -179,7 +180,7 @@ ColumnLayout {
             id: limit50Card
             Layout.fillWidth: true
             height: 44
-            radius: 8
+            radius: 10
             readonly property bool isSelected: root.curMode === "limit_50"
 
             color: isSelected
@@ -188,19 +189,19 @@ ColumnLayout {
             border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
             border.width: 1
 
+            HoverHandler { id: limit50CardHov }
+
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
                 spacing: 8
 
-                Rectangle {
-                    width: 10
-                    height: 10
-                    radius: 5
-                    color: limit50Card.isSelected ? Theme.accent : "transparent"
-                    border.color: limit50Card.isSelected ? Theme.accent : Theme.muted
-                    border.width: 1.5
+                RadioIndicator {
+                    Layout.alignment: Qt.AlignVCenter
+                    checked: limit50Card.isSelected
+                    hovered: limit50CardHov.hovered
+                    pressed: limit50CardMA.pressed
                 }
 
                 ColumnLayout {
@@ -241,6 +242,7 @@ ColumnLayout {
             }
 
             MouseArea {
+                id: limit50CardMA
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
