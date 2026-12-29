@@ -344,7 +344,7 @@ Item {
                 }
                 var out = root.connectOutput.toLowerCase();
                 if (out.indexOf("successfully") !== -1 || out.indexOf("activated") !== -1) {
-                    root.connectSuccess = I18n.t("config.wifi.connected_to", "✓  Conectado a \"{ssid}\"").replace("{ssid}", root.connectTarget);
+                    root.connectSuccess = I18n.t("config.wifi.connected_to", "Conectado a \"{ssid}\"").replace("{ssid}", root.connectTarget);
                     root.needsPassword = false;
                     successClearTimer.restart();
                     Qt.callLater(() => {
@@ -405,7 +405,7 @@ Item {
                     }
                 }
                 if (ok) {
-                    root.connectSuccess = I18n.t("config.wifi.connected_to", "✓  Conectado a \"{ssid}\"").replace("{ssid}", target);
+                    root.connectSuccess = I18n.t("config.wifi.connected_to", "Conectado a \"{ssid}\"").replace("{ssid}", target);
                     root.connectError = "";
                     root.needsPassword = false;
                     successClearTimer.restart();
@@ -870,7 +870,7 @@ Item {
                         height: 14
                         sourceSize: Qt.size(14, 14)
                         source: Theme.iconsPath + (root.connectSuccess !== "" ? "check.svg" : "alert.svg")
-                        layer.enabled: true
+                        layer.enabled: visible
                         layer.effect: MultiEffect {
                             colorization: 1
                             colorizationColor: root.connectSuccess !== "" ? Theme.success : Theme.warning
@@ -879,9 +879,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: root.connectSuccess !== ""
-                            ? (root.connectSuccess.indexOf("✓") === 0 ? root.connectSuccess : "✓  " + root.connectSuccess)
-                            : "✗  " + root.connectError
+                        text: root.connectSuccess !== "" ? root.connectSuccess : root.connectError
                         color: root.connectSuccess !== "" ? Theme.success : Theme.warning
                         font.pixelSize: 11
                         font.bold: true

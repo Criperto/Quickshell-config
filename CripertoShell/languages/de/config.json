@@ -158,7 +158,7 @@
     "connect": "Verbinden",
     "connecting_to": "Verbindung mit „{ssid}“ wird hergestellt…",
     "verifying_connection": "Verbindung wird überprüft…",
-    "connected_to": "✓  Mit „{ssid}“ verbunden",
+    "connected_to": "Mit „{ssid}“ verbunden",
     "connect_timeout": "Verbindungszeitüberschreitung",
     "verify_timeout": "Zeitüberschreitung bei Überprüfung",
     "connect_wrong_pw": "Verbindung fehlgeschlagen. Bitte überprüfen Sie das Passwort.",

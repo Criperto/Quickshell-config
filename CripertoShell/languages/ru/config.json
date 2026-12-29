@@ -158,7 +158,7 @@
     "connect": "Подключиться",
     "connecting_to": "Подключение к «{ssid}»…",
     "verifying_connection": "Проверка подключения…",
-    "connected_to": "✓  Подключено к «{ssid}»",
+    "connected_to": "Подключено к «{ssid}»",
     "connect_timeout": "Время подключения истекло",
     "verify_timeout": "Время проверки истекло",
     "connect_wrong_pw": "Не удалось подключиться. Проверьте пароль.",

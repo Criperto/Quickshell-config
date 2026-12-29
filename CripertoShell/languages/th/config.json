@@ -158,7 +158,7 @@
     "connect": "เชื่อมต่อ",
     "connecting_to": "กำลังเชื่อมต่อกับ \"{ssid}\"…",
     "verifying_connection": "กำลังตรวจสอบการเชื่อมต่อ…",
-    "connected_to": "✓  เชื่อมต่อกับ \"{ssid}\" แล้ว",
+    "connected_to": "เชื่อมต่อกับ \"{ssid}\" แล้ว",
     "connect_timeout": "หมดเวลาการเชื่อมต่อ",
     "verify_timeout": "หมดเวลาการตรวจสอบ",
     "connect_wrong_pw": "ไม่สามารถเชื่อมต่อได้ โปรดตรวจสอบรหัสผ่านของคุณ",

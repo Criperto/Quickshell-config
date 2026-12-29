@@ -158,7 +158,7 @@
     "connect": "Conectar",
     "connecting_to": "Conectando a \"{ssid}\"…",
     "verifying_connection": "Verificando conexão…",
-    "connected_to": "✓  Conectado a \"{ssid}\"",
+    "connected_to": "Conectado a \"{ssid}\"",
     "connect_timeout": "Tempo limite de conexão esgotado",
     "verify_timeout": "Tempo limite de verificação esgotado",
     "connect_wrong_pw": "Não foi possível conectar. Por favor, verifique a sua senha.",

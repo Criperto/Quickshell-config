@@ -158,7 +158,7 @@
     "connect": "Connecter",
     "connecting_to": "Connexion à \"{ssid}\"…",
     "verifying_connection": "Vérification de la connexion…",
-    "connected_to": "✓ Connecté à \"{ssid}\"",
+    "connected_to": "Connecté à \"{ssid}\"",
     "connect_timeout": "Délai de connexion dépassé",
     "verify_timeout": "Délai de vérification dépassé",
     "connect_wrong_pw": "Impossible de se connecter. Veuillez vérifier le mot de passe.",

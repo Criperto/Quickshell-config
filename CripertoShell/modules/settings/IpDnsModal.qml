@@ -546,25 +546,49 @@ Item {
 
                 // Error de validación / nmcli
                 Rectangle {
+                    id: errBanner
                     visible: modalRoot.errorText !== ""
                     Layout.fillWidth: true
-                    implicitHeight: errTxt.implicitHeight + 14
+                    implicitHeight: errRow.implicitHeight + 16
                     radius: 8
                     color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.12)
                     border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.30)
                     border.width: 1
 
-                    Text {
-                        id: errTxt
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        text: "✗  " + modalRoot.errorText
-                        color: Theme.warning
-                        wrapMode: Text.Wrap
-                        font {
-                            pixelSize: 11
-                            bold: true
-                            family: Theme.fontFamily
+                    RowLayout {
+                        id: errRow
+                        anchors {
+                            top: parent.top
+                            left: parent.left
+                            right: parent.right
+                            margins: 8
+                        }
+                        spacing: 8
+
+                        Image {
+                            Layout.alignment: Qt.AlignVCenter
+                            width: 14
+                            height: 14
+                            sourceSize: Qt.size(14, 14)
+                            source: Theme.iconsPath + "alert.svg"
+                            layer.enabled: errBanner.visible
+                            layer.effect: MultiEffect {
+                                colorization: 1
+                                colorizationColor: Theme.warning
+                            }
+                        }
+
+                        Text {
+                            id: errTxt
+                            Layout.fillWidth: true
+                            text: modalRoot.errorText
+                            color: Theme.warning
+                            wrapMode: Text.Wrap
+                            font {
+                                pixelSize: 11
+                                bold: true
+                                family: Theme.fontFamily
+                            }
                         }
                     }
                 }

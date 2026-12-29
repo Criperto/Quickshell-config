@@ -158,7 +158,7 @@
     "connect": "कनेक्ट करें",
     "connecting_to": "\"{ssid}\" से कनेक्ट हो रहा है…",
     "verifying_connection": "कनेक्शन सत्यापित हो रहा है…",
-    "connected_to": "✓  \"{ssid}\" से कनेक्टेड",
+    "connected_to": "\"{ssid}\" से कनेक्टेड",
     "connect_timeout": "कनेक्शन समय समाप्त",
     "verify_timeout": "सत्यापन समय समाप्त",
     "connect_wrong_pw": "कनेक्ट नहीं हो सका। कृपया अपना पासवर्ड जाँचें।",

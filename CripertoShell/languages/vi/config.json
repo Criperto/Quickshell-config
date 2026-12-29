@@ -158,7 +158,7 @@
     "connect": "Kết nối",
     "connecting_to": "Đang kết nối tới \"{ssid}\"…",
     "verifying_connection": "Đang xác minh kết nối…",
-    "connected_to": "✓  Đã kết nối tới \"{ssid}\"",
+    "connected_to": "Đã kết nối tới \"{ssid}\"",
     "connect_timeout": "Hết thời gian kết nối",
     "verify_timeout": "Hết thời gian xác minh",
     "connect_wrong_pw": "Không thể kết nối. Vui lòng kiểm tra lại mật khẩu.",

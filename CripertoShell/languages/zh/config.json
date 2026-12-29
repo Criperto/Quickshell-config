@@ -158,7 +158,7 @@
     "connect": "连接",
     "connecting_to": "正在连接到“{ssid}”…",
     "verifying_connection": "正在验证连接…",
-    "connected_to": "✓ 已成功连接到“{ssid}”",
+    "connected_to": "已成功连接到“{ssid}”",
     "connect_timeout": "连接超时",
     "verify_timeout": "验证超时",
     "connect_wrong_pw": "连接失败。请检查您的密码。",
