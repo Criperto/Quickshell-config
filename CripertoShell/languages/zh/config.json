@@ -805,7 +805,6 @@
     "drop_hint": "或将图片拖拽到此处以添加到最近列表",
     "drop_title": "松开以导入到最近列表",
     "drop_title_multi": "松开以导入 %1 张图片到最近列表",
-    "drop_subtitle": "将添加到最近壁纸列表，不会应用到屏幕",
     "drop_imported_single": "已导入到最近列表：%1",
     "drop_imported_multi": "已导入 %1 张图片到最近列表",
     "drop_invalid": "不支持或无法读取的图片格式 (PNG, JPG, WEBP, BMP, GIF)"

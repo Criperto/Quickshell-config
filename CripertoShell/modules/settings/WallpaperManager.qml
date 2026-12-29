@@ -549,32 +549,14 @@ Item {
                     }
                 }
 
-                RowLayout {
+                Text {
                     Layout.fillWidth: true
                     Layout.leftMargin: 6
-                    spacing: 6
                     opacity: 0.85
-
-                    Image {
-                        Layout.alignment: Qt.AlignVCenter
-                        width: 13
-                        height: 13
-                        source: Theme.iconsPath + "upload-file.svg"
-                        sourceSize: Qt.size(13, 13)
-                        layer.enabled: visible
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: Theme.muted
-                        }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: I18n.t("config.wallpaper.drop_hint", "o arrastra imágenes aquí para añadir a recientes")
-                        color: Theme.muted
-                        font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
-                        elide: Text.ElideRight
-                    }
+                    text: I18n.t("config.wallpaper.drop_hint", "o arrastra imágenes aquí para añadir a recientes")
+                    color: Theme.muted
+                    font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
+                    elide: Text.ElideRight
                 }
             }
 
@@ -1300,18 +1282,6 @@ Item {
                             pixelSize: Theme.fontSizeTitleLarge
                             bold: true
                             family: Theme.fontFamilyDisplay
-                        }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        text: I18n.t("config.wallpaper.drop_subtitle", "Se añadirán a los fondos recientes sin aplicarse en las pantallas")
-                        color: Theme.muted
-                        font {
-                            pixelSize: Theme.fontSizeBody
-                            family: Theme.fontFamily
                         }
                     }
 

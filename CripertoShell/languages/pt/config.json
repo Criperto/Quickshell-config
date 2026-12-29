@@ -805,7 +805,6 @@
     "drop_hint": "ou arraste imagens aqui para adicionar aos recentes",
     "drop_title": "Solte para importar para Recentes",
     "drop_title_multi": "Solte %1 imagens para importar para Recentes",
-    "drop_subtitle": "Adicionado aos papéis de parede recentes sem aplicar nas telas",
     "drop_imported_single": "Importado para Recentes: %1",
     "drop_imported_multi": "%1 imagens importadas para Recentes",
     "drop_invalid": "Formato de imagem não suportado ou ilegível (PNG, JPG, WEBP, BMP, GIF)"

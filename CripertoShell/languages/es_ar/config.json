@@ -805,7 +805,6 @@
     "drop_hint": "o arrastrá imágenes acá para sumar a recientes",
     "drop_title": "Soltá para importar a Recientes",
     "drop_title_multi": "Soltá %1 imágenes para importar a Recientes",
-    "drop_subtitle": "Se agregan a los fondos recientes sin aplicarse en las pantallas",
     "drop_imported_single": "Importada a Recientes: %1",
     "drop_imported_multi": "%1 imágenes importadas a Recientes",
     "drop_invalid": "Formato de imagen no compatible o ilegible (PNG, JPG, WEBP, BMP, GIF)"
