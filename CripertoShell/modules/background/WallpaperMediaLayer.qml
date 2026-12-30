@@ -61,7 +61,9 @@ Item {
     property int _loadSeq: 0
 
     readonly property bool _shouldLoadVideo: root.isVideo && root.videoAllowed && WallpaperConfig.videoEnabled && !root._unloaded && !root._videoError && root._effectiveVideoUrl !== ""
-    readonly property bool videoFrameReady: videoLoader.item ? videoLoader.item.frameReady : false
+    readonly property bool videoFrameReady: videoLoader.item
+        ? (videoLoader.item.frameReady && videoLoader.item.frameSource === root._effectiveVideoUrl && root._effectiveVideoUrl !== "")
+        : false
     readonly property real currentPositionMs: videoLoader.item ? videoLoader.item.currentPosition : root._savedPositionMs
 
     // Estado compatible con QQuickImage.status (Ready apenas carga poster o primer frame)
@@ -72,11 +74,11 @@ Item {
     }
 
     readonly property real implicitWidth: {
-        if (videoLoader.item && videoLoader.item.videoW > 0) return videoLoader.item.videoW;
+        if (videoLoader.item && root.videoFrameReady && videoLoader.item.videoW > 0) return videoLoader.item.videoW;
         return posterImg.implicitWidth;
     }
     readonly property real implicitHeight: {
-        if (videoLoader.item && videoLoader.item.videoH > 0) return videoLoader.item.videoH;
+        if (videoLoader.item && root.videoFrameReady && videoLoader.item.videoH > 0) return videoLoader.item.videoH;
         return posterImg.implicitHeight;
     }
 
@@ -105,7 +107,7 @@ Item {
     }
 
     function _saveSnapshot() {
-        if (root.screenName !== "" && root.isVideo && root._cleanSource !== "") {
+        if (root.isHandoverSource && root.screenName !== "" && root.isVideo && root._cleanSource !== "") {
             var pos = videoLoader.item ? videoLoader.item.currentPosition : root._savedPositionMs;
             root._savedPositionMs = pos;
             WallpaperConfig.setMonitorVideoSnapshot(root.screenName, root._cleanSource, pos);
@@ -236,6 +238,17 @@ Item {
         }
     }
 
+    Connections {
+        target: WallpaperConfig
+        function onPosterCacheVersionChanged() {
+            if (root.isVideo && posterImg.status === Image.Error && root._posterUrl !== "") {
+                var u = root._posterUrl;
+                posterImg.source = "";
+                posterImg.source = u;
+            }
+        }
+    }
+
     // Cargador bajo demanda de QtMultimedia (solo se instancia cuando hay un video activo)
     Loader {
         id: videoLoader
@@ -259,13 +272,16 @@ Item {
             anchors.fill: parent
 
             property bool frameReady: false
+            property string frameSource: ""
             property bool _seekApplied: false
             readonly property real currentPosition: player.position
             readonly property real videoW: vo.sourceRect.width > 0 ? vo.sourceRect.width : 0
             readonly property real videoH: vo.sourceRect.height > 0 ? vo.sourceRect.height : 0
 
             function _markFrameReady() {
-                if (!vidWrap.frameReady) {
+                if (root._effectiveVideoUrl === "" || player.source.toString() !== root._effectiveVideoUrl) return;
+                if (!vidWrap.frameReady || vidWrap.frameSource !== root._effectiveVideoUrl) {
+                    vidWrap.frameSource = root._effectiveVideoUrl;
                     vidWrap.frameReady = true;
                     root.firstFrameReady();
                 }
@@ -297,6 +313,12 @@ Item {
 
             Connections {
                 target: root
+                function on_EffectiveVideoUrlChanged() {
+                    seekReadyFallbackTimer.stop();
+                    vidWrap.frameReady = false;
+                    vidWrap.frameSource = "";
+                    vidWrap._seekApplied = false;
+                }
                 function onPausedChanged() {
                     vidWrap._applyPlaybackState();
                 }
@@ -312,7 +334,7 @@ Item {
                 interval: 120
                 repeat: false
                 onTriggered: {
-                    if (!root._destroyed && player.hasVideo) {
+                    if (!root._destroyed && root._effectiveVideoUrl !== "" && player.source.toString() === root._effectiveVideoUrl && player.hasVideo) {
                         vidWrap._markFrameReady();
                     }
                 }
@@ -328,6 +350,7 @@ Item {
                 videoOutput: vo
 
                 onMediaStatusChanged: {
+                    if (root._effectiveVideoUrl === "" || player.source.toString() !== root._effectiveVideoUrl) return;
                     if (mediaStatus === QtMM.MediaPlayer.LoadedMedia || mediaStatus === QtMM.MediaPlayer.BufferedMedia) {
                         var didSeek = false;
                         if (!vidWrap._seekApplied && root._savedPositionMs > 50 && duration > 0) {
@@ -350,6 +373,7 @@ Item {
                 }
 
                 onPositionChanged: (pos) => {
+                    if (root._effectiveVideoUrl === "" || player.source.toString() !== root._effectiveVideoUrl) return;
                     if (vidWrap._seekApplied && !vidWrap.frameReady && hasVideo && Math.abs(pos - Math.min(root._savedPositionMs, Math.max(0, duration - 100))) < 250) {
                         seekReadyFallbackTimer.stop();
                         vidWrap._markFrameReady();
@@ -357,6 +381,7 @@ Item {
                 }
 
                 onHasVideoChanged: {
+                    if (root._effectiveVideoUrl === "" || player.source.toString() !== root._effectiveVideoUrl) return;
                     if (hasVideo && mediaStatus >= QtMM.MediaPlayer.LoadedMedia && (!root._savedPositionMs || vidWrap._seekApplied)) {
                         vidWrap._markFrameReady();
                     }
@@ -381,17 +406,18 @@ Item {
                 anchors.fill: parent
                 fillMode: QtMM.VideoOutput.PreserveAspectCrop
                 endOfStreamPolicy: QtMM.VideoOutput.KeepLastFrame
-                opacity: vidWrap.frameReady ? 1.0 : 0.0
+                opacity: (vidWrap.frameReady && vidWrap.frameSource === root._effectiveVideoUrl) ? 1.0 : 0.0
 
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        && vidWrap.frameReady && vidWrap.frameSource === root._effectiveVideoUrl
                     NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                 }
             }
 
             Component.onDestruction: {
                 seekReadyFallbackTimer.stop();
-                if (root.screenName !== "" && root.isVideo && root._cleanSource !== "") {
+                if (root.isHandoverSource && root.screenName !== "" && root.isVideo && root._cleanSource !== "") {
                     root._savedPositionMs = player.position;
                     WallpaperConfig.setMonitorVideoSnapshot(root.screenName, root._cleanSource, player.position);
                 }

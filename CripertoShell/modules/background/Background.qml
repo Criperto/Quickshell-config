@@ -282,6 +282,7 @@ Scope {
                     return
                 }
                 if (bgScope._previewVideoPath === clean) return
+                bgScope._clearPreviewVideo()
                 previewVideoDebounceTimer.restart()
             }
 
@@ -1411,7 +1412,7 @@ Scope {
                         z: 20
 
                         Behavior on opacity {
-                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            enabled: !livePreviewLayer._shouldShow && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                             NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                         }
 
@@ -1423,6 +1424,15 @@ Scope {
                             }
                         }
 
+                        Connections {
+                            target: bgScope
+                            function onIsSelectorFocusedScreenChanged() {
+                                if (!bgScope.isSelectorFocusedScreen) {
+                                    previewResetTimer.restart()
+                                }
+                            }
+                        }
+
                         Component.onDestruction: previewResetTimer.stop()
 
                         Timer {
@@ -1430,7 +1440,7 @@ Scope {
                             interval: 220
                             repeat: false
                             onTriggered: {
-                                if (!livePreviewLayer._shouldShow) {
+                                if (!livePreviewLayer._shouldShow && !bgScope.isSelectorFocusedScreen) {
                                     previewImgA.opacity = 0.0
                                     previewImgB.opacity = 0.0
                                     previewImgA.source = ""
@@ -1517,6 +1527,25 @@ Scope {
                             }
                         }
 
+                        function _retryErroredPreview() {
+                            if (_targetUrl === "") return
+                            if (previewImgA.status === Image.Error && previewImgA.source.toString() === _targetUrl) {
+                                previewImgA.source = ""
+                                previewImgA.source = _targetUrl
+                            }
+                            if (previewImgB.status === Image.Error && previewImgB.source.toString() === _targetUrl) {
+                                previewImgB.source = ""
+                                previewImgB.source = _targetUrl
+                            }
+                        }
+
+                        Connections {
+                            target: WallpaperConfig
+                            function onPosterCacheVersionChanged() {
+                                livePreviewLayer._retryErroredPreview()
+                            }
+                        }
+
                         Connections {
                             target: bgScope
                             function onIsOriginalAspectActiveChanged() {
@@ -1555,7 +1584,7 @@ Scope {
                                         previewImgB.opacity = 0.0
                                         livePreviewLayer._slotAVisible = true
                                     }
-                                } else if (status === Image.Error && WallpaperConfig.isVideoFile(livePreviewLayer._targetRawPath)) {
+                                } else if (status === Image.Error && source.toString() === livePreviewLayer._targetUrl && WallpaperConfig.isVideoFile(livePreviewLayer._targetRawPath)) {
                                     WallpaperConfig.ensureVideoPoster(livePreviewLayer._targetRawPath)
                                 }
                             }
@@ -1583,7 +1612,7 @@ Scope {
                                         previewImgA.opacity = 0.0
                                         livePreviewLayer._slotAVisible = false
                                     }
-                                } else if (status === Image.Error && WallpaperConfig.isVideoFile(livePreviewLayer._targetRawPath)) {
+                                } else if (status === Image.Error && source.toString() === livePreviewLayer._targetUrl && WallpaperConfig.isVideoFile(livePreviewLayer._targetRawPath)) {
                                     WallpaperConfig.ensureVideoPoster(livePreviewLayer._targetRawPath)
                                 }
                             }

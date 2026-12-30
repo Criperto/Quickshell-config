@@ -607,7 +607,7 @@ Singleton {
         if (root.selectorItems.length === 0) return;
         if (root.globalIndex < root.selectorItems.length - 1) {
             root.globalIndex++;
-            root._updatePreview(false);
+            root._updatePreview(true);
         }
     }
 
@@ -615,7 +615,7 @@ Singleton {
         if (root.selectorItems.length === 0) return;
         if (root.globalIndex > 0) {
             root.globalIndex--;
-            root._updatePreview(false);
+            root._updatePreview(true);
         }
     }
 
@@ -646,7 +646,7 @@ Singleton {
     function applyCurrent() {
         previewDebounceTimer.stop();
         if (root.isApplying || root.selectorItems.length === 0) return;
-        var p = root.previewPath || root.selectorItems[root.globalIndex];
+        var p = root.selectorItems[root.globalIndex] || root.previewPath;
         if (!p) return;
 
         // Salir inmediatamente del modo de formato original al aplicar

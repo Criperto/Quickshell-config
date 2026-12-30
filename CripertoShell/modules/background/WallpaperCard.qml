@@ -110,6 +110,19 @@ Item {
                 }
             }
 
+            Connections {
+                target: WallpaperConfig
+                function onPosterCacheVersionChanged() {
+                    if (cardRoot.isVideo && thumbImg.status === Image.Error && cardRoot.modelData !== "") {
+                        var u = WallpaperConfig.getPosterUrl(cardRoot.modelData)
+                        if (u !== "") {
+                            thumbImg.source = ""
+                            thumbImg.source = u
+                        }
+                    }
+                }
+            }
+
             // Overlay de tinte cuando está seleccionado
             Rectangle {
                 anchors.fill: parent
@@ -356,7 +369,7 @@ Item {
                     NumberAnimation on rotation {
                         from: 0; to: 360; duration: 900
                         loops: Animation.Infinite
-                        running: cardRoot.isApplying && (Window.window ? Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        running: cardRoot.isApplying && (cardRoot.Window.window ? cardRoot.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         easing.type: Easing.Linear
                     }
                 }
