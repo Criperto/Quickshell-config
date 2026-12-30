@@ -270,11 +270,14 @@ Singleton {
     property var _thumbQueue: []
     property var _thumbInFlight: ({})
     property var _thumbFailed: ({})
-    property var _monitorVideoHosts: ({})
+    property var _activeVideoPlayers: ({})
     property var _monitorVideoSnapshots: ({})
+    property var _lockVideoReadyScreens: ({})
 
     signal videoOptimized(string path, string optimizedPath)
-    signal monitorVideoHostChanged(string screenName)
+    signal lockVideoReadyChanged(string screenName, bool ready)
+    signal unlockVideoResumeRequested(string screenName, string path, real positionMs)
+    signal selectorApplyRequested(string screenName, string path)
 
     function toggleVideoPause() {
         root.videoManualPaused = !root.videoManualPaused;
@@ -394,23 +397,57 @@ Singleton {
         videoOptimizeProc.running = true;
     }
 
-    function registerMonitorVideoHost(screenName, hostObj) {
-        if (!screenName || !hostObj) return;
-        root._monitorVideoHosts[screenName] = hostObj;
-        root.monitorVideoHostChanged(screenName);
+    function registerActiveVideoLayer(screenName, layerObj) {
+        if (!screenName || !layerObj) return;
+        root._activeVideoPlayers[screenName] = layerObj;
     }
 
-    function unregisterMonitorVideoHost(screenName, hostObj) {
+    function unregisterActiveVideoLayer(screenName, layerObj) {
         if (!screenName) return;
-        if (!hostObj || root._monitorVideoHosts[screenName] === hostObj) {
-            delete root._monitorVideoHosts[screenName];
-            root.monitorVideoHostChanged(screenName);
+        if (!layerObj || root._activeVideoPlayers[screenName] === layerObj) {
+            delete root._activeVideoPlayers[screenName];
         }
     }
 
-    function getMonitorVideoHost(screenName) {
-        if (!screenName) return null;
-        return root._monitorVideoHosts[screenName] || null;
+    function getLiveVideoPosition(screenName, expectedPath) {
+        if (!screenName) return 0;
+        var cleanExpected = root.cleanPath(expectedPath);
+        var layer = root._activeVideoPlayers[screenName];
+        if (layer && layer.isVideo && (cleanExpected === "" || root.cleanPath(layer.source) === cleanExpected)) {
+            var livePos = Number(layer.currentPositionMs);
+            if (!isNaN(livePos) && livePos >= 0) return Math.round(livePos);
+        }
+        var snap = root._monitorVideoSnapshots[screenName];
+        if (snap && (cleanExpected === "" || snap.path === cleanExpected)) {
+            return Math.max(0, Math.round(Number(snap.positionMs) || 0));
+        }
+        return 0;
+    }
+
+    function setLockVideoReady(screenName, ready) {
+        if (!screenName) return;
+        var nextReady = !!ready;
+        var prevReady = !!root._lockVideoReadyScreens[screenName];
+        if (prevReady === nextReady) return;
+        var copy = Object.assign({}, root._lockVideoReadyScreens);
+        if (nextReady) copy[screenName] = true;
+        else delete copy[screenName];
+        root._lockVideoReadyScreens = copy;
+        root.lockVideoReadyChanged(screenName, nextReady);
+    }
+
+    function isLockVideoReady(screenName) {
+        if (!screenName) return false;
+        return !!root._lockVideoReadyScreens[screenName];
+    }
+
+    function prepareUnlockVideo(screenName, path, posMs) {
+        if (!screenName) return;
+        if (path && posMs !== undefined) {
+            root.setMonitorVideoSnapshot(screenName, path, posMs);
+        }
+        root.setLockVideoReady(screenName, false);
+        root.unlockVideoResumeRequested(screenName, root.cleanPath(path), Math.max(0, Math.round(Number(posMs) || 0)));
     }
 
     function setMonitorVideoSnapshot(screenName, path, posMs) {
@@ -618,6 +655,7 @@ Singleton {
 
         root.isApplying = true;
         root.applyingFromSelector = true;
+        root.selectorApplyRequested(root.activeSelectorMonitor, p);
 
         applyWallpaperProc.targetPath = p;
         applyWallpaperProc.targetMonitor = root.activeSelectorMonitor;
@@ -825,7 +863,7 @@ Singleton {
 
     Timer {
         id: fallbackExitTimer
-        interval: 650
+        interval: 1200
         repeat: false
         onTriggered: {
             if (root.selectorActive && root.applyingFromSelector) {

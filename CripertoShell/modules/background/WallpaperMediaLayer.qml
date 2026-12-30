@@ -2,8 +2,7 @@
 // • Imágenes: cero overhead de QtMultimedia (el Loader no se activa).
 // • Videos: 1 MediaPlayer + 1 VideoOutput con audio totalmente desactivado (activeAudioTrack: -1),
 //   poster cacheado debajo para arranque instantáneo y fallback sin frame negro,
-//   descarga opcional en pausa (unloadWhenPaused) y soporte de handoff de mismo frame
-//   reparentando el VideoOutput hacia LockSurface.
+//   descarga opcional en pausa (unloadWhenPaused) y handoff caliente (seekAndResume).
 
 import QtQuick
 import QtMultimedia as QtMM
@@ -19,6 +18,7 @@ Item {
     property bool videoAllowed: true
     property bool paused: false
     property bool unloadWhenPaused: false
+    property bool suppressUnload: false
     property real playbackRate: 1.0
     property real initialPositionMs: 0
     property bool isHandoverSource: false
@@ -36,9 +36,6 @@ Item {
     property real _centerX: 0.0
     property real _centerY: 0.0
 
-    // Destino externo (LockSurface) al que se reparenta el VideoOutput único (Strategy A)
-    property Item externalVoHost: null
-    readonly property bool isHandedOver: root.externalVoHost !== null
     readonly property bool isVideo: WallpaperConfig.isVideoFile(root.source)
     readonly property string _cleanSource: WallpaperConfig.cleanPath(root.source)
     readonly property string _posterUrl: root._cleanSource !== "" ? WallpaperConfig.getPosterUrl(root._cleanSource) : ""
@@ -65,7 +62,6 @@ Item {
 
     readonly property bool _shouldLoadVideo: root.isVideo && root.videoAllowed && WallpaperConfig.videoEnabled && !root._unloaded && !root._videoError && root._effectiveVideoUrl !== ""
     readonly property bool videoFrameReady: videoLoader.item ? videoLoader.item.frameReady : false
-    readonly property bool canHandover: root.isVideo && root.videoAllowed && videoLoader.item !== null && !root._videoError && !root._unloaded
     readonly property real currentPositionMs: videoLoader.item ? videoLoader.item.currentPosition : root._savedPositionMs
 
     // Estado compatible con QQuickImage.status (Ready apenas carga poster o primer frame)
@@ -84,30 +80,27 @@ Item {
         return posterImg.implicitHeight;
     }
 
-    signal videoHandoverLost()
+    signal firstFrameReady()
 
-    function attachExternalHost(hostItem) {
-        if (!hostItem || !root.canHandover) return false;
-        if (root.externalVoHost !== hostItem) {
-            root.externalVoHost = hostItem;
+    function seekAndResume(targetPosMs) {
+        unloadTimer.stop();
+        var pos = Math.max(0, Math.round(Number(targetPosMs) || 0));
+        root._savedPositionMs = pos;
+        if (root._unloaded) {
+            root._unloaded = false;
+            return;
         }
-        return true;
-    }
-
-    function detachExternalHost(hostItem) {
-        if (!hostItem || root.externalVoHost === hostItem) {
-            if (root.externalVoHost !== null) {
-                root.externalVoHost = null;
-            }
+        if (videoLoader.item && typeof videoLoader.item.seekAndPlay === "function") {
+            videoLoader.item.seekAndPlay(pos);
         }
     }
 
     function _syncRegistration() {
         if (root._destroyed) return;
         if (root.isHandoverSource && root.screenName !== "" && root.isVideo && root.videoAllowed) {
-            WallpaperConfig.registerMonitorVideoHost(root.screenName, root);
+            WallpaperConfig.registerActiveVideoLayer(root.screenName, root);
         } else if (root.screenName !== "") {
-            WallpaperConfig.unregisterMonitorVideoHost(root.screenName, root);
+            WallpaperConfig.unregisterActiveVideoLayer(root.screenName, root);
         }
     }
 
@@ -126,10 +119,6 @@ Item {
         root._loadSeq++;
         if (root._unloaded && root.isVideo && !root.paused) {
             root._unloaded = false;
-        }
-        if (root.externalVoHost !== null && !root.isVideo) {
-            root.externalVoHost = null;
-            root.videoHandoverLost();
         }
         if (root._optMapPath !== "") {
             optMapFile.reload();
@@ -151,7 +140,7 @@ Item {
     onPausedChanged: {
         if (root.paused) {
             root._saveSnapshot();
-            if (root.unloadWhenPaused && root.isVideo && !root.isHandedOver) {
+            if (root.unloadWhenPaused && !root.suppressUnload && root.isVideo) {
                 unloadTimer.restart();
             }
         } else {
@@ -166,7 +155,15 @@ Item {
         if (!root.unloadWhenPaused) {
             unloadTimer.stop();
             if (root._unloaded) root._unloaded = false;
-        } else if (root.paused && root.isVideo && !root.isHandedOver) {
+        } else if (root.paused && !root.suppressUnload && root.isVideo) {
+            unloadTimer.restart();
+        }
+    }
+
+    onSuppressUnloadChanged: {
+        if (root.suppressUnload) {
+            unloadTimer.stop();
+        } else if (root.paused && root.unloadWhenPaused && root.isVideo) {
             unloadTimer.restart();
         }
     }
@@ -213,7 +210,7 @@ Item {
         interval: 2000
         repeat: false
         onTriggered: {
-            if (root.paused && root.unloadWhenPaused && root.isVideo && !root.isHandedOver) {
+            if (root.paused && root.unloadWhenPaused && !root.suppressUnload && root.isVideo) {
                 root._saveSnapshot();
                 root._unloaded = true;
             }
@@ -239,19 +236,13 @@ Item {
         }
     }
 
-    // Contenedor local del VideoOutput cuando NO está prestado a LockSurface
-    Item {
-        id: localVoHost
-        anchors.fill: parent
-        z: 1
-    }
-
     // Cargador bajo demanda de QtMultimedia (solo se instancia cuando hay un video activo)
     Loader {
         id: videoLoader
         active: root._shouldLoadVideo
         sourceComponent: videoComponent
         anchors.fill: parent
+        z: 1
 
         onStatusChanged: {
             if (status === Loader.Ready && root.isHandoverSource) {
@@ -272,6 +263,23 @@ Item {
             readonly property real currentPosition: player.position
             readonly property real videoW: vo.sourceRect.width > 0 ? vo.sourceRect.width : 0
             readonly property real videoH: vo.sourceRect.height > 0 ? vo.sourceRect.height : 0
+
+            function _markFrameReady() {
+                if (!vidWrap.frameReady) {
+                    vidWrap.frameReady = true;
+                    root.firstFrameReady();
+                }
+            }
+
+            function seekAndPlay(posMs) {
+                if (root._destroyed) return;
+                if (player.duration > 0 && Math.abs(player.position - posMs) > 120) {
+                    player.position = Math.min(posMs, Math.max(0, player.duration - 100));
+                }
+                if (!root.paused && player.playbackState !== QtMM.MediaPlayer.PlayingState) {
+                    player.play();
+                }
+            }
 
             function _applyPlaybackState() {
                 if (root._destroyed) return;
@@ -299,6 +307,17 @@ Item {
                 }
             }
 
+            Timer {
+                id: seekReadyFallbackTimer
+                interval: 120
+                repeat: false
+                onTriggered: {
+                    if (!root._destroyed && player.hasVideo) {
+                        vidWrap._markFrameReady();
+                    }
+                }
+            }
+
             QtMM.MediaPlayer {
                 id: player
                 source: root._effectiveVideoUrl
@@ -310,23 +329,36 @@ Item {
 
                 onMediaStatusChanged: {
                     if (mediaStatus === QtMM.MediaPlayer.LoadedMedia || mediaStatus === QtMM.MediaPlayer.BufferedMedia) {
+                        var didSeek = false;
                         if (!vidWrap._seekApplied && root._savedPositionMs > 50 && duration > 0) {
                             vidWrap._seekApplied = true;
                             player.position = Math.min(root._savedPositionMs, Math.max(0, duration - 100));
-                        }
-                        if (hasVideo) {
-                            vidWrap.frameReady = true;
+                            didSeek = true;
                         }
                         vidWrap._applyPlaybackState();
+                        if (hasVideo) {
+                            if (didSeek) {
+                                seekReadyFallbackTimer.restart();
+                            } else {
+                                vidWrap._markFrameReady();
+                            }
+                        }
                     } else if (mediaStatus === QtMM.MediaPlayer.InvalidMedia) {
                         console.warn("[WallpaperMediaLayer] InvalidMedia:", root._effectiveVideoUrl);
                         root._videoError = true;
                     }
                 }
 
+                onPositionChanged: (pos) => {
+                    if (vidWrap._seekApplied && !vidWrap.frameReady && hasVideo && Math.abs(pos - Math.min(root._savedPositionMs, Math.max(0, duration - 100))) < 250) {
+                        seekReadyFallbackTimer.stop();
+                        vidWrap._markFrameReady();
+                    }
+                }
+
                 onHasVideoChanged: {
-                    if (hasVideo && mediaStatus >= QtMM.MediaPlayer.LoadedMedia) {
-                        vidWrap.frameReady = true;
+                    if (hasVideo && mediaStatus >= QtMM.MediaPlayer.LoadedMedia && (!root._savedPositionMs || vidWrap._seekApplied)) {
+                        vidWrap._markFrameReady();
                     }
                 }
 
@@ -346,26 +378,25 @@ Item {
 
             QtMM.VideoOutput {
                 id: vo
-                parent: root.externalVoHost ? root.externalVoHost : localVoHost
                 anchors.fill: parent
                 fillMode: QtMM.VideoOutput.PreserveAspectCrop
                 endOfStreamPolicy: QtMM.VideoOutput.KeepLastFrame
                 opacity: vidWrap.frameReady ? 1.0 : 0.0
 
                 Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !root.isHandedOver
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                 }
             }
 
             Component.onDestruction: {
+                seekReadyFallbackTimer.stop();
                 if (root.screenName !== "" && root.isVideo && root._cleanSource !== "") {
                     root._savedPositionMs = player.position;
                     WallpaperConfig.setMonitorVideoSnapshot(root.screenName, root._cleanSource, player.position);
                 }
                 player.stop();
                 player.source = "";
-                vo.parent = localVoHost;
             }
         }
     }
@@ -376,11 +407,8 @@ Item {
         root._destroyed = true;
         unloadTimer.stop();
         root._saveSnapshot();
-        if (root.externalVoHost !== null) {
-            root.externalVoHost = null;
-        }
         if (root.screenName !== "") {
-            WallpaperConfig.unregisterMonitorVideoHost(root.screenName, root);
+            WallpaperConfig.unregisterActiveVideoLayer(root.screenName, root);
         }
     }
 }

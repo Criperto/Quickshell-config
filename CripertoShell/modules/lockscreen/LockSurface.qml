@@ -33,9 +33,9 @@ Item {
     signal testCloseRequested()
     property bool _elementsReady: false
     property bool _unlocking: false
+    property bool _unlockResumeSent: false
     readonly property bool _xrayActive: (typeof HyprlandConfig !== "undefined" && !!HyprlandConfig.sessionLockXray)
     readonly property bool _canAnimateSurface: !root.isEditMode && LockEnv.animationsAllowed && !GamemodeService.gamemodeActive && (root.isTestMode || root._xrayActive)
-    readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready || wallpaper.status === Image.Error)
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
     readonly property bool isWallpaperVideo: WallpaperConfig.isVideoFile(root.monitorWallpaperPath)
     readonly property bool isWallpaperVideoLive: root.isWallpaperVideo
@@ -47,8 +47,32 @@ Item {
     readonly property string effectiveMaskSourcePath: root.isWallpaperVideo
         ? WallpaperConfig.getPosterPath(root.monitorWallpaperPath)
         : root.monitorWallpaperPath
+    readonly property bool _liveVideoFrameReady: !root.isWallpaperVideoLive || (lockVideoLoader.item ? lockVideoLoader.item.videoFrameReady : false)
+    readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready || wallpaper.status === Image.Error)
+        && (!root._xrayActive || !root.isWallpaperVideoLive || root._liveVideoFrameReady)
 
     opacity: (!root._canAnimateSurface || root.isEditMode) ? 1.0 : (root._unlocking ? 0.0 : (root._elementsReady ? 1.0 : 0.0))
+
+    function _markLockVideoReady() {
+        if (root.isEditMode || root._unlocking || !root.isWallpaperVideo || root.screenName === "") return
+        if (root.isWallpaperVideoLive && !root._liveVideoFrameReady) return
+        WallpaperConfig.setLockVideoReady(root.screenName, true)
+    }
+
+    function _sendUnlockResume() {
+        if (root._unlockResumeSent || root.isEditMode || !root.isWallpaperVideo || root.screenName === "") return
+        root._unlockResumeSent = true
+        var pos = (lockVideoLoader.item && lockVideoLoader.item.currentPositionMs !== undefined)
+            ? lockVideoLoader.item.currentPositionMs
+            : WallpaperConfig.getLiveVideoPosition(root.screenName, root.monitorWallpaperPath)
+        WallpaperConfig.prepareUnlockVideo(root.screenName, root.monitorWallpaperPath, pos)
+    }
+
+    on_LiveVideoFrameReadyChanged: {
+        if (root._liveVideoFrameReady && root._elementsReady && !root._unlocking && !surfaceOpacityAnim.running) {
+            root._markLockVideoReady()
+        }
+    }
 
     Behavior on opacity {
         enabled: root._canAnimateSurface
@@ -61,6 +85,7 @@ Item {
                     if (root._unlocking && root.context) {
                         root.context.completeUnlock()
                     } else if (root._elementsReady && !root.isEditMode) {
+                        root._markLockVideoReady()
                         LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Surface fade-in completed")
                         LockBenchmark.complete("Lockscreen surface ready")
                     }
@@ -75,6 +100,9 @@ Item {
             LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Lockscreen scene ready (Wallpaper + Objects)")
             root._elementsReady = true
             elementsSafetyWatchdog.stop()
+            if (!root.isEditMode && !root._canAnimateSurface) {
+                root._markLockVideoReady()
+            }
             if (root.isEditMode || !root._canAnimateSurface) {
                 LockBenchmark.complete("Lockscreen scene ready")
             }
@@ -172,6 +200,7 @@ Item {
     }
 
     Component.onDestruction: {
+        root._sendUnlockResume()
         if (typeof LockExpressionEngine !== "undefined") {
             LockExpressionEngine.unregisterSurface()
             if (LockExpressionEngine.activeSurfaces <= 0 && LockExpressionEngine.lockContext === root.context) {
@@ -1113,8 +1142,7 @@ Item {
             Item {
                 id: wallpaper
                 property int _fallbackStage: 0
-                property var _attachedBgHost: null
-                property bool _handedOverToSelf: false
+                property real _capturedInitPosMs: 0
 
                 readonly property alias posterItem: wallpaperImg
                 readonly property int status: wallpaperImg.status
@@ -1122,39 +1150,12 @@ Item {
                 readonly property real implicitHeight: wallpaperImg.implicitHeight
                 readonly property size sourceSize: wallpaperImg.sourceSize
 
-                function _syncVideoHandover() {
-                    var want = root.isWallpaperVideoLive && root.screenName !== ""
-                    if (!want) {
-                        if (_attachedBgHost) {
-                            _attachedBgHost.detachExternalHost(lockVideoHost)
-                            _attachedBgHost = null
-                        }
-                        if (_handedOverToSelf) _handedOverToSelf = false
-                        return
-                    }
-                    var host = WallpaperConfig.getMonitorVideoHost(root.screenName)
-                    var match = host && host.canHandover && WallpaperConfig.cleanPath(host.source) === WallpaperConfig.cleanPath(root.monitorWallpaperPath)
-                    if (match) {
-                        if (_attachedBgHost && _attachedBgHost !== host) {
-                            _attachedBgHost.detachExternalHost(lockVideoHost)
-                        }
-                        _attachedBgHost = host
-                        _handedOverToSelf = host.attachExternalHost(lockVideoHost)
+                function _captureInitPosition() {
+                    if (root.isWallpaperVideoLive && root.screenName !== "") {
+                        wallpaper._capturedInitPosMs = WallpaperConfig.getLiveVideoPosition(root.screenName, root.monitorWallpaperPath)
                     } else {
-                        if (_attachedBgHost) {
-                            _attachedBgHost.detachExternalHost(lockVideoHost)
-                            _attachedBgHost = null
-                        }
-                        if (_handedOverToSelf) _handedOverToSelf = false
+                        wallpaper._capturedInitPosMs = 0
                     }
-                }
-
-                Component.onDestruction: {
-                    if (_attachedBgHost) {
-                        _attachedBgHost.detachExternalHost(lockVideoHost)
-                        _attachedBgHost = null
-                    }
-                    _handedOverToSelf = false
                 }
 
                 Image {
@@ -1184,35 +1185,24 @@ Item {
                     }
                 }
 
-                // Anfitrión para Strategy A (mismo VideoOutput reparentado desde Background.qml -> 0 ms seek, mismo frame)
-                Item {
-                    id: lockVideoHost
-                    anchors.fill: parent
-                    z: 1
-                    visible: root.isWallpaperVideoLive && wallpaper._handedOverToSelf
-                }
-
-                // Fallback Strategy B si el monitor aún no registró un host de video activo en Background.qml
+                // Strategy B+ caliente: LockSurface reproduce en su propio contexto Vulkan (sin destruir VA-API de Background)
+                // y solo pausa Background cuando el primer frame sincronizado ya está cubriendo la pantalla.
                 Loader {
-                    id: lockFallbackVideoLoader
+                    id: lockVideoLoader
                     anchors.fill: parent
                     z: 1
-                    active: root.isWallpaperVideoLive && !wallpaper._handedOverToSelf
+                    active: root.isWallpaperVideoLive
                     sourceComponent: WallpaperMediaLayer {
                         anchors.fill: parent
                         source: root.monitorWallpaperPath
                         screenName: root.screenName
                         videoAllowed: true
+                        isHandoverSource: false
+                        suppressUnload: true
                         paused: (root.context && root.context.isDimmed) || PowerManagementService._dpmsOff || GamemodeService.gamemodeActive || WallpaperConfig.videoManualPaused
                         unloadWhenPaused: WallpaperConfig.videoUnloadWhenPaused
                         playbackRate: WallpaperConfig.videoPlaybackRate
-                        initialPositionMs: {
-                            var snap = WallpaperConfig.getMonitorVideoSnapshot(root.screenName)
-                            if (snap && snap.path === WallpaperConfig.cleanPath(root.monitorWallpaperPath)) {
-                                return snap.positionMs || 0
-                            }
-                            return 0
-                        }
+                        initialPositionMs: WallpaperConfig.getLiveVideoPosition(root.screenName, root.monitorWallpaperPath)
                         sourceSize: wallpaperImg.sourceSize
                     }
                 }
@@ -1272,31 +1262,23 @@ Item {
                     }
                 }
                 Component.onCompleted: {
+                    _captureInitPosition()
                     _checkReadyForAnim()
-                    _syncVideoHandover()
                 }
                 Connections {
                     target: root
                     function onMonitorWallpaperPathChanged() {
                         wallpaper._fallbackStage = 0
-                        wallpaper._syncVideoHandover()
+                        wallpaper._captureInitPosition()
                     }
                     function onIsWallpaperVideoLiveChanged() {
-                        wallpaper._syncVideoHandover()
+                        wallpaper._captureInitPosition()
                     }
                     function onScreenNameChanged() {
-                        wallpaper._syncVideoHandover()
+                        wallpaper._captureInitPosition()
                     }
                     function onHyprlandReadyChanged() {
                         wallpaper._checkReadyForAnim()
-                    }
-                }
-                Connections {
-                    target: WallpaperConfig
-                    function onMonitorVideoHostChanged(scName) {
-                        if (scName === root.screenName) {
-                            wallpaper._syncVideoHandover()
-                        }
                     }
                 }
                 Timer {
@@ -1719,6 +1701,7 @@ Item {
     Connections {
         target: root.context
         function onUnlockReady() {
+            root._sendUnlockResume()
             if (root.isEditMode || !root._canAnimateSurface || root.opacity <= 0.01) {
                 if (root.context) root.context.completeUnlock()
                 return

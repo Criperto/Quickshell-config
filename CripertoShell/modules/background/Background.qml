@@ -89,14 +89,21 @@ Scope {
                 var sc = inst[i]
                 if (!sc) continue
                 var wp = sc.activeWp
+                var prevItem = sc._slotItemFor(sc._inactiveSlot)
+                var prevWp = prevItem ? prevItem.imageItem : null
                 screens.push({
                     screen: sc.screenName,
                     path: WallpaperConfig.cleanPath(sc.currentPath),
+                    activeSlot: sc._activeSlot,
+                    promotedSlot: sc._promotedPreviewSlot,
                     isVideo: WallpaperConfig.isVideoFile(sc.currentPath),
                     paused: sc.isVideoPaused,
-                    handedOver: sc.isVideoHandedOver,
+                    lockVideoActive: sc._pausedByLock,
                     fullscreen: sc._isMonFullscreen,
                     positionMs: wp && wp.currentPositionMs !== undefined ? Math.round(wp.currentPositionMs) : 0,
+                    previewVideo: sc._previewVideoPath,
+                    previewReady: !!(prevWp && prevWp.videoFrameReady),
+                    previewPositionMs: (sc.isPreviewingOtherVideo && prevWp && prevWp.currentPositionMs !== undefined) ? Math.round(prevWp.currentPositionMs) : 0,
                     reasons: {
                         disabled: !WallpaperConfig.videoEnabled,
                         manual: WallpaperConfig.videoManualPaused,
@@ -105,7 +112,7 @@ Scope {
                         lock: sc._pausedByLock,
                         fs: sc._pausedByFullscreen,
                         battery: sc._pausedByBattery,
-                        selector: (!sc.isVideoHandedOver && WallpaperConfig.selectorActive)
+                        selector: sc._pausedBySelector
                     }
                 })
             }
@@ -179,19 +186,47 @@ Scope {
             readonly property bool isParallaxEnabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && WallpaperConfig.isParallaxEnabledFor(screenName) && !isZoomedOrZooming
             readonly property bool isParallaxActive: isParallaxEnabled
             readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(screenName)
-            readonly property bool isVideoHandedOver: !!(activeWp && activeWp.isHandedOver)
+
+            property string _previewVideoPath: ""
+            property string _promotedPreviewSlot: ""
+            readonly property string _inactiveSlot: (_activeSlot === "A") ? "B" : "A"
+            readonly property bool _previewMatchesActive: isSelectorFocusedScreen
+                && WallpaperConfig.previewPath !== ""
+                && WallpaperConfig.cleanPath(WallpaperConfig.previewPath) === WallpaperConfig.cleanPath(bgScope.currentPath)
+            readonly property bool isPreviewingOtherVideo: (isSelectorFocusedScreen || _promotedPreviewSlot !== "")
+                && !bgScope._transitioning
+                && _previewVideoPath !== ""
+                && _previewVideoPath !== WallpaperConfig.cleanPath(bgScope.currentPath)
+                && WallpaperConfig.isVideoFile(_previewVideoPath)
+            readonly property bool _previewSlotHasVideoFrame: {
+                if (!bgScope.isPreviewingOtherVideo) return false
+                if (bgScope._promotedPreviewSlot === "" && bgScope._previewVideoPath !== WallpaperConfig.cleanPath(WallpaperConfig.previewPath || "")) return false
+                var slotIt = bgScope._slotItemFor(bgScope._inactiveSlot)
+                return !!(slotIt && slotIt.imageItem && WallpaperConfig.cleanPath(slotIt.imageSource) === bgScope._previewVideoPath && slotIt.imageItem.videoFrameReady)
+            }
+            readonly property bool _hidePreviewPoster: (bgScope._previewMatchesActive && bgScope.activeWp && bgScope.activeWp.isVideo && bgScope.activeWp.videoFrameReady)
+                || bgScope._previewSlotHasVideoFrame
+                || (bgScope._promotedPreviewSlot !== "" && bgScope.isPreviewingOtherVideo)
+
             readonly property bool _isMonFullscreen: {
                 var _t = _wsTrigger
                 var mon = bgScope._monitor
                 return !!(mon && mon.activeWorkspace && mon.activeWorkspace.hasFullscreen)
             }
-            readonly property bool _pausedByFullscreen: !bgScope.isVideoHandedOver && WallpaperConfig.videoPauseOnFullscreen && (
+            readonly property bool _pausedByFullscreen: WallpaperConfig.videoPauseOnFullscreen && (
                 WallpaperConfig.videoFullscreenScope === "any"
                     ? PowerManagementService.hasFullscreen
                     : bgScope._isMonFullscreen
             )
             readonly property bool _pausedByBattery: WallpaperConfig.videoPauseOnBattery && BatteryState.hasBattery && BatteryState.state === 2
-            readonly property bool _pausedByLock: OverlayManager.isLocked && !bgScope.isVideoHandedOver
+            readonly property bool _pausedByLock: !!WallpaperConfig._lockVideoReadyScreens[bgScope.screenName]
+            readonly property bool _pausedBySelector: WallpaperConfig.selectorActive && !bgScope.isSelectorFocusedScreen
+            readonly property bool _previewPaused: !WallpaperConfig.videoEnabled
+                || WallpaperConfig.videoManualPaused
+                || GamemodeService.gamemodeActive
+                || PowerManagementService._dpmsOff
+                || bgScope._pausedByLock
+                || bgScope._pausedByBattery
             readonly property bool isVideoPaused: !WallpaperConfig.videoEnabled
                 || WallpaperConfig.videoManualPaused
                 || GamemodeService.gamemodeActive
@@ -199,7 +234,56 @@ Scope {
                 || bgScope._pausedByLock
                 || bgScope._pausedByFullscreen
                 || bgScope._pausedByBattery
-                || (!bgScope.isVideoHandedOver && WallpaperConfig.selectorActive)
+                || bgScope._pausedBySelector
+
+            Timer {
+                id: previewVideoDebounceTimer
+                interval: 160
+                repeat: false
+                onTriggered: {
+                    if (!WallpaperConfig.selectorActive || !bgScope.isSelectorFocusedScreen || bgScope._transitioning) return
+                    var raw = WallpaperConfig.previewPath || ""
+                    var clean = WallpaperConfig.cleanPath(raw)
+                    var curClean = WallpaperConfig.cleanPath(bgScope.currentPath)
+                    if (clean !== "" && clean !== curClean && WallpaperConfig.isVideoFile(clean) && WallpaperConfig.videoEnabled) {
+                        bgScope._previewVideoPath = clean
+                        if (bgScope._slotPath(bgScope._inactiveSlot) !== ("file://" + clean)) {
+                            bgScope._setSlotPath(bgScope._inactiveSlot, "file://" + clean)
+                        }
+                    } else {
+                        bgScope._clearPreviewVideo()
+                    }
+                }
+            }
+
+            function _clearPreviewVideo() {
+                previewVideoDebounceTimer.stop()
+                if (bgScope._promotedPreviewSlot !== "") return
+                if (bgScope._previewVideoPath !== "") {
+                    bgScope._previewVideoPath = ""
+                }
+                if (!bgScope._transitioning && bgScope._stagedSlot === "" && bgScope._slotPath(bgScope._inactiveSlot) !== "") {
+                    bgScope._setSlotPath(bgScope._inactiveSlot, "")
+                }
+            }
+
+            function _syncPreviewVideo() {
+                if (!WallpaperConfig.selectorActive || !bgScope.isSelectorFocusedScreen) {
+                    if (bgScope._promotedPreviewSlot === "") {
+                        bgScope._clearPreviewVideo()
+                    }
+                    return
+                }
+                if (bgScope._promotedPreviewSlot !== "") return
+                var clean = WallpaperConfig.cleanPath(WallpaperConfig.previewPath || "")
+                var curClean = WallpaperConfig.cleanPath(bgScope.currentPath)
+                if (clean === "" || clean === curClean || !WallpaperConfig.isVideoFile(clean) || !WallpaperConfig.videoEnabled) {
+                    bgScope._clearPreviewVideo()
+                    return
+                }
+                if (bgScope._previewVideoPath === clean) return
+                previewVideoDebounceTimer.restart()
+            }
 
             property real animParallaxProgress: isParallaxActive ? 1.0 : 0.0
             Behavior on animParallaxProgress {
@@ -337,6 +421,10 @@ Scope {
 
             readonly property real activeImageW: {
                 if (isSelectorFocusedScreen) {
+                    if (bgScope.isPreviewingOtherVideo) {
+                        var pvW = bgScope._slotItemFor(bgScope._inactiveSlot)
+                        if (pvW && pvW.imageItem && pvW.imageItem.implicitWidth > 0) return pvW.imageItem.implicitWidth;
+                    }
                     if (livePreviewLayer._slotAVisible && previewImgA.implicitWidth > 0) return previewImgA.implicitWidth;
                     if (!livePreviewLayer._slotAVisible && previewImgB.implicitWidth > 0) return previewImgB.implicitWidth;
                 }
@@ -345,6 +433,10 @@ Scope {
             }
             readonly property real activeImageH: {
                 if (isSelectorFocusedScreen) {
+                    if (bgScope.isPreviewingOtherVideo) {
+                        var pvH = bgScope._slotItemFor(bgScope._inactiveSlot)
+                        if (pvH && pvH.imageItem && pvH.imageItem.implicitHeight > 0) return pvH.imageItem.implicitHeight;
+                    }
                     if (livePreviewLayer._slotAVisible && previewImgA.implicitHeight > 0) return previewImgA.implicitHeight;
                     if (!livePreviewLayer._slotAVisible && previewImgB.implicitHeight > 0) return previewImgB.implicitHeight;
                 }
@@ -566,6 +658,48 @@ Scope {
                     if (hotplugPulseAnim.running) hotplugPulseAnim.stop()
                     bgScope._pendingZoom = false
                     bgScope.zoomOutProgress = WallpaperConfig.selectorActive ? 100.0 : 0.0
+                    if (WallpaperConfig.selectorActive) {
+                        bgScope._syncPreviewVideo()
+                    } else {
+                        previewVideoDebounceTimer.stop()
+                        if (bgScope._promotedPreviewSlot !== "") {
+                            var promPath = bgScope._slotPath(bgScope._promotedPreviewSlot)
+                            if (promPath === bgScope.currentPath) {
+                                bgScope._commitTransition(bgScope._promotedPreviewSlot)
+                            } else {
+                                bgScope._promotedPreviewSlot = ""
+                                bgScope._clearPreviewVideo()
+                            }
+                        } else {
+                            bgScope._clearPreviewVideo()
+                        }
+                    }
+                }
+
+                function onPreviewPathChanged() {
+                    bgScope._syncPreviewVideo()
+                }
+
+                function onSelectorApplyRequested(monName, targetPath) {
+                    if (monName !== "" && monName !== bgScope.screenName) return
+                    previewVideoDebounceTimer.stop()
+                    var clean = WallpaperConfig.cleanPath(targetPath)
+                    var curClean = WallpaperConfig.cleanPath(bgScope.currentPath)
+                    if (clean !== "" && clean !== curClean && WallpaperConfig.isVideoFile(clean) && WallpaperConfig.videoEnabled) {
+                        bgScope._previewVideoPath = clean
+                        bgScope._promotedPreviewSlot = bgScope._inactiveSlot
+                        if (bgScope._slotPath(bgScope._inactiveSlot) !== ("file://" + clean)) {
+                            bgScope._setSlotPath(bgScope._inactiveSlot, "file://" + clean)
+                        }
+                    }
+                }
+
+                function onUnlockVideoResumeRequested(scName, path, posMs) {
+                    if (scName !== bgScope.screenName) return
+                    var wp = bgScope.activeWp
+                    if (wp && WallpaperConfig.isVideoFile(bgScope.currentPath) && WallpaperConfig.cleanPath(bgScope.currentPath) === WallpaperConfig.cleanPath(path)) {
+                        wp.seekAndResume(posMs)
+                    }
                 }
 
                 function onMonitorWallpapersChanged() {
@@ -711,6 +845,8 @@ Scope {
                 bgScope._transitioning = false
                 bgScope._activeSlot = slotName
                 bgScope._stagedSlot = ""
+                bgScope._promotedPreviewSlot = ""
+                bgScope._previewVideoPath = ""
                 bgScope._setSlotPath(oldSlot, "")
 
                 if (bgScope._isPrimary && bgScope.activeWp && bgScope.activeWp.status === Image.Ready) {
@@ -807,6 +943,13 @@ Scope {
 
                 var activePath = _slotPath(_activeSlot)
                 var otherSlot = (_activeSlot === "A") ? "B" : "A"
+
+                if (bgScope._promotedPreviewSlot !== "" && bgScope._slotPath(bgScope._promotedPreviewSlot) === currentPath) {
+                    bgVariants._log("Promoting live preview slot " + bgScope._promotedPreviewSlot + " without restarting playback")
+                    bgScope._commitTransition(bgScope._promotedPreviewSlot)
+                    WallpaperConfig.finishSelectorSession()
+                    return
+                }
 
                 if (currentPath === activePath) {
                     if (_stagedSlot !== "") {
@@ -1030,6 +1173,8 @@ Scope {
                                 readonly property string imageSource: slotName === "A" ? bgScope._slotAPath : bgScope._slotBPath
                                 readonly property alias imageItem: slotImg
                                 readonly property bool isActiveSlot: bgScope._activeSlot === slotName
+                                readonly property bool isPreviewSlot: bgScope.isPreviewingOtherVideo && (slotName === bgScope._inactiveSlot)
+                                readonly property bool isPromotedSlot: (bgScope._promotedPreviewSlot !== "") && (slotName === bgScope._promotedPreviewSlot)
                                 readonly property bool isIncoming: bgScope._transitioning && (bgScope._stagedSlot === slotName)
                                 readonly property bool isOutgoing: bgScope._transitioning && isActiveSlot
                                 readonly property bool isSettledActive: !bgScope._transitioning && isActiveSlot
@@ -1049,12 +1194,19 @@ Scope {
                                 readonly property bool isFadeSwap: bgScope._transitioning && (tType === "fade") && isIncomingTransparent && !isOutgoingTransparent
 
                                 anchors.fill: parent
-                                visible: isSettledActive || isOutgoing || isIncoming
+                                visible: isSettledActive || isOutgoing || isIncoming || isPreviewSlot || isPromotedSlot
                                 z: {
-                                    if (!bgScope._transitioning) return isActiveSlot ? 1 : 0
+                                    if (!bgScope._transitioning) {
+                                        if (isPreviewSlot || isPromotedSlot) return 3
+                                        return isActiveSlot ? 1 : 0
+                                    }
                                     if (isFadeSwap || isReverseExpand) return isOutgoing ? 2 : 1
                                     return isIncoming ? 2 : 1
                                 }
+                                scale: ((isPreviewSlot || isPromotedSlot || (isActiveSlot && bgScope._previewMatchesActive)) && bgScope.isOriginalAspectActive)
+                                    ? Math.max(bgScope.clipperWidth / Math.max(1, bgScope._sw * bgScope.hotplugScale), bgScope.clipperHeight / Math.max(1, bgScope._sh * bgScope.hotplugScale))
+                                    : 1.0
+                                transformOrigin: Item.Center
 
                                 x: {
                                     if (!isOutgoing) return 0
@@ -1157,9 +1309,12 @@ Scope {
                                         source: slotItem.imageSource
                                         screenName: bgScope.screenName
                                         isHandoverSource: slotItem.isActiveSlot
-                                        videoAllowed: slotItem.isActiveSlot || slotItem.isIncoming
-                                        paused: bgScope.isVideoPaused || slotItem.isOutgoing
+                                        videoAllowed: slotItem.isActiveSlot || slotItem.isIncoming || slotItem.isPreviewSlot || slotItem.isPromotedSlot
+                                        paused: (slotItem.isPreviewSlot || slotItem.isPromotedSlot)
+                                            ? bgScope._previewPaused
+                                            : (bgScope.isVideoPaused || slotItem.isOutgoing || bgScope.isPreviewingOtherVideo)
                                         unloadWhenPaused: WallpaperConfig.videoUnloadWhenPaused
+                                        suppressUnload: !!OverlayManager.isLocked || slotItem.isPreviewSlot || slotItem.isPromotedSlot || (slotItem.isActiveSlot && bgScope._previewMatchesActive)
                                         playbackRate: WallpaperConfig.videoPlaybackRate
                                         asynchronous: true
 
@@ -1250,7 +1405,7 @@ Scope {
                     Item {
                         id: livePreviewLayer
                         anchors.fill: parent
-                        readonly property bool _shouldShow: bgScope.isSelectorFocusedScreen && WallpaperConfig.previewPath !== ""
+                        readonly property bool _shouldShow: bgScope.isSelectorFocusedScreen && WallpaperConfig.previewPath !== "" && !bgScope._hidePreviewPoster
                         opacity: _shouldShow ? 1.0 : 0.0
                         visible: opacity > 0.01
                         z: 20
