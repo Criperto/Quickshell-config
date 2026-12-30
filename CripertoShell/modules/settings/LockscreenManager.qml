@@ -196,15 +196,14 @@ Item {
                 var sName = sc.name
                 var wp = WallpaperMaskService.cleanPath(WallpaperConfig.getWallpaperForMonitor(sName) || _fb || "")
                 var isVid = WallpaperConfig.isVideoFile(wp)
-                var isVidLive = isVid && LockscreenConfig.lockscreenVideoMode === "live"
-                var maskSrc = isVid ? WallpaperConfig.getPosterPath(wp) : wp
+                var maskSrc = isVid ? "" : wp
                 var perScr = (_pm && _pm.byScreen && _pm.byScreen[sName]) ? _pm.byScreen[sName] : null
                 var baseObj = perScr || (_pm ? _pm.defaultMask : null)
                 var inv = baseObj ? !!baseObj.invertMask : false
                 var chokeVal = (baseObj && baseObj.maskChoke !== undefined && baseObj.maskChoke !== null) ? baseObj.maskChoke : WallpaperMaskService.defaultChoke
                 var fallbackModel = (baseObj && baseObj.maskModelName) ? baseObj.maskModelName : WallpaperMaskService.defaultModel
                 var effModel = maskSrc !== "" ? WallpaperMaskService.getEffectiveModelForWallpaper(maskSrc, fallbackModel) : fallbackModel
-                var maskPath = (maskSrc !== "" && !isVidLive) ? WallpaperMaskService.getMaskPath(maskSrc, effModel, inv, chokeVal) : ""
+                var maskPath = maskSrc !== "" ? WallpaperMaskService.getMaskPath(maskSrc, effModel, inv, chokeVal) : ""
                 out.push({
                     screenName: sName,
                     width: sc.width || 1920,
@@ -212,7 +211,6 @@ Item {
                     wallpaperPath: wp,
                     maskSourcePath: maskSrc,
                     isVideo: isVid,
-                    isVideoLive: isVidLive,
                     wallpaperName: WallpaperMaskService._basename(wp),
                     effectiveModel: effModel,
                     invertMask: inv,
@@ -224,14 +222,13 @@ Item {
         if (out.length === 0) {
             var wpFb = _fb || ""
             var isVidFb = WallpaperConfig.isVideoFile(wpFb)
-            var isVidLiveFb = isVidFb && LockscreenConfig.lockscreenVideoMode === "live"
-            var maskSrcFb = isVidFb ? WallpaperConfig.getPosterPath(wpFb) : wpFb
+            var maskSrcFb = isVidFb ? "" : wpFb
             var bObj = _pm ? _pm.defaultMask : null
             var invFb = bObj ? !!bObj.invertMask : false
             var chFb = (bObj && bObj.maskChoke !== undefined && bObj.maskChoke !== null) ? bObj.maskChoke : WallpaperMaskService.defaultChoke
             var fmFb = (bObj && bObj.maskModelName) ? bObj.maskModelName : WallpaperMaskService.defaultModel
             var effFb = maskSrcFb !== "" ? WallpaperMaskService.getEffectiveModelForWallpaper(maskSrcFb, fmFb) : fmFb
-            var mpFb = (maskSrcFb !== "" && !isVidLiveFb) ? WallpaperMaskService.getMaskPath(maskSrcFb, effFb, invFb, chFb) : ""
+            var mpFb = maskSrcFb !== "" ? WallpaperMaskService.getMaskPath(maskSrcFb, effFb, invFb, chFb) : ""
             out.push({
                 screenName: "",
                 width: 1920,
@@ -239,7 +236,6 @@ Item {
                 wallpaperPath: wpFb,
                 maskSourcePath: maskSrcFb,
                 isVideo: isVidFb,
-                isVideoLive: isVidLiveFb,
                 wallpaperName: WallpaperMaskService._basename(wpFb),
                 effectiveModel: effFb,
                 invertMask: invFb,
@@ -270,6 +266,42 @@ Item {
         return out.length > 0 ? out : entries
     }
 
+    readonly property bool allTargetedVideos: {
+        var list = root.targetedEntries
+        if (list.length === 0) return false
+        for (var i = 0; i < list.length; i++) {
+            if (!list[i].isVideo) return false
+        }
+        return true
+    }
+
+    readonly property bool someTargetedVideos: {
+        var list = root.targetedEntries
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].isVideo) return true
+        }
+        return false
+    }
+
+    readonly property bool anyTargetedImage: {
+        var list = root.targetedEntries
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].wallpaperPath !== "" && !list[i].isVideo) return true
+        }
+        return false
+    }
+
+    readonly property string omittedVideoScreens: {
+        var list = root.targetedEntries
+        var names = []
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].isVideo) {
+                names.push(list[i].screenName !== "" ? list[i].screenName : I18n.t("lockscreen.editor.wmask.this_monitor", "este monitor"))
+            }
+        }
+        return names.join(", ")
+    }
+
     readonly property bool hasAnyWallpaper: {
         var entries = root.monitorEntries
         for (var i = 0; i < entries.length; i++) {
@@ -279,36 +311,41 @@ Item {
     }
 
     readonly property bool allReadyMasks: {
-        var entries = root.monitorEntries
-        if (entries.length === 0) return false
+        var entries = root.targetedEntries
+        var hasImage = false
         for (var i = 0; i < entries.length; i++) {
-            if (entries[i].wallpaperPath === "" || entries[i].maskPath === "") return false
+            if (entries[i].isVideo) continue
+            if (entries[i].wallpaperPath === "") return false
+            hasImage = true
+            if (entries[i].maskPath === "") return false
         }
-        return true
+        return hasImage
     }
 
     readonly property bool anyReadyMask: {
         var entries = root.monitorEntries
         for (var i = 0; i < entries.length; i++) {
-            if (entries[i].maskPath !== "") return true
+            if (!entries[i].isVideo && entries[i].maskPath !== "") return true
         }
         return false
     }
 
     function isModelSelectedForTarget(modelId) {
         var list = root.targetedEntries
-        if (list.length === 0) return false
+        var hasImage = false
         for (var i = 0; i < list.length; i++) {
+            if (list[i].isVideo) continue
+            hasImage = true
             if (list[i].effectiveModel !== modelId) return false
         }
-        return true
+        return hasImage
     }
 
     function screensUsingModel(modelId) {
         var entries = root.monitorEntries
         var names = []
         for (var i = 0; i < entries.length; i++) {
-            if (entries[i].effectiveModel === modelId && entries[i].screenName !== "") {
+            if (!entries[i].isVideo && entries[i].effectiveModel === modelId && entries[i].screenName !== "") {
                 names.push(entries[i].screenName)
             }
         }
@@ -321,7 +358,7 @@ Item {
         var hasWp = false
         for (var i = 0; i < list.length; i++) {
             var e = list[i]
-            if (!e.wallpaperPath) continue
+            if (!e.wallpaperPath || e.isVideo) continue
             hasWp = true
             if (WallpaperMaskService.getMaskPath(e.wallpaperPath, modelId, e.invertMask, e.maskChoke) === "") {
                 return false
@@ -336,8 +373,8 @@ Item {
         var seen = ({})
         for (var i = 0; i < list.length; i++) {
             var e = list[i]
-            var src = e.maskSourcePath || e.wallpaperPath
-            if (!src || e.isVideoLive) continue
+            var src = e.wallpaperPath
+            if (!src || e.isVideo || WallpaperConfig.isVideoFile(src)) continue
             WallpaperMaskService.setWallpaperModel(src, modelId)
             if (!LockscreenConfig.blurWallpaper && !seen[src]) {
                 seen[src] = true
@@ -352,17 +389,17 @@ Item {
         var seen = ({})
         for (var i = 0; i < list.length; i++) {
             var e = list[i]
-            var src = e.maskSourcePath || e.wallpaperPath
-            if (!src || e.isVideoLive || seen[src]) continue
+            var src = e.wallpaperPath
+            if (!src || e.isVideo || WallpaperConfig.isVideoFile(src) || seen[src]) continue
             seen[src] = true
             WallpaperMaskService.requestGeneration(src, e.effectiveModel, e.invertMask, true, e.maskChoke, e.screenName)
         }
     }
 
     function generateEntryMask(entry) {
-        if (!entry || LockscreenConfig.blurWallpaper || entry.isVideoLive) return
-        var src = entry.maskSourcePath || entry.wallpaperPath
-        if (!src) return
+        if (!entry || LockscreenConfig.blurWallpaper || entry.isVideo) return
+        var src = entry.wallpaperPath
+        if (!src || WallpaperConfig.isVideoFile(src)) return
         WallpaperMaskService.ensureMask(src, entry.effectiveModel, entry.invertMask, entry.maskChoke, entry.screenName)
     }
 
@@ -796,8 +833,8 @@ Item {
                 SettingsSegmentedPicker {
                     currentValue: LockscreenConfig.lockscreenVideoGlass
                     options: [
-                        { value: "poster", label: I18n.t("config.lockscreen.video_glass_poster", "Poster estático") },
-                        { value: "live", label: I18n.t("config.lockscreen.video_glass_live", "En vivo (más GPU)") }
+                        { value: "live", label: I18n.t("config.lockscreen.video_glass_live", "En vivo (más GPU)") },
+                        { value: "poster", label: I18n.t("config.lockscreen.video_glass_poster", "Poster estático") }
                     ]
                     onSelected: val => LockscreenConfig.lockscreenVideoGlass = val
                 }
@@ -862,9 +899,93 @@ Item {
                 }
             }
 
+            // Banner de advertencia cuando todos los monitores objetivo usan video
+            Rectangle {
+                visible: !LockscreenConfig.blurWallpaper && root.allTargetedVideos
+                Layout.fillWidth: true
+                implicitHeight: videoAllWarnRow.implicitHeight + 18
+                radius: 10
+                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.14)
+                border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.38)
+                border.width: 1
+
+                RowLayout {
+                    id: videoAllWarnRow
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 10
+                    }
+                    spacing: 10
+
+                    Image {
+                        width: 16; height: 16
+                        source: Theme.iconsPath + "videocam.svg"
+                        sourceSize: Qt.size(16, 16)
+                        Layout.alignment: Qt.AlignVCenter
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.warning
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("config.lockscreen.mask_disabled_by_video_all", "El recorte de máscara está desactivado porque el fondo seleccionado es un video.")
+                        color: Theme.text
+                        font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
+            // Nota informativa en modo mixto (algunos monitores con video y otros con imagen)
+            Rectangle {
+                visible: !LockscreenConfig.blurWallpaper && root.someTargetedVideos && root.anyTargetedImage
+                Layout.fillWidth: true
+                implicitHeight: videoMixedNoteRow.implicitHeight + 16
+                radius: 8
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.08)
+                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                border.width: 1
+
+                RowLayout {
+                    id: videoMixedNoteRow
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 8
+                    }
+                    spacing: 8
+
+                    Image {
+                        width: 14; height: 14
+                        source: Theme.iconsPath + "videocam.svg"
+                        sourceSize: Qt.size(14, 14)
+                        Layout.alignment: Qt.AlignVCenter
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.accent
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("config.lockscreen.mask_disabled_by_video_mixed", "Omitiendo pantallas con video (%1); el recorte solo se aplica a fondos de imagen.").replace("%1", root.omittedVideoScreens)
+                        color: Theme.muted
+                        font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamily }
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
             // Nota informativa si el preset activo no incluye capa de recorte
             Rectangle {
-                visible: !LockscreenConfig.blurWallpaper && !root.presetMaskMeta.hasMask
+                visible: !LockscreenConfig.blurWallpaper && !root.allTargetedVideos && !root.presetMaskMeta.hasMask
                 Layout.fillWidth: true
                 implicitHeight: presetNoteRow.implicitHeight + 16
                 radius: 8
@@ -910,14 +1031,14 @@ Item {
                 implicitHeight: cutoutCardCol.implicitHeight + 28
                 radius: 10
                 color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.14)
-                border.color: LockscreenConfig.blurWallpaper
+                border.color: (LockscreenConfig.blurWallpaper || root.allTargetedVideos)
                     ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.35)
                     : (WallpaperMaskService.isGenerating
                         ? Theme.warning
                         : (root.anyReadyMask
                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)))
-                border.width: (WallpaperMaskService.isGenerating || LockscreenConfig.blurWallpaper) ? 1.5 : 1
+                border.width: (WallpaperMaskService.isGenerating || LockscreenConfig.blurWallpaper || root.allTargetedVideos) ? 1.5 : 1
 
                 Behavior on border.color {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -942,7 +1063,7 @@ Item {
                         Rectangle {
                             width: 10; height: 10; radius: 5
                             Layout.alignment: Qt.AlignVCenter
-                            color: LockscreenConfig.blurWallpaper
+                            color: (LockscreenConfig.blurWallpaper || root.allTargetedVideos)
                                 ? Theme.warning
                                 : (WallpaperMaskService.isGenerating
                                     ? Theme.warning
@@ -970,16 +1091,18 @@ Item {
                                 Text {
                                     text: LockscreenConfig.blurWallpaper
                                         ? I18n.t("lockscreen.editor.wmask.blur_active", "Difuminar wallpapers activo")
-                                        : (WallpaperMaskService.isGenerating
-                                            ? (WallpaperMaskService.generationTitle !== ""
-                                                ? WallpaperMaskService.generationTitle
-                                                : I18n.t("wallpaper.mask.generating_title", "Generando máscara de recorte"))
-                                            : (root.allReadyMasks
-                                                ? I18n.t("lockscreen.editor.wmask.cached", "✓ Máscara lista en caché")
-                                                : (WallpaperMaskService.lastError !== ""
-                                                    ? I18n.t("lockscreen.editor.wmask.error", "❌ Error en generación")
-                                                    : I18n.t("lockscreen.editor.wmask.pending", "Máscara pendiente"))))
-                                    color: LockscreenConfig.blurWallpaper
+                                        : (root.allTargetedVideos
+                                            ? I18n.t("config.lockscreen.mask_disabled_video_tile", "Desactivada por video")
+                                            : (WallpaperMaskService.isGenerating
+                                                ? (WallpaperMaskService.generationTitle !== ""
+                                                    ? WallpaperMaskService.generationTitle
+                                                    : I18n.t("wallpaper.mask.generating_title", "Generando máscara de recorte"))
+                                                : (root.allReadyMasks
+                                                    ? I18n.t("lockscreen.editor.wmask.cached", "✓ Máscara lista en caché")
+                                                    : (WallpaperMaskService.lastError !== ""
+                                                        ? I18n.t("lockscreen.editor.wmask.error", "❌ Error en generación")
+                                                        : I18n.t("lockscreen.editor.wmask.pending", "Máscara pendiente")))))
+                                    color: (LockscreenConfig.blurWallpaper || root.allTargetedVideos)
                                         ? Theme.warning
                                         : (WallpaperMaskService.isGenerating
                                             ? Theme.warning
@@ -1018,6 +1141,9 @@ Item {
                                     if (LockscreenConfig.blurWallpaper) {
                                         return I18n.t("lockscreen.editor.wmask.blur_inactive", "El recorte no tiene efecto con fondo difuminado")
                                     }
+                                    if (root.allTargetedVideos) {
+                                        return I18n.t("config.lockscreen.mask_disabled_by_video_all", "El recorte de máscara está desactivado porque el fondo seleccionado es un video.")
+                                    }
                                     if (WallpaperMaskService.isGenerating) {
                                         var bodyTxt = WallpaperMaskService.generationBody !== ""
                                             ? WallpaperMaskService.generationBody
@@ -1053,7 +1179,7 @@ Item {
                                 : I18n.t("config.lockscreen.generate_btn", "Generar")
                             iconSource: Theme.iconsPath + "refresh.svg"
                             btnColor: Theme.accent
-                            active: !LockscreenConfig.blurWallpaper && root.hasAnyWallpaper
+                            active: !LockscreenConfig.blurWallpaper && !root.allTargetedVideos && root.anyTargetedImage
                             onClicked: root.regenerateTargetMasks()
                         }
                     }
@@ -1111,9 +1237,10 @@ Item {
                                 id: previewTile
                                 required property var modelData
                                 readonly property bool hasMask: modelData.maskPath !== ""
-                                readonly property bool isVideoLiveTile: !!modelData.isVideoLive
-                                readonly property bool isThisGenerating: WallpaperMaskService.isGenerating && WallpaperMaskService.generationImage !== "" && WallpaperMaskService.cleanPath(WallpaperMaskService.generationImage) === (modelData.maskSourcePath || modelData.wallpaperPath)
+                                readonly property bool isVideoTile: !!modelData.isVideo
+                                readonly property bool isThisGenerating: !isVideoTile && WallpaperMaskService.isGenerating && WallpaperMaskService.generationImage !== "" && WallpaperMaskService.cleanPath(WallpaperMaskService.generationImage) === modelData.wallpaperPath
 
+                                opacity: previewTile.isVideoTile ? 0.60 : 1.0
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: root.monitorEntries.length > 1 ? 172 : 204
 
@@ -1161,32 +1288,30 @@ Item {
                                         Image {
                                             Layout.alignment: Qt.AlignHCenter
                                             width: 24; height: 24
-                                            source: Theme.iconsPath + "wallpaper.svg"
+                                            source: Theme.iconsPath + (previewTile.isVideoTile ? "videocam.svg" : "wallpaper.svg")
                                             sourceSize: Qt.size(24, 24)
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
-                                                colorizationColor: previewTile.isThisGenerating ? Theme.warning : Theme.muted
+                                                colorizationColor: (previewTile.isVideoTile || previewTile.isThisGenerating) ? Theme.warning : Theme.muted
                                             }
                                         }
 
                                         Text {
                                             Layout.alignment: Qt.AlignHCenter
-                                            text: previewTile.isVideoLiveTile
-                                                ? I18n.t("lockscreen.editor.mask_disabled_by_video", "Desactivada en video en vivo")
+                                            text: previewTile.isVideoTile
+                                                ? I18n.t("config.lockscreen.mask_disabled_video_tile", "Desactivada por video")
                                                 : previewTile.isThisGenerating
                                                     ? (WallpaperMaskService.generationPercent >= 0
                                                         ? (I18n.t("lockscreen.editor.wmask.generating", "Generando máscara con IA...") + " " + WallpaperMaskService.generationPercent + "%")
                                                         : I18n.t("lockscreen.editor.wmask.generating", "Generando máscara con IA..."))
                                                     : I18n.t("lockscreen.editor.wmask.pending", "Máscara pendiente")
-                                            color: previewTile.isVideoLiveTile
-                                                ? Theme.warning
-                                                : (previewTile.isThisGenerating ? Theme.warning : Theme.muted)
+                                            color: (previewTile.isVideoTile || previewTile.isThisGenerating) ? Theme.warning : Theme.muted
                                             font { pixelSize: Theme.fontSizeSmall; bold: true; family: Theme.fontFamily }
                                         }
 
                                         SettingsActionButton {
-                                            visible: !previewTile.isVideoLiveTile && !previewTile.isThisGenerating && !LockscreenConfig.blurWallpaper && previewTile.modelData.wallpaperPath !== "" && !WallpaperMaskService.isGenerating
+                                            visible: !previewTile.isVideoTile && !previewTile.isThisGenerating && !LockscreenConfig.blurWallpaper && previewTile.modelData.wallpaperPath !== "" && !WallpaperMaskService.isGenerating
                                             Layout.alignment: Qt.AlignHCenter
                                             implicitHeight: 26
                                             fontSize: Theme.fontSizeSmall
@@ -1240,6 +1365,9 @@ Item {
                                                     var monLbl = previewTile.modelData.screenName !== ""
                                                         ? previewTile.modelData.screenName
                                                         : I18n.t("lockscreen.editor.wmask.preview", "Vista previa")
+                                                    if (previewTile.isVideoTile) {
+                                                        return monLbl + " • " + I18n.t("config.lockscreen.mask_disabled_video_tile", "Desactivada por video")
+                                                    }
                                                     var modeLbl = previewTile.modelData.invertMask
                                                         ? I18n.t("lockscreen.widgets.mask_badge_inverted", "Fondo Invertido")
                                                         : I18n.t("lockscreen.widgets.mask_badge_subject", "Sujeto")
@@ -1325,6 +1453,8 @@ Item {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                         spacing: 6
+                        enabled: !LockscreenConfig.blurWallpaper && !root.allTargetedVideos
+                        opacity: enabled ? 1.0 : 0.48
 
                         Repeater {
                             model: root.aiModelCatalog
@@ -1582,8 +1712,10 @@ Item {
 
                                             Text {
                                                 Layout.fillWidth: true
-                                                text: monTargetCard.modelData.effectiveModel
-                                                color: Theme.muted
+                                                text: monTargetCard.modelData.isVideo
+                                                    ? I18n.t("config.lockscreen.mask_disabled_video_tile", "Desactivada por video")
+                                                    : monTargetCard.modelData.effectiveModel
+                                                color: monTargetCard.modelData.isVideo ? Theme.warning : Theme.muted
                                                 elide: Text.ElideRight
                                                 font { pixelSize: 10; family: Theme.fontFamily }
                                             }

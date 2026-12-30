@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ キャッシュ済み",
     "target_monitor_label": "モデルを適用",
     "video_mode": "ロック画面の動画モード",
-    "video_mode_desc": "デスクトップと同じフレームから再生を続けます（rembgマスク無効）または静止ポスターを表示します。",
+    "video_mode_desc": "デスクトップと同じフレームから動画を再生するか、キャッシュ済みポスター画像で固定します（動画では rembg マスクは常に無効です）。",
     "video_mode_live": "ライブ動画",
     "video_mode_poster": "静止ポスター",
     "video_glass": "動画上のリキッドグラス",
     "video_glass_desc": "キャッシュ済みポスター（低GPU負荷）またはライブ動画を屈折させます。",
     "video_glass_poster": "静止ポスター",
-    "video_glass_live": "ライブ（高GPU負荷）"
+    "video_glass_live": "ライブ（高GPU負荷）",
+    "mask_disabled_by_video_all": "選択された背景が動画のため、マスク切り抜きは無効です。",
+    "mask_disabled_by_video_mixed": "動画モニター (%1) をスキップしています。切り抜きは画像壁紙のみに適用されます。",
+    "mask_disabled_video_tile": "動画のため無効"
   },
   "shortcuts_ui": {
     "search_placeholder": "ショートカットを検索...",

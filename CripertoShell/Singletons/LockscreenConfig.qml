@@ -38,14 +38,14 @@ Singleton {
             "default": "live",
             "labels": ["Video en vivo", "Poster estático"],
             "label": "Lockscreen Video Mode",
-            "comment": "Reproducir videos en vivo en el lockscreen (desactiva máscara rembg) o mostrar el frame de portada congelado"
+            "comment": "Reproducir videos en vivo en el lockscreen o mostrar el frame de portada congelado (máscara rembg siempre desactivada en videos)"
         },
         {
             "key": "lockscreenVideoGlass",
             "type": "enum",
-            "values": ["poster", "live"],
-            "default": "poster",
-            "labels": ["Poster estático", "En vivo (más GPU)"],
+            "values": ["live", "poster"],
+            "default": "live",
+            "labels": ["En vivo (más GPU)", "Poster estático"],
             "label": "Liquid Glass on Video",
             "comment": "Textura que refracta Liquid Glass cuando el lockscreen reproduce video en vivo"
         },
@@ -141,7 +141,7 @@ Singleton {
     property bool requirePowerAuth: true
     property bool blurWallpaper: false
     property string lockscreenVideoMode: "live"
-    property string lockscreenVideoGlass: "poster"
+    property string lockscreenVideoGlass: "live"
     property bool enableFingerprint: true
     property bool allowNotifDismissOnLock: false
     property string notifPrivacyMode: "hide_body"

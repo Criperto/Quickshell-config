@@ -54,9 +54,8 @@ ColumnLayout {
     readonly property string generationModel: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.generationModel : ""
     readonly property string lastError: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.lastError : ""
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
-    readonly property bool isWallpaperVideoLive: WallpaperConfig.isVideoFile(root.currentWallpaperPath) && typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoMode === "live"
-    readonly property bool isMaskSuppressed: root.isWallpaperBlurred || root.isWallpaperVideoLive
-    readonly property string effectiveMaskSrc: WallpaperConfig.isVideoFile(root.currentWallpaperPath) ? WallpaperConfig.getPosterPath(root.currentWallpaperPath) : root.currentWallpaperPath
+    readonly property bool isWallpaperVideo: WallpaperConfig.isVideoFile(root.currentWallpaperPath)
+    readonly property bool isMaskSuppressed: root.isWallpaperBlurred || root.isWallpaperVideo
     readonly property bool _windowVisible: root.Window.window ? root.Window.window.visible : true
     property bool _progressWatchActive: false
 
@@ -74,9 +73,10 @@ ColumnLayout {
 
     // Ruta reactiva pura de la máscara para este monitor específico
     readonly property string maskPath: {
+        if (root.isMaskSuppressed) return ""
         // 1. Primero la máscara del modelo seleccionado para este wallpaper
-        if (typeof WallpaperMaskService !== "undefined" && effectiveMaskSrc !== "") {
-            var specM = WallpaperMaskService.getMaskPath(effectiveMaskSrc, curModel, curInvert, curChoke)
+        if (typeof WallpaperMaskService !== "undefined" && root.currentWallpaperPath !== "") {
+            var specM = WallpaperMaskService.getMaskPath(root.currentWallpaperPath, curModel, curInvert, curChoke)
             if (specM && specM !== "") return specM
         }
         // 2. Fallback a la máscara del monitor
@@ -104,13 +104,11 @@ ColumnLayout {
                     if (!scr || !scr.name) continue
                     var wp = root.stateRef ? root.stateRef.getWallpaperForScreen(scr.name) : ""
                     if (wp && wp !== "") {
-                        var isVid = WallpaperConfig.isVideoFile(wp)
-                        if (isVid && typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoMode === "live") continue
-                        var src = isVid ? WallpaperConfig.getPosterPath(wp) : wp
-                        if (src && !ensured[src]) {
-                            ensured[src] = true
-                            var m = WallpaperMaskService.getEffectiveModelForWallpaper(src, curModel)
-                            WallpaperMaskService.ensureMask(src, m, curInvert, curChoke, scr.name)
+                        if (WallpaperConfig.isVideoFile(wp)) continue
+                        if (!ensured[wp]) {
+                            ensured[wp] = true
+                            var m = WallpaperMaskService.getEffectiveModelForWallpaper(wp, curModel)
+                            WallpaperMaskService.ensureMask(wp, m, curInvert, curChoke, scr.name)
                         }
                     }
                 }
@@ -118,9 +116,9 @@ ColumnLayout {
             // Fallback
             var anyEnsured = false
             for (var k in ensured) { anyEnsured = true; break }
-            if (!anyEnsured && effectiveMaskSrc !== "" && !root.isWallpaperVideoLive) {
-                var fm = WallpaperMaskService.getEffectiveModelForWallpaper(effectiveMaskSrc, curModel)
-                WallpaperMaskService.ensureMask(effectiveMaskSrc, fm, curInvert, curChoke)
+            if (!anyEnsured && root.currentWallpaperPath !== "" && !root.isWallpaperVideo) {
+                var fm = WallpaperMaskService.getEffectiveModelForWallpaper(root.currentWallpaperPath, curModel)
+                WallpaperMaskService.ensureMask(root.currentWallpaperPath, fm, curInvert, curChoke)
             }
         })
     }
@@ -202,7 +200,7 @@ ColumnLayout {
             Text {
                 text: root.isWallpaperBlurred
                     ? I18n.t("lockscreen.editor.mask_disabled_by_blur", "Wallpaper mask cutout is disabled because 'Blur wallpapers' is enabled in settings.")
-                    : I18n.t("lockscreen.editor.mask_disabled_by_video", "Wallpaper mask cutout is disabled for live video wallpapers. Switch lockscreen video mode to 'Static poster' to use depth cutout.")
+                    : I18n.t("lockscreen.editor.mask_disabled_by_video", "Wallpaper mask cutout is disabled because this monitor uses a video wallpaper.")
                 color: Theme.text
                 font { family: Theme.fontFamily; pixelSize: 11; bold: false }
                 wrapMode: Text.WordWrap
@@ -217,12 +215,12 @@ ColumnLayout {
         implicitHeight: cardLayout.implicitHeight + 20
         radius: 10
         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.03, 0.60)
-        border.color: root.isWallpaperBlurred
+        border.color: root.isMaskSuppressed
             ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.40)
             : (root.isGenerating
                 ? Theme.warning
                 : (root.maskPath !== "" ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)))
-        border.width: (root.isGenerating || root.isWallpaperBlurred) ? 1.5 : 1
+        border.width: (root.isGenerating || root.isMaskSuppressed) ? 1.5 : 1
         clip: true
 
         Behavior on implicitHeight {
@@ -249,7 +247,7 @@ ColumnLayout {
                     width: 12
                     height: 12
                     radius: 6
-                    color: root.isWallpaperBlurred ? Theme.warning : (root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : Theme.muted))
+                    color: root.isMaskSuppressed ? Theme.warning : (root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : Theme.muted))
 
                     SequentialAnimation on opacity {
                         running: root.isGenerating && root.visible && (root.Window.window ? root.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -273,12 +271,14 @@ ColumnLayout {
                             elide: Text.ElideRight
                             text: root.isWallpaperBlurred
                                 ? I18n.t("lockscreen.editor.wmask.blur_active", "Wallpaper blur active")
-                                : (root.isGenerating
-                                    ? (root.generationTitle !== "" ? root.generationTitle : I18n.t("lockscreen.editor.wmask.generating", "Generating AI mask..."))
-                                    : (root.maskPath !== ""
-                                        ? I18n.t("lockscreen.editor.wmask.cached", "✓ Mask ready in cache")
-                                        : (root.lastError !== "" ? I18n.t("lockscreen.editor.wmask.error", "❌ Generation error") : I18n.t("lockscreen.editor.wmask.pending", "Mask pending"))))
-                            color: root.isWallpaperBlurred ? Theme.warning : (root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : (root.lastError !== "" ? Theme.danger : Theme.text)))
+                                : (root.isWallpaperVideo
+                                    ? I18n.t("config.lockscreen.mask_disabled_video_tile", "Disabled for video")
+                                    : (root.isGenerating
+                                        ? (root.generationTitle !== "" ? root.generationTitle : I18n.t("lockscreen.editor.wmask.generating", "Generating AI mask..."))
+                                        : (root.maskPath !== ""
+                                            ? I18n.t("lockscreen.editor.wmask.cached", "✓ Mask ready in cache")
+                                            : (root.lastError !== "" ? I18n.t("lockscreen.editor.wmask.error", "❌ Generation error") : I18n.t("lockscreen.editor.wmask.pending", "Mask pending")))))
+                            color: root.isMaskSuppressed ? Theme.warning : (root.isGenerating ? Theme.warning : (root.maskPath !== "" ? Theme.accent : (root.lastError !== "" ? Theme.danger : Theme.text)))
                             font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                         }
 
@@ -305,6 +305,9 @@ ColumnLayout {
                         text: {
                             if (root.isWallpaperBlurred) {
                                 return I18n.t("lockscreen.editor.wmask.blur_inactive", "Cutout has no effect with blurred wallpaper")
+                            }
+                            if (root.isWallpaperVideo) {
+                                return I18n.t("lockscreen.editor.mask_disabled_by_video", "Wallpaper mask cutout is disabled because this monitor uses a video wallpaper.")
                             }
                             if (root.isGenerating) {
                                 if (root.generationBody !== "") {
@@ -367,7 +370,7 @@ ColumnLayout {
                     color: regenMa.containsMouse ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
                     border.color: Theme.accent
                     border.width: 1
-                    enabled: !root.isGenerating && !root.isWallpaperBlurred
+                    enabled: !root.isGenerating && !root.isMaskSuppressed
                     opacity: enabled ? 1.0 : 0.4
 
                     Text {
@@ -545,6 +548,8 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
+        enabled: !root.isMaskSuppressed
+        opacity: root.isMaskSuppressed ? 0.48 : 1.0
 
         RowLayout {
             Layout.fillWidth: true
@@ -647,6 +652,8 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
+        enabled: !root.isMaskSuppressed
+        opacity: root.isMaskSuppressed ? 0.48 : 1.0
 
         Text {
             text: I18n.t("lockscreen.editor.wmask.choke_title", "Edge Adjustment (Cutout Tolerance)")
@@ -742,6 +749,8 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
+        enabled: !root.isMaskSuppressed
+        opacity: root.isMaskSuppressed ? 0.48 : 1.0
 
         KitchenSinkSlider {
             label: I18n.t("lockscreen.editor.wmask.feather", "Feather / Gradual Expansion")
@@ -769,6 +778,8 @@ ColumnLayout {
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
+        enabled: !root.isMaskSuppressed
+        opacity: root.isMaskSuppressed ? 0.48 : 1.0
 
         SquishySwitch {
             label: I18n.t("lockscreen.editor.wmask.invert", "Invert Cutout (Background in Foreground)")
@@ -794,5 +805,7 @@ ColumnLayout {
     // 5. Elementos a Recortar (Reutiliza MaskingSection)
     MaskingSection {
         stateRef: root.stateRef
+        enabled: !root.isMaskSuppressed
+        opacity: root.isMaskSuppressed ? 0.48 : 1.0
     }
 }

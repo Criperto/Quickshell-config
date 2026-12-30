@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ Cached",
     "target_monitor_label": "Apply model to",
     "video_mode": "Lockscreen video mode",
-    "video_mode_desc": "Continue playing the video from the same desktop frame (disables rembg mask) or freeze on the cached poster frame.",
+    "video_mode_desc": "Continue playing the video from the same desktop frame or freeze on the cached poster frame (rembg mask is always disabled on videos).",
     "video_mode_live": "Live video",
     "video_mode_poster": "Static poster",
     "video_glass": "Liquid Glass on video",
     "video_glass_desc": "Refract the cached poster frame (lower GPU usage) or the live video stream.",
     "video_glass_poster": "Static poster",
-    "video_glass_live": "Live (more GPU)"
+    "video_glass_live": "Live (more GPU)",
+    "mask_disabled_by_video_all": "Wallpaper mask cutout is disabled because the selected background is a video.",
+    "mask_disabled_by_video_mixed": "Skipping video monitors (%1); cutout only applies to image wallpapers.",
+    "mask_disabled_video_tile": "Disabled for video"
   },
   "shortcuts_ui": {
     "search_placeholder": "Search shortcut...",

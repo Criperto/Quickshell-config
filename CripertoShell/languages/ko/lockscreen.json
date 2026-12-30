@@ -1043,7 +1043,7 @@
       "pin_nearest_edge": "가장 가까운 가장자리에 고정"
     },
     "duplicate_selected": "선택 항목 복제",
-    "mask_disabled_by_video": "라이브 동영상 배경화면에서는 마스크 컷아웃이 비활성화됩니다. 깊이 효과를 사용하려면 잠금 화면 동영상 모드를 '정적 포스터'로 전환하세요."
+    "mask_disabled_by_video": "이 모니터는 동영상 배경화면을 사용 중이므로 마스크 컷아웃이 비활성화되었습니다."
   },
   "media_no_playback": "재생 중인 미디어 없음",
   "action_auth_shutdown": "잠금을 해제하여 시스템 종료",

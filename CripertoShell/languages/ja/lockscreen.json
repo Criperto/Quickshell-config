@@ -1042,7 +1042,7 @@
       "pin_nearest_edge": "最も近い端に固定"
     },
     "duplicate_selected": "選択を複製",
-    "mask_disabled_by_video": "ライブ動画壁紙ではマスク切り抜きは無効です。深度エフェクトを使うにはロック画面の動画モードを「静止ポスター」に切り替えてください。"
+    "mask_disabled_by_video": "このモニターは動画壁紙を使用しているため、マスク切り抜きは無効です。"
   },
   "wrong_password": "パスワードが正しくありません",
   "media_no_playback": "再生停止中",

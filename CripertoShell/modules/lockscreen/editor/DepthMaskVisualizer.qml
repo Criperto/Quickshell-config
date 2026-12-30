@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import QtQuick.Layouts
 import QtQuick.Effects
+import Quickshell
 import CripertoShell 1.0
 
 Item {
@@ -24,24 +25,44 @@ Item {
 
     readonly property var selObj: root.stateRef ? root.stateRef.selectedObject : null
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
-    readonly property bool isWallpaperVideoLive: {
-        var sName = (root.stateRef && root.stateRef.activeScreen) ? root.stateRef.activeScreen.name : ""
-        var wp = (sName !== "" && typeof WallpaperConfig !== "undefined") ? WallpaperConfig.getWallpaperForMonitor(sName) : ""
-        return WallpaperConfig.isVideoFile(wp) && typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoMode === "live"
+
+    function _resolveMaskScreenName(maskObj, targetObj) {
+        var raw = ""
+        if (maskObj && maskObj.targetScreen && maskObj.targetScreen !== "" && maskObj.targetScreen !== "all") {
+            raw = maskObj.targetScreen
+        } else if (targetObj && targetObj.targetScreen && targetObj.targetScreen !== "" && targetObj.targetScreen !== "all") {
+            raw = targetObj.targetScreen
+        }
+        if (raw === "primary") {
+            return (typeof Quickshell !== "undefined" && Quickshell.screens && Quickshell.screens.length > 0)
+                ? (Quickshell.screens[0].name || "")
+                : ""
+        }
+        if (raw !== "") return raw
+        return (root.stateRef && root.stateRef.activeScreen && root.stateRef.activeScreen.name)
+            ? root.stateRef.activeScreen.name
+            : ""
     }
-    readonly property bool isMaskSuppressed: root.isWallpaperBlurred || root.isWallpaperVideoLive
+
+    function isMaskSuppressedForPair(maskObj, targetObj) {
+        if (root.isWallpaperBlurred) return true
+        if (!maskObj || maskObj.type !== "wallpaper_mask" || typeof WallpaperConfig === "undefined") return false
+        var sName = root._resolveMaskScreenName(maskObj, targetObj)
+        if (sName === "") return false
+        return WallpaperConfig.isVideoFile(WallpaperConfig.getWallpaperForMonitor(sName))
+    }
 
     // Lista reactiva de conexiones activas máscara <-> objetivo
     readonly property var activeConnections: {
+        var _mw = (typeof WallpaperConfig !== "undefined") ? WallpaperConfig.monitorWallpapers : null
         var list = []
         if (!selObj || !root.stateRef || !root.stateRef.objects) return list
 
         if (selObj.isMask) {
-            if (selObj.type === "wallpaper_mask" && root.isMaskSuppressed) return list
             var targets = selObj.maskTargetIds || (selObj.maskTargetId ? [selObj.maskTargetId] : [])
             for (var t = 0; t < targets.length; t++) {
                 var tObj = root.stateRef.getObjectById(targets[t])
-                if (tObj) {
+                if (tObj && !root.isMaskSuppressedForPair(selObj, tObj)) {
                     list.push({ mask: selObj, target: tObj })
                 }
             }
@@ -50,9 +71,8 @@ Item {
             for (var i = 0; i < root.stateRef.objects.length; i++) {
                 var o = root.stateRef.objects[i]
                 if (o.isMask) {
-                    if (o.type === "wallpaper_mask" && root.isMaskSuppressed) continue
                     var oTargets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
-                    if (oTargets.indexOf(selObj.id) !== -1) {
+                    if (oTargets.indexOf(selObj.id) !== -1 && !root.isMaskSuppressedForPair(o, selObj)) {
                         list.push({ mask: o, target: selObj })
                     }
                 }

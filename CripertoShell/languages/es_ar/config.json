@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ En caché",
     "target_monitor_label": "Aplicar modelo en",
     "video_mode": "Video en pantalla de bloqueo",
-    "video_mode_desc": "Reproduce el video en el mismo frame del escritorio (desactiva máscara rembg) o usa el frame de portada congelado.",
+    "video_mode_desc": "Reproduce el video desde el mismo frame del escritorio o usa el frame de portada congelado (la máscara rembg está siempre desactivada en videos).",
     "video_mode_live": "Video en vivo",
     "video_mode_poster": "Poster estático",
     "video_glass": "Liquid Glass sobre video",
     "video_glass_desc": "Usa la portada cacheada (menos GPU) o refracta el video en tiempo real.",
     "video_glass_poster": "Poster estático",
-    "video_glass_live": "En vivo (más GPU)"
+    "video_glass_live": "En vivo (más GPU)",
+    "mask_disabled_by_video_all": "El recorte de máscara está desactivado porque el fondo seleccionado es un video.",
+    "mask_disabled_by_video_mixed": "Omitiendo pantallas con video (%1); el recorte solo se aplica a fondos de imagen.",
+    "mask_disabled_video_tile": "Desactivada por video"
   },
   "shortcuts_ui": {
     "search_placeholder": "Buscar atajo...",

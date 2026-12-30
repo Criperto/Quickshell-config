@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ कैश में",
     "target_monitor_label": "मॉडल लागू करें",
     "video_mode": "लॉकस्क्रीन वीडियो मोड",
-    "video_mode_desc": "डेस्कटॉप के उसी फ्रेम से वीडियो जारी रखें (rembg मास्क बंद) या स्थिर पोस्टर दिखाएँ।",
+    "video_mode_desc": "उसी डेस्कटॉप फ़्रेम से वीडियो चलाते रहें या कैश किए गए पोस्टर फ़्रेम पर स्थिर रखें (वीडियो पर rembg मास्क हमेशा बंद रहता है)।",
     "video_mode_live": "लाइव वीडियो",
     "video_mode_poster": "स्थिर पोस्टर",
     "video_glass": "वीडियो पर लिक्विड ग्लास",
     "video_glass_desc": "कैश्ड पोस्टर (कम GPU) या लाइव वीडियो को अपवर्तित करें।",
     "video_glass_poster": "स्थिर पोस्टर",
-    "video_glass_live": "लाइव (अधिक GPU)"
+    "video_glass_live": "लाइव (अधिक GPU)",
+    "mask_disabled_by_video_all": "मास्क कटआउट बंद है क्योंकि चुना गया वॉलपेपर एक वीडियो है।",
+    "mask_disabled_by_video_mixed": "वीडियो मॉनिटर छोड़े जा रहे हैं (%1); कटआउट केवल इमेज वॉलपेपर पर लागू होता है।",
+    "mask_disabled_video_tile": "वीडियो के लिए बंद"
   },
   "shortcuts_ui": {
     "search_placeholder": "शॉर्टकट खोजें...",

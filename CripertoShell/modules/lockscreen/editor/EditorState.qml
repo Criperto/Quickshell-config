@@ -1387,7 +1387,7 @@ Item {
                 var scr = Quickshell.screens[s]
                 if (scr && scr.name) {
                     var wp = getWallpaperForScreen(scr.name)
-                    if (wp) WallpaperMaskService.setWallpaperModel(wp, modelName)
+                    if (wp && !WallpaperConfig.isVideoFile(wp)) WallpaperMaskService.setWallpaperModel(wp, modelName)
                 }
             }
         }
@@ -1407,7 +1407,7 @@ Item {
             notifyObjectUpdated([objId], true, false)
         }
 
-        if (wpPath && typeof WallpaperMaskService !== "undefined") {
+        if (wpPath && !WallpaperConfig.isVideoFile(wpPath) && typeof WallpaperMaskService !== "undefined") {
             WallpaperMaskService.setWallpaperModel(wpPath, modelName)
             var inv = (selectedObjectId === objId) ? invertMask : false
             var cVal = (selectedObjectId === objId && maskChoke !== undefined) ? maskChoke : 1.5
@@ -1546,7 +1546,7 @@ Item {
                 var scr = Quickshell.screens[i]
                 if (!scr || !scr.name) continue
                 var wp = root.getWallpaperForScreen(scr.name)
-                if (wp && wp !== "" && !generated[wp]) {
+                if (wp && wp !== "" && !WallpaperConfig.isVideoFile(wp) && !generated[wp]) {
                     generated[wp] = true
                     var effM = WallpaperMaskService.getEffectiveModelForWallpaper(wp, mName)
                     WallpaperMaskService.requestGeneration(wp, effM, inv, true, chokeVal, scr.name)
@@ -1558,7 +1558,7 @@ Item {
         for (var k in generated) { anyGenerated = true; break }
         if (!anyGenerated) {
             var fallbackWp = root.getWallpaperForScreen(root.activeScreen)
-            if (fallbackWp) {
+            if (fallbackWp && !WallpaperConfig.isVideoFile(fallbackWp)) {
                 var actName = (root.activeScreen && root.activeScreen.name) ? root.activeScreen.name : ""
                 var effFallback = WallpaperMaskService.getEffectiveModelForWallpaper(fallbackWp, mName)
                 WallpaperMaskService.requestGeneration(fallbackWp, effFallback, inv, true, chokeVal, actName)

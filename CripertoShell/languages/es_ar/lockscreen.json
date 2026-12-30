@@ -1043,7 +1043,7 @@
       "pin_nearest_edge": "Anclar al borde cercano"
     },
     "duplicate_selected": "Duplicar selección",
-    "mask_disabled_by_video": "El recorte de máscara está desactivado para fondos de video en vivo. Cambiá el modo de video del lockscreen a 'Poster estático' para usar profundidad."
+    "mask_disabled_by_video": "El recorte de máscara está desactivado porque este monitor usa un fondo de video."
   },
   "media_no_playback": "Sin Reproducción",
   "action_auth_shutdown": "Desbloquear para apagar",

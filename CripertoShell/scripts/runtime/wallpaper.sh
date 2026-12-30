@@ -333,28 +333,21 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
     REMBG_SRC="$ABS_WALL_PATH"
     SKIP_REMBG=0
     if [[ "$IS_VIDEO" -eq 1 ]]; then
-        if [[ "$LOCK_VIDEO_MODE" == "live" ]]; then
-            SKIP_REMBG=1
-            info "Video en modo lockscreen live: omitiendo rembg y limpiando máscara previa"
-            if [[ -n "$TARGET_MON" ]]; then
-                _write_cache_atomic "$CACHE_DIR/current_mask_$TARGET_MON" ""
-                FOCUSED_MON=$(_get_monitors_json | jq -r '.[] | select(.focused) | .name' 2>/dev/null || echo "")
-                if [[ "$TARGET_MON" == "$FOCUSED_MON" || -z "$FOCUSED_MON" ]]; then
-                    _write_cache_atomic "$CACHE_DIR/current_mask" ""
-                fi
-            else
+        SKIP_REMBG=1
+        info "Wallpaper de video: omitiendo rembg y limpiando máscara solo del monitor afectado"
+        if [[ -n "$TARGET_MON" ]]; then
+            _write_cache_atomic "$CACHE_DIR/current_mask_$TARGET_MON" ""
+            FOCUSED_MON=$(_get_monitors_json | jq -r '.[] | select(.focused) | .name' 2>/dev/null || echo "")
+            if [[ "$TARGET_MON" == "$FOCUSED_MON" || -z "$FOCUSED_MON" ]]; then
                 _write_cache_atomic "$CACHE_DIR/current_mask" ""
-                if [[ -n "$MON_LIST" ]]; then
-                    for m in $MON_LIST; do
-                        [[ -n "$m" ]] && _write_cache_atomic "$CACHE_DIR/current_mask_$m" ""
-                    done
-                fi
             fi
-        elif [[ -n "$POSTER_PATH" && -f "$POSTER_PATH" ]]; then
-            REMBG_SRC="$POSTER_PATH"
-            info "Video en modo lockscreen poster: usando portada para rembg ($REMBG_SRC)"
         else
-            SKIP_REMBG=1
+            _write_cache_atomic "$CACHE_DIR/current_mask" ""
+            if [[ -n "$MON_LIST" ]]; then
+                for m in $MON_LIST; do
+                    [[ -n "$m" ]] && _write_cache_atomic "$CACHE_DIR/current_mask_$m" ""
+                done
+            fi
         fi
     fi
     if [[ "$SKIP_REMBG" -eq 0 && -f "$REMBG_SCRIPT" && ! -f "$CACHE_DIR/rembg.disabled" ]]; then

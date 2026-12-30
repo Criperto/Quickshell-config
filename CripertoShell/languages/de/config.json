@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ Im Cache",
     "target_monitor_label": "Modell anwenden auf",
     "video_mode": "Sperrbildschirm-Videomodus",
-    "video_mode_desc": "Setzt das Video ab demselben Frame wie der Desktop fort (deaktiviert rembg-Maske) oder zeigt das Vorschaubild.",
+    "video_mode_desc": "Video ab demselben Desktop-Frame weiter abspielen oder auf dem zwischengespeicherten Vorschaubild einfrieren (rembg-Maske ist bei Videos immer deaktiviert).",
     "video_mode_live": "Live-Video",
     "video_mode_poster": "Statisches Vorschaubild",
     "video_glass": "Liquid Glass auf Video",
     "video_glass_desc": "Bricht das gecachte Vorschaubild (weniger GPU) oder das laufende Video.",
     "video_glass_poster": "Statisches Vorschaubild",
-    "video_glass_live": "Live (mehr GPU)"
+    "video_glass_live": "Live (mehr GPU)",
+    "mask_disabled_by_video_all": "Die Hintergrundmaske ist deaktiviert, weil der ausgewählte Hintergrund ein Video ist.",
+    "mask_disabled_by_video_mixed": "Video-Monitore werden übersprungen (%1); die Maske gilt nur für Bild-Hintergründe.",
+    "mask_disabled_video_tile": "Für Video deaktiviert"
   },
   "shortcuts_ui": {
     "search_placeholder": "Tastenkürzel suchen...",

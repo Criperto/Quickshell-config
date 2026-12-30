@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ อยู่ในแคช",
     "target_monitor_label": "ใช้โมเดลกับ",
     "video_mode": "โหมดวิดีโอบนหน้าจอล็อก",
-    "video_mode_desc": "เล่นวิดีโอต่อจากเฟรมเดียวกับเดสก์ท็อป (ปิดมาสก์ rembg) หรือหยุดนิ่งที่ภาพปกแคช",
+    "video_mode_desc": "เล่นวิดีโอต่อจากเฟรมเดียวกับเดสก์ท็อปหรือหยุดนิ่งที่ภาพปกที่แคชไว้ (ปิดมาสก์ rembg เสมอสำหรับวิดีโอ)",
     "video_mode_live": "วิดีโอเคลื่อนไหว",
     "video_mode_poster": "ภาพปกนิ่ง",
     "video_glass": "กระจกเหลวบนวิดีโอ",
     "video_glass_desc": "หักเหแสงจากภาพปกแคช (กิน GPU น้อยกว่า) หรือจากวิดีโอสด",
     "video_glass_poster": "ภาพปกนิ่ง",
-    "video_glass_live": "สด (กิน GPU มากกว่า)"
+    "video_glass_live": "สด (กิน GPU มากกว่า)",
+    "mask_disabled_by_video_all": "ปิดการตัดมาสก์เนื่องจากพื้นหลังที่เลือกเป็นวิดีโอ",
+    "mask_disabled_by_video_mixed": "ข้ามหน้าจอที่ใช้เป็นวิดีโอ (%1); การตัดมาสก์ใช้กับภาพนิ่งเท่านั้น",
+    "mask_disabled_video_tile": "ปิดสำหรับวิดีโอ"
   },
   "shortcuts_ui": {
     "search_placeholder": "ค้นหาปุ่มลัด...",

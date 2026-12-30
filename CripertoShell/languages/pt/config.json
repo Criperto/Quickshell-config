@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ Em cache",
     "target_monitor_label": "Aplicar modelo em",
     "video_mode": "Vídeo na tela de bloqueio",
-    "video_mode_desc": "Continua o vídeo no mesmo quadro da área de trabalho (desativa máscara rembg) ou congela na capa em cache.",
+    "video_mode_desc": "Continua reproduzindo o vídeo do mesmo quadro da área de trabalho ou congela na capa em cache (a máscara rembg fica sempre desativada em vídeos).",
     "video_mode_live": "Vídeo ao vivo",
     "video_mode_poster": "Capa estática",
     "video_glass": "Liquid Glass sobre vídeo",
     "video_glass_desc": "Refrata a capa em cache (menos GPU) ou o vídeo em tempo real.",
     "video_glass_poster": "Capa estática",
-    "video_glass_live": "Ao vivo (mais GPU)"
+    "video_glass_live": "Ao vivo (mais GPU)",
+    "mask_disabled_by_video_all": "O recorte de máscara está desativado porque o plano de fundo selecionado é um vídeo.",
+    "mask_disabled_by_video_mixed": "Ignorando monitores com vídeo (%1); o recorte se aplica apenas a imagens.",
+    "mask_disabled_video_tile": "Desativada para vídeo"
   },
   "shortcuts_ui": {
     "search_placeholder": "Buscar atalho...",

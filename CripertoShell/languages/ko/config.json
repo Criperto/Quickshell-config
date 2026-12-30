@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ 캐시됨",
     "target_monitor_label": "모델 적용 대상",
     "video_mode": "잠금 화면 동영상 모드",
-    "video_mode_desc": "바탕화면과 같은 프레임에서 계속 재생하거나(rembg 마스크 비활성) 정적 포스터를 표시합니다.",
+    "video_mode_desc": "데스크톱과 같은 프레임에서 동영상을 이어 재생하거나 캐시된 포스터 프레임으로 고정합니다(동영상에서는 rembg 마스크가 항상 비활성화됩니다).",
     "video_mode_live": "라이브 동영상",
     "video_mode_poster": "정적 포스터",
     "video_glass": "동영상 위 리퀴드 글래스",
     "video_glass_desc": "캐시된 포스터(낮은 GPU 사용) 또는 실시간 동영상을 굴절시킵니다.",
     "video_glass_poster": "정적 포스터",
-    "video_glass_live": "라이브(높은 GPU)"
+    "video_glass_live": "라이브(높은 GPU)",
+    "mask_disabled_by_video_all": "선택한 배경이 동영상이므로 마스크 컷아웃이 비활성화되었습니다.",
+    "mask_disabled_by_video_mixed": "동영상 모니터(%1)를 건너뜁니다. 컷아웃은 이미지 배경화면에서만 적용됩니다.",
+    "mask_disabled_video_tile": "동영상이라 비활성"
   },
   "shortcuts_ui": {
     "search_placeholder": "단축키 검색...",

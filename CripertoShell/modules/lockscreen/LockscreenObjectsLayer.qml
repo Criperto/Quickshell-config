@@ -34,11 +34,13 @@ Item {
     property bool isSecondaryArtboard: false
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
     property bool isWallpaperVideoLive: false
-    readonly property bool isDepthCutoutSuppressed: layerRoot.isWallpaperBlurred || layerRoot.isWallpaperVideoLive
-    readonly property string effectiveMaskSourcePath: WallpaperConfig.isVideoFile(layerRoot.wallpaperPath)
-        ? WallpaperConfig.getPosterPath(layerRoot.wallpaperPath)
-        : layerRoot.wallpaperPath
-    readonly property bool _isLiveWallpaperSource: layerRoot.isEditMode || (layerRoot.isWallpaperVideoLive && typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoGlass === "live")
+    readonly property bool isWallpaperVideo: WallpaperConfig.isVideoFile(layerRoot.wallpaperPath)
+    readonly property bool isDepthCutoutSuppressed: layerRoot.isWallpaperBlurred || layerRoot.isWallpaperVideo
+    readonly property bool _videoGlassLive: layerRoot.isWallpaperVideoLive
+        && (typeof LockscreenConfig === "undefined" || LockscreenConfig.lockscreenVideoGlass !== "poster")
+    readonly property bool _isLiveWallpaperSource: layerRoot.isEditMode || layerRoot._videoGlassLive
+    readonly property int _glassMaxDim: layerRoot._videoGlassLive ? 1280 : 2048
+    readonly property int _blurMaxDim: layerRoot._videoGlassLive ? 960 : 2048
     readonly property var _emptyObj: ({ id: "", type: "shape", visible: false, isMask: false })
 
     readonly property bool hasActiveLiquidGlass: {
@@ -73,6 +75,14 @@ Item {
 
     onHasActiveLiquidGlassChanged: if (layerRoot.hasActiveLiquidGlass) Qt.callLater(layerRoot._refreshStaticGlassSource)
     onWallpaperItemChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
+    onIsWallpaperVideoLiveChanged: {
+        Qt.callLater(layerRoot._refreshStaticGlassSource)
+        if (sharedBlurredWallpaperLoader.item) sharedBlurredWallpaperLoader.item.refresh()
+    }
+    on_IsLiveWallpaperSourceChanged: {
+        Qt.callLater(layerRoot._refreshStaticGlassSource)
+        if (sharedBlurredWallpaperLoader.item) sharedBlurredWallpaperLoader.item.refresh()
+    }
     onSWidthChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
     onSHeightChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
     onScreenDprChanged: Qt.callLater(layerRoot._refreshStaticGlassSource)
@@ -84,10 +94,23 @@ Item {
     }
 
     Connections {
+        target: typeof LockscreenConfig !== "undefined" ? LockscreenConfig : null
+        ignoreUnknownSignals: true
+        function onLockscreenVideoGlassChanged() {
+            Qt.callLater(layerRoot._refreshStaticGlassSource)
+            if (sharedBlurredWallpaperLoader.item) sharedBlurredWallpaperLoader.item.refresh()
+        }
+    }
+
+    Connections {
         target: layerRoot.wallpaperItem
         enabled: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive && layerRoot.wallpaperItem !== null
         ignoreUnknownSignals: true
         function onStatusChanged() { layerRoot._refreshStaticGlassSource() }
+        function onVideoFrameReadyChanged() {
+            layerRoot._refreshStaticGlassSource()
+            if (sharedBlurredWallpaperLoader.item) sharedBlurredWallpaperLoader.item.refresh()
+        }
         function onXChanged() { layerRoot._refreshStaticGlassSource() }
         function onYChanged() { layerRoot._refreshStaticGlassSource() }
         function onWidthChanged() { layerRoot._refreshStaticGlassSource() }
@@ -111,8 +134,8 @@ Item {
         width: layerRoot.sWidth
         height: layerRoot.sHeight
         textureSize: Qt.size(
-            Math.min(2048, Math.max(1, Math.round(layerRoot.sWidth * layerRoot.screenDpr))),
-            Math.min(2048, Math.max(1, Math.round(layerRoot.sHeight * layerRoot.screenDpr)))
+            Math.min(layerRoot._glassMaxDim, Math.max(1, Math.round(layerRoot.sWidth * layerRoot.screenDpr))),
+            Math.min(layerRoot._glassMaxDim, Math.max(1, Math.round(layerRoot.sHeight * layerRoot.screenDpr)))
         )
     }
     readonly property var sharedWallpaperGlassSource: sharedWallpaperGlassSourceItem
@@ -183,6 +206,7 @@ Item {
                     target: layerRoot.wallpaperItem
                     ignoreUnknownSignals: true
                     function onStatusChanged() { sharedBlurRoot.refresh() }
+                    function onVideoFrameReadyChanged() { sharedBlurRoot.refresh() }
                     function onXChanged() { sharedBlurRoot.refresh() }
                     function onYChanged() { sharedBlurRoot.refresh() }
                     function onWidthChanged() { sharedBlurRoot.refresh() }
@@ -208,15 +232,17 @@ Item {
                     visible: false
                     live: layerRoot.hasActiveFrostedBlur && !LockEnv.gamemodeActive && layerRoot._isLiveWallpaperSource
                     smooth: true
-                    sourceItem: layerRoot.wallpaperItem
+                    sourceItem: (layerRoot.isWallpaperVideoLive && typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoGlass === "poster" && layerRoot.wallpaperItem && layerRoot.wallpaperItem.posterItem)
+                        ? layerRoot.wallpaperItem.posterItem
+                        : layerRoot.wallpaperItem
                     sourceRect: layerRoot.wallpaperItem
                         ? Qt.rect(-layerRoot.wallpaperItem.x, -layerRoot.wallpaperItem.y, layerRoot.sWidth, layerRoot.sHeight)
                         : Qt.rect(0, 0, layerRoot.sWidth, layerRoot.sHeight)
                     width: layerRoot.sWidth
                     height: layerRoot.sHeight
                     textureSize: Qt.size(
-                        Math.min(2048, Math.max(1, Math.round(layerRoot.sWidth * layerRoot.screenDpr))),
-                        Math.min(2048, Math.max(1, Math.round(layerRoot.sHeight * layerRoot.screenDpr)))
+                        Math.min(layerRoot._blurMaxDim, Math.max(1, Math.round(layerRoot.sWidth * layerRoot.screenDpr))),
+                        Math.min(layerRoot._blurMaxDim, Math.max(1, Math.round(layerRoot.sHeight * layerRoot.screenDpr)))
                     )
                 }
 
@@ -238,8 +264,8 @@ Item {
                     smooth: true
                     sourceItem: sharedBlurredEffect
                     textureSize: Qt.size(
-                        Math.min(2048, Math.max(1, Math.round(layerRoot.sWidth * layerRoot.screenDpr))),
-                        Math.min(2048, Math.max(1, Math.round(layerRoot.sHeight * layerRoot.screenDpr)))
+                        Math.min(layerRoot._blurMaxDim, Math.max(1, Math.round(layerRoot.sWidth * layerRoot.screenDpr))),
+                        Math.min(layerRoot._blurMaxDim, Math.max(1, Math.round(layerRoot.sHeight * layerRoot.screenDpr)))
                     )
                 }
             }
@@ -513,7 +539,7 @@ Item {
 
     function resolveWpMaskPath(maskObj) {
         if (!maskObj || maskObj.type !== "wallpaper_mask" || layerRoot.isDepthCutoutSuppressed) return ""
-        var maskSrc = layerRoot.effectiveMaskSourcePath
+        var maskSrc = layerRoot.wallpaperPath
         var modelFromObj = (maskObj.screenModels && maskObj.screenModels[layerRoot.screenName])
             || (maskObj.wallpaperModels && maskObj.wallpaperModels[maskSrc])
             || maskObj.maskModelName
@@ -898,8 +924,8 @@ Item {
             }
 
             Component.onCompleted: {
-                if (!layerRoot.isEditMode) return
-                if (stencilItem.isWpMask && typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
+                if (!layerRoot.isEditMode || layerRoot.isDepthCutoutSuppressed) return
+                if (stencilItem.isWpMask && typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "" && !layerRoot.isWallpaperVideo) {
                     var modelFromObj = (stencilItem.modelData.screenModels && stencilItem.modelData.screenModels[layerRoot.screenName])
                         || (stencilItem.modelData.wallpaperModels && stencilItem.modelData.wallpaperModels[layerRoot.wallpaperPath])
                         || stencilItem.modelData.maskModelName
@@ -1633,9 +1659,9 @@ Item {
                     }
 
                     Component.onCompleted: {
-                        if (!layerRoot.isEditMode || layerRoot.isDepthCutoutSuppressed) return
-                        if (typeof WallpaperMaskService !== "undefined" && layerRoot.effectiveMaskSourcePath !== "") {
-                            var maskSrc = layerRoot.effectiveMaskSourcePath
+                        if (!layerRoot.isEditMode || layerRoot.isDepthCutoutSuppressed || layerRoot.isWallpaperVideo) return
+                        if (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
+                            var maskSrc = layerRoot.wallpaperPath
                             var modelFromObj = (itemContainer.modelData.screenModels && itemContainer.modelData.screenModels[layerRoot.screenName])
                                 || (itemContainer.modelData.wallpaperModels && itemContainer.modelData.wallpaperModels[maskSrc])
                                 || itemContainer.modelData.maskModelName

@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ En cache",
     "target_monitor_label": "Appliquer le modèle à",
     "video_mode": "Vidéo sur l’écran de verrouillage",
-    "video_mode_desc": "Poursuit la vidéo sur la même image que le bureau (désactive le masque rembg) ou fige sur l’aperçu.",
+    "video_mode_desc": "Poursuit la lecture vidéo depuis la même image du bureau ou fige sur l’aperçu en cache (le masque rembg est toujours désactivé sur les vidéos).",
     "video_mode_live": "Vidéo en direct",
     "video_mode_poster": "Aperçu statique",
     "video_glass": "Liquid Glass sur vidéo",
     "video_glass_desc": "Réfracte l’aperçu en cache (moins de GPU) ou la vidéo en direct.",
     "video_glass_poster": "Aperçu statique",
-    "video_glass_live": "En direct (plus de GPU)"
+    "video_glass_live": "En direct (plus de GPU)",
+    "mask_disabled_by_video_all": "Le détourage de masque est désactivé car le fond sélectionné est une vidéo.",
+    "mask_disabled_by_video_mixed": "Écrans vidéo ignorés (%1) ; le détourage ne s’applique qu’aux fonds d’image.",
+    "mask_disabled_video_tile": "Désactivé pour vidéo"
   },
   "shortcuts_ui": {
     "search_placeholder": "Rechercher un raccourci...",

@@ -694,7 +694,7 @@ Singleton {
         _ensureIndexLoaded()
         var _v = cacheVersion // Dependencia reactiva para re-evaluación automática
         var p = cleanPath(imgPath)
-        if (!p) return ""
+        if (!p || (typeof WallpaperConfig !== "undefined" && WallpaperConfig.isVideoFile(p))) return ""
         var m = model || defaultModel
         if (m === "silueta") m = defaultModel
         var inv = invert ? true : false
@@ -708,7 +708,7 @@ Singleton {
     function ensureMask(imgPath, model, invert, choke, screenName) {
         _ensureIndexLoaded()
         var p = cleanPath(imgPath)
-        if (!p) return
+        if (!p || (typeof WallpaperConfig !== "undefined" && WallpaperConfig.isVideoFile(p))) return
         var m = model || defaultModel
         if (m === "silueta") m = defaultModel
         var inv = invert ? true : false
@@ -742,7 +742,7 @@ Singleton {
     function requestGeneration(imgPath, model, invert, force, choke, screenName) {
         _ensureIndexLoaded()
         var p = cleanPath(imgPath)
-        if (!p) return
+        if (!p || (typeof WallpaperConfig !== "undefined" && WallpaperConfig.isVideoFile(p))) return
         var m = model || defaultModel
         if (m === "silueta") m = defaultModel
         var inv = invert ? true : false

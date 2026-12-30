@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ 已缓存",
     "target_monitor_label": "应用模型到",
     "video_mode": "锁屏视频模式",
-    "video_mode_desc": "从桌面当前帧无缝继续播放（禁用 rembg 遮罩），或冻结在缓存封面帧。",
+    "video_mode_desc": "从桌面同一帧继续播放视频，或冻结在缓存的封面帧（视频壁纸始终禁用 rembg 遮罩）。",
     "video_mode_live": "实时视频",
     "video_mode_poster": "静态封面",
     "video_glass": "视频上的液态玻璃",
     "video_glass_desc": "折射缓存封面（更省 GPU）或实时视频画面。",
     "video_glass_poster": "静态封面",
-    "video_glass_live": "实时（更高 GPU）"
+    "video_glass_live": "实时（更高 GPU）",
+    "mask_disabled_by_video_all": "由于所选背景是视频，遮罩抠图已禁用。",
+    "mask_disabled_by_video_mixed": "已跳过视频显示器（%1）；遮罩抠图仅适用于图片壁纸。",
+    "mask_disabled_video_tile": "视频已禁用"
   },
   "shortcuts_ui": {
     "search_placeholder": "搜索快捷键...",

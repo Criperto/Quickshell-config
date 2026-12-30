@@ -1042,7 +1042,7 @@
       "pin_nearest_edge": "Fixar na borda mais próxima"
     },
     "duplicate_selected": "Duplicar seleção",
-    "mask_disabled_by_video": "O recorte de máscara está desativado para papéis de parede em vídeo ao vivo. Mude o modo de vídeo do bloqueio para 'Capa estática' para usar profundidade."
+    "mask_disabled_by_video": "O recorte de máscara está desativado porque este monitor usa um papel de parede em vídeo."
   },
   "wrong_password": "Senha incorreta",
   "media_no_playback": "Sem reprodução",

@@ -41,12 +41,9 @@ Item {
     readonly property bool isWallpaperVideoLive: root.isWallpaperVideo
         && WallpaperConfig.videoEnabled
         && LockscreenConfig.lockscreenVideoMode === "live"
-        && !root.isEditMode
         && !root.isWallpaperBlurred
-    readonly property bool isDepthCutoutSuppressed: root.isWallpaperBlurred || root.isWallpaperVideoLive
-    readonly property string effectiveMaskSourcePath: root.isWallpaperVideo
-        ? WallpaperConfig.getPosterPath(root.monitorWallpaperPath)
-        : root.monitorWallpaperPath
+        && (!root.isEditMode || root.isActiveEditorScreen)
+    readonly property bool isDepthCutoutSuppressed: root.isWallpaperBlurred || root.isWallpaperVideo
     readonly property bool _liveVideoFrameReady: !root.isWallpaperVideoLive || (lockVideoLoader.item ? lockVideoLoader.item.videoFrameReady : false)
     readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready || wallpaper.status === Image.Error)
         && (!root._xrayActive || !root.isWallpaperVideoLive || root._liveVideoFrameReady)
@@ -623,17 +620,17 @@ Item {
         // En modo normal nunca pedir inferencia de IA. Solo en modo editor.
         if (!root.isEditMode || root.isDepthCutoutSuppressed) return
 
-        if (root.effectiveMaskSourcePath !== "" && typeof WallpaperMaskService !== "undefined" && root.editorState && root.editorState.objects) {
+        if (root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined" && root.editorState && root.editorState.objects) {
             for (var i = 0; i < root.editorState.objects.length; i++) {
                 var obj = root.editorState.objects[i]
                 if (obj.type === "wallpaper_mask" && obj.visible !== false && root.isScreenTargetMatch(obj.targetScreen, root.screen, obj.targetScreenDesc)) {
                     var modelFromObj = (obj.screenModels && obj.screenModels[root.screenName])
-                        || (obj.wallpaperModels && obj.wallpaperModels[root.effectiveMaskSourcePath])
+                        || (obj.wallpaperModels && obj.wallpaperModels[root.monitorWallpaperPath])
                         || obj.maskModelName
-                    var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.effectiveMaskSourcePath, modelFromObj)
+                    var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
                     var inv = obj.invertMask ?? false
                     var chokeVal = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
-                    WallpaperMaskService.ensureMask(root.effectiveMaskSourcePath, mName, inv, chokeVal, root.screenName)
+                    WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal, root.screenName)
                 }
             }
         }
@@ -823,14 +820,14 @@ Item {
         var _v = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
 
         // 1. Primero intentar la máscara exacta del modelo solicitado desde WallpaperMaskService (memoria O(1))
-        if (_activeWpMaskObj && root.effectiveMaskSourcePath !== "" && typeof WallpaperMaskService !== "undefined") {
+        if (_activeWpMaskObj && root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined") {
             var modelFromObj = (_activeWpMaskObj.screenModels && _activeWpMaskObj.screenModels[root.screenName])
-                || (_activeWpMaskObj.wallpaperModels && _activeWpMaskObj.wallpaperModels[root.effectiveMaskSourcePath])
+                || (_activeWpMaskObj.wallpaperModels && _activeWpMaskObj.wallpaperModels[root.monitorWallpaperPath])
                 || _activeWpMaskObj.maskModelName
-            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.effectiveMaskSourcePath, modelFromObj)
+            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
             var inv = _activeWpMaskObj.invertMask ?? false
             var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
-            var p = WallpaperMaskService.getMaskPath(root.effectiveMaskSourcePath, mName, inv, chokeVal)
+            var p = WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal)
             if (p && p !== "") return p
         }
 
@@ -859,14 +856,14 @@ Item {
     onActiveMaskPathChanged: {
         if (!root.isEditMode || root.isDepthCutoutSuppressed) return
 
-        if (root.activeMaskPath === "" && root.hasActiveMask && root.effectiveMaskSourcePath !== "" && typeof WallpaperMaskService !== "undefined") {
+        if (root.activeMaskPath === "" && root.hasActiveMask && root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined") {
             var modelFromObj = (_activeWpMaskObj.screenModels && _activeWpMaskObj.screenModels[root.screenName])
-                || (_activeWpMaskObj.wallpaperModels && _activeWpMaskObj.wallpaperModels[root.effectiveMaskSourcePath])
+                || (_activeWpMaskObj.wallpaperModels && _activeWpMaskObj.wallpaperModels[root.monitorWallpaperPath])
                 || _activeWpMaskObj.maskModelName
-            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.effectiveMaskSourcePath, modelFromObj)
+            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
             var inv = _activeWpMaskObj.invertMask ?? false
             var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
-            WallpaperMaskService.ensureMask(root.effectiveMaskSourcePath, mName, inv, chokeVal, root.screenName)
+            WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal, root.screenName)
         }
     }
 
@@ -1145,6 +1142,7 @@ Item {
                 property real _capturedInitPosMs: 0
 
                 readonly property alias posterItem: wallpaperImg
+                readonly property bool videoFrameReady: root._liveVideoFrameReady
                 readonly property int status: wallpaperImg.status
                 readonly property real implicitWidth: wallpaperImg.implicitWidth
                 readonly property real implicitHeight: wallpaperImg.implicitHeight
@@ -1199,7 +1197,7 @@ Item {
                         videoAllowed: true
                         isHandoverSource: false
                         suppressUnload: true
-                        paused: (root.context && root.context.isDimmed) || PowerManagementService._dpmsOff || GamemodeService.gamemodeActive || WallpaperConfig.videoManualPaused
+                        paused: (root.context && root.context.isDimmed) || PowerManagementService._dpmsOff || GamemodeService.gamemodeActive || WallpaperConfig.videoManualPaused || !root.visible
                         unloadWhenPaused: WallpaperConfig.videoUnloadWhenPaused
                         playbackRate: WallpaperConfig.videoPlaybackRate
                         initialPositionMs: WallpaperConfig.getLiveVideoPosition(root.screenName, root.monitorWallpaperPath)

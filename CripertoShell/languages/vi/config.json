@@ -2055,13 +2055,16 @@
     "cached_badge": "✓ Đã lưu đệm",
     "target_monitor_label": "Áp dụng mô hình cho",
     "video_mode": "Chế độ video màn hình khóa",
-    "video_mode_desc": "Tiếp tục phát từ cùng khung hình màn hình chính (tắt mặt nạ rembg) hoặc dừng ở ảnh bìa tĩnh.",
+    "video_mode_desc": "Tiếp tục phát video từ cùng khung hình màn hình nền hoặc giữ ảnh bìa đã lưu đệm (mặt nạ rembg luôn tắt với video).",
     "video_mode_live": "Video động",
     "video_mode_poster": "Ảnh bìa tĩnh",
     "video_glass": "Kính lỏng trên video",
     "video_glass_desc": "Khúc xạ ảnh bìa đệm (nhẹ GPU hơn) hoặc khung hình video trực tiếp.",
     "video_glass_poster": "Ảnh bìa tĩnh",
-    "video_glass_live": "Trực tiếp (nặng GPU hơn)"
+    "video_glass_live": "Trực tiếp (nặng GPU hơn)",
+    "mask_disabled_by_video_all": "Tách nền mặt nạ đã tắt vì hình nền được chọn là video.",
+    "mask_disabled_by_video_mixed": "Bỏ qua màn hình dùng video (%1); tách nền chỉ áp dụng cho hình ảnh.",
+    "mask_disabled_video_tile": "Tắt với video"
   },
   "shortcuts_ui": {
     "search_placeholder": "Tìm kiếm phím tắt...",
