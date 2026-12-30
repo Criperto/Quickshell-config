@@ -24,6 +24,12 @@ Item {
 
     readonly property var selObj: root.stateRef ? root.stateRef.selectedObject : null
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
+    readonly property bool isWallpaperVideoLive: {
+        var sName = (root.stateRef && root.stateRef.activeScreen) ? root.stateRef.activeScreen.name : ""
+        var wp = (sName !== "" && typeof WallpaperConfig !== "undefined") ? WallpaperConfig.getWallpaperForMonitor(sName) : ""
+        return WallpaperConfig.isVideoFile(wp) && typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoMode === "live"
+    }
+    readonly property bool isMaskSuppressed: root.isWallpaperBlurred || root.isWallpaperVideoLive
 
     // Lista reactiva de conexiones activas máscara <-> objetivo
     readonly property var activeConnections: {
@@ -31,7 +37,7 @@ Item {
         if (!selObj || !root.stateRef || !root.stateRef.objects) return list
 
         if (selObj.isMask) {
-            if (selObj.type === "wallpaper_mask" && root.isWallpaperBlurred) return list
+            if (selObj.type === "wallpaper_mask" && root.isMaskSuppressed) return list
             var targets = selObj.maskTargetIds || (selObj.maskTargetId ? [selObj.maskTargetId] : [])
             for (var t = 0; t < targets.length; t++) {
                 var tObj = root.stateRef.getObjectById(targets[t])
@@ -44,7 +50,7 @@ Item {
             for (var i = 0; i < root.stateRef.objects.length; i++) {
                 var o = root.stateRef.objects[i]
                 if (o.isMask) {
-                    if (o.type === "wallpaper_mask" && root.isWallpaperBlurred) continue
+                    if (o.type === "wallpaper_mask" && root.isMaskSuppressed) continue
                     var oTargets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
                     if (oTargets.indexOf(selObj.id) !== -1) {
                         list.push({ mask: o, target: selObj })

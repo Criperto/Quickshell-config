@@ -17,7 +17,20 @@ Item {
 
     property string selectedMonitorName: "all"
     property bool _destroyed: false
-    readonly property var supportedImageExtensions: ["png", "jpg", "jpeg", "webp", "bmp", "gif"]
+    readonly property var supportedMediaExtensions: ["png", "jpg", "jpeg", "webp", "bmp", "gif", "mp4", "webm", "mkv", "mov", "m4v", "avi"]
+    readonly property string currentWallpaperClean: WallpaperConfig.cleanPath(currentWallpaperFile.currentPath)
+    readonly property bool isCurrentVideo: WallpaperConfig.isVideoFile(currentWallpaperClean)
+    readonly property var currentVideoMeta: {
+        var _v = WallpaperConfig.videoMetaVersion
+        if (!isCurrentVideo || currentWallpaperClean === "") return null
+        return WallpaperConfig.videoMetaByPath[currentWallpaperClean] || null
+    }
+    readonly property bool isCurrentCodecSlowSw: {
+        var m = currentVideoMeta
+        if (!m || !m.codec) return false
+        var c = String(m.codec).toLowerCase()
+        return c !== "h264" && c !== "hevc"
+    }
     property bool dragActive: false
     property int dragValidCount: 0
     property string dragPreviewName: ""
@@ -32,7 +45,9 @@ Item {
         command: [
             ConfigIO.qsHelperBin, "file-picker",
             "--title", I18n.t("config.wallpaper.select_image_title", "Select wallpaper"),
-            "--filter", I18n.t("config.wallpaper.filter_images", "Images:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif")
+            "--filter", I18n.t("config.wallpaper.filter_media", "Images & Videos:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi"),
+            "--filter", I18n.t("config.wallpaper.filter_images", "Images:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif"),
+            "--filter", I18n.t("config.wallpaper.filter_videos", "Videos:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi")
         ]
         running: false
         stdout: StdioCollector {
@@ -56,6 +71,9 @@ Item {
         onLoaded: {
             var raw = text() || ""
             currentPath = raw.trim()
+            if (root.visible && WallpaperConfig.isVideoFile(currentPath)) {
+                WallpaperConfig.probeVideoMeta(currentPath)
+            }
         }
         onFileChanged: reload()
     }
@@ -180,7 +198,7 @@ Item {
         return rest
     }
 
-    function _isSupportedImagePath(path) {
+    function _isSupportedMediaPath(path) {
         if (!path || typeof path !== "string") return false
         if (path.indexOf("|") !== -1 || path.indexOf("\n") !== -1 || path.indexOf("\r") !== -1) return false
         var slashIdx = path.lastIndexOf("/")
@@ -188,7 +206,7 @@ Item {
         var dotIdx = fileName.lastIndexOf(".")
         if (dotIdx <= 0 || dotIdx === fileName.length - 1) return false
         var ext = fileName.slice(dotIdx + 1).toLowerCase()
-        return root.supportedImageExtensions.indexOf(ext) !== -1
+        return root.supportedMediaExtensions.indexOf(ext) !== -1
     }
 
     function _extractDroppedImages(dragEvent) {
@@ -216,7 +234,7 @@ Item {
         var seen = {}
         for (var k = 0; k < rawList.length; k++) {
             var localPath = root._parseLocalFileUrl(rawList[k])
-            if (localPath !== "" && root._isSupportedImagePath(localPath) && !seen[localPath]) {
+            if (localPath !== "" && root._isSupportedMediaPath(localPath) && !seen[localPath]) {
                 seen[localPath] = true
                 validPaths.push(localPath)
             }
@@ -296,7 +314,11 @@ Item {
     }
 
     onVisibleChanged: {
-        if (!visible) root._resetDragState()
+        if (!visible) {
+            root._resetDragState()
+        } else if (root.isCurrentVideo && root.currentWallpaperClean !== "") {
+            WallpaperConfig.probeVideoMeta(root.currentWallpaperClean)
+        }
     }
 
     Timer {
@@ -327,7 +349,7 @@ Item {
                 root._importValidatedWallpapers(valid)
             } else {
                 root._showFeedback(
-                    I18n.t("config.wallpaper.drop_invalid", "Formato de imagen no compatible o ilegible (PNG, JPG, WEBP, BMP, GIF)"),
+                    I18n.t("config.wallpaper.drop_invalid", "Formato no compatible o ilegible (PNG, JPG, WEBP, BMP, GIF, MP4, WEBM, MKV, MOV, M4V, AVI)"),
                     true
                 )
             }
@@ -445,12 +467,54 @@ Item {
                                     Image {
                                         id: img
                                         anchors.fill: parent
-                                        source: "file://" + path
+                                        source: WallpaperConfig.getPosterUrl(path)
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                         cache: false
                                         smooth: true
                                         sourceSize: Qt.size(206, 150)
+
+                                        onStatusChanged: {
+                                            if (status === Image.Error && WallpaperConfig.isVideoFile(path)) {
+                                                WallpaperConfig.ensureVideoPoster(path)
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        visible: WallpaperConfig.isVideoFile(path)
+                                        anchors {
+                                            top: parent.top
+                                            right: parent.right
+                                            margins: 5
+                                        }
+                                        width: recVidRow.implicitWidth + 8
+                                        height: 18
+                                        radius: 5
+                                        color: Qt.rgba(0, 0, 0, 0.72)
+
+                                        RowLayout {
+                                            id: recVidRow
+                                            anchors.centerIn: parent
+                                            spacing: 3
+
+                                            Image {
+                                                width: 10; height: 10
+                                                source: Theme.iconsPath + "videocam.svg"
+                                                sourceSize: Qt.size(10, 10)
+                                                layer.enabled: visible
+                                                layer.effect: MultiEffect {
+                                                    colorization: 1.0
+                                                    colorizationColor: "#ffffff"
+                                                }
+                                            }
+
+                                            Text {
+                                                text: WallpaperConfig.getFileExtension(path) || "VIDEO"
+                                                color: "#ffffff"
+                                                font { pixelSize: 8; bold: true; family: Theme.fontFamily }
+                                            }
+                                        }
                                     }
 
                                     Rectangle {
@@ -532,7 +596,7 @@ Item {
                         }
 
                         Text {
-                            text: I18n.t("config.wallpaper.choose_image_file", "Elegir cualquier imagen...")
+                            text: I18n.t("config.wallpaper.choose_media_file", "Elegir imagen o video...")
                             color: Theme.accent
                             font { pixelSize: 12; bold: true; family: Theme.fontFamily }
                         }
@@ -553,7 +617,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.leftMargin: 6
                     opacity: 0.85
-                    text: I18n.t("config.wallpaper.drop_hint", "o arrastra imágenes aquí para añadir a recientes")
+                    text: I18n.t("config.wallpaper.drop_hint", "o arrastra imágenes o videos aquí para añadir a recientes")
                     color: Theme.muted
                     font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
                     elide: Text.ElideRight
@@ -1077,6 +1141,319 @@ Item {
                 onMoved: newVal => WallpaperConfig.transitionFps = Math.round(newVal)
             }
 
+            // Live video wallpapers section (audio always muted by design)
+            SettingsHeader {
+                title: I18n.t("config.wallpaper.header_video", "Videos en vivo")
+            }
+
+            SettingsRow {
+                title: I18n.t("config.wallpaper.video_enabled", "Reproducir fondos de video")
+                comment: I18n.t("config.wallpaper.video_enabled_comment", "Si está desactivado, los videos se muestran usando su frame de portada estático.")
+                SettingsSwitch {
+                    checked: WallpaperConfig.videoEnabled
+                    onToggled: WallpaperConfig.videoEnabled = !WallpaperConfig.videoEnabled
+                }
+            }
+
+            // Estado rápido + pausa manual + nota de audio silenciado
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: videoInfoCol.implicitHeight + 20
+                radius: 10
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.16)
+                border.width: 1
+                border.color: root.isCurrentCodecSlowSw
+                    ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.45)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+
+                ColumnLayout {
+                    id: videoInfoCol
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 10
+                    }
+                    spacing: 8
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Image {
+                            width: 16; height: 16
+                            source: Theme.iconsPath + "audio-volume-muted.svg"
+                            sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.muted
+                            }
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: I18n.t("config.wallpaper.video_muted_note", "El audio de los fondos de video se mantiene siempre silenciado.")
+                            color: Theme.muted
+                            wrapMode: Text.WordWrap
+                            font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
+                        }
+
+                        SettingsActionButton {
+                            visible: WallpaperConfig.videoEnabled
+                            implicitHeight: 28
+                            fontSize: Theme.fontSizeSmall
+                            horizontalPadding: 12
+                            btnColor: WallpaperConfig.videoManualPaused ? Theme.success : Theme.accent
+                            text: WallpaperConfig.videoManualPaused
+                                ? I18n.t("config.wallpaper.video_resume", "Reanudar")
+                                : I18n.t("config.wallpaper.video_pause", "Pausar")
+                            onClicked: WallpaperConfig.toggleVideoPause()
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.isCurrentVideo
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Text {
+                            Layout.fillWidth: true
+                            color: root.isCurrentCodecSlowSw ? Theme.warning : Theme.text
+                            wrapMode: Text.WordWrap
+                            font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamily; bold: root.isCurrentCodecSlowSw }
+                            text: {
+                                var m = root.currentVideoMeta
+                                if (!m) return root.getFileName(root.currentWallpaperClean)
+                                var summary = String(m.codec || "?").toUpperCase() + " · " + (m.width || "?") + "×" + (m.height || "?") + " @ " + (m.fps || "?") + " FPS"
+                                if (root.isCurrentCodecSlowSw) {
+                                    return summary + " — " + I18n.t("config.wallpaper.video_codec_sw_warn", "Puede usar CPU en GPUs sin decodificación HW; recomendá optimizar a H.264.")
+                                }
+                                return summary
+                            }
+                        }
+
+                        SettingsActionButton {
+                            implicitHeight: 28
+                            fontSize: Theme.fontSizeSmall
+                            horizontalPadding: 12
+                            btnColor: Theme.accent
+                            opacity: WallpaperConfig.videoOptimizing ? 0.55 : 1.0
+                            text: WallpaperConfig.videoOptimizing
+                                ? I18n.t("config.wallpaper.video_optimizing", "Optimizando…")
+                                : I18n.t("config.wallpaper.video_optimize_now", "Optimizar ahora")
+                            onClicked: {
+                                if (!WallpaperConfig.videoOptimizing) {
+                                    WallpaperConfig.optimizeVideoNow(root.currentWallpaperClean)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsSlider {
+                title: I18n.t("config.wallpaper.video_playback_rate", "Velocidad de reproducción")
+                comment: I18n.t("config.wallpaper.video_playback_rate_comment", "Multiplicador de velocidad para los fondos de video (25% a 200%).")
+                active: WallpaperConfig.videoEnabled
+                value: Math.round(WallpaperConfig.videoPlaybackRate * 100)
+                minVal: 25
+                maxVal: 200
+                suffix: "%"
+                onMoved: newVal => WallpaperConfig.videoPlaybackRate = Math.round(newVal) / 100.0
+            }
+
+            SettingsRow {
+                title: I18n.t("config.wallpaper.video_pause_fullscreen", "Pausar en pantalla completa")
+                comment: I18n.t("config.wallpaper.video_pause_fullscreen_comment", "Pausa la decodificación mientras haya juegos o videos en pantalla completa.")
+                active: WallpaperConfig.videoEnabled
+                SettingsSwitch {
+                    enabled: WallpaperConfig.videoEnabled
+                    checked: WallpaperConfig.videoPauseOnFullscreen
+                    onToggled: WallpaperConfig.videoPauseOnFullscreen = !WallpaperConfig.videoPauseOnFullscreen
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                opacity: (WallpaperConfig.videoEnabled && WallpaperConfig.videoPauseOnFullscreen) ? 1.0 : 0.45
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        text: I18n.t("config.wallpaper.video_fs_scope", "Alcance de pausa fullscreen")
+                        color: Theme.text
+                        font { pixelSize: 13; family: Theme.fontFamily }
+                    }
+                    Text {
+                        text: I18n.t("config.wallpaper.video_fs_scope_comment", "Pausa únicamente el monitor con pantalla completa o todos a la vez.")
+                        color: Theme.muted
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                    }
+                }
+
+                SettingsSegmentedPicker {
+                    active: WallpaperConfig.videoEnabled && WallpaperConfig.videoPauseOnFullscreen
+                    currentValue: WallpaperConfig.videoFullscreenScope
+                    options: [
+                        { value: "monitor", label: I18n.t("config.wallpaper.video_fs_scope_monitor", "Solo esa pantalla") },
+                        { value: "any", label: I18n.t("config.wallpaper.video_fs_scope_any", "Todas las pantallas") }
+                    ]
+                    onSelected: val => WallpaperConfig.videoFullscreenScope = val
+                }
+            }
+
+            SettingsRow {
+                title: I18n.t("config.wallpaper.video_pause_battery", "Pausar con batería")
+                comment: I18n.t("config.wallpaper.video_pause_battery_comment", "Pausa automáticamente los videos cuando la laptop está descargando.")
+                active: WallpaperConfig.videoEnabled
+                SettingsSwitch {
+                    enabled: WallpaperConfig.videoEnabled
+                    checked: WallpaperConfig.videoPauseOnBattery
+                    onToggled: WallpaperConfig.videoPauseOnBattery = !WallpaperConfig.videoPauseOnBattery
+                }
+            }
+
+            SettingsRow {
+                title: I18n.t("config.wallpaper.video_unload_paused", "Liberar VRAM al pausar")
+                comment: I18n.t("config.wallpaper.video_unload_paused_comment", "Tras 2 s pausado descarga el decodificador y muestra la portada para liberar memoria de GPU.")
+                active: WallpaperConfig.videoEnabled
+                SettingsSwitch {
+                    enabled: WallpaperConfig.videoEnabled
+                    checked: WallpaperConfig.videoUnloadWhenPaused
+                    onToggled: WallpaperConfig.videoUnloadWhenPaused = !WallpaperConfig.videoUnloadWhenPaused
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                SettingsSlider {
+                    Layout.fillWidth: true
+                    title: I18n.t("config.wallpaper.video_poster_percent", "Frame de portada y Matugen")
+                    comment: I18n.t("config.wallpaper.video_poster_percent_comment", "Porcentaje de duración usado para extraer la portada, miniaturas, blur y colores del tema.")
+                    value: WallpaperConfig.videoPosterPercent
+                    minVal: 0
+                    maxVal: 90
+                    suffix: "%"
+                    onMoved: newVal => WallpaperConfig.videoPosterPercent = Math.round(newVal)
+                }
+
+                SettingsActionButton {
+                    visible: root.isCurrentVideo
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitHeight: 30
+                    fontSize: Theme.fontSizeSmall
+                    horizontalPadding: 12
+                    btnColor: Theme.accent
+                    text: I18n.t("config.wallpaper.video_regen_poster", "Regenerar portada")
+                    onClicked: {
+                        WallpaperConfig.regenerateVideoPoster(root.currentWallpaperClean, true)
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        text: I18n.t("config.wallpaper.video_optimize_mode", "Optimización automática")
+                        color: Theme.text
+                        font { pixelSize: 13; family: Theme.fontFamily }
+                    }
+                    Text {
+                        text: I18n.t("config.wallpaper.video_optimize_mode_comment", "Transcodifica en caché videos incompatibles con VA-API (ej. VP9/AV1) o mayores al límite.")
+                        color: Theme.muted
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                    }
+                }
+
+                SettingsSegmentedPicker {
+                    currentValue: WallpaperConfig.videoOptimizeMode
+                    options: [
+                        { value: "off", label: I18n.t("config.wallpaper.video_opt_off", "Desactivado") },
+                        { value: "auto_hw", label: I18n.t("config.wallpaper.video_opt_auto_hw", "Compatible HW (H.264)") }
+                    ]
+                    onSelected: val => WallpaperConfig.videoOptimizeMode = val
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        text: I18n.t("config.wallpaper.video_max_height", "Resolución máxima (optimización)")
+                        color: Theme.text
+                        font { pixelSize: 13; family: Theme.fontFamily }
+                    }
+                    Text {
+                        text: I18n.t("config.wallpaper.video_max_height_comment", "Limita la altura del video al optimizar en caché.")
+                        color: Theme.muted
+                        Layout.fillWidth: true
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                    }
+                }
+
+                SettingsSegmentedPicker {
+                    currentValue: String(WallpaperConfig.videoMaxHeight)
+                    options: [
+                        { value: "0", label: I18n.t("config.wallpaper.video_native", "Nativo") },
+                        { value: "720", label: "720p" },
+                        { value: "1080", label: "1080p" },
+                        { value: "1440", label: "1440p" },
+                        { value: "2160", label: "2160p" }
+                    ]
+                    onSelected: val => WallpaperConfig.videoMaxHeight = String(val)
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        text: I18n.t("config.wallpaper.video_max_fps", "FPS máximos (optimización)")
+                        color: Theme.text
+                        font { pixelSize: 13; family: Theme.fontFamily }
+                    }
+                    Text {
+                        text: I18n.t("config.wallpaper.video_max_fps_comment", "Limita los cuadros por segundo al optimizar en caché.")
+                        color: Theme.muted
+                        Layout.fillWidth: true
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                    }
+                }
+
+                SettingsSegmentedPicker {
+                    currentValue: String(WallpaperConfig.videoMaxFps)
+                    options: [
+                        { value: "0", label: I18n.t("config.wallpaper.video_native", "Nativo") },
+                        { value: "24", label: "24 FPS" },
+                        { value: "30", label: "30 FPS" },
+                        { value: "60", label: "60 FPS" }
+                    ]
+                    onSelected: val => WallpaperConfig.videoMaxFps = String(val)
+                }
+            }
+
             // Footer: Restore Defaults
             RowLayout {
                 Layout.fillWidth: true
@@ -1148,7 +1525,7 @@ Item {
                 if (res.validPaths.length === 0) {
                     drop.accepted = false
                     root._showFeedback(
-                        I18n.t("config.wallpaper.drop_invalid", "Formato de imagen no compatible o ilegible (PNG, JPG, WEBP, BMP, GIF)"),
+                        I18n.t("config.wallpaper.drop_invalid", "Formato no compatible o ilegible (PNG, JPG, WEBP, BMP, GIF, MP4, WEBM, MKV, MOV, M4V, AVI)"),
                         true
                     )
                     return
@@ -1291,7 +1668,7 @@ Item {
                         elide: Text.ElideMiddle
                         text: (root.dragValidCount === 1 && root.dragPreviewName !== "")
                             ? root.dragPreviewName
-                            : "PNG · JPG · WEBP · BMP · GIF"
+                            : "PNG · JPG · WEBP · BMP · GIF · MP4 · WEBM · MKV · MOV · M4V · AVI"
                         color: (root.dragValidCount === 1 && root.dragPreviewName !== "") ? Theme.accent : Theme.muted
                         font {
                             pixelSize: Theme.fontSizeSmall

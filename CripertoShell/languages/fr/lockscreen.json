@@ -1041,7 +1041,8 @@
       "switch_ratio": "Passer en Ratio %",
       "pin_nearest_edge": "Ancrer au bord le plus proche"
     },
-    "duplicate_selected": "Dupliquer la sélection"
+    "duplicate_selected": "Dupliquer la sélection",
+    "mask_disabled_by_video": "Le détourage de masque est désactivé pour les fonds vidéo en direct. Passez le mode vidéo du verrouillage sur « Aperçu statique » pour utiliser la profondeur."
   },
   "wrong_password": "Mot de passe incorrect",
   "media_no_playback": "Aucune lecture",

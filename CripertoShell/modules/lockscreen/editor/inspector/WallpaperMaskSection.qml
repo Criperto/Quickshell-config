@@ -54,6 +54,9 @@ ColumnLayout {
     readonly property string generationModel: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.generationModel : ""
     readonly property string lastError: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.lastError : ""
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
+    readonly property bool isWallpaperVideoLive: WallpaperConfig.isVideoFile(root.currentWallpaperPath) && typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoMode === "live"
+    readonly property bool isMaskSuppressed: root.isWallpaperBlurred || root.isWallpaperVideoLive
+    readonly property string effectiveMaskSrc: WallpaperConfig.isVideoFile(root.currentWallpaperPath) ? WallpaperConfig.getPosterPath(root.currentWallpaperPath) : root.currentWallpaperPath
     readonly property bool _windowVisible: root.Window.window ? root.Window.window.visible : true
     property bool _progressWatchActive: false
 
@@ -72,8 +75,8 @@ ColumnLayout {
     // Ruta reactiva pura de la máscara para este monitor específico
     readonly property string maskPath: {
         // 1. Primero la máscara del modelo seleccionado para este wallpaper
-        if (typeof WallpaperMaskService !== "undefined" && currentWallpaperPath !== "") {
-            var specM = WallpaperMaskService.getMaskPath(currentWallpaperPath, curModel, curInvert, curChoke)
+        if (typeof WallpaperMaskService !== "undefined" && effectiveMaskSrc !== "") {
+            var specM = WallpaperMaskService.getMaskPath(effectiveMaskSrc, curModel, curInvert, curChoke)
             if (specM && specM !== "") return specM
         }
         // 2. Fallback a la máscara del monitor
@@ -87,32 +90,37 @@ ColumnLayout {
     // Solicitud imperativa de verificación / generación para todos los monitores
     property bool _ensureScheduled: false
     function triggerEnsure() {
-        if (!root.visible || root.isWallpaperBlurred) return
+        if (!root.visible || root.isMaskSuppressed) return
         if (typeof WallpaperMaskService === "undefined") return
         if (_ensureScheduled) return
         _ensureScheduled = true
         Qt.callLater(function() {
             _ensureScheduled = false
-            if (!root.visible || root.isWallpaperBlurred || typeof WallpaperMaskService === "undefined") return
+            if (!root.visible || root.isMaskSuppressed || typeof WallpaperMaskService === "undefined") return
             var ensured = {}
             if (typeof Quickshell !== "undefined" && Quickshell.screens) {
                 for (var i = 0; i < Quickshell.screens.length; i++) {
                     var scr = Quickshell.screens[i]
                     if (!scr || !scr.name) continue
                     var wp = root.stateRef ? root.stateRef.getWallpaperForScreen(scr.name) : ""
-                    if (wp && wp !== "" && !ensured[wp]) {
-                        ensured[wp] = true
-                        var m = WallpaperMaskService.getEffectiveModelForWallpaper(wp, curModel)
-                        WallpaperMaskService.ensureMask(wp, m, curInvert, curChoke, scr.name)
+                    if (wp && wp !== "") {
+                        var isVid = WallpaperConfig.isVideoFile(wp)
+                        if (isVid && typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoMode === "live") continue
+                        var src = isVid ? WallpaperConfig.getPosterPath(wp) : wp
+                        if (src && !ensured[src]) {
+                            ensured[src] = true
+                            var m = WallpaperMaskService.getEffectiveModelForWallpaper(src, curModel)
+                            WallpaperMaskService.ensureMask(src, m, curInvert, curChoke, scr.name)
+                        }
                     }
                 }
             }
             // Fallback
             var anyEnsured = false
             for (var k in ensured) { anyEnsured = true; break }
-            if (!anyEnsured && currentWallpaperPath !== "") {
-                var fm = WallpaperMaskService.getEffectiveModelForWallpaper(currentWallpaperPath, curModel)
-                WallpaperMaskService.ensureMask(currentWallpaperPath, fm, curInvert, curChoke)
+            if (!anyEnsured && effectiveMaskSrc !== "" && !root.isWallpaperVideoLive) {
+                var fm = WallpaperMaskService.getEffectiveModelForWallpaper(effectiveMaskSrc, curModel)
+                WallpaperMaskService.ensureMask(effectiveMaskSrc, fm, curInvert, curChoke)
             }
         })
     }
@@ -165,10 +173,10 @@ ColumnLayout {
         Layout.fillWidth: true
     }
 
-    // Banner de advertencia cuando difuminar wallpapers está activo
+    // Banner de advertencia cuando difuminar wallpapers está activo o video en vivo
     Rectangle {
         Layout.fillWidth: true
-        visible: root.isWallpaperBlurred
+        visible: root.isMaskSuppressed
         implicitHeight: blurBannerRow.implicitHeight + 16
         radius: 8
         color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.15)
@@ -192,7 +200,9 @@ ColumnLayout {
             }
 
             Text {
-                text: I18n.t("lockscreen.editor.mask_disabled_by_blur", "Wallpaper mask cutout is disabled because 'Blur wallpapers' is enabled in settings.")
+                text: root.isWallpaperBlurred
+                    ? I18n.t("lockscreen.editor.mask_disabled_by_blur", "Wallpaper mask cutout is disabled because 'Blur wallpapers' is enabled in settings.")
+                    : I18n.t("lockscreen.editor.mask_disabled_by_video", "Wallpaper mask cutout is disabled for live video wallpapers. Switch lockscreen video mode to 'Static poster' to use depth cutout.")
                 color: Theme.text
                 font { family: Theme.fontFamily; pixelSize: 11; bold: false }
                 wrapMode: Text.WordWrap

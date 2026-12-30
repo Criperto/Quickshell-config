@@ -125,6 +125,100 @@ Singleton {
         "label": I18n.t("config.wallpaper.transition_fps"),
         "comment": I18n.t("config.wallpaper.transition_fps_comment")
     }, {
+        "header": I18n.t("config.wallpaper.header_video", "Videos en vivo")
+    }, {
+        "key": "videoEnabled",
+        "type": "bool",
+        "default": true,
+        "label": I18n.t("config.wallpaper.video_enabled", "Reproducir fondos de video"),
+        "comment": I18n.t("config.wallpaper.video_enabled_comment", "Si está desactivado, los videos se muestran usando su frame de portada estático.")
+    }, {
+        "key": "videoPlaybackRate",
+        "type": "real",
+        "min": 0.25,
+        "max": 2.0,
+        "default": 1.0,
+        "label": I18n.t("config.wallpaper.video_playback_rate", "Velocidad de reproducción"),
+        "comment": I18n.t("config.wallpaper.video_playback_rate_comment", "Multiplicador de velocidad para los fondos de video (0.25× a 2.0×)."),
+        "disabledWhen": {
+            "key": "videoEnabled",
+            "equals": false
+        }
+    }, {
+        "key": "videoPauseOnFullscreen",
+        "type": "bool",
+        "default": true,
+        "label": I18n.t("config.wallpaper.video_pause_fullscreen", "Pausar en pantalla completa"),
+        "comment": I18n.t("config.wallpaper.video_pause_fullscreen_comment", "Pausa la decodificación mientras haya juegos o videos en pantalla completa."),
+        "disabledWhen": {
+            "key": "videoEnabled",
+            "equals": false
+        }
+    }, {
+        "key": "videoFullscreenScope",
+        "type": "enum",
+        "values": ["monitor", "any"],
+        "default": "monitor",
+        "labels": [I18n.t("config.wallpaper.video_fs_scope_monitor", "Solo esa pantalla"), I18n.t("config.wallpaper.video_fs_scope_any", "Todas las pantallas")],
+        "label": I18n.t("config.wallpaper.video_fs_scope", "Alcance de pausa fullscreen"),
+        "comment": I18n.t("config.wallpaper.video_fs_scope_comment", "Pausa únicamente el monitor con pantalla completa o todos a la vez."),
+        "disabledWhen": {
+            "key": "videoPauseOnFullscreen",
+            "equals": false
+        }
+    }, {
+        "key": "videoPauseOnBattery",
+        "type": "bool",
+        "default": true,
+        "label": I18n.t("config.wallpaper.video_pause_battery", "Pausar con batería"),
+        "comment": I18n.t("config.wallpaper.video_pause_battery_comment", "Pausa automáticamente los videos cuando la laptop está descargando."),
+        "disabledWhen": {
+            "key": "videoEnabled",
+            "equals": false
+        }
+    }, {
+        "key": "videoUnloadWhenPaused",
+        "type": "bool",
+        "default": false,
+        "label": I18n.t("config.wallpaper.video_unload_paused", "Liberar VRAM al pausar"),
+        "comment": I18n.t("config.wallpaper.video_unload_paused_comment", "Tras 2 s pausado descarga el decodificador y muestra la portada para liberar memoria de GPU."),
+        "disabledWhen": {
+            "key": "videoEnabled",
+            "equals": false
+        }
+    }, {
+        "key": "videoPosterPercent",
+        "type": "int",
+        "min": 0,
+        "max": 90,
+        "default": 15,
+        "label": I18n.t("config.wallpaper.video_poster_percent", "Frame de portada y Matugen"),
+        "comment": I18n.t("config.wallpaper.video_poster_percent_comment", "Porcentaje de duración usado para extraer la portada, miniaturas, blur y colores del tema.")
+    }, {
+        "key": "videoOptimizeMode",
+        "type": "enum",
+        "values": ["off", "auto_hw"],
+        "default": "off",
+        "labels": [I18n.t("config.wallpaper.video_opt_off", "Desactivado"), I18n.t("config.wallpaper.video_opt_auto_hw", "Compatible HW (H.264)")],
+        "label": I18n.t("config.wallpaper.video_optimize_mode", "Optimización automática"),
+        "comment": I18n.t("config.wallpaper.video_optimize_mode_comment", "Transcodifica en caché videos incompatibles con VA-API (ej. VP9/AV1) o mayores al límite.")
+    }, {
+        "key": "videoMaxHeight",
+        "type": "enum",
+        "values": ["0", "720", "1080", "1440", "2160"],
+        "default": "0",
+        "labels": [I18n.t("config.wallpaper.video_native", "Nativo"), "720p", "1080p", "1440p", "2160p"],
+        "label": I18n.t("config.wallpaper.video_max_height", "Resolución máxima (optimización)"),
+        "comment": I18n.t("config.wallpaper.video_max_height_comment", "Limita la altura del video al optimizar en caché.")
+    }, {
+        "key": "videoMaxFps",
+        "type": "enum",
+        "values": ["0", "24", "30", "60"],
+        "default": "0",
+        "labels": [I18n.t("config.wallpaper.video_native", "Nativo"), "24 FPS", "30 FPS", "60 FPS"],
+        "label": I18n.t("config.wallpaper.video_max_fps", "FPS máximos (optimización)"),
+        "comment": I18n.t("config.wallpaper.video_max_fps_comment", "Limita los cuadros por segundo al optimizar en caché.")
+    }, {
         "header": I18n.t("config.wallpaper.header_recents", "Recientes")
     }, {
         "key": "recents",
@@ -144,7 +238,195 @@ Singleton {
     property string transitionType: "fade"
     property int transitionDuration: 250
     property int transitionFps: 0
+    property bool videoEnabled: true
+    property real videoPlaybackRate: 1.0
+    property bool videoPauseOnFullscreen: true
+    property string videoFullscreenScope: "monitor"
+    property bool videoPauseOnBattery: true
+    property bool videoUnloadWhenPaused: false
+    property int videoPosterPercent: 15
+    property string videoOptimizeMode: "off"
+    property string videoMaxHeight: "0"
+    property string videoMaxFps: "0"
     property var recents: []
+
+    // Soporte de wallpapers de video (audio siempre muteado por diseño)
+    readonly property var supportedVideoExtensions: ["mp4", "webm", "mkv", "mov", "m4v", "avi"]
+    readonly property var supportedMediaExtensions: ["jpg", "jpeg", "png", "webp", "bmp", "gif", "mp4", "webm", "mkv", "mov", "m4v", "avi"]
+    readonly property string _qsCacheRoot: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper"
+    readonly property string videoPosterCacheDir: _qsCacheRoot + "/video_posters"
+    readonly property string videoOptimizedMapDir: _qsCacheRoot + "/video_optimized_map"
+    readonly property string _videoThumbScript: (Quickshell.shellDir ? Quickshell.shellDir.toString().replace(/^file:\/\//, "") : ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/runtime/wallpaper-video-thumb.sh"
+    readonly property string _videoOptimizeScript: (Quickshell.shellDir ? Quickshell.shellDir.toString().replace(/^file:\/\//, "") : ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/runtime/wallpaper-video-optimize.sh"
+    readonly property string _wallpaperScriptPath: (Quickshell.shellDir ? Quickshell.shellDir.toString().replace(/^file:\/\//, "") : ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/runtime/wallpaper.sh"
+
+    property bool videoManualPaused: false
+    property int posterCacheVersion: 0
+    property int optimizedVersion: 0
+    property bool videoOptimizing: false
+    property string videoOptimizingPath: ""
+    property var videoMetaByPath: ({})
+    property int videoMetaVersion: 0
+    property var _thumbQueue: []
+    property var _thumbInFlight: ({})
+    property var _thumbFailed: ({})
+    property var _monitorVideoHosts: ({})
+    property var _monitorVideoSnapshots: ({})
+
+    signal videoOptimized(string path, string optimizedPath)
+    signal monitorVideoHostChanged(string screenName)
+
+    function toggleVideoPause() {
+        root.videoManualPaused = !root.videoManualPaused;
+    }
+
+    function cleanPath(filePath) {
+        if (!filePath) return "";
+        var s = String(filePath).trim();
+        while (s.indexOf("file://") === 0) {
+            s = s.substring(7);
+        }
+        return s;
+    }
+
+    function getFileExtension(filePath) {
+        var clean = root.cleanPath(filePath);
+        if (clean === "") return "";
+        var slashIdx = clean.lastIndexOf("/");
+        var name = slashIdx >= 0 ? clean.substring(slashIdx + 1) : clean;
+        var dotIdx = name.lastIndexOf(".");
+        if (dotIdx <= 0 || dotIdx === name.length - 1) return "";
+        return name.substring(dotIdx + 1).toUpperCase();
+    }
+
+    function isVideoFile(filePath) {
+        var ext = root.getFileExtension(filePath).toLowerCase();
+        if (ext === "") return false;
+        return root.supportedVideoExtensions.indexOf(ext) !== -1;
+    }
+
+    function getPosterPath(filePath) {
+        var clean = root.cleanPath(filePath);
+        if (clean === "") return "";
+        if (!root.isVideoFile(clean)) return clean;
+        return root.videoPosterCacheDir + "/" + Qt.md5(clean) + ".jpg";
+    }
+
+    function getPosterUrl(filePath) {
+        var _v = root.posterCacheVersion;
+        var p = root.getPosterPath(filePath);
+        return p !== "" ? ("file://" + p) : "";
+    }
+
+    function getOptimizedMapPath(filePath) {
+        var clean = root.cleanPath(filePath);
+        if (clean === "" || !root.isVideoFile(clean)) return "";
+        return root.videoOptimizedMapDir + "/" + Qt.md5(clean);
+    }
+
+    function ensureVideoPoster(filePath) {
+        if (root._destroyed) return;
+        var clean = root.cleanPath(filePath);
+        if (clean === "" || !root.isVideoFile(clean)) return;
+        if (root._thumbInFlight[clean] || root._thumbFailed[clean]) return;
+        root._thumbInFlight[clean] = true;
+        var q = root._thumbQueue.slice();
+        q.push({ path: clean, force: false, refreshPalette: false });
+        root._thumbQueue = q;
+        root._pumpThumbQueue();
+    }
+
+    function regenerateVideoPoster(filePath, refreshPalette) {
+        if (root._destroyed) return;
+        var clean = root.cleanPath(filePath);
+        if (clean === "" || !root.isVideoFile(clean)) return;
+        delete root._thumbFailed[clean];
+        root._thumbInFlight[clean] = true;
+        var q = root._thumbQueue.slice();
+        q.unshift({ path: clean, force: true, refreshPalette: !!refreshPalette });
+        root._thumbQueue = q;
+        root._pumpThumbQueue();
+    }
+
+    function _pumpThumbQueue() {
+        if (root._destroyed || videoThumbProc.running || root._thumbQueue.length === 0) return;
+        var q = root._thumbQueue.slice();
+        var item = q.shift();
+        root._thumbQueue = q;
+        if (!item || !item.path) {
+            root._pumpThumbQueue();
+            return;
+        }
+        var args = ["nice", "-n", "19", root._videoThumbScript, item.path, "--pct", String(root.videoPosterPercent)];
+        if (item.force) args.push("--force");
+        videoThumbProc.targetPath = item.path;
+        videoThumbProc.refreshPaletteAfter = !!item.refreshPalette;
+        videoThumbProc.command = args;
+        videoThumbProc.running = true;
+    }
+
+    function probeVideoMeta(filePath) {
+        if (root._destroyed) return;
+        var clean = root.cleanPath(filePath);
+        if (clean === "" || !root.isVideoFile(clean)) return;
+        videoMetaProc.targetPath = clean;
+        videoMetaProc.command = [root._videoThumbScript, clean, "--pct", String(root.videoPosterPercent), "--print-meta"];
+        videoMetaProc.running = false;
+        videoMetaProc.running = true;
+    }
+
+    function optimizeVideoNow(filePath) {
+        if (root._destroyed) return;
+        var clean = root.cleanPath(filePath);
+        if (clean === "" || !root.isVideoFile(clean)) return;
+        root.videoOptimizing = true;
+        root.videoOptimizingPath = clean;
+        videoOptimizeProc.targetPath = clean;
+        videoOptimizeProc.outBuf = "";
+        videoOptimizeProc.command = [
+            "nice", "-n", "19", root._videoOptimizeScript,
+            clean,
+            "--max-height", String(root.videoMaxHeight || "0"),
+            "--max-fps", String(root.videoMaxFps || "0"),
+            "--force"
+        ];
+        videoOptimizeProc.running = false;
+        videoOptimizeProc.running = true;
+    }
+
+    function registerMonitorVideoHost(screenName, hostObj) {
+        if (!screenName || !hostObj) return;
+        root._monitorVideoHosts[screenName] = hostObj;
+        root.monitorVideoHostChanged(screenName);
+    }
+
+    function unregisterMonitorVideoHost(screenName, hostObj) {
+        if (!screenName) return;
+        if (!hostObj || root._monitorVideoHosts[screenName] === hostObj) {
+            delete root._monitorVideoHosts[screenName];
+            root.monitorVideoHostChanged(screenName);
+        }
+    }
+
+    function getMonitorVideoHost(screenName) {
+        if (!screenName) return null;
+        return root._monitorVideoHosts[screenName] || null;
+    }
+
+    function setMonitorVideoSnapshot(screenName, path, posMs) {
+        if (!screenName) return;
+        var clean = root.cleanPath(path);
+        root._monitorVideoSnapshots[screenName] = {
+            path: clean,
+            positionMs: Math.max(0, Math.round(Number(posMs) || 0)),
+            timestampMs: Date.now()
+        };
+    }
+
+    function getMonitorVideoSnapshot(screenName) {
+        if (!screenName) return null;
+        return root._monitorVideoSnapshots[screenName] || null;
+    }
 
     // Runtime State para el Selector Dinámico e Integrado
     property bool selectorActive: false
@@ -457,7 +739,7 @@ Singleton {
             "    [ -d \"$d\" ] && valid_dirs+=(\"$d\")\n" +
             "done\n" +
             "[ ${#valid_dirs[@]} -eq 0 ] && exit 0\n" +
-            "find -L \"${valid_dirs[@]}\" -type f ! -path '*/.*' \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.bmp' \\)" + findSuffix;
+            "find -L \"${valid_dirs[@]}\" -type f ! -path '*/.*' \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.bmp' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' -o -iname '*.m4v' -o -iname '*.avi' \\)" + findSuffix;
 
         findProc.validRecents = validRecents;
         findProc.command = ["/bin/bash", "-c", script, "bash"].concat(dirs);
@@ -531,6 +813,9 @@ Singleton {
             root.isApplying = false;
             if (exitCode === 0) {
                 root.addToRecents(targetPath);
+                if (root.isVideoFile(targetPath)) {
+                    root.posterCacheVersion++;
+                }
                 root.refreshMonitorWallpapers();
             }
             // Fallback de seguridad por si Background ya estaba en la misma imagen
@@ -645,7 +930,7 @@ Singleton {
     }
 
     function isTransparentFormat(filePath) {
-        if (!filePath) return false;
+        if (!filePath || root.isVideoFile(filePath)) return false;
         var lower = filePath.toLowerCase();
         return lower.endsWith(".png") || lower.endsWith(".webp") || lower.endsWith(".svg") || lower.endsWith(".gif");
     }
@@ -844,6 +1129,83 @@ Singleton {
 
     }
 
+    Process {
+        id: videoThumbProc
+        property string targetPath: ""
+        property bool refreshPaletteAfter: false
+        command: ["/bin/sh", "-c", "true"]
+        running: false
+        onExited: exitCode => {
+            if (root._destroyed) return;
+            var p = videoThumbProc.targetPath;
+            var doPal = videoThumbProc.refreshPaletteAfter;
+            if (p !== "") delete root._thumbInFlight[p];
+            if (exitCode === 0) {
+                root.posterCacheVersion++;
+                if (doPal && p !== "") {
+                    Quickshell.execDetached(["env", "FORCE_WALLPAPER_COLOR=true", "FORCE_REGEN_POSTER=false", root._wallpaperScriptPath, "--theme-only", p]);
+                }
+            } else if (p !== "") {
+                root._thumbFailed[p] = true;
+            }
+            root._pumpThumbQueue();
+        }
+    }
+
+    Process {
+        id: videoMetaProc
+        property string targetPath: ""
+        property string outBuf: ""
+        command: ["/bin/sh", "-c", "true"]
+        running: false
+        onStarted: outBuf = ""
+        stdout: SplitParser {
+            onRead: line => {
+                if (line && line.trim() !== "") videoMetaProc.outBuf = line.trim();
+            }
+        }
+        onExited: exitCode => {
+            if (root._destroyed) return;
+            var p = videoMetaProc.targetPath;
+            if (exitCode === 0 && p !== "" && videoMetaProc.outBuf !== "") {
+                try {
+                    var parsed = JSON.parse(videoMetaProc.outBuf);
+                    var next = Object.assign({}, root.videoMetaByPath);
+                    next[p] = parsed;
+                    root.videoMetaByPath = next;
+                    root.videoMetaVersion++;
+                } catch (e) {}
+            }
+            videoMetaProc.outBuf = "";
+        }
+    }
+
+    Process {
+        id: videoOptimizeProc
+        property string targetPath: ""
+        property string outBuf: ""
+        command: ["/bin/sh", "-c", "true"]
+        running: false
+        onStarted: outBuf = ""
+        stdout: SplitParser {
+            onRead: line => {
+                if (line && line.trim() !== "") videoOptimizeProc.outBuf = line.trim();
+            }
+        }
+        onExited: exitCode => {
+            if (root._destroyed) return;
+            var srcPath = videoOptimizeProc.targetPath;
+            var optPath = videoOptimizeProc.outBuf;
+            root.videoOptimizing = false;
+            root.videoOptimizingPath = "";
+            videoOptimizeProc.outBuf = "";
+            if (exitCode === 0 && srcPath !== "" && optPath !== "") {
+                root.optimizedVersion++;
+                root.videoOptimized(srcPath, optPath);
+            }
+        }
+    }
+
     Component.onDestruction: {
         _destroyed = true;
         deferredScanTimer.stop();
@@ -858,6 +1220,9 @@ Singleton {
         if (readMonitorCachesProc.running) readMonitorCachesProc.running = false;
         if (saveMonitorKeyProc.running) saveMonitorKeyProc.running = false;
         if (themeStyleProc.running) themeStyleProc.running = false;
+        if (videoThumbProc.running) videoThumbProc.running = false;
+        if (videoMetaProc.running) videoMetaProc.running = false;
+        if (videoOptimizeProc.running) videoOptimizeProc.running = false;
     }
 
 }

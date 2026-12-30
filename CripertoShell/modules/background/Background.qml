@@ -66,6 +66,58 @@ Scope {
         function status(): string {
             return WallpaperConfig.selectorActive ? "zoomed_out" : "normal"
         }
+
+        function pauseVideo(): string {
+            WallpaperConfig.videoManualPaused = true
+            return "paused"
+        }
+
+        function resumeVideo(): string {
+            WallpaperConfig.videoManualPaused = false
+            return "playing"
+        }
+
+        function toggleVideoPause(): string {
+            WallpaperConfig.toggleVideoPause()
+            return WallpaperConfig.videoManualPaused ? "paused" : "playing"
+        }
+
+        function videoStatus(): string {
+            var screens = []
+            var inst = bgVariants.instances || []
+            for (var i = 0; i < inst.length; i++) {
+                var sc = inst[i]
+                if (!sc) continue
+                var wp = sc.activeWp
+                screens.push({
+                    screen: sc.screenName,
+                    path: WallpaperConfig.cleanPath(sc.currentPath),
+                    isVideo: WallpaperConfig.isVideoFile(sc.currentPath),
+                    paused: sc.isVideoPaused,
+                    handedOver: sc.isVideoHandedOver,
+                    fullscreen: sc._isMonFullscreen,
+                    positionMs: wp && wp.currentPositionMs !== undefined ? Math.round(wp.currentPositionMs) : 0,
+                    reasons: {
+                        disabled: !WallpaperConfig.videoEnabled,
+                        manual: WallpaperConfig.videoManualPaused,
+                        gamemode: GamemodeService.gamemodeActive,
+                        dpms: PowerManagementService._dpmsOff,
+                        lock: sc._pausedByLock,
+                        fs: sc._pausedByFullscreen,
+                        battery: sc._pausedByBattery,
+                        selector: (!sc.isVideoHandedOver && WallpaperConfig.selectorActive)
+                    }
+                })
+            }
+            return JSON.stringify({
+                enabled: WallpaperConfig.videoEnabled,
+                manualPaused: WallpaperConfig.videoManualPaused,
+                optimizeMode: WallpaperConfig.videoOptimizeMode,
+                fullscreenScope: WallpaperConfig.videoFullscreenScope,
+                lockscreenVideoMode: LockscreenConfig.lockscreenVideoMode,
+                screens: screens
+            })
+        }
     }
 
     IpcHandler {
@@ -81,6 +133,10 @@ Scope {
         function zoomIn(): string { return wallpaperIpc.zoomIn() }
         function pulse(): string { return wallpaperIpc.pulse() }
         function status(): string { return wallpaperIpc.status() }
+        function pauseVideo(): string { return wallpaperIpc.pauseVideo() }
+        function resumeVideo(): string { return wallpaperIpc.resumeVideo() }
+        function toggleVideoPause(): string { return wallpaperIpc.toggleVideoPause() }
+        function videoStatus(): string { return wallpaperIpc.videoStatus() }
     }
 
     // LazyLoader del Selector Flotante (descarga completa de memoria al cerrar)
@@ -123,6 +179,27 @@ Scope {
             readonly property bool isParallaxEnabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && WallpaperConfig.isParallaxEnabledFor(screenName) && !isZoomedOrZooming
             readonly property bool isParallaxActive: isParallaxEnabled
             readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(screenName)
+            readonly property bool isVideoHandedOver: !!(activeWp && activeWp.isHandedOver)
+            readonly property bool _isMonFullscreen: {
+                var _t = _wsTrigger
+                var mon = bgScope._monitor
+                return !!(mon && mon.activeWorkspace && mon.activeWorkspace.hasFullscreen)
+            }
+            readonly property bool _pausedByFullscreen: !bgScope.isVideoHandedOver && WallpaperConfig.videoPauseOnFullscreen && (
+                WallpaperConfig.videoFullscreenScope === "any"
+                    ? PowerManagementService.hasFullscreen
+                    : bgScope._isMonFullscreen
+            )
+            readonly property bool _pausedByBattery: WallpaperConfig.videoPauseOnBattery && BatteryState.hasBattery && BatteryState.state === 2
+            readonly property bool _pausedByLock: OverlayManager.isLocked && !bgScope.isVideoHandedOver
+            readonly property bool isVideoPaused: !WallpaperConfig.videoEnabled
+                || WallpaperConfig.videoManualPaused
+                || GamemodeService.gamemodeActive
+                || PowerManagementService._dpmsOff
+                || bgScope._pausedByLock
+                || bgScope._pausedByFullscreen
+                || bgScope._pausedByBattery
+                || (!bgScope.isVideoHandedOver && WallpaperConfig.selectorActive)
 
             property real animParallaxProgress: isParallaxActive ? 1.0 : 0.0
             Behavior on animParallaxProgress {
@@ -142,9 +219,6 @@ Scope {
             readonly property string _monitorCachePath:
                 (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + screenName) : _cachePath
 
-            readonly property string _typePath:
-                Quickshell.env("HOME") + "/.cache/qs-wallpaper/type"
-
             property string _currentPath: ""
 
             readonly property bool _isPrimary: {
@@ -157,24 +231,6 @@ Scope {
                 if (!sName && modelData) {
                     sName = modelData.name || ""
                 }
-                var t = ""
-                try { t = typeFile.text().trim() } catch (e) {}
-
-                if (t === "video") {
-                    var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
-                    var monFrame = runtimeDir + "/qs_video_frame_" + sName + ".png"
-                    var f = runtimeDir + "/qs_video_frame.png"
-                    var cur = ""
-                    try { cur = monitorCacheFile.text().trim() } catch(e) {}
-                    if (!cur && sName !== "") {
-                        cur = WallpaperConfig.getWallpaperForMonitor(sName) || ""
-                    }
-                    if (!cur && (_isPrimary || _monitorCachePath === _cachePath)) {
-                        try { cur = cacheFile.text().trim() } catch(e) {}
-                    }
-                    return "file://" + (cur !== "" ? cur : (sName !== "" ? monFrame : f))
-                }
-
                 var p = ""
                 try { p = monitorCacheFile.text().trim() } catch (e) {}
                 if (!p && sName !== "") {
@@ -526,6 +582,9 @@ Scope {
 
             Connections {
                 target: HyprlandEvents
+                function onFullscreenChanged() {
+                    bgScope._wsEventTrigger++
+                }
                 function onWorkspaceChanged() {
                     bgScope._wsEventTrigger++
                 }
@@ -871,7 +930,7 @@ Scope {
                             id: ambientBlurImg
                             anchors.fill: parent
                             fillMode: Image.PreserveAspectCrop
-                            source: ambientBlurLayer.visible ? bgScope.ambientWallpaperPath : ""
+                            source: ambientBlurLayer.visible ? WallpaperConfig.getPosterUrl(bgScope.ambientWallpaperPath) : ""
                             asynchronous: true
                             smooth: true
                             mipmap: false
@@ -1091,26 +1150,28 @@ Scope {
                                         ? (width / 2)
                                         : 0
 
-                                    Image {
+                                    WallpaperMediaLayer {
                                         id: slotImg
                                         readonly property bool isSlide: slotItem.isIncoming && slotItem.tType.startsWith("slide_")
 
                                         source: slotItem.imageSource
-                                        fillMode: Image.PreserveAspectCrop
+                                        screenName: bgScope.screenName
+                                        isHandoverSource: slotItem.isActiveSlot
+                                        videoAllowed: slotItem.isActiveSlot || slotItem.isIncoming
+                                        paused: bgScope.isVideoPaused || slotItem.isOutgoing
+                                        unloadWhenPaused: WallpaperConfig.videoUnloadWhenPaused
+                                        playbackRate: WallpaperConfig.videoPlaybackRate
                                         asynchronous: true
-                                        smooth: true
-                                        cache: false
-                                        mipmap: false
 
                                         readonly property real _maxZoom: Math.max(1.0, (bgScope.zoomPercent / 100.0) * 1.1)
                                         sourceSize: Qt.size(Math.max(1, Math.ceil(_screenW * _maxZoom)), Math.max(1, Math.ceil(_screenH * _maxZoom)))
 
-                                        readonly property real _imgW: implicitWidth > 0 ? implicitWidth : _screenW
-                                        readonly property real _imgH: implicitHeight > 0 ? implicitHeight : _screenH
+                                        _imgW: implicitWidth > 0 ? implicitWidth : _screenW
+                                        _imgH: implicitHeight > 0 ? implicitHeight : _screenH
                                         readonly property real _screenW: bgScope.modelData ? bgScope.modelData.width : 1920
                                         readonly property real _screenH: bgScope.modelData ? bgScope.modelData.height : 1080
 
-                                        readonly property real _minScale: {
+                                        _minScale: {
                                             if (_imgW <= 0 || _imgH <= 0) return 1
                                             return Math.max(_screenW / _imgW, _screenH / _imgH)
                                         }
@@ -1127,7 +1188,7 @@ Scope {
                                         scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? _parallaxZoomFactor : 1.0
                                         transformOrigin: Item.Center
 
-                                        property bool useVertical: {
+                                        useVertical: {
                                             if (WallpaperConfig.autoVertical && _imgW > 0 && _imgH > _imgW) {
                                                 return true
                                             }
@@ -1140,8 +1201,8 @@ Scope {
                                         readonly property real _totalPxX: Math.max(0, _renderedW - _screenW)
                                         readonly property real _totalPxY: Math.max(0, _renderedH - _screenH)
 
-                                        readonly property real _centerX: -(_baseW - _screenW) / 2
-                                        readonly property real _centerY: -(_baseH - _screenH) / 2
+                                        _centerX: -(_baseW - _screenW) / 2
+                                        _centerY: -(_baseH - _screenH) / 2
 
                                         readonly property real _effectiveFrac: {
                                             var sign = WallpaperConfig.reverseDirection ? 1 : -1
@@ -1172,7 +1233,7 @@ Scope {
                                                 if (slotItem.slotName === bgScope._stagedSlot) {
                                                     bgScope._onStagedImageError(slotItem.slotName, source)
                                                 } else {
-                                                    console.warn("[Background] ERROR: failed to load active image:", source)
+                                                    console.warn("[Background] ERROR: failed to load active media:", source)
                                                     if (slotItem.isActiveSlot && bgScope._isFirstLoad && !bgScope._firstLoadAnimStarted) {
                                                         bgScope._handleActiveSlotReady()
                                                     }
@@ -1243,8 +1304,11 @@ Scope {
                         }
 
                         property bool _slotAVisible: false
-                        readonly property string _targetUrl: (bgScope.isSelectorFocusedScreen && WallpaperConfig.previewPath !== "")
-                            ? ("file://" + WallpaperConfig.previewPath)
+                        readonly property string _targetRawPath: (bgScope.isSelectorFocusedScreen && WallpaperConfig.previewPath !== "")
+                            ? WallpaperConfig.previewPath
+                            : ""
+                        readonly property string _targetUrl: _targetRawPath !== ""
+                            ? WallpaperConfig.getPosterUrl(_targetRawPath)
                             : ""
 
                         on_TargetUrlChanged: {
@@ -1256,7 +1320,7 @@ Scope {
                             }
                             previewResetTimer.stop()
 
-                            var targetClean = _cleanFilePath(_targetUrl)
+                            var targetClean = _cleanFilePath(livePreviewLayer._targetRawPath)
                             var currentClean = _cleanFilePath(bgScope.currentPath)
 
                             if (!_slotAVisible && previewImgB.opacity === 0.0) {
@@ -1336,6 +1400,8 @@ Scope {
                                         previewImgB.opacity = 0.0
                                         livePreviewLayer._slotAVisible = true
                                     }
+                                } else if (status === Image.Error && WallpaperConfig.isVideoFile(livePreviewLayer._targetRawPath)) {
+                                    WallpaperConfig.ensureVideoPoster(livePreviewLayer._targetRawPath)
                                 }
                             }
                         }
@@ -1362,6 +1428,8 @@ Scope {
                                         previewImgA.opacity = 0.0
                                         livePreviewLayer._slotAVisible = false
                                     }
+                                } else if (status === Image.Error && WallpaperConfig.isVideoFile(livePreviewLayer._targetRawPath)) {
+                                    WallpaperConfig.ensureVideoPoster(livePreviewLayer._targetRawPath)
                                 }
                             }
                         }
@@ -1383,16 +1451,6 @@ Scope {
             FileView {
                 id: cacheFile
                 path: bgScope._cachePath
-                preload: true
-                watchChanges: true
-                printErrors: false
-                onLoaded: bgScope._checkPathUpdate()
-                onFileChanged: reload()
-            }
-
-            FileView {
-                id: typeFile
-                path: bgScope._typePath
                 preload: true
                 watchChanges: true
                 printErrors: false

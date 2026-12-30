@@ -1042,7 +1042,8 @@
       "switch_ratio": "Chuyển sang Tỷ lệ %",
       "pin_nearest_edge": "Ghim vào cạnh gần nhất"
     },
-    "duplicate_selected": "Nhân đôi vùng chọn"
+    "duplicate_selected": "Nhân đôi vùng chọn",
+    "mask_disabled_by_video": "Tách nền mặt nạ đã tắt với hình nền video động. Hãy chuyển chế độ video màn hình khóa sang 'Ảnh bìa tĩnh' để dùng hiệu ứng chiều sâu."
   },
   "media_no_playback": "Không có nội dung đang phát",
   "action_auth_shutdown": "Mở khóa để tắt máy",

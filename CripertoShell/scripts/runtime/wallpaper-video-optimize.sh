@@ -1,0 +1,162 @@
+#!/bin/bash
+# wallpaper-video-optimize.sh — Transcodificación opcional en caché a H.264 (yuv420p, sin audio)
+# compatible con decodificación por hardware VA-API.
+# Uso: wallpaper-video-optimize.sh <ruta_video> [--max-height <0|720|1080|1440|2160>] [--max-fps <0|24|30|60>] [--force]
+
+set -u
+
+VIDEO_PATH=""
+MAX_H=0
+MAX_FPS=0
+FORCE=0
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --max-height) MAX_H="${2:-0}"; shift 2 ;;
+        --max-fps) MAX_FPS="${2:-0}"; shift 2 ;;
+        --force) FORCE=1; shift ;;
+        -h|--help)
+            echo "uso: $0 <ruta_video> [--max-height <0|720|1080|1440|2160>] [--max-fps <0|24|30|60>] [--force]"
+            exit 0
+            ;;
+        *)
+            if [[ -z "$VIDEO_PATH" ]]; then
+                VIDEO_PATH="$1"
+            fi
+            shift
+            ;;
+    esac
+done
+
+if [[ -z "$VIDEO_PATH" || ! -f "$VIDEO_PATH" ]]; then
+    echo "[wallpaper-video-optimize] Archivo no encontrado: ${VIDEO_PATH:-<vacío>}" >&2
+    exit 1
+fi
+
+if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+    echo "[wallpaper-video-optimize] Requiere ffmpeg, ffprobe y jq" >&2
+    exit 1
+fi
+
+if ! [[ "$MAX_H" =~ ^[0-9]+$ ]]; then MAX_H=0; fi
+if ! [[ "$MAX_FPS" =~ ^[0-9]+$ ]]; then MAX_FPS=0; fi
+
+USER_TAG="${USER:-$(id -un 2>/dev/null || echo user)}"
+if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "${XDG_RUNTIME_DIR:-}" ]]; then
+    PID_FILE="$XDG_RUNTIME_DIR/qs_wallpaper_opt.pid"
+else
+    PID_FILE="/dev/shm/qs_wallpaper_opt_${USER_TAG}.pid"
+fi
+
+if [[ -f "$PID_FILE" ]]; then
+    OLD_PID="$(cat "$PID_FILE" 2>/dev/null || echo "")"
+    if [[ -n "$OLD_PID" && "$OLD_PID" != "$$" && -e "/proc/$OLD_PID" ]]; then
+        pkill -P "$OLD_PID" 2>/dev/null || true
+        kill -TERM "$OLD_PID" 2>/dev/null || true
+    fi
+fi
+echo "$$" > "$PID_FILE"
+
+TMP_OUT=""
+cleanup() {
+    if [[ -n "$TMP_OUT" ]]; then
+        rm -f "$TMP_OUT" 2>/dev/null || true
+    fi
+    if [[ -f "$PID_FILE" && "$(cat "$PID_FILE" 2>/dev/null)" == "$$" ]]; then
+        rm -f "$PID_FILE" 2>/dev/null || true
+    fi
+}
+trap cleanup EXIT
+
+ABS_PATH="$(realpath "$VIDEO_PATH" 2>/dev/null || printf '%s' "$VIDEO_PATH")"
+HASH="$(printf '%s' "$ABS_PATH" | md5sum | awk '{print $1}')"
+CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/qs-wallpaper"
+OPT_DIR="${CACHE_ROOT}/video_optimized"
+MAP_DIR="${CACHE_ROOT}/video_optimized_map"
+mkdir -p "$OPT_DIR" "$MAP_DIR"
+
+MAP_FILE="${MAP_DIR}/${HASH}"
+
+META_JSON="$(ffprobe -v error -select_streams v:0 \
+    -show_entries stream=codec_name,pix_fmt,height,r_frame_rate \
+    -of json "$ABS_PATH" 2>/dev/null || echo "{}")"
+CODEC="$(printf '%s' "$META_JSON" | jq -r '.streams[0].codec_name // ""' 2>/dev/null || echo "")"
+PIX_FMT="$(printf '%s' "$META_JSON" | jq -r '.streams[0].pix_fmt // ""' 2>/dev/null || echo "")"
+HEIGHT="$(printf '%s' "$META_JSON" | jq -r '.streams[0].height // 0' 2>/dev/null || echo "0")"
+RAW_FPS="$(printf '%s' "$META_JSON" | jq -r '.streams[0].r_frame_rate // "0/1"' 2>/dev/null || echo "0/1")"
+FPS="$(awk -v r="$RAW_FPS" 'BEGIN { split(r, a, "/"); n=a[1]+0; d=(a[2]+0); if (d>0) printf "%.2f", n/d; else printf "%.2f", n }')"
+
+NEEDS_OPT=0
+SCALE_FILTER=""
+FPS_FILTER=""
+
+if [[ "$FORCE" -eq 1 ]]; then
+    NEEDS_OPT=1
+fi
+if [[ "$CODEC" != "h264" && "$CODEC" != "hevc" ]]; then
+    NEEDS_OPT=1
+fi
+if [[ "$PIX_FMT" != "yuv420p" && "$PIX_FMT" != "nv12" ]]; then
+    NEEDS_OPT=1
+fi
+if [[ "$MAX_H" -gt 0 && "$HEIGHT" -gt "$MAX_H" ]]; then
+    NEEDS_OPT=1
+    SCALE_FILTER="scale=-2:${MAX_H}"
+fi
+if [[ "$MAX_FPS" -gt 0 ]]; then
+    OVER_FPS="$(awk -v f="$FPS" -v m="$MAX_FPS" 'BEGIN { print ((f+0) > (m+0.5)) ? 1 : 0 }')"
+    if [[ "$OVER_FPS" -eq 1 ]]; then
+        NEEDS_OPT=1
+        FPS_FILTER="fps=${MAX_FPS}"
+    fi
+fi
+
+if [[ "$NEEDS_OPT" -eq 0 ]]; then
+    rm -f "$MAP_FILE" 2>/dev/null || true
+    printf '%s\n' "$ABS_PATH"
+    exit 0
+fi
+
+OUT_PATH="${OPT_DIR}/${HASH}_h${MAX_H}_f${MAX_FPS}.mp4"
+if [[ "$FORCE" -eq 0 && -s "$OUT_PATH" && "$OUT_PATH" -nt "$ABS_PATH" ]]; then
+    TMP_MAP="${MAP_FILE}.tmp.$$"
+    printf '%s\n' "$OUT_PATH" > "$TMP_MAP" && mv -f "$TMP_MAP" "$MAP_FILE"
+    printf '%s\n' "$OUT_PATH"
+    exit 0
+fi
+
+VF_CHAIN=""
+if [[ -n "$SCALE_FILTER" && -n "$FPS_FILTER" ]]; then
+    VF_CHAIN="${SCALE_FILTER},${FPS_FILTER}"
+elif [[ -n "$SCALE_FILTER" ]]; then
+    VF_CHAIN="$SCALE_FILTER"
+elif [[ -n "$FPS_FILTER" ]]; then
+    VF_CHAIN="$FPS_FILTER"
+fi
+
+VF_ARGS=()
+if [[ -n "$VF_CHAIN" ]]; then
+    VF_ARGS=(-vf "$VF_CHAIN")
+fi
+
+TMP_OUT="${OUT_PATH}.tmp.$$.mp4"
+nice -n 19 ffmpeg -y -nostdin -loglevel error \
+    -i "$ABS_PATH" \
+    -an \
+    -c:v libx264 -preset veryfast -crf 20 \
+    -pix_fmt yuv420p \
+    -movflags +faststart \
+    "${VF_ARGS[@]}" \
+    "$TMP_OUT"
+
+if [[ -s "$TMP_OUT" ]]; then
+    mv -f "$TMP_OUT" "$OUT_PATH"
+    TMP_OUT=""
+    TMP_MAP="${MAP_FILE}.tmp.$$"
+    printf '%s\n' "$OUT_PATH" > "$TMP_MAP" && mv -f "$TMP_MAP" "$MAP_FILE"
+    printf '%s\n' "$OUT_PATH"
+    exit 0
+fi
+
+echo "[wallpaper-video-optimize] Falló la transcodificación de $ABS_PATH" >&2
+exit 1

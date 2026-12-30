@@ -32,6 +32,24 @@ Singleton {
             "comment": "Difuminar el fondo de pantalla en el lockscreen en todos los modos (desactiva el recorte de máscara)"
         },
         {
+            "key": "lockscreenVideoMode",
+            "type": "enum",
+            "values": ["live", "poster"],
+            "default": "live",
+            "labels": ["Video en vivo", "Poster estático"],
+            "label": "Lockscreen Video Mode",
+            "comment": "Reproducir videos en vivo en el lockscreen (desactiva máscara rembg) o mostrar el frame de portada congelado"
+        },
+        {
+            "key": "lockscreenVideoGlass",
+            "type": "enum",
+            "values": ["poster", "live"],
+            "default": "poster",
+            "labels": ["Poster estático", "En vivo (más GPU)"],
+            "label": "Liquid Glass on Video",
+            "comment": "Textura que refracta Liquid Glass cuando el lockscreen reproduce video en vivo"
+        },
+        {
             "key": "enableFingerprint",
             "type": "bool",
             "default": true,
@@ -122,6 +140,8 @@ Singleton {
     property string activePreset: "default"
     property bool requirePowerAuth: true
     property bool blurWallpaper: false
+    property string lockscreenVideoMode: "live"
+    property string lockscreenVideoGlass: "poster"
     property bool enableFingerprint: true
     property bool allowNotifDismissOnLock: false
     property string notifPrivacyMode: "hide_body"

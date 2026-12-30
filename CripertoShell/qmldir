@@ -111,6 +111,7 @@ SpecCard             1.0 modules/settings/SpecCard.qml
 PathPickerField      1.0 modules/settings/PathPickerField.qml
 MainPanel        1.0 modules/bar/MainPanel.qml
 Background       1.0 modules/background/Background.qml
+WallpaperMediaLayer 1.0 modules/background/WallpaperMediaLayer.qml
 WallpaperSelector 1.0 modules/background/WallpaperSelector.qml
 WallpaperCard    1.0 modules/background/WallpaperCard.qml
 AppLauncher            1.0 modules/launcher/AppLauncher.qml

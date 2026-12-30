@@ -1222,7 +1222,7 @@ Item {
                             Image {
                                 id: monWallpaperImg
                                 anchors.fill: parent
-                                source: (!root.isLaptop && root.currentWallpaperPath !== "") ? ((root.currentWallpaperPath.indexOf("://") !== -1 ? "" : "file://") + root.currentWallpaperPath) : ""
+                                source: (!root.isLaptop && root.currentWallpaperPath !== "") ? WallpaperConfig.getPosterUrl(root.currentWallpaperPath) : ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 cache: false
@@ -1295,7 +1295,7 @@ Item {
                             Image {
                                 id: lapWallpaperImg
                                 anchors.fill: parent
-                                source: (root.isLaptop && root.currentWallpaperPath !== "") ? ((root.currentWallpaperPath.indexOf("://") !== -1 ? "" : "file://") + root.currentWallpaperPath) : ""
+                                source: (root.isLaptop && root.currentWallpaperPath !== "") ? WallpaperConfig.getPosterUrl(root.currentWallpaperPath) : ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 cache: false

@@ -61,6 +61,7 @@ Singleton {
         "gpu-screen-recorder": { tier: "optional", pkg: "gpu-screen-recorder", repo: "aur",    feature: "GPU screen recording" },
         "wf-recorder":         { tier: "optional", pkg: "wf-recorder",         repo: "pacman", feature: "Software screen recording" },
         "ffmpeg":              { tier: "optional", pkg: "ffmpeg",              repo: "pacman", feature: "Media & video thumbnails" },
+        "ffprobe":             { tier: "optional", pkg: "ffmpeg",              repo: "pacman", feature: "Video wallpaper metadata" },
         "qalc":                { tier: "optional", pkg: "libqalculate",        repo: "pacman", feature: "Launcher calculator" },
         "powerprofilesctl":    { tier: "optional", pkg: "power-profiles-daemon", repo: "pacman", feature: "Power profiles" },
         "playerctl":           { tier: "optional", pkg: "playerctl",           repo: "pacman", feature: "Media player controls" },

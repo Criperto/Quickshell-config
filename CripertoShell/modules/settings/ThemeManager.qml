@@ -380,10 +380,10 @@ Item {
                             readonly property string mName: modelData.name || ""
                             readonly property bool isSelected: (ThemeConfig.wallpaperColorSource === mName) || (ThemeConfig.wallpaperColorSource === "primary" && (Quickshell.screens && Quickshell.screens.length > 0 && Quickshell.screens[0].name === mName))
 
-                            // Resuelve el wallpaper para la miniatura
+                            // Resuelve el wallpaper para la miniatura (poster si es video)
                             readonly property string wallPath: {
                                 var wp = WallpaperConfig.getWallpaperForMonitor(mName);
-                                if (wp) return "file://" + wp;
+                                if (wp) return WallpaperConfig.getPosterUrl(wp);
                                 return "";
                             }
 

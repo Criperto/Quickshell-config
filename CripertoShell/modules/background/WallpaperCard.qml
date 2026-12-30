@@ -14,6 +14,8 @@ Item {
     readonly property bool isCurrent: WallpaperConfig.globalIndex === index
     readonly property bool isRecent: index < WallpaperConfig.recentCount
     readonly property bool isApplied: (WallpaperConfig.activeMonitorWallpaper !== "" && modelData === WallpaperConfig.activeMonitorWallpaper)
+    readonly property bool isVideo: WallpaperConfig.isVideoFile(modelData)
+    readonly property string extBadge: WallpaperConfig.getFileExtension(modelData)
     readonly property color highlightColor: isApplied ? Theme.color3 : Theme.accent
     readonly property bool isApplying: WallpaperConfig.isApplying && isCurrent
     readonly property bool isCarouselMoving: (typeof ListView !== "undefined" && ListView.view && ListView.view.isMoving) ? true : false
@@ -93,13 +95,19 @@ Item {
             Image {
                 id: thumbImg
                 anchors.fill: parent
-                source: cardRoot.modelData !== "" ? "file://" + cardRoot.modelData : ""
+                source: cardRoot.modelData !== "" ? WallpaperConfig.getPosterUrl(cardRoot.modelData) : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true
                 cache: false
                 mipmap: false
                 sourceSize: Qt.size(206, 122)
+
+                onStatusChanged: {
+                    if (status === Image.Error && cardRoot.isVideo) {
+                        WallpaperConfig.ensureVideoPoster(cardRoot.modelData)
+                    }
+                }
             }
 
             // Overlay de tinte cuando está seleccionado
@@ -199,6 +207,49 @@ Item {
                 }
             }
 
+            // Indicador de video (esquina superior derecha)
+            Rectangle {
+                visible: cardRoot.isVideo
+                anchors {
+                    top: parent.top
+                    right: parent.right
+                    margins: 7
+                }
+                width: videoBadgeRow.implicitWidth + 10
+                height: 20
+                radius: 6
+                color: Qt.rgba(0, 0, 0, 0.72)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                border.width: 1
+
+                RowLayout {
+                    id: videoBadgeRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Image {
+                        width: 11; height: 11
+                        source: Theme.iconsPath + "videocam.svg"
+                        sourceSize: Qt.size(11, 11)
+                        layer.enabled: visible
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: "#ffffff"
+                        }
+                    }
+
+                    Text {
+                        text: cardRoot.extBadge !== "" ? cardRoot.extBadge : "VIDEO"
+                        color: "#ffffff"
+                        font {
+                            pixelSize: 9
+                            family: Theme.fontFamily
+                            bold: true
+                        }
+                    }
+                }
+            }
+
             // Placeholder / Cargando / Error
             Item {
                 anchors.fill: parent
@@ -224,7 +275,7 @@ Item {
 
                     SequentialAnimation {
                         id: hourglassAnim
-                        running: thumbImg.status === Image.Loading && !cardRoot.isCarouselMoving && (Window.window ? Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        running: thumbImg.status === Image.Loading && !cardRoot.isCarouselMoving && (cardRoot.Window.window ? cardRoot.Window.window.visible : false) && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                         loops: Animation.Infinite
 
                         NumberAnimation {

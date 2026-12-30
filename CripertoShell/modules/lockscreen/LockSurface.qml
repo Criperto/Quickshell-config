@@ -37,6 +37,16 @@ Item {
     readonly property bool _canAnimateSurface: !root.isEditMode && LockEnv.animationsAllowed && !GamemodeService.gamemodeActive && (root.isTestMode || root._xrayActive)
     readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready || wallpaper.status === Image.Error)
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
+    readonly property bool isWallpaperVideo: WallpaperConfig.isVideoFile(root.monitorWallpaperPath)
+    readonly property bool isWallpaperVideoLive: root.isWallpaperVideo
+        && WallpaperConfig.videoEnabled
+        && LockscreenConfig.lockscreenVideoMode === "live"
+        && !root.isEditMode
+        && !root.isWallpaperBlurred
+    readonly property bool isDepthCutoutSuppressed: root.isWallpaperBlurred || root.isWallpaperVideoLive
+    readonly property string effectiveMaskSourcePath: root.isWallpaperVideo
+        ? WallpaperConfig.getPosterPath(root.monitorWallpaperPath)
+        : root.monitorWallpaperPath
 
     opacity: (!root._canAnimateSurface || root.isEditMode) ? 1.0 : (root._unlocking ? 0.0 : (root._elementsReady ? 1.0 : 0.0))
 
@@ -582,19 +592,19 @@ Item {
 
     onMonitorWallpaperPathChanged: {
         // En modo normal nunca pedir inferencia de IA. Solo en modo editor.
-        if (!root.isEditMode || root.isWallpaperBlurred) return
+        if (!root.isEditMode || root.isDepthCutoutSuppressed) return
 
-        if (root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined" && root.editorState && root.editorState.objects) {
+        if (root.effectiveMaskSourcePath !== "" && typeof WallpaperMaskService !== "undefined" && root.editorState && root.editorState.objects) {
             for (var i = 0; i < root.editorState.objects.length; i++) {
                 var obj = root.editorState.objects[i]
                 if (obj.type === "wallpaper_mask" && obj.visible !== false && root.isScreenTargetMatch(obj.targetScreen, root.screen, obj.targetScreenDesc)) {
                     var modelFromObj = (obj.screenModels && obj.screenModels[root.screenName])
-                        || (obj.wallpaperModels && obj.wallpaperModels[root.monitorWallpaperPath])
+                        || (obj.wallpaperModels && obj.wallpaperModels[root.effectiveMaskSourcePath])
                         || obj.maskModelName
-                    var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
+                    var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.effectiveMaskSourcePath, modelFromObj)
                     var inv = obj.invertMask ?? false
                     var chokeVal = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
-                    WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal, root.screenName)
+                    WallpaperMaskService.ensureMask(root.effectiveMaskSourcePath, mName, inv, chokeVal, root.screenName)
                 }
             }
         }
@@ -761,7 +771,7 @@ Item {
 
     // Pre-carga y Sincronización de Máscaras de Fondo (Depth Cutout)
     readonly property var _activeWpMaskObj: {
-        if (root.isWallpaperBlurred) return null
+        if (root.isDepthCutoutSuppressed) return null
         if (!root.editorState || !root.editorState.objects) return null
         for (var i = 0; i < root.editorState.objects.length; i++) {
             var o = root.editorState.objects[i]
@@ -780,18 +790,18 @@ Item {
     }
 
     readonly property string activeMaskPath: {
-        if (root.isWallpaperBlurred) return ""
+        if (root.isDepthCutoutSuppressed) return ""
         var _v = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
 
         // 1. Primero intentar la máscara exacta del modelo solicitado desde WallpaperMaskService (memoria O(1))
-        if (_activeWpMaskObj && root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined") {
+        if (_activeWpMaskObj && root.effectiveMaskSourcePath !== "" && typeof WallpaperMaskService !== "undefined") {
             var modelFromObj = (_activeWpMaskObj.screenModels && _activeWpMaskObj.screenModels[root.screenName])
-                || (_activeWpMaskObj.wallpaperModels && _activeWpMaskObj.wallpaperModels[root.monitorWallpaperPath])
+                || (_activeWpMaskObj.wallpaperModels && _activeWpMaskObj.wallpaperModels[root.effectiveMaskSourcePath])
                 || _activeWpMaskObj.maskModelName
-            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
+            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.effectiveMaskSourcePath, modelFromObj)
             var inv = _activeWpMaskObj.invertMask ?? false
             var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
-            var p = WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal)
+            var p = WallpaperMaskService.getMaskPath(root.effectiveMaskSourcePath, mName, inv, chokeVal)
             if (p && p !== "") return p
         }
 
@@ -818,16 +828,16 @@ Item {
     readonly property bool hasActiveMask: (_activeWpMaskObj !== null)
 
     onActiveMaskPathChanged: {
-        if (!root.isEditMode || root.isWallpaperBlurred) return
+        if (!root.isEditMode || root.isDepthCutoutSuppressed) return
 
-        if (root.activeMaskPath === "" && root.hasActiveMask && root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined") {
+        if (root.activeMaskPath === "" && root.hasActiveMask && root.effectiveMaskSourcePath !== "" && typeof WallpaperMaskService !== "undefined") {
             var modelFromObj = (_activeWpMaskObj.screenModels && _activeWpMaskObj.screenModels[root.screenName])
-                || (_activeWpMaskObj.wallpaperModels && _activeWpMaskObj.wallpaperModels[root.monitorWallpaperPath])
+                || (_activeWpMaskObj.wallpaperModels && _activeWpMaskObj.wallpaperModels[root.effectiveMaskSourcePath])
                 || _activeWpMaskObj.maskModelName
-            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
+            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.effectiveMaskSourcePath, modelFromObj)
             var inv = _activeWpMaskObj.invertMask ?? false
             var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
-            WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal, root.screenName)
+            WallpaperMaskService.ensureMask(root.effectiveMaskSourcePath, mName, inv, chokeVal, root.screenName)
         }
     }
 
@@ -836,8 +846,8 @@ Item {
         if (!obj || obj.type === "group") return false
         if (obj.visible === false) return false
 
-        // Si el wallpaper está difuminado, no renderizar wallpaper_mask en modo normal ni test
-        if (obj.type === "wallpaper_mask" && root.isWallpaperBlurred && !root.isEditMode) return false
+        // Si el wallpaper está difuminado o reproduciendo video en vivo, no renderizar wallpaper_mask en modo normal ni test
+        if (obj.type === "wallpaper_mask" && root.isDepthCutoutSuppressed && !root.isEditMode) return false
 
         // Si no está en modo edición (o está activo Probar interactivo), ocultar Formas de Contraseña y Grupos Plantilla de Notificación
         if (!root.isEditMode || (root.editorState && (root.editorState.passwordTestingActive || !root.editorState.hudVisible))) {
@@ -1100,18 +1110,112 @@ Item {
                 z: -1
             }
 
-            Image {
+            Item {
                 id: wallpaper
                 property int _fallbackStage: 0
-                readonly property string _genericVideoFrame: "file://" + (Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm") + "/qs_video_frame.png"
-                source: _fallbackStage === 0
-                    ? root.monitorWallpaperPath
-                    : (_fallbackStage === 1 ? _genericVideoFrame : Qt.resolvedUrl("../../assets/default-wallpaper.jpg"))
-                fillMode: Image.PreserveAspectCrop
-                smooth: true
-                asynchronous: root.isEditMode
-                cache: false
-                sourceSize.width: Math.min(3840, Math.max(1, Math.round(root.sWidth * root.screenDpr * (root.effectiveParallaxEnabled ? 1.15 : 1.0) * (root.zoomPercent / 100.0))))
+                property var _attachedBgHost: null
+                property bool _handedOverToSelf: false
+
+                readonly property alias posterItem: wallpaperImg
+                readonly property int status: wallpaperImg.status
+                readonly property real implicitWidth: wallpaperImg.implicitWidth
+                readonly property real implicitHeight: wallpaperImg.implicitHeight
+                readonly property size sourceSize: wallpaperImg.sourceSize
+
+                function _syncVideoHandover() {
+                    var want = root.isWallpaperVideoLive && root.screenName !== ""
+                    if (!want) {
+                        if (_attachedBgHost) {
+                            _attachedBgHost.detachExternalHost(lockVideoHost)
+                            _attachedBgHost = null
+                        }
+                        if (_handedOverToSelf) _handedOverToSelf = false
+                        return
+                    }
+                    var host = WallpaperConfig.getMonitorVideoHost(root.screenName)
+                    var match = host && host.canHandover && WallpaperConfig.cleanPath(host.source) === WallpaperConfig.cleanPath(root.monitorWallpaperPath)
+                    if (match) {
+                        if (_attachedBgHost && _attachedBgHost !== host) {
+                            _attachedBgHost.detachExternalHost(lockVideoHost)
+                        }
+                        _attachedBgHost = host
+                        _handedOverToSelf = host.attachExternalHost(lockVideoHost)
+                    } else {
+                        if (_attachedBgHost) {
+                            _attachedBgHost.detachExternalHost(lockVideoHost)
+                            _attachedBgHost = null
+                        }
+                        if (_handedOverToSelf) _handedOverToSelf = false
+                    }
+                }
+
+                Component.onDestruction: {
+                    if (_attachedBgHost) {
+                        _attachedBgHost.detachExternalHost(lockVideoHost)
+                        _attachedBgHost = null
+                    }
+                    _handedOverToSelf = false
+                }
+
+                Image {
+                    id: wallpaperImg
+                    anchors.fill: parent
+                    source: wallpaper._fallbackStage === 0
+                        ? WallpaperConfig.getPosterUrl(root.monitorWallpaperPath)
+                        : Qt.resolvedUrl("../../assets/default-wallpaper.jpg")
+                    fillMode: Image.PreserveAspectCrop
+                    smooth: true
+                    asynchronous: root.isEditMode
+                    cache: false
+                    sourceSize.width: Math.min(3840, Math.max(1, Math.round(root.sWidth * root.screenDpr * (root.effectiveParallaxEnabled ? 1.15 : 1.0) * (root.zoomPercent / 100.0))))
+
+                    onStatusChanged: {
+                        var stName = status === Image.Ready ? "Ready" : (status === Image.Loading ? "Loading" : (status === Image.Error ? "Error" : "Null"))
+                        LockBenchmark.log("Wallpaper:" + (root.screenName || "default"), "Status changed: " + stName + (status === Image.Ready ? (" (" + implicitWidth + "x" + implicitHeight + ") - Pos: (x=" + Math.round(wallpaper.x) + ", y=" + Math.round(wallpaper.y) + ")") : ""))
+                        if (status === Image.Error) {
+                            if (wallpaper._fallbackStage === 0 && root.isWallpaperVideo) {
+                                WallpaperConfig.ensureVideoPoster(root.monitorWallpaperPath)
+                            }
+                            if (wallpaper._fallbackStage === 0) {
+                                wallpaper._fallbackStage = 1
+                            }
+                        }
+                        wallpaper._checkReadyForAnim()
+                    }
+                }
+
+                // Anfitrión para Strategy A (mismo VideoOutput reparentado desde Background.qml -> 0 ms seek, mismo frame)
+                Item {
+                    id: lockVideoHost
+                    anchors.fill: parent
+                    z: 1
+                    visible: root.isWallpaperVideoLive && wallpaper._handedOverToSelf
+                }
+
+                // Fallback Strategy B si el monitor aún no registró un host de video activo en Background.qml
+                Loader {
+                    id: lockFallbackVideoLoader
+                    anchors.fill: parent
+                    z: 1
+                    active: root.isWallpaperVideoLive && !wallpaper._handedOverToSelf
+                    sourceComponent: WallpaperMediaLayer {
+                        anchors.fill: parent
+                        source: root.monitorWallpaperPath
+                        screenName: root.screenName
+                        videoAllowed: true
+                        paused: (root.context && root.context.isDimmed) || PowerManagementService._dpmsOff || GamemodeService.gamemodeActive || WallpaperConfig.videoManualPaused
+                        unloadWhenPaused: WallpaperConfig.videoUnloadWhenPaused
+                        playbackRate: WallpaperConfig.videoPlaybackRate
+                        initialPositionMs: {
+                            var snap = WallpaperConfig.getMonitorVideoSnapshot(root.screenName)
+                            if (snap && snap.path === WallpaperConfig.cleanPath(root.monitorWallpaperPath)) {
+                                return snap.positionMs || 0
+                            }
+                            return 0
+                        }
+                        sourceSize: wallpaperImg.sourceSize
+                    }
+                }
 
                 layer.enabled: root.isWallpaperBlurred && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 layer.effect: MultiEffect {
@@ -1167,27 +1271,32 @@ Item {
                         animEnableTimer.restart()
                     }
                 }
-                onStatusChanged: {
-                    var stName = status === Image.Ready ? "Ready" : (status === Image.Loading ? "Loading" : (status === Image.Error ? "Error" : "Null"))
-                    LockBenchmark.log("Wallpaper:" + (root.screenName || "default"), "Status changed: " + stName + (status === Image.Ready ? (" (" + implicitWidth + "x" + implicitHeight + ") - Pos: (x=" + Math.round(x) + ", y=" + Math.round(y) + ")") : ""))
-                    if (status === Image.Error) {
-                        var curSrc = String(source)
-                        if (_fallbackStage === 0 && curSrc.indexOf("qs_video_frame") !== -1) {
-                            _fallbackStage = (curSrc !== _genericVideoFrame) ? 1 : 2
-                        } else if (_fallbackStage === 1) {
-                            _fallbackStage = 2
-                        }
-                    }
+                Component.onCompleted: {
                     _checkReadyForAnim()
+                    _syncVideoHandover()
                 }
-                Component.onCompleted: _checkReadyForAnim()
                 Connections {
                     target: root
                     function onMonitorWallpaperPathChanged() {
                         wallpaper._fallbackStage = 0
+                        wallpaper._syncVideoHandover()
+                    }
+                    function onIsWallpaperVideoLiveChanged() {
+                        wallpaper._syncVideoHandover()
+                    }
+                    function onScreenNameChanged() {
+                        wallpaper._syncVideoHandover()
                     }
                     function onHyprlandReadyChanged() {
                         wallpaper._checkReadyForAnim()
+                    }
+                }
+                Connections {
+                    target: WallpaperConfig
+                    function onMonitorVideoHostChanged(scName) {
+                        if (scName === root.screenName) {
+                            wallpaper._syncVideoHandover()
+                        }
                     }
                 }
                 Timer {
@@ -1239,7 +1348,7 @@ Item {
                     var p = (context && typeof context.getWallpaperPath === "function") ? (context.getWallpaperPath(sName) || "") : ""
                     if (!p || p === "") p = (sName && typeof WallpaperConfig !== "undefined") ? (WallpaperConfig.getWallpaperForMonitor(sName) || "") : ""
                     if (!p || p === "") p = root.monitorWallpaperPath
-                    return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
+                    return WallpaperConfig.getPosterUrl(p)
                 }
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
@@ -1302,6 +1411,7 @@ Item {
         editorState: root.editorState
         isEditMode: root.isEditMode
         isTestMode: root.isTestMode
+        isWallpaperVideoLive: root.isWallpaperVideoLive
         context: root.context
         effectiveParallaxEnabled: root.effectiveParallaxEnabled
         elementsReady: root._elementsReady

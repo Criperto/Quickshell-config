@@ -33,7 +33,12 @@ Item {
     property bool elementsReady: true
     property bool isSecondaryArtboard: false
     readonly property bool isWallpaperBlurred: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.blurWallpaper)
-    readonly property bool _isLiveWallpaperSource: layerRoot.isEditMode
+    property bool isWallpaperVideoLive: false
+    readonly property bool isDepthCutoutSuppressed: layerRoot.isWallpaperBlurred || layerRoot.isWallpaperVideoLive
+    readonly property string effectiveMaskSourcePath: WallpaperConfig.isVideoFile(layerRoot.wallpaperPath)
+        ? WallpaperConfig.getPosterPath(layerRoot.wallpaperPath)
+        : layerRoot.wallpaperPath
+    readonly property bool _isLiveWallpaperSource: layerRoot.isEditMode || (layerRoot.isWallpaperVideoLive && typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoGlass === "live")
     readonly property var _emptyObj: ({ id: "", type: "shape", visible: false, isMask: false })
 
     readonly property bool hasActiveLiquidGlass: {
@@ -95,7 +100,13 @@ Item {
         live: layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive && layerRoot._isLiveWallpaperSource
         mipmap: true
         smooth: true
-        sourceItem: (layerRoot.hasActiveLiquidGlass && !LockEnv.gamemodeActive) ? layerRoot.wallpaperItem : null
+        sourceItem: {
+            if (!layerRoot.hasActiveLiquidGlass || LockEnv.gamemodeActive || !layerRoot.wallpaperItem) return null
+            if (layerRoot.isWallpaperVideoLive && typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoGlass === "poster" && layerRoot.wallpaperItem.posterItem) {
+                return layerRoot.wallpaperItem.posterItem
+            }
+            return layerRoot.wallpaperItem
+        }
         sourceRect: layerRoot.wallpaperItem ? Qt.rect(-layerRoot.wallpaperItem.x, -layerRoot.wallpaperItem.y, layerRoot.sWidth, layerRoot.sHeight) : Qt.rect(0, 0, layerRoot.sWidth, layerRoot.sHeight)
         width: layerRoot.sWidth
         height: layerRoot.sHeight
@@ -501,20 +512,21 @@ Item {
     property int wpFeatherCacheRevision: 0
 
     function resolveWpMaskPath(maskObj) {
-        if (!maskObj || maskObj.type !== "wallpaper_mask") return ""
+        if (!maskObj || maskObj.type !== "wallpaper_mask" || layerRoot.isDepthCutoutSuppressed) return ""
+        var maskSrc = layerRoot.effectiveMaskSourcePath
         var modelFromObj = (maskObj.screenModels && maskObj.screenModels[layerRoot.screenName])
-            || (maskObj.wallpaperModels && maskObj.wallpaperModels[layerRoot.wallpaperPath])
+            || (maskObj.wallpaperModels && maskObj.wallpaperModels[maskSrc])
             || maskObj.maskModelName
-        var mName = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "")
-            ? WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
+        var mName = (typeof WallpaperMaskService !== "undefined" && maskSrc !== "")
+            ? WallpaperMaskService.getEffectiveModelForWallpaper(maskSrc, modelFromObj)
             : (modelFromObj || "birefnet-general")
         var inv = maskObj.invertMask ?? false
         var chokeVal = (maskObj.maskChoke !== undefined && maskObj.maskChoke !== null) ? maskObj.maskChoke : 1.5
 
         var _v = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
 
-        var p = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "")
-            ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal)
+        var p = (typeof WallpaperMaskService !== "undefined" && maskSrc !== "")
+            ? WallpaperMaskService.getMaskPath(maskSrc, mName, inv, chokeVal)
             : ""
         if (p && p !== "") return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
 
@@ -1572,7 +1584,7 @@ Item {
                         expression: LockExprAccess.getExpr("maskFeather", itemContainer.modelData, layerRoot.editorState, wpMaskItem.isWpSelected)
                     }
                     readonly property real effCutoutFeather: Math.max(0.0, driverCutoutFeather.value)
-                    readonly property bool showCutout: !layerRoot.isWallpaperBlurred && (!layerRoot.isEditMode || layerRoot.isSecondaryArtboard) && itemContainer.maskTargetObjs.length > 0
+                    readonly property bool showCutout: !layerRoot.isDepthCutoutSuppressed && (!layerRoot.isEditMode || layerRoot.isSecondaryArtboard) && itemContainer.maskTargetObjs.length > 0
 
                     Image {
                         id: cutoutLayer
@@ -1599,7 +1611,7 @@ Item {
                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                         }
                         source: {
-                            if (layerRoot.isWallpaperBlurred || (layerRoot.isEditMode && !layerRoot.isSecondaryArtboard) || layerRoot.wallpaperPath === "") return ""
+                            if (layerRoot.isDepthCutoutSuppressed || (layerRoot.isEditMode && !layerRoot.isSecondaryArtboard) || layerRoot.wallpaperPath === "") return ""
                             return layerRoot.resolveWpMaskPath(itemContainer.modelData)
                         }
                     }
@@ -1621,15 +1633,16 @@ Item {
                     }
 
                     Component.onCompleted: {
-                        if (!layerRoot.isEditMode || layerRoot.isWallpaperBlurred) return
-                        if (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
+                        if (!layerRoot.isEditMode || layerRoot.isDepthCutoutSuppressed) return
+                        if (typeof WallpaperMaskService !== "undefined" && layerRoot.effectiveMaskSourcePath !== "") {
+                            var maskSrc = layerRoot.effectiveMaskSourcePath
                             var modelFromObj = (itemContainer.modelData.screenModels && itemContainer.modelData.screenModels[layerRoot.screenName])
-                                || (itemContainer.modelData.wallpaperModels && itemContainer.modelData.wallpaperModels[layerRoot.wallpaperPath])
+                                || (itemContainer.modelData.wallpaperModels && itemContainer.modelData.wallpaperModels[maskSrc])
                                 || itemContainer.modelData.maskModelName
-                            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
+                            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(maskSrc, modelFromObj)
                             var inv = itemContainer.modelData.invertMask ?? false
                             var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
-                            WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal, layerRoot.screenName)
+                            WallpaperMaskService.ensureMask(maskSrc, mName, inv, chokeVal, layerRoot.screenName)
                         }
                     }
 

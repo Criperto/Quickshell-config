@@ -126,26 +126,76 @@ if [[ -z "${1:-}" || ! -f "$1" ]]; then
     echo "ERROR: Archivo no encontrado: ${1:-<vacío>}" >&2
     exit 1
 fi
+ABS_WALL_PATH=$(realpath "$1" 2>/dev/null || echo "$1")
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/qs-wallpaper"
-mkdir -p "$CACHE_DIR/thumbs"
-info "archivo: $1"
+mkdir -p "$CACHE_DIR/thumbs" "$CACHE_DIR/video_posters"
+info "archivo: $ABS_WALL_PATH"
+
+# Leer ajustes de video y lockscreen antes de extraer poster / decidir máscara
+VIDEO_POSTER_PCT=15
+VIDEO_OPT_MODE="off"
+VIDEO_MAX_H=0
+VIDEO_MAX_FPS=0
+LOCK_VIDEO_MODE="live"
+WALL_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/wallpaper.conf"
+if [[ -f "$WALL_CONF" ]]; then
+    _vp=$(grep -E '^videoPosterPercent\s*=\s*' "$WALL_CONF" | cut -d= -f2 | tr -d '[:space:]')
+    [[ "$_vp" =~ ^[0-9]+$ ]] && VIDEO_POSTER_PCT="$_vp"
+    _vo=$(grep -E '^videoOptimizeMode\s*=\s*' "$WALL_CONF" | cut -d= -f2 | tr -d '[:space:]')
+    [[ -n "$_vo" ]] && VIDEO_OPT_MODE="$_vo"
+    _vh=$(grep -E '^videoMaxHeight\s*=\s*' "$WALL_CONF" | cut -d= -f2 | tr -d '[:space:]')
+    [[ "$_vh" =~ ^[0-9]+$ ]] && VIDEO_MAX_H="$_vh"
+    _vf=$(grep -E '^videoMaxFps\s*=\s*' "$WALL_CONF" | cut -d= -f2 | tr -d '[:space:]')
+    [[ "$_vf" =~ ^[0-9]+$ ]] && VIDEO_MAX_FPS="$_vf"
+fi
+LOCK_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/lockscreen.conf"
+if [[ -f "$LOCK_CONF" ]]; then
+    _lv=$(grep -E '^lockscreenVideoMode\s*=\s*' "$LOCK_CONF" | cut -d= -f2 | tr -d '[:space:]')
+    [[ "$_lv" == "poster" || "$_lv" == "live" ]] && LOCK_VIDEO_MODE="$_lv"
+fi
 
 step 10 "Detectando tipo MIME"
-MIME=$(file --mime-type -b "$1")
-info "mime: $MIME"
+MIME=$(file --mime-type -b "$ABS_WALL_PATH")
+EXT_LOWER=$(echo "${ABS_WALL_PATH##*.}" | tr '[:upper:]' '[:lower:]')
+IS_VIDEO=0
+POSTER_PATH=""
+case "$EXT_LOWER" in
+    mp4|webm|mkv|mov|m4v|avi) IS_VIDEO=1 ;;
+esac
+if [[ "$MIME" == video/* ]]; then
+    IS_VIDEO=1
+fi
+info "mime: $MIME (is_video=$IS_VIDEO)"
 
-# Frame extraction
-if [[ "$MIME" == "image/gif" ]]; then
+# Frame extraction (GIF o Video)
+if [[ "$IS_VIDEO" -eq 1 ]]; then
+    step 20 "Extrayendo frame de portada del video (${VIDEO_POSTER_PCT}%)"
+    THUMB_SCRIPT="$SCRIPT_DIR/wallpaper-video-thumb.sh"
+    THUMB_ARGS=("$ABS_WALL_PATH" --pct "$VIDEO_POSTER_PCT")
+    [[ "${FORCE_REGEN_POSTER:-}" == "true" ]] && THUMB_ARGS+=(--force)
+    if [[ -x "$THUMB_SCRIPT" ]]; then
+        POSTER_PATH=$("$THUMB_SCRIPT" "${THUMB_ARGS[@]}" 2>/dev/null || echo "")
+    elif command -v ffmpeg >/dev/null 2>&1; then
+        ffmpeg -y -nostdin -i "$ABS_WALL_PATH" -frames:v 1 -q:v 3 "$WAL_FRAME_TMP" -loglevel quiet
+        POSTER_PATH="$WAL_FRAME_TMP"
+    fi
+    if [[ -n "$POSTER_PATH" && -f "$POSTER_PATH" ]]; then
+        WAL_SRC="$POSTER_PATH"
+    else
+        echo "[wallpaper.sh] Advertencia: no se pudo extraer poster de video" >&2
+        WAL_SRC="$ABS_WALL_PATH"
+    fi
+elif [[ "$MIME" == "image/gif" ]]; then
     if command -v ffmpeg >/dev/null 2>&1; then
         step 20 "Extrayendo frame de GIF"
-        ffmpeg -y -i "$1" -vframes 1 "$WAL_FRAME_TMP" -loglevel quiet
+        ffmpeg -y -i "$ABS_WALL_PATH" -vframes 1 "$WAL_FRAME_TMP" -loglevel quiet
         WAL_SRC="$WAL_FRAME_TMP"
     else
         echo "WARN: ffmpeg no instalado, usando GIF directamente" >&2
-        WAL_SRC="$1"
+        WAL_SRC="$ABS_WALL_PATH"
     fi
 else
-    WAL_SRC="$1"
+    WAL_SRC="$ABS_WALL_PATH"
 fi
 
 # Check Theme Config
@@ -228,13 +278,14 @@ fi
 if [[ "$THEME_ONLY" -eq 0 ]]; then
     # Persist state
     step 55 "Guardando estado en cache"
-    ABS_WALL_PATH=$(realpath "$1" 2>/dev/null || echo "$1")
 
-    # Detección de transparencia / canal alfa nativa en Rust (cero magick)
+    # Detección de transparencia / canal alfa nativa en Rust (cero magick; omitir en video)
     HAS_ALPHA=0
-    MIME_LOWER=$(echo "$MIME" | tr '[:upper:]' '[:lower:]')
-    if [[ "$MIME_LOWER" == *"png"* || "$MIME_LOWER" == *"webp"* || "$MIME_LOWER" == *"gif"* ]]; then
-        HAS_ALPHA=$("$QS_HELPER" has-alpha "$WAL_SRC" 2>/dev/null || echo "0")
+    if [[ "$IS_VIDEO" -eq 0 ]]; then
+        MIME_LOWER=$(echo "$MIME" | tr '[:upper:]' '[:lower:]')
+        if [[ "$MIME_LOWER" == *"png"* || "$MIME_LOWER" == *"webp"* || "$MIME_LOWER" == *"gif"* ]]; then
+            HAS_ALPHA=$("$QS_HELPER" has-alpha "$WAL_SRC" 2>/dev/null || echo "0")
+        fi
     fi
 
     _write_cache_atomic() {
@@ -266,11 +317,47 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         fi
     fi
 
+    # Optimización opcional en segundo plano para videos (H.264 VA-API friendly, sin audio)
+    if [[ "$IS_VIDEO" -eq 1 && "$VIDEO_OPT_MODE" == "auto_hw" ]]; then
+        OPT_SCRIPT="$SCRIPT_DIR/wallpaper-video-optimize.sh"
+        if [[ -x "$OPT_SCRIPT" ]]; then
+            info "Verificando/optimizando video en segundo plano (maxH=$VIDEO_MAX_H, maxFps=$VIDEO_MAX_FPS)..."
+            "$OPT_SCRIPT" "$ABS_WALL_PATH" --max-height "$VIDEO_MAX_H" --max-fps "$VIDEO_MAX_FPS" >/dev/null 2>&1 &
+        fi
+    fi
+
     # Generar y asociar máscara de recorte de fondo por monitor
     step 60 "Generando / verificando máscara de recorte de profundidad (rembg)"
     REMBG_SCRIPT="$SHELL_ROOT/scripts/rembg/rembg_runner.py"
     ABS_MASK_PATH=""
-    if [[ -f "$REMBG_SCRIPT" && ! -f "$CACHE_DIR/rembg.disabled" ]]; then
+    REMBG_SRC="$ABS_WALL_PATH"
+    SKIP_REMBG=0
+    if [[ "$IS_VIDEO" -eq 1 ]]; then
+        if [[ "$LOCK_VIDEO_MODE" == "live" ]]; then
+            SKIP_REMBG=1
+            info "Video en modo lockscreen live: omitiendo rembg y limpiando máscara previa"
+            if [[ -n "$TARGET_MON" ]]; then
+                _write_cache_atomic "$CACHE_DIR/current_mask_$TARGET_MON" ""
+                FOCUSED_MON=$(_get_monitors_json | jq -r '.[] | select(.focused) | .name' 2>/dev/null || echo "")
+                if [[ "$TARGET_MON" == "$FOCUSED_MON" || -z "$FOCUSED_MON" ]]; then
+                    _write_cache_atomic "$CACHE_DIR/current_mask" ""
+                fi
+            else
+                _write_cache_atomic "$CACHE_DIR/current_mask" ""
+                if [[ -n "$MON_LIST" ]]; then
+                    for m in $MON_LIST; do
+                        [[ -n "$m" ]] && _write_cache_atomic "$CACHE_DIR/current_mask_$m" ""
+                    done
+                fi
+            fi
+        elif [[ -n "$POSTER_PATH" && -f "$POSTER_PATH" ]]; then
+            REMBG_SRC="$POSTER_PATH"
+            info "Video en modo lockscreen poster: usando portada para rembg ($REMBG_SRC)"
+        else
+            SKIP_REMBG=1
+        fi
+    fi
+    if [[ "$SKIP_REMBG" -eq 0 && -f "$REMBG_SCRIPT" && ! -f "$CACHE_DIR/rembg.disabled" ]]; then
         REMBG_MODEL=""
         REMBG_CHOKE="1.5"
         ACTIVE_PRESET="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/presets/lockscreens/active.json"
@@ -278,17 +365,17 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         MASK_INDEX="$CACHE_DIR/masks/index.json"
 
         if [[ -f "$MASK_INDEX" ]] && command -v jq >/dev/null 2>&1; then
-            _wm=$(jq -r --arg wp "$ABS_WALL_PATH" '(.wallpaperModels // {})[$wp] // empty' "$MASK_INDEX" 2>/dev/null || echo "")
+            _wm=$(jq -r --arg wp "$REMBG_SRC" '(.wallpaperModels // {})[$wp] // empty' "$MASK_INDEX" 2>/dev/null || echo "")
             if [[ -n "$_wm" ]]; then
                 REMBG_MODEL="$_wm"
             else
-                _cm=$(jq -r --arg wp "$ABS_WALL_PATH" '(.cache // {}) | keys[] | select(startswith($wp + ":")) | split(":")[1]' "$MASK_INDEX" 2>/dev/null | head -n1 || echo "")
+                _cm=$(jq -r --arg wp "$REMBG_SRC" '(.cache // {}) | keys[] | select(startswith($wp + ":")) | split(":")[1]' "$MASK_INDEX" 2>/dev/null | head -n1 || echo "")
                 [[ -n "$_cm" ]] && REMBG_MODEL="$_cm"
             fi
         fi
 
         if [[ -z "$REMBG_MODEL" ]]; then
-            _lower_path=$(echo "$ABS_WALL_PATH" | tr '[:upper:]' '[:lower:]')
+            _lower_path=$(echo "$REMBG_SRC" | tr '[:upper:]' '[:lower:]')
             if [[ "$_lower_path" =~ (anime|konachan|yande\.re|danbooru|pixiv|manga|draw|illustration) ]]; then
                 REMBG_MODEL="isnet-anime"
             fi
@@ -322,7 +409,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
             fi
         }
 
-        CACHE_KEY="${ABS_WALL_PATH}:${REMBG_MODEL}:0:${REMBG_CHOKE}"
+        CACHE_KEY="${REMBG_SRC}:${REMBG_MODEL}:0:${REMBG_CHOKE}"
         if [[ -f "$MASK_INDEX" ]] && command -v jq >/dev/null 2>&1; then
             _cached_file=$(jq -r --arg k "$CACHE_KEY" '(.cache // {})[$k] // empty' "$MASK_INDEX" 2>/dev/null || echo "")
             if [[ -n "$_cached_file" && -f "$_cached_file" ]]; then
@@ -341,7 +428,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
                 local rembg_py="${XDG_DATA_HOME:-$HOME/.local/share}/quickshell/rembg_venv/bin/python3"
                 [[ -x "$rembg_py" ]] || rembg_py="python3"
                 [[ -n "$TARGET_MON" ]] && mon_opt=("--monitor" "$TARGET_MON")
-                out_json=$(nice -n 19 "$rembg_py" -B "$REMBG_SCRIPT" --image "$ABS_WALL_PATH" --model "$REMBG_MODEL" --choke "$REMBG_CHOKE" "${mon_opt[@]}" 2>>"$CACHE_DIR/rembg.log" || echo "{}")
+                out_json=$(nice -n 19 "$rembg_py" -B "$REMBG_SCRIPT" --image "$REMBG_SRC" --model "$REMBG_MODEL" --choke "$REMBG_CHOKE" "${mon_opt[@]}" 2>>"$CACHE_DIR/rembg.log" || echo "{}")
                 local bg_mask
                 bg_mask=$(echo "$out_json" | jq -r '.mask_path // empty' 2>/dev/null || echo "")
                 if [[ -n "$bg_mask" && -f "$bg_mask" ]]; then
@@ -372,7 +459,6 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
 
     # Update wallpaper.conf recents y monitor config (Rust nativo)
     step 65 "Actualizando recientes y configuración en wallpaper.conf"
-    WALL_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/wallpaper.conf"
     if [[ -f "$WALL_CONF" ]]; then
         CONF_ARGS=(--conf "$WALL_CONF" --wallpaper "$ABS_WALL_PATH" --max-recents 15)
         [[ -n "$ABS_MASK_PATH" ]] && CONF_ARGS+=(--mask "$ABS_MASK_PATH")
