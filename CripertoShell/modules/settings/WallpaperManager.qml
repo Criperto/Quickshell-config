@@ -488,31 +488,36 @@ Item {
                                             right: parent.right
                                             margins: 5
                                         }
-                                        width: recVidRow.implicitWidth + 8
+                                        width: recVidRow.implicitWidth + 10
                                         height: 18
                                         radius: 5
                                         color: Qt.rgba(0, 0, 0, 0.72)
 
-                                        RowLayout {
+                                        FontMetrics {
+                                            id: recVidFm
+                                            font: recVidText.font
+                                        }
+
+                                        Row {
                                             id: recVidRow
                                             anchors.centerIn: parent
-                                            spacing: 3
+                                            spacing: 2
 
                                             Image {
-                                                width: 10; height: 10
-                                                source: Theme.iconsPath + "videocam.svg"
-                                                sourceSize: Qt.size(10, 10)
-                                                layer.enabled: visible
-                                                layer.effect: MultiEffect {
-                                                    colorization: 1.0
-                                                    colorizationColor: "#ffffff"
-                                                }
+                                                width: 11; height: 11
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                source: Theme.iconsPath + "play.svg"
+                                                sourceSize: Qt.size(11, 11)
                                             }
 
                                             Text {
+                                                id: recVidText
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                anchors.verticalCenterOffset: Math.round((recVidFm.descent + recVidFm.capHeight - recVidFm.ascent) / 2)
                                                 text: WallpaperConfig.getFileExtension(path) || "VIDEO"
                                                 color: "#ffffff"
-                                                font { pixelSize: 8; bold: true; family: Theme.fontFamily }
+                                                verticalAlignment: Text.AlignVCenter
+                                                font { pixelSize: 9; bold: true; family: Theme.fontFamily }
                                             }
                                         }
                                     }

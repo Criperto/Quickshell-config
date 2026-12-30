@@ -228,34 +228,39 @@ Item {
                     right: parent.right
                     margins: 7
                 }
-                width: videoBadgeRow.implicitWidth + 10
+                width: videoBadgeRow.implicitWidth + 12
                 height: 20
                 radius: 6
                 color: Qt.rgba(0, 0, 0, 0.72)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
                 border.width: 1
 
-                RowLayout {
+                FontMetrics {
+                    id: videoBadgeFm
+                    font: videoBadgeText.font
+                }
+
+                Row {
                     id: videoBadgeRow
                     anchors.centerIn: parent
-                    spacing: 4
+                    spacing: 2
 
                     Image {
-                        width: 11; height: 11
-                        source: Theme.iconsPath + "videocam.svg"
-                        sourceSize: Qt.size(11, 11)
-                        layer.enabled: visible
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: "#ffffff"
-                        }
+                        width: 12; height: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: Theme.iconsPath + "play.svg"
+                        sourceSize: Qt.size(12, 12)
                     }
 
                     Text {
+                        id: videoBadgeText
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: Math.round((videoBadgeFm.descent + videoBadgeFm.capHeight - videoBadgeFm.ascent) / 2)
                         text: cardRoot.extBadge !== "" ? cardRoot.extBadge : "VIDEO"
                         color: "#ffffff"
+                        verticalAlignment: Text.AlignVCenter
                         font {
-                            pixelSize: 9
+                            pixelSize: 10
                             family: Theme.fontFamily
                             bold: true
                         }
