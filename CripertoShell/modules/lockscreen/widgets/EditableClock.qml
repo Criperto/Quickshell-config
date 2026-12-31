@@ -807,7 +807,6 @@ WidgetWrapper {
                     transformOrigin: Item.Center
                     opacity: root.objOpacity
                     visible: root.visible && (root.isEditMode || root.objOpacity > 0.001)
-                    clip: root.isViewportConstrainedText
 
                     Item {
                         id: shadowInner
@@ -832,12 +831,12 @@ WidgetWrapper {
                             }
                         ]
 
-                        layer.enabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
+                        layer.enabled: root.objShadowBlur > 0.0 && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                         layer.smooth: true
                         layer.effect: MultiEffect {
-                            blurEnabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
+                            blurEnabled: HyprlandConfig.blurEnabled && root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
                             blur: root.objShadowBlur
-                            blurMax: 48
+                            blurMax: Math.min(48, HyprlandConfig.quickshellBlurMax)
                         }
 
                         Item {
@@ -853,6 +852,7 @@ WidgetWrapper {
                                 x: 24; y: 24
                                 width: root.contentW
                                 height: root.contentH
+                                clip: root.isViewportConstrainedText && root.trackTextOverflows
 
                                 Text {
                                     id: shadowText
