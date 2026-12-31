@@ -139,4 +139,28 @@ printf 'videoPosterPercent = 15\nvideoOptimizeMode = off\n' > "$TMPD/cfg/cripert
 [[ "$(cat "$TMPD/cache/qs-wallpaper/current_mask")" == "KEEP_MAIN" ]] || fail "wallpaper.sh clobbered global fallback mask for non-focused monitor"
 pass "wallpaper.sh rembg skip & per-monitor mask isolation"
 
+# 7. wallpaper-vault deduplication across monitors, video frame.png only, 1 GiB cap & delete survival
+VAULT_DIR="$TMPD/data/cripertoshell/wallpapers"
+IMG_A="$TMPD/media/wall_a.png"
+IMG_A_COPY="$TMPD/media/wall_a_copy.png"
+ffmpeg -y -nostdin -loglevel error -f lavfi -i color=c=blue:s=64x64 -frames:v 1 "$IMG_A"
+cp "$IMG_A" "$IMG_A_COPY"
+V1="$("$QS_HELPER" wallpaper-vault save --vault-dir "$VAULT_DIR" --file "$IMG_A" --original "$IMG_A" --monitor "M1" --set-global --max-bytes 1048576)"
+[[ "$(printf '%s' "$V1" | jq -r '.saved')" == "true" && "$(printf '%s' "$V1" | jq -r '.deduped')" == "false" ]] || fail "vault save 1 failed: $V1"
+V2="$("$QS_HELPER" wallpaper-vault save --vault-dir "$VAULT_DIR" --file "$IMG_A_COPY" --original "$IMG_A_COPY" --monitors "M2,M3" --max-bytes 1048576)"
+[[ "$(printf '%s' "$V2" | jq -r '.deduped')" == "true" ]] || fail "vault did not deduplicate identical image across monitors: $V2"
+[[ "$(find "$VAULT_DIR/objects" -maxdepth 1 -type f | wc -l)" -eq 1 ]] || fail "vault stored duplicate objects"
+B1="$(printf '%s' "$V1" | jq -r '.backup')"
+rm -f "$IMG_A" "$IMG_A_COPY"
+[[ -s "$B1" && "$(cat "$VAULT_DIR/fallback_M2")" == "$B1" ]] || fail "vault backup did not survive deleting originals"
+
+# Video via wallpaper.sh stores frame.png only (never .mp4) in XDG_DATA_HOME vault
+mkdir -p "$TMPD/data"
+env XDG_CACHE_HOME="$TMPD/cache" XDG_CONFIG_HOME="$TMPD/cfg" XDG_DATA_HOME="$TMPD/data" XDG_RUNTIME_DIR="$TMPD/run" \
+    bash "$WALL_SH" -m "FAKE-SEC" "$TEST_VID" >/dev/null 2>&1
+VFB="$(cat "$VAULT_DIR/fallback_FAKE-SEC" 2>/dev/null || echo "")"
+[[ "$VFB" == *.png && -s "$VFB" ]] || fail "wallpaper.sh did not store video frame.png fallback: '$VFB'"
+[[ -z "$(find "$VAULT_DIR/objects" -name '*.mp4')" ]] || fail "wallpaper.sh copied full mp4 into vault"
+pass "qs-helper wallpaper-vault dedup, delete survival & video frame.png fallback"
+
 echo "ALL VIDEO WALLPAPER BACKEND TESTS PASSED"

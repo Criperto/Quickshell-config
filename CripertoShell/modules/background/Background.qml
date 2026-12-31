@@ -304,6 +304,14 @@ Scope {
             readonly property string _monitorCachePath:
                 (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + screenName) : _cachePath
 
+            readonly property string _vaultDir:
+                (Quickshell.env("XDG_DATA_HOME") || (Quickshell.env("HOME") + "/.local/share")) + "/cripertoshell/wallpapers"
+
+            readonly property string _vaultFallbackFile:
+                _vaultDir + "/fallback_" + (screenName !== "" ? screenName : "global")
+
+            property string vaultFallbackPath: ""
+
             property string _currentPath: ""
 
             readonly property bool _isPrimary: {
@@ -1308,6 +1316,7 @@ Scope {
                                         readonly property bool isSlide: slotItem.isIncoming && slotItem.tType.startsWith("slide_")
 
                                         source: slotItem.imageSource
+                                        fallbackPath: slotItem.isActiveSlot ? bgScope.vaultFallbackPath : ""
                                         screenName: bgScope.screenName
                                         isHandoverSource: slotItem.isActiveSlot
                                         videoAllowed: slotItem.isActiveSlot || slotItem.isIncoming || slotItem.isPreviewSlot || slotItem.isPromotedSlot
@@ -1633,6 +1642,21 @@ Scope {
                 watchChanges: true
                 printErrors: false
                 onLoaded: bgScope._checkPathUpdate()
+                onFileChanged: reload()
+            }
+
+            FileView {
+                id: fallbackVaultFile
+                path: bgScope._vaultFallbackFile
+                preload: true
+                watchChanges: true
+                printErrors: false
+                onLoaded: {
+                    var p = ""
+                    try { p = (text() || "").trim() } catch (e) {}
+                    bgScope.vaultFallbackPath = p
+                }
+                onLoadFailed: bgScope.vaultFallbackPath = ""
                 onFileChanged: reload()
             }
         }

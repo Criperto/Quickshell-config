@@ -1139,7 +1139,25 @@ Item {
             Item {
                 id: wallpaper
                 property int _fallbackStage: 0
+                property string vaultFallbackPath: ""
                 property real _capturedInitPosMs: 0
+
+                readonly property string _vaultFallbackFile: (Quickshell.env("XDG_DATA_HOME") || (Quickshell.env("HOME") + "/.local/share")) + "/cripertoshell/wallpapers/fallback_" + (root.screenName !== "" ? root.screenName : "global")
+
+                FileView {
+                    id: lockVaultFallbackFile
+                    path: wallpaper._vaultFallbackFile
+                    preload: true
+                    watchChanges: true
+                    printErrors: false
+                    onLoaded: {
+                        var p = ""
+                        try { p = (text() || "").trim() } catch (e) {}
+                        wallpaper.vaultFallbackPath = p
+                    }
+                    onLoadFailed: wallpaper.vaultFallbackPath = ""
+                    onFileChanged: reload()
+                }
 
                 readonly property alias posterItem: wallpaperImg
                 readonly property bool videoFrameReady: root._liveVideoFrameReady
@@ -1159,9 +1177,11 @@ Item {
                 Image {
                     id: wallpaperImg
                     anchors.fill: parent
-                    source: wallpaper._fallbackStage === 0
-                        ? WallpaperConfig.getPosterUrl(root.monitorWallpaperPath)
-                        : Qt.resolvedUrl("../../assets/default-wallpaper.jpg")
+                    source: {
+                        if (wallpaper._fallbackStage === 0) return WallpaperConfig.getPosterUrl(root.monitorWallpaperPath)
+                        if (wallpaper._fallbackStage === 1 && wallpaper.vaultFallbackPath !== "") return "file://" + wallpaper.vaultFallbackPath
+                        return Qt.resolvedUrl("../../assets/default-wallpaper.jpg")
+                    }
                     fillMode: Image.PreserveAspectCrop
                     smooth: true
                     asynchronous: root.isEditMode
@@ -1172,11 +1192,17 @@ Item {
                         var stName = status === Image.Ready ? "Ready" : (status === Image.Loading ? "Loading" : (status === Image.Error ? "Error" : "Null"))
                         LockBenchmark.log("Wallpaper:" + (root.screenName || "default"), "Status changed: " + stName + (status === Image.Ready ? (" (" + implicitWidth + "x" + implicitHeight + ") - Pos: (x=" + Math.round(wallpaper.x) + ", y=" + Math.round(wallpaper.y) + ")") : ""))
                         if (status === Image.Error) {
-                            if (wallpaper._fallbackStage === 0 && root.isWallpaperVideo) {
-                                WallpaperConfig.ensureVideoPoster(root.monitorWallpaperPath)
-                            }
                             if (wallpaper._fallbackStage === 0) {
-                                wallpaper._fallbackStage = 1
+                                if (root.isWallpaperVideo) {
+                                    WallpaperConfig.ensureVideoPoster(root.monitorWallpaperPath)
+                                }
+                                if (wallpaper.vaultFallbackPath !== "" && ("file://" + wallpaper.vaultFallbackPath) !== WallpaperConfig.getPosterUrl(root.monitorWallpaperPath)) {
+                                    wallpaper._fallbackStage = 1
+                                } else {
+                                    wallpaper._fallbackStage = 2
+                                }
+                            } else if (wallpaper._fallbackStage === 1) {
+                                wallpaper._fallbackStage = 2
                             }
                         }
                         wallpaper._checkReadyForAnim()
@@ -1193,6 +1219,7 @@ Item {
                     sourceComponent: WallpaperMediaLayer {
                         anchors.fill: parent
                         source: root.monitorWallpaperPath
+                        fallbackPath: wallpaper.vaultFallbackPath
                         screenName: root.screenName
                         videoAllowed: true
                         isHandoverSource: false

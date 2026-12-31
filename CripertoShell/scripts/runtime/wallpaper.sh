@@ -301,6 +301,44 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         fi
     fi
 
+    # Respaldo persistente deduplicado en ~/.local/share/cripertoshell/wallpapers/ (máx 1 GiB total).
+    # Para videos guarda únicamente un frame PNG de fallback (nunca el video completo).
+    VAULT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/cripertoshell/wallpapers"
+    VAULT_SRC="$ABS_WALL_PATH"
+    VAULT_TMP_PNG=""
+    VAULT_ARGS=(wallpaper-vault save --vault-dir "$VAULT_DIR" --original "$ABS_WALL_PATH" --max-bytes 1073741824)
+    if [[ "$IS_VIDEO" -eq 1 ]]; then
+        VAULT_TMP_PNG="${WAL_FRAME_TMP%.png}_vault_$$.png"
+        if command -v ffmpeg >/dev/null 2>&1; then
+            if [[ -n "$POSTER_PATH" && -f "$POSTER_PATH" ]]; then
+                ffmpeg -y -nostdin -loglevel error -i "$POSTER_PATH" -frames:v 1 "$VAULT_TMP_PNG" 2>/dev/null || true
+            else
+                ffmpeg -y -nostdin -loglevel error -ss 0 -i "$ABS_WALL_PATH" -frames:v 1 "$VAULT_TMP_PNG" 2>/dev/null || true
+            fi
+        fi
+        if [[ -s "$VAULT_TMP_PNG" ]]; then
+            VAULT_SRC="$VAULT_TMP_PNG"
+            VAULT_ARGS+=(--is-video)
+        else
+            VAULT_SRC=""
+        fi
+    fi
+    if [[ -n "$VAULT_SRC" && -f "$VAULT_SRC" ]]; then
+        VAULT_ARGS+=(--file "$VAULT_SRC")
+        if [[ -n "$TARGET_MON" ]]; then
+            VAULT_ARGS+=(--monitor "$TARGET_MON")
+            [[ "$TARGET_MON" == "${FOCUSED_MON:-}" ]] && VAULT_ARGS+=(--set-global)
+        else
+            VAULT_ARGS+=(--set-global)
+            if [[ -n "$MON_LIST" ]]; then
+                VAULT_MONS_CSV="$(printf '%s' "$MON_LIST" | tr ' \n' ',')"
+                VAULT_ARGS+=(--monitors "$VAULT_MONS_CSV")
+            fi
+        fi
+        "$QS_HELPER" "${VAULT_ARGS[@]}" >/dev/null 2>&1 || true
+    fi
+    [[ -n "$VAULT_TMP_PNG" ]] && rm -f "$VAULT_TMP_PNG" 2>/dev/null || true
+
     # Optimización opcional en segundo plano para videos (H.264 VA-API friendly, sin audio)
     if [[ "$IS_VIDEO" -eq 1 && "$VIDEO_OPT_MODE" == "auto_hw" ]]; then
         OPT_SCRIPT="$SCRIPT_DIR/wallpaper-video-optimize.sh"

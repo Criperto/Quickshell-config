@@ -14,6 +14,7 @@ Item {
     id: root
 
     property string source: ""
+    property string fallbackPath: ""
     property string screenName: ""
     property bool videoAllowed: true
     property bool paused: false
@@ -56,6 +57,7 @@ Item {
 
     property bool _unloaded: false
     property bool _destroyed: false
+    property int _posterFallbackStage: 0
     property string _registeredScreen: ""
     property real _savedPositionMs: root.initialPositionMs
     property bool _videoError: false
@@ -121,6 +123,7 @@ Item {
 
     onSourceChanged: {
         root._videoError = false;
+        root._posterFallbackStage = 0;
         root._savedPositionMs = root.initialPositionMs;
         root._optimizedPath = "";
         root._loadSeq++;
@@ -226,11 +229,16 @@ Item {
         }
     }
 
-    // Capa base: imagen directa o poster cacheado para arranque en 0 ms y fallback sin pantalla negra
+    // Capa base: imagen directa, poster cacheado, backup en .local o wallpaper default (nunca pantalla negra)
     Image {
         id: posterImg
         anchors.fill: parent
-        source: root._posterUrl
+        source: {
+            if (root._posterFallbackStage === 0) return root._posterUrl;
+            if (root._posterFallbackStage === 1 && root.fallbackPath !== "") return "file://" + root.fallbackPath;
+            if (root._posterFallbackStage >= 2) return Qt.resolvedUrl("../../assets/default-wallpaper.jpg");
+            return "";
+        }
         fillMode: Image.PreserveAspectCrop
         asynchronous: root.asynchronous
         smooth: true
@@ -239,8 +247,19 @@ Item {
         sourceSize: root.sourceSize
 
         onStatusChanged: {
-            if (status === Image.Error && root.isVideo && root._cleanSource !== "") {
-                WallpaperConfig.ensureVideoPoster(root._cleanSource);
+            if (status === Image.Error && root.source !== "") {
+                if (root._posterFallbackStage === 0) {
+                    if (root.isVideo && root._cleanSource !== "") {
+                        WallpaperConfig.ensureVideoPoster(root._cleanSource);
+                    }
+                    if (root.fallbackPath !== "" && ("file://" + root.fallbackPath) !== root._posterUrl) {
+                        root._posterFallbackStage = 1;
+                    } else {
+                        root._posterFallbackStage = 2;
+                    }
+                } else if (root._posterFallbackStage === 1) {
+                    root._posterFallbackStage = 2;
+                }
             }
         }
     }
@@ -248,7 +267,12 @@ Item {
     Connections {
         target: WallpaperConfig
         function onPosterCacheVersionChanged() {
-            if (root.isVideo) WallpaperConfig.retryPosterIfErrored(posterImg, root._cleanSource);
+            if (!root.isVideo) return;
+            if (root._posterFallbackStage > 0) {
+                root._posterFallbackStage = 0;
+            } else {
+                WallpaperConfig.retryPosterIfErrored(posterImg, root._cleanSource);
+            }
         }
     }
 

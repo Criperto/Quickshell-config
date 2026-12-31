@@ -21,7 +21,7 @@ use std::env;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("Uso: qs-helper <desktop | dir-list | doctor | file-picker | icons | pkg-catalog | cursors | custom-launcher | share-picker | shortcuts | slurp-call | sys-stats | bluetooth | theme | has-alpha | wallpaper-conf | conf-read | video-prune | --version> [args...]");
+        eprintln!("Uso: qs-helper <desktop | dir-list | doctor | file-picker | icons | pkg-catalog | cursors | custom-launcher | share-picker | shortcuts | slurp-call | sys-stats | bluetooth | theme | has-alpha | wallpaper-conf | conf-read | video-prune | wallpaper-vault | --version> [args...]");
         std::process::exit(1);
     }
 
@@ -46,6 +46,7 @@ fn main() {
         "wallpaper-conf" => theme::run_wallpaper_conf(&args[2..]),
         "conf-read" => video_helper::run_conf_read(&args[2..]),
         "video-prune" => video_helper::run_video_prune(&args[2..]),
+        "wallpaper-vault" => video_helper::run_wallpaper_vault(&args[2..]),
         "-V" | "--version" | "version" => {
             println!("{{\"version\":\"{}\"}}", env!("CARGO_PKG_VERSION"));
         }
@@ -71,6 +72,7 @@ fn main() {
             println!("  wallpaper-conf  Actualizar atómicamente wallpaper.conf");
             println!("  conf-read       Leer claves key=value en formato key\\tvalue");
             println!("  video-prune     Limpiar y acotar caché video_optimized");
+            println!("  wallpaper-vault Guardar backup deduplicado de wallpaper en .local (máx 1 GiB)");
             println!("  version         Mostrar versión en formato JSON (-V, --version)");
         }
         unknown => {
