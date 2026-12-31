@@ -843,7 +843,10 @@
     "video_native": "Nativo",
     "filter_media": "Imagens e vídeos:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
     "filter_videos": "Vídeos:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
-    "choose_media_file": "Escolher imagem ou vídeo…"
+    "choose_media_file": "Escolher imagem ou vídeo…",
+    "video_low_vram_btn": "Economizar VRAM",
+    "video_low_vram_tip": "Ativa descarregar ao pausar, capa estática no Liquid Glass e otimização 1080p/30 FPS.",
+    "video_optimize_failed": "Não foi possível otimizar o vídeo (código %1)"
   },
   "datetime": {
     "title": "Data e hora",

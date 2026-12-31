@@ -250,219 +250,126 @@ Singleton {
     property string videoMaxFps: "0"
     property var recents: []
 
-    // Soporte de wallpapers de video (audio siempre muteado por diseño)
-    readonly property var supportedVideoExtensions: ["mp4", "webm", "mkv", "mov", "m4v", "avi"]
-    readonly property var supportedMediaExtensions: ["jpg", "jpeg", "png", "webp", "bmp", "gif", "mp4", "webm", "mkv", "mov", "m4v", "avi"]
-    readonly property string _qsCacheRoot: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper"
-    readonly property string videoPosterCacheDir: _qsCacheRoot + "/video_posters"
-    readonly property string videoOptimizedMapDir: _qsCacheRoot + "/video_optimized_map"
-    readonly property string _videoThumbScript: (Quickshell.shellDir ? Quickshell.shellDir.toString().replace(/^file:\/\//, "") : ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/runtime/wallpaper-video-thumb.sh"
-    readonly property string _videoOptimizeScript: (Quickshell.shellDir ? Quickshell.shellDir.toString().replace(/^file:\/\//, "") : ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/runtime/wallpaper-video-optimize.sh"
-    readonly property string _wallpaperScriptPath: (Quickshell.shellDir ? Quickshell.shellDir.toString().replace(/^file:\/\//, "") : ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/scripts/runtime/wallpaper.sh"
+    // Estado y utilidades de video en tiempo de ejecución (delegados a VideoWallpaperService)
+    readonly property var supportedVideoExtensions: VideoWallpaperService.supportedVideoExtensions
+    readonly property var supportedMediaExtensions: VideoWallpaperService.supportedMediaExtensions
+    readonly property string videoPosterCacheDir: VideoWallpaperService.videoPosterCacheDir
+    readonly property string videoOptimizedMapDir: VideoWallpaperService.videoOptimizedMapDir
 
     property bool videoManualPaused: false
-    property int posterCacheVersion: 0
-    property int optimizedVersion: 0
-    property bool videoOptimizing: false
-    property string videoOptimizingPath: ""
-    property var videoMetaByPath: ({})
-    property int videoMetaVersion: 0
-    property var _thumbQueue: []
-    property var _thumbInFlight: ({})
-    property var _thumbFailed: ({})
-    property var _activeVideoPlayers: ({})
-    property var _monitorVideoSnapshots: ({})
-    property var _lockVideoReadyScreens: ({})
+    onVideoManualPausedChanged: {
+        if (VideoWallpaperService.videoManualPaused !== root.videoManualPaused)
+            VideoWallpaperService.videoManualPaused = root.videoManualPaused;
+    }
+    readonly property int posterCacheVersion: VideoWallpaperService.posterCacheVersion
+    readonly property int optimizedVersion: VideoWallpaperService.optimizedVersion
+    readonly property bool videoOptimizing: VideoWallpaperService.videoOptimizing
+    readonly property string videoOptimizingPath: VideoWallpaperService.videoOptimizingPath
+    readonly property string videoOptimizeError: VideoWallpaperService.videoOptimizeError
+    readonly property var videoMetaByPath: VideoWallpaperService.videoMetaByPath
+    readonly property int videoMetaVersion: VideoWallpaperService.videoMetaVersion
+    readonly property var _lockVideoReadyScreens: VideoWallpaperService._lockVideoReadyScreens
 
     signal videoOptimized(string path, string optimizedPath)
     signal lockVideoReadyChanged(string screenName, bool ready)
     signal unlockVideoResumeRequested(string screenName, string path, real positionMs)
     signal selectorApplyRequested(string screenName, string path)
 
+    Connections {
+        target: VideoWallpaperService
+        function onVideoManualPausedChanged() {
+            if (root.videoManualPaused !== VideoWallpaperService.videoManualPaused)
+                root.videoManualPaused = VideoWallpaperService.videoManualPaused;
+        }
+        function onVideoOptimized(path, optimizedPath) {
+            root.videoOptimized(path, optimizedPath);
+        }
+        function onLockVideoReadyChanged(screenName, ready) {
+            root.lockVideoReadyChanged(screenName, ready);
+        }
+        function onUnlockVideoResumeRequested(screenName, path, positionMs) {
+            root.unlockVideoResumeRequested(screenName, path, positionMs);
+        }
+    }
+
     function toggleVideoPause() {
-        root.videoManualPaused = !root.videoManualPaused;
+        VideoWallpaperService.toggleVideoPause();
     }
 
     function cleanPath(filePath) {
-        if (!filePath) return "";
-        var s = String(filePath).trim();
-        while (s.indexOf("file://") === 0) {
-            s = s.substring(7);
-        }
-        return s;
+        return VideoWallpaperService.cleanPath(filePath);
     }
 
     function getFileExtension(filePath) {
-        var clean = root.cleanPath(filePath);
-        if (clean === "") return "";
-        var slashIdx = clean.lastIndexOf("/");
-        var name = slashIdx >= 0 ? clean.substring(slashIdx + 1) : clean;
-        var dotIdx = name.lastIndexOf(".");
-        if (dotIdx <= 0 || dotIdx === name.length - 1) return "";
-        return name.substring(dotIdx + 1).toUpperCase();
+        return VideoWallpaperService.getFileExtension(filePath);
     }
 
     function isVideoFile(filePath) {
-        var ext = root.getFileExtension(filePath).toLowerCase();
-        if (ext === "") return false;
-        return root.supportedVideoExtensions.indexOf(ext) !== -1;
+        return VideoWallpaperService.isVideoFile(filePath);
     }
 
     function getPosterPath(filePath) {
-        var clean = root.cleanPath(filePath);
-        if (clean === "") return "";
-        if (!root.isVideoFile(clean)) return clean;
-        return root.videoPosterCacheDir + "/" + Qt.md5(clean) + ".jpg";
+        return VideoWallpaperService.getPosterPath(filePath);
     }
 
     function getPosterUrl(filePath) {
-        var _v = root.posterCacheVersion;
-        var p = root.getPosterPath(filePath);
-        return p !== "" ? ("file://" + p) : "";
+        return VideoWallpaperService.getPosterUrl(filePath);
+    }
+
+    function retryPosterIfErrored(imgItem, rawPath) {
+        VideoWallpaperService.retryPosterIfErrored(imgItem, rawPath);
     }
 
     function getOptimizedMapPath(filePath) {
-        var clean = root.cleanPath(filePath);
-        if (clean === "" || !root.isVideoFile(clean)) return "";
-        return root.videoOptimizedMapDir + "/" + Qt.md5(clean);
+        return VideoWallpaperService.getOptimizedMapPath(filePath);
     }
 
     function ensureVideoPoster(filePath) {
-        if (root._destroyed) return;
-        var clean = root.cleanPath(filePath);
-        if (clean === "" || !root.isVideoFile(clean)) return;
-        if (root._thumbInFlight[clean] || root._thumbFailed[clean]) return;
-        root._thumbInFlight[clean] = true;
-        var q = root._thumbQueue.slice();
-        q.push({ path: clean, force: false, refreshPalette: false });
-        root._thumbQueue = q;
-        root._pumpThumbQueue();
+        VideoWallpaperService.ensureVideoPoster(filePath);
     }
 
     function regenerateVideoPoster(filePath, refreshPalette) {
-        if (root._destroyed) return;
-        var clean = root.cleanPath(filePath);
-        if (clean === "" || !root.isVideoFile(clean)) return;
-        delete root._thumbFailed[clean];
-        root._thumbInFlight[clean] = true;
-        var q = root._thumbQueue.slice();
-        q.unshift({ path: clean, force: true, refreshPalette: !!refreshPalette });
-        root._thumbQueue = q;
-        root._pumpThumbQueue();
-    }
-
-    function _pumpThumbQueue() {
-        if (root._destroyed || videoThumbProc.running || root._thumbQueue.length === 0) return;
-        var q = root._thumbQueue.slice();
-        var item = q.shift();
-        root._thumbQueue = q;
-        if (!item || !item.path) {
-            root._pumpThumbQueue();
-            return;
-        }
-        var args = ["nice", "-n", "19", root._videoThumbScript, item.path, "--pct", String(root.videoPosterPercent)];
-        if (item.force) args.push("--force");
-        videoThumbProc.targetPath = item.path;
-        videoThumbProc.refreshPaletteAfter = !!item.refreshPalette;
-        videoThumbProc.command = args;
-        videoThumbProc.running = true;
+        VideoWallpaperService.regenerateVideoPoster(filePath, refreshPalette);
     }
 
     function probeVideoMeta(filePath) {
-        if (root._destroyed) return;
-        var clean = root.cleanPath(filePath);
-        if (clean === "" || !root.isVideoFile(clean)) return;
-        videoMetaProc.targetPath = clean;
-        videoMetaProc.command = [root._videoThumbScript, clean, "--pct", String(root.videoPosterPercent), "--print-meta"];
-        videoMetaProc.running = false;
-        videoMetaProc.running = true;
+        VideoWallpaperService.probeVideoMeta(filePath);
     }
 
     function optimizeVideoNow(filePath) {
-        if (root._destroyed) return;
-        var clean = root.cleanPath(filePath);
-        if (clean === "" || !root.isVideoFile(clean)) return;
-        root.videoOptimizing = true;
-        root.videoOptimizingPath = clean;
-        videoOptimizeProc.targetPath = clean;
-        videoOptimizeProc.outBuf = "";
-        videoOptimizeProc.command = [
-            "nice", "-n", "19", root._videoOptimizeScript,
-            clean,
-            "--max-height", String(root.videoMaxHeight || "0"),
-            "--max-fps", String(root.videoMaxFps || "0"),
-            "--force"
-        ];
-        videoOptimizeProc.running = false;
-        videoOptimizeProc.running = true;
+        VideoWallpaperService.optimizeVideoNow(filePath);
     }
 
     function registerActiveVideoLayer(screenName, layerObj) {
-        if (!screenName || !layerObj) return;
-        root._activeVideoPlayers[screenName] = layerObj;
+        VideoWallpaperService.registerActiveVideoLayer(screenName, layerObj);
     }
 
     function unregisterActiveVideoLayer(screenName, layerObj) {
-        if (!screenName) return;
-        if (!layerObj || root._activeVideoPlayers[screenName] === layerObj) {
-            delete root._activeVideoPlayers[screenName];
-        }
+        VideoWallpaperService.unregisterActiveVideoLayer(screenName, layerObj);
     }
 
     function getLiveVideoPosition(screenName, expectedPath) {
-        if (!screenName) return 0;
-        var cleanExpected = root.cleanPath(expectedPath);
-        var layer = root._activeVideoPlayers[screenName];
-        if (layer && layer.isVideo && (cleanExpected === "" || root.cleanPath(layer.source) === cleanExpected)) {
-            var livePos = Number(layer.currentPositionMs);
-            if (!isNaN(livePos) && livePos >= 0) return Math.round(livePos);
-        }
-        var snap = root._monitorVideoSnapshots[screenName];
-        if (snap && (cleanExpected === "" || snap.path === cleanExpected)) {
-            return Math.max(0, Math.round(Number(snap.positionMs) || 0));
-        }
-        return 0;
+        return VideoWallpaperService.getLiveVideoPosition(screenName, expectedPath);
     }
 
     function setLockVideoReady(screenName, ready) {
-        if (!screenName) return;
-        var nextReady = !!ready;
-        var prevReady = !!root._lockVideoReadyScreens[screenName];
-        if (prevReady === nextReady) return;
-        var copy = Object.assign({}, root._lockVideoReadyScreens);
-        if (nextReady) copy[screenName] = true;
-        else delete copy[screenName];
-        root._lockVideoReadyScreens = copy;
-        root.lockVideoReadyChanged(screenName, nextReady);
+        VideoWallpaperService.setLockVideoReady(screenName, ready);
     }
 
     function isLockVideoReady(screenName) {
-        if (!screenName) return false;
-        return !!root._lockVideoReadyScreens[screenName];
+        return VideoWallpaperService.isLockVideoReady(screenName);
     }
 
     function prepareUnlockVideo(screenName, path, posMs) {
-        if (!screenName) return;
-        if (path && posMs !== undefined) {
-            root.setMonitorVideoSnapshot(screenName, path, posMs);
-        }
-        root.setLockVideoReady(screenName, false);
-        root.unlockVideoResumeRequested(screenName, root.cleanPath(path), Math.max(0, Math.round(Number(posMs) || 0)));
+        VideoWallpaperService.prepareUnlockVideo(screenName, path, posMs);
     }
 
     function setMonitorVideoSnapshot(screenName, path, posMs) {
-        if (!screenName) return;
-        var clean = root.cleanPath(path);
-        root._monitorVideoSnapshots[screenName] = {
-            path: clean,
-            positionMs: Math.max(0, Math.round(Number(posMs) || 0)),
-            timestampMs: Date.now()
-        };
+        VideoWallpaperService.setMonitorVideoSnapshot(screenName, path, posMs);
     }
 
     function getMonitorVideoSnapshot(screenName) {
-        if (!screenName) return null;
-        return root._monitorVideoSnapshots[screenName] || null;
+        return VideoWallpaperService.getMonitorVideoSnapshot(screenName);
     }
 
     // Runtime State para el Selector Dinámico e Integrado
@@ -536,7 +443,6 @@ Singleton {
         root.originalAspectMode = false;
         root.selectorActive = false;
         root.selectorExiting = true;
-        previewDebounceTimer.stop();
         root.previewPath = "";
         root.isApplying = false;
 
@@ -547,7 +453,6 @@ Singleton {
         OverlayManager.release("wallpaper_selector");
         deferredScanTimer.stop();
         exitSequenceTimer.stop();
-        previewDebounceTimer.stop();
         root.resetPreviewTilt();
         root.originalAspectMode = false;
         root.selectorActive = false;
@@ -596,18 +501,11 @@ Singleton {
     }
 
     // Navegación en el Carrusel
-    Timer {
-        id: previewDebounceTimer
-        interval: 35
-        repeat: false
-        onTriggered: root._doUpdatePreview()
-    }
-
     function nextItem() {
         if (root.selectorItems.length === 0) return;
         if (root.globalIndex < root.selectorItems.length - 1) {
             root.globalIndex++;
-            root._updatePreview(true);
+            root._updatePreview();
         }
     }
 
@@ -615,27 +513,18 @@ Singleton {
         if (root.selectorItems.length === 0) return;
         if (root.globalIndex > 0) {
             root.globalIndex--;
-            root._updatePreview(true);
+            root._updatePreview();
         }
     }
 
     function selectIndex(idx) {
         if (idx >= 0 && idx < root.selectorItems.length) {
             root.globalIndex = idx;
-            root._updatePreview(true);
+            root._updatePreview();
         }
     }
 
-    function _updatePreview(immediate) {
-        if (immediate) {
-            previewDebounceTimer.stop();
-            root._doUpdatePreview();
-        } else {
-            previewDebounceTimer.restart();
-        }
-    }
-
-    function _doUpdatePreview() {
+    function _updatePreview() {
         if (root.globalIndex >= 0 && root.globalIndex < root.selectorItems.length) {
             root.previewPath = root.selectorItems[root.globalIndex];
         } else {
@@ -644,7 +533,6 @@ Singleton {
     }
 
     function applyCurrent() {
-        previewDebounceTimer.stop();
         if (root.isApplying || root.selectorItems.length === 0) return;
         var p = root.selectorItems[root.globalIndex] || root.previewPath;
         if (!p) return;
@@ -716,11 +604,11 @@ Singleton {
 
         if (rawRecents.length > 0) {
             validateRecentsProc.targetRecents = rawRecents;
-            var parts = [];
-            for (var r = 0; r < rawRecents.length; r++) {
-                parts.push("test -f '" + rawRecents[r].replace(/'/g, "'\\''") + "' && echo '" + rawRecents[r].replace(/'/g, "'\\''") + "'");
-            }
-            validateRecentsProc.command = ["/bin/sh", "-c", parts.join("; ")];
+            validateRecentsProc.command = [
+                "/bin/sh", "-c",
+                "for p in \"$@\"; do [ -f \"$p\" ] && printf '%s\\n' \"$p\"; done",
+                "sh"
+            ].concat(rawRecents);
             validateRecentsProc.running = false;
             validateRecentsProc.running = true;
         } else {
@@ -827,7 +715,7 @@ Singleton {
                     }
                 }
                 root.globalIndex = (foundIdx >= 0) ? foundIdx : 0;
-                root._updatePreview(true);
+                root._updatePreview();
         }
     }
 
@@ -852,7 +740,7 @@ Singleton {
             if (exitCode === 0) {
                 root.addToRecents(targetPath);
                 if (root.isVideoFile(targetPath)) {
-                    root.posterCacheVersion++;
+                    VideoWallpaperService.posterCacheVersion++;
                 }
                 root.refreshMonitorWallpapers();
             }
@@ -885,7 +773,7 @@ Singleton {
                         for (var i = 0; i < root.selectorItems.length; i++) {
                             if (root.selectorItems[i] === curWp) {
                                 root.globalIndex = i;
-                                root._updatePreview(true);
+                                root._updatePreview();
                                 break;
                             }
                         }
@@ -936,6 +824,8 @@ Singleton {
     }
 
     Component.onCompleted: {
+        if (root.videoManualPaused !== VideoWallpaperService.videoManualPaused)
+            root.videoManualPaused = VideoWallpaperService.videoManualPaused;
         OverlayManager.register("wallpaper_selector", function(immediate) {
             if (immediate) root.closeSelectorImmediate();
             else root.closeSelector();
@@ -1073,14 +963,11 @@ Singleton {
         id: saveMonitorKeyProc
         property string keyToSave: ""
         property string valToSave: ""
-        command: ["/bin/sh", "-c",
-            "conf=\"${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/wallpaper.conf\"; " +
-            "[ -f \"$conf\" ] && [ -n \"$1\" ] || exit 0; " +
-            "tmp=\"${conf}.tmp.$$\"; " +
-            "awk -v k=\"$1\" -v v=\"$2\" '" +
-            "{ eq = index($0, \"=\"); if (eq > 0) { lhs = substr($0, 1, eq - 1); sub(/^[ \\t]+|[ \\t]+$/, \"\", lhs); if (lhs == k && !done) { print k \" = \" v; done = 1; next } } print } " +
-            "END { if (!done) print k \" = \" v }' \"$conf\" > \"$tmp\" && mv -f \"$tmp\" \"$conf\"",
-            "sh", keyToSave, valToSave]
+        command: {
+            var conf = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/cripertoshell/wallpaper.conf";
+            var helper = (Quickshell.shellDir ? Quickshell.shellDir.toString().replace(/^file:\/\//, "") : ((Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/CripertoShell")) + "/bin/qs-helper";
+            return [helper, "wallpaper-conf", "--conf", conf, "--set-key", keyToSave, "--value", valToSave];
+        }
         running: false
     }
 
@@ -1153,12 +1040,6 @@ Singleton {
             }
         }
 
-        stdout: SplitParser {
-            onRead: (line) => {
-                return console.log(line);
-            }
-        }
-
         stderr: SplitParser {
             onRead: (line) => {
                 return console.warn(line);
@@ -1167,89 +1048,11 @@ Singleton {
 
     }
 
-    Process {
-        id: videoThumbProc
-        property string targetPath: ""
-        property bool refreshPaletteAfter: false
-        command: ["/bin/sh", "-c", "true"]
-        running: false
-        onExited: exitCode => {
-            if (root._destroyed) return;
-            var p = videoThumbProc.targetPath;
-            var doPal = videoThumbProc.refreshPaletteAfter;
-            if (p !== "") delete root._thumbInFlight[p];
-            if (exitCode === 0) {
-                root.posterCacheVersion++;
-                if (doPal && p !== "") {
-                    Quickshell.execDetached(["env", "FORCE_WALLPAPER_COLOR=true", "FORCE_REGEN_POSTER=false", root._wallpaperScriptPath, "--theme-only", p]);
-                }
-            } else if (p !== "") {
-                root._thumbFailed[p] = true;
-            }
-            root._pumpThumbQueue();
-        }
-    }
-
-    Process {
-        id: videoMetaProc
-        property string targetPath: ""
-        property string outBuf: ""
-        command: ["/bin/sh", "-c", "true"]
-        running: false
-        onStarted: outBuf = ""
-        stdout: SplitParser {
-            onRead: line => {
-                if (line && line.trim() !== "") videoMetaProc.outBuf = line.trim();
-            }
-        }
-        onExited: exitCode => {
-            if (root._destroyed) return;
-            var p = videoMetaProc.targetPath;
-            if (exitCode === 0 && p !== "" && videoMetaProc.outBuf !== "") {
-                try {
-                    var parsed = JSON.parse(videoMetaProc.outBuf);
-                    var next = Object.assign({}, root.videoMetaByPath);
-                    next[p] = parsed;
-                    root.videoMetaByPath = next;
-                    root.videoMetaVersion++;
-                } catch (e) {}
-            }
-            videoMetaProc.outBuf = "";
-        }
-    }
-
-    Process {
-        id: videoOptimizeProc
-        property string targetPath: ""
-        property string outBuf: ""
-        command: ["/bin/sh", "-c", "true"]
-        running: false
-        onStarted: outBuf = ""
-        stdout: SplitParser {
-            onRead: line => {
-                if (line && line.trim() !== "") videoOptimizeProc.outBuf = line.trim();
-            }
-        }
-        onExited: exitCode => {
-            if (root._destroyed) return;
-            var srcPath = videoOptimizeProc.targetPath;
-            var optPath = videoOptimizeProc.outBuf;
-            root.videoOptimizing = false;
-            root.videoOptimizingPath = "";
-            videoOptimizeProc.outBuf = "";
-            if (exitCode === 0 && srcPath !== "" && optPath !== "") {
-                root.optimizedVersion++;
-                root.videoOptimized(srcPath, optPath);
-            }
-        }
-    }
-
     Component.onDestruction: {
         _destroyed = true;
         deferredScanTimer.stop();
         exitSequenceTimer.stop();
         unloadTimer.stop();
-        previewDebounceTimer.stop();
         fallbackExitTimer.stop();
         styleDebounce.stop();
         if (validateRecentsProc.running) validateRecentsProc.running = false;
@@ -1258,9 +1061,6 @@ Singleton {
         if (readMonitorCachesProc.running) readMonitorCachesProc.running = false;
         if (saveMonitorKeyProc.running) saveMonitorKeyProc.running = false;
         if (themeStyleProc.running) themeStyleProc.running = false;
-        if (videoThumbProc.running) videoThumbProc.running = false;
-        if (videoMetaProc.running) videoMetaProc.running = false;
-        if (videoOptimizeProc.running) videoOptimizeProc.running = false;
     }
 
 }

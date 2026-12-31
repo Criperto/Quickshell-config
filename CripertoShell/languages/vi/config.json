@@ -843,7 +843,10 @@
     "video_native": "Gốc",
     "filter_media": "Hình ảnh & Video:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
     "filter_videos": "Video:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
-    "choose_media_file": "Chọn ảnh hoặc video…"
+    "choose_media_file": "Chọn ảnh hoặc video…",
+    "video_low_vram_btn": "Tiết kiệm VRAM",
+    "video_low_vram_tip": "Bật giải phóng khi tạm dừng, ảnh bìa tĩnh trong Liquid Glass và tối ưu 1080p/30 FPS.",
+    "video_optimize_failed": "Không thể tối ưu video (mã %1)"
   },
   "datetime": {
     "title": "Ngày và giờ",

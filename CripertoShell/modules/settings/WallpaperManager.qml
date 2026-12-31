@@ -1254,6 +1254,73 @@ Item {
                             }
                         }
                     }
+
+                    Text {
+                        visible: WallpaperConfig.videoOptimizeError !== ""
+                        Layout.fillWidth: true
+                        text: WallpaperConfig.videoOptimizeError
+                        color: Theme.danger
+                        wrapMode: Text.WordWrap
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Theme.fontSizeSmall
+                        }
+                    }
+                }
+            }
+
+            // Preset rápido: Modo ahorro VRAM
+            Rectangle {
+                id: lowVramCard
+                readonly property bool isLowVramActive: WallpaperConfig.videoUnloadWhenPaused
+                    && (typeof LockscreenConfig !== "undefined" && LockscreenConfig.lockscreenVideoGlass === "poster")
+                    && WallpaperConfig.videoOptimizeMode === "auto_hw"
+                    && String(WallpaperConfig.videoMaxHeight) === "1080"
+                    && String(WallpaperConfig.videoMaxFps) === "30"
+
+                Layout.fillWidth: true
+                implicitHeight: lowVramRow.implicitHeight + 20
+                radius: 10
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.14)
+                border.width: 1
+                border.color: lowVramCard.isLowVramActive
+                    ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.45)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+
+                RowLayout {
+                    id: lowVramRow
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 10
+                    }
+                    spacing: 10
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: I18n.t("config.wallpaper.video_low_vram_tip", "Activa descarga al pausar, portada en Liquid Glass y optimización 1080p/30 FPS.")
+                        color: Theme.muted
+                        wrapMode: Text.WordWrap
+                        font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamily }
+                    }
+
+                    SettingsActionButton {
+                        implicitHeight: 28
+                        fontSize: Theme.fontSizeSmall
+                        horizontalPadding: 12
+                        btnColor: lowVramCard.isLowVramActive ? Theme.success : Theme.accent
+                        text: I18n.t("config.wallpaper.video_low_vram_btn", "Ahorro VRAM")
+                        onClicked: {
+                            WallpaperConfig.videoUnloadWhenPaused = true
+                            if (typeof LockscreenConfig !== "undefined") {
+                                LockscreenConfig.lockscreenVideoGlass = "poster"
+                            }
+                            WallpaperConfig.videoOptimizeMode = "auto_hw"
+                            WallpaperConfig.videoMaxHeight = "1080"
+                            WallpaperConfig.videoMaxFps = "30"
+                        }
+                    }
                 }
             }
 

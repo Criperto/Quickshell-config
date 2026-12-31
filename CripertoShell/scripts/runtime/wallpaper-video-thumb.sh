@@ -121,7 +121,11 @@ if [[ "$PRINT_META" -eq 1 ]]; then
             --arg path "$ABS_PATH" \
             '{path:$path, codec:$codec, pix_fmt:$pix_fmt, width:$width, height:$height, fps:$fps, duration:$duration, poster:$poster}'
     else
-        printf '{"path":"%s","poster":"%s"}\n' "$ABS_PATH" "$OUT_PATH"
+        _esc_path="${ABS_PATH//\\/\\\\}"
+        _esc_path="${_esc_path//\"/\\\"}"
+        _esc_poster="${OUT_PATH//\\/\\\\}"
+        _esc_poster="${_esc_poster//\"/\\\"}"
+        printf '{"path":"%s","poster":"%s"}\n' "$_esc_path" "$_esc_poster"
     fi
 else
     printf '%s\n' "$OUT_PATH"

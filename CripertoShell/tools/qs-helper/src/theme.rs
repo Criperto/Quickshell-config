@@ -867,6 +867,8 @@ pub fn run_wallpaper_conf(args: &[String]) {
     let mut mask_only = false;
     let mut monitors: Vec<String> = Vec::new();
     let mut max_recents: usize = 15;
+    let mut set_key_name: Option<String> = None;
+    let mut set_key_value = String::new();
 
     let mut i = 0;
     while i < args.len() {
@@ -931,6 +933,22 @@ pub fn run_wallpaper_conf(args: &[String]) {
                     i += 1;
                 }
             }
+            "--set-key" => {
+                if i + 1 < args.len() {
+                    set_key_name = Some(args[i + 1].clone());
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+            }
+            "--value" => {
+                if i + 1 < args.len() {
+                    set_key_value = args[i + 1].clone();
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+            }
             _ => {
                 i += 1;
             }
@@ -963,6 +981,12 @@ pub fn run_wallpaper_conf(args: &[String]) {
             lines.push(format!("{} = {}", key, val));
         }
     };
+
+    if let Some(key) = set_key_name {
+        if !key.trim().is_empty() {
+            set_key(&mut lines, key.trim(), &set_key_value);
+        }
+    }
 
     if !mask_only && !wall_path.is_empty() {
         let mut existing_recents: Vec<String> = Vec::new();

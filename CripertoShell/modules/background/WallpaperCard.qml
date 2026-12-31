@@ -113,13 +113,7 @@ Item {
             Connections {
                 target: WallpaperConfig
                 function onPosterCacheVersionChanged() {
-                    if (cardRoot.isVideo && thumbImg.status === Image.Error && cardRoot.modelData !== "") {
-                        var u = WallpaperConfig.getPosterUrl(cardRoot.modelData)
-                        if (u !== "") {
-                            thumbImg.source = ""
-                            thumbImg.source = u
-                        }
-                    }
+                    if (cardRoot.isVideo) WallpaperConfig.retryPosterIfErrored(thumbImg, cardRoot.modelData)
                 }
             }
 

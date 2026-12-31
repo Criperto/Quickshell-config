@@ -843,7 +843,10 @@
     "video_native": "Исходное",
     "filter_media": "Изображения и видео:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
     "filter_videos": "Видео:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
-    "choose_media_file": "Выбрать изображение или видео…"
+    "choose_media_file": "Выбрать изображение или видео…",
+    "video_low_vram_btn": "Экономия VRAM",
+    "video_low_vram_tip": "Включает выгрузку на паузе, статичную обложку в Liquid Glass и оптимизацию 1080p/30 FPS.",
+    "video_optimize_failed": "Не удалось оптимизировать видео (код %1)"
   },
   "datetime": {
     "title": "Дата и время",

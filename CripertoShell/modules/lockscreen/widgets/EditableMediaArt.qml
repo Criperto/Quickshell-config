@@ -190,7 +190,8 @@ WidgetWrapper {
         layer.effect: MultiEffect {
             shadowEnabled: root.objShadowEnabled && !LockEnv.gamemodeActive
             shadowColor: root.objShadowColor
-            shadowBlur: root.objShadowBlur
+            shadowBlur: HyprlandConfig.blurEnabled ? root.objShadowBlur : 0.0
+            blurMax: Math.min(48, HyprlandConfig.quickshellBlurMax)
             shadowHorizontalOffset: root.objShadowOffsetX
             shadowVerticalOffset: root.objShadowOffsetY
         }

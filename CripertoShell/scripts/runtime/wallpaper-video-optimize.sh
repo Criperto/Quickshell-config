@@ -41,28 +41,54 @@ fi
 if ! [[ "$MAX_H" =~ ^[0-9]+$ ]]; then MAX_H=0; fi
 if ! [[ "$MAX_FPS" =~ ^[0-9]+$ ]]; then MAX_FPS=0; fi
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+QS_HELPER="$SCRIPT_DIR/../../bin/qs-helper"
+[[ -x "$QS_HELPER" ]] || QS_HELPER="$(command -v qs-helper 2>/dev/null || echo "")"
+
 USER_TAG="${USER:-$(id -un 2>/dev/null || echo user)}"
 if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "${XDG_RUNTIME_DIR:-}" ]]; then
+    LOCK_FILE="$XDG_RUNTIME_DIR/qs_wallpaper_opt.lock"
     PID_FILE="$XDG_RUNTIME_DIR/qs_wallpaper_opt.pid"
 else
+    LOCK_FILE="/dev/shm/qs_wallpaper_opt_${USER_TAG}.lock"
     PID_FILE="/dev/shm/qs_wallpaper_opt_${USER_TAG}.pid"
 fi
 
-if [[ -f "$PID_FILE" ]]; then
-    OLD_PID="$(cat "$PID_FILE" 2>/dev/null || echo "")"
-    if [[ -n "$OLD_PID" && "$OLD_PID" != "$$" && -e "/proc/$OLD_PID" ]]; then
-        pkill -P "$OLD_PID" 2>/dev/null || true
-        kill -TERM "$OLD_PID" 2>/dev/null || true
+USE_FLOCK=0
+if command -v flock >/dev/null 2>&1; then
+    USE_FLOCK=1
+    exec 9>"$LOCK_FILE"
+    if ! flock -n 9; then
+        echo "[wallpaper-video-optimize] Omitido: ya hay una optimización en curso" >&2
+        exit 2
     fi
+else
+    if [[ -f "$PID_FILE" ]]; then
+        OLD_PID="$(cat "$PID_FILE" 2>/dev/null || echo "")"
+        if [[ -n "$OLD_PID" && "$OLD_PID" != "$$" && -r "/proc/$OLD_PID/cmdline" ]]; then
+            if tr '\0' ' ' < "/proc/$OLD_PID/cmdline" 2>/dev/null | grep -q "wallpaper-video-optimize"; then
+                pkill -P "$OLD_PID" 2>/dev/null || true
+                kill -TERM "$OLD_PID" 2>/dev/null || true
+            fi
+        fi
+    fi
+    echo "$$" > "$PID_FILE"
 fi
-echo "$$" > "$PID_FILE"
 
 TMP_OUT=""
+TMP_MAP=""
+TMP_SRC=""
 cleanup() {
     if [[ -n "$TMP_OUT" ]]; then
         rm -f "$TMP_OUT" 2>/dev/null || true
     fi
-    if [[ -f "$PID_FILE" && "$(cat "$PID_FILE" 2>/dev/null)" == "$$" ]]; then
+    if [[ -n "$TMP_MAP" ]]; then
+        rm -f "$TMP_MAP" 2>/dev/null || true
+    fi
+    if [[ -n "$TMP_SRC" ]]; then
+        rm -f "$TMP_SRC" 2>/dev/null || true
+    fi
+    if [[ "$USE_FLOCK" -eq 0 && -f "$PID_FILE" && "$(cat "$PID_FILE" 2>/dev/null)" == "$$" ]]; then
         rm -f "$PID_FILE" 2>/dev/null || true
     fi
 }
@@ -76,11 +102,23 @@ MAP_DIR="${CACHE_ROOT}/video_optimized_map"
 mkdir -p "$OPT_DIR" "$MAP_DIR"
 
 MAP_FILE="${MAP_DIR}/${HASH}"
+MAP_SRC_FILE="${MAP_FILE}.src"
 MAX_OPT_BYTES=1073741824 # 1 GiB
+MAX_CACHE_BYTES=4294967296 # 4 GiB
+
+_write_map_atomic() {
+    local out_target="$1"
+    TMP_SRC="${MAP_SRC_FILE}.tmp.$$"
+    printf '%s\n' "$ABS_PATH" > "$TMP_SRC" && mv -f "$TMP_SRC" "$MAP_SRC_FILE"
+    TMP_SRC=""
+    TMP_MAP="${MAP_FILE}.tmp.$$"
+    printf '%s\n' "$out_target" > "$TMP_MAP" && mv -f "$TMP_MAP" "$MAP_FILE"
+    TMP_MAP=""
+}
 
 SRC_BYTES="$(stat -c '%s' "$ABS_PATH" 2>/dev/null || echo 0)"
 if [[ "$SRC_BYTES" =~ ^[0-9]+$ && "$SRC_BYTES" -gt "$MAX_OPT_BYTES" ]]; then
-    rm -f "$MAP_FILE" 2>/dev/null || true
+    rm -f "$MAP_FILE" "$MAP_SRC_FILE" 2>/dev/null || true
     echo "[wallpaper-video-optimize] Omitido: el video supera el máximo de 1 GiB (${SRC_BYTES} bytes)" >&2
     exit 2
 fi
@@ -120,15 +158,14 @@ if [[ "$MAX_FPS" -gt 0 ]]; then
 fi
 
 if [[ "$NEEDS_OPT" -eq 0 ]]; then
-    rm -f "$MAP_FILE" 2>/dev/null || true
+    rm -f "$MAP_FILE" "$MAP_SRC_FILE" 2>/dev/null || true
     printf '%s\n' "$ABS_PATH"
     exit 0
 fi
 
 OUT_PATH="${OPT_DIR}/${HASH}_h${MAX_H}_f${MAX_FPS}.mp4"
 if [[ "$FORCE" -eq 0 && -s "$OUT_PATH" && "$OUT_PATH" -nt "$ABS_PATH" ]]; then
-    TMP_MAP="${MAP_FILE}.tmp.$$"
-    printf '%s\n' "$OUT_PATH" > "$TMP_MAP" && mv -f "$TMP_MAP" "$MAP_FILE"
+    _write_map_atomic "$OUT_PATH"
     printf '%s\n' "$OUT_PATH"
     exit 0
 fi
@@ -162,7 +199,7 @@ nice -n 19 ffmpeg -y -nostdin -loglevel error \
     -pix_fmt yuv420p \
     -movflags +faststart \
     "${VF_ARGS[@]}" \
-    "$TMP_OUT"
+    "$TMP_OUT" 9>&-
 
 if [[ -s "$TMP_OUT" ]]; then
     OUT_BYTES="$(stat -c '%s' "$TMP_OUT" 2>/dev/null || echo 0)"
@@ -174,8 +211,10 @@ if [[ -s "$TMP_OUT" ]]; then
     fi
     mv -f "$TMP_OUT" "$OUT_PATH"
     TMP_OUT=""
-    TMP_MAP="${MAP_FILE}.tmp.$$"
-    printf '%s\n' "$OUT_PATH" > "$TMP_MAP" && mv -f "$TMP_MAP" "$MAP_FILE"
+    _write_map_atomic "$OUT_PATH"
+    if [[ -n "$QS_HELPER" && -x "$QS_HELPER" ]]; then
+        "$QS_HELPER" video-prune --cache-dir "$CACHE_ROOT" --max-bytes "$MAX_CACHE_BYTES" 9>&- >/dev/null 2>&1 || true
+    fi
     printf '%s\n' "$OUT_PATH"
     exit 0
 fi

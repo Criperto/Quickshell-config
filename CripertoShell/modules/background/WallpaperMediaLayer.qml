@@ -56,6 +56,7 @@ Item {
 
     property bool _unloaded: false
     property bool _destroyed: false
+    property string _registeredScreen: ""
     property real _savedPositionMs: root.initialPositionMs
     property bool _videoError: false
     property int _loadSeq: 0
@@ -99,10 +100,14 @@ Item {
 
     function _syncRegistration() {
         if (root._destroyed) return;
-        if (root.isHandoverSource && root.screenName !== "" && root.isVideo && root.videoAllowed) {
+        var shouldRegister = root.isHandoverSource && root.screenName !== "" && root.isVideo && root.videoAllowed;
+        if (root._registeredScreen !== "" && (root._registeredScreen !== root.screenName || !shouldRegister)) {
+            WallpaperConfig.unregisterActiveVideoLayer(root._registeredScreen, root);
+            root._registeredScreen = "";
+        }
+        if (shouldRegister) {
             WallpaperConfig.registerActiveVideoLayer(root.screenName, root);
-        } else if (root.screenName !== "") {
-            WallpaperConfig.unregisterActiveVideoLayer(root.screenName, root);
+            root._registeredScreen = root.screenName;
         }
     }
 
@@ -189,8 +194,8 @@ Item {
     FileView {
         id: optMapFile
         path: root._optMapPath
-        preload: true
-        watchChanges: true
+        preload: root._optMapPath !== ""
+        watchChanges: root._optMapPath !== ""
         printErrors: false
         onLoaded: {
             var p = "";
@@ -204,7 +209,9 @@ Item {
         onLoadFailed: {
             root._optimizedPath = "";
         }
-        onFileChanged: reload()
+        onFileChanged: {
+            if (root._optMapPath !== "") reload();
+        }
     }
 
     Timer {
@@ -241,11 +248,7 @@ Item {
     Connections {
         target: WallpaperConfig
         function onPosterCacheVersionChanged() {
-            if (root.isVideo && posterImg.status === Image.Error && root._posterUrl !== "") {
-                var u = root._posterUrl;
-                posterImg.source = "";
-                posterImg.source = u;
-            }
+            if (root.isVideo) WallpaperConfig.retryPosterIfErrored(posterImg, root._cleanSource);
         }
     }
 
@@ -433,8 +436,12 @@ Item {
         root._destroyed = true;
         unloadTimer.stop();
         root._saveSnapshot();
-        if (root.screenName !== "") {
+        if (root._registeredScreen !== "") {
+            WallpaperConfig.unregisterActiveVideoLayer(root._registeredScreen, root);
+        }
+        if (root.screenName !== "" && root.screenName !== root._registeredScreen) {
             WallpaperConfig.unregisterActiveVideoLayer(root.screenName, root);
         }
+        root._registeredScreen = "";
     }
 }

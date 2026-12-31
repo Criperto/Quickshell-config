@@ -843,7 +843,10 @@
     "video_native": "원본",
     "filter_media": "이미지 및 동영상:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
     "filter_videos": "동영상:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
-    "choose_media_file": "이미지 또는 동영상 선택…"
+    "choose_media_file": "이미지 또는 동영상 선택…",
+    "video_low_vram_btn": "VRAM 절약",
+    "video_low_vram_tip": "일시정지 시 언로드, Liquid Glass 정적 포스터, 1080p/30 FPS 최적화를 활성화합니다.",
+    "video_optimize_failed": "동영상을 최적화하지 못했습니다(코드 %1)"
   },
   "datetime": {
     "title": "날짜 및 시간",

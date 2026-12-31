@@ -1528,15 +1528,9 @@ Scope {
                         }
 
                         function _retryErroredPreview() {
-                            if (_targetUrl === "") return
-                            if (previewImgA.status === Image.Error && previewImgA.source.toString() === _targetUrl) {
-                                previewImgA.source = ""
-                                previewImgA.source = _targetUrl
-                            }
-                            if (previewImgB.status === Image.Error && previewImgB.source.toString() === _targetUrl) {
-                                previewImgB.source = ""
-                                previewImgB.source = _targetUrl
-                            }
+                            if (_targetRawPath === "") return
+                            WallpaperConfig.retryPosterIfErrored(previewImgA, _targetRawPath)
+                            WallpaperConfig.retryPosterIfErrored(previewImgB, _targetRawPath)
                         }
 
                         Connections {

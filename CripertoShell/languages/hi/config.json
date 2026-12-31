@@ -843,7 +843,10 @@
     "video_native": "मूल",
     "filter_media": "छवियाँ और वीडियो:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
     "filter_videos": "वीडियो:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
-    "choose_media_file": "छवि या वीडियो चुनें…"
+    "choose_media_file": "छवि या वीडियो चुनें…",
+    "video_low_vram_btn": "VRAM बचाएँ",
+    "video_low_vram_tip": "पॉज़ पर अनलोड, Liquid Glass में स्थिर पोस्टर और 1080p/30 FPS ऑप्टिमाइज़ेशन चालू करता है।",
+    "video_optimize_failed": "वीडियो ऑप्टिमाइज़ नहीं हो सका (कोड %1)"
   },
   "datetime": {
     "title": "तारीख़ और समय",

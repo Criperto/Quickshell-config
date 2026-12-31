@@ -131,27 +131,21 @@ CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/qs-wallpaper"
 mkdir -p "$CACHE_DIR/thumbs" "$CACHE_DIR/video_posters"
 info "archivo: $ABS_WALL_PATH"
 
-# Leer ajustes de video y lockscreen antes de extraer poster / decidir máscara
+# Leer ajustes de video antes de extraer poster / decidir máscara
 VIDEO_POSTER_PCT=15
 VIDEO_OPT_MODE="off"
 VIDEO_MAX_H=0
 VIDEO_MAX_FPS=0
-LOCK_VIDEO_MODE="live"
 WALL_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/wallpaper.conf"
 if [[ -f "$WALL_CONF" ]]; then
-    _vp=$(grep -E '^videoPosterPercent\s*=\s*' "$WALL_CONF" | cut -d= -f2 | tr -d '[:space:]')
-    [[ "$_vp" =~ ^[0-9]+$ ]] && VIDEO_POSTER_PCT="$_vp"
-    _vo=$(grep -E '^videoOptimizeMode\s*=\s*' "$WALL_CONF" | cut -d= -f2 | tr -d '[:space:]')
-    [[ -n "$_vo" ]] && VIDEO_OPT_MODE="$_vo"
-    _vh=$(grep -E '^videoMaxHeight\s*=\s*' "$WALL_CONF" | cut -d= -f2 | tr -d '[:space:]')
-    [[ "$_vh" =~ ^[0-9]+$ ]] && VIDEO_MAX_H="$_vh"
-    _vf=$(grep -E '^videoMaxFps\s*=\s*' "$WALL_CONF" | cut -d= -f2 | tr -d '[:space:]')
-    [[ "$_vf" =~ ^[0-9]+$ ]] && VIDEO_MAX_FPS="$_vf"
-fi
-LOCK_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/lockscreen.conf"
-if [[ -f "$LOCK_CONF" ]]; then
-    _lv=$(grep -E '^lockscreenVideoMode\s*=\s*' "$LOCK_CONF" | cut -d= -f2 | tr -d '[:space:]')
-    [[ "$_lv" == "poster" || "$_lv" == "live" ]] && LOCK_VIDEO_MODE="$_lv"
+    while IFS=$'\t' read -r _k _v; do
+        case "$_k" in
+            videoPosterPercent) [[ "$_v" =~ ^[0-9]+$ ]] && VIDEO_POSTER_PCT="$_v" ;;
+            videoOptimizeMode)  [[ -n "$_v" ]] && VIDEO_OPT_MODE="$_v" ;;
+            videoMaxHeight)     [[ "$_v" =~ ^[0-9]+$ ]] && VIDEO_MAX_H="$_v" ;;
+            videoMaxFps)        [[ "$_v" =~ ^[0-9]+$ ]] && VIDEO_MAX_FPS="$_v" ;;
+        esac
+    done < <("$QS_HELPER" conf-read --file "$WALL_CONF" --keys videoPosterPercent,videoOptimizeMode,videoMaxHeight,videoMaxFps 2>/dev/null || true)
 fi
 
 step 10 "Detectando tipo MIME"
@@ -203,25 +197,15 @@ USE_WALLPAPER_COLOR="true"
 THEME_SRC="primary"
 THEME_LIGHT="false"
 THEME_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/cripertoshell/theme.conf"
-if [ -f "$THEME_CONF" ]; then
-    VAL=$(grep -E '^useWallpaperColor\s*=\s*' "$THEME_CONF" | cut -d= -f2 | tr -d '[:space:]')
-    if [ "$VAL" = "false" ]; then
-        USE_WALLPAPER_COLOR="false"
-    fi
-    SRC=$(grep -E '^wallpaperColorSource\s*=\s*' "$THEME_CONF" | cut -d= -f2 | tr -d '[:space:]')
-    if [ -n "$SRC" ]; then
-        THEME_SRC="$SRC"
-    fi
-    LVAL=$(grep -E '^lightMode\s*=\s*' "$THEME_CONF" | cut -d= -f2 | tr -d '[:space:]')
-    if [ "$LVAL" = "true" ]; then
-        THEME_LIGHT="true"
-    fi
-    if [[ "$SCHEME_SET" -eq 0 ]]; then
-        MSCHEME=$(grep -E '^matugenScheme\s*=\s*' "$THEME_CONF" | cut -d= -f2 | tr -d '[:space:]')
-        if [ -n "$MSCHEME" ]; then
-            SCHEME="$MSCHEME"
-        fi
-    fi
+if [[ -f "$THEME_CONF" ]]; then
+    while IFS=$'\t' read -r _k _v; do
+        case "$_k" in
+            useWallpaperColor)    [[ "$_v" == "false" ]] && USE_WALLPAPER_COLOR="false" ;;
+            wallpaperColorSource) [[ -n "$_v" ]] && THEME_SRC="$_v" ;;
+            lightMode)            [[ "$_v" == "true" ]] && THEME_LIGHT="true" ;;
+            matugenScheme)        [[ "$SCHEME_SET" -eq 0 && -n "$_v" ]] && SCHEME="$_v" ;;
+        esac
+    done < <("$QS_HELPER" conf-read --file "$THEME_CONF" --keys useWallpaperColor,wallpaperColorSource,lightMode,matugenScheme 2>/dev/null || true)
 fi
 
 if [[ -z "$MODE" ]]; then
@@ -338,7 +322,7 @@ if [[ "$THEME_ONLY" -eq 0 ]]; then
         if [[ -n "$TARGET_MON" ]]; then
             _write_cache_atomic "$CACHE_DIR/current_mask_$TARGET_MON" ""
             FOCUSED_MON=$(_get_monitors_json | jq -r '.[] | select(.focused) | .name' 2>/dev/null || echo "")
-            if [[ "$TARGET_MON" == "$FOCUSED_MON" || -z "$FOCUSED_MON" ]]; then
+            if [[ "$TARGET_MON" == "$FOCUSED_MON" ]]; then
                 _write_cache_atomic "$CACHE_DIR/current_mask" ""
             fi
         else

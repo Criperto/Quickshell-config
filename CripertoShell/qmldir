@@ -43,6 +43,7 @@ singleton DockConfig             1.0 Singletons/DockConfig.qml
 singleton RecordingConfig        1.0 Singletons/RecordingConfig.qml
 singleton StorageInfo           1.0 Singletons/StorageInfo.qml
 singleton WallpaperConfig         1.0 Singletons/WallpaperConfig.qml
+singleton VideoWallpaperService   1.0 Singletons/VideoWallpaperService.qml
 singleton UsersState             1.0 Singletons/UsersState.qml
 singleton ThemeConfig            1.0 Singletons/ThemeConfig.qml
 singleton FontConfig             1.0 Singletons/FontConfig.qml

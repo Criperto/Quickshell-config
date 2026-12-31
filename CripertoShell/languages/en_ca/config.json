@@ -843,7 +843,10 @@
     "video_native": "Native",
     "filter_media": "Images & Videos:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
     "filter_videos": "Videos:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
-    "choose_media_file": "Choose image or video…"
+    "choose_media_file": "Choose image or video…",
+    "video_low_vram_btn": "Save VRAM",
+    "video_low_vram_tip": "Enables unload on pause, static poster in Liquid Glass, and 1080p/30 FPS optimization.",
+    "video_optimize_failed": "Could not optimize video (exit %1)"
   },
   "datetime": {
     "title": "Date and time",

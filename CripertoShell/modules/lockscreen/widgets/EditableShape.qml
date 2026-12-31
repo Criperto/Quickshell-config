@@ -353,11 +353,11 @@ WidgetWrapper {
                 antialiasing: true
                 smooth: true
 
-                layer.enabled: root.objShadowBlur > 0.0 && visible && !LockEnv.gamemodeActive
+                layer.enabled: root.objShadowBlur > 0.0 && visible && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                 layer.effect: MultiEffect {
-                    blurEnabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
+                    blurEnabled: root.objShadowBlur > 0.0 && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                     blur: root.objShadowBlur
-                    blurMax: 48.0
+                    blurMax: Math.min(48.0, HyprlandConfig.quickshellBlurMax)
                 }
             }
 
@@ -366,13 +366,13 @@ WidgetWrapper {
                 id: shadowRectIndepShape
                 anchors.fill: parent
                 visible: root.shapeType === "rectangle" && root.radiusIndependent
-                layer.enabled: root.objShadowBlur > 0.0 && visible && !LockEnv.gamemodeActive
+                layer.enabled: root.objShadowBlur > 0.0 && visible && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                 layer.smooth: true
                 smooth: true
                 layer.effect: MultiEffect {
-                    blurEnabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
+                    blurEnabled: root.objShadowBlur > 0.0 && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                     blur: root.objShadowBlur
-                    blurMax: 48.0
+                    blurMax: Math.min(48.0, HyprlandConfig.quickshellBlurMax)
                 }
                 ShapePath {
                     fillColor: root.objShadowColor
@@ -392,13 +392,13 @@ WidgetWrapper {
                 id: shadowCircleShape
                 anchors.fill: parent
                 visible: root.shapeType === "circle"
-                layer.enabled: root.objShadowBlur > 0.0 && visible && !LockEnv.gamemodeActive
+                layer.enabled: root.objShadowBlur > 0.0 && visible && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                 layer.smooth: true
                 smooth: true
                 layer.effect: MultiEffect {
-                    blurEnabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
+                    blurEnabled: root.objShadowBlur > 0.0 && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                     blur: root.objShadowBlur
-                    blurMax: 48.0
+                    blurMax: Math.min(48.0, HyprlandConfig.quickshellBlurMax)
                 }
                 ShapePath {
                     fillColor: root.objShadowColor
@@ -415,13 +415,13 @@ WidgetWrapper {
                 id: shadowTriShape
                 anchors.fill: parent
                 visible: root.shapeType === "triangle" || root.shapeType === "polygon"
-                layer.enabled: root.objShadowBlur > 0.0 && visible && !LockEnv.gamemodeActive
+                layer.enabled: root.objShadowBlur > 0.0 && visible && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                 layer.smooth: true
                 smooth: true
                 layer.effect: MultiEffect {
-                    blurEnabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
+                    blurEnabled: root.objShadowBlur > 0.0 && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                     blur: root.objShadowBlur
-                    blurMax: 48.0
+                    blurMax: Math.min(48.0, HyprlandConfig.quickshellBlurMax)
                 }
                 ShapePath {
                     fillColor: root.objShadowColor
@@ -438,13 +438,13 @@ WidgetWrapper {
                 id: shadowStarShape
                 anchors.fill: parent
                 visible: root.shapeType === "star"
-                layer.enabled: root.objShadowBlur > 0.0 && visible && !LockEnv.gamemodeActive
+                layer.enabled: root.objShadowBlur > 0.0 && visible && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                 layer.smooth: true
                 smooth: true
                 layer.effect: MultiEffect {
-                    blurEnabled: root.objShadowBlur > 0.0 && !LockEnv.gamemodeActive
+                    blurEnabled: root.objShadowBlur > 0.0 && HyprlandConfig.blurEnabled && !LockEnv.gamemodeActive
                     blur: root.objShadowBlur
-                    blurMax: 48.0
+                    blurMax: Math.min(48.0, HyprlandConfig.quickshellBlurMax)
                 }
                 ShapePath {
                     fillColor: root.objShadowColor

@@ -843,7 +843,10 @@
     "video_native": "ต้นฉบับ",
     "filter_media": "รูปภาพและวิดีโอ:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
     "filter_videos": "วิดีโอ:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
-    "choose_media_file": "เลือกรูปภาพหรือวิดีโอ…"
+    "choose_media_file": "เลือกรูปภาพหรือวิดีโอ…",
+    "video_low_vram_btn": "ประหยัด VRAM",
+    "video_low_vram_tip": "เปิดการปล่อยหน่วยความจำเมื่อหยุดชั่วคราว ภาพปกนิ่งใน Liquid Glass และการปรับให้เหมาะที่ 1080p/30 FPS",
+    "video_optimize_failed": "ไม่สามารถปรับแต่งวิดีโอได้ (รหัส %1)"
   },
   "datetime": {
     "title": "วันที่และเวลา",

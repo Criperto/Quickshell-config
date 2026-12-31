@@ -843,7 +843,10 @@
     "video_native": "原生",
     "filter_media": "图片与视频:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
     "filter_videos": "视频:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
-    "choose_media_file": "选择图片或视频…"
+    "choose_media_file": "选择图片或视频…",
+    "video_low_vram_btn": "节省 VRAM",
+    "video_low_vram_tip": "启用暂停时卸载、Liquid Glass 静态封面以及 1080p/30 FPS 优化。",
+    "video_optimize_failed": "无法优化视频（代码 %1）"
   },
   "datetime": {
     "title": "日期和时间",

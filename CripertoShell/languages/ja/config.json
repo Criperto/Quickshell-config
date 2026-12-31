@@ -843,7 +843,10 @@
     "video_native": "元のまま",
     "filter_media": "画像と動画:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
     "filter_videos": "動画:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
-    "choose_media_file": "画像または動画を選択…"
+    "choose_media_file": "画像または動画を選択…",
+    "video_low_vram_btn": "VRAM節約",
+    "video_low_vram_tip": "一時停止時のアンロード、Liquid Glassでの静止ポスター、1080p/30 FPS最適化を有効にします。",
+    "video_optimize_failed": "動画を最適化できませんでした（コード %1）"
   },
   "datetime": {
     "title": "日付と時刻",

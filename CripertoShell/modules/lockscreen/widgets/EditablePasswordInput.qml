@@ -229,7 +229,8 @@ WidgetWrapper {
                 shadowEnabled: !LockEnv.gamemodeActive
                 shadowHorizontalOffset: root.objShadowOffsetX
                 shadowVerticalOffset: root.objShadowOffsetY
-                shadowBlur: root.objShadowBlur
+                shadowBlur: HyprlandConfig.blurEnabled ? root.objShadowBlur : 0.0
+                blurMax: Math.min(48, HyprlandConfig.quickshellBlurMax)
                 shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
             }
         }

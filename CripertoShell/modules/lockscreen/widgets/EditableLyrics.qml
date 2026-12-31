@@ -167,7 +167,8 @@ WidgetWrapper {
             shadowColor: root.objShadowColor
             shadowHorizontalOffset: root.objShadowOffsetX
             shadowVerticalOffset: root.objShadowOffsetY
-            shadowBlur: root.objShadowBlur
+            shadowBlur: HyprlandConfig.blurEnabled ? root.objShadowBlur : 0.0
+            blurMax: Math.min(48, HyprlandConfig.quickshellBlurMax)
         }
     }
 }

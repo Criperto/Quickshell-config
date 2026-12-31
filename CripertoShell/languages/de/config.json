@@ -843,7 +843,10 @@
     "video_native": "Nativ",
     "filter_media": "Bilder & Videos:*.png:*.jpg:*.jpeg:*.webp:*.bmp:*.gif:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
     "filter_videos": "Videodateien:*.mp4:*.webm:*.mkv:*.mov:*.m4v:*.avi",
-    "choose_media_file": "Bild oder Video wählen…"
+    "choose_media_file": "Bild oder Video wählen…",
+    "video_low_vram_btn": "VRAM sparen",
+    "video_low_vram_tip": "Aktiviert Entladen bei Pause, Vorschaubild in Liquid Glass und 1080p/30-FPS-Optimierung.",
+    "video_optimize_failed": "Video konnte nicht optimiert werden (Code %1)"
   },
   "datetime": {
     "title": "Datum und Uhrzeit",
