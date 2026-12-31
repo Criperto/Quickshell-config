@@ -76,6 +76,14 @@ MAP_DIR="${CACHE_ROOT}/video_optimized_map"
 mkdir -p "$OPT_DIR" "$MAP_DIR"
 
 MAP_FILE="${MAP_DIR}/${HASH}"
+MAX_OPT_BYTES=1073741824 # 1 GiB
+
+SRC_BYTES="$(stat -c '%s' "$ABS_PATH" 2>/dev/null || echo 0)"
+if [[ "$SRC_BYTES" =~ ^[0-9]+$ && "$SRC_BYTES" -gt "$MAX_OPT_BYTES" ]]; then
+    rm -f "$MAP_FILE" 2>/dev/null || true
+    echo "[wallpaper-video-optimize] Omitido: el video supera el máximo de 1 GiB (${SRC_BYTES} bytes)" >&2
+    exit 2
+fi
 
 META_JSON="$(ffprobe -v error -select_streams v:0 \
     -show_entries stream=codec_name,pix_fmt,height,r_frame_rate \
@@ -139,6 +147,13 @@ if [[ -n "$VF_CHAIN" ]]; then
     VF_ARGS=(-vf "$VF_CHAIN")
 fi
 
+AVAIL_BYTES="$(df -PB1 "$OPT_DIR" 2>/dev/null | awk 'NR==2 {print $4}')"
+MIN_FREE_BYTES=$((SRC_BYTES + 268435456))
+if [[ "$AVAIL_BYTES" =~ ^[0-9]+$ && "$AVAIL_BYTES" -lt "$MIN_FREE_BYTES" ]]; then
+    echo "[wallpaper-video-optimize] Omitido: espacio insuficiente en caché (${AVAIL_BYTES} bytes libres)" >&2
+    exit 2
+fi
+
 TMP_OUT="${OUT_PATH}.tmp.$$.mp4"
 nice -n 19 ffmpeg -y -nostdin -loglevel error \
     -i "$ABS_PATH" \
@@ -150,6 +165,13 @@ nice -n 19 ffmpeg -y -nostdin -loglevel error \
     "$TMP_OUT"
 
 if [[ -s "$TMP_OUT" ]]; then
+    OUT_BYTES="$(stat -c '%s' "$TMP_OUT" 2>/dev/null || echo 0)"
+    if [[ "$OUT_BYTES" =~ ^[0-9]+$ && "$OUT_BYTES" -gt "$MAX_OPT_BYTES" ]]; then
+        rm -f "$TMP_OUT" 2>/dev/null || true
+        TMP_OUT=""
+        echo "[wallpaper-video-optimize] Omitido: la salida optimizada superó 1 GiB (${OUT_BYTES} bytes)" >&2
+        exit 2
+    fi
     mv -f "$TMP_OUT" "$OUT_PATH"
     TMP_OUT=""
     TMP_MAP="${MAP_FILE}.tmp.$$"
